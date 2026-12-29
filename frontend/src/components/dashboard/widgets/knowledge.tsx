@@ -1,14 +1,18 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { Figure } from "@/components/ui";
 import { useKnowledgeBases } from "@/hooks";
 import { WidgetFrame } from "../widget-frame";
-import { Database } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { LibraryBig } from "lucide-react";
+import { ROUTES } from "@/lib/constants";
+import { CardRows } from "../primitives/card-rows";
+import { StatusWord, Tile } from "../primitives/status-list";
 import type { DashboardWidgetProps } from "./types";
+
+const SHOWN = 4;
 
 /**
  * What the agents can actually read.
@@ -24,45 +28,48 @@ import type { DashboardWidgetProps } from "./types";
  * is the number worth a reader's attention, so it is the one drawn in the
  * warning tone rather than left for them to subtract.
  */
-export function KnowledgeWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function KnowledgeWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.knowledge");
-  const locale = useLocale();
   const { kbs, isLoading, listError, fetchKBs } = useKnowledgeBases();
 
   if (isLoading) {
     return (
-      <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-        <WidgetSkeleton variant="metrics" columns={3} />
+      <WidgetFrame title={title} seeAll={seeAll} options={options}>
+        <WidgetSkeleton shape="bars" />
       </WidgetFrame>
     );
   }
 
-  const documents = kbs.reduce((total, kb) => total + kb.document_count, 0);
-  const indexed = kbs.reduce((total, kb) => total + kb.indexed_count, 0);
-  const chunks = kbs.reduce((total, kb) => total + kb.chunk_count, 0);
-  const unindexed = documents - indexed;
-
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {listError ? (
         <WidgetErrorBody onRetry={fetchKBs} />
       ) : kbs.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Database}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="knowledge" />
       ) : (
-        <div className="grid flex-1 grid-cols-1 content-center gap-4 @min-[18rem]/widget:grid-cols-3">
-          <Figure label={t("collections")} value={kbs.length.toLocaleString(locale)} />
-          <Figure
-            label={t("documents")}
-            value={documents.toLocaleString(locale)}
-            caption={unindexed > 0 ? t("notIndexed", { count: unindexed }) : undefined}
-            captionTone={unindexed > 0 ? "destructive" : "muted"}
-          />
-          <Figure label={t("chunks")} value={chunks.toLocaleString(locale)} />
-        </div>
+        <CardRows
+          next="knowledge"
+          rows={kbs.slice(0, SHOWN).map((kb) => {
+            const waiting = kb.document_count - kb.indexed_count;
+            return {
+              id: kb.id,
+              mark: (
+                <Tile>
+                  <LibraryBig aria-hidden />
+                </Tile>
+              ),
+              title: kb.name,
+              sub: t("documentCount", { count: kb.document_count }),
+              href: `${ROUTES.RAG}/${kb.id}`,
+              end:
+                waiting > 0 ? (
+                  <StatusWord tone="warn">{t("notIndexed", { count: waiting })}</StatusWord>
+                ) : kb.document_count > 0 ? (
+                  <StatusWord tone="ok">{t("ready")}</StatusWord>
+                ) : null,
+            };
+          })}
+        />
       )}
     </WidgetFrame>
   );

@@ -11,7 +11,6 @@ const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   tasks: undefined as unknown,
   tasksError: null as Error | null,
-  stop: vi.fn(),
   agenda: undefined as unknown,
   agendaError: null as Error | null,
   reading: false,
@@ -30,26 +29,32 @@ vi.mock("@/hooks/use-conversation-tasks", async (original) => ({
     error: state.tasksError,
     isPending: state.reading,
     refetch: state.refetch,
-    stop: { mutate: state.stop, isPending: false },
   }),
 }));
 vi.mock("@/hooks/use-pending-approvals", () => ({
   usePendingApprovals: () => ({ ...state.approvals, isLoading: state.reading }),
 }));
 vi.mock("@/hooks/use-suggestions", () => ({
-  useSuggestions: () => ({ suggestions: state.suggestions }),
+  useSuggestions: () => ({ suggestions: state.suggestions, isLoading: state.reading }),
 }));
 vi.mock("@/hooks/use-waiting-chat-questions", () => ({
-  useWaitingChatQuestions: () => ({ items: [], count: 0 }),
+  useWaitingChatQuestions: () => ({ items: [], count: 0, isLoading: false }),
 }));
 vi.mock("@/hooks/use-waiting-workflow-questions", () => ({
-  useWaitingWorkflowQuestions: () => ({ items: [], count: 0 }),
+  useWaitingWorkflowQuestions: () => ({ items: [], count: 0, isLoading: false }),
 }));
 vi.mock("@/components/inbox/workflow-questions-waiting", () => ({
   useStackedWorkflowQuestions: () => [],
 }));
-vi.mock("@/components/inbox/inbox-cards", () => ({
-  InboxCards: ({ limit }: { limit: number }) => <p>{`first ${limit}`}</p>,
+vi.mock("@/components/dashboard/waiting-rows", () => ({
+  WaitingRows: ({ limit }: { limit: number }) => <p>{`first ${limit}`}</p>,
+}));
+vi.mock("@/components/dashboard/day-tasks", async (original) => ({
+  ...(await original<object>()),
+  DayTasks: ({ tasks, editable }: { tasks: { title: string }[]; editable: boolean }) => (
+    <p>{`${tasks.map((one) => one.title).join(", ")} ${editable ? "to tick" : "to read"}`}</p>
+  ),
+  AddTask: () => <button type="button">Add a task</button>,
 }));
 vi.mock("@/hooks/use-agenda", () => ({
   useAgenda: () => ({
@@ -64,8 +69,7 @@ vi.mock("@/components/agents/agent-avatar", () => ({ AgentAvatar: () => null }))
 vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
 
 const PERIOD = { from: "2026-12-01", to: "2026-12-29" } as never;
-const card = (title: string) => ({ title, hint: "", period: PERIOD, seeAll: "/all" });
-const quiet = () => document.querySelector("[data-widget-quiet]");
+const card = (title: string) => ({ title, period: PERIOD, seeAll: "/all" });
 
 const task = (id: string, status: string) => ({
   id,
@@ -87,37 +91,40 @@ beforeEach(() => {
   state.clock = new Date(2026, 11, 29, 12);
   state.approvals = { count: 0, steps: [], tools: [] };
   state.suggestions = [];
-  state.stop.mockReset();
   state.refetch.mockReset();
 });
 
 describe("what waits", () => {
   const show = () => render(<MyWaitingWidget {...card("Waiting for you")} />);
 
-  it("leads with the first things, counts all of them and opens the Inbox", () => {
+  it("shows the first things, counts them when it holds some back, and opens the Inbox", () => {
     state.approvals = { count: 4, steps: [], tools: [] };
     state.suggestions = [{ id: "s" }];
-    show();
-    expect(screen.getByRole("heading")).toHaveTextContent("Waiting for you · 5");
-    expect(screen.getByText("first 3")).toBeInTheDocument();
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/all");
-    expect(quiet()).toBeNull();
+    const { rerender } = show();
+    expect(screen.getByText("first 5")).toBeInTheDocument();
+    expect(screen.queryByText("5")).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Inbox" })).toHaveAttribute("href", "/all");
+
+    state.approvals = { count: 8, steps: [], tools: [] };
+    rerender(<MyWaitingWidget {...card("Waiting for you")} />);
+    expect(screen.getByText("9")).toBeInTheDocument();
   });
 
-  it("gives up its place with nothing waiting, but not while that is unknown", () => {
+  it("says nothing waits only once every list has answered", () => {
     state.reading = true;
     const { rerender } = show();
-    expect(quiet()).toBeNull();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing is waiting for you")).toBeNull();
     state.reading = false;
     rerender(<MyWaitingWidget {...card("Waiting for you")} />);
-    expect(quiet()).toHaveTextContent("Nothing is waiting for you");
+    expect(screen.getByText("Nothing is waiting for you")).toBeInTheDocument();
   });
 });
 
 describe("what agents work on", () => {
   const show = () => render(<MyWorkWidget {...card("Work")} />);
 
-  it("shows what runs now, which can be stopped, before what was finished", async () => {
+  it("puts what runs now before what was finished, and leaves failures out", () => {
     state.tasks = [
       task("3", "completed"),
       task("1", "running"),
@@ -125,29 +132,31 @@ describe("what agents work on", () => {
       task("4", "failed"),
     ];
     show();
-    expect(screen.getByRole("link", { name: "Task 1" })).toHaveAttribute("href", "/chat?id=chat-1");
-    await userEvent.click(screen.getByRole("button", { name: /Task 1/ }));
-    expect(state.stop).toHaveBeenCalledWith("1");
-    const cards = screen.getAllByRole("listitem");
-    expect(cards.at(-1)).toHaveTextContent(/all good/);
-    expect(cards.at(-1)).not.toHaveTextContent("*");
-    expect(screen.queryByText("Task 4")).toBeNull();
+    const links = screen.getAllByRole("link", { name: /Task/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/chat?id=chat-1",
+      "/chat?id=chat-2",
+      "/chat?id=chat-3",
+    ]);
+    expect(links[2]!.closest("li")).toHaveTextContent(/all good/);
+    expect(links[2]!.closest("li")).not.toHaveTextContent("*");
   });
 
-  it("gives up its place with no work, but not while reading or after a failure", async () => {
+  it("says where finished work will be, but not while reading or after a failure", async () => {
+    const empty = "Finished work shows up here";
     state.reading = true;
     const { rerender } = show();
-    expect(quiet()).toBeNull();
+    expect(screen.queryByText(empty)).toBeNull();
     state.reading = false;
     state.tasks = undefined;
     state.tasksError = new Error("down");
     rerender(<MyWorkWidget {...card("Work")} />);
-    expect(quiet()).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
+    expect(screen.queryByText(empty)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalledOnce();
     state.tasksError = null;
     rerender(<MyWorkWidget {...card("Work")} />);
-    expect(quiet()).toHaveTextContent("No work in progress");
+    expect(screen.getByText(empty)).toBeInTheDocument();
   });
 });
 
@@ -168,7 +177,7 @@ describe("today", () => {
     agent_avatar_color: null,
   };
 
-  it("lists today's routines, then the week's own tasks", () => {
+  it("lists the tasks by their day, then today's routines", () => {
     state.agenda = {
       runs: {
         items: [
@@ -179,8 +188,8 @@ describe("today", () => {
       },
       tasks: {
         items: [
-          { id: "x", title: "Send it", start: "2026-12-29", table_id: "tb", record_id: "r" },
           { id: "y", title: "Read it", start: "2026-12-31", table_id: null, record_id: null },
+          { id: "x", title: "Send it", start: "2026-12-29", table_id: "tb", record_id: "r" },
         ],
       },
     };
@@ -190,21 +199,25 @@ describe("today", () => {
     expect(early).toHaveAttribute("data-past");
     expect(screen.getByRole("link", { name: /Run late/ })).toHaveAttribute("href", "/routines");
     expect(screen.queryByText("Run tomorrow")).toBeNull();
-    expect(screen.getByRole("link", { name: /Send it/ })).toHaveTextContent("Today");
-    expect(screen.getByRole("link", { name: /Read it/ })).toHaveTextContent("Thursday");
-    expect(screen.getByRole("link", { name: /Read it/ })).toHaveAttribute("href", "/tables");
+    expect(screen.getByText("Send it, Read it to read")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a task" })).toBeNull();
   });
 
   it("says a clear day is clear, and holds its place while it is read", () => {
     state.clock = null;
     state.perms = new Set([Perm.tablesView]);
     const { rerender } = show();
-    expect(screen.queryByText("Nothing planned for today")).toBeNull();
+    expect(screen.queryByText("No tasks for today")).toBeNull();
     state.clock = new Date(2026, 11, 29, 12);
     state.agenda = undefined;
     rerender(<MyDayWidget {...card("Today")} />);
-    expect(screen.getByText("Nothing planned for today")).toBeInTheDocument();
-    expect(quiet()).toBeNull();
+    expect(screen.getByText("No tasks for today")).toBeInTheDocument();
+  });
+
+  it("lets whoever may edit tasks add one", () => {
+    state.perms = new Set([Perm.tablesView, Perm.tablesCreate, Perm.tablesEdit]);
+    show();
+    expect(screen.getByRole("button", { name: "Add a task" })).toBeInTheDocument();
   });
 
   it("retries a day that could not be read", async () => {

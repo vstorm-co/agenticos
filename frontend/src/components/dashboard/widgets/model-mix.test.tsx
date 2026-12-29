@@ -9,6 +9,10 @@ import type { Period } from "@/lib/dashboard/period";
 import type { UsageStats } from "@/types/stats";
 
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
@@ -26,7 +30,7 @@ function renderWidget(byModel: UsageStats["by_model"]) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <ModelMixWidget title="Models" hint="" period={PERIOD} />
+        <ModelMixWidget title="Models" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -59,7 +63,7 @@ describe("ModelMixWidget as a donut", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <ModelMixWidget title="Models" hint="" period={PERIOD} options={{ style: "donut" }} />
+          <ModelMixWidget title="Models" period={PERIOD} options={{ style: "donut" }} />
         </TooltipProvider>
       </NextIntlClientProvider>,
     );

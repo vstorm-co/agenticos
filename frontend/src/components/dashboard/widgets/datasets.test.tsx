@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-13", to: "2026-10-13" };
 function widget() {
   return render(
     <TooltipProvider>
-      <DatasetsWidget title="Datasets" hint="Recent" period={PERIOD} seeAll="/datasets" />
+      <DatasetsWidget title="Datasets" period={PERIOD} seeAll="/datasets" />
     </TooltipProvider>,
   );
 }
@@ -56,7 +56,7 @@ describe("DatasetsWidget", () => {
     granted.perms = [];
   });
 
-  it("lists the datasets changed most recently, with size, version and what they test", () => {
+  it("lists the datasets changed most recently, with their size", () => {
     answer({
       datasets: [
         {
@@ -80,14 +80,8 @@ describe("DatasetsWidget", () => {
     expect(useDatasetsMock).toHaveBeenCalledWith({ sort: "updated", limit: 4 });
     const refunds = screen.getByRole("link", { name: /refunds/ });
     expect(refunds).toHaveAttribute("href", "/datasets/d1");
-    expect(within(refunds).getByText("12 cases · v3")).toBeInTheDocument();
-    expect(within(refunds).getByText("5 references")).toBeInTheDocument();
-    expect(within(refunds).getByText("1 counter-example")).toBeInTheDocument();
-    expect(within(refunds).getByText("2 with checks")).toBeInTheDocument();
-    expect(within(refunds).queryByText(/with tool calls/)).toBeNull();
-    expect(within(refunds).getByText("6 from chat · 4 imported · 2 by hand")).toBeInTheDocument();
-    expect(within(refunds).getByText("#returns")).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: /empty/ })).queryByText(/from chat/)).toBeNull();
+    expect(screen.getByText("12 cases")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /empty/ })).toHaveAttribute("href", "/datasets/d2");
   });
 
   it("says how many drafted cases wait on a dataset, and opens it on them", () => {
@@ -143,7 +137,7 @@ describe("DatasetsWidget", () => {
     answer({ error: new Error("502"), refetch });
     widget();
     expect(screen.queryByText("No datasets yet")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 

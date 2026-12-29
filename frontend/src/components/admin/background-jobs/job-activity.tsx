@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { StackedBars, type StackedSeries } from "@/components/dashboard/primitives/stacked-bars";
 import { formatMs, formatShare } from "@/components/dashboard/format";
 import { Figure } from "@/components/ui";
-import { cn } from "@/lib/utils";
 import type { BackgroundJobsActivity, KindActivity } from "@/types/background-jobs";
 
 /** Seconds as the queue's own scale: milliseconds and seconds, then minutes, then hours. */
@@ -40,20 +39,13 @@ function slowestPickup(kinds: KindActivity[]): KindActivity | null {
 }
 
 /** Four numbers over the window: what finished, what died, the wait now, the slowest pickup. */
-export function ActivityFigures({
-  activity,
-  compact = false,
-}: {
-  activity: BackgroundJobsActivity;
-  /** Two figures rather than four, stacked beside the chart on a wide dashboard card. */
-  compact?: boolean;
-}) {
+export function ActivityFigures({ activity }: { activity: BackgroundJobsActivity }) {
   const t = useTranslations("pages.backgroundJobs");
   const locale = useLocale();
   const { finished, dead } = totals(activity);
   const slowest = slowestPickup(activity.kinds);
   return (
-    <div className={cn("grid grid-cols-2 gap-6", compact ? "lg:grid-cols-1" : "lg:grid-cols-4")}>
+    <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
       <Figure
         label={t("finishedFigure")}
         value={finished.toLocaleString(locale)}
@@ -72,20 +64,18 @@ export function ActivityFigures({
         }
         captionTone={dead === 0 ? "muted" : "destructive"}
       />
-      {!compact && (
-        <>
-          <Figure
-            label={t("waitFigure")}
-            value={formatSeconds(activity.oldest_wait_seconds, locale)}
-            caption={activity.oldest_wait_seconds === null ? t("waitNone") : t("waitCaption")}
-          />
-          <Figure
-            label={t("slowestFigure")}
-            value={formatSeconds(slowest?.wait_p95_seconds ?? null, locale)}
-            caption={slowest?.kind}
-          />
-        </>
-      )}
+      <>
+        <Figure
+          label={t("waitFigure")}
+          value={formatSeconds(activity.oldest_wait_seconds, locale)}
+          caption={activity.oldest_wait_seconds === null ? t("waitNone") : t("waitCaption")}
+        />
+        <Figure
+          label={t("slowestFigure")}
+          value={formatSeconds(slowest?.wait_p95_seconds ?? null, locale)}
+          caption={slowest?.kind}
+        />
+      </>
     </div>
   );
 }

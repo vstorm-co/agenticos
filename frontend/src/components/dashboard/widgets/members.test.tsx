@@ -17,15 +17,13 @@ vi.mock("@/hooks", () => ({
 }));
 
 it.each(["meter", "bars"] as const)("counts every member once in the %s breakdown", (style) => {
-  render(
-    <MembersWidget title="Members" hint="" period={resolvePreset("7d")} options={{ style }} />,
-    { wrapper: TooltipProvider },
-  );
+  render(<MembersWidget title="Members" period={resolvePreset("7d")} options={{ style }} />, {
+    wrapper: TooltipProvider,
+  });
   expect(screen.getByText("Owner")).toBeInTheDocument();
   expect(screen.getByText("Auditor")).toBeInTheDocument();
   expect(screen.getByText("Planner")).toBeInTheDocument();
   expect(screen.getAllByText("1")).toHaveLength(2);
   expect(screen.getByText("2")).toBeInTheDocument();
   expect(screen.getByText("4")).toBeInTheDocument();
-  if (style === "meter") expect(screen.getByText("50%")).toBeInTheDocument();
 });

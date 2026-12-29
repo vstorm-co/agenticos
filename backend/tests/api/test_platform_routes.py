@@ -2019,6 +2019,7 @@ class TestStatsScopeIsDecidedInTheService:
             ),
             ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0))),
             ("runs_by_bin", []),
+            ("first_run_started_at", None),
             (
                 "window_breakdown",
                 WindowBreakdown(

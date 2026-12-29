@@ -21,7 +21,7 @@ function widget() {
   render(
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        <GitHubSkillsWidget title="Skills from GitHub" hint="" period={PERIOD} seeAll="/skills" />
+        <GitHubSkillsWidget title="Skills from GitHub" period={PERIOD} seeAll="/skills" />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -63,7 +63,7 @@ describe("GitHubSkillsWidget", () => {
       "reviewUpdate to review",
     ]);
     expect(screen.getByRole("link", { name: "review" })).toHaveAttribute("href", "/skills/review");
-    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute("href", "/skills");
+    expect(screen.getByRole("link", { name: "All skills" })).toHaveAttribute("href", "/skills");
     // One light read, whatever is waiting: no skill is opened for this card.
     expect(vi.mocked(apiClient.get).mock.calls).toEqual([["/skills/github/attention"]]);
     expect(screen.queryByText(/more/)).not.toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("GitHubSkillsWidget", () => {
     answer([skill("review", { update_available: true })], 4);
     widget();
 
-    expect(await screen.findByText("And 3 more, marked on the Skills page.")).toBeInTheDocument();
+    expect(await screen.findByText("4")).toBeInTheDocument();
   });
 
   it("waits, and says when nothing needs a person", async () => {
@@ -81,14 +81,14 @@ describe("GitHubSkillsWidget", () => {
     widget();
 
     expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(await screen.findByText("Nothing needs attention")).toBeInTheDocument();
+    expect(await screen.findByText("No skills from GitHub yet")).toBeInTheDocument();
   });
 
   it("says that it could not be read, and reads it again", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error("boom"));
     widget();
-    const retry = await screen.findByRole("button", { name: "Retry" });
-    expect(screen.queryByText("Nothing needs attention")).not.toBeInTheDocument();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText("No skills from GitHub yet")).not.toBeInTheDocument();
     answer([skill("review", { update_available: true })]);
 
     await userEvent.click(retry);

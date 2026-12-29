@@ -1,68 +1,50 @@
 "use client";
 
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { TableIcon as Table2 } from "@/components/icons/product-icons";
+import { useLocale, useTranslations } from "next-intl";
 
-import { ResourceIcon } from "@/components/ui/resource-icon";
-import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
-import type { DashboardWidgetProps } from "./types";
+import { TableCorner } from "@/components/tables/home/table-preview";
 import { useTables } from "@/hooks";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
+import { timeAgo } from "@/lib/utils";
+import { ThumbGrid } from "../primitives/thumb-grid";
+import { WidgetFrame } from "../widget-frame";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import type { DashboardWidgetProps } from "./types";
 
-/** How many tables the card lists before it defers to the page. */
-const SHOWN = 6;
-
-/**
- * The caller's tables, most recently changed first - a record written counts -
- * each linking straight to its detail page, with the Tables home behind "See all".
- */
-export function TablesWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+/** The caller's tables changed last - a record written counts - by their first rows. */
+export function TablesWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.tables");
-  // Sorted server-side: the six *most recently changed* tables, not the six
-  // alphabetically-first ones re-sorted after the fact - a page of `limit`
-  // rows ordered by name could never contain a table that only happens to
-  // sort late.
-  const {
-    tables: rows,
-    isLoading,
-    error,
-    refetch,
-  } = useTables({ sort: "last_change", limit: SHOWN });
-
-  if (isLoading) {
-    return (
-      <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-        <WidgetSkeleton />
-      </WidgetFrame>
-    );
-  }
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  // Sorted by the server: a page of three ordered by name could never contain a
+  // table that only happens to sort late.
+  const { tables, isLoading, error, refetch } = useTables({
+    sort: "last_change",
+    limit: 3,
+    previews: true,
+  });
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-      {error ? (
-        <WidgetErrorBody onRetry={() => refetch()} />
-      ) : rows.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Table2}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+    <WidgetFrame title={title} seeAll={seeAll} seeAllLabel={t("all")} options={options} bare>
+      {isLoading ? (
+        <WidgetSkeleton shape="thumb" />
+      ) : error ? (
+        <WidgetErrorBody onRetry={() => void refetch()} />
+      ) : tables.length === 0 ? (
+        <WidgetEmpty widget="tables" />
       ) : (
-        <ul className="divide-border divide-y">
-          {rows.map((table) => (
-            <li key={table.id}>
-              <Link
-                href={ROUTES.TABLE_DETAIL(table.id)}
-                className="hover:bg-accent flex min-h-10 items-center gap-3 rounded-md px-1 py-2 text-sm"
-              >
-                <ResourceIcon kind="table" icon={table.icon} className="size-8 [&>svg]:size-4" />
-                <span className="min-w-0 flex-1 truncate">{table.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ThumbGrid
+          next="tables"
+          thumbs={tables.map((table) => ({
+            id: table.id,
+            href: ROUTES.TABLE_DETAIL(table.id),
+            title: table.name,
+            sub: timeAgo(table.updated_at ?? table.created_at, tTime, locale),
+            tint: seedPastel(table.id),
+            picture: <TableCorner preview={table.preview} />,
+          }))}
+        />
       )}
     </WidgetFrame>
   );

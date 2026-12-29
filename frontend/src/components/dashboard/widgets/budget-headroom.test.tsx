@@ -10,9 +10,13 @@ const agent = (id: string, name: string, cap: number | null) => ({
   budget_monthly_usd: cap,
 });
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useOrganizationList: () => ({
-    data: [{ id: "o-1", monthly_budget_usd: "100" }],
+    data: [{ id: "o-1", name: "Northwind", monthly_budget_usd: "100" }],
     isLoading: false,
   }),
   useSpend: () => ({
@@ -43,22 +47,21 @@ vi.mock("@/stores", () => ({
 }));
 
 describe("the budget headroom card", () => {
-  it("shows the agents closest to their cap, and how many more it left out", () => {
+  it("shows the agents closest to their cap", () => {
     render(
       <BudgetHeadroomWidget
         title="Budget headroom"
-        hint=""
         period={{ preset: "30d", from: "2026-09-12", to: "2026-10-11" }}
       />,
     );
 
-    expect(document.querySelectorAll("[data-agent-avatar]")).toHaveLength(2);
-    expect(screen.getByText("40%")).toBeInTheDocument();
+    // The organization and the three agents nearest their cap.
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getByText("Northwind")).toBeInTheDocument();
+    expect(screen.getByText("$40.00 of $100.00")).toBeInTheDocument();
     expect(screen.getByText("Near")).toBeInTheDocument();
     expect(screen.getByText("Half")).toBeInTheDocument();
-    // Third closest, and the card holds two: counted, not drawn off its edge.
-    expect(screen.queryByText("Low")).toBeNull();
-    expect(screen.getByText("1 more agent with a cap")).toBeInTheDocument();
+    expect(screen.getByText("Low")).toBeInTheDocument();
     expect(screen.queryByText("Uncapped")).toBeNull();
   });
 });

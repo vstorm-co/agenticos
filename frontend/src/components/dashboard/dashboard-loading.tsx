@@ -1,24 +1,46 @@
 import { useTranslations } from "next-intl";
+import { EMPTY_CARDS } from "@/lib/dashboard/next-steps";
+import {
+  ARRANGED_GRID_CLASS,
+  SPAN_CLASS,
+  type LayoutEntry,
+  type SectionDef,
+} from "@/lib/dashboard/layouts";
+import { CARD_SURFACE } from "@/lib/dashboard/system";
+import { cn } from "@/lib/utils";
+import { WidgetOutline } from "./widget-outline";
 
-import { Skeleton } from "@/components/ui/skeleton";
-import { ARRANGED_GRID_CLASS } from "@/lib/dashboard/layouts";
-
-const CELLS = [
-  "lg:col-span-8 lg:row-span-3",
-  "lg:col-span-4 lg:row-span-3",
-  "lg:col-span-4 lg:row-span-3",
-  "lg:col-span-4 lg:row-span-3",
-  "lg:col-span-4 lg:row-span-3",
-];
-
-/** The page's cards before anybody knows whose arrangement it is. */
-export function DashboardLoading() {
+/** The page's own cards at their own widths, before anything is known about them. */
+export function DashboardLoading({ sections }: { sections: SectionDef[] }) {
   const t = useTranslations("states");
   return (
-    <div role="status" aria-busy="true" aria-label={t("loading")} className={ARRANGED_GRID_CLASS}>
-      {CELLS.map((cell, index) => (
-        <Skeleton key={index} aria-hidden className={`h-56 rounded-2xl lg:h-auto ${cell}`} />
-      ))}
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={t("loading")}
+      className={cn(ARRANGED_GRID_CLASS, "animate-pulse motion-reduce:animate-none")}
+    >
+      {sections
+        .flatMap((section) => section.entries)
+        .map((entry, index) => (
+          <CardShell key={index} entry={entry} />
+        ))}
+    </div>
+  );
+}
+
+function CardShell({ entry }: { entry: LayoutEntry }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        CARD_SURFACE,
+        "@container/widget flex min-h-64 flex-col rounded-2xl p-5",
+        SPAN_CLASS[entry.span],
+      )}
+    >
+      <span className="bg-foreground/[0.07] mb-4 block h-3.5 w-28 rounded" />
+      <WidgetOutline shape={EMPTY_CARDS[entry.widget].shape ?? "list"} fade={false} />
     </div>
   );
 }

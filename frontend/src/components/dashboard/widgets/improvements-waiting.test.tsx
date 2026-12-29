@@ -82,7 +82,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-27", to: "2026-10-26" };
 function widget() {
   return render(
     <TooltipProvider>
-      <ImprovementsWaitingWidget title="Improvements waiting for you" hint="" period={PERIOD} />
+      <ImprovementsWaitingWidget title="Improvements waiting for you" period={PERIOD} />
     </TooltipProvider>,
   );
 }
@@ -170,14 +170,14 @@ describe("ImprovementsWaitingWidget", () => {
 
   it("says nothing waits, loads, and retries a failed read", async () => {
     const view = widget();
-    expect(screen.getByText("Nothing waiting")).toBeInTheDocument();
+    expect(screen.getByText("Nothing to review")).toBeInTheDocument();
     state.isLoading = true;
     view.rerender(
       <TooltipProvider>
-        <ImprovementsWaitingWidget title="Improvements waiting for you" hint="" period={PERIOD} />
+        <ImprovementsWaitingWidget title="Improvements waiting for you" period={PERIOD} />
       </TooltipProvider>,
     );
-    expect(screen.queryByText("Nothing waiting")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing to review")).not.toBeInTheDocument();
     state.isLoading = false;
     state.error = new Error("Unavailable");
     skills.error = new Error("Unavailable");
@@ -186,7 +186,7 @@ describe("ImprovementsWaitingWidget", () => {
     proposals.error = new Error("Unavailable");
     view.rerender(
       <TooltipProvider>
-        <ImprovementsWaitingWidget title="Improvements waiting for you" hint="" period={PERIOD} />
+        <ImprovementsWaitingWidget title="Improvements waiting for you" period={PERIOD} />
       </TooltipProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: /try again|retry/i }));
@@ -239,7 +239,7 @@ describe("ImprovementsWaitingWidget", () => {
 
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByRole("alert")).toHaveTextContent("Skill sessions could not be read.");
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalled();
     expect(skills.refetch).toHaveBeenCalled();
   });
@@ -249,7 +249,7 @@ describe("ImprovementsWaitingWidget", () => {
     state.sessions = [waiting({})];
     widget();
 
-    expect(screen.getByText("Nothing waiting")).toBeInTheDocument();
+    expect(screen.getByText("Nothing to review")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Agent sessions could not be read.");
   });
 
@@ -352,7 +352,7 @@ describe("ImprovementsWaitingWidget", () => {
     widget();
     expect(asked.enabled).toBe(false);
     expect(proposals.enabled).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(skills.refetch).toHaveBeenCalled();
     expect(checks.refetch).toHaveBeenCalled();
     expect(behind.refetch).not.toHaveBeenCalled();

@@ -13,8 +13,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { Perm } from "@/types/permissions";
 
-/** Opens the reader's own conversation with somebody, from their card. */
-export function MessagePerson({ userId }: { userId: string }) {
+/** Opens the reader's own conversation with somebody, from their card or their row in a list. */
+export function MessagePerson({ userId, inRow = false }: { userId: string; inRow?: boolean }) {
   const t = useTranslations("rooms.direct");
   const router = useConsoleRouter();
   const me = useAuthStore((state) => state.user?.id);
@@ -25,9 +25,9 @@ export function MessagePerson({ userId }: { userId: string }) {
   return (
     <Button
       size="sm"
-      variant="outline"
+      variant={inRow ? "secondary" : "outline"}
       disabled={direct.isPending}
-      className="touch:min-h-11 w-full"
+      className={inRow ? undefined : "touch:min-h-11 w-full"}
       onClick={() =>
         direct.mutate(userId, {
           onSuccess: (room) =>
@@ -35,7 +35,7 @@ export function MessagePerson({ userId }: { userId: string }) {
         })
       }
     >
-      <MessageCircle aria-hidden />
+      {inRow ? null : <MessageCircle aria-hidden />}
       {t("write")}
     </Button>
   );

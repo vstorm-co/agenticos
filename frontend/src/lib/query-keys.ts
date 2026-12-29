@@ -1165,6 +1165,7 @@ export const qk = {
     file: (taskId: string, path: string) => ["app-tasks", taskId, "file", path] as const,
     bytes: (taskId: string, path: string) => ["app-tasks", taskId, "bytes", path] as const,
   },
+  agendas: (tenant: string | null) => ["agenda", tenant] as const,
   agenda: (tenant: string | null, from: string | null) => ["agenda", tenant, from] as const,
   projects: {
     explore: (scope: string | null) => ["projects", "explore", scope] as const,

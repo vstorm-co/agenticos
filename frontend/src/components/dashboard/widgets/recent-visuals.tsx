@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Code2, GitBranch, Shapes } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -15,11 +14,13 @@ import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
 import { getVisualPreview, visualThumbnailUrl, type VisualListItem } from "@/lib/visuals-api";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { seedPastel } from "@/lib/avatar-blob";
+import { ThumbGrid } from "../primitives/thumb-grid";
 import type { DashboardWidgetProps } from "./types";
 
-/** How many a card shows: two rows of three on a wide card. */
-export const RECENT_VISUALS_SHOWN = 6;
+/** How many a card shows: one row on a wide card. */
+export const RECENT_VISUALS_SHOWN = 3;
 
 const KIND_ICON = { svg: Shapes, mermaid: GitBranch, html: Code2 } as const;
 
@@ -28,88 +29,60 @@ const KIND_ICON = { svg: Shapes, mermaid: GitBranch, html: Code2 } as const;
  * thread, the explainer someone asked for yesterday - each a tile that opens the
  * conversation it was drawn in.
  */
-export function RecentVisualsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.widgets.recent-visuals");
+export function RecentVisualsWidget({ title, seeAll, options }: DashboardWidgetProps) {
+  const tTime = useTranslations("time");
+  const locale = useLocale();
   const { visuals, isLoading, error, refetch } = useRecentVisuals(RECENT_VISUALS_SHOWN);
 
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={seeAll}
-      options={options}
-      quiet={!isLoading && !error && visuals.length === 0}
-    >
+    <WidgetFrame title={title} seeAll={seeAll} options={options} bare>
       {isLoading ? (
-        <WidgetSkeleton variant="gallery" rows={6} />
+        <WidgetSkeleton shape="thumb" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : visuals.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Shapes}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="recent-visuals" />
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {visuals.map((visual) => (
-            <li key={visual.id}>
-              <VisualTile visual={visual} />
-            </li>
-          ))}
-        </ul>
+        <ThumbGrid
+          thumbs={visuals.map((visual) => ({
+            id: visual.id,
+            href: `${ROUTES.CHAT}?id=${visual.conversation_id}`,
+            title: visual.title,
+            sub: timeAgo(visual.created_at, tTime, locale),
+            tint: seedPastel(visual.id),
+            picture: <VisualPicture visual={visual} />,
+          }))}
+        />
       )}
     </WidgetFrame>
   );
 }
 
-function VisualTile({ visual }: { visual: VisualListItem }) {
-  const t = useTranslations("dashboard.widgets.recent-visuals");
-  const tTime = useTranslations("time");
-  const locale = useLocale();
+function VisualPicture({ visual }: { visual: VisualListItem }) {
   const [broken, setBroken] = useState(false);
   const Icon = KIND_ICON[visual.kind];
+  // A page published since the drawing is the newer picture of the same thing.
   const live = !visual.has_thumbnail && visual.artifact_id !== null;
   const pictured = !live && (visual.has_thumbnail || visual.kind === "html");
   return (
-    <Link
-      href={`${ROUTES.CHAT}?id=${visual.conversation_id}`}
-      className="group hover:bg-accent/40 flex min-w-0 flex-col gap-2 rounded-xl p-1.5"
-    >
-      {/* Named above the picture: under it, a picture taller than the card's row
-          took the name and the date past the card's edge. */}
-      <span className="flex min-w-0 items-baseline justify-between gap-2">
-        <span className="text-foreground truncate text-sm font-medium">{visual.title}</span>
-        <span className="text-muted-foreground shrink-0 text-xs">
-          {timeAgo(visual.created_at, tTime, locale)}
-        </span>
-      </span>
-      <span className="bg-foreground/[0.04] relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-lg">
-        {live && visual.artifact_id !== null ? (
-          <ArtifactThumbnail artifactId={visual.artifact_id} title={visual.title} />
-        ) : pictured && !broken ? (
-          // A same-origin address behind the console's session, which `next/image`
-          // would only fetch a second time.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={visualThumbnailUrl(visual.id)}
-            alt=""
-            onError={() => setBroken(true)}
-            className="h-full w-full object-contain object-center"
-          />
-        ) : (
-          <VisualPreviewFallback
-            visual={visual}
-            icon={<Icon className="text-muted-foreground size-7" aria-hidden />}
-          />
-        )}
-        {visual.artifact_id !== null && (
-          <span className="bg-background/90 text-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium">
-            {t("app")}
-          </span>
-        )}
-      </span>
-    </Link>
+    <span className="bg-card absolute inset-x-5 top-5 bottom-0 overflow-hidden rounded-t-lg">
+      {live && visual.artifact_id !== null ? (
+        <ArtifactThumbnail artifactId={visual.artifact_id} title={visual.title} />
+      ) : pictured && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element -- an authenticated endpoint next/image cannot fetch
+        <img
+          src={visualThumbnailUrl(visual.id)}
+          alt=""
+          onError={() => setBroken(true)}
+          className="h-full w-full object-contain object-top"
+        />
+      ) : (
+        <VisualPreviewFallback
+          visual={visual}
+          icon={<Icon className="text-muted-foreground size-7" aria-hidden />}
+        />
+      )}
+    </span>
   );
 }
 

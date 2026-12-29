@@ -10,6 +10,10 @@ import type { WorkflowRecentLogs } from "@/lib/workflows/types";
 
 const useLogsMock = vi.fn();
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useRecentWorkflowLogs: (...args: unknown[]) => useLogsMock(...args),
 }));
@@ -64,7 +68,7 @@ function renderWidget(
   });
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <WorkflowLogsWidget title="Workflow logs" hint="" period={PERIOD} />
+      <WorkflowLogsWidget title="Workflow logs" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -74,62 +78,48 @@ beforeEach(() => {
 });
 
 describe("the workflow logs widget", () => {
-  it("counts the last 24 hours and the errors among them", () => {
+  it("reads the last lines and counts the errors of the last day", () => {
     renderWidget(BUSY);
 
-    expect(useLogsMock).toHaveBeenCalledWith(6);
-    expect(screen.getByText("Lines, last 24 hours")).toBeVisible();
-    expect(screen.getByText("12")).toBeVisible();
-    expect(screen.getByText("Errors")).toBeVisible();
-    expect(screen.getByText("3")).toBeVisible();
+    expect(useLogsMock).toHaveBeenCalledWith(4);
+    expect(screen.getByText("3 errors")).toBeVisible();
   });
 
-  it("shows no errors as zero when none of the lines left by error", () => {
+  it("says nothing of errors when none of the lines left by error", () => {
     renderWidget({ ...BUSY, counts: { out: 2 } });
 
-    expect(screen.getByText("0")).toBeVisible();
+    expect(screen.queryByText(/\d errors?/)).toBeNull();
   });
 
-  it("links each line to its run and its workflow to its Logs page", () => {
+  it("links each line to its run and names its workflow and step", () => {
     renderWidget(BUSY);
 
-    expect(screen.getByRole("link", { name: "Mailed the reply" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Mailed the reply/ })).toHaveAttribute(
       "href",
       "/workflows/wf-1/runs/run-1",
     );
-    expect(screen.getByRole("link", { name: "Inbox triage" })).toHaveAttribute(
-      "href",
-      "/workflows/wf-1/logs?test=0",
-    );
-    expect(screen.getByRole("link", { name: "Refunds" })).toHaveAttribute(
-      "href",
-      "/workflows/wf-2/logs?test=0",
-    );
-    expect(screen.getByText("· Charge ·")).toBeVisible();
-    expect(screen.getByText("· 3h ago")).toBeVisible();
-    // A failure keeps the Logs page's destructive tone; another port is plain.
-    expect(screen.getByText("error")).toHaveClass("text-destructive");
-    expect(screen.getByText("out")).not.toHaveClass("text-destructive");
+    expect(screen.getByText("Inbox triage · Send the mail · just now")).toBeVisible();
+    expect(screen.getByText("Refunds · Charge · 3h ago")).toBeVisible();
   });
 
   it("shows its empty state when no workflow has logged a line", () => {
     renderWidget({ items: [], counts: {} });
 
-    expect(screen.getByText("No log lines yet")).toBeVisible();
+    expect(screen.getByText("No workflow has written a log yet")).toBeVisible();
   });
 
   it("draws a placeholder while the lines are being read", () => {
     renderWidget(null, { isLoading: true });
 
     expect(screen.getByRole("status", { name: "Loading" })).toBeVisible();
-    expect(screen.queryByText("No log lines yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No workflow has written a log yet")).not.toBeInTheDocument();
   });
 
   it("offers a retry when the request fails", async () => {
     const refetch = vi.fn();
     renderWidget(null, { error: new Error("boom"), refetch });
 
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 });
@@ -143,6 +133,6 @@ it("renders the catalog name of a default-labeled recent log row", () => {
       step_definition_id: "core.input",
     })),
   });
-  expect(screen.getAllByText("· API request ·")).toHaveLength(2);
+  expect(screen.getAllByText(/· API request ·/)).toHaveLength(2);
   expect(screen.queryByText("· Server default ·")).toBeNull();
 });

@@ -1,91 +1,77 @@
 "use client";
 
-import {
-  Activity,
-  Bot,
-  ChartNoAxesCombined,
-  CircleCheckBig,
-  Coins,
-  Gauge,
-  Layers2,
-  Route,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
 
 import { useUsageStats } from "@/hooks";
 import type { WidgetOptions } from "@/lib/dashboard/layouts";
+import { EMPTY_CARDS } from "@/lib/dashboard/next-steps";
 import type { Period } from "@/lib/dashboard/period";
-import type { UsageStats } from "@/types/stats";
+import type { WidgetId } from "@/lib/dashboard/registry";
+import type { UsageScope, UsageStats } from "@/types/stats";
 import { cn } from "@/lib/utils";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
-
-const EMPTY_ICON: Record<string, LucideIcon> = {
-  summary: ChartNoAxesCombined,
-  runs: Activity,
-  agents: Bot,
-  "model-mix": Layers2,
-  surfaces: Route,
-  outcomes: CircleCheckBig,
-  latency: Gauge,
-  "active-users": Users,
-  spend: Coins,
-};
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 
 /**
- * The state handling every composed-response widget shares. All of them ask
- * the same query (deduped by key into one request), and all of them read
- * "zero runs in the window" as their empty state - so the split lives once.
- * `emptyKey` picks the widget's own empty copy: the states are uniform, the
- * words are not.
+ * The loading/error/empty tree every usage-backed card repeats, once.
+ *
+ * The narrowing a placement asked for goes into the *read*, never into a filter
+ * over the answer, so cards that ask the same question share one request.
+ *
+ * Empty tells three things apart: nothing ever ran (`first_run_at` is null),
+ * nothing in this window, and nothing from the agent or person chosen.
  */
 export function UsageBody({
+  widget,
   period,
-  loadingVariant = "chart",
-  emptyKey,
   options,
+  scope,
   children,
 }: {
+  widget: WidgetId;
   period: Period;
-  loadingVariant?: "list" | "chart" | "metrics" | "bars";
-  emptyKey: string;
-  /** The card's own narrowing, if it declared any. Rides the query key too. */
   options?: WidgetOptions;
+  scope?: UsageScope;
   children: (usage: UsageStats) => ReactNode;
 }) {
-  const t = useTranslations("dashboard.widgets");
   const { usage, isLoading, isStale, error, refetch } = useUsageStats(
     { from: period.from, to: period.to },
-    { filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId } },
+    {
+      scope,
+      filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId },
+    },
   );
 
-  if (isLoading) return <WidgetSkeleton variant={loadingVariant} />;
-  if (error) return <WidgetErrorBody onRetry={() => refetch()} />;
-  if (!usage || !usage.total_runs) {
+  if (isLoading) return <WidgetSkeleton shape={EMPTY_CARDS[widget].shape} />;
+  if (error) return <WidgetErrorBody onRetry={() => void refetch()} />;
+  if (!usage?.total_runs) {
     return (
-      <WidgetEmptyBody
-        icon={EMPTY_ICON[emptyKey]}
-        title={t(`${emptyKey}.empty.title`)}
-        description={t(`${emptyKey}.empty.description`)}
+      <WidgetEmpty
+        widget={widget}
+        options={options}
+        period={usage?.first_run_at ? period : undefined}
       />
     );
   }
-  // Picking a new window holds the old answer rather than blanking ten cards
-  // at once, and dims it so the numbers on screen are visibly the ones being
-  // replaced. `aria-busy` says the same thing to a screen reader, which cannot
-  // see the opacity.
-  // Preserve the content minimum so the frame scrolls the whole body, bottom padding included.
   return (
     <div
       aria-busy={isStale || undefined}
       className={cn(
         "flex flex-1 flex-col transition-opacity",
+        // Recede, do not vanish: the numbers a reader was looking at stay put
+        // and visibly stop being current until the new window's arrive.
         isStale && "pointer-events-none opacity-50",
       )}
     >
       {children(usage)}
     </div>
   );
+}
+
+/**
+ * The period, when something ran before it: an empty card then says "nothing in
+ * these days". Undefined when nothing ever ran, and it says how to begin.
+ */
+export function useEverRan(period: Period, scope?: UsageScope): Period | undefined {
+  const { usage } = useUsageStats({ from: period.from, to: period.to }, { scope });
+  return usage?.first_run_at ? period : undefined;
 }

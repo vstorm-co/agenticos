@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui";
 import { BackgroundTasksWidget } from "./background-tasks";
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 const env = vi.hoisted(() => ({ state: vi.fn() }));
 vi.mock("@/hooks/use-conversation-tasks", () => ({
   useConversationTasks: () => env.state(),
@@ -13,7 +17,6 @@ function view() {
     <TooltipProvider>
       <BackgroundTasksWidget
         title="Background topics"
-        hint="Delegated work"
         period={{ preset: "30d", from: "2026-10-03", to: "2026-11-03" }}
       />
     </TooltipProvider>,
@@ -29,17 +32,16 @@ it("shows loading, error, empty, missing-response and active work with its stop 
     <TooltipProvider>
       <BackgroundTasksWidget
         title="Background topics"
-        hint="Delegated work"
         period={{ preset: "30d", from: "2026-10-03", to: "2026-11-03" }}
       />
     </TooltipProvider>,
   );
-  await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledOnce();
   current.unmount();
   env.state.mockReturnValue({ isPending: false, error: null, data: undefined, refetch: retry });
   const missing = view();
-  expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   missing.unmount();
   env.state.mockReturnValue({
     isPending: false,
@@ -48,7 +50,7 @@ it("shows loading, error, empty, missing-response and active work with its stop 
     stop: { mutate: stop, isPending: false },
   });
   const empty = view();
-  expect(screen.getByText("Delegate work while you keep talking")).toBeInTheDocument();
+  expect(screen.getByText("No agent is working now")).toBeInTheDocument();
   empty.unmount();
   env.state.mockReturnValue({
     isPending: false,
@@ -56,6 +58,8 @@ it("shows loading, error, empty, missing-response and active work with its stop 
     data: [
       {
         id: "t",
+        agent_id: "a",
+        created_at: "2026-11-03T09:00:00Z",
         title: "Export bug",
         conversation_id: "child",
         status: "running",

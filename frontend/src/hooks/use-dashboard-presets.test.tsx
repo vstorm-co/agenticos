@@ -55,13 +55,11 @@ describe("useDashboardPresets", () => {
     const result = await hook();
 
     await act(async () => {
-      await result.current.savePreset("Monday review", [
-        { widget: "runs", span: "s8", rows: "r3" },
-      ]);
+      await result.current.savePreset("Monday review", [{ widget: "runs", span: "s8" }]);
     });
 
     expect(api.createPreset).toHaveBeenCalledWith("Monday review", [
-      { widget: "runs", span: "s8", rows: "r3" },
+      { widget: "runs", span: "s8" },
     ]);
     await waitFor(() =>
       expect(result.current.presets).toEqual([{ id: "p1", name: "Monday review", entries: [] }]),

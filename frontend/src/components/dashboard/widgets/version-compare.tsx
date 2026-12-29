@@ -9,7 +9,7 @@ import { useUsageStats, useVersionUsage } from "@/hooks";
 import { versionTally } from "@/lib/run-outcomes";
 import { formatMs } from "../format";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 /**
@@ -21,13 +21,7 @@ import type { DashboardWidgetProps } from "./types";
  * one with two versions would turn one card into a listing's worth of
  * queries - if the busiest agent has only one version, the card says so.
  */
-export function VersionCompareWidget({
-  title,
-  hint,
-  period,
-  seeAll,
-  options,
-}: DashboardWidgetProps) {
+export function VersionCompareWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.version-compare");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -40,17 +34,17 @@ export function VersionCompareWidget({
   const [previous, current] = numbered.slice(-2);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {composed.isLoading || (topAgent !== null && versions.isLoading) ? (
-        <WidgetSkeleton variant="table" columns={3} />
+        <WidgetSkeleton shape="table" />
       ) : composed.error ? (
         <WidgetErrorBody onRetry={() => composed.refetch()} />
       ) : versions.error ? (
         <WidgetErrorBody onRetry={() => versions.refetch()} />
       ) : !topAgent || !previous || !current ? (
-        <WidgetEmptyBody title={t("empty.title")} description={t("empty.description")} />
+        <WidgetEmpty widget="version-compare" />
       ) : (
-        <div className="flex h-full flex-col gap-2">
+        <>
           <p className="text-muted-foreground text-xs">
             {t("subline", {
               agent: topAgent.name,
@@ -112,7 +106,7 @@ export function VersionCompareWidget({
               },
             ]}
           />
-        </div>
+        </>
       )}
     </WidgetFrame>
   );

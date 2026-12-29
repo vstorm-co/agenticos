@@ -10,6 +10,10 @@ import type { TableSummary } from "@/types/tables";
 
 const useTablesMock = vi.fn();
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useTables: (...args: unknown[]) => useTablesMock(...args),
 }));
@@ -46,7 +50,7 @@ function renderWidget(
   });
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <TablesWidget title="Tables" hint="" period={PERIOD} />
+      <TablesWidget title="Tables" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -59,25 +63,26 @@ describe("the tables widget", () => {
   it("lists a table by name, linking to its detail page", () => {
     renderWidget([table()]);
 
-    const link = screen.getByRole("link", { name: "Orders" });
+    const link = screen.getByRole("link", { name: /Orders/ });
     expect(link).toHaveAttribute("href", "/tables/t-1");
-    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("asks the server for the six most recently changed tables, rather than re-sorting a name-ordered page", () => {
+  it("asks the server for the three most recently changed tables, rather than re-sorting a name-ordered page", () => {
     // A page of `limit` rows ordered by name (the server's own default) could
     // never contain a table that only happens to sort late - sorting a
     // truncated page after the fact cannot recover what was never fetched.
     renderWidget([table()]);
 
-    expect(useTablesMock).toHaveBeenCalledWith({ sort: "last_change", limit: 6 });
+    expect(useTablesMock).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: "last_change", limit: 3 }),
+    );
   });
 
   it("renders exactly the rows the query answers with, in the order given", () => {
     renderWidget([table({ id: "t-1", name: "First" }), table({ id: "t-2", name: "Second" })]);
 
     const links = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(links).toEqual(["First", "Second"]);
+    expect(links.slice(0, 2)).toEqual(["FirstAug 10", "SecondAug 10"]);
   });
 
   it("says there are no tables yet, rather than drawing an empty list", () => {
@@ -97,7 +102,7 @@ describe("the tables widget", () => {
     renderWidget([], { error: new Error("boom"), refetch });
 
     expect(screen.queryByText("No tables yet")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 });

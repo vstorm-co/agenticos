@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { seriesColor } from "@/lib/dashboard/system";
+import type { WidgetId } from "@/lib/dashboard/registry";
 import { BarList, type BarListItem } from "./bar-list";
 import { DonutChart } from "./donut-chart";
 
@@ -30,12 +31,15 @@ export function Breakdown({
   style,
   centerLabel,
   centerSub,
+  next,
 }: {
   rows: BreakdownRow[];
   style: "bars" | "donut";
   /** The number in the ring's middle - the total these rows make up. */
   centerLabel: string;
   centerSub: string;
+  /** The widget whose short ranking to finish in outline. */
+  next?: WidgetId;
 }) {
   if (style === "donut") {
     const total = rows.reduce((sum, row) => sum + row.value, 0);
@@ -57,5 +61,5 @@ export function Breakdown({
       />
     );
   }
-  return <BarList items={rows} />;
+  return <BarList items={rows} next={next} />;
 }

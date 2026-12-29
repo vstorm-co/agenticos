@@ -7,6 +7,10 @@ import type { Period } from "@/lib/dashboard/period";
 import { ProjectsWidget } from "./projects";
 
 const useProjectsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-projects", () => ({
   useProjects: (...args: unknown[]) => useProjectsMock(...args),
 }));
@@ -16,7 +20,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-17", to: "2026-10-17" };
 function widget() {
   return render(
     <TooltipProvider>
-      <ProjectsWidget title="Projects" hint="Your projects" period={PERIOD} seeAll="/projects" />
+      <ProjectsWidget title="Projects" period={PERIOD} seeAll="/projects" />
     </TooltipProvider>,
   );
 }
@@ -87,7 +91,7 @@ describe("ProjectsWidget", () => {
       refetch,
     });
     widget();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 });

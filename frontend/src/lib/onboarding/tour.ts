@@ -418,8 +418,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "dashboard-filters", page: ROUTES.DASHBOARD, target: "dashboard-filters", inTour: true },
   // "?"-only: arranging the dashboard is detail the exhaustive walk covers, not a
   // first-run essential. Ungated — the layout is the reader's own, not org-scoped.
-  // Optional, because only the organization's view is arranged and everybody
-  // opens on their own.
+  // Optional, because a page with nothing on it yet has nothing to arrange.
   {
     id: "dashboard-customize",
     page: ROUTES.DASHBOARD,

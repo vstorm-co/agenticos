@@ -292,7 +292,7 @@ The inline role preview shows navigation filtered by the selected role and the a
 
 Catalog limits change discovery, not tool authority. Existing accessible accounts remain manageable in **Connected**, and published agent bindings keep their existing access checks. Search totals and pagination are filtered at the server. A private skill belonging to somebody else is never advertised as an installed copy to a reader who cannot see it. A refreshed console policy invalidates cached gallery results.
 
-For a role's **Default dashboard**, first arrange and save your own dashboard, then copy that saved arrangement in the role settings. Review the data-free layout preview and save separately. Filters pinned to a person or agent must be removed before sharing a role default. This prevents a personal arrangement from distributing private identifiers through organization settings. Layouts retain supported widths, heights, sections and presentation options; vectors or widget data are not copied.
+For a role's **Default dashboard**, first arrange and save your own dashboard, then copy that saved arrangement in the role settings. Review the data-free layout preview and save separately. Filters pinned to a person or agent must be removed before sharing a role default. This prevents a personal arrangement from distributing private identifiers through organization settings. Layouts retain supported widths, sections and presentation options; vectors or widget data are not copied.
 
 A configured role default becomes that role's home dashboard. A person's saved arrangement takes precedence, including an intentionally empty layout. Resetting their arrangement inherits the role default again. An absent role default preserves the standard home. Widget permission checks still run last for each reader. A failed layout or policy read shows an error and retry rather than briefly rendering another layout.
 
@@ -304,38 +304,51 @@ The rule applies to answer prices, delegation costs, conversation totals and bud
 
 ## The dashboard
 
-The landing page is an **arrangeable grid of widgets**, and it is the answer to
-"what is happening" without opening five pages.
+The landing page answers "what is happening" without opening five pages. It is a
+grid of cards you arrange yourself.
 
 Sixty-six cards exist. You will not see all of them: **a card is gated on the
-permission its data needs**, so a widget you may not read is never mounted and
-its queries are never issued — except your own notifications, below, which need
-only that you are signed in. An empty band disappears with its heading rather
-than sitting there empty.
+permission its data needs**, so a card you may not read is never mounted and its
+queries are never issued. Your own notifications, below, need only that you are
+signed in.
 
-A switch at the top says whose dashboard it is, and offers only the views you
-may open. Everybody opens on **Me**:
+The tabs at the top say whose dashboard it is, and offer only the views you may
+open. Everybody opens on **Me**:
 
-| View             | Answers                                                                                                                                                                                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Me**           | What waits for you, your period, your day, your chats, projects and agents, work in progress and what was made last. |
-| **Organization** | The arrangeable page below                                                                                                                                                                                                                                                   |
-| **Group**        | One [group](departments.md)'s members - their runs, spend, models, when they work and who uses it most. Choose the group beside the switch. A group whose members ran nothing in the period says so once, with a way to the group, rather than showing a page of empty cards |
-| **Deployment**   | Only for a [deployment admin](permissions.md) — platform totals, health, busiest tenants, ratings                                                                                                                                                                            |
+| View | Shows |
+| --- | --- |
+| **Me** | What waits for you, with its answer on the row; today's tasks and events; your latest results, chats, agents, apps and tables; your own numbers |
+| **Organization** | Runs, results and costs over one chart, what needs attention, the agents and people who run most, costs, when agents work, where work starts, recent apps and tables |
+| **Group** | The same for one [group](departments.md)'s members. Choose the group beside the tabs |
+| **Deployment** | Only for a [deployment admin](permissions.md): background jobs, services, the busiest organizations and totals across all of them |
 
-A waiting item on the Me view is a card with its answer on it, as in Inbox. Until something has run, the view shows **Get started** and Discover instead. Answered questions stop waiting when the server starts their admitted continuation. Clicking a dismissible toast closes it with a short exit; loading notices remain visible.
+**Waiting for you** lists tool approvals, questions, workflow steps and suggestions.
+Answer one on its row, and **Undo** takes the answer back for a few seconds. A call with a few short
+values shows them on one line; anything longer shows the whole request before it can
+be approved. The card keeps the same permissions as [Inbox](governance.md#approvals).
 
-Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include the reader’s tool approvals, parked chat questions and open Inbox proposals.
+**Today** ticks off your tasks and adds a new one; a ticked task stays in its place, so a
+second click puts it back.
 
-The organization's view shows the cards that answer with data, grouped into
-bands. The rest - integrations, channels, routines, knowledge sync, departments,
-members, sandboxes - wait in the catalog, one click away under **Customize**:
+### Before there is data { #dashboard-start }
 
-| Band                     | Answers                                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _(untitled, at the top)_ | The summary, runs over time and how they ended                                                                                                                |
-| **Needs attention**      | What is waiting: [approvals](governance.md#approvals), recent failures, budget headroom, your most recent [notifications](#the-bell)                          |
-| **Usage & cost**         | Which agents are used, spend, [voice minutes](#voice-calls), when the work happens, where runs come from, model mix, latency, answer quality, who is using it |
+Until you have run something, **Me** opens with **Get started**: start a chat, tell agents
+about you, connect a service, set up a routine, build an agent. Each step is ticked from
+what exists, wherever it was done, and you see only the steps you may take. **Hide** puts
+the card away. Beside it are agents to try and one tip at a time; closing a tip hides it in
+that browser. An organization or a group where nobody has run anything says so once, with
+what is ready to use.
+
+A card with only a few rows keeps its size: it shows what there is, the next step you may
+take, and an outline where more will appear. A card with nothing in the period offers a
+longer one. A card that could not be read says **Couldn't load this** and offers
+**Try again**; a failure is never shown as an empty card.
+
+### Cards kept in the catalog { #dashboard-catalog }
+
+The rest wait in **Customize → Add widget**, in groups you can search: integrations,
+channels, routines, knowledge sync, departments, members, sandboxes and the quality cards
+among them.
 
 **Approval outcomes** waits in the catalog, for whoever may view workflows. It shows how
 people decided the [approval steps](workflows.md#running-a-workflow) the period's
@@ -349,25 +362,6 @@ runs only, and how many lines the last 24 hours added, errors among them. A line
 its run and its workflow's name to that workflow's Logs page. It is empty until a step
 with a Quick Log has run, and it ignores the dashboard's period.
 
-The dashboard opens with **Get started** until each of its steps is done: tell
-agents about yourself, start a conversation, connect a service with your own
-account, set up a routine and build an agent - that one is a question to
-AgenticOS, which builds it with you. Somebody who builds agents has the
-organization's steps after those: publish an agent, give it a knowledge base, add
-departments, invite a teammate and - for whoever may - put an agent in a chat app.
-Each step is ticked from what exists, wherever it was done, not from a click on the
-card; closing the card hides it in that browser.
-
-Until you have a first run, your own view also shows **Discover AgenticOS**.
-
-It starts with personal Claude
-Code, ChatGPT (Codex) and Antigravity subscriptions, a first chat task and using
-AgenticOS from an existing coding client. Further tiles cover personal tool
-connections, projects and memory, followed by sandboxes, subagents, apps,
-routines, channels, browser use, knowledge and skills. Each links to its setup or
-working view; permission-dependent actions appear only to people who can use them.
-Close a tile, or all of them; that too is kept in the browser.
-
 Charts over time pick their own step. The span from the period's first run to now
 is drawn in at most 48 points, at the finest step that fits - a minute, five,
 fifteen, an hour, three or six hours, a day, a week - so an afternoon's runs read
@@ -375,18 +369,24 @@ in minutes and a quarter's in weeks rather than as one spike at the right edge.
 
 ### Rearranging it
 
-Drag a card, resize it, hide one. The arrangement is **yours** — scoped to you
-and the organization you are in, not to the organization — so changing it changes
-nobody else's page.
+**Customize** arranges the page on the cards themselves. Drag a card to move it, pull its corner
+to change its width, or open its settings to move, widen or remove it. Depending on the card,
+the settings also offer its own period, one agent, one person or another way to show it. A card
+is a third, a half, two thirds or the full width; its height follows what it holds. **Add
+section** puts a heading between cards, which can be folded. On a phone the same settings
+open under each card in a list.
 
-Each view keeps an arrangement of its own: **Customize** is on Me, the organization, a group and the
-deployment alike, and changing one leaves the others as they were. One arrangement
-serves every group, and holds only cards that can narrow to one. A role's default
-dashboard and its reset apply to the organization view.
+**Add widget** shows each card as it will look. Press a card to add it, press again to take
+it back. **Save** keeps the arrangement and **Cancel** leaves the page as it was.
 
-Save an arrangement as a named **preset** to keep more than one and switch
-between them. A duplicate name is refused rather than silently overwriting the
-snapshot you meant to keep.
+The arrangement is **yours**, for the organization you are in, so changing it changes nobody
+else's page. Each view keeps one of its own. One arrangement serves every group, and holds
+only cards that can narrow to one. A role's default dashboard applies to the organization
+view.
+
+**Layouts** saves an arrangement under a name, so you can keep several and switch between
+them, start from an empty page or go back to the default. A duplicate name is refused rather
+than overwriting the layout you meant to keep.
 
 !!! info "The gate runs last, on whatever it is handed"
 
@@ -457,12 +457,6 @@ Organization → AI & services shows individual cards with switches and expandab
 
 Scheduled, event and monitoring routines use the same dialog frame, with a fixed header and navigation and a scrolling form. Creating a watch walks through Configure, Message and Schedule; Back preserves your draft. Agent pickers show the same avatars as chat. Watch execution and delivery settings live together under one Advanced options panel.
 
-On the dashboard, Discover starts with personal accounts and everyday tasks. Hover over a
-_Your period_ sparkline to read its bucket and value; spend is formatted as money.
-Projects show descriptions, and agent rows use the same avatars as chat.
-
-Dashboard cards use the same compact rows, service marks and status labels. Counts and charts adapt to the card width, including custom layouts. Loading placeholders follow the kind of content being loaded; an unavailable briefing shows a retry instead of claiming that no proposals exist.
-
 A new chat greets you by local time and shows a compact composer. Files float above the transcript at every chat width. Narrow chats place settings beside Files; wider chats keep settings and the permission shield beside the model. Context usage stays an icon until opened.
 
 The new-chat Inbox line keeps loading, failure and empty states distinct. Dictation and calls use the same light surface as the composer. The Architect widget shares the primary action and dictation controls.
@@ -499,7 +493,7 @@ arguments from the request itself, with **Approve** and **Reject** level with it
 Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
-watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox line offers the first few, one at a time.
+watches. **Waiting for you** on the dashboard shows the first of them. The new-chat Inbox line offers the first few, one at a time.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
@@ -1751,8 +1745,7 @@ published; a personal subscription becomes the model of your own chats only.
 
 Everything else - who may join, two-step sign-in, tools, the team, your profile,
 the budget and branding - keeps a working default. The Inbox holds the first of them until they are done: a
-model, a first task, your mail or files, and the team. The dashboard's **Settings to
-review** list holds the rest.
+model, a first task, your mail or files, and the team.
 
 **Get started** after setup is finished opens a summary in the conversation's
 look: each chapter the person may set, with what was chosen and **Change**
@@ -1760,15 +1753,6 @@ beside each answer. Change asks that one question again and returns to the
 summary. With no model connected the summary says so: as the AI answer to
 change, for somebody who may connect one, and as waiting on an administrator
 for anybody else.
-
-**Settings to review** shows on the dashboard to whoever holds `org:settings` once the
-start is finished, outside a personal organization. While a deployment or
-organization stage is still open, that stage's card stands in its place. Each item - connecting AI,
-inviting the team, deciding who can join, requiring two-step verification, the
-budget and branding - links to where it is set, and counts as done when its
-setting is in place or once it has been opened. Who can join and branding appear
-only to an application administrator. The list can be hidden; what was opened and
-hidden is remembered in this browser.
 
 A member's start is a shorter conversation in the organization they joined. It
 asks for a name only when the account has none, a language only when the account
@@ -1847,11 +1831,9 @@ Completed chat turns keep the text delivered before an agent asks a question vis
 
 Run history distinguishes the person asking from the publisher whose authority admits an external request. An unlinked channel sender appears as their chat account, explicitly unverified, on desktop and phones; an anonymous request has no invented member identity. **Asked by** is visible by default. The run API retains `user_id` for its authority context and exposes `initiated_by_publisher_fallback` and `asked_in_chat` for truthful attribution. This presentation does not link accounts or grant access to a publisher’s personal connections.
 
-The period selector sits beside the dashboard view tabs. Recent visuals prefer saved thumbnails; when a thumbnail is unavailable, a drawing is rebuilt for its owner and rendered in the isolated visual frame as its tile approaches the viewport. This fallback does not require a server browser.
+Recent visuals prefer saved thumbnails; when a thumbnail is unavailable, a drawing is rebuilt for its owner and rendered in the isolated visual frame as its tile approaches the viewport. This fallback does not require a server browser.
 
 Search is the magnifying-glass button beside the sidebar collapse control; the keyboard shortcut remains available. On desktop, the main workspace has a rounded frame beside the sidebar. Galleries place resource cards directly on the page.
-
-The dashboard puts Discover tips after its data. Briefing uses rows with actions beside the text when space allows. Empty widget explanations expand from their summary; failures and retry controls stay visible.
 
 The agent builder keeps Test, Open in chat and Publish prominent; Open in chat and continuing your conversation appear once the agent is published. More actions contains sharing, the visual map, continuing your conversation and export. Activity combines period, filters, column selection and export in one toolbar. Columns can show the author, surface, model and token count; cost, duration and start time stay in the main table.
 
@@ -1923,4 +1905,4 @@ In the main chat, the agent chip chooses the agent. The **Model** button beside 
 
 On phones, the chat menu opens with Workspace, Share and Status when available. Open **More actions** for Rename, Favourite, Archive and Delete, **Settings** for tools, connections, notifications and remembered approvals, or **Usage** for context and cost.
 
-On phones, dashboard layouts and customization move into **More page actions**. Table search shares a row with compact filter, sort and view-settings buttons; **Group by** is inside view settings. Onboarding keeps short mobile action labels with their full accessible names. Project tracking dialogs leave space around focused fields so their focus outlines remain visible.
+On phones, the dashboard's **Customize** is under its last card. Table search shares a row with compact filter, sort and view-settings buttons; **Group by** is inside view settings. Onboarding keeps short mobile action labels with their full accessible names. Project tracking dialogs leave space around focused fields so their focus outlines remain visible.

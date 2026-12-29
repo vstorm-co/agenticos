@@ -19,6 +19,10 @@ import type { Period } from "@/lib/dashboard/period";
 
 const useUsageStatsMock = vi.fn();
 const useAgentsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
   useAgents: (...args: unknown[]) => useAgentsMock(...args),
@@ -85,7 +89,7 @@ function renderWidget(dense = false) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <AgentsAdoptionWidget title="Agents: adopted and forgotten" hint="" period={PERIOD} />
+        <AgentsAdoptionWidget title="Agents: adopted and forgotten" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -97,31 +101,22 @@ beforeEach(() => {
 });
 
 describe("the agent adoption widget", () => {
-  it("keeps all five ranked agents and all five idle agents in the card", () => {
+  it("keeps all five ranked agents and counts the published ones that did not run", () => {
     renderWidget(true);
     for (const name of ["AgenticOS", "Haiku", "Sonnet", "Glossary radar", "Opus"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    for (const name of [
-      "Antoni Ghostwriter",
-      "Client analysis",
-      "Buying journey verifier",
-      "vincent_v2",
-      "oss-dashboard",
-    ]) {
-      expect(screen.getByText(name, { exact: true })).toBeInTheDocument();
-    }
-    expect(screen.getByText(/Published but idle this period:/)).toBeInTheDocument();
+    expect(screen.getByText("5 published agents did not run")).toBeInTheDocument();
   });
 
-  it("draws each agent's face at the size the run table draws it", () => {
+  it("draws each agent's face at the size every ranking draws one", () => {
     // jsdom loads no image, so Radix stays in its fallback state - the generated
     // face, which is what an organization that uploaded nothing actually sees.
-    // 20px box, set on the avatar root two levels above the picture itself.
+    // 28px box, set on the avatar root two levels above the picture itself.
     const { container } = renderWidget();
     const face = container.querySelector("svg.h-full")!;
 
-    expect(face.parentElement?.parentElement).toHaveClass("h-5", "w-5", "text-xs");
+    expect(face.parentElement?.parentElement).toHaveClass("size-7");
   });
 
   it("gives two agents two faces, where their labels both truncate", () => {

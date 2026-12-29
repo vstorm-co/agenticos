@@ -8,9 +8,8 @@ import { holdsSessions, tenantShare, watchableConnections } from "@/lib/dashboar
 import type { SandboxConnectionRecord } from "@/lib/sandbox-connections-api";
 import { MARK_CLASS } from "@/lib/dashboard/system";
 import { WidgetFrame } from "../widget-frame";
-import { Boxes } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 /**
@@ -28,37 +27,24 @@ import type { DashboardWidgetProps } from "./types";
  *
  * Ignores the period filter: every figure here is true only of this moment.
  */
-export function SandboxCapacityWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.widgets.sandbox-capacity");
+export function SandboxCapacityWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const { connections, isLoading, error, refresh } = useSandboxConnections();
   const hosts = watchableConnections(connections);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
-        <WidgetSkeleton variant="bars" />
+        <WidgetSkeleton shape="rank" />
       ) : error !== null ? (
         <WidgetErrorBody onRetry={() => void refresh()} />
       ) : hosts.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Boxes}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="sandbox-capacity" />
       ) : (
-        <div className="flex h-full flex-col justify-between gap-3">
-          <ul className="space-y-3">
-            {hosts.map((host) => (
-              <HostCapacity key={host.id} connection={host} />
-            ))}
-          </ul>
-          {/* On screen, not behind the header's info icon like the rest of a
-              card's explanation. A reader who is refused a sandbox while this
-              card shows room to spare would otherwise have no way to learn that
-              the missing figure is missing rather than zero - which is the same
-              failure as an unreachable host reading as idle, one level up. */}
-          <p className="text-muted-foreground text-xs leading-snug">{t("hostUncounted")}</p>
-        </div>
+        <ul className="space-y-4">
+          {hosts.slice(0, 4).map((host) => (
+            <HostCapacity key={host.id} connection={host} />
+          ))}
+        </ul>
       )}
     </WidgetFrame>
   );
@@ -74,11 +60,11 @@ function HostCapacity({ connection }: { connection: SandboxConnectionRecord }) {
   const share = listing === null ? null : tenantShare(listing);
 
   return (
-    <li className="space-y-2 text-xs">
+    <li className="space-y-2 text-sm">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-foreground truncate font-medium">{connection.name}</span>
         {share !== null ? (
-          <span className="text-foreground shrink-0 tabular-nums">
+          <span className="text-muted-foreground shrink-0 tabular-nums">
             {share.limit === null
               ? t("openUncapped", { count: share.used })
               : t("openOfTenantLimit", { used: share.used, limit: share.limit })}

@@ -8,6 +8,10 @@ import type { Room } from "@/types/room";
 import { RoomsWidget } from "./rooms";
 
 const useRoomsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-rooms", () => ({
   useRooms: (...args: unknown[]) => useRoomsMock(...args),
 }));
@@ -47,7 +51,7 @@ function rooms(list: Room[], extra: Partial<{ isLoading: boolean; error: unknown
 function widget() {
   return render(
     <TooltipProvider>
-      <RoomsWidget title="Rooms" hint="Your rooms" period={PERIOD} seeAll="/room" />
+      <RoomsWidget title="Rooms" period={PERIOD} seeAll="/room" />
     </TooltipProvider>,
   );
 }
@@ -75,12 +79,14 @@ describe("RoomsWidget", () => {
       "/room?id=r-busy",
       "/room?id=r-quiet",
     ]);
-    expect(within(named).getByRole("status")).toHaveAccessibleName(
+    expect(within(named.closest("li")!).getByRole("status")).toHaveAccessibleName(
       "1 unread message, it mentions you",
     );
-    expect(within(busy).getByRole("status")).toHaveAccessibleName("7 unread messages");
-    expect(within(quiet).queryByRole("status")).toBeNull();
-    expect(within(quiet).getByText("3 people")).toBeInTheDocument();
+    expect(within(busy.closest("li")!).getByRole("status")).toHaveAccessibleName(
+      "7 unread messages",
+    );
+    expect(within(quiet.closest("li")!).queryByRole("status")).toBeNull();
+    expect(within(quiet.closest("li")!).getByText("3 people")).toBeInTheDocument();
   });
 
   it("leaves out the open rooms the reader is not in and the archived ones, and shows four", () => {
@@ -96,18 +102,18 @@ describe("RoomsWidget", () => {
     expect(roomLinks()).toHaveLength(4);
   });
 
-  it("marks a private room with a lock", () => {
+  it("says a room is private", () => {
     rooms([room({ visibility: "private" })]);
     widget();
 
-    expect(screen.getByRole("img", { name: "Private" })).toBeInTheDocument();
+    expect(screen.getByText("Private · 3 people")).toBeInTheDocument();
   });
 
   it("says what a room is when the reader is in none", () => {
     rooms([room({ my_role: null })]);
     widget();
 
-    expect(screen.getByText("No rooms yet")).toBeInTheDocument();
+    expect(screen.getByText("You're not in any room yet")).toBeInTheDocument();
   });
 
   it("offers a retry when the rooms could not be read", async () => {
@@ -120,7 +126,7 @@ describe("RoomsWidget", () => {
     });
     widget();
 
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 

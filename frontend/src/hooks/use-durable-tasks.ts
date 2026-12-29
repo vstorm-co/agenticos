@@ -44,6 +44,7 @@ export function useDurableTasks(tableId?: string, skip = 0) {
     if (current()) {
       void client.invalidateQueries({ queryKey: qk.durableTasks.all(scope) });
       void client.invalidateQueries({ queryKey: qk.tables.all() });
+      void client.invalidateQueries({ queryKey: qk.agendas(tenant) });
       void client.invalidateQueries({ queryKey: qk.outcomes.all() });
       void client.invalidateQueries({ queryKey: qk.suggestions.mine() });
       void client.invalidateQueries({ queryKey: qk.notifications.all() });

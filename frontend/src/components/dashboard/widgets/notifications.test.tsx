@@ -16,6 +16,10 @@ vi.unmock("next-intl");
 
 const useNotificationInboxMock = vi.fn();
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useNotificationInbox: (...args: unknown[]) => useNotificationInboxMock(...args),
 }));
@@ -53,7 +57,7 @@ function renderWidget(
   render(
     <NextIntlClientProvider locale={locale} messages={locale === "pl" ? polish : messages}>
       <TooltipProvider>
-        <NotificationsWidget title="Notifications" hint="" period={PERIOD} />
+        <NotificationsWidget title="Notifications" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -81,21 +85,21 @@ describe("the notifications widget", () => {
   it("says nothing is waiting, rather than drawing an empty list", () => {
     renderWidget({ notifications: [] });
 
-    expect(screen.getByText("Nothing here yet")).toBeVisible();
+    expect(screen.getByText("No notifications")).toBeVisible();
   });
 
   it("draws a placeholder while the list is being read", () => {
     renderWidget({ isLoading: true });
 
-    expect(screen.queryByText("Nothing here yet")).toBeNull();
+    expect(screen.queryByText("No notifications")).toBeNull();
   });
 
   it("says the list could not be read, and retries through the same hook", async () => {
     const refetch = vi.fn();
     renderWidget({ error: "Not authenticated", refetch });
 
-    expect(screen.queryByText("Nothing here yet")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(screen.queryByText("No notifications")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 

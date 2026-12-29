@@ -8,7 +8,12 @@ import type { Period } from "@/lib/dashboard/period";
 import type { GroupQuality } from "@/types/groups";
 
 const useGroupsQualityMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
+  useUsageStats: () => ({ usage: { total_runs: 0, first_run_at: null } }),
   useGroupsQuality: (...args: unknown[]) => useGroupsQualityMock(...args),
 }));
 vi.mock("@/stores", () => ({
@@ -33,7 +38,7 @@ function withQuality(state: { items?: GroupQuality[]; isLoading?: boolean; error
 function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <DepartmentQualityWidget title="Answer quality by department" hint="" period={PERIOD} />
+      <DepartmentQualityWidget title="Answer quality by department" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -54,8 +59,8 @@ describe("the department quality widget (#2101)", () => {
       from: PERIOD.from,
       to: PERIOD.to,
     });
-    expect(screen.getByText("25% helpful · 4 ratings")).toBeInTheDocument();
-    expect(screen.getByText("90% helpful · 10 ratings")).toBeInTheDocument();
+    expect(screen.getByText("25%")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ops" })).toHaveAttribute("href", "/groups/g-ops");
   });
 
@@ -63,18 +68,18 @@ describe("the department quality widget (#2101)", () => {
     withQuality({ items: [] });
     renderWidget();
 
-    expect(screen.getByText("No department ratings yet")).toBeInTheDocument();
+    expect(screen.getByText("No ratings from groups yet")).toBeInTheDocument();
   });
 
   it("loads, and offers a retry when the read fails", () => {
     withQuality({ isLoading: true });
     const { unmount } = renderWidget();
-    expect(screen.queryByText("No department ratings yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No ratings from groups yet")).not.toBeInTheDocument();
     unmount();
 
     withQuality({ error: new Error("boom") });
     renderWidget();
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 });

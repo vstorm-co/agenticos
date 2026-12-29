@@ -1,5 +1,5 @@
 ---
-source_sha: "d31b46d5d538"
+source_sha: "5e2b58e0f956"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -324,7 +324,7 @@ La vista previa del rol filtra la navegación según el rol elegido y los permis
 
 Los límites del catálogo cambian el descubrimiento, no los permisos de herramientas. Las cuentas existentes accesibles siguen gestionándose en **Conectadas**, y los enlaces de agentes publicados conservan sus controles de acceso. El servidor filtra antes de contar y paginar. Un Skill privado de otra persona nunca se anuncia como copia instalada a quien no puede verlo. Al actualizar la política de la consola se invalidan los resultados de galería almacenados.
 
-Para el **Panel predeterminado** de un rol, primero organiza y guarda tu panel personal y después cópialo en los ajustes del rol. Revisa la vista previa de la disposición sin datos y guarda por separado. Antes de compartir se deben quitar los filtros fijados a una persona o agente, para no distribuir identificadores privados mediante los ajustes de la organización. Se conservan anchos, alturas, secciones y opciones compatibles; no se copian vectores ni datos de widgets.
+Para el **Panel predeterminado** de un rol, primero organiza y guarda tu panel personal y después cópialo en los ajustes del rol. Revisa la vista previa de la disposición sin datos y guarda por separado. Antes de compartir se deben quitar los filtros fijados a una persona o agente, para no distribuir identificadores privados mediante los ajustes de la organización. Se conservan anchos, secciones y opciones compatibles; no se copian vectores ni datos de widgets.
 
 La disposición configurada del rol pasa a ser su página inicial. Una disposición personal guardada tiene prioridad, incluso si está vacía intencionadamente. Restablecerla vuelve a heredar la del rol. Sin una configuración del rol se mantiene la página inicial estándar. Los permisos de widgets se comprueban al final para cada persona. Un fallo al leer la disposición o política muestra error y reintento en lugar de otra disposición durante la carga.
 
@@ -336,40 +336,52 @@ La regla cubre precios de respuestas, costes de delegaciones, totales de convers
 
 ## El dashboard { #the-dashboard }
 
-La página de inicio es una **cuadrícula de widgets que tú ordenas**, y es la
-respuesta a "qué está pasando" sin abrir cinco páginas.
+La página de inicio responde a "qué está pasando" sin abrir cinco páginas. Es una
+cuadrícula de tarjetas que ordenas tú.
 
-Existen sesenta y seis tarjetas. No las verás todas: **cada tarjeta está
-protegida por el permiso que necesitan sus datos**, así que un widget que no
-puedes leer nunca se monta y sus consultas nunca se lanzan — excepto tus
-propias notificaciones, más abajo, que solo necesitan que hayas iniciado
-sesión. Una banda vacía desaparece junto con su título en lugar de quedarse ahí
-vacía.
+Existen sesenta y seis tarjetas. No las verás todas: **cada tarjeta está protegida por el
+permiso que necesitan sus datos**, así que una tarjeta que no puedes leer nunca se monta y
+sus consultas nunca se lanzan. Tus propias notificaciones, más abajo, solo necesitan que
+hayas iniciado sesión.
 
-Un selector arriba dice de quién es el dashboard, y ofrece solo las vistas que
-puedes abrir. Todos empiezan en **Me**:
+Las pestañas de arriba dicen de quién es el dashboard, y ofrecen solo las vistas que puedes
+abrir. Todos empiezan en **Me**:
 
-| Vista            | Responde a                                                                                                                                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Me**           | Lo que te espera, tu período, tu día, tus chats, proyectos y agentes, el trabajo en curso y lo último creado. |
-| **Organization** | La página que se ordena, descrita abajo                                                                                                                                                                                                                                                     |
-| **Group**        | Los miembros de un [grupo](departments.md) - sus runs, gasto, modelos, cuándo trabajan y quién lo usa más. El grupo se elige junto al selector. Un grupo cuyos miembros no ejecutaron nada en el periodo lo dice una vez, con un enlace al grupo, en lugar de una página de tarjetas vacías |
-| **Deployment**   | Solo para un [administrador del despliegue](permissions.md) — totales de la plataforma, salud, inquilinos más activos, valoraciones                                                                                                                                                         |
+| Vista | Muestra |
+| --- | --- |
+| **Me** | Lo que te espera, con su respuesta en la fila; las tareas y eventos de hoy; tus últimos resultados, chats, agents, apps y tablas; tus propios números |
+| **Organization** | Runs, resultados y costes en un gráfico, lo que requiere atención, los agents y personas con más runs, costes, cuándo trabajan los agents, dónde empieza el trabajo, apps y tablas recientes |
+| **Group** | Lo mismo para los miembros de un [grupo](departments.md). El grupo se elige junto a las pestañas |
+| **Deployment** | Solo para un [administrador del despliegue](permissions.md): trabajos en segundo plano, servicios, las organizaciones más activas y totales de todas |
 
-Lo que espera en la vista Me es una tarjeta que se responde ahí mismo, como en Inbox. Mientras no se haya ejecutado nada, la vista muestra en su lugar **Get started** y Discover. Las preguntas respondidas dejan de esperar cuando el servidor inicia la continuación admitida. Un clic cierra los avisos descartables con una salida breve; los avisos de operaciones en curso siguen visibles.
+**Waiting for you** reúne aprobaciones de herramientas, preguntas, pasos de workflow y
+sugerencias. Respondes en la propia fila, y **Undo** retira la respuesta durante unos
+segundos. Una llamada con pocos valores cortos los muestra en una línea; si es más larga,
+muestra la solicitud completa antes de poder aprobarla. La tarjeta respeta los mismos permisos
+que [Inbox](governance.md#approvals).
 
-Las tarjetas de calidad, como **Agents that need attention** e **Improvements waiting for you**, siguen disponibles en la vista de organización mediante **Customize**. Las decisiones, los permisos y los enlaces de mejora no cambian. El contador personal incluye aprobaciones propias de herramientas, preguntas pendientes del chat y propuestas abiertas de Inbox.
+**Today** marca tus tareas como hechas y añade otras; una tarea marcada se queda en su
+sitio, así que un segundo clic la recupera.
 
-La vista de la organización muestra las tarjetas que responden con datos,
-agrupadas en bandas. El resto - integraciones, canales, rutinas, sincronización
-de conocimiento, departamentos, miembros, sandboxes - espera en el catálogo, a un
-clic bajo **Customize**:
+### Antes de que haya datos { #dashboard-start }
 
-| Banda                           | Responde a                                                                                                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| _(sin título, arriba del todo)_ | El resumen, los runs en el tiempo y cómo terminaron                                                                                                                            |
-| **Needs attention**             | Lo que está esperando: [aprobaciones](governance.md#approvals), fallos recientes, margen de budget, tus [notificaciones](#the-bell) más recientes                              |
-| **Usage & cost**                | Qué agents se usan, gasto, [minutos de voz](#voice-calls), cuándo ocurre el trabajo, de dónde vienen los runs, mezcla de modelos, latencia, calidad de respuesta, quién lo usa |
+Mientras no hayas ejecutado nada, **Me** se abre con **Get started**: empezar un chat, contar
+a los agents sobre ti, conectar un servicio, configurar una rutina, crear un agent. Cada paso
+se marca a partir de lo que existe, se haya hecho donde se haya hecho, y solo ves los pasos
+que puedes dar. **Hide** guarda la tarjeta. Al lado hay agents para probar y un consejo cada
+vez; un consejo cerrado queda oculto en ese navegador. Una organización o un grupo donde
+nadie ha ejecutado nada lo dice una vez y muestra lo que ya está listo.
+
+Una tarjeta con pocas filas conserva su tamaño: muestra lo que hay, el siguiente paso que
+puedes dar y un contorno donde aparecerá el resto. Una tarjeta sin datos en el periodo ofrece
+uno más largo. Una tarjeta que no se pudo leer lo dice y ofrece **Try again**; un fallo nunca
+se muestra como una tarjeta vacía.
+
+### Tarjetas del catálogo { #dashboard-catalog }
+
+El resto espera en **Customize → Add widget**, en grupos con búsqueda: entre otras,
+integraciones, canales, rutinas, sincronización de conocimiento, departamentos, miembros,
+sandboxes y las tarjetas de calidad.
 
 La tarjeta **Approval outcomes** espera en el catálogo, para quien pueda ver workflows.
 Muestra cómo decidieron las personas los [pasos de aprobación](workflows.md#running-a-workflow)
@@ -385,28 +397,6 @@ workflows que puedes ver escribieron en runs reales, y cuántas líneas añadier
 del workflow con su página Logs. Está vacía hasta que se ejecuta un paso con Quick Log, y
 no atiende al periodo del dashboard.
 
-El dashboard se abre con **Get started** hasta completar cada paso: contarles a
-los agents sobre ti, empezar una conversación, conectar un servicio con tu
-propia cuenta, configurar una rutina y crear un agent - este último es una
-pregunta a AgenticOS, que lo crea contigo.
-
-Quien construye agents tiene después los pasos de la organización: publicar un
-agent, darle una base de conocimiento, añadir departamentos, invitar a alguien
-del equipo y - quien pueda - poner un agent en una app de chat. Cada paso se
-marca a partir de lo que existe, se haya hecho donde se haya hecho, no de un
-clic en la tarjeta; cerrar la tarjeta la oculta en ese navegador.
-
-Hasta tu primera ejecución, tu propia vista muestra además **Discover AgenticOS**.
-
-Empieza con suscripciones
-personales de Claude Code, ChatGPT (Codex) y Antigravity, una primera tarea en el
-chat y el uso desde un cliente de programación existente. Otras tarjetas muestran
-conexiones personales a herramientas, proyectos y memoria, seguidas de sandboxes,
-subagents, apps, routines, canales, navegador, conocimiento y skills. Cada una
-lleva a su configuración o vista de trabajo; las acciones que requieren permisos
-solo aparecen para quienes pueden usarlas. Cierra una tarjeta o todas; también
-se guarda en el navegador.
-
 Los gráficos en el tiempo eligen su propio paso. El tramo desde el primer run del
 periodo hasta ahora se dibuja en 48 puntos como mucho, con el paso más fino que
 cabe - un minuto, cinco, quince, una hora, tres o seis horas, un día, una
@@ -415,19 +405,25 @@ de como un pico en el borde derecho.
 
 ### Reordenarlo { #rearranging-it }
 
-Arrastra una tarjeta, cambia su tamaño, oculta otra. La disposición es **tuya** —
-ligada a ti y a la organización en la que estás, no a la organización — así que
-cambiarla no cambia la página de nadie más.
+**Customize** ordena la página sobre las propias tarjetas. Arrastra una tarjeta para moverla,
+tira de su esquina para cambiar el ancho o abre sus ajustes para moverla, ensancharla o
+quitarla. Según la tarjeta, los ajustes ofrecen también su propio periodo, un agent, una
+persona u otra forma de mostrarla. Una tarjeta ocupa un tercio, la mitad, dos tercios o todo
+el ancho; su altura sigue a su contenido. **Add section** pone entre las tarjetas un título
+que se puede plegar. En el teléfono, los mismos ajustes se abren bajo cada tarjeta en una
+lista.
 
-Cada vista conserva su propia disposición: **Customize** está en Me, la organización, un grupo
-y el despliegue por igual, y cambiar una deja las demás como estaban. Todos los grupos
-comparten una disposición, solo con tarjetas que se pueden limitar a un grupo. El
-dashboard predeterminado de un rol y su restablecimiento se aplican a la vista de la
-organización.
+**Add widget** muestra cada tarjeta tal como se verá. Pulsa una para añadirla y otra vez para
+retirarla. **Save** guarda la disposición y **Cancel** deja la página como estaba.
 
-Guarda una disposición como **preset** con nombre para tener más de una e ir
-alternando. Un nombre repetido se rechaza en lugar de sobrescribir en silencio la
-instantánea que querías conservar.
+La disposición es **tuya**, en la organización en la que estás, así que cambiarla no cambia
+la página de nadie más. Cada vista conserva la suya. Todos los grupos comparten una, solo con
+tarjetas que se pueden limitar a un grupo. El dashboard predeterminado de un rol se aplica a
+la vista de la organización.
+
+**Layouts** guarda una disposición con un nombre, para tener varias y alternar, empezar
+desde una página vacía o volver a la predeterminada. Un nombre repetido se rechaza en lugar
+de sobrescribir la que querías conservar.
 
 !!! info "La comprobación de permisos corre la última, sobre lo que le llegue"
 
@@ -497,13 +493,6 @@ Organización → IA y servicios muestra tarjetas individuales con interruptores
 
 Las rutinas programadas, por eventos y de seguimiento usan el mismo marco de diálogo, con encabezado y navegación fijos y un formulario desplazable. Crear un seguimiento recorre Configuración, Mensaje y Frecuencia; Atrás conserva el borrador. El selector de agentes muestra los mismos avatares que el chat. Las opciones de ejecución y entrega del seguimiento están reunidas en un solo panel de opciones avanzadas.
 
-Discover comienza con cuentas personales y tareas cotidianas en el dashboard. Al pasar el puntero
-por una curva de _Your period_ aparecen el intervalo y el valor; los costes se
-muestran como importes. Los proyectos muestran descripciones y los agentes usan
-los mismos avatares que en el chat.
-
-Las tarjetas del panel usan filas compactas coherentes, símbolos de servicios y etiquetas de estado. Las cifras y los gráficos se adaptan al ancho de la tarjeta, también en diseños personalizados. Los indicadores de carga reflejan el tipo de contenido; un resumen no disponible permite reintentar en vez de afirmar que no hay propuestas.
-
 Un chat nuevo saluda según la hora local y muestra un editor compacto. Files flota sobre el historial en cualquier ancho del chat. En chats estrechos, los ajustes aparecen junto a Files; en chats más anchos, los ajustes y el escudo de permisos permanecen junto al modelo. El uso de contexto permanece como icono hasta abrirlo.
 
 La línea de Inbox del chat nuevo mantiene distintos los estados de carga, error y lista vacía. El dictado y las llamadas usan la misma superficie ligera que el editor. El widget de Architect comparte el botón principal y los controles de dictado.
@@ -535,8 +524,8 @@ el run.
 
 Filtra por su origen, o abre **Hecho** para ver lo que ya aceptaste o
 descartaste y recuperar algo descartado. **What they found** en la tarjeta de
-vigilancias de Rutinas la abre filtrada a las vigilancias. Filas más cortas
-encabezan tu dashboard como **Briefing**. La línea de la bandeja en un chat nuevo ofrece los primeros, uno a uno.
+vigilancias de Rutinas la abre filtrada a las vigilancias. La tarjeta
+**Waiting for you** del dashboard muestra los primeros. La línea de la bandeja en un chat nuevo ofrece los primeros, uno a uno.
 
 Lo que una vigilancia encuentra y no hace falta avisar al momento espera a tu
 mañana: a la hora que mantiene la proactividad de la organización, una
@@ -1847,8 +1836,7 @@ Todo lo demás - quién puede unirse, el inicio de
 sesión en dos pasos, las herramientas, el equipo, tu perfil, el presupuesto y la
 marca - conserva un valor predeterminado que funciona. Inbox reúne lo
 primero hasta que esté hecho: un modelo,
-una primera tarea, tu correo o archivos y el equipo. La lista **Settings to review** del
-panel reúne el resto.
+una primera tarea, tu correo o archivos y el equipo.
 
 **Get started** con la configuración terminada abre un resumen con el aspecto de
 la conversación: cada capítulo que la persona puede ajustar, con lo elegido y
@@ -1856,15 +1844,6 @@ la conversación: cada capítulo que la persona puede ajustar, con lo elegido y
 regresa al resumen. Sin un modelo conectado, el resumen lo dice: como la
 respuesta de IA que cambiar, para quien puede conectar uno, y como espera a un
 administrador para los demás.
-
-**Settings to review** aparece en el dashboard para quien tiene `org:settings` una vez
-terminado el inicio, fuera de una organización personal. Mientras una etapa
-de despliegue u organización siga abierta, su tarjeta ocupa ese lugar. Cada elemento - conectar
-la IA, invitar al equipo, decidir quién puede unirse, exigir la verificación en dos
-pasos, el presupuesto y la marca - enlaza con el lugar donde se configura, y cuenta
-como hecho cuando su ajuste existe o en cuanto se ha abierto. Quién puede unirse y
-la marca solo se muestran a un administrador de la aplicación. La lista se puede
-ocultar; lo abierto y lo ocultado se recuerda en este navegador.
 
 El inicio de un miembro es una conversación más corta en la organización a la que
 se unió. Pregunta el nombre solo cuando la cuenta no tiene ninguno, el idioma solo
@@ -1950,8 +1929,6 @@ El historial distingue a quien pregunta del publicador cuya autoridad admite una
 El selector de período aparece junto a las pestañas del panel. Las visualizaciones recientes prefieren miniaturas guardadas; si no hay una disponible, el dibujo se reconstruye para su propietario y se muestra en un marco aislado cuando la tarjeta se acerca al área visible. Esta vista no requiere un navegador en el servidor.
 
 La búsqueda se abre con la lupa junto al control para contraer la barra lateral; el atajo de teclado sigue disponible. En escritorio, el área de trabajo tiene un marco redondeado junto a la barra lateral. Las galerías muestran las tarjetas de recursos directamente en la página.
-
-El dashboard muestra los consejos Discover después de sus datos. Briefing utiliza filas con acciones junto al texto cuando hay espacio. Las explicaciones de widgets vacíos se despliegan desde su resumen; los errores y los controles para reintentar permanecen visibles.
 
 El editor de agentes destaca Probar, Abrir en el chat y Publicar; Abrir en el chat y continuar la conversación aparecen cuando el agente está publicado. Más acciones contiene compartir, el mapa visual, continuar la conversación y exportar. Actividad reúne período, filtros, selección de columnas y exportación en una barra. Las columnas pueden mostrar autor, superficie, modelo y tokens; coste, duración y hora de inicio permanecen en la tabla principal.
 

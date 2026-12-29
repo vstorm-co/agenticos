@@ -7,7 +7,12 @@ import { OrgRatingsWidget } from "./org-ratings";
 import type { Period } from "@/lib/dashboard/period";
 
 const useRatingsSummaryMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
+  useUsageStats: () => ({ usage: { total_runs: 0, first_run_at: null } }),
   useRatingsSummary: (...args: unknown[]) => useRatingsSummaryMock(...args),
 }));
 
@@ -25,7 +30,7 @@ function withRatings(ratings: unknown) {
 function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <OrgRatingsWidget title="Answer quality" hint="" period={PERIOD} />
+      <OrgRatingsWidget title="Answer quality" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }

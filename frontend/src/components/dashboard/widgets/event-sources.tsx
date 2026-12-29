@@ -1,34 +1,40 @@
 "use client";
 
-import { Plug } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { Figure } from "@/components/ui";
 import { useEventSources } from "@/hooks/use-event-sources";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { Webhook } from "lucide-react";
+import { ROUTES } from "@/lib/constants";
+import { StatusList } from "../primitives/status-list";
 import type { DashboardWidgetProps } from "./types";
 
-export function EventSourcesWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function EventSourcesWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.event-sources");
-  const format = useFormatter();
   const { data, isLoading, error, refetch } = useEventSources();
   const sources = data?.items ?? [];
-  const active = sources.filter((source) => source.is_active).length;
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : sources.length === 0 ? (
-        <WidgetEmptyBody icon={Plug} title={t("empty")} />
+        <WidgetEmpty widget="event-sources" />
       ) : (
-        <div className="grid grid-cols-2 gap-4">
-          <Figure label={t("active")} value={format.number(active)} />
-          <Figure label={t("paused")} value={format.number(sources.length - active)} />
-        </div>
+        <StatusList
+          next="event-sources"
+          rows={sources.slice(0, 4).map((source) => ({
+            id: source.id,
+            label: source.name,
+            href: ROUTES.EVENT_SOURCES,
+            icon: <Webhook aria-hidden />,
+            pill: t(source.is_active ? "active" : "paused"),
+            tone: source.is_active ? "ok" : "neutral",
+          }))}
+        />
       )}
     </WidgetFrame>
   );

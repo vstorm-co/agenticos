@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,19 +19,14 @@ import { ReachableWidget } from "./reachable";
  */
 
 const useMembersMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({ useMembers: (...args: unknown[]) => useMembersMock(...args) }));
 const presenceRead = vi.fn<(ids: string[]) => PeoplePresenceRead>();
 vi.mock("@/hooks/use-presence", () => ({
   usePeoplePresenceRead: (ids: string[]) => presenceRead(ids),
-}));
-vi.mock("@/components/people/people-faces", () => ({
-  PeopleFaces: ({ people }: { people: { user_id: string; name: string }[] }) => (
-    <ul aria-label="faces">
-      {people.map((person) => (
-        <li key={person.user_id}>{person.name}</li>
-      ))}
-    </ul>
-  ),
 }));
 
 function member(userId: string, name: string | null): OrganizationMember {
@@ -93,7 +88,6 @@ function renderWidget({
       <TooltipProvider>
         <ReachableWidget
           title="Who can be reached"
-          hint=""
           options={{}}
           period={{ preset: "30d", from: "2026-11-17", to: "2026-12-17" }}
         />
@@ -110,73 +104,69 @@ beforeEach(() => {
 });
 
 describe("ReachableWidget", () => {
-  it("counts who is available, leaving the reader out, and shows their faces", () => {
+  it("counts who is available, leaving the reader out, and lists them first", () => {
     renderWidget();
 
     expect(presenceRead).toHaveBeenCalledWith(["anna", "ola", "piotr", "zofia", "jan"]);
-    expect(screen.getByText("people available now").parentElement).toHaveTextContent(
-      /^2\s*people available now$/,
-    );
+    expect(screen.getByText("2")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("list", { name: "faces" }))
+      screen
         .getAllByRole("listitem")
+        .slice(0, 2)
         .map((item) => item.textContent),
-    ).toEqual(["Anna", "ola@example.test"]);
+    ).toEqual(["AAnnaAvailable", "OEola@example.testAvailable"]);
   });
 
-  it("splits everybody else by where they are, a person it cannot place as offline", () => {
+  it("says where everybody else is", () => {
     renderWidget();
 
-    for (const label of ["Available", "In a meeting", "Focus", "Offline"]) {
+    for (const label of ["Available", "In a meeting", "Focus"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText("Away")).toBeNull();
   });
 
-  it("says so when nobody else is available", () => {
+  it("calls a person it cannot place offline", () => {
     renderWidget({ members: [member("me", "Kacper"), member("jan", "Jan")] });
 
-    expect(screen.getByText("people available now").parentElement).toHaveTextContent(
-      /^0\s*people available now$/,
-    );
-    expect(screen.getByText("Nobody else is available right now.")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "faces" })).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Offline")).toBeInTheDocument();
   });
 
   it("has nobody to show in an organization of one", () => {
     renderWidget({ members: [member("me", "Kacper")] });
 
-    expect(screen.getByText("Just you")).toBeInTheDocument();
+    expect(screen.getByText("It's just you")).toBeInTheDocument();
   });
 
   it("waits while the members or their presence are being read", () => {
     renderWidget({ read: { pending: true } });
 
     expect(screen.queryByText("people available now")).toBeNull();
-    expect(screen.queryByText("Just you")).toBeNull();
+    expect(screen.queryByText("It's just you")).toBeNull();
   });
 
   it("offers a retry when the members cannot be read", async () => {
     const { refetch } = renderWidget({ membersError: new Error("502") });
 
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(refetch).toHaveBeenCalled();
   });
 
-  it("asks for nobody's members and links nowhere before an organization is chosen", () => {
+  it("asks for nobody's members and links to no members page before an organization is chosen", () => {
     useOrgStore.setState({ activeOrgId: null });
     useAuthStore.setState({ user: null });
     renderWidget({ members: [] });
 
     expect(useMembersMock).toHaveBeenCalledWith("");
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
   });
 
   it("asks again for presence it could not read", async () => {
     const { retry } = renderWidget({ read: { failed: true } });
 
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(retry).toHaveBeenCalled();
   });

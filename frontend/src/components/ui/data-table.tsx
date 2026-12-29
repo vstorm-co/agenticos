@@ -347,7 +347,7 @@ export function DataTable<T>({
       className={cn(
         "overflow-hidden",
         dense &&
-          "[&_td]:py-1.5 [&_td:first-child]:ps-0 [&_td:last-child]:pe-0 [&_th]:h-8 [&_th:first-child]:ps-0 [&_th:last-child]:pe-0",
+          "[&_td]:py-1.5 [&_td:first-child]:ps-0! [&_td:last-child]:pe-0! [&_th]:h-8 [&_th:first-child]:ps-0! [&_th:last-child]:pe-0! [&>div]:px-0!",
         !sheet && "@container/table",
         stackOnNarrow &&
           "@container/table @max-md/table:[&_table]:block @max-md/table:[&_tbody]:block @max-md/table:[&_thead]:hidden @max-md/table:[&_tr]:flex @max-md/table:[&_tr]:flex-wrap",

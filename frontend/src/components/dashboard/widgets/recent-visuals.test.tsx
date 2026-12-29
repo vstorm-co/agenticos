@@ -60,7 +60,7 @@ function widget() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <TooltipProvider>
-        <RecentVisualsWidget title="Recent visuals" hint="Drawn lately" period={PERIOD} />
+        <RecentVisualsWidget title="Recent visuals" period={PERIOD} />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -120,14 +120,13 @@ describe("RecentVisualsWidget", () => {
     });
     widget();
 
-    expect(useRecentVisualsMock).toHaveBeenCalledWith(6);
+    expect(useRecentVisualsMock).toHaveBeenCalledWith(3);
     expect(screen.getByRole("link", { name: /Order flow/ })).toHaveAttribute("href", "/chat?id=c1");
     const thumbnails = [...document.querySelectorAll("img")].map((img) => img.getAttribute("src"));
     expect(thumbnails).toEqual(["/api/visuals/v1/thumbnail"]);
     // A published page with no thumbnail is shown live, needing no browser on the
     // server - where there is none, it used to be the kind's mark.
     expect(screen.getByTestId("live-page")).toHaveAttribute("data-artifact", "a");
-    expect(screen.getByText("App")).toBeInTheDocument();
   });
 
   it("asks for an unpublished page's thumbnail, since asking is what draws it", () => {
@@ -185,7 +184,7 @@ describe("RecentVisualsWidget", () => {
       refetch: vi.fn(),
     });
     widget();
-    expect(screen.getByText("Nothing drawn yet")).toBeInTheDocument();
+    expect(screen.getByText("Charts and diagrams from chats show up here")).toBeInTheDocument();
   });
 
   it("offers a retry when the listing failed, rather than an empty card", async () => {
@@ -197,7 +196,7 @@ describe("RecentVisualsWidget", () => {
       refetch,
     });
     widget();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 
@@ -209,7 +208,7 @@ describe("RecentVisualsWidget", () => {
       refetch: vi.fn(),
     });
     widget();
-    expect(screen.queryByText("Nothing drawn yet")).toBeNull();
+    expect(screen.queryByText("Charts and diagrams from chats show up here")).toBeNull();
   });
 });
 

@@ -3246,7 +3246,6 @@
     "backgroundTasks": {
       "empty": "Vraag een agent met Achtergrondonderwerpen om werk te delegeren terwijl jij verder praat.",
       "stop": "{title} stoppen",
-      "returnInterrupted": "Aflevering van het resultaat onderbroken",
       "status": {
         "queued": "In de wachtrij",
         "running": "Bezig",
@@ -3899,9 +3898,6 @@
     "remove": "Verwijderen"
   },
   "dashboard": {
-    "actions": {
-      "newChat": "Nieuwe chat"
-    },
     "activeSessions": "Actieve sessies",
     "allOtherSessionsRevoked": "Alle andere sessies ingetrokken",
     "breadcrumb": "Kruimelpad",
@@ -3910,9 +3906,8 @@
     "current": "Huidig",
     "devicesCurrentlySignedYour": "Apparaten die nu bij je account zijn ingelogd.",
     "errors": {
-      "description": "Het verzoek is mislukt. De rest van de pagina heeft er geen last van - elke kaart kan los van de andere mislukken.",
-      "retry": "Opnieuw proberen",
-      "title": "Kon dit niet laden"
+      "title": "Kon dit niet laden",
+      "retry": "Opnieuw proberen"
     },
     "everyDeviceSignedYour": "Elk apparaat dat bij je account is ingelogd, wordt uitgelogd, behalve dit.",
     "failedRevokeSession": "Sessie intrekken mislukt",
@@ -3934,106 +3929,89 @@
     "revokeAllOthers": "Alle andere intrekken",
     "revokeSession": "Sessie intrekken",
     "revokeSession2": "Sessie intrekken",
-    "sections": {
-      "attention": "Vraagt aandacht",
-      "deployment": "Installatie",
-      "people": "Mensen en kwaliteit",
-      "sandboxes": "Waar agents code uitvoeren",
-      "usage": "Gebruik en kosten",
-      "workspace": "Je workspace"
-    },
     "seeAll": "Alles bekijken",
     "sessionRevoked": "Sessie ingetrokken",
     "states": {
-      "loading": "Laden"
+      "loading": "Laden",
+      "noneFromAgent": "Niets van deze agent",
+      "noneFromPerson": "Niets van deze persoon",
+      "widen": "90 dagen tonen",
+      "none": {
+        "1d": "Vandaag niets",
+        "7d": "Niets in de laatste 7 dagen",
+        "30d": "Niets in de laatste 30 dagen",
+        "90d": "Niets in de laatste 90 dagen",
+        "tm": "Niets deze maand",
+        "lm": "Niets vorige maand",
+        "custom": "Niets in deze dagen"
+      }
     },
     "title": "Dashboard",
-    "whatThisShows": "Wat {title} toont",
     "unknownDevice": "Onbekend apparaat",
     "widgets": {
       "summary": {
-        "title": "Deze periode in één oogopslag",
-        "description": "Runs, hoe ze afliepen, wat ze kostten en hoeveel mensen het gebruikten.",
-        "runs": "Runs",
-        "completed": "Voltooid",
-        "spend": "Uitgaven",
-        "people": "Actieve personen",
-        "ofMembers": "{total, plural, =1 {van 1 lid} other {van # leden}}",
-        "delta": "t.o.v. de vorige periode",
+        "title": "Runs, resultaten en kosten",
         "empty": {
-          "title": "Niets gedraaid in deze periode",
-          "description": "Kies een ruimer venster of start een agent."
-        },
-        "spendLabel": "{amount} uitgegeven"
+          "title": "Cijfers beginnen bij de eerste chat"
+        }
       },
       "active-users": {
         "empty": {
-          "description": "Adoptie begint met de eerste run van de eerste persoon.",
-          "title": "Niemand heeft iets uitgevoerd"
+          "title": "Nog niemand is actief geweest"
         },
         "subline": "voerde in deze periode een agent uit",
         "title": "Actieve personen",
-        "description": "Hoeveel mensen van het team deze periode een agent uitvoerden.",
-        "ofMembers": "{total, plural, =1 {van 1 lid} other {van # leden}}",
-        "ran": "Voerde een agent uit",
-        "didNot": "Niet"
+        "ofMembers": "{total, plural, =1 {van 1 persoon} other {van # personen}}"
       },
       "agents": {
         "empty": {
-          "description": "Er is in deze organisatie nog niets gepubliceerd.",
-          "title": "Geen gepubliceerde agents"
+          "title": "Nog geen agents",
+          "action": "Nieuwe agent"
         },
-        "idle": "Gepubliceerd maar deze periode ongebruikt:",
-        "title": "Agents: in gebruik en vergeten",
-        "description": "Welke agents in gebruik zijn en welke vergeten."
+        "idle": "{count, plural, one {# gepubliceerde agent draaide niet} other {# gepubliceerde agents draaiden niet}}",
+        "title": "Agents",
+        "all": "Alle agents",
+        "byRuns": "op runs"
       },
       "approvals": {
         "empty": {
-          "description": "Alle goedkeuringen zijn beslist.",
-          "title": "Er wacht niets"
+          "title": "Niets wacht op een beslissing"
         },
-        "more": "Nog {count} in de wachtrij",
         "review": "Beoordelen",
         "title": "Wacht op een beslissing",
         "waiting": "wacht {ago}",
-        "description": "Runs die gepauzeerd zijn op een toolaanroep en op een beslissing wachten.",
         "someAgent": "Een agent",
         "forPerson": "voor {email} · wacht {ago}",
         "forChatAccount": "voor {name} (niet geverifieerd{hasHandle, select, yes {, {handle}} other {}}) · wacht {ago}"
       },
       "budget-headroom": {
         "empty": {
-          "description": "Stel er een in op de organisatie - de ruimte verschijnt hier voordat budget_exceeded dat doet.",
-          "title": "Geen maandlimiet ingesteld"
+          "title": "Nog geen budgetten",
+          "action": "Budget instellen"
         },
-        "headline": "van de maandlimiet van {cap} - nog {left}",
-        "title": "Budgetruimte",
-        "description": "Hoeveel van het maandbudget er nog over is, voor de organisatie en voor elke agent met een eigen limiet. De budget_exceeded in de donut is het symptoom; dit is de oorzaak.",
-        "moreCapped": "{count, plural, =1 {Nog 1 agent met een limiet} other {Nog # agents met een limiet}}"
+        "title": "Budgetten",
+        "ofCap": "{used} van {cap}"
       },
       "conversations": {
-        "continue": "Verdergaan",
         "empty": {
-          "description": "Start er een vanaf een agentkaart - het gesprek wacht hier op je.",
-          "title": "Nog geen gesprekken"
+          "title": "Nog geen chats",
+          "action": "Nieuwe chat"
         },
-        "title": "Verder waar je was gebleven",
+        "title": "Recente chats",
         "untitled": "Gesprek zonder titel",
-        "description": "Pak een recente chat op waar je was gebleven."
+        "all": "Alle chats"
       },
       "health": {
         "empty": {
-          "description": "De gezondheidscontrole heeft nog niet geantwoord.",
-          "title": "Geen services gemeld"
+          "title": "Nog geen dienst heeft zich gemeld"
         },
         "status": {
-          "healthy": "ok",
-          "not_checked": "niet gecontroleerd",
-          "unconfigured": "niet geconfigureerd",
-          "unhealthy": "offline"
+          "healthy": "Werkt",
+          "not_checked": "Niet gecontroleerd",
+          "unconfigured": "Niet ingesteld",
+          "unhealthy": "Werkt niet"
         },
-        "title": "Status van services",
-        "description": "Of de database, de wachtrij en de vectoropslag antwoorden.",
+        "title": "Services",
         "services": {
           "database": "Database",
           "redis": "Redis",
@@ -4041,52 +4019,46 @@
           "model_access": "Toegang tot modellen",
           "scheduler": "Geplande taken",
           "map_tiles": "Straatkaarttegels"
-        }
+        },
+        "setUpModels": "Modellen instellen"
       },
       "knowledge-freshness": {
         "empty": {
-          "description": "Collecties die vanuit Drive of S3 worden gesynchroniseerd, melden hier hoe actueel ze zijn.",
-          "title": "Geen synchronisatiebronnen"
+          "title": "Nog geen mappen gesynchroniseerd",
+          "action": "Een map koppelen"
         },
         "failing": "falend",
         "fresh": "actueel",
         "neverSynced": "nooit gesynchroniseerd",
         "synced": "gesynchroniseerd {ago}",
-        "title": "Kennissynchronisatie",
-        "description": "Welke kenniscollecties niet meer synchroniseren."
+        "title": "Updates van kennis"
       },
       "latency": {
         "empty": {
-          "description": "Latentie vereist minstens één voltooide run.",
-          "title": "Geen voltooide runs"
+          "title": "Nog geen voltooide runs"
         },
-        "p50": "Mediaan (p50)",
-        "p95": "Traagste 5% (p95)",
-        "title": "Latentie",
-        "viewSlowest": "Deze runs openen, traagste eerst",
-        "description": "Hoe lang runs duren, bij de mediaan en in de staart.",
-        "tail": "De traagste 5% duren {ratio}× zo lang als de mediaan"
+        "p50": "Normaal",
+        "p95": "Traagste 5%",
+        "title": "Reactietijd",
+        "viewSlowest": "Traagste bekijken",
+        "typical": "voor een normale run"
       },
       "mcp-health": {
         "checked": "gecontroleerd {ago}",
         "down": "offline",
         "downSince": "offline sinds {ago}",
         "empty": {
-          "description": "Koppel er een vanuit de catalogus - de status ervan verschijnt hier.",
-          "title": "Geen MCP-servers gekoppeld"
+          "title": "Nog geen verbindingen",
+          "action": "Een service koppelen"
         },
-        "title": "Integraties",
-        "unchecked": "nog niet gecontroleerd",
-        "description": "Of gekoppelde MCP-servers nog antwoorden. Een server die stilletjes stopt, neemt zijn tools weg bij elke agent die hem gebruikt."
+        "title": "Koppelingen",
+        "unchecked": "nog niet gecontroleerd"
       },
       "reachable": {
-        "title": "Wie bereikbaar is",
-        "description": "Wie in de organisatie nu bereikbaar is, en waar de rest is.",
-        "unit": "{count, plural, one {persoon nu beschikbaar} other {personen nu beschikbaar}}",
-        "nobody": "Er is nu verder niemand beschikbaar.",
+        "title": "Nu beschikbaar",
         "empty": {
-          "title": "Alleen jij",
-          "description": "Nodig iemand uit om te zien wie bereikbaar is."
+          "title": "Alleen jij bent hier",
+          "action": "Personen uitnodigen"
         },
         "states": {
           "available": "Beschikbaar",
@@ -4098,8 +4070,8 @@
       },
       "members": {
         "empty": {
-          "description": "Nodig iemand uit - adoptie heeft mensen nodig.",
-          "title": "Alleen jij"
+          "title": "Alleen jij bent hier",
+          "action": "Personen uitnodigen"
         },
         "roles": {
           "admin": "Beheerder",
@@ -4110,189 +4082,155 @@
           "viewer": "Lezer"
         },
         "title": "Leden",
-        "description": "Wie er in de organisatie zit, per rol.",
-        "unit": "{count, plural, =1 {lid} other {leden}}"
+        "unit": "{count, plural, =1 {persoon} other {personen}}",
+        "manage": "Beheren"
       },
       "model-mix": {
         "empty": {
-          "description": "De modelmix verschijnt bij de eerste run.",
-          "title": "Geen runs in deze periode"
+          "title": "Nog geen model gebruikt",
+          "action": "Modellen instellen"
         },
         "modelRepaired": "{model} · {repaired} hersteld",
-        "notRecorded": "niet vastgelegd",
-        "title": "Modellen achter de runs",
-        "description": "Welke modellen achter de runs zitten, zoals elke run zijn eigen model vastlegde.",
+        "notRecorded": "Niet vastgelegd",
+        "title": "Modellen",
         "unit": "runs"
       },
       "my-activity": {
         "empty": {
-          "description": "Voer een agent uit - je eigen geschiedenis verschijnt hier, en alleen voor jou.",
-          "title": "Nog geen runs van jou"
+          "title": "Je activiteit begint bij de eerste chat"
         },
         "pending": "{count} van je runs wachten op een beslissing van iemand",
         "title": "Je activiteit",
-        "unit": "runs van jou in deze periode",
-        "description": "Je eigen runs, en wat op een beslissing wacht."
+        "unit": "runs"
       },
       "my-agents": {
         "empty": {
-          "description": "Er is nog niets met je gedeeld - vraag het een builder, of maak je eigen agent.",
-          "title": "Nog geen agents"
+          "title": "Je hebt nog geen agent gebouwd",
+          "action": "Nieuwe agent"
         },
-        "openChat": "Chat openen",
-        "runs": "{count} runs",
-        "shared": "gedeeld",
-        "sharedTitle": "Agents die met je zijn gedeeld",
+        "openChat": "Chat",
+        "runs": "{count, plural, =1 {1 run} other {# runs}}",
+        "shared": "Gedeeld",
         "title": "Je agents",
-        "description": "De agents die je bouwt en die met je zijn gedeeld."
+        "openChatWith": "Chat met {agent}"
       },
       "my-quality": {
         "empty": {
-          "description": "Beoordeel antwoorden met een duim omhoog of omlaag - je eigen trend verschijnt hier.",
-          "title": "Nog geen beoordeelde antwoorden"
+          "title": "Je hebt nog geen antwoorden beoordeeld"
         },
         "subline": "van {count} beoordeelde antwoorden in je gesprekken",
-        "title": "Kwaliteit van antwoorden in je chats",
-        "description": "Hoe de antwoorden in je eigen chats worden beoordeeld."
+        "title": "Jouw beoordelingen"
       },
       "my-top-agents": {
         "empty": {
-          "description": "Voer een agent uit - je favorieten verschijnen hier.",
-          "title": "Nog geen runs van jou"
+          "title": "Agents die je gebruikt verschijnen hier",
+          "action": "Agents bekijken"
         },
-        "subline": "Je eigen runs in deze periode - van niemand anders.",
-        "title": "Agents die je het meest gebruikt",
-        "description": "De agents die je het meest gebruikt."
+        "title": "Recente agents",
+        "all": "Alle agents"
       },
       "org-ratings": {
         "empty": {
-          "description": "Duimpjes bij antwoorden verschijnen hier.",
           "title": "Nog geen beoordelingen"
         },
         "subline": "van {count} beoordeelde antwoorden waren deze periode positief",
-        "title": "Kwaliteit van antwoorden",
-        "description": "Hoe antwoorden in de hele organisatie worden beoordeeld.",
+        "title": "Beoordelingen",
         "bySurface": "{surface}: {percent}% positief"
       },
       "outcomes": {
-        "attention": "{count} van {total, plural, =1 {1 run} other {# runs}} vroegen deze periode aandacht",
         "completed": "voltooid",
         "empty": {
-          "description": "De verdeling van uitkomsten verschijnt bij de eerste run.",
-          "title": "Geen runs in deze periode"
+          "title": "Nog geen runs"
         },
         "status": {
-          "awaiting_approval": "Wacht op goedkeuring",
-          "budget_exceeded": "Budget overschreden",
-          "completed": "Voltooid",
-          "partial": "Gedeeltelijk antwoord",
+          "completed": "Klaar",
           "failed": "Mislukt",
+          "partial": "Gedeeltelijk antwoord",
+          "budget_exceeded": "Budget op",
+          "awaiting_approval": "Wacht op een beslissing",
           "other": "Bezig of geannuleerd"
         },
-        "title": "Uitkomsten",
-        "description": "Hoe runs afliepen - voltooid, mislukt, budget overschreden, wachtend."
+        "title": "Resultaten"
       },
       "platform": {
         "active24h": "{count} actief in 24 u",
         "agents": "Agents",
         "conversations": "Gesprekken",
         "empty": {
-          "description": "Een nieuwe installatie: geen organisaties buiten de bootstrap, geen runs.",
           "title": "Hier is nog niets"
         },
         "organizations": "Organisaties",
-        "title": "Platform in één oogopslag",
+        "title": "Over alle organisaties",
         "users": "Gebruikers",
-        "description": "Aantallen over de hele installatie: organisaties, personen, agents, gesprekken.",
         "messages": "{count, plural, =1 {1 bericht} other {# berichten}}"
       },
       "platform-ratings": {
         "empty": {
-          "description": "Niemand heeft ergens op de installatie een antwoord beoordeeld.",
           "title": "Nog geen beoordelingen"
         },
         "subline": "positief beoordeeld - {count} beoordelingen over alle organisaties",
-        "title": "Kwaliteit van antwoorden, hele installatie",
-        "description": "Hoe antwoorden over de hele installatie worden beoordeeld."
+        "title": "Beoordelingen, alle organisaties"
       },
       "recent-failures": {
         "budgetExceeded": "budget overschreden tijdens de run",
         "empty": {
-          "description": "Elke run in deze periode is netjes afgerond.",
-          "title": "Geen fouten"
+          "title": "Geen mislukte runs"
         },
-        "failed": "mislukt",
+        "failed": "Mislukt",
         "partial": "gedeeltelijk antwoord",
-        "open": "Runs openen",
-        "title": "Recente fouten",
+        "open": "Openen",
+        "title": "Mislukte runs",
         "unknownAgent": "Onbekende agent",
-        "description": "Runs die mislukten of waarvan het budget op was, meest recente eerst.",
         "timesFailed": "{count, plural, other {# keer}}"
       },
       "runs": {
-        "delta": "t.o.v. de vorige periode",
         "empty": {
-          "description": "Publiceer een agent en zijn runs verschijnen hier.",
-          "title": "Geen runs in deze periode"
+          "title": "Nog geen runs"
         },
-        "title": "Runs per dag",
-        "unit": "runs",
-        "description": "Hoeveel runs er in de periode waren, dag per dag."
+        "title": "Runs",
+        "unit": "runs"
       },
       "sandbox-capacity": {
         "elsewhere": "Draait op Daytona - die sandboxes worden in dat account geteld, niet hier.",
         "empty": {
-          "description": "Registreer er een en de ruimte die agents nog hebben om code uit te voeren, verschijnt hier.",
-          "title": "Geen sandboxhost geregistreerd"
+          "title": "Agents kunnen nog geen code uitvoeren",
+          "action": "Machine instellen"
         },
-        "hostUncounted": "Hoe vol een host zelf is, kan hier niet worden getoond - geweigerd worden terwijl deze kaart nog ruimte heeft, betekent dat iemand anders de host heeft gevuld.",
         "openOfTenantLimit": "{used} van {limit}",
         "openUncapped": "{count, plural, =1 {1 open} other {# open}}",
-        "title": "Sandboxcapaciteit",
-        "description": "Hoeveel sandboxcapaciteit in gebruik is: open sandboxes tegenover het plafond dat voor deze organisatie geldt, het getal waar een 429 vandaan komt."
+        "title": "Code uitvoeren"
       },
       "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "Open, hele host",
-          "hostResident": "Resident, hele host",
-          "perOrganization": "Deze organisatie"
-        },
-        "default": "standaard",
+        "default": "Standaard",
         "elsewhere": {
-          "description": "Daytona publiceert geen eigen allowlist - wat het toestaat, is een instelling op dat account.",
           "title": "Sandboxes draaien op Daytona"
         },
         "empty": {
-          "description": "Registreer er een en de runtimes die hij toestaat, verschijnen hier.",
-          "title": "Geen sandboxhost geregistreerd"
+          "title": "Nog geen omgevingen",
+          "action": "Machine instellen"
         },
-        "noMemoryCeiling": "geen plafond",
         "noRuntime": "Deze service staat geen runtime toe, dus geen enkele agent kan er code op uitvoeren.",
-        "title": "Sandboxruntimes",
-        "description": "Wat de sandboxhost agents laat uitvoeren. Plafonds die de service bij het starten instelt, geen aantallen in gebruik - alleen het plafond per organisatie kan als fractie worden getekend."
+        "title": "Toegestane omgevingen",
+        "upTo": "Tot {memory}"
       },
       "sandbox-sessions": {
         "activityOf": "Tonen wat er in sandbox {id} is gedaan",
         "elsewhere": {
-          "description": "Sessies die daar worden geopend, verschijnen in het eigen dashboard van dat account, niet hier.",
           "title": "Sandboxes draaien op Daytona"
         },
         "empty": {
-          "description": "Registreer er een en de sandboxes die je agents openen, verschijnen hier.",
-          "title": "Geen sandboxhost geregistreerd"
+          "title": "Geen omgeving open"
         },
         "hideActivity": "Verbergen",
-        "idle": {
-          "hours": "{count}u inactief",
-          "minutes": "{count} min inactief",
-          "seconds": "{count}s inactief"
-        },
         "memoryOfLimit": "{used} van {limit}",
         "noActivity": "Nog niets vastgelegd voor deze sandbox.",
-        "nothingRunning": "Er draait niets. Een sandbox opent de eerste keer dat een agent code uitvoert.",
         "runningOn": "op {name}",
         "sampleUsage": "Geheugen",
         "sampleUsageHint": "Geheugen en CPU meten - één rondgang naar de host per sandbox",
+        "showActivity": "Activiteit",
+        "title": "Open omgevingen",
+        "tookMs": "{ms}ms",
+        "unattributed": "Geen agent vastgelegd",
         "scope": {
           "agent": "gedeeld over de hele agent",
           "channel": "gedeeld in één kanaal",
@@ -4301,41 +4239,37 @@
           "unknown": "een bereik dat deze versie niet herkent",
           "user": "gedeeld per persoon"
         },
-        "showActivity": "Activiteit",
-        "title": "Open sandboxes",
-        "tookMs": "{ms}ms",
-        "unattributed": "Geen agent vastgelegd",
-        "description": "De sandboxsessies die nu draaien."
+        "idle": {
+          "hours": "{count}u inactief",
+          "minutes": "{count} min inactief",
+          "seconds": "{count}s inactief"
+        }
       },
       "shared-with-you": {
         "agents": "Agents",
         "collections": "Collecties",
         "empty": {
-          "description": "Als iemand een agent, een collectie of een skill deelt, telt die hier mee.",
-          "title": "Nog niets gedeeld"
+          "title": "Er is nog niets met je gedeeld"
         },
         "skills": "Skills",
-        "title": "Gedeeld met jou",
-        "description": "Agents, kennis en skills die met je zijn gedeeld."
+        "title": "Gedeeld met jou"
       },
       "spend": {
-        "delta": "t.o.v. de vorige periode",
         "empty": {
-          "description": "Modelkosten komen hier run voor run binnen.",
-          "title": "Nog niets uitgegeven"
+          "title": "Nog niets uitgegeven",
+          "action": "Budget instellen"
         },
-        "monthToDate": "Deze maand tot nu toe: {amount}",
-        "notRecorded": "niet vastgelegd",
-        "title": "Uitgaven",
-        "unit": "in deze periode",
-        "description": "Wat de periode kostte, en deze kalendermaand tot nu toe. Het maandbedrag sluit aan op de factuur, dus het negeert bewust het periodefilter.",
-        "split": "{models} aan modellen{evals, select, none {} other { · {evals} aan evals}}{improving, select, none {} other { · {improving} aan verbeteringen}}{ingestion, select, none {} other { · {ingestion} aan indexeren}}",
-        "spentLabel": "{amount} uitgegeven"
+        "notRecorded": "Niet vastgelegd",
+        "title": "Kosten",
+        "ofCap": "van {cap} deze maand",
+        "thisMonth": "deze maand",
+        "capUsed": "Gebruikt budget deze maand",
+        "priciest": "Duurste agents",
+        "inPeriod": "in deze periode"
       },
       "surfaces": {
         "empty": {
-          "description": "Playground, webchat, API, Slack, Telegram, Mattermost en de ingebedde widget verschijnen hier.",
-          "title": "Geen runs in deze periode"
+          "title": "Nog geen runs"
         },
         "names": {
           "api": "HTTP-API",
@@ -4354,42 +4288,35 @@
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
         },
-        "title": "Waar runs vandaan komen",
-        "description": "Waar runs vandaan komen - webchat, API, kanalen.",
-        "unit": "runs"
+        "title": "Waar werk begint",
+        "unit": "runs",
+        "byRuns": "op runs"
       },
       "top-orgs": {
         "agents": "Agents",
         "empty": {
-          "description": "Alleen de bootstraporganisatie bestaat.",
-          "title": "Nog geen organisaties"
+          "title": "Nog geen organisaties",
+          "action": "Nieuwe organisatie"
         },
         "members": "Leden",
         "organization": "Organisatie",
-        "title": "Toporganisaties",
-        "description": "De drukste organisaties op deze installatie.",
+        "title": "Organisaties",
         "owner": "Eigenaar",
         "noOwner": "Geen eigenaar"
       },
       "top-people": {
-        "columns": {
-          "cost": "Kosten",
-          "lastRun": "Laatste run",
-          "person": "Persoon",
-          "runs": "Runs"
-        },
         "empty": {
-          "description": "De eerste run van de eerste persoon zet hier een naam.",
-          "title": "Niemand heeft iets uitgevoerd"
+          "title": "Nog niemand heeft een agent gebruikt",
+          "action": "Personen uitnodigen"
         },
-        "others": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
-        "title": "Wie het gebruikt",
-        "description": "De personen die het het meest gebruiken, naar aantal runs, met de kosten erbij. Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders."
+        "title": "Mensen",
+        "active": "{active} van {total} actief",
+        "all": "Alle personen",
+        "runs": "{count, plural, =0 {Nog geen runs} =1 {1 run} other {# runs}}"
       },
       "version-compare": {
         "empty": {
-          "description": "Publiceer een nieuwe versie - de vergelijking verschijnt zodra beide runs hebben in de periode.",
-          "title": "Er heeft maar één versie gedraaid"
+          "title": "Vergelijken kan vanaf de tweede versie van een agent"
         },
         "metric": {
           "completed": "Succespercentage",
@@ -4399,12 +4326,19 @@
           "runs": "Runs"
         },
         "subline": "{agent} - {current} (huidig) t.o.v. {previous}, alleen runs die op de betreffende versie draaiden",
-        "title": "Versie tegenover versie",
-        "description": "Of een nieuwe agentversie zich beter gedraagt dan de vorige."
+        "title": "Nieuwe versie tegenover de vorige"
+      },
+      "event-sources": {
+        "title": "Gebeurtenisbronnen",
+        "empty": {
+          "title": "Nog geen gebeurtenisbronnen",
+          "action": "Nieuwe bron"
+        },
+        "active": "Actief",
+        "paused": "Gepauzeerd"
       },
       "routines": {
         "title": "Routines",
-        "description": "Wat draait zonder dat iemand achter het toetsenbord zit, eerstvolgende eerst, en hoe de laatste afliep.",
         "unnamed": "Routine zonder titel",
         "cost": "${cost}",
         "nextFire": "volgende {at} ({zone})",
@@ -4438,13 +4372,13 @@
           "actions_need_approval": "goedkeuring nodig bij gebruik"
         },
         "empty": {
-          "title": "Er draait nog niets vanzelf",
-          "description": "Een planning voert een agent op vaste tijden uit; een trigger voert er een uit als er iets binnenkomt."
-        }
+          "title": "Nog geen routines",
+          "action": "Nieuwe routine"
+        },
+        "all": "Alle routines"
       },
       "channels": {
         "title": "Kanalen",
-        "description": "Op welke berichtkanalen de agents bereikbaar zijn, en of elke deur openstaat.",
         "platforms": {
           "telegram": "Telegram",
           "slack": "Slack",
@@ -4464,28 +4398,25 @@
         "disconnected": "niet verbonden",
         "unknown": "verbinding onbekend",
         "empty": {
-          "title": "Nog geen kanalen",
-          "description": "Registreer een bot en de agents ervan worden bereikbaar vanuit Slack, Telegram of Mattermost."
+          "title": "Praat met agents waar je team schrijft",
+          "action": "Kanaal koppelen"
         },
-        "bindingRequests": "{count, plural, one {# koppelverzoek} other {# koppelverzoeken}}",
         "publicLine": "openbare lijn",
-        "publicLinePill": "{mode} · {flag}"
+        "publicLinePill": "{mode} · {flag}",
+        "bindingRequests": "{count, plural, one {# koppelverzoek} other {# koppelverzoeken}}"
       },
       "knowledge": {
         "title": "Kennis",
-        "description": "Hoeveel van wat is geüpload, echt geïndexeerd en vindbaar is.",
-        "collections": "Collecties",
-        "documents": "Documenten",
-        "chunks": "Chunks",
-        "notIndexed": "{count, plural, =1 {1 niet geïndexeerd} other {# niet geïndexeerd}}",
+        "notIndexed": "{count, plural, =1 {1 niet klaar} other {# niet klaar}}",
         "empty": {
-          "title": "Nog geen collecties",
-          "description": "Maak er een aan en upload een document - wat een agent kan lezen, verschijnt hier."
-        }
+          "title": "Geef agents documenten om uit te antwoorden",
+          "action": "Documenten toevoegen"
+        },
+        "documentCount": "{count, plural, =1 {1 document} other {# documenten}}",
+        "ready": "Gereed"
       },
       "activity-rhythm": {
-        "title": "Wanneer het werk gebeurt",
-        "description": "Runs per weekdag en uur, in UTC - waar de rustige momenten zitten.",
+        "title": "Wanneer agents werken",
         "weekdays": {
           "0": "zo",
           "1": "ma",
@@ -4496,268 +4427,198 @@
           "6": "za"
         },
         "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} other {# runs}}",
-        "hourTick": "{hour}u",
+        "hourTick": "{hour}:00",
         "empty": {
-          "title": "Niets gedraaid in deze periode",
-          "description": "Het ritme verschijnt zodra er runs zijn om erop te zetten."
-        }
+          "title": "Drukke uren verschijnen na de eerste runs"
+        },
+        "few": "na ongeveer {count} runs"
       },
       "notifications": {
         "title": "Meldingen",
-        "description": "Je meest recente meldingen.",
         "empty": {
-          "title": "Hier is nog niets",
-          "description": "Meldingen verschijnen hier."
+          "title": "Geen meldingen"
         }
       },
       "artifacts": {
-        "title": "Apps",
-        "description": "De apps die je agents het laatst hebben gepubliceerd.",
+        "title": "Recente apps",
         "empty": {
-          "title": "Nog niets gepubliceerd",
-          "description": "Rapporten en dashboards die een agent publiceert, verschijnen hier."
-        }
+          "title": "Apps van je agents verschijnen hier",
+          "action": "Nieuwe app"
+        },
+        "all": "Alle apps"
       },
       "review-queue": {
-        "title": "Wacht op review",
-        "description": "Beoordeelde antwoorden die wachten op de beslissing van een persoon.",
-        "waiting": "{count, plural, =1 {1 resultaat wacht} other {# resultaten wachten}} op een beslissing",
+        "title": "Antwoorden om te controleren",
         "empty": {
-          "title": "Niets te reviewen",
-          "description": "Antwoorden die door een eval-run of door de beoordeling van een dataset naar review zijn gestuurd, verschijnen hier."
+          "title": "Geen antwoorden om te controleren"
         },
         "outcome": {
           "failed": "{count} niet geslaagd",
           "unscored": "{count} niet beoordeeld",
           "passed": "{count} geslaagd"
-        }
+        },
+        "check": "Controleren"
       },
       "datasets": {
         "title": "Datasets",
-        "description": "De datasets die het laatst zijn gewijzigd, en waarop hun testgevallen toetsen.",
-        "cases": "{count, plural, =1 {1 testgeval} other {# testgevallen}} · v{version}",
+        "cases": "{count, plural, =1 {1 testgeval} other {# testgevallen}}",
         "empty": {
           "title": "Nog geen datasets",
-          "description": "Testgevallen die je voor evals verzamelt, verschijnen hier."
+          "action": "Nieuwe dataset"
         },
-        "toAccept": "{count, plural, =1 {1 concept te accepteren} other {# concepten te accepteren}}",
-        "stat": {
-          "reference": "{count, plural, =1 {1 referentie} other {# referenties}}",
-          "counter": "{count, plural, =1 {1 tegenvoorbeeld} other {# tegenvoorbeelden}}",
-          "toolCalls": "{count, plural, =1 {1 met toolaanroepen} other {# met toolaanroepen}}",
-          "checks": "{count, plural, =1 {1 met controles} other {# met controles}}"
-        },
-        "source": {
-          "conversation": "{count} uit chat",
-          "import": "{count} geïmporteerd",
-          "manual": "{count} handmatig",
-          "synthetic": "{count} gegenereerd"
-        },
-        "waiting": "{count, plural, =1 {1 te reviewen} other {# te reviewen}}"
+        "toAccept": "{count, plural, =1 {1 concept te accepteren} other {# concepten te accepteren}}"
       },
       "knowledge-gaps": {
-        "title": "Kennislacunes",
-        "description": "De vragen waarvoor agents het vaakst niets vonden in hun kennisbanken.",
-        "asked": "{count, plural, =1 {één keer gevraagd} other {# keer gevraagd}}",
+        "title": "Vragen zonder antwoord",
+        "asked": "{count, plural, =1 {Eén keer gevraagd} other {# keer gevraagd}}",
         "empty": {
-          "title": "Nog geen kennislacunes",
-          "description": "Als een agent een kennisbank doorzoekt en niets vindt dat in de buurt van de vraag komt, belandt de vraag hier, gegroepeerd met vergelijkbare vragen. Lacunes worden elke 15 minuten gegroepeerd."
-        },
-        "breakdown": "Onderwerpen per kennisbank",
-        "perCollection": "{name} · {count}"
+          "title": "Elke vraag kreeg een antwoord"
+        }
       },
       "department-spend": {
-        "title": "Uitgaven per afdeling",
-        "description": "Wat de mensen van elke afdeling deze maand uitgaven, tegenover de limiet van de afdeling. Iemand in twee afdelingen telt in beide mee.",
-        "ofCap": "{spent} / {cap}",
+        "title": "Kosten per groep",
+        "ofCap": "{spent} van {cap}",
         "empty": {
-          "title": "Nog geen afdelingen",
-          "description": "Maak afdelingen aan op de pagina Afdelingen om uitgaven per team te zien."
-        }
+          "title": "Nog geen groepen",
+          "action": "Nieuwe groep"
+        },
+        "all": "Alle groepen"
       },
       "department-quality": {
-        "title": "Kwaliteit van antwoorden per afdeling",
-        "description": "Hoe de mensen van elke afdeling deze periode antwoorden beoordeelden, minst nuttig eerst. Iemand in twee afdelingen telt in beide mee.",
-        "row": "{percent}% nuttig · {total, plural, =1 {1 beoordeling} other {# beoordelingen}}",
+        "title": "Beoordelingen per groep",
         "empty": {
-          "title": "Nog geen beoordelingen per afdeling",
-          "description": "Als mensen in een afdeling antwoorden beoordelen, verschijnt hier hoe nuttig die waren, afdeling per afdeling."
-        }
+          "title": "Nog geen beoordelingen van groepen"
+        },
+        "all": "Alle groepen"
       },
       "my-summary": {
-        "title": "Jouw periode",
-        "description": "Je runs per dag, hoeveel er klaar zijn en wat ze kostten.",
-        "runs": "Je runs",
-        "finished": "Klaar",
-        "spent": "Uitgegeven",
-        "spentLabel": "{amount} uitgegeven"
+        "title": "Jouw cijfers",
+        "empty": {
+          "title": "Je cijfers beginnen bij de eerste chat",
+          "action": "Nieuwe chat"
+        }
       },
       "eval-runs": {
-        "title": "Eval-runs",
-        "description": "De nieuwste runs van agents op hun datasets, met slagingspercentages.",
+        "title": "Evals",
         "empty": {
-          "title": "Nog geen eval-runs",
-          "description": "Runs die vanaf het tabblad Evals van een agent zijn gestart, verschijnen hier."
-        },
-        "count": {
-          "running": "{count} bezig",
-          "completed": "{count} voltooid",
-          "failed": "{count} mislukt",
-          "budget_exceeded": "{count} budget overschreden"
+          "title": "Nog geen evals",
+          "action": "Eval starten"
         }
       },
       "projects": {
         "title": "Projecten",
-        "description": "Je projecten, laatst gewijzigd eerst.",
         "empty": {
           "title": "Nog geen projecten",
-          "description": "Een project bewaart instructies en bestanden die elke chat erin deelt."
+          "action": "Nieuw project"
         }
       },
       "recent-visuals": {
         "title": "Recente visuals",
-        "description": "Diagrammen, uitleg en scènes die je agents onlangs voor je tekenden.",
-        "app": "App",
         "empty": {
-          "title": "Nog niets getekend",
-          "description": "Vraag een agent met Visuals om iets te tekenen - een diagram, een uitleg, een 3D-scène - en het verschijnt hier."
+          "title": "Grafieken en diagrammen uit chats verschijnen hier"
         }
       },
       "background-jobs": {
         "title": "Achtergrondtaken",
-        "description": "Wat de takenwachtrij in de afgelopen 24 uur afrondde, en hoeveel daarvan stukliep.",
         "empty": {
-          "title": "Nog niets afgerond",
-          "description": "Er is in de afgelopen 24 uur geen achtergrondtaak afgerond."
-        }
+          "title": "Geen achtergrondtaken in de laatste 24 uur"
+        },
+        "window": "laatste 24 uur",
+        "finished": "Klaar",
+        "failed": "Mislukt",
+        "said": "{count, plural, =1 {1 voltooid} other {# voltooid}}, {failed} mislukt"
       },
       "voice-minutes": {
-        "title": "Spraakminuten",
-        "description": "Gespreksminuten in de periode en welke agents ze aannamen.",
+        "title": "Spraakgesprekken",
         "minutes": "{minutes} min",
-        "calls": "{count, plural, one {# gesprek} other {# gesprekken}}",
+        "calls": "{count, plural, one {in # gesprek} other {in # gesprekken}}",
         "empty": {
           "title": "Nog geen spraakgesprekken",
-          "description": "Minuten verschijnen hier zodra leden of bezoekers een agent bellen."
+          "action": "Spraak inschakelen"
         },
         "deletedAgent": "Verwijderde agent"
       },
       "tables": {
-        "title": "Tabellen",
-        "description": "Je tabellen, laatst hernoemd of geherstructureerd eerst.",
+        "title": "Recente tabellen",
         "empty": {
           "title": "Nog geen tabellen",
-          "description": "Maak er een aan en hij verschijnt hier."
-        }
+          "action": "Nieuwe tabel"
+        },
+        "all": "Alle tabellen"
       },
       "workflows": {
         "title": "Workflows",
-        "description": "Wat de echte runs van je workflows deden in de periode, drukste eerst, en hoeveel runs nu op een persoon wachten.",
         "empty": {
-          "title": "Geen workflowruns in deze periode",
-          "description": "Publiceer een workflow en start hem, en de runs ervan verschijnen hier."
+          "title": "Nog geen workflows",
+          "action": "Nieuwe workflow"
         },
         "needsYou": "{count, plural, one {# run wacht op jou} other {# runs wachten op jou}}",
-        "runs": "Runs",
-        "succeeded": "{count, number} geslaagd",
-        "failed": "Mislukt",
-        "cost": "Kosten",
-        "row": "{runs, plural, one {# run} other {# runs}}",
-        "rowFailed": "{runs, plural, one {# run} other {# runs}}, {failed, number} mislukt"
+        "row": "{runs, plural, =1 {1 run} other {# runs}}",
+        "all": "Alle workflows",
+        "failedCount": "{count} mislukt"
       },
       "approval-outcomes": {
-        "title": "Uitkomsten van goedkeuringen",
-        "description": "Hoe mensen beslisten over wat je workflows hun in de periode vroegen: goedgekeurd zoals voorgesteld, bewerkt, afgewezen, en hoe lang het duurde.",
+        "title": "Beslissingen in workflows",
         "empty": {
-          "title": "Geen goedkeuringsverzoeken in deze periode",
-          "description": "Een workflow met een goedkeuringsstap rapporteert hier zodra iemand iets wordt gevraagd."
+          "title": "Nog geen beslissingen in workflows"
         },
-        "unchanged": "Goedgekeurd zoals voorgesteld",
-        "edited": "Bewerkt",
-        "editedCaption": "Mediane wijziging {ratio}",
-        "decideTime": "Tijd om te beslissen",
-        "notMeasured": "Wijziging niet gemeten",
-        "rowRequests": "{requests, plural, one {# verzoek} other {# verzoeken}}",
-        "row": "{requests, plural, one {# verzoek} other {# verzoeken}}, {rate} goedgekeurd zoals voorgesteld"
+        "unchanged": "Goedgekeurd",
+        "edited": "Goedgekeurd met wijzigingen",
+        "decideTime": "Normale wachttijd",
+        "rejected": "Afgewezen"
       },
       "workflow-logs": {
         "title": "Workflowlogs",
-        "description": "De nieuwste regels die je workflows naar hun logs schreven, en hoeveel de afgelopen 24 uur erbij kwamen - alleen echte runs.",
         "empty": {
-          "title": "Nog geen logregels",
-          "description": "Een workflowstap met een Quick Log schrijft hier elke keer dat hij draait."
+          "title": "Nog geen workflow heeft een log geschreven"
         },
-        "lastDay": "Regels, afgelopen 24 uur",
-        "errors": "Fouten"
+        "errorCount": "{count, plural, =1 {1 fout} other {# fouten}}"
       },
       "eval-suites": {
         "title": "Eval-suites",
-        "description": "Datasets waaraan agents moeten voldoen, en hoe elke suite de laatste keer uitviel.",
-        "empty": "Nog geen suites. Stel er een in op het tabblad Evals van een agent.",
-        "never": "Nog geen resultaat",
-        "row": "{suite} · {agent}",
-        "count": {
-          "failing": "{count} niet geslaagd",
-          "passing": "{count} geslaagd",
-          "waiting": "{count} nog zonder run",
-          "paused": "{count} gepauzeerd",
-          "inconclusive": "{count} onbeslist"
-        }
+        "empty": {
+          "title": "Nog geen eval-suites",
+          "action": "Nieuwe suite"
+        },
+        "never": "Nog geen resultaat"
       },
       "suggestions": {
-        "title": "Briefing",
-        "description": "Wat je bewakingen vonden en wat de nachtelijke ronde voorstelde - het dringendste eerst.",
+        "title": "Suggesties",
         "empty": {
-          "title": "Nog niets voorgesteld",
-          "description": "Bevindingen van je bewakingen en de nachtelijke suggesties verschijnen hier.",
-          "descriptionOff": "Proactiviteit staat uit in je organisatie."
+          "title": "Nu geen suggesties"
         },
-        "counts": "{instructions, plural, =0 {} =1 {1 instructiewijziging} other {# instructiewijzigingen}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 toolwijziging} other {# toolwijzigingen}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 instellingswijziging} other {# instellingswijzigingen}}}}",
-        "skillChanges": "Skill · {count, plural, =1 {1 wijziging} other {# wijzigingen}}",
-        "contextChanges": "Contextbestand · {count, plural, =1 {1 wijziging} other {# wijzigingen}}",
-        "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}",
-        "skills": "{count, plural, =1 {1 skillwijziging} other {# skillwijzigingen}} te reviewen",
-        "more": "{count, plural, =1 {Nog 1 in je inbox} other {Nog # in je inbox}}",
         "seeAll": "Inbox",
         "turnOn": "Inschakelen in instellingen"
       },
       "needs-attention": {
-        "title": "Agents die aandacht vragen",
-        "description": "Agents waarvan de gepubliceerde versie in de periode negatief beoordeelde antwoorden of mislukte runs had, of die een falende eval-suite hebben, elk met één klik te verbeteren.",
+        "title": "Vraagt aandacht",
         "empty": {
-          "title": "Niets vraagt aandacht",
-          "description": "Geen gepubliceerde versie had in deze periode een negatief beoordeeld antwoord of een mislukte run, en elke suite slaagde."
+          "title": "Niets vraagt aandacht"
         },
         "improve": "Verbeteren"
       },
       "authoring-suggestions": {
-        "title": "Wachtende suggesties",
-        "description": "Wat de schrijfassistent voorstelde voor je agents, skills en contextbestanden, in afwachting van je beslissing.",
+        "title": "Voorgestelde wijzigingen",
         "empty": {
-          "title": "Er wacht niets",
-          "description": "Open Evals om een agent te verbeteren op basis van echte resultaten."
+          "title": "Geen voorgestelde wijzigingen"
         },
         "counts": "{instructions, plural, =0 {} =1 {1 instructiewijziging} other {# instructiewijzigingen}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 toolwijziging} other {# toolwijzigingen}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 instellingswijziging} other {# instellingswijzigingen}}}}",
         "skillChanges": "Skill · {count, plural, =1 {1 wijziging} other {# wijzigingen}}",
         "contextChanges": "Contextbestand · {count, plural, =1 {1 wijziging} other {# wijzigingen}}",
-        "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}",
-        "skills": "{count, plural, =1 {1 skillwijziging} other {# skillwijzigingen}} te reviewen"
+        "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}"
       },
       "github-skills": {
         "title": "Skills van GitHub",
-        "description": "Skills die GitHub volgen en op iemand wachten: een update te beoordelen, een mislukte controle of gepauzeerd automatisch publiceren.",
         "empty": {
-          "title": "Niets vraagt aandacht",
-          "description": "Updates te beoordelen, mislukte controles en gepauzeerd automatisch publiceren staan hier."
+          "title": "Nog geen skills van GitHub",
+          "action": "Toevoegen van GitHub"
         },
-        "more": "En nog {count}, gemarkeerd op de pagina Skills."
+        "all": "Alle skills"
       },
       "improvements-waiting": {
-        "title": "Verbeteringen die op je wachten",
-        "description": "Verbetersessies, skillcontroles en voorgestelde skillwijzigingen die wachten op je volgende stap of beslissing.",
+        "title": "Verbeteringen om te bekijken",
         "empty": {
-          "title": "Er wacht niets",
-          "description": "Een verbetering stopt hier nadat ze heeft gelezen wat er misging, nadat ze wijzigingen heeft geschreven en wanneer het resultaat klaar is. Vastgezette agents en forks die main achter zich heeft gelaten, staan hier ook."
+          "title": "Niets te reviewen"
         },
         "open": "Openen",
         "what": {
@@ -4784,125 +4645,105 @@
       },
       "phone-calls": {
         "title": "Telefoongesprekken",
-        "description": "Recent aangevraagde telefoongesprekken en hun status; kanaalbeheerders zien de routeringsbewijzen van de organisatie.",
         "empty": {
           "title": "Nog geen telefoongesprekken",
-          "description": "Stel toestemming voor telefoon in bij Meldingen en een Twilio-route bij Kanalen."
+          "action": "Nummer instellen"
         }
       },
       "background-tasks": {
-        "title": "Achtergrondonderwerpen",
-        "description": "Je gedelegeerde werk en de resultaten ervan"
-      },
-      "event-sources": {
-        "title": "Gebeurtenisbronnen",
-        "description": "Bekijk hoeveel webhookbronnen actief of gepauzeerd zijn.",
-        "empty": "Nog geen gebeurtenisbronnen",
-        "active": "Actief",
-        "paused": "Gepauzeerd"
+        "title": "Nu bezig",
+        "empty": {
+          "title": "Er werkt nu geen agent"
+        }
       },
       "rooms": {
         "title": "Ruimtes",
-        "description": "Je ruimtes, met bovenaan die waarin je genoemd wordt en die met de meeste ongelezen berichten.",
         "empty": {
-          "title": "Nog geen ruimtes",
-          "description": "Maak een ruimte aan in de chat, of word daar lid van een open ruimte."
-        }
+          "title": "Je zit nog in geen enkele ruimte",
+          "action": "Nieuwe ruimte"
+        },
+        "all": "Alle kamers"
       },
       "my-waiting": {
         "title": "Wacht op jou",
-        "description": "Goedkeuringen, vragen en voorstellen om hier te beantwoorden. Verdwijnt van de pagina als er geen zijn."
+        "empty": {
+          "title": "Er wacht niets op je"
+        }
       },
       "my-day": {
         "title": "Vandaag",
-        "description": "Routines die vandaag gepland staan en je eigen taken voor deze week."
+        "empty": {
+          "title": "Geen taken voor vandaag",
+          "action": "Taak toevoegen"
+        }
       },
       "my-work": {
-        "title": "Waar je agents aan werken",
-        "description": "Werk op de achtergrond en wat het laatst klaar was. Verdwijnt van de pagina als er niets is."
+        "title": "Laatste resultaten",
+        "empty": {
+          "title": "Afgerond werk verschijnt hier",
+          "action": "Een agent een taak geven"
+        }
       }
     },
     "edit": {
       "customize": "Aanpassen",
-      "addWidget": "Een widget toevoegen",
-      "saveAsPreset": "Opslaan als…",
-      "addTitle": "Een widget toevoegen",
-      "addDescription": "Kies een kaart en die komt in je dashboard, klaar om op zijn plaats te slepen. Beweeg over een rij om er een voorbeeld met live gegevens van te zien - je kunt dezelfde kaart meer dan eens toevoegen.",
-      "searchPlaceholder": "Widgets zoeken…",
+      "addWidget": "Widget toevoegen",
       "searchLabel": "Widgets zoeken",
       "noResults": "Geen widgets gevonden voor “{query}”.",
       "groups": {
-        "platform": "Platform",
-        "attention": "Vraagt aandacht",
-        "usage": "Gebruik en analyse",
+        "all": "Alle",
+        "you": "Voor jou",
+        "usage": "Gebruik en kosten",
+        "quality": "Kwaliteit",
+        "automation": "Automatisering",
+        "data": "Gegevens",
         "people": "Mensen",
-        "sandboxes": "Sandboxes",
-        "workspace": "Je workspace"
+        "system": "Systeem"
       },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "Live voorbeeld",
-      "previewHint": "Beweeg over een kaart om hier een voorbeeld te zien.",
-      "reset": "Standaard herstellen",
+      "reset": "Standaardindeling gebruiken",
       "cancel": "Annuleren",
       "save": "Opslaan",
-      "addSection": "Een sectie toevoegen",
-      "addToSection": "Toevoegen aan een sectie",
-      "topSection": "Bovenaan",
-      "newSection": "Nieuwe sectie",
+      "addSection": "Sectie toevoegen",
       "untitledSection": "Sectie zonder titel",
       "sectionLabel": "Sectienaam",
       "sectionPlaceholder": "Sectienaam",
       "removeSection": "Sectie verwijderen",
       "collapse": "{title} inklappen",
       "expand": "{title} uitklappen",
-      "accents": {
-        "neutral": "Geen kleur",
-        "violet": "Violet",
-        "blue": "Blauw",
-        "green": "Groen",
-        "amber": "Amber",
-        "rose": "Roze"
-      },
-      "customColour": "Eigen kleur",
-      "hide": "{title} verbergen",
-      "moveUp": "{title} omhoog",
-      "moveDown": "{title} omlaag",
-      "moveSectionUp": "Sectie {title} omhoog",
-      "moveSectionDown": "Sectie {title} omlaag",
-      "narrower": "{title} smaller maken",
-      "wider": "{title} breder maken",
-      "shorter": "{title} lager maken",
-      "taller": "{title} hoger maken",
-      "emptySection": "Zet hier een kaart neer, of voeg er een toe aan deze sectie.",
-      "emptyDraft": "Nog geen kaarten - voeg er een toe, of annuleer om je huidige dashboard te houden.",
+      "moveUp": "Omhoog",
+      "moveDown": "Omlaag",
       "emptyTitle": "Je dashboard is leeg",
-      "emptyDescription": "Je hebt elke kaart verborgen. Voeg er weer een paar toe, of herstel de standaardindeling.",
       "saveFailed": "Kon je dashboard niet opslaan. Probeer het opnieuw.",
       "resetFailed": "Kon je dashboard niet herstellen. Probeer het opnieuw.",
       "tempSaveTitle": "Deze indeling voorgoed bewaren?",
-      "tempSaveDescription": "Opslaan maakt dit je actieve dashboard, maar het is geen opgeslagen sjabloon. Standaard herstellen of een andere indeling toepassen vervangt het, en deze indeling gaat verloren. Sla het op als permanent sjabloon om het te bewaren en er altijd naar terug te kunnen.",
-      "tempSaveAsTemplate": "Opslaan als sjabloon",
-      "tempSaveKeep": "Alleen nu toepassen",
-      "alreadyPlaced": "{count, plural, =1 {Op de pagina} other {Op de pagina ×#}}",
+      "tempSaveDescription": "Een andere indeling zou deze vervangen. Sla hem op onder een naam om er altijd naar terug te keren.",
+      "tempSaveAsTemplate": "Opslaan met een naam",
+      "tempSaveKeep": "Alleen gebruiken",
       "optionsFor": "Instellingen voor {title}",
-      "sectionColour": "Kleur van {title}"
+      "title": "Dashboard aanpassen",
+      "addHere": "Widget hier toevoegen",
+      "added": "Toegevoegd",
+      "kinds": "Soorten widgets",
+      "moveBack": "Naar voren",
+      "moveForward": "Naar achteren",
+      "remove": "Verwijderen",
+      "collapseSection": "Inklappen",
+      "expandSection": "Uitklappen"
     },
     "presets": {
       "menu": "Indelingen",
-      "heading": "Opgeslagen dashboards",
-      "default": "Standaardindeling",
-      "newBlank": "Nieuwe lege indeling",
-      "empty": "Nog geen opgeslagen dashboards. Richt er een in en kies dan Opslaan als… om het hier te bewaren.",
-      "saveTitle": "Dit dashboard opslaan",
-      "saveDescription": "Bewaar de huidige indeling onder een naam waarnaar je kunt terugschakelen.",
+      "default": "Standaard",
+      "newBlank": "Leeg beginnen",
+      "saveTitle": "Deze indeling opslaan",
+      "saveDescription": "Geef hem een naam om er altijd naar terug te keren.",
       "nameLabel": "Naam",
       "namePlaceholder": "Maandagoverzicht",
       "saved": "“{name}” opgeslagen.",
-      "saveFailed": "Kon dit dashboard niet opslaan. De naam is misschien al in gebruik.",
-      "applyFailed": "Kon niet naar dat dashboard overschakelen. Probeer het opnieuw.",
+      "saveFailed": "Kan deze indeling niet opslaan. De naam is misschien al in gebruik.",
       "delete": "{name} verwijderen",
       "deleted": "“{name}” verwijderd.",
-      "deleteFailed": "Kon dat dashboard niet verwijderen. Probeer het opnieuw."
+      "deleteFailed": "Kan die indeling niet verwijderen. Probeer het opnieuw.",
+      "saveCurrent": "Deze indeling opslaan"
     },
     "ratings": {
       "likes": "Nuttig",
@@ -4911,77 +4752,46 @@
       "dislikesCount": "{count, plural, =1 {1 niet nuttig} other {# niet nuttig}}"
     },
     "styles": {
-      "area": "Vlak",
+      "area": "Lijn",
       "bars": "Staven",
-      "donut": "Donut",
-      "list": "Lijst",
-      "meter": "Meter",
-      "table": "Tabel",
-      "tiles": "Tegels"
+      "donut": "Ring",
+      "meter": "Staaf"
     },
     "options": {
-      "window": "Periode",
-      "style": "Stijl",
+      "width": "Breedte",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "Volledig"
+      },
+      "style": "Tonen als",
+      "period": "Periode",
+      "samePeriod": "Zelfde als de pagina",
       "agent": "Agent",
+      "allAgents": "Alle",
       "person": "Persoon",
-      "followPage": "Paginafilter",
-      "allAgents": "Alle agents",
       "everyone": "Iedereen",
       "oneAgent": "Eén agent",
-      "onePerson": "Eén persoon",
-      "reset": "Weer de pagina volgen"
+      "onePerson": "Eén persoon"
     },
     "pageStatus": "Status",
     "morePageActions": "Meer pagina-acties",
-    "startChecklist": {
-      "title": "Aan de slag",
-      "progress": "{done} van {total} klaar",
-      "next": "Volgende stap",
-      "dismiss": "De checklist verbergen",
-      "steps": {
-        "agent": "Een agent bouwen",
-        "publish": "Hem publiceren",
-        "knowledge": "Hem een kennisbank geven",
-        "channel": "Een agent zetten waar je team chat",
-        "profile": "Vertel agents over jezelf",
-        "chat": "Een gesprek starten",
-        "routine": "Een routine instellen",
-        "connection": "Een service koppelen"
-      },
-      "agentAsk": "Help me mijn eerste agent te bouwen. Vraag me wat ik wil dat hij doet.",
-      "hints": {
-        "profile": "Je rol en werk, zodat antwoorden bij je passen.",
-        "chat": "Vraag AgenticOS alles over je werk.",
-        "routine": "Laat een agent een taak volgens een planning doen.",
-        "connection": "Je mail, agenda of bestanden, met je eigen account.",
-        "agent": "AgenticOS bouwt er samen met jou een.",
-        "publish": "Zodat mensen hem in de chat en in kanalen kunnen gebruiken.",
-        "knowledge": "De documenten waaruit hij antwoordt.",
-        "channel": "Slack, Teams, Telegram, Mattermost, Discord of Matrix."
-      },
-      "left": "{count, plural, =1 {Nog 1 stap} other {Nog # stappen}}",
-      "start": "Starten",
-      "showAll": "Alle stappen tonen ({count})",
-      "showLess": "Minder stappen tonen"
-    },
     "views": {
       "label": "Dashboardweergave",
       "me": {
-        "label": "Ik",
-        "description": "Je agents, je gesprekken en wat op jou wacht."
+        "label": "Ik"
       },
       "org": {
-        "label": "Organisatie",
-        "description": "Hoe de organisatie haar agents gebruikt - wat er draaide, wat het kostte en wat aandacht vraagt."
+        "label": "Organisatie"
       },
       "group": {
         "label": "Groep",
-        "description": "Hoe één groep haar agents gebruikt - de runs, uitgaven en gewoonten van haar leden.",
         "pick": "Een groep kiezen"
       },
       "deployment": {
         "label": "Installatie",
-        "description": "De hele installatie - elke organisatie, de services en de kwaliteit van antwoorden."
+        "title": "Alle organisaties"
       }
     },
     "greeting": {
@@ -4992,87 +4802,71 @@
       "evening": "Goedenavond",
       "morningNamed": "Goedemorgen, {name}",
       "afternoonNamed": "Goedemiddag, {name}",
-      "eveningNamed": "Goedenavond, {name}",
-      "ran": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode.",
-      "nothingWaiting": "Er wacht niets op jou.",
-      "waitingOn": "Je hebt <b>{items}</b>.",
-      "waiting": {
-        "questions": "{count, plural, one {# vraag om te beantwoorden} other {# vragen om te beantwoorden}}",
-        "approvals": "{count, plural, one {# actie om goed te keuren} other {# acties om goed te keuren}}",
-        "review": "{count, plural, =1 {1 antwoord om te reviewen} other {# antwoorden om te reviewen}}",
-        "suites": "{count, plural, =1 {1 falende suite} other {# falende suites}}",
-        "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}"
-      },
-      "summary": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode. {waiting, plural, =0 {Er wacht niets op jou.} =1 {<b>Eén beslissing</b> wacht op jou.} other {<b># beslissingen</b> wachten op jou.}}",
-      "help": "Je dag in één oogopslag: wat je agents deden, wat op je wacht en wat nog ingesteld moet worden. De tabbladen wisselen tussen je eigen werk, de organisatie en de deployment."
+      "eveningNamed": "Goedenavond, {name}"
     },
     "discover": {
-      "title": "Ontdek AgenticOS",
-      "subtitle": "Gebruik je eigen modellen, breng je tools mee en maak van een chat nuttig werk.",
-      "previous": "Vorige tips",
-      "next": "Meer tips",
-      "dismissAll": "Tips verbergen",
+      "next": "Volgende tip",
       "dismiss": "De tip {title} verbergen",
       "tips": {
         "mentions": {
-          "title": "Wijs de agent de weg met @",
-          "body": "Typ in de chat @ om de agent een van zijn servers, capabilities, skills of teamgenoten te geven. Het verschijnt als chip, en de agent gebruikt precies dat.",
-          "cta": "Probeer het in de chat"
+          "title": "Typ @ in een chat",
+          "body": "Kies de agent, het bestand of de dienst.",
+          "cta": "Uitproberen"
         },
         "commands": {
-          "title": "Commando's met /",
-          "body": "Typ / in de chat voor commando's - samenvatten, uitleggen, opnieuw beginnen - of schrijf je eigen commando's onder Instellingen → Slash-commando's.",
-          "cta": "De chat openen"
+          "title": "Typ / in een chat",
+          "body": "Gebruik een opdracht of schrijf er zelf een in Instellingen.",
+          "cta": "Uitproberen"
         },
         "mcp": {
-          "title": "Gebruik het vanuit Claude Code of Cursor",
-          "body": "AgenticOS is ook een MCP-server: koppel Claude Code, Codex of Cursor en bouw agents, voer ze uit en lees resultaten zonder die tools te verlaten.",
-          "cta": "Een app koppelen"
+          "title": "AgenticOS gebruiken vanuit Claude Code",
+          "body": "Koppel Claude Code, Codex of Cursor.",
+          "cta": "Koppelen"
         },
         "subagents": {
-          "title": "Laat agents als team werken",
-          "body": "Geef een agent Subagents en hij geeft delen van een taak aan collega's - een onderzoeker, een reviewer - en jij ziet hoe ze het samen bespreken.",
-          "cta": "Een agent openen"
+          "title": "Agents laten samenwerken",
+          "body": "Een agent kan delen van een taak aan anderen geven.",
+          "cta": "Agents openen"
         },
         "sandbox": {
-          "title": "Geef een agent een eigen computer",
-          "body": "Met een Sandbox schrijft een agent bestanden, voert hij code uit en bewaart hij zijn werk tussen gesprekken - veilig weg van je systemen.",
-          "cta": "Inschakelen"
+          "title": "Een agent code laten uitvoeren",
+          "body": "Hij krijgt een eigen veilige plek voor bestanden en programma's.",
+          "cta": "Agents openen"
         },
         "apps": {
-          "title": "Maak van antwoorden apps",
-          "body": "Agents publiceren rapporten, dashboards en kleine tools als Apps die mensen via een link openen - en werken ze bij als de cijfers veranderen.",
-          "cta": "Je apps bekijken"
+          "title": "Van een antwoord een app maken",
+          "body": "Deel een rapport of een kleine tool via een link.",
+          "cta": "Apps bekijken"
         },
         "routines": {
-          "title": "Agents volgens een planning uitvoeren",
-          "body": "Routines starten elke ochtend een agent, bij een webhook of als er een e-mail binnenkomt, en sturen wat hij vond naar de plek waar je team leest.",
-          "cta": "Een routine aanmaken"
+          "title": "Agents op schema laten werken",
+          "body": "Elke maandag een rapport, zonder te vragen.",
+          "cta": "Instellen"
         },
         "channels": {
-          "title": "Ontmoet je team waar het chat",
-          "body": "Zet een agent in Slack, Teams, Telegram, Mattermost, Discord, Matrix of WhatsApp, zodat mensen hem meteen iets kunnen vragen in hun eigen gesprek.",
-          "cta": "Een chat-app toevoegen"
+          "title": "Praten met agents in Slack of Teams",
+          "body": "Ze antwoorden waar je team schrijft.",
+          "cta": "Koppelen"
         },
         "browser": {
           "title": "Laat een agent een browser gebruiken",
-          "body": "Met de Webbrowser klikt een agent, vult hij formulieren in en leest hij pagina's achter een login - en je kunt op elk moment overnemen.",
-          "cta": "Geef hem een browser"
+          "body": "Hij opent pagina's en leest ze voor je.",
+          "cta": "Agents openen"
         },
         "knowledge": {
           "title": "Antwoorden uit je documenten",
-          "body": "Upload handboeken, contracten of een hele drive, en agents antwoorden op basis daarvan en tonen van welke pagina elk antwoord komt.",
-          "cta": "Kennis toevoegen"
+          "body": "Voeg bestanden toe en agents citeren ze.",
+          "cta": "Documenten toevoegen"
         },
         "skills": {
-          "title": "Leer agents hoe je team werkt",
-          "body": "Skills zijn uitgeschreven werkwijzen - een sjabloon voor een voorstel, een onboardingchecklist - die een agent laadt als de taak het vraagt.",
-          "cta": "Een skill schrijven"
+          "title": "Agents leren hoe jullie werken",
+          "body": "Schrijf het één keer als skill, gebruik het in elke agent.",
+          "cta": "Skills openen"
         },
         "subscriptions": {
-          "title": "Breng je Claude- of Codex-account mee",
-          "body": "Koppel een ondersteund Claude Code-, ChatGPT- (Codex) of Antigravity-account en kies dan de modellen ervan in je eigen chats.",
-          "cta": "Een abonnement koppelen"
+          "title": "Je Claude- of Codex-account gebruiken",
+          "body": "Koppel het één keer en draai agents op je eigen abonnement.",
+          "cta": "Koppelen"
         },
         "firstTask": {
           "title": "Begin met een echte taak",
@@ -5080,46 +4874,104 @@
           "cta": "Een eerste taak proberen"
         },
         "connectedTools": {
-          "title": "Breng je dagelijkse tools mee",
-          "body": "Koppel GitHub, Notion of Google Workspace zodat agents kunnen werken met de services en toegang die je toestaat.",
-          "cta": "Je tools koppelen"
+          "title": "Je mail en agenda koppelen",
+          "body": "Agents lezen en handelen daar namens jou.",
+          "cta": "Koppelen"
         },
         "projects": {
           "title": "Houd een project bij elkaar",
-          "body": "Houd verwante chats, bestanden en instructies in één project. Nieuwe gesprekken kunnen dezelfde context gebruiken.",
+          "body": "De chats delen dezelfde bestanden en instructies.",
           "cta": "Projecten openen"
         },
         "personalMemory": {
-          "title": "Beheer je persoonlijke context",
-          "body": "Bekijk wat agents over je onthouden. Corrigeer of verwijder opgeslagen feiten vanuit je eigen geheugeninstellingen.",
-          "cta": "Je geheugen bekijken"
+          "title": "Agents vertellen wat ze moeten onthouden",
+          "body": "Je ziet en bewerkt alles wat ze bewaren.",
+          "cta": "Geheugen openen"
         }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} heeft in deze periode niets uitgevoerd",
-      "body": "{count, plural, =0 {Er zit nog niemand in - voeg mensen toe en deel er een agent mee.} =1 {Het enige lid heeft geen agent uitgevoerd. Deel een agent met de groep en hij verschijnt in hun chat.} other {Geen van de # leden heeft een agent uitgevoerd. Deel een agent met de groep en hij verschijnt in hun chat.}}",
-      "openGroup": "De groep openen",
-      "widen": "De afgelopen 90 dagen tonen"
+      },
+      "tip": "Tip"
     },
     "appSession": "AgenticOS voor {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "Dit apparaat ontvangt pushmeldingen",
     "moreActions": "Meer acties",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {van 1 run} other {van # runs}}",
-      "ofRunsFailed": "{total, plural, =1 {van 1 run} other {van # runs}} · <link>{failed} mislukt</link>"
-    },
     "myDay": {
       "openInbox": "Inbox openen",
-      "runsByDay": "Runs per dag",
-      "runs": "{count, plural, =0 {Geen runs} one {# run} other {# runs}}",
       "today": "Vandaag",
-      "tasks": "Je taken",
       "dueToday": "Vandaag",
-      "nothingWaiting": "Er wacht niets op je",
-      "noWork": "Er loopt nu geen werk",
-      "dayClear": "Niets gepland voor vandaag"
+      "allTasks": "Alle taken",
+      "noTasks": "Geen taken voor vandaag",
+      "tick": "{task} als klaar markeren",
+      "addTask": "Taak toevoegen",
+      "taskPlaceholder": "Wat moet er gebeuren?"
+    },
+    "usageTabs": {
+      "label": "Wat de grafiek toont",
+      "runs": "Runs",
+      "finished": "Klaar",
+      "spent": "Kosten",
+      "outOf": "{count} van {total}",
+      "unit": "{count, plural, =1 {run} other {runs}}",
+      "filling": "Vult zich met elke run",
+      "said": {
+        "runs": "{count, plural, =1 {1 run} other {# runs}}",
+        "finished": "{count} voltooid",
+        "failed": "{count} mislukt"
+      }
+    },
+    "start": {
+      "title": "Aan de slag",
+      "hide": "Verbergen",
+      "progress": "{done} van {total}",
+      "done": "(klaar)",
+      "agentsToTry": "Agents om te proberen",
+      "allAgents": "Alle agents",
+      "steps": {
+        "chat": {
+          "title": "Start een chat",
+          "hint": "Vraag AgenticOS alles over je werk.",
+          "action": "Nieuwe chat"
+        },
+        "about": {
+          "title": "Vertel agents over jezelf",
+          "hint": "Je rol en werk, zodat antwoorden bij je passen.",
+          "action": "Toevoegen"
+        },
+        "connect": {
+          "title": "Een service koppelen",
+          "hint": "Je mail, agenda of bestanden, met je eigen account.",
+          "action": "Koppelen"
+        },
+        "routine": {
+          "title": "Een routine instellen",
+          "hint": "Laat een agent een taak volgens een planning doen.",
+          "action": "Instellen"
+        },
+        "agent": {
+          "title": "Een agent bouwen",
+          "hint": "AgenticOS bouwt er samen met jou een.",
+          "action": "Bouwen"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "Nieuwe chat",
+      "ready": "Klaar voor gebruik",
+      "chat": "Chat",
+      "chatWith": "Chatten met {name}",
+      "webChat": "Webchat",
+      "org": {
+        "title": "Nog geen runs",
+        "body": "Runs, resultaten en kosten verschijnen na de eerste chat."
+      },
+      "group": {
+        "title": "Nog geen runs in deze groep",
+        "body": "Deel een agent en de cijfers van de groep verschijnen hier.",
+        "share": "Agent delen",
+        "open": "De groep openen",
+        "noRuns": "Nog geen runs",
+        "noAgents": "Geen agents gedeeld met deze groep"
+      }
     }
   },
   "errors": {
@@ -6567,11 +6419,11 @@
       },
       "dashboard-customize": {
         "title": "Maak het je eigen",
-        "body": "Aanpassen opent een editor: sleep een kaart om hem tussen secties te verplaatsen, sleep aan de rand om de grootte te wijzigen van een kwart van de rij tot de hele breedte, verberg de kaarten die je nooit leest, en kies Een widget toevoegen voor de rest van de catalogus - dezelfde kaart meer dan eens als je hem per agent wilt. Secties kun je hernoemen, kleuren, inklappen en aanvullen. Opslaan bewaart het, Annuleren verwerpt het, en Standaard herstellen zet de indeling terug waarmee je begon. Indelingen bevat meerdere van deze schikkingen en wisselt ertussen, zodat de indeling die je op maandag leest niet dezelfde hoeft te zijn als die je leest terwijl er iets in brand staat. Dit alles is per persoon - niemand anders ziet jouw schikking."
+        "body": "Met Aanpassen verplaats je kaarten, verander je hun breedte, kies je wat elke kaart toont en voeg je er meer toe uit de lijst met widgets. Indelingen bewaart meerdere indelingen onder een eigen naam. Niemand anders ziet die van jou."
       },
       "dashboard-filters": {
-        "title": "Kies de periode",
-        "body": "Elk getal op deze pagina volgt de periode die je hier kiest. Die staat in de URL, dus ze overleeft een herlaadbeurt en reist mee in een link."
+        "title": "Kiezen wat je bekijkt",
+        "body": "Wissel tussen je eigen pagina, de organisatie en een groep. Op de pagina's van de organisatie en de groep kies je ook de periode."
       },
       "finish": {
         "title": "Je bent er klaar voor",
@@ -22583,7 +22435,6 @@
       "pickModel": "Kies hieronder een model uit de catalogus."
     },
     "sidebarReminder": {
-      "snooze": "Herinner me morgen",
       "manualTitle": "Begeleide configuratie",
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
@@ -22748,8 +22599,6 @@
     "checkAgain": "Opnieuw controleren",
     "lastResult": "Ga verder met je laatste voltooide chat",
     "tour": "De applicatie verkennen",
-    "offerTitle": "Begin met iets nuttigs",
-    "offerHint": "Probeer een kant-en-klaar voorbeeld. Je kunt er later naar terugkeren.",
     "openStart": "Aan de slag",
     "later": "Later",
     "extrasTitle": "Wat wil je nu doen?",
@@ -22789,7 +22638,6 @@
     "invite": "Een teamgenoot uitnodigen",
     "loadHint": "Controleer de verbinding of kies een andere organisatie waartoe je behoort. Een mislukte controle verwijdert je gegevens niet.",
     "choiceNotSaved": "Je keuze is niet opgeslagen. Probeer het opnieuw.",
-    "snooze": "24 uur verbergen",
     "guided": {
       "guideLabel": "Je gids bij het instellen",
       "back": "Terug",

@@ -1,48 +1,32 @@
 "use client";
 
-import { glideOrJump } from "@/lib/motion";
-
 import {
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { BookmarkPlus, ChevronDown, Plus, RotateCcw, SeparatorHorizontal } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui";
+import { Button } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import {
   ARRANGED_GRID_CLASS,
-  ROW_CLASS,
   SPAN_CLASS,
   type LayoutItem,
   type WidgetOptions,
 } from "@/lib/dashboard/layouts";
-import { Period } from "@/lib/dashboard/period";
+import type { Period } from "@/lib/dashboard/period";
 import { newDivider, newPlacement, toStored, type StoredEntry } from "@/lib/dashboard/preference";
-import {
-  accentDecoration,
-  isAccentColour,
-  type Rows,
-  type SectionAccent,
-  type Span,
-  type WidgetDef,
-  type WidgetId,
-} from "@/lib/dashboard/registry";
+import type { CardWidth, WidgetDef, WidgetId } from "@/lib/dashboard/registry";
+import { glideOrJump } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { AddWidgetDialog } from "./add-widget-dialog";
-import { SaveActiveDialog } from "./save-active-dialog";
+import { DashboardPresetMenu } from "./dashboard-preset-menu";
 import {
   addWidgetToSection,
   fromEditorSections,
@@ -60,33 +44,33 @@ import {
   type EditorSection,
   type EditorWidget,
 } from "./editor-model";
+import { PageHeader } from "./page-header";
+import { SaveActiveDialog } from "./save-active-dialog";
 import { SavePresetDialog } from "./save-preset-dialog";
 import { SectionDividerCard } from "./section-divider-card";
 import { useFlip } from "./use-flip";
-import { WidgetEditCard } from "./widget-edit-card";
-import { EmptyNote } from "@/components/ui/empty-note";
+import { WidgetEditCard, WidgetEditRow } from "./widget-edit-card";
 
 interface DashboardEditorProps {
-  /** The layout to start arranging from - already gated and flattened. */
+  /** Whose dashboard is being arranged, said over the title. */
+  view: string;
   initialEntries: LayoutItem[];
-  /** The widgets the caller may add, gated. */
+  defaultEntries: LayoutItem[];
   catalog: WidgetDef[];
-  /** The period filter, so the live cards show the same data as the page. */
   period: Period;
-  /** Persist the arrangement as the active layout; `false` if the save failed. */
+  presets: DashboardPreset[];
+  /** A saved layout as this reader may arrange it. */
+  draftOf: (entries: StoredEntry[]) => LayoutItem[];
   onSave: (entries: StoredEntry[]) => Promise<boolean>;
-  onCancel: () => void;
-  /** Discard the saved arrangement, back to the audience default. */
+  /** Saving the default layout forgets the arrangement instead of storing a copy of it. */
   onReset: () => Promise<void>;
-  /** Keep the current draft under a name, without leaving edit mode. */
+  onCancel: () => void;
   onSaveAsPreset: (name: string, entries: StoredEntry[]) => Promise<void>;
-  /**
-   * Whether the editor opened on a blank grid ("New blank layout"). A plain
-   * save of a from-scratch layout writes only the replaceable active slot, so
-   * this gates the save behind a warning that offers the permanent template.
-   */
-  startedBlank: boolean;
+  onDeletePreset: (presetId: string) => Promise<void>;
 }
+
+const same = (first: StoredEntry[], second: StoredEntry[]) =>
+  JSON.stringify(first) === JSON.stringify(second);
 
 /** How far the pointer must travel before a press becomes a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
@@ -161,30 +145,28 @@ function hitTestSection(container: HTMLElement, y: number, draggedUid: string): 
 }
 
 /**
- * Edit mode: a working draft arranged by dragging, resizing in two dimensions,
- * hiding and adding cards, saved or discarded as a whole. The draft is local
- * until saved, so experimenting costs nothing and Cancel is a true undo. Reset
- * discards the saved arrangement entirely; Save as preset keeps the current
- * draft on the shelf under a name without leaving.
+ * Arranging a dashboard, on the cards themselves: they stay live and only stop
+ * answering. A card moves by its grip (or anywhere, with a mouse) and widens by
+ * its corner; everything else is in its menu, which also moves it from the
+ * keyboard. Reordering applies on release only - nothing shuffles under the
+ * pointer, the drop target is ringed, and every moved card then glides to its
+ * place at once (`useFlip`). A phone arranges the same layout as a list.
  *
- * The arrangement is a list of sections, each an independent grid under its own
- * heading. A card is dragged to reorder — within its section or into another;
- * nothing shuffles under the cursor, the drop target is just ringed, and on drop
- * every moved card glides to its new place at once (`useFlip`). Cards drag-resize
- * from eight grips. A section heading carries a colour that tints its cards, a
- * collapse toggle, and its own drag grip to reorder the whole band. Adding a
- * card is not a fiddly drop-on-the-grid: it lands at the bottom (or in a section
- * chosen from the split button) and pops into view, ready to drag from there.
+ * Nothing is stored until Save, a layout picked from the menu included.
  */
 export function DashboardEditor({
+  view,
   initialEntries,
+  defaultEntries,
   catalog,
   period,
+  presets,
+  draftOf,
   onSave,
-  onCancel,
   onReset,
+  onCancel,
   onSaveAsPreset,
-  startedBlank,
+  onDeletePreset,
 }: DashboardEditorProps) {
   const t = useTranslations("dashboard");
   // Two uid spaces that never collide: the seed items minted once here with a
@@ -194,6 +176,7 @@ export function DashboardEditor({
     let seed = 0;
     return toEditorSections(initialEntries, () => `seed-${seed++}`);
   });
+  const phone = usePhoneLayout();
   const nextUid = useRef(0);
   const mint = useCallback(() => `u${nextUid.current++}`, []);
   // Teardown for an in-flight drag, so an unmount mid-drag does not leave the
@@ -207,6 +190,8 @@ export function DashboardEditor({
   // one terminal act, not a preset the person must then apply by hand).
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [presetThenApply, setPresetThenApply] = useState(false);
+  // A page composed from nothing is easily lost, so saving it asks first.
+  const [startedEmpty, setStartedEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   // The card the pointer is over while dragging — ringed as the drop target.
@@ -225,14 +210,10 @@ export function DashboardEditor({
     }
   };
 
-  const resize = (uid: string, span: Span, rows: Rows) =>
-    setSections((current) => resizeWidget(current, uid, span, rows));
   const setOptions = (uid: string, options: WidgetOptions | undefined) =>
     setSections((current) => optionWidget(current, uid, options));
   const setLabel = (uid: string, label: string) =>
     setSections((current) => patchDivider(current, uid, { label }));
-  const setAccent = (uid: string, accent: SectionAccent) =>
-    setSections((current) => patchDivider(current, uid, { accent }));
   const toggleCollapse = (uid: string) =>
     setSections((current) =>
       current.map((section) =>
@@ -244,24 +225,23 @@ export function DashboardEditor({
   const addSection = () =>
     setSections((current) => [...current, { uid: mint(), divider: newDivider(), widgets: [] }]);
 
-  // Add a card: it lands in the chosen section (or the last one, the bottom of
-  // the layout) and pops into view — no on-grid drop to aim. The split button's
-  // caret picks the section; "New section" makes one and targets it.
   const openAdd = (target: string | null) => {
     setAddTarget(target);
     setDialogOpen(true);
   };
-  const addToNewSection = () => {
-    const uid = mint();
-    setSections((current) => [...current, { uid, divider: newDivider(), widgets: [] }]);
-    openAdd(uid);
-  };
-  const handlePick = (widget: WidgetId) => {
+  // The catalog adds with one press and takes back with the next, so a card that
+  // is on the page already is removed: the last one, if an older layout has two.
+  const toggleWidget = (widget: WidgetId) => {
+    const existing = sections
+      .flatMap((section) => section.widgets)
+      .findLast((entry) => entry.widget === widget);
+    if (existing) {
+      setSections((current) => removeWidget(current, existing.uid));
+      return;
+    }
     const card: EditorWidget = { ...newPlacement(widget), uid: mint() };
     const target =
-      addTarget && sections.some((section) => section.uid === addTarget)
-        ? addTarget
-        : (sections.at(-1)?.uid ?? null);
+      sections.find((section) => section.uid === addTarget)?.uid ?? sections.at(-1)?.uid ?? null;
     if (target === null) {
       setSections([{ uid: mint(), divider: null, widgets: [card] }]);
     } else {
@@ -269,23 +249,22 @@ export function DashboardEditor({
         patchDivider(addWidgetToSection(current, target, card), target, { collapsed: false }),
       );
     }
-    setDialogOpen(false);
-    setAddTarget(null);
     setPoppedUid(card.uid);
   };
 
-  // What the catalog marks as already on the page. Counted rather than
-  // collected: the same card may be placed more than once, and "on the page
-  // twice" is the answer a person adding a third copy needs.
-  const placed = useMemo(() => {
-    const counts = new Map<WidgetId, number>();
-    for (const section of sections) {
-      for (const widget of section.widgets) {
-        counts.set(widget.widget, (counts.get(widget.widget) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }, [sections]);
+  const placed = useMemo(
+    () => new Set(sections.flatMap((section) => section.widgets.map((entry) => entry.widget))),
+    [sections],
+  );
+
+  const draft = toStored(fromEditorSections(sections));
+  const isDefault = same(draft, toStored(defaultEntries));
+  const applied = presets.find((preset) => same(draft, toStored(draftOf(preset.entries))));
+  const load = (entries: LayoutItem[], empty = false) => {
+    setSections(toEditorSections(entries, mint));
+    setStartedEmpty(empty);
+  };
+  const store = () => runBusy(() => (isDefault ? onReset() : onSave(draft)));
 
   // FLIP re-runs whenever the rendered order, any card's size, or a section's
   // collapse changes — the things that move or hide cards. A divider's label or
@@ -294,7 +273,7 @@ export function DashboardEditor({
     .map(
       (section) =>
         `${section.uid}:${section.divider ? (section.divider.collapsed ? "c" : "o") : "-"}:` +
-        section.widgets.map((widget) => `${widget.uid}.${widget.span}.${widget.rows}`).join(","),
+        section.widgets.map((widget) => `${widget.uid}.${widget.span}`).join(","),
     )
     .join("|");
   const gridRef = useFlip<HTMLDivElement>(signature);
@@ -313,6 +292,8 @@ export function DashboardEditor({
     if (event.button !== 0) return;
     const target = event.target as HTMLElement;
     if (target.closest("[data-resize]") || target.closest("[data-no-drag]")) return;
+    // A finger scrolls the page wherever it lands, except on a grip.
+    if (event.pointerType !== "mouse" && !target.closest("[data-grip]")) return;
     const grip = target.closest<HTMLElement>("[data-section-grip]");
     const block = target.closest<HTMLElement>("[data-sec-uid]");
     const cell = target.closest<HTMLElement>("[data-widget-uid]");
@@ -399,192 +380,164 @@ export function DashboardEditor({
     return () => window.clearTimeout(timer);
   }, [poppedUid, gridRef]);
 
-  const sectionName = (section: EditorSection) =>
-    section.divider
-      ? section.divider.label.trim() || t("edit.untitledSection")
-      : t("edit.topSection");
-  const bottomTarget = sections.at(-1)?.uid ?? null;
+  const settingsOf = (widget: EditorWidget) => ({
+    entry: widget,
+    onWidth: (span: CardWidth) => setSections((current) => resizeWidget(current, widget.uid, span)),
+    onMove: (direction: -1 | 1) =>
+      setSections((current) => moveWidgetBy(current, widget.uid, direction)),
+    onRemove: () => setSections((current) => removeWidget(current, widget.uid)),
+    onOptions: (options: WidgetOptions | undefined) => setOptions(widget.uid, options),
+  });
+
+  const layouts = (
+    <DashboardPresetMenu
+      presets={presets}
+      isDefault={isDefault}
+      appliedId={applied?.id ?? null}
+      canSave={sections.length > 0}
+      onUseDefault={() => load(defaultEntries)}
+      onApply={(preset) => load(draftOf(preset.entries))}
+      onSaveCurrent={() => {
+        setPresetThenApply(false);
+        setPresetOpen(true);
+      }}
+      onStartEmpty={() => load([], true)}
+      onDelete={onDeletePreset}
+    />
+  );
+  const cancel = (
+    <Button variant={phone ? "secondary" : "ghost"} size="sm" disabled={busy} onClick={onCancel}>
+      {t("edit.cancel")}
+    </Button>
+  );
+  const save = (
+    <Button
+      size="sm"
+      disabled={busy}
+      onClick={() => (startedEmpty && !isDefault ? setConfirmSaveOpen(true) : void store())}
+    >
+      {t("edit.save")}
+    </Button>
+  );
 
   return (
-    <div className="space-y-4">
-      {/* The controls name what they do; a sentence restating them went. */}
-      <div className="border-border bg-muted flex flex-wrap items-center gap-2 rounded-lg border p-3">
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div className="flex items-center">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 rounded-r-none"
-              disabled={busy}
-              onClick={() => openAdd(bottomTarget)}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              {t("edit.addWidget")}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-l-none border-l-0 px-2"
-                  disabled={busy}
-                  aria-label={t("edit.addToSection")}
-                >
-                  <ChevronDown className="size-3.5" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {sections.map((section) => (
-                  <DropdownMenuItem key={section.uid} onSelect={() => openAdd(section.uid)}>
-                    {sectionName(section)}
-                  </DropdownMenuItem>
-                ))}
-                {sections.length > 0 ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuItem onSelect={addToNewSection}>
-                  <SeparatorHorizontal className="size-3.5" aria-hidden />
-                  {t("edit.newSection")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+    <div className="flex flex-col">
+      <PageHeader
+        className="mb-5"
+        compactTitle={t("edit.title")}
+        title={
+          <span className="flex min-w-0 flex-col">
+            <span className="text-muted-foreground text-sm font-normal tracking-normal">
+              {view}
+            </span>
+            <span className="truncate">{t("edit.title")}</span>
+          </span>
+        }
+        actions={
+          phone ? (
+            layouts
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {layouts}
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => openAdd(null)}>
+                <Plus aria-hidden />
+                {t("edit.addWidget")}
+              </Button>
+              <span className="bg-border mx-1 h-5 w-px" aria-hidden />
+              {cancel}
+              {save}
+            </div>
+          )
+        }
+      />
+
+      <div
+        ref={gridRef}
+        className="space-y-4 [overflow-anchor:none]"
+        onPointerDown={onGridPointerDown}
+      >
+        {sections.map((section) => (
+          <div key={section.uid} data-sec-uid={section.uid} className="space-y-2">
+            {section.divider ? (
+              <div data-flip-id={section.uid}>
+                <SectionDividerCard
+                  entry={section.divider}
+                  dragging={drag?.kind === "section" && drag.uid === section.uid}
+                  onLabelChange={(label) => setLabel(section.uid, label)}
+                  onMove={(direction) =>
+                    setSections((current) => moveSectionBy(current, section.uid, direction))
+                  }
+                  onToggleCollapse={() => toggleCollapse(section.uid)}
+                  onRemove={() => setSections((current) => removeSection(current, section.uid))}
+                />
+              </div>
+            ) : null}
+            {section.divider?.collapsed ? null : (
+              <div
+                data-sec-grid
+                className={
+                  phone
+                    ? "bg-card divide-border divide-y overflow-hidden rounded-2xl border empty:hidden"
+                    : ARRANGED_GRID_CLASS
+                }
+              >
+                {section.widgets.map((widget) => {
+                  const state = {
+                    ...settingsOf(widget),
+                    dragging: drag?.kind === "widget" && drag.uid === widget.uid,
+                    dropTarget:
+                      drag?.kind === "widget" && drag.uid !== widget.uid && overUid === widget.uid,
+                  };
+                  return (
+                    <div
+                      key={widget.uid}
+                      data-flip-id={widget.uid}
+                      data-widget-uid={widget.uid}
+                      className={cn(
+                        "min-w-0",
+                        !phone && SPAN_CLASS[widget.span],
+                        poppedUid === widget.uid && "dash-pop",
+                      )}
+                    >
+                      {phone ? (
+                        <WidgetEditRow {...state} />
+                      ) : (
+                        <WidgetEditCard {...state} period={period} />
+                      )}
+                    </div>
+                  );
+                })}
+                {section.widgets.length === 0 ? (
+                  <Placeholder
+                    className="max-md:rounded-none max-md:border-0 lg:col-span-12"
+                    onClick={() => openAdd(section.uid)}
+                  >
+                    <Plus aria-hidden />
+                    {t("edit.addHere")}
+                  </Placeholder>
+                ) : null}
+              </div>
+            )}
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            disabled={busy}
-            onClick={addSection}
-          >
-            <SeparatorHorizontal className="size-3.5" aria-hidden />
-            {t("edit.addSection")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            disabled={busy || sections.length === 0}
-            onClick={() => {
-              setPresetThenApply(false);
-              setPresetOpen(true);
-            }}
-          >
-            <BookmarkPlus className="size-3.5" aria-hidden />
-            {t("edit.saveAsPreset")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            disabled={busy}
-            onClick={() => runBusy(onReset)}
-          >
-            <RotateCcw className="size-3.5" aria-hidden />
-            {t("edit.reset")}
-          </Button>
-          <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
-            {t("edit.cancel")}
-          </Button>
-          <Button
-            size="sm"
-            disabled={busy}
-            onClick={() =>
-              startedBlank
-                ? setConfirmSaveOpen(true)
-                : runBusy(() => onSave(toStored(fromEditorSections(sections))))
-            }
-          >
-            {t("edit.save")}
-          </Button>
-        </div>
+        ))}
       </div>
 
-      {sections.length === 0 ? (
-        <EmptyNote className="py-8">{t("edit.emptyDraft")}</EmptyNote>
-      ) : (
-        // overflow-anchor:none: a live resize changes a card's height on every
-        // pointer move, and the scrolling <main> would otherwise keep re-anchoring
-        // to compensate, nudging the scroll under the cursor. FLIP measures
-        // relative to this container, so its glide is unaffected either way.
-        <div
-          ref={gridRef}
-          className="space-y-6 [overflow-anchor:none]"
-          onPointerDown={onGridPointerDown}
-        >
-          {sections.map((section) => {
-            // The chosen accent previews here as it renders on the page — a
-            // tinted band with a coloured rail, and a ring on each card — so a
-            // colour is judged in place rather than only after saving.
-            const coloured = isAccentColour(section.divider?.accent);
-            const decoration = coloured ? accentDecoration(section.divider!.accent) : null;
-            return (
-              <div
-                key={section.uid}
-                data-sec-uid={section.uid}
-                className={cn(
-                  "space-y-2",
-                  coloured && "dash-section-accent p-3",
-                  decoration?.className,
-                )}
-                style={decoration?.style as CSSProperties | undefined}
-              >
-                {section.divider ? (
-                  <div data-flip-id={section.uid}>
-                    <SectionDividerCard
-                      entry={section.divider}
-                      dragging={drag?.kind === "section" && drag.uid === section.uid}
-                      onLabelChange={(label) => setLabel(section.uid, label)}
-                      onAccentChange={(accent) => setAccent(section.uid, accent)}
-                      onMove={(direction) =>
-                        setSections((current) => moveSectionBy(current, section.uid, direction))
-                      }
-                      onToggleCollapse={() => toggleCollapse(section.uid)}
-                      onRemove={() => setSections((current) => removeSection(current, section.uid))}
-                    />
-                  </div>
-                ) : null}
-                {section.divider?.collapsed ? null : (
-                  <div data-sec-grid className={ARRANGED_GRID_CLASS}>
-                    {section.widgets.map((widget) => (
-                      <div
-                        key={widget.uid}
-                        data-flip-id={widget.uid}
-                        data-widget-uid={widget.uid}
-                        className={cn(
-                          SPAN_CLASS[widget.span],
-                          ROW_CLASS[widget.rows ?? "r3"],
-                          coloured && "dash-tile-accent",
-                          poppedUid === widget.uid && "dash-pop",
-                        )}
-                      >
-                        <WidgetEditCard
-                          entry={widget}
-                          period={period}
-                          dragging={drag?.kind === "widget" && drag.uid === widget.uid}
-                          dropTarget={
-                            drag?.kind === "widget" &&
-                            drag.uid !== widget.uid &&
-                            overUid === widget.uid
-                          }
-                          onResize={(span, rows) => resize(widget.uid, span, rows)}
-                          onMove={(direction) =>
-                            setSections((current) => moveWidgetBy(current, widget.uid, direction))
-                          }
-                          onRemove={() =>
-                            setSections((current) => removeWidget(current, widget.uid))
-                          }
-                          onOptions={(options) => setOptions(widget.uid, options)}
-                        />
-                      </div>
-                    ))}
-                    {section.widgets.length === 0 ? (
-                      <EmptyNote className="lg:col-span-12">{t("edit.emptySection")}</EmptyNote>
-                    ) : null}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+      <div className="mt-4 grid grid-cols-2 gap-4 max-md:gap-3">
+        <Placeholder onClick={() => openAdd(null)}>
+          <Plus aria-hidden />
+          {t("edit.addWidget")}
+        </Placeholder>
+        <Placeholder onClick={addSection}>
+          <Layers aria-hidden />
+          {t("edit.addSection")}
+        </Placeholder>
+      </div>
+      {phone ? (
+        <div className="mt-4 grid grid-cols-2 gap-3 [&>button]:h-12 [&>button]:rounded-full">
+          {cancel}
+          {save}
         </div>
-      )}
+      ) : null}
 
       <AddWidgetDialog
         catalog={catalog}
@@ -595,20 +548,14 @@ export function DashboardEditor({
           setDialogOpen(open);
           if (!open) setAddTarget(null);
         }}
-        onAdd={handlePick}
+        onToggle={toggleWidget}
       />
       <SavePresetDialog
         open={presetOpen}
         onOpenChange={setPresetOpen}
         onSave={async (name) => {
-          const entries = toStored(fromEditorSections(sections));
-          await onSaveAsPreset(name, entries);
-          // From the blank-start warning, naming the template also applies it as
-          // the active layout and leaves the editor - one act, not a preset to
-          // apply by hand. A failed apply has toasted its own error, so surface
-          // that as the dialog's outcome rather than a clean save.
-          if (presetThenApply) return onSave(entries);
-          return true;
+          await onSaveAsPreset(name, draft);
+          return presetThenApply ? onSave(draft) : true;
         }}
       />
       <SaveActiveDialog
@@ -617,7 +564,7 @@ export function DashboardEditor({
         busy={busy}
         onSaveActive={() => {
           setConfirmSaveOpen(false);
-          runBusy(() => onSave(toStored(fromEditorSections(sections))));
+          void store();
         }}
         onSaveAsTemplate={() => {
           setConfirmSaveOpen(false);
@@ -626,5 +573,29 @@ export function DashboardEditor({
         }}
       />
     </div>
+  );
+}
+
+/** A dashed place to add something, the size of what goes there. */
+function Placeholder({
+  onClick,
+  className,
+  children,
+}: {
+  onClick: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.03] focus-visible:ring-ring flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-dashed px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 [&_svg]:size-4",
+        className,
+      )}
+    >
+      {children}
+    </button>
   );
 }

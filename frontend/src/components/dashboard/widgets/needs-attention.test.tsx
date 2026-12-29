@@ -14,6 +14,10 @@ const state = vi.hoisted(() => ({
   refetch: vi.fn(),
   asked: [] as unknown[],
 }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useAgentAttention: (...args: unknown[]) => {
     state.asked.push(args);
@@ -26,7 +30,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-23", to: "2026-10-22" };
 function widget() {
   return render(
     <TooltipProvider>
-      <NeedsAttentionWidget title="Agents that need attention" hint="" period={PERIOD} />
+      <NeedsAttentionWidget title="Agents that need attention" period={PERIOD} />
     </TooltipProvider>,
   );
 }
@@ -64,15 +68,11 @@ describe("NeedsAttentionWidget", () => {
       "href",
       "/agents/a1?tab=evals",
     );
-    expect(screen.getByText("5 answers rated down · 1 failing suite")).toBeInTheDocument();
+    expect(screen.getByText("5 answers rated down, 1 failing suite")).toBeInTheDocument();
     expect(screen.getByText("2 failed runs")).toBeInTheDocument();
     const improve = screen.getAllByRole("link", { name: "Improve" });
     expect(improve).toHaveLength(1);
     expect(improve[0]).toHaveAttribute("href", "/agents/a1?improve=resume");
-    expect(improve[0]!.querySelector("svg.lucide-trending-up")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
     await userEvent.click(improve[0]!);
   });
 
@@ -97,7 +97,7 @@ describe("NeedsAttentionWidget", () => {
     state.isLoading = false;
     state.error = new Error("boom");
     widget();
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalled();
   });
 });

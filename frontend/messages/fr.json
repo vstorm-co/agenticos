@@ -3194,7 +3194,6 @@
     "backgroundTasks": {
       "empty": "Demandez à un agent doté de Sujets en arrière-plan de déléguer du travail pendant que vous continuez à parler.",
       "stop": "Arrêter {title}",
-      "returnInterrupted": "Livraison du résultat interrompue",
       "status": {
         "queued": "En file",
         "running": "En cours",
@@ -3824,9 +3823,6 @@
     "remove": "Retirer"
   },
   "dashboard": {
-    "actions": {
-      "newChat": "Nouveau chat"
-    },
     "activeSessions": "Sessions actives",
     "allOtherSessionsRevoked": "Toutes les autres sessions ont été révoquées",
     "breadcrumb": "Fil d’Ariane",
@@ -3835,9 +3831,8 @@
     "current": "Actuelle",
     "devicesCurrentlySignedYour": "Appareils actuellement connectés à votre compte.",
     "errors": {
-      "description": "La requête a échoué. Le reste de la page n’est pas affecté - chaque carte échoue seule.",
-      "retry": "Réessayer",
-      "title": "Impossible de charger ceci"
+      "title": "Impossible de charger ceci",
+      "retry": "Réessayer"
     },
     "everyDeviceSignedYour": "Chaque appareil connecté à votre compte sera déconnecté, sauf celui-ci.",
     "failedRevokeSession": "Échec de la révocation de la session",
@@ -3859,106 +3854,89 @@
     "revokeAllOthers": "Révoquer toutes les autres",
     "revokeSession": "Révoquer la session",
     "revokeSession2": "Révoquer la session",
-    "sections": {
-      "attention": "À traiter",
-      "deployment": "Déploiement",
-      "people": "Personnes et qualité",
-      "sandboxes": "Où les agents exécutent du code",
-      "usage": "Utilisation et coût",
-      "workspace": "Votre workspace"
-    },
     "seeAll": "Tout voir",
     "sessionRevoked": "Session révoquée",
     "states": {
-      "loading": "Chargement"
+      "loading": "Chargement",
+      "noneFromAgent": "Rien de cet agent",
+      "noneFromPerson": "Rien de cette personne",
+      "widen": "Afficher 90 jours",
+      "none": {
+        "1d": "Rien aujourd’hui",
+        "7d": "Rien ces 7 derniers jours",
+        "30d": "Rien ces 30 derniers jours",
+        "90d": "Rien ces 90 derniers jours",
+        "tm": "Rien ce mois-ci",
+        "lm": "Rien le mois dernier",
+        "custom": "Rien sur ces jours"
+      }
     },
     "title": "Tableau de bord",
-    "whatThisShows": "Ce que montre {title}",
     "unknownDevice": "Appareil inconnu",
     "widgets": {
       "summary": {
-        "title": "Cette période en un coup d’œil",
-        "description": "Les runs, comment ils se sont terminés, ce qu’ils ont coûté et combien de personnes l’ont utilisé.",
-        "runs": "Runs",
-        "completed": "Terminés",
-        "spend": "Dépense",
-        "people": "Personnes actives",
-        "ofMembers": "{total, plural, =1 {sur 1 membre} other {sur # membres}}",
-        "delta": "par rapport à la période précédente",
+        "title": "Runs, résultats et coûts",
         "empty": {
-          "title": "Rien ne s’est exécuté sur cette période",
-          "description": "Choisissez une période plus large ou lancez un agent."
-        },
-        "spendLabel": "{amount} dépensés"
+          "title": "Les chiffres commencent avec le premier chat"
+        }
       },
       "active-users": {
         "empty": {
-          "description": "L’adoption commence avec le premier run de la première personne.",
-          "title": "Personne n’a rien exécuté"
+          "title": "Personne n’a encore été actif"
         },
         "subline": "ont exécuté un agent sur cette période",
         "title": "Personnes actives",
-        "description": "Combien de membres de l’équipe ont exécuté un agent sur cette période.",
-        "ofMembers": "{total, plural, =1 {sur 1 membre} other {sur # membres}}",
-        "ran": "Ont exécuté un agent",
-        "didNot": "Non"
+        "ofMembers": "{total, plural, =1 {sur 1 personne} other {sur # personnes}}"
       },
       "agents": {
         "empty": {
-          "description": "Rien n’a encore été publié dans cette organisation.",
-          "title": "Aucun agent publié"
+          "title": "Aucun agent pour l’instant",
+          "action": "Nouvel agent"
         },
-        "idle": "Publiés mais inactifs sur cette période :",
-        "title": "Agents : adoptés et oubliés",
-        "description": "Quels agents sont adoptés, et lesquels sont oubliés."
+        "idle": "{count, plural, one {# agent publié ne s’est pas exécuté} many {# d’agents publiés ne se sont pas exécutés} other {# agents publiés ne se sont pas exécutés}}",
+        "title": "Agents",
+        "all": "Tous les agents",
+        "byRuns": "par runs"
       },
       "approvals": {
         "empty": {
-          "description": "Toutes les approbations ont été traitées.",
-          "title": "Rien en attente"
+          "title": "Rien n’attend de décision"
         },
-        "more": "{count} de plus dans la file",
         "review": "Revoir",
-        "title": "En attente d’une décision",
+        "title": "En attente d'une décision",
         "waiting": "en attente {ago}",
-        "description": "Runs en pause sur un appel d’outil, en attente d’une décision.",
         "someAgent": "Un agent",
         "forPerson": "pour {email} · en attente {ago}",
         "forChatAccount": "pour {name} (non vérifié{hasHandle, select, yes {, {handle}} other {}}) · en attente {ago}"
       },
       "budget-headroom": {
         "empty": {
-          "description": "Définissez-en un sur l’organisation : la marge s’affiche ici avant budget_exceeded.",
-          "title": "Aucun plafond mensuel défini"
+          "title": "Aucun budget pour l’instant",
+          "action": "Définir un budget"
         },
-        "headline": "du plafond mensuel de {cap} - {left} restants",
-        "title": "Marge de budget",
-        "description": "Ce qui reste du budget mensuel, pour l’organisation et pour chaque agent ayant son propre plafond. Le budget_exceeded du graphique en anneau est le symptôme ; ceci est la cause.",
-        "moreCapped": "{count, plural, =1 {1 autre agent avec un plafond} other {# autres agents avec un plafond}}"
+        "title": "Budgets",
+        "ofCap": "{used} sur {cap}"
       },
       "conversations": {
-        "continue": "Continuer",
         "empty": {
-          "description": "Lancez-en une depuis une carte d’agent : elle vous attendra ici.",
-          "title": "Aucune conversation pour l’instant"
+          "title": "Aucun chat pour l’instant",
+          "action": "Nouveau chat"
         },
-        "title": "Reprendre là où vous en étiez",
+        "title": "Chats récents",
         "untitled": "Conversation sans titre",
-        "description": "Reprenez un chat récent là où vous l’aviez laissé."
+        "all": "Tous les chats"
       },
       "health": {
         "empty": {
-          "description": "La sonde de santé n’a pas encore répondu.",
-          "title": "Aucun service ne répond"
+          "title": "Aucun service n’a encore répondu"
         },
         "status": {
-          "healthy": "ok",
-          "not_checked": "non vérifié",
-          "unconfigured": "non configuré",
-          "unhealthy": "hors service"
+          "healthy": "Fonctionne",
+          "not_checked": "Non vérifié",
+          "unconfigured": "Non configuré",
+          "unhealthy": "En panne"
         },
-        "title": "Santé des services",
-        "description": "Si la base de données, la file d’attente et le magasin vectoriel répondent.",
+        "title": "Services",
         "services": {
           "database": "Base de données",
           "redis": "Redis",
@@ -3966,52 +3944,46 @@
           "model_access": "Accès aux modèles",
           "scheduler": "Tâches planifiées",
           "map_tiles": "Tuiles de carte routière"
-        }
+        },
+        "setUpModels": "Configurer les modèles"
       },
       "knowledge-freshness": {
         "empty": {
-          "description": "Les collections synchronisées depuis Drive ou S3 indiquent ici leur fraîcheur.",
-          "title": "Aucune source de synchronisation"
+          "title": "Aucun dossier synchronisé pour l’instant",
+          "action": "Connecter un dossier"
         },
         "failing": "en échec",
         "fresh": "à jour",
         "neverSynced": "jamais synchronisée",
         "synced": "synchronisée {ago}",
-        "title": "Synchronisation des connaissances",
-        "description": "Quelles collections de connaissances ont cessé de se synchroniser."
+        "title": "Mises à jour des connaissances"
       },
       "latency": {
         "empty": {
-          "description": "La latence nécessite au moins un run terminé.",
-          "title": "Aucun run terminé"
+          "title": "Aucun run terminé pour l’instant"
         },
-        "p50": "Médiane (p50)",
-        "p95": "5 % les plus lentes (p95)",
-        "title": "Latence",
-        "viewSlowest": "Ouvrir ces runs, les plus lentes d’abord",
-        "description": "Combien de temps durent les runs, à la médiane et en queue de distribution.",
-        "tail": "Les 5 % les plus lentes durent {ratio}× la médiane"
+        "p50": "Typique",
+        "p95": "5 % les plus lents",
+        "title": "Temps de réponse",
+        "viewSlowest": "Voir les plus lents",
+        "typical": "pour un run typique"
       },
       "mcp-health": {
         "checked": "vérifié {ago}",
         "down": "hors service",
         "downSince": "hors service depuis {ago}",
         "empty": {
-          "description": "Connectez-en un depuis le catalogue : son état s’affichera ici.",
-          "title": "Aucun serveur MCP connecté"
+          "title": "Aucune connexion pour l’instant",
+          "action": "Connecter un service"
         },
-        "title": "Intégrations",
-        "unchecked": "pas encore sondé",
-        "description": "Si les serveurs MCP connectés répondent toujours. Un serveur qui s’arrête discrètement retire ses outils à chaque agent qui l’utilise."
+        "title": "Connexions",
+        "unchecked": "pas encore sondé"
       },
       "reachable": {
-        "title": "Qui est joignable",
-        "description": "Qui est joignable maintenant dans l'organisation, et où sont les autres.",
-        "unit": "{count, plural, one {personne disponible maintenant} other {personnes disponibles maintenant}}",
-        "nobody": "Personne d'autre n'est disponible pour le moment.",
+        "title": "Disponibles maintenant",
         "empty": {
-          "title": "Vous seul",
-          "description": "Invitez quelqu'un pour voir qui est joignable."
+          "title": "Il n’y a que vous",
+          "action": "Inviter des personnes"
         },
         "states": {
           "available": "Disponible",
@@ -4023,8 +3995,8 @@
       },
       "members": {
         "empty": {
-          "description": "Invitez quelqu’un : l’adoption a besoin de monde.",
-          "title": "Vous seul"
+          "title": "Il n’y a que vous",
+          "action": "Inviter des personnes"
         },
         "roles": {
           "admin": "Administrateur",
@@ -4035,189 +4007,155 @@
           "viewer": "Lecteur"
         },
         "title": "Membres",
-        "description": "Qui fait partie de l’organisation, par rôle.",
-        "unit": "{count, plural, =1 {membre} other {membres}}"
+        "unit": "{count, plural, =1 {personne} other {personnes}}",
+        "manage": "Gérer"
       },
       "model-mix": {
         "empty": {
-          "description": "La répartition des modèles apparaît dès le premier run.",
-          "title": "Aucun run sur cette période"
+          "title": "Aucun modèle utilisé pour l’instant",
+          "action": "Configurer les modèles"
         },
         "modelRepaired": "{model} · {repaired} réparés",
-        "notRecorded": "non enregistré",
-        "title": "Modèles derrière les runs",
-        "description": "Quels modèles se trouvent derrière les runs, tels que chaque run a enregistré le sien.",
+        "notRecorded": "Non consigné",
+        "title": "Modèles",
         "unit": "runs"
       },
       "my-activity": {
         "empty": {
-          "description": "Exécutez n’importe quel agent : votre propre historique s’affiche ici, et uniquement pour vous.",
-          "title": "Aucun run de votre part"
+          "title": "Votre activité commence avec le premier chat"
         },
         "pending": "{count} de vos runs attendent la décision de quelqu’un",
         "title": "Votre activité",
-        "unit": "runs de votre part sur cette période",
-        "description": "Vos propres runs, et ce qui attend une décision."
+        "unit": "runs"
       },
       "my-agents": {
         "empty": {
-          "description": "Rien n’est encore partagé avec vous : demandez à un concepteur, ou créez le vôtre.",
-          "title": "Aucun agent pour l’instant"
+          "title": "Vous n’avez pas encore créé d’agent",
+          "action": "Nouvel agent"
         },
-        "openChat": "Ouvrir le chat",
-        "runs": "{count} runs",
-        "shared": "partagé",
-        "sharedTitle": "Agents partagés avec vous",
+        "openChat": "Discuter",
+        "runs": "{count, plural, =1 {1 run} other {# runs}}",
+        "shared": "Partagé",
         "title": "Vos agents",
-        "description": "Les agents que vous créez et ceux qui sont partagés avec vous."
+        "openChatWith": "Discussion avec {agent}"
       },
       "my-quality": {
         "empty": {
-          "description": "Évaluez les réponses avec un pouce levé ou baissé : votre propre tendance s’affichera ici.",
-          "title": "Aucune réponse évaluée pour l’instant"
+          "title": "Vous n’avez encore noté aucune réponse"
         },
         "subline": "sur {count} réponses évaluées dans vos conversations",
-        "title": "Qualité des réponses dans vos chats",
-        "description": "Comment sont évaluées les réponses de vos propres chats."
+        "title": "Vos notes"
       },
       "my-top-agents": {
         "empty": {
-          "description": "Exécutez n’importe quel agent : vos favoris apparaîtront ici.",
-          "title": "Aucun run de votre part"
+          "title": "Les agents que vous utilisez apparaissent ici",
+          "action": "Parcourir les agents"
         },
-        "subline": "Vos propres runs sur cette période, et ceux de personne d’autre.",
-        "title": "Agents que vous utilisez le plus",
-        "description": "Les agents que vous utilisez le plus."
+        "title": "Agents récents",
+        "all": "Tous les agents"
       },
       "org-ratings": {
         "empty": {
-          "description": "Les pouces sur les réponses s’affichent ici.",
           "title": "Aucune évaluation pour l’instant"
         },
         "subline": "sur {count} réponses évaluées étaient positives sur cette période",
-        "title": "Qualité des réponses",
-        "description": "Comment les réponses sont évaluées dans l’ensemble de l’organisation.",
+        "title": "Notes",
         "bySurface": "{surface} : {percent} % positives"
       },
       "outcomes": {
-        "attention": "{count} {total, plural, =1 {run sur 1} other {runs sur #}} ont demandé de l'attention sur cette période",
         "completed": "terminés",
         "empty": {
-          "description": "La répartition des résultats apparaît dès le premier run.",
-          "title": "Aucun run sur cette période"
+          "title": "Aucun run pour l’instant"
         },
         "status": {
-          "awaiting_approval": "En attente d’approbation",
-          "budget_exceeded": "Budget dépassé",
-          "completed": "Terminé",
-          "partial": "Réponse partielle",
+          "completed": "Terminés",
           "failed": "Échec",
+          "partial": "Réponse partielle",
+          "budget_exceeded": "Budget épuisé",
+          "awaiting_approval": "En attente d'une décision",
           "other": "En cours ou annulé"
         },
-        "title": "Résultats",
-        "description": "Comment les runs se sont terminés : terminés, en échec, hors budget, en attente."
+        "title": "Résultats"
       },
       "platform": {
         "active24h": "{count} actifs en 24 h",
         "agents": "Agents",
         "conversations": "Conversations",
         "empty": {
-          "description": "Un déploiement neuf : aucune organisation hormis celle d’amorçage, aucun run.",
           "title": "Rien ici pour l’instant"
         },
         "organizations": "Organisations",
-        "title": "Plateforme en un coup d’œil",
+        "title": "Toutes organisations confondues",
         "users": "Utilisateurs",
-        "description": "Compteurs à l’échelle du déploiement : organisations, personnes, agents, conversations.",
         "messages": "{count, plural, =1 {1 message} other {# messages}}"
       },
       "platform-ratings": {
         "empty": {
-          "description": "Personne n’a évalué de réponse nulle part sur le déploiement.",
           "title": "Aucune évaluation pour l’instant"
         },
         "subline": "évaluées positivement - {count} évaluations dans toutes les organisations",
-        "title": "Qualité des réponses, à l’échelle du déploiement",
-        "description": "Comment les réponses sont évaluées sur l’ensemble du déploiement."
+        "title": "Notes, toutes les organisations"
       },
       "recent-failures": {
         "budgetExceeded": "budget dépassé en cours d’run",
         "empty": {
-          "description": "Tous les runs de cette période se sont terminés proprement.",
-          "title": "Aucun échec"
+          "title": "Aucun run en échec"
         },
-        "failed": "échec",
+        "failed": "Échec",
         "partial": "réponse partielle",
-        "open": "Ouvrir les runs",
-        "title": "Échecs récents",
+        "open": "Ouvrir",
+        "title": "Runs en échec",
         "unknownAgent": "Agent inconnu",
-        "description": "Runs en échec ou à court de budget, les plus récentes d’abord.",
         "timesFailed": "{count, plural, other {# fois}}"
       },
       "runs": {
-        "delta": "par rapport à la période précédente",
         "empty": {
-          "description": "Publiez un agent et ses exécutions apparaîtront ici.",
-          "title": "Aucun run sur cette période"
+          "title": "Aucun run pour l’instant"
         },
-        "title": "Runs dans le temps",
-        "unit": "runs",
-        "description": "Combien de runs ont eu lieu sur la période, jour par jour."
+        "title": "Runs",
+        "unit": "runs"
       },
       "sandbox-capacity": {
         "elsewhere": "S’exécute sur Daytona : ces sandboxes sont comptés dans ce compte, pas ici.",
         "empty": {
-          "description": "Enregistrez-en un et la place restante pour que les agents exécutent du code s’affichera ici.",
-          "title": "Aucun hôte de sandbox enregistré"
+          "title": "Les agents ne peuvent pas encore exécuter de code",
+          "action": "Configurer une machine"
         },
-        "hostUncounted": "Le niveau de remplissage d’un hôte lui-même ne peut pas être affiché ici : un refus alors que cette carte indique de la place signifie que quelqu’un d’autre a rempli l’hôte.",
         "openOfTenantLimit": "{used} sur {limit}",
         "openUncapped": "{count, plural, =1 {1 ouverte} other {# ouvertes}}",
-        "title": "Capacité des sandboxes",
-        "description": "Quelle part de la capacité des sandboxes est utilisée : sandboxes ouvertes face au plafond qui s’applique à cette organisation, c’est-à-dire le nombre à l’origine d’un 429."
+        "title": "Exécution de code"
       },
       "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "Ouvertes, à l’échelle de l’hôte",
-          "hostResident": "Résidentes, à l’échelle de l’hôte",
-          "perOrganization": "Cette organisation"
-        },
-        "default": "par défaut",
+        "default": "Par défaut",
         "elsewhere": {
-          "description": "Daytona ne publie aucune liste d’autorisation : ce qu’il permet est un paramètre de ce compte.",
           "title": "Les sandboxes s’exécutent sur Daytona"
         },
         "empty": {
-          "description": "Enregistrez-en un et les runtimes qu’il autorise s’afficheront ici.",
-          "title": "Aucun hôte de sandbox enregistré"
+          "title": "Aucun environnement pour l’instant",
+          "action": "Configurer une machine"
         },
-        "noMemoryCeiling": "aucun plafond",
         "noRuntime": "Ce service n’autorise aucun runtime, donc aucun agent ne peut y exécuter de code.",
-        "title": "Runtimes des sandboxes",
-        "description": "Ce que l’hôte de sandbox autorise les agents à exécuter. Plafonds fixés par le service à son démarrage, et non compteurs d’utilisation : seul celui par organisation peut être représenté sous forme de fraction."
+        "title": "Environnements autorisés",
+        "upTo": "Jusqu’à {memory}"
       },
       "sandbox-sessions": {
         "activityOf": "Afficher ce qui a été fait dans le sandbox {id}",
         "elsewhere": {
-          "description": "Les sessions ouvertes là-bas apparaissent dans le tableau de bord propre à ce compte, pas ici.",
           "title": "Les sandboxes s’exécutent sur Daytona"
         },
         "empty": {
-          "description": "Enregistrez-en un et les sandboxes ouvertes par vos agents s’afficheront ici.",
-          "title": "Aucun hôte de sandbox enregistré"
+          "title": "Aucun environnement ouvert"
         },
         "hideActivity": "Masquer",
-        "idle": {
-          "hours": "inactif depuis {count} h",
-          "minutes": "inactif depuis {count} min",
-          "seconds": "inactif depuis {count} s"
-        },
         "memoryOfLimit": "{used} sur {limit}",
         "noActivity": "Rien d’enregistré pour cette sandbox pour l’instant.",
-        "nothingRunning": "Rien ne s’exécute. Une sandbox s’ouvre la première fois qu’un agent exécute du code.",
         "runningOn": "sur {name}",
         "sampleUsage": "Mémoire",
         "sampleUsageHint": "Échantillonner la mémoire et le CPU : un aller-retour vers l’hôte par sandbox",
+        "showActivity": "Activité",
+        "title": "Environnements ouverts",
+        "tookMs": "{ms} ms",
+        "unattributed": "Aucun agent enregistré",
         "scope": {
           "agent": "partagé par tout l’agent",
           "channel": "partagé dans un canal",
@@ -4226,41 +4164,37 @@
           "unknown": "une portée que cette version ne reconnaît pas",
           "user": "partagé par une seule personne"
         },
-        "showActivity": "Activité",
-        "title": "Sandboxes ouvertes",
-        "tookMs": "{ms} ms",
-        "unattributed": "Aucun agent enregistré",
-        "description": "Les sessions de sandbox en cours d’run."
+        "idle": {
+          "hours": "inactif depuis {count} h",
+          "minutes": "inactif depuis {count} min",
+          "seconds": "inactif depuis {count} s"
+        }
       },
       "shared-with-you": {
         "agents": "Agents",
         "collections": "Collections",
         "empty": {
-          "description": "Quand quelqu’un partage un agent, une collection ou un skill, il est compté ici.",
-          "title": "Rien de partagé pour l’instant"
+          "title": "Rien n’est encore partagé avec vous"
         },
         "skills": "Skills",
-        "title": "Partagés avec vous",
-        "description": "Agents, connaissances et skills partagés avec vous."
+        "title": "Partagés avec vous"
       },
       "spend": {
-        "delta": "par rapport à la période précédente",
         "empty": {
-          "description": "Le coût des modèles s’affiche ici, run par run.",
-          "title": "Rien de dépensé pour l’instant"
+          "title": "Rien de dépensé pour l’instant",
+          "action": "Définir un budget"
         },
-        "monthToDate": "Ce mois-ci jusqu’à présent : {amount}",
-        "notRecorded": "non enregistré",
-        "title": "Dépense",
-        "unit": "sur cette période",
-        "description": "Ce que la période a coûté, et le mois civil en cours à ce jour. Le chiffre du mois concorde avec la facture, c’est pourquoi il ignore volontairement le filtre de période.",
-        "split": "{models} sur les modèles{evals, select, none {} other { · {evals} sur les évals}}{improving, select, none {} other { · {improving} sur les améliorations}}{ingestion, select, none {} other { · {ingestion} sur l’indexation}}",
-        "spentLabel": "{amount} dépensés"
+        "notRecorded": "Non consigné",
+        "title": "Coûts",
+        "ofCap": "sur {cap} ce mois-ci",
+        "thisMonth": "ce mois-ci",
+        "capUsed": "Budget utilisé ce mois-ci",
+        "priciest": "Agents les plus coûteux",
+        "inPeriod": "sur cette période"
       },
       "surfaces": {
         "empty": {
-          "description": "Le playground, le chat web, l’API, Slack, Telegram, Mattermost et le widget intégré s’affichent ici.",
-          "title": "Aucun run sur cette période"
+          "title": "Aucun run pour l’instant"
         },
         "names": {
           "api": "API HTTP",
@@ -4278,42 +4212,35 @@
           "table": "Table",
           "zalo": "Zalo"
         },
-        "title": "D’où viennent les runs",
-        "description": "D’où viennent les runs : chat web, API, canaux.",
-        "unit": "runs"
+        "title": "Où commence le travail",
+        "unit": "runs",
+        "byRuns": "par runs"
       },
       "top-orgs": {
         "agents": "Agents",
         "empty": {
-          "description": "Seule l’organisation d’amorçage existe.",
-          "title": "Aucune organisation pour l’instant"
+          "title": "Aucune organisation pour l’instant",
+          "action": "Nouvelle organisation"
         },
         "members": "Membres",
         "organization": "Organisation",
-        "title": "Principales organisations",
-        "description": "Les organisations les plus actives de ce déploiement.",
+        "title": "Organisations",
         "owner": "Propriétaire",
         "noOwner": "Aucun propriétaire"
       },
       "top-people": {
-        "columns": {
-          "cost": "Coût",
-          "lastRun": "Dernière run",
-          "person": "Personne",
-          "runs": "Runs"
-        },
         "empty": {
-          "description": "Le premier run de la première personne fera apparaître un nom ici.",
-          "title": "Personne n’a rien exécuté"
+          "title": "Personne n’a encore utilisé d’agent",
+          "action": "Inviter des personnes"
         },
-        "others": "{count, plural, =1 {1 autre personne a exécuté au moins un agent} other {# autres personnes ont exécuté au moins un agent}}",
-        "title": "Qui l’utilise",
-        "description": "Les personnes qui l’utilisent le plus, par runs, avec le coût en regard. Concepteurs et opérateurs voient aussi cette liste, pas seulement propriétaires et administrateurs."
+        "title": "Personnes",
+        "active": "{active} actifs sur {total}",
+        "all": "Toutes les personnes",
+        "runs": "{count, plural, =0 {Aucun run} =1 {1 run} other {# runs}}"
       },
       "version-compare": {
         "empty": {
-          "description": "Publiez une nouvelle version : la comparaison apparaît dès que les deux ont des runs sur la période.",
-          "title": "Une seule version a été exécutée"
+          "title": "Comparaison dès la deuxième version d’un agent"
         },
         "metric": {
           "completed": "Taux de réussite",
@@ -4323,12 +4250,19 @@
           "runs": "Runs"
         },
         "subline": "{agent} - {current} (actuelle) vs {previous}, uniquement les runs de chaque version",
-        "title": "D’une version à l’autre",
-        "description": "Si une nouvelle version de l’agent se comporte mieux que la précédente."
+        "title": "Nouvelle version face à la précédente"
+      },
+      "event-sources": {
+        "title": "Sources d’événements",
+        "empty": {
+          "title": "Aucune source d’événements pour le moment",
+          "action": "Nouvelle source"
+        },
+        "active": "Active",
+        "paused": "En pause"
       },
       "routines": {
         "title": "Routines",
-        "description": "Ce qui s’exécute sans personne au clavier, le plus proche d’abord, et comment s’est passée le dernier run.",
         "unnamed": "Routine sans titre",
         "cost": "${cost}",
         "nextFire": "prochaine : {at} ({zone})",
@@ -4348,13 +4282,13 @@
           "awaiting_approval": "en attente d’approbation"
         },
         "empty": {
-          "title": "Rien ne s’exécute encore tout seul",
-          "description": "Une planification exécute un agent à heure fixe ; un déclencheur en exécute un quand quelque chose arrive."
-        }
+          "title": "Aucune routine pour l’instant",
+          "action": "Nouvelle routine"
+        },
+        "all": "Toutes les routines"
       },
       "channels": {
         "title": "Canaux",
-        "description": "Sur quels canaux de messagerie les agents sont joignables, et si chaque porte est ouverte.",
         "platforms": {
           "telegram": "Telegram",
           "slack": "Slack",
@@ -4373,25 +4307,22 @@
         "disconnected": "déconnecté",
         "unknown": "connexion inconnue",
         "empty": {
-          "title": "Aucun canal pour l’instant",
-          "description": "Enregistrez un bot et ses agents deviennent joignables depuis Slack, Telegram ou Mattermost."
+          "title": "Parlez aux agents là où votre équipe écrit",
+          "action": "Connecter un canal"
         }
       },
       "knowledge": {
         "title": "Connaissances",
-        "description": "Quelle part de ce qui a été téléversé est réellement indexée et récupérable.",
-        "collections": "Collections",
-        "documents": "Documents",
-        "chunks": "Chunks",
-        "notIndexed": "{count, plural, =1 {1 non indexé} other {# non indexés}}",
+        "notIndexed": "{count, plural, =1 {1 pas prêt} other {# pas prêts}}",
         "empty": {
-          "title": "Aucune collection pour l’instant",
-          "description": "Créez-en une et téléversez un document : ce qu’un agent peut lire s’affiche ici."
-        }
+          "title": "Donnez aux agents des documents pour répondre",
+          "action": "Ajouter des documents"
+        },
+        "documentCount": "{count, plural, =1 {1 document} other {# documents}}",
+        "ready": "Prêt"
       },
       "activity-rhythm": {
-        "title": "Quand le travail a lieu",
-        "description": "Runs par jour de la semaine et par heure, en UTC : où se trouvent les plages calmes.",
+        "title": "Quand les agents travaillent",
         "weekdays": {
           "0": "Dim",
           "1": "Lun",
@@ -4402,268 +4333,198 @@
           "6": "Sam"
         },
         "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} other {# runs}}",
-        "hourTick": "{hour} h",
+        "hourTick": "{hour}:00",
         "empty": {
-          "title": "Rien ne s’est exécuté sur cette période",
-          "description": "Le rythme apparaît dès qu’il y a des runs à y placer."
-        }
+          "title": "Les heures chargées apparaissent après les premiers runs"
+        },
+        "few": "après environ {count} runs"
       },
       "notifications": {
         "title": "Notifications",
-        "description": "Vos notifications les plus récentes.",
         "empty": {
-          "title": "Rien ici pour l’instant",
-          "description": "Les notifications s’afficheront ici."
+          "title": "Aucune notification"
         }
       },
       "artifacts": {
-        "title": "Apps",
-        "description": "Les apps que vos agents ont publiées le plus récemment.",
+        "title": "Applications récentes",
         "empty": {
-          "title": "Rien de publié pour l’instant",
-          "description": "Les rapports et tableaux de bord publiés par un agent apparaissent ici."
-        }
+          "title": "Les applications de vos agents apparaissent ici",
+          "action": "Nouvelle application"
+        },
+        "all": "Toutes les applications"
       },
       "review-queue": {
-        "title": "En attente de revue",
-        "description": "Réponses notées en attente de la décision d’une personne.",
-        "waiting": "{count, plural, =1 {1 résultat attend} other {# résultats attendent}} une décision",
+        "title": "Réponses à vérifier",
         "empty": {
-          "title": "Rien à revoir",
-          "description": "Les réponses envoyées en revue par un run d’éval ou par la notation d’un dataset apparaissent ici."
+          "title": "Aucune réponse à vérifier"
         },
         "outcome": {
           "failed": "{count} non réussis",
           "unscored": "{count} non notés",
           "passed": "{count} réussis"
-        }
+        },
+        "check": "Vérifier"
       },
       "datasets": {
         "title": "Datasets",
-        "description": "Les datasets modifiés le plus récemment, et ce que leurs cas testent.",
-        "cases": "{count, plural, =1 {1 cas} other {# cas}} · v{version}",
+        "cases": "{count, plural, =1 {1 cas} other {# cas}}",
         "empty": {
           "title": "Aucun dataset pour l’instant",
-          "description": "Les cas de test que vous collectez pour les évals apparaissent ici."
+          "action": "Nouveau dataset"
         },
-        "toAccept": "{count, plural, =1 {1 ébauche à accepter} other {# ébauches à accepter}}",
-        "stat": {
-          "reference": "{count, plural, =1 {1 référence} other {# références}}",
-          "counter": "{count, plural, =1 {1 contre-exemple} other {# contre-exemples}}",
-          "toolCalls": "{count, plural, =1 {1 avec appels d’outils} other {# avec appels d’outils}}",
-          "checks": "{count, plural, =1 {1 avec vérifications} other {# avec vérifications}}"
-        },
-        "source": {
-          "conversation": "{count} issus du chat",
-          "import": "{count} importés",
-          "manual": "{count} à la main",
-          "synthetic": "{count} générés"
-        },
-        "waiting": "{count, plural, =1 {1 à revoir} other {# à revoir}}"
+        "toAccept": "{count, plural, =1 {1 ébauche à accepter} other {# ébauches à accepter}}"
       },
       "knowledge-gaps": {
-        "title": "Lacunes de connaissances",
-        "description": "Les questions pour lesquelles les agents n’ont le plus souvent rien trouvé dans leurs bases de connaissances.",
-        "asked": "{count, plural, =1 {posée une fois} other {posée # fois}}",
+        "title": "Questions sans réponse",
+        "asked": "{count, plural, =1 {Posée une fois} other {Posée # fois}}",
         "empty": {
-          "title": "Aucune lacune de connaissances pour l’instant",
-          "description": "Quand un agent cherche dans une base de connaissances sans rien trouver de proche de la question, celle-ci arrive ici, regroupée avec d’autres semblables. Les lacunes sont regroupées toutes les 15 minutes."
-        },
-        "breakdown": "Sujets par base de connaissances",
-        "perCollection": "{name} · {count}"
+          "title": "Chaque question a trouvé une réponse"
+        }
       },
       "department-spend": {
-        "title": "Dépense par département",
-        "description": "Ce que les personnes de chaque département ont exécuté ce mois-ci, face à son plafond. Une personne dans deux départements compte dans les deux.",
-        "ofCap": "{spent} / {cap}",
+        "title": "Coûts par groupe",
+        "ofCap": "{spent} sur {cap}",
         "empty": {
-          "title": "Aucun département pour l’instant",
-          "description": "Créez des départements sur la page Départements pour voir la dépense par équipe."
-        }
+          "title": "Aucun groupe pour l’instant",
+          "action": "Nouveau groupe"
+        },
+        "all": "Tous les groupes"
       },
       "department-quality": {
-        "title": "Qualité des réponses par département",
-        "description": "Comment les personnes de chaque département ont évalué les réponses sur cette période, les moins utiles d’abord. Une personne dans deux départements compte dans les deux.",
-        "row": "{percent} % utiles · {total, plural, =1 {1 évaluation} other {# évaluations}}",
+        "title": "Notes par groupe",
         "empty": {
-          "title": "Aucune évaluation par département pour l’instant",
-          "description": "Quand les personnes d’un département évaluent des réponses, leur utilité s’affiche ici, département par département."
-        }
+          "title": "Aucune note des groupes pour l’instant"
+        },
+        "all": "Tous les groupes"
       },
       "my-summary": {
-        "title": "Votre période",
-        "description": "Vos exécutions jour par jour, combien ont abouti et leur coût.",
-        "runs": "Vos runs",
-        "finished": "Terminés",
-        "spent": "Dépensé",
-        "spentLabel": "{amount} dépensés"
+        "title": "Vos chiffres",
+        "empty": {
+          "title": "Vos chiffres commencent avec le premier chat",
+          "action": "Nouveau chat"
+        }
       },
       "eval-runs": {
-        "title": "Runs d’éval",
-        "description": "Les derniers runs d’agents sur leurs datasets, avec les taux de réussite.",
+        "title": "Évals",
         "empty": {
-          "title": "Aucun run d’éval pour l’instant",
-          "description": "Les runs lancés depuis l’onglet Évals d’un agent apparaissent ici."
-        },
-        "count": {
-          "running": "{count} en cours",
-          "completed": "{count} terminés",
-          "failed": "{count} en échec",
-          "budget_exceeded": "{count} hors budget"
+          "title": "Aucune éval pour le moment",
+          "action": "Lancer une éval"
         }
       },
       "projects": {
         "title": "Projets",
-        "description": "Vos projets, les plus récemment modifiés d’abord.",
         "empty": {
           "title": "Aucun projet pour l’instant",
-          "description": "Un projet conserve des instructions et des fichiers que tous les chats du projet partagent."
+          "action": "Nouveau projet"
         }
       },
       "recent-visuals": {
         "title": "Visuels récents",
-        "description": "Schémas, explications et scènes que vos agents ont dessinés pour vous récemment.",
-        "app": "App",
         "empty": {
-          "title": "Rien de dessiné pour l’instant",
-          "description": "Demandez à un agent doté de Visuals de dessiner quelque chose (un schéma, une explication, une scène 3D) et cela apparaît ici."
+          "title": "Les graphiques et schémas des chats apparaissent ici"
         }
       },
       "background-jobs": {
         "title": "Tâches d’arrière-plan",
-        "description": "Ce que la file de tâches a terminé ces dernières 24 heures, et la part qui a échoué.",
         "empty": {
-          "title": "Rien de terminé pour l’instant",
-          "description": "Aucune tâche d’arrière-plan ne s’est terminée ces dernières 24 heures."
-        }
+          "title": "Aucune tâche de fond ces dernières 24 heures"
+        },
+        "window": "dernières 24 heures",
+        "finished": "Terminés",
+        "failed": "Échec",
+        "said": "{count, plural, =1 {1 terminée} other {# terminées}}, {failed} en échec"
       },
       "voice-minutes": {
-        "title": "Minutes vocales",
-        "description": "Minutes d’appel sur la période et quels agents les ont prises.",
+        "title": "Appels vocaux",
         "minutes": "{minutes} min",
-        "calls": "{count, plural, one {# appel} other {# appels}}",
+        "calls": "{count, plural, one {en # appel} other {en # appels}}",
         "empty": {
           "title": "Aucun appel vocal pour l’instant",
-          "description": "Les minutes apparaissent ici dès que des membres ou des visiteurs appellent un agent."
+          "action": "Activer la voix"
         },
         "deletedAgent": "Agent supprimé"
       },
       "tables": {
-        "title": "Tables",
-        "description": "Vos tables, les plus récemment renommées ou restructurées d’abord.",
+        "title": "Tables récentes",
         "empty": {
           "title": "Aucune table pour l’instant",
-          "description": "Créez-en une et elle s’affiche ici."
-        }
+          "action": "Nouvelle table"
+        },
+        "all": "Toutes les tables"
       },
       "workflows": {
         "title": "Workflows",
-        "description": "Ce qu’ont fait les vrais runs de vos workflows sur la période, les plus actifs d’abord, et combien de runs attendent une personne en ce moment.",
         "empty": {
-          "title": "Aucun run de workflow sur cette période",
-          "description": "Publiez un workflow et lancez-le, et ses runs s’affichent ici."
+          "title": "Aucun workflow pour l’instant",
+          "action": "Nouveau workflow"
         },
         "needsYou": "{count, plural, one {# run vous attend} other {# runs vous attendent}}",
-        "runs": "Runs",
-        "succeeded": "{count, number} réussis",
-        "failed": "En échec",
-        "cost": "Coût",
-        "row": "{runs, plural, one {# run} other {# runs}}",
-        "rowFailed": "{runs, plural, one {# run} other {# runs}}, {failed, number} en échec"
+        "row": "{runs, plural, =1 {1 run} other {# runs}}",
+        "all": "Tous les workflows",
+        "failedCount": "{count} en échec"
       },
       "approval-outcomes": {
-        "title": "Résultats des approbations",
-        "description": "Comment les personnes ont tranché ce que vos workflows leur ont demandé sur la période : approuvé tel quel, modifié, rejeté, et le temps que cela a pris.",
+        "title": "Décisions dans les workflows",
         "empty": {
-          "title": "Aucune demande d’approbation sur cette période",
-          "description": "Un workflow avec une étape d’approbation s’affiche ici dès que quelqu’un est sollicité."
+          "title": "Aucune décision dans les workflows pour l’instant"
         },
-        "unchanged": "Approuvé tel quel",
-        "edited": "Modifié",
-        "editedCaption": "Modification médiane {ratio}",
-        "decideTime": "Délai de décision",
-        "notMeasured": "Modification non mesurée",
-        "rowRequests": "{requests, plural, one {# demande} other {# demandes}}",
-        "row": "{requests, plural, one {# demande} other {# demandes}}, {rate} approuvées telles quelles"
+        "unchanged": "Approuvé",
+        "edited": "Approuvé avec modifications",
+        "decideTime": "Attente typique",
+        "rejected": "Refusée"
       },
       "workflow-logs": {
         "title": "Journaux de workflow",
-        "description": "Les lignes les plus récentes que vos workflows ont écrites dans leurs journaux, et combien en ont ajouté les dernières 24 heures : vrais runs uniquement.",
         "empty": {
-          "title": "Aucune ligne de journal pour l’instant",
-          "description": "Une étape de workflow avec un Quick Log écrit ici à chaque exécution."
+          "title": "Aucun workflow n’a encore écrit de journal"
         },
-        "lastDay": "Lignes, dernières 24 heures",
-        "errors": "Erreurs"
+        "errorCount": "{count, plural, =1 {1 erreur} other {# erreurs}}"
       },
       "eval-suites": {
         "title": "Suites d’évals",
-        "description": "Les datasets auxquels les agents sont soumis, et le dernier résultat de chacun.",
-        "empty": "Aucune suite pour l’instant. Configurez-en une dans l’onglet Évals d’un agent.",
-        "never": "Aucun résultat pour l’instant",
-        "row": "{suite} · {agent}",
-        "count": {
-          "failing": "{count} en échec",
-          "passing": "{count} réussies",
-          "waiting": "{count} en attente d’un premier run",
-          "paused": "{count} en pause",
-          "inconclusive": "{count} non concluantes"
-        }
+        "empty": {
+          "title": "Aucune suite d’évals pour l’instant",
+          "action": "Nouvelle suite"
+        },
+        "never": "Aucun résultat pour l’instant"
       },
       "suggestions": {
-        "title": "Briefing",
-        "description": "Ce que vos veilles ont trouvé et ce que l’examen nocturne a proposé : ce qui ne peut pas attendre d’abord.",
+        "title": "Suggestions",
         "empty": {
-          "title": "Rien de proposé pour l’instant",
-          "description": "Les constats de vos veilles et les suggestions nocturnes apparaissent ici.",
-          "descriptionOff": "Votre organisation a désactivé la proactivité."
+          "title": "Aucune suggestion pour le moment"
         },
-        "counts": "{instructions, plural, =0 {} =1 {1 modification d’instructions} other {# modifications d’instructions}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 modification d’outil} other {# modifications d’outils}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 modification de paramètre} other {# modifications de paramètres}}}}",
-        "skillChanges": "Skill · {count, plural, =1 {1 modification} other {# modifications}}",
-        "contextChanges": "Fichier de contexte · {count, plural, =1 {1 modification} other {# modifications}}",
-        "newSkills": "{count, plural, =1 {1 nouvelle skill proposée} other {# nouvelles skills proposées}}",
-        "skills": "{count, plural, =1 {1 modification de skill} other {# modifications de skills}} à revoir",
-        "more": "{count, plural, =1 {1 autre dans votre boîte de réception} other {# autres dans votre boîte de réception}}",
         "seeAll": "Boîte de réception",
         "turnOn": "Activer dans les paramètres"
       },
       "needs-attention": {
-        "title": "Agents à surveiller",
-        "description": "Agents dont la version publiée a eu des réponses mal notées ou des runs en échec sur la période, ou qui ont une suite d’évals en échec, chacun à un clic de son amélioration.",
+        "title": "À traiter",
         "empty": {
-          "title": "Rien à surveiller",
-          "description": "Aucune version publiée n’a eu de réponse mal notée ni de run en échec sur cette période, et toutes les suites ont réussi."
+          "title": "Rien à surveiller"
         },
         "improve": "Améliorer"
       },
       "authoring-suggestions": {
-        "title": "Suggestions en attente",
-        "description": "Ce que l’assistant de création a suggéré pour vos agents, skills et fichiers de contexte, en attente de votre décision.",
+        "title": "Modifications suggérées",
         "empty": {
-          "title": "Rien en attente",
-          "description": "Ouvrez Évals pour améliorer un agent à partir de résultats réels."
+          "title": "Aucune modification suggérée"
         },
         "counts": "{instructions, plural, =0 {} =1 {1 modification d’instructions} other {# modifications d’instructions}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 modification d’outil} other {# modifications d’outils}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 modification de paramètre} other {# modifications de paramètres}}}}",
         "skillChanges": "Skill · {count, plural, =1 {1 modification} other {# modifications}}",
         "contextChanges": "Fichier de contexte · {count, plural, =1 {1 modification} other {# modifications}}",
-        "newSkills": "{count, plural, =1 {1 nouvelle skill proposée} other {# nouvelles skills proposées}}",
-        "skills": "{count, plural, =1 {1 modification de skill} other {# modifications de skills}} à revoir"
+        "newSkills": "{count, plural, =1 {1 nouvelle skill proposée} other {# nouvelles skills proposées}}"
       },
       "github-skills": {
         "title": "Skills de GitHub",
-        "description": "Les skills qui suivent GitHub et attendent quelqu’un : une mise à jour à relire, une vérification échouée ou une publication automatique en pause.",
         "empty": {
-          "title": "Rien à surveiller",
-          "description": "Les mises à jour à relire, les vérifications échouées et les publications automatiques en pause sont listées ici."
+          "title": "Aucun skill de GitHub pour l’instant",
+          "action": "Ajouter depuis GitHub"
         },
-        "more": "Et {count} de plus, signalées sur la page Skills."
+        "all": "Tous les skills"
       },
       "improvements-waiting": {
-        "title": "Améliorations en attente de vous",
-        "description": "Sessions d’amélioration, vérifications de skills et modifications de skills proposées en attente de votre prochaine étape ou décision.",
+        "title": "Améliorations à examiner",
         "empty": {
-          "title": "Rien en attente",
-          "description": "Une amélioration s’arrête ici après avoir lu ce qui n’a pas fonctionné, après avoir écrit des modifications et quand son résultat est prêt. Les agents épinglés et les forks que main a dépassés sont aussi listés ici."
+          "title": "Rien à revoir"
         },
         "open": "Ouvrir",
         "what": {
@@ -4690,125 +4551,105 @@
       },
       "phone-calls": {
         "title": "Appels téléphoniques",
-        "description": "Intentions d’appels téléphoniques récentes et leur statut ; les administrateurs de canaux voient les reçus de routage de l’organisation.",
         "empty": {
           "title": "Aucun appel téléphonique pour l’instant",
-          "description": "Configurez le consentement téléphonique dans Notifications et une route Twilio dans Canaux."
+          "action": "Configurer un numéro"
         }
       },
       "background-tasks": {
-        "title": "Sujets d’arrière-plan",
-        "description": "Votre travail délégué et ses résultats"
-      },
-      "event-sources": {
-        "title": "Sources d’événements",
-        "description": "Consultez le nombre de sources webhook actives ou en pause.",
-        "empty": "Aucune source d’événements pour le moment",
-        "active": "Active",
-        "paused": "En pause"
+        "title": "En cours",
+        "empty": {
+          "title": "Aucun agent ne travaille en ce moment"
+        }
       },
       "rooms": {
         "title": "Salons",
-        "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
         "empty": {
-          "title": "Aucun salon pour l'instant",
-          "description": "Créez un salon dans le chat, ou rejoignez-y un salon ouvert."
-        }
+          "title": "Vous n’êtes encore dans aucun salon",
+          "action": "Nouveau salon"
+        },
+        "all": "Tous les salons"
       },
       "my-waiting": {
         "title": "En attente de vous",
-        "description": "Approbations, questions et suggestions à traiter ici. Disparaît de la page quand il n’y en a pas."
+        "empty": {
+          "title": "Rien ne vous attend"
+        }
       },
       "my-day": {
         "title": "Aujourd’hui",
-        "description": "Les routines prévues aujourd’hui et vos tâches de la semaine."
+        "empty": {
+          "title": "Aucune tâche pour aujourd’hui",
+          "action": "Ajouter une tâche"
+        }
       },
       "my-work": {
-        "title": "Ce sur quoi travaillent vos agents",
-        "description": "Le travail en arrière-plan et ce qui vient d’être terminé. Disparaît de la page quand il n’y en a pas."
+        "title": "Derniers résultats",
+        "empty": {
+          "title": "Le travail terminé apparaît ici",
+          "action": "Donner une tâche à un agent"
+        }
       }
     },
     "edit": {
       "customize": "Personnaliser",
       "addWidget": "Ajouter un widget",
-      "saveAsPreset": "Enregistrer sous…",
-      "addTitle": "Ajouter un widget",
-      "addDescription": "Choisissez une carte et elle est déposée dans votre tableau de bord, prête à être placée par glisser-déposer. Survolez une ligne pour l’aperçu avec des données réelles : vous pouvez ajouter plusieurs fois la même carte.",
-      "searchPlaceholder": "Rechercher des widgets…",
       "searchLabel": "Rechercher des widgets",
       "noResults": "Aucun widget ne correspond à “{query}”.",
       "groups": {
-        "platform": "Plateforme",
-        "attention": "À traiter",
-        "usage": "Utilisation et analyses",
+        "all": "Tous",
+        "you": "Pour vous",
+        "usage": "Utilisation et coûts",
+        "quality": "Qualité",
+        "data": "Données",
         "people": "Personnes",
-        "sandboxes": "Sandboxes",
-        "workspace": "Votre workspace"
+        "system": "Système",
+        "automation": "Automatisation"
       },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "Aperçu en direct",
-      "previewHint": "Survolez une carte pour la prévisualiser ici.",
-      "reset": "Rétablir par défaut",
+      "reset": "Utiliser la disposition par défaut",
       "cancel": "Annuler",
       "save": "Enregistrer",
       "addSection": "Ajouter une section",
-      "addToSection": "Ajouter à une section",
-      "topSection": "Haut",
-      "newSection": "Nouvelle section",
       "untitledSection": "Section sans titre",
       "sectionLabel": "Nom de la section",
       "sectionPlaceholder": "Nom de la section",
       "removeSection": "Supprimer la section",
       "collapse": "Réduire {title}",
       "expand": "Développer {title}",
-      "accents": {
-        "neutral": "Sans couleur",
-        "violet": "Violet",
-        "blue": "Bleu",
-        "green": "Vert",
-        "amber": "Ambre",
-        "rose": "Rose"
-      },
-      "customColour": "Couleur personnalisée",
-      "hide": "Masquer {title}",
-      "moveUp": "Monter {title}",
-      "moveDown": "Descendre {title}",
-      "moveSectionUp": "Monter la section {title}",
-      "moveSectionDown": "Descendre la section {title}",
-      "narrower": "Rétrécir {title}",
-      "wider": "Élargir {title}",
-      "shorter": "Raccourcir {title}",
-      "taller": "Allonger {title}",
-      "emptySection": "Déposez une carte ici, ou ajoutez-en une à cette section.",
-      "emptyDraft": "Aucune carte pour l’instant : ajoutez-en une, ou annulez pour conserver votre tableau de bord actuel.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
       "emptyTitle": "Votre tableau de bord est vide",
-      "emptyDescription": "Vous avez masqué toutes les cartes. Remettez-en quelques-unes, ou rétablissez la disposition par défaut.",
       "saveFailed": "Impossible d’enregistrer votre tableau de bord. Réessayez.",
       "resetFailed": "Impossible de réinitialiser votre tableau de bord. Réessayez.",
       "tempSaveTitle": "Conserver cette disposition définitivement ?",
-      "tempSaveDescription": "L’enregistrement en fait votre tableau de bord actif, mais ce n’est pas un modèle enregistré. Rétablir par défaut ou appliquer une autre disposition la remplacera, et cet agencement sera perdu. Enregistrez-la comme modèle permanent pour la conserver et y revenir à tout moment.",
-      "tempSaveAsTemplate": "Enregistrer comme modèle",
-      "tempSaveKeep": "Appliquer seulement pour l’instant",
-      "alreadyPlaced": "{count, plural, =1 {Sur la page} other {Sur la page ×#}}",
+      "tempSaveDescription": "Une autre disposition la remplacerait. Enregistrez-la sous un nom pour y revenir à tout moment.",
+      "tempSaveAsTemplate": "Enregistrer sous un nom",
+      "tempSaveKeep": "Simplement l’utiliser",
       "optionsFor": "Paramètres de {title}",
-      "sectionColour": "Couleur de {title}"
+      "title": "Personnaliser le tableau de bord",
+      "addHere": "Ajouter un widget ici",
+      "added": "Ajouté",
+      "kinds": "Types de widgets",
+      "moveBack": "Reculer",
+      "moveForward": "Avancer",
+      "remove": "Retirer",
+      "collapseSection": "Replier",
+      "expandSection": "Déplier"
     },
     "presets": {
       "menu": "Dispositions",
-      "heading": "Tableaux de bord enregistrés",
-      "default": "Disposition par défaut",
-      "newBlank": "Nouvelle disposition vierge",
-      "empty": "Aucun tableau de bord enregistré pour l’instant. Organisez-en un, puis Enregistrer sous… pour le garder ici.",
-      "saveTitle": "Enregistrer ce tableau de bord",
-      "saveDescription": "Conservez l’agencement actuel sous un nom auquel vous pourrez revenir.",
+      "default": "Par défaut",
+      "newBlank": "Partir de zéro",
+      "saveTitle": "Enregistrer cette disposition",
+      "saveDescription": "Donnez-lui un nom pour y revenir à tout moment.",
       "nameLabel": "Nom",
       "namePlaceholder": "Revue du lundi",
       "saved": "“{name}” enregistré.",
-      "saveFailed": "Impossible d’enregistrer ce tableau de bord. Le nom est peut-être déjà pris.",
-      "applyFailed": "Impossible de passer à ce tableau de bord. Réessayez.",
+      "saveFailed": "Impossible d’enregistrer cette disposition. Le nom est peut-être déjà pris.",
       "delete": "Supprimer {name}",
       "deleted": "“{name}” supprimé.",
-      "deleteFailed": "Impossible de supprimer ce tableau de bord. Réessayez."
+      "deleteFailed": "Impossible de supprimer cette disposition. Réessayez.",
+      "saveCurrent": "Enregistrer cette disposition"
     },
     "ratings": {
       "likes": "Utile",
@@ -4817,77 +4658,46 @@
       "dislikesCount": "{count, plural, =1 {1 pas utile} other {# pas utiles}}"
     },
     "styles": {
-      "area": "Aire",
+      "area": "Ligne",
       "bars": "Barres",
       "donut": "Anneau",
-      "list": "Liste",
-      "meter": "Jauge",
-      "table": "Tableau",
-      "tiles": "Tuiles"
+      "meter": "Barres"
     },
     "options": {
-      "window": "Fenêtre",
-      "style": "Style",
+      "width": "Largeur",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "Complète"
+      },
+      "style": "Afficher comme",
+      "period": "Période",
+      "samePeriod": "Comme la page",
       "agent": "Agent",
+      "allAgents": "Tous",
       "person": "Personne",
-      "followPage": "Filtre de la page",
-      "allAgents": "Tous les agents",
       "everyone": "Tout le monde",
       "oneAgent": "Un agent",
-      "onePerson": "Une personne",
-      "reset": "Suivre de nouveau la page"
+      "onePerson": "Une personne"
     },
     "pageStatus": "Statut",
     "morePageActions": "Autres actions de la page",
-    "startChecklist": {
-      "title": "Premiers pas",
-      "progress": "{done} sur {total} terminées",
-      "next": "Étape suivante",
-      "dismiss": "Masquer la liste",
-      "steps": {
-        "agent": "Créer un agent",
-        "publish": "Le publier",
-        "knowledge": "Lui donner une base de connaissances",
-        "channel": "Placer un agent là où votre équipe discute",
-        "profile": "Parler de vous aux agents",
-        "chat": "Démarrer une conversation",
-        "routine": "Configurer une routine",
-        "connection": "Connecter un service"
-      },
-      "agentAsk": "Aide-moi à créer mon premier agent. Demande-moi ce que je veux qu’il fasse.",
-      "hints": {
-        "profile": "Votre rôle et votre travail, pour que les réponses vous correspondent.",
-        "chat": "Posez à AgenticOS toutes vos questions sur votre travail.",
-        "routine": "Laissez un agent faire une tâche selon un calendrier.",
-        "connection": "Votre messagerie, votre agenda ou vos fichiers, avec votre propre compte.",
-        "agent": "AgenticOS en crée un avec vous.",
-        "publish": "Pour que l’on puisse l’utiliser dans le chat et dans les canaux.",
-        "knowledge": "Les documents à partir desquels il répond.",
-        "channel": "Slack, Teams, Telegram, Mattermost, Discord ou Matrix."
-      },
-      "left": "{count, plural, =1 {1 étape restante} other {# étapes restantes}}",
-      "start": "Commencer",
-      "showAll": "Afficher toutes les étapes ({count})",
-      "showLess": "Afficher moins d’étapes"
-    },
     "views": {
       "label": "Vue du tableau de bord",
       "me": {
-        "label": "Moi",
-        "description": "Vos agents, vos conversations et ce qui vous attend."
+        "label": "Moi"
       },
       "org": {
-        "label": "Organisation",
-        "description": "Comment l’organisation utilise ses agents : ce qui s’est exécuté, ce que cela a coûté et ce qui demande de l’attention."
+        "label": "Organisation"
       },
       "group": {
         "label": "Groupe",
-        "description": "Comment un groupe utilise ses agents : les runs, la dépense et les habitudes de ses membres.",
         "pick": "Choisir un groupe"
       },
       "deployment": {
         "label": "Déploiement",
-        "description": "Le déploiement entier : chaque organisation, les services et la qualité des réponses."
+        "title": "Toutes les organisations"
       }
     },
     "greeting": {
@@ -4898,109 +4708,169 @@
       "evening": "Bonsoir",
       "morningNamed": "Bonjour, {name}",
       "afternoonNamed": "Bon après-midi, {name}",
-      "eveningNamed": "Bonsoir, {name}",
-      "ran": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période.",
-      "nothingWaiting": "Rien ne vous attend.",
-      "waitingOn": "Vous avez <b>{items}</b>.",
-      "waiting": {
-        "questions": "{count, plural, one {# question à laquelle répondre} other {# questions auxquelles répondre}}",
-        "approvals": "{count, plural, one {# action à approuver} other {# actions à approuver}}",
-        "review": "{count, plural, =1 {1 réponse à revoir} other {# réponses à revoir}}",
-        "suites": "{count, plural, =1 {1 suite en échec} other {# suites en échec}}",
-        "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}"
-      },
-      "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}",
-      "help": "Votre journée en un coup d'œil : ce qu'ont fait vos agents, ce qui vous attend et ce qui reste à configurer. Les onglets passent de votre travail à l'organisation et au déploiement."
+      "eveningNamed": "Bonsoir, {name}"
     },
     "discover": {
-      "title": "Découvrir AgenticOS",
-      "subtitle": "Utilisez vos propres modèles, connectez vos outils et transformez un chat en travail utile.",
-      "previous": "Astuces précédentes",
-      "next": "Plus d’astuces",
-      "dismissAll": "Masquer les astuces",
+      "next": "Astuce suivante",
       "dismiss": "Masquer l’astuce {title}",
       "tips": {
         "mentions": {
-          "title": "Désigner avec @",
-          "body": "Dans le chat, tapez @ pour confier à l’agent l’un de ses serveurs, capabilities, skills ou coéquipiers. Il s’affiche sous forme de pastille, et l’agent utilise exactement cela.",
-          "cta": "Essayer dans le chat"
+          "title": "Tapez @ dans un chat",
+          "body": "Choisissez l’agent, le fichier ou le service à utiliser.",
+          "cta": "Essayer"
         },
         "commands": {
-          "title": "Raccourcis avec /",
-          "body": "Tapez / dans le chat pour accéder aux commandes (résumer, expliquer, recommencer), ou écrivez les vôtres sous Paramètres → Commandes slash.",
-          "cta": "Ouvrir le chat"
+          "title": "Tapez / dans un chat",
+          "body": "Utilisez une commande ou écrivez la vôtre dans les paramètres.",
+          "cta": "Essayer"
         },
         "mcp": {
-          "title": "L’utiliser depuis Claude Code ou Cursor",
-          "body": "AgenticOS est aussi un serveur MCP : connectez Claude Code, Codex ou Cursor pour créer des agents, les exécuter et lire les résultats sans les quitter.",
-          "cta": "Connecter une app"
+          "title": "Utiliser AgenticOS depuis Claude Code",
+          "body": "Connectez Claude Code, Codex ou Cursor.",
+          "cta": "Connecter"
         },
         "subagents": {
-          "title": "Faire travailler les agents en équipe",
-          "body": "Donnez des Subagents à un agent et il confie des parties d’une tâche à des collègues (un chercheur, un relecteur), et vous les regardez en discuter.",
-          "cta": "Ouvrir un agent"
+          "title": "Faire travailler des agents ensemble",
+          "body": "Un agent peut confier une partie du travail à d’autres.",
+          "cta": "Ouvrir les agents"
         },
         "sandbox": {
-          "title": "Donner à un agent son propre ordinateur",
-          "body": "Avec une Sandbox, un agent écrit des fichiers, exécute du code et conserve son travail entre les conversations, en toute sécurité loin de vos systèmes.",
-          "cta": "L’activer"
+          "title": "Laisser un agent exécuter du code",
+          "body": "Il a son propre espace sûr pour les fichiers et les programmes.",
+          "cta": "Ouvrir les agents"
         },
         "apps": {
-          "title": "Transformer les réponses en apps",
-          "body": "Les agents publient des rapports, tableaux de bord et petits outils sous forme d’Apps que l’on ouvre par lien, et les mettent à jour quand les chiffres changent.",
-          "cta": "Voir vos apps"
+          "title": "Transformer une réponse en application",
+          "body": "Partagez un rapport ou un petit outil par lien.",
+          "cta": "Voir les applications"
         },
         "routines": {
-          "title": "Exécuter des agents selon un calendrier",
-          "body": "Les routines lancent un agent chaque matin, sur un webhook ou à l’arrivée d’un e-mail, et envoient ce qu’il a trouvé là où votre équipe le lit.",
-          "cta": "Créer une routine"
+          "title": "Faire travailler les agents à heure fixe",
+          "body": "Un rapport chaque lundi, sans le demander.",
+          "cta": "Configurer"
         },
         "channels": {
-          "title": "Rejoindre votre équipe là où elle discute",
-          "body": "Ajoutez un agent à Slack, Teams, Telegram, Mattermost, Discord, Matrix ou WhatsApp pour que les gens puissent l’interroger directement dans leur fil de discussion.",
-          "cta": "Ajouter une app de chat"
+          "title": "Parler aux agents dans Slack ou Teams",
+          "body": "Ils répondent là où votre équipe écrit.",
+          "cta": "Connecter"
         },
         "browser": {
           "title": "Laisser un agent utiliser un navigateur",
-          "body": "Avec le navigateur web, un agent clique, remplit des formulaires et lit des pages protégées par une connexion, et vous pouvez reprendre la main à tout moment.",
-          "cta": "Lui donner un navigateur"
+          "body": "Il ouvre des pages et les lit pour vous.",
+          "cta": "Ouvrir les agents"
         },
         "knowledge": {
           "title": "Répondre à partir de vos documents",
-          "body": "Téléversez des manuels, des contrats ou un drive entier, et les agents répondent à partir de ceux-ci en indiquant la page d’où vient chaque réponse.",
-          "cta": "Ajouter des connaissances"
+          "body": "Ajoutez des fichiers, les agents les citent.",
+          "cta": "Ajouter des documents"
         },
         "skills": {
-          "title": "Enseigner la façon de travailler de votre équipe",
-          "body": "Les skills sont des modes d’emploi écrits (un modèle de proposition, une checklist d’intégration) qu’un agent charge quand la tâche l’exige.",
-          "cta": "Écrire une skill"
+          "title": "Apprendre aux agents votre façon de travailler",
+          "body": "Écrivez-la une fois comme skill, utilisez-la dans tout agent.",
+          "cta": "Ouvrir les skills"
+        },
+        "subscriptions": {
+          "title": "Utiliser votre compte Claude ou Codex",
+          "body": "Connectez-le une fois et lancez des agents avec votre forfait.",
+          "cta": "Connecter"
+        },
+        "connectedTools": {
+          "title": "Connecter votre messagerie et votre agenda",
+          "body": "Les agents y lisent et agissent en votre nom.",
+          "cta": "Connecter"
+        },
+        "projects": {
+          "body": "Ses chats partagent les mêmes fichiers et instructions."
+        },
+        "personalMemory": {
+          "title": "Dire aux agents quoi retenir",
+          "body": "Vous voyez et modifiez tout ce qu’ils gardent.",
+          "cta": "Ouvrir la mémoire"
         }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} n’a rien exécuté sur cette période",
-      "body": "{count, plural, =0 {Personne n’en fait encore partie : ajoutez des personnes et partagez-lui un agent.} =1 {Son seul membre n’a exécuté aucun agent. Partagez un agent avec le groupe et il apparaîtra dans son chat.} other {Aucun de ses # membres n’a exécuté d’agent. Partagez un agent avec le groupe et il apparaîtra dans leur chat.}}",
-      "openGroup": "Ouvrir le groupe",
-      "widen": "Afficher les 90 derniers jours"
+      },
+      "tip": "Astuce"
     },
     "appSession": "AgenticOS pour {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "Cet appareil reçoit les notifications push",
     "moreActions": "Plus d'actions",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {sur 1 run} other {sur # runs}}",
-      "ofRunsFailed": "{total, plural, =1 {sur 1 run} other {sur # runs}} · <link>{failed} en échec</link>"
-    },
     "myDay": {
       "openInbox": "Ouvrir l’Inbox",
-      "runsByDay": "Exécutions par jour",
-      "runs": "{count, plural, =0 {Aucune exécution} one {# exécution} other {# exécutions}}",
       "today": "Aujourd’hui",
-      "tasks": "Vos tâches",
       "dueToday": "Aujourd’hui",
-      "nothingWaiting": "Rien ne vous attend",
-      "noWork": "Aucun travail en cours",
-      "dayClear": "Rien de prévu aujourd’hui"
+      "allTasks": "Toutes les tâches",
+      "noTasks": "Aucune tâche pour aujourd’hui",
+      "tick": "Marquer {task} comme fait",
+      "addTask": "Ajouter une tâche",
+      "taskPlaceholder": "Que faut-il faire ?"
+    },
+    "usageTabs": {
+      "label": "Ce que montre le graphique",
+      "runs": "Runs",
+      "finished": "Terminés",
+      "spent": "Coûts",
+      "outOf": "{count} sur {total}",
+      "unit": "{count, plural, =1 {run} other {runs}}",
+      "filling": "Se remplit à chaque run",
+      "said": {
+        "runs": "{count, plural, =1 {1 run} other {# runs}}",
+        "finished": "{count} terminés",
+        "failed": "{count} en échec"
+      }
+    },
+    "start": {
+      "title": "Premiers pas",
+      "hide": "Masquer",
+      "progress": "{done} sur {total}",
+      "done": "(fait)",
+      "agentsToTry": "Agents à essayer",
+      "allAgents": "Tous les agents",
+      "steps": {
+        "chat": {
+          "title": "Démarrer une discussion",
+          "hint": "Posez à AgenticOS toutes vos questions sur votre travail.",
+          "action": "Nouveau chat"
+        },
+        "about": {
+          "title": "Parler de vous aux agents",
+          "hint": "Votre rôle et votre travail, pour que les réponses vous correspondent.",
+          "action": "Ajouter"
+        },
+        "connect": {
+          "title": "Connecter un service",
+          "hint": "Votre messagerie, votre agenda ou vos fichiers, avec votre propre compte.",
+          "action": "Connecter"
+        },
+        "routine": {
+          "title": "Configurer une routine",
+          "hint": "Laissez un agent faire une tâche selon un calendrier.",
+          "action": "Configurer"
+        },
+        "agent": {
+          "title": "Créer un agent",
+          "hint": "AgenticOS en crée un avec vous.",
+          "action": "Créer"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "Nouveau chat",
+      "ready": "Prêt à l’emploi",
+      "chat": "Discuter",
+      "chatWith": "Discuter avec {name}",
+      "webChat": "Chat web",
+      "org": {
+        "title": "Aucun run pour l’instant",
+        "body": "Les runs, résultats et coûts apparaissent après le premier chat."
+      },
+      "group": {
+        "title": "Aucun run dans ce groupe pour l’instant",
+        "body": "Partagez un agent et les chiffres du groupe apparaîtront ici.",
+        "share": "Partager un agent",
+        "open": "Ouvrir le groupe",
+        "noRuns": "Aucun run pour l’instant",
+        "noAgents": "Aucun agent partagé avec ce groupe"
+      }
     }
   },
   "errors": {
@@ -6406,11 +6276,11 @@
       },
       "dashboard-customize": {
         "title": "Faites-en le vôtre",
-        "body": "Personnaliser ouvre un éditeur : faites glisser une carte pour la déplacer entre sections, faites glisser son bord pour la redimensionner d’un quart de la ligne à toute la largeur, masquez celles que vous ne lisez jamais, et Ajouter un widget pour le reste du catalogue, la même carte plusieurs fois si vous la voulez par agent. Les sections peuvent être renommées, colorées, réduites et complétées. Enregistrer la conserve, Annuler l’abandonne, et Rétablir par défaut remet l’agencement de départ. Dispositions garde plusieurs de ces agencements et permet de passer de l’un à l’autre, pour que celui que vous lisez un lundi ne soit pas forcément celui que vous lisez quand tout brûle. Tout cela est propre à chaque personne : personne d’autre ne voit votre agencement."
+        "body": "« Personnaliser » permet de déplacer les cartes, de changer leur largeur, de choisir ce que chacune montre et d’en ajouter depuis la liste des widgets. « Dispositions » garde plusieurs arrangements sous leur nom. Personne d’autre ne voit le vôtre."
       },
       "dashboard-filters": {
-        "title": "Choisissez la période",
-        "body": "Chaque chiffre de cette page suit la période que vous choisissez ici. Elle vit dans l’URL, donc elle survit à un rechargement et voyage dans un lien."
+        "title": "Choisir ce que vous regardez",
+        "body": "Passez de votre page à l’organisation ou à un groupe. Les pages de l’organisation et du groupe permettent aussi de choisir la période."
       },
       "finish": {
         "title": "Vous êtes prêt",
@@ -21148,7 +21018,6 @@
   },
   "start": {
     "sidebarReminder": {
-      "snooze": "Me le rappeler demain",
       "manualTitle": "Configuration guidée",
       "manualHint": "Revenez à la configuration quand vous le souhaitez, même avec les rappels désactivés.",
       "manualAction": "Ouvrir la configuration",
@@ -21312,8 +21181,6 @@
     "checkAgain": "Vérifier à nouveau",
     "lastResult": "Reprendre votre dernier chat terminé",
     "tour": "Explorer l’application",
-    "offerTitle": "Commencez par quelque chose d’utile",
-    "offerHint": "Essayez un exemple prêt à l’emploi. Vous pourrez y revenir plus tard.",
     "openStart": "Démarrer",
     "later": "Plus tard",
     "extrasTitle": "Que souhaitez-vous faire ensuite ?",
@@ -21363,7 +21230,6 @@
       "memberAction": "Essayer un exemple",
       "dismiss": "Masquer pendant 24 heures"
     },
-    "snooze": "Masquer pendant 24 heures",
     "guided": {
       "guideLabel": "Votre guide de configuration",
       "question": "Question {current} sur {total}",

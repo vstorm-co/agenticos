@@ -6,6 +6,10 @@ import type { ChannelBot } from "@/types/channels";
 
 const useChannelBotsMock = vi.fn();
 const useBindingRequestsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useChannelBots: (...args: unknown[]) => useChannelBotsMock(...args),
   useChannelBindingRequests: (...args: unknown[]) => useBindingRequestsMock(...args),
@@ -31,7 +35,6 @@ function show(bots: ChannelBot[], waiting = 0) {
   render(
     <ChannelsWidget
       title="Channels"
-      hint=""
       period={{ preset: "30d", from: "2026-10-05", to: "2026-11-04" }}
     />,
   );
@@ -87,7 +90,7 @@ describe("the channels card", () => {
   it("says when nothing is registered", () => {
     show([]);
 
-    expect(screen.getByText("No channels yet")).toBeInTheDocument();
+    expect(screen.getByText("Talk to agents where your team writes")).toBeInTheDocument();
   });
 
   it("says how many binding requests wait, and links to them", () => {

@@ -25,7 +25,7 @@ const USAGE = { total_runs: 40 } as UsageStats;
 function renderBody() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <UsageBody period={PERIOD} emptyKey="runs">
+      <UsageBody period={PERIOD} widget="runs">
         {(usage) => <p>{usage.total_runs}</p>}
       </UsageBody>
     </NextIntlClientProvider>,

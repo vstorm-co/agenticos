@@ -1,147 +1,106 @@
 "use client";
 
-import { useState } from "react";
-import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { BookmarkPlus, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { toast } from "sonner";
-
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import { cn } from "@/lib/utils";
 
 interface DashboardPresetMenuProps {
   presets: DashboardPreset[];
-  /** True when a saved arrangement is showing rather than the audience default. */
-  isCustom: boolean;
-  /** Apply a preset by writing its entries as the active arrangement. */
-  onApply: (preset: DashboardPreset) => Promise<void>;
-  /** Return to the audience default (discarding the active arrangement). */
-  onUseDefault: () => Promise<void>;
-  /** Open the editor on an empty grid, to compose a layout from scratch. */
-  onNewBlank: () => void;
+  isDefault: boolean;
+  /** The saved layout the page looks exactly like now, if there is one. */
+  appliedId: string | null;
+  canSave: boolean;
+  onUseDefault: () => void;
+  onApply: (preset: DashboardPreset) => void;
+  onSaveCurrent: () => void;
+  onStartEmpty: () => void;
   onDelete: (presetId: string) => Promise<void>;
 }
 
-/**
- * The saved-dashboards switcher, behind Customize's chevron. It lists the person's named
- * arrangements and the audience default; picking one applies it, the trash
- * removes it. Applying does not reference the preset afterwards - it copies its
- * entries into the active arrangement - so there is no "currently on preset X"
- * to show; the default is the one state this can mark, because "no saved
- * arrangement" is knowable where "which preset this arrangement came from" is
- * not.
- */
+const ROW =
+  "hover:bg-accent focus-visible:ring-ring flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none focus-visible:ring-2 disabled:opacity-50 max-md:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0";
+
+/** The layouts to arrange from: the default, the saved ones and an empty page. */
 export function DashboardPresetMenu({
   presets,
-  isCustom,
-  onApply,
+  isDefault,
+  appliedId,
+  canSave,
   onUseDefault,
-  onNewBlank,
+  onApply,
+  onSaveCurrent,
+  onStartEmpty,
   onDelete,
 }: DashboardPresetMenuProps) {
   const t = useTranslations("dashboard");
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  const run = async (action: () => Promise<void>, close: boolean) => {
-    setBusy(true);
+  const pick = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  const remove = async (preset: DashboardPreset) => {
+    setDeleting(true);
     try {
-      await action();
-      if (close) setOpen(false);
+      await onDelete(preset.id);
+      toast.success(t("presets.deleted", { name: preset.name }));
+    } catch {
+      toast.error(t("presets.deleteFailed"));
     } finally {
-      setBusy(false);
+      setDeleting(false);
     }
   };
-
-  // Through `run` (not close) so `busy` disables the row: a double-click on the
-  // trash would otherwise send two DELETEs, the second 404-ing and toasting a
-  // failure for a delete that succeeded.
-  const remove = (preset: DashboardPreset) =>
-    run(async () => {
-      try {
-        await onDelete(preset.id);
-        toast.success(t("presets.deleted", { name: preset.name }));
-      } catch {
-        toast.error(t("presets.deleteFailed"));
-      }
-    }, false);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        {/* The chevron half of Customize's split button. */}
-        <Button
-          variant="outline"
-          size="icon"
-          className="touch-hit size-9 rounded-l-none"
-          aria-label={t("presets.menu")}
-          title={t("presets.menu")}
-        >
-          <ChevronDown className="size-4" aria-hidden />
+        <Button variant="secondary" size="sm" className="max-md:h-12 max-md:rounded-full">
+          {t("presets.menu")}
+          <ChevronDown aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-1">
-        <p className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
-          {t("presets.heading")}
-        </p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => run(onUseDefault, true)}
-          className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
-        >
-          <span
-            className={cn("flex size-4 items-center justify-center", isCustom && "opacity-0")}
-            aria-hidden
-          >
-            <Check className="size-3.5" />
-          </span>
+      <PopoverContent align="end" className="w-64 p-1">
+        <button type="button" className={ROW} aria-pressed={isDefault} onClick={pick(onUseDefault)}>
+          <Check className={cn(!isDefault && "invisible")} aria-hidden />
           {t("presets.default")}
         </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            onNewBlank();
-            setOpen(false);
-          }}
-          className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
-        >
-          <span className="flex size-4 items-center justify-center" aria-hidden>
-            <Plus className="size-3.5" />
-          </span>
+        {presets.map((preset) => (
+          <div key={preset.id} className="group/preset flex items-center">
+            <button
+              type="button"
+              className={ROW}
+              aria-pressed={preset.id === appliedId}
+              onClick={pick(() => onApply(preset))}
+            >
+              <Check className={cn(preset.id !== appliedId && "invisible")} aria-hidden />
+              <span className="truncate">{preset.name}</span>
+            </button>
+            <Button
+              variant="destructive-ghost"
+              size="icon"
+              disabled={deleting}
+              aria-label={t("presets.delete", { name: preset.name })}
+              className="touch-hit touch:opacity-100 size-8 shrink-0 opacity-0 transition-opacity group-hover/preset:opacity-100 focus-visible:opacity-100"
+              onClick={() => void remove(preset)}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          </div>
+        ))}
+        <div className="bg-border my-1 h-px" />
+        <button type="button" className={ROW} disabled={!canSave} onClick={pick(onSaveCurrent)}>
+          <BookmarkPlus aria-hidden />
+          {t("presets.saveCurrent")}
+        </button>
+        <button type="button" className={ROW} onClick={pick(onStartEmpty)}>
+          <Plus aria-hidden />
           {t("presets.newBlank")}
         </button>
-
-        {presets.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-2 text-xs">{t("presets.empty")}</p>
-        ) : (
-          <ul className="mt-0.5">
-            {presets.map((preset) => (
-              <li key={preset.id} className="group/preset flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => run(() => onApply(preset), true)}
-                  className="hover:bg-accent flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
-                >
-                  <span className="size-4 shrink-0" aria-hidden />
-                  <span className="truncate">{preset.name}</span>
-                </button>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={t("presets.delete", { name: preset.name })}
-                  className="touch-hit touch:opacity-100 size-7 shrink-0 opacity-0 transition-opacity group-hover/preset:opacity-100 focus-visible:opacity-100"
-                  onClick={() => remove(preset)}
-                >
-                  <Trash2 className="size-3.5" aria-hidden />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
       </PopoverContent>
     </Popover>
   );

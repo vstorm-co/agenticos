@@ -85,32 +85,6 @@
   border-radius: 999px;
 }
 
-/* The Overview's row: the same cards at a desk's size. */
-@media (width >= 48rem) {
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  }
-  .grid > li {
-    max-inline-size: 28rem;
-    border-radius: 1rem;
-  }
-  .grid .swipe {
-    border-radius: 0.9375rem;
-  }
-  .grid .title {
-    font-size: 0.9375rem;
-  }
-  .grid .detail {
-    font-size: 0.875rem;
-  }
-  .grid :is(.primary, .answers > *) {
-    block-size: 2.25rem;
-    border-radius: 0.625rem;
-    font-size: 0.875rem;
-  }
-}
-
 /* An answer that can still be undone fills the row the answers had. */
 .answers > [data-undo],
 .step [data-approval-actions] > [data-undo] {

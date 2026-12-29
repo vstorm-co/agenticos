@@ -177,8 +177,18 @@ Two things are versioned separately from this file and worth knowing about:
   button beside the title, and a message to one person is addressed by name.
 - The chat's agent picker finds an agent by its department in the search field
   instead of a filter of its own.
-- The dashboard's list of settings that keep a default is called **Settings to
-  review**. It waits while a setup stage is still open.
+- The dashboard is new on all four views. **Me** starts with what waits for you,
+  answered on its row, then today's tasks, latest results and recent chats, agents,
+  apps and tables. The organization and group views lead with runs, results and costs
+  over one chart; the deployment view with background jobs and services.
+- **Customize** works on the dashboard's cards themselves: drag to move, pull a corner
+  for the width, open a card's settings for its period, agent, person or style. **Add
+  widget** shows each card as it will look, in groups. Cards take the height of what
+  they hold, so saved layouts no longer keep a height.
+- Before the first run the dashboard says what to do first and what is ready to use. A
+  card with little data keeps its size and offers the next step.
+- The dashboard's list of settings that keep a default is gone; Inbox holds the setup
+  steps.
 - **Admin → System** names the first two late schedules and counts the others.
 - **Vault**, **Event sources** and **Background work** draw their list on the page,
   without a frame around it, like the other lists.
@@ -277,6 +287,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
+  with `failed`. Both are additions.
 - Migration `0522_dashboard_layout_view` adds a view to saved dashboard arrangements.
   Existing ones stay the organization view's. `/me/dashboard-layout` takes an
   optional `view`, the organization's when left out.

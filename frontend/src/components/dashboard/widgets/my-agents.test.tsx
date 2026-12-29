@@ -17,6 +17,9 @@ vi.mock("@/hooks", () => ({
   useAgents: () => ({ agents, isLoading: false, error: null, refetch: vi.fn() }),
   useUsageStats: () => ({ usage: stats.usage, isLoading: false, error: null }),
 }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
 vi.mock("@/stores", () => ({
   useAuthStore: (pick: (state: { user: { id: string } }) => unknown) =>
     pick({ user: { id: "me" } }),
@@ -28,7 +31,7 @@ function renderWidget() {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <MyAgentsWidget title="Your agents" hint="" period={PERIOD} />
+        <MyAgentsWidget title="Your agents" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -39,11 +42,11 @@ describe("MyAgentsWidget", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <MyAgentsWidget title="Your agents" hint="" period={PERIOD} />
+          <MyAgentsWidget title="Your agents" period={PERIOD} />
         </TooltipProvider>
       </NextIntlClientProvider>,
     );
-    const links = screen.getAllByRole("link", { name: /Open chat/ });
+    const links = screen.getAllByRole("link", { name: /chat with/i });
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/chat?with=a-1",
       "/chat?with=a-2",
@@ -67,7 +70,7 @@ describe("MyAgentsWidget", () => {
       .map((link) => link.textContent);
     expect(names).toEqual(["Support", "Architect", "Legal"]);
     expect(screen.queryByText("yours")).toBeNull();
-    expect(screen.getAllByText("shared")).toHaveLength(1);
+    expect(screen.getAllByText(/shared/i)).toHaveLength(1);
     agents.pop();
     stats.usage = null;
   });

@@ -8,6 +8,10 @@ import type { Period } from "@/lib/dashboard/period";
 import type { GroupSpend } from "@/types/groups";
 
 const useGroupSpendMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useGroupSpend: (...args: unknown[]) => useGroupSpendMock(...args),
 }));
@@ -44,7 +48,7 @@ function row(overrides: Partial<GroupSpend>): GroupSpend {
 function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <DepartmentSpendWidget title="Spend by department" hint="" period={PERIOD} />
+      <DepartmentSpendWidget title="Spend by department" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -59,7 +63,7 @@ describe("the department spend widget (#2072)", () => {
     renderWidget();
 
     expect(useGroupSpendMock).toHaveBeenCalledWith("o-1");
-    expect(screen.getByText("$41.50 / $50.00")).toBeInTheDocument();
+    expect(screen.getByText("$41.50 of $50.00")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ops" })).toHaveAttribute("href", "/groups/g-ops");
     expect(screen.getAllByText("$41.50")).toHaveLength(1);
   });
@@ -68,18 +72,18 @@ describe("the department spend widget (#2072)", () => {
     withSpend({ items: [] });
     renderWidget();
 
-    expect(screen.getByText("No departments yet")).toBeInTheDocument();
+    expect(screen.getByText("No groups yet")).toBeInTheDocument();
   });
 
   it("loads, and offers a retry when the read fails", () => {
     withSpend({ isLoading: true });
     const { unmount } = renderWidget();
-    expect(screen.queryByText("No departments yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No groups yet")).not.toBeInTheDocument();
     unmount();
 
     withSpend({ error: new Error("boom") });
     renderWidget();
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 });

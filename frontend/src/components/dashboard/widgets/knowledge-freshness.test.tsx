@@ -6,6 +6,10 @@ import messages from "../../../../messages/en.json";
 import { KnowledgeFreshnessWidget } from "./knowledge-freshness";
 
 const useSyncSourcesMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({ useSyncSources: () => useSyncSourcesMock() }));
 
 it.each(["error", "done"])("presents the worker's %s sync status", (status) => {
@@ -27,7 +31,6 @@ it.each(["error", "done"])("presents the worker's %s sync status", (status) => {
     <NextIntlClientProvider locale="en" messages={messages}>
       <KnowledgeFreshnessWidget
         title="Knowledge sync"
-        hint=""
         period={{ preset: "30d", from: "2026-10-10", to: "2026-11-09" }}
       />
     </NextIntlClientProvider>,

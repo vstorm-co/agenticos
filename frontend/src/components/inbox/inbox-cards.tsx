@@ -48,17 +48,7 @@ export interface InboxQueues {
  *
  * What a run is stopped on leads, then what cannot wait, then the rest.
  */
-export function InboxCards({
-  inbox,
-  limit,
-  grid = false,
-}: {
-  inbox: InboxQueues;
-  /** Only the first few, where another page leads to the rest. */
-  limit?: number;
-  /** Side by side where there is room: the Overview's row of decisions. */
-  grid?: boolean;
-}) {
+export function InboxCards({ inbox }: { inbox: InboxQueues }) {
   const t = useTranslations("inbox");
   const cards = [
     ...inbox.questions.map((question) => (
@@ -93,8 +83,8 @@ export function InboxCards({
     )),
   ];
   return (
-    <ul aria-label={t("title")} className={cn(styles.cards, grid && styles.grid)}>
-      {cards.slice(0, limit)}
+    <ul aria-label={t("title")} className={styles.cards}>
+      {cards}
     </ul>
   );
 }

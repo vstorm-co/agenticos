@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@/components/ui";
 import { ActivityCards } from "./activity-cards";
 import { ActivityFigures, KindActivityTable, formatSeconds } from "./job-activity";
 import { BackgroundJobsWidget } from "@/components/dashboard/widgets/background-jobs";
@@ -16,6 +17,7 @@ vi.mock("@/hooks/use-background-jobs", () => ({
     return { isPending: false, error: null, refetch: vi.fn(), ...state };
   },
 }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 // recharts draws nothing measurable in jsdom; the series and the data are the contract.
 vi.mock("@/components/dashboard/primitives/stacked-bars", () => ({
   StackedBars: ({ data, series }: { data: unknown[]; series: { label: string }[] }) => (
@@ -135,13 +137,13 @@ describe("the activity cards", () => {
 });
 
 describe("the deployment card", () => {
-  const props = { title: "Background jobs", hint: "", period: "30d" as never };
+  const props = { title: "Background jobs", period: "30d" as never };
 
   it("draws the day's figures and chart", () => {
-    render(<BackgroundJobsWidget {...props} />);
+    render(<BackgroundJobsWidget {...props} />, { wrapper: TooltipProvider });
 
     expect(asked).toHaveBeenCalledWith("day");
-    expect(screen.getByTestId("chart")).toBeInTheDocument();
+    expect(screen.getAllByText(/finished/i).length).toBeGreaterThan(0);
   });
 
   it("says a quiet day is quiet rather than drawing empty columns", () => {
@@ -150,9 +152,9 @@ describe("the deployment card", () => {
         buckets: [{ start: "2026-10-20T10:00:00Z", succeeded: 0, dead: 0, cancelled: 0 }],
       }),
     };
-    render(<BackgroundJobsWidget {...props} />);
+    render(<BackgroundJobsWidget {...props} />, { wrapper: TooltipProvider });
 
-    expect(screen.getByText("Nothing finished yet")).toBeInTheDocument();
+    expect(screen.getByText("No background jobs in the last 24 hours")).toBeInTheDocument();
     expect(screen.queryByTestId("chart")).toBeNull();
   });
 });

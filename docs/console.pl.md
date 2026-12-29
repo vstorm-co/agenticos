@@ -1,5 +1,5 @@
 ---
-source_sha: "d31b46d5d538"
+source_sha: "5e2b58e0f956"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -309,7 +309,7 @@ Podgląd roli pokazuje menu z uwzględnieniem uprawnień tej roli oraz administr
 
 Ograniczenia katalogu zmieniają odkrywanie funkcji, nie uprawnienia narzędzi. Istniejące dostępne konta pozostają obsługiwane w **Połączone**, a powiązania opublikowanych agentów zachowują dotychczasowe kontrole dostępu. Serwer filtruje wyniki przed liczeniem i stronicowaniem. Prywatna kopia Skill innej osoby nie jest pokazywana jako zainstalowana komuś bez dostępu. Odświeżenie polityki konsoli unieważnia pamięć podręczną galerii.
 
-Aby ustawić **Domyślny dashboard** roli, najpierw ułóż i zapisz własny dashboard, a następnie skopiuj go w ustawieniach roli. Przejrzyj podgląd samego układu i osobno zapisz. Przed udostępnieniem usuń filtry przypięte do konkretnej osoby lub agenta. Zapobiega to rozprowadzaniu prywatnych identyfikatorów w ustawieniach organizacji. Układ zachowuje obsługiwane szerokości, wysokości, sekcje i opcje prezentacji; nie kopiuje wektorów ani danych widżetów.
+Aby ustawić **Domyślny dashboard** roli, najpierw ułóż i zapisz własny dashboard, a następnie skopiuj go w ustawieniach roli. Przejrzyj podgląd samego układu i osobno zapisz. Przed udostępnieniem usuń filtry przypięte do konkretnej osoby lub agenta. Zapobiega to rozprowadzaniu prywatnych identyfikatorów w ustawieniach organizacji. Układ zachowuje obsługiwane szerokości, sekcje i opcje prezentacji; nie kopiuje wektorów ani danych widżetów.
 
 Skonfigurowany układ roli staje się jej stroną główną. Własny zapisany układ użytkownika ma pierwszeństwo, również celowo pusty. Reset własnego układu ponownie dziedziczy ustawienie roli. Brak ustawienia roli zachowuje standardową stronę główną. Uprawnienia widżetów są sprawdzane na końcu dla każdej osoby. Nieudany odczyt układu lub polityki pokazuje błąd i ponowienie zamiast chwilowo wyświetlać inny układ.
 
@@ -321,39 +321,52 @@ Reguła obejmuje ceny odpowiedzi, koszty delegacji, sumy rozmów i procent wykor
 
 ## Dashboard { #the-dashboard }
 
-Strona startowa to **układalna siatka widgetów** i jest odpowiedzią na pytanie
-"co się dzieje" bez otwierania pięciu stron.
+Strona startowa odpowiada na pytanie "co się dzieje" bez otwierania pięciu stron. To
+siatka kart, którą układasz sam.
 
-Istnieje sześćdziesiąt sześć kart. Nie zobaczysz wszystkich: **karta jest
-bramkowana uprawnieniem, którego wymagają jej dane**, więc widget, którego nie
-możesz odczytać, nigdy się nie montuje, a jego zapytania nigdy nie wychodzą —
-poza twoimi własnymi powiadomieniami, niżej, które wymagają tylko tego, żebyś
-był zalogowany. Pusty pas znika razem ze swoim nagłówkiem, zamiast stać tam
-pusty.
+Istnieje sześćdziesiąt sześć kart. Nie zobaczysz wszystkich: **karta jest bramkowana
+uprawnieniem, którego wymagają jej dane**, więc karta, której nie możesz odczytać, nigdy
+się nie montuje, a jej zapytania nigdy nie wychodzą. Twoje własne powiadomienia, niżej,
+wymagają tylko tego, żebyś był zalogowany.
 
-Przełącznik na górze mówi, czyj to dashboard, i oferuje tylko widoki, które
-możesz otworzyć. Każdy zaczyna od widoku **Ja**:
+Zakładki na górze mówią, czyj to dashboard, i oferują tylko widoki, które możesz otworzyć.
+Każdy zaczyna od widoku **Ja** (Me):
 
-| Widok           | Odpowiada na                                                                                                                                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ja**          | Co czeka na Ciebie, Twój okres, Twój dzień, czaty, projekty i agenci, praca w toku i to, co ostatnio powstało. |
-| **Organizacja** | Układalna strona opisana niżej                                                                                                                                                                                                                                           |
-| **Grupa**       | Członkowie jednej [grupy](departments.md) - ich runy, wydatki, modele, kiedy pracują i kto korzysta najwięcej. Grupę wybierasz obok przełącznika. Grupa, której członkowie nic nie uruchomili w okresie, mówi to raz, z przejściem do grupy, zamiast strony pustych kart |
-| **Wdrożenie**   | Tylko dla [admina deploymentu](permissions.md) — sumy platformy, kondycja, najbardziej obciążeni najemcy, oceny                                                                                                                                                          |
+| Widok | Pokazuje |
+| --- | --- |
+| **Ja** | To, co czeka na Ciebie, z odpowiedzią w wierszu; dzisiejsze zadania i wydarzenia; najnowsze wyniki, czaty, agentów, aplikacje i tabele; Twoje liczby |
+| **Organizacja** | Runy, wyniki i koszty na jednym wykresie, to, co wymaga uwagi, agentów i ludzi z największą liczbą runów, koszty, kiedy pracują agenci, gdzie zaczyna się praca, ostatnie aplikacje i tabele |
+| **Grupa** | To samo dla członków jednej [grupy](departments.md). Grupę wybierasz obok zakładek |
+| **Wdrożenie** | Tylko dla [admina deploymentu](permissions.md): zadania w tle, usługi, najbardziej zajęte organizacje i sumy ze wszystkich |
 
-To, co czeka w widoku Ja, jest kartą z odpowiedzią na miejscu, tak jak w Inbox. Dopóki nic nie zostało uruchomione, widok pokazuje zamiast tego **Pierwsze kroki** i Discover. Pytanie przestaje oczekiwać na odpowiedź, gdy serwer rozpoczyna przyjętą kontynuację. Kliknięcie zamykanego toastu usuwa go z krótkim wygaszeniem; komunikaty trwających operacji pozostają widoczne.
+**Czeka na Ciebie** (Waiting for you) zbiera zgody na narzędzia, pytania, kroki workflow i
+sugestie. Odpowiadasz w wierszu, a **Cofnij** (Undo) przez kilka sekund wycofuje odpowiedź. Wywołanie z
+kilkoma krótkimi wartościami pokazuje je w jednej linii; dłuższe pokazuje całą prośbę,
+zanim da się ją zatwierdzić. Karta trzyma się tych samych uprawnień co [Inbox](governance.md#approvals).
 
-Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Dostosuj** (Customize). Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje zgody na narzędzia użytkownika, pytania czekające na odpowiedź w czacie i otwarte propozycje Inbox.
+**Dzisiaj** (Today) odhacza Twoje zadania i dodaje nowe; odhaczone zadanie zostaje na swoim
+miejscu, więc drugie kliknięcie je przywraca.
 
-Widok organizacji pokazuje karty, które odpowiadają danymi, pogrupowane w pasy.
-Reszta - integracje, kanały, rutyny, synchronizacja wiedzy, działy, członkowie,
-sandboxy - czeka w katalogu, jedno kliknięcie dalej pod **Dostosuj**:
+### Zanim pojawią się dane { #dashboard-start }
 
-| Pas                      | Odpowiada na                                                                                                                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _(bez tytułu, na górze)_ | Podsumowanie, runy w czasie i to, jak się skończyły                                                                                                                              |
-| **Wymaga uwagi** (Needs attention)      | Co czeka: [zatwierdzenia](governance.md#approvals), ostatnie błędy, zapas w budżecie, twoje najnowsze [powiadomienia](#the-bell)                                                 |
-| **Użycie i koszty** (Usage & cost)         | Których agentów się używa, wydatki, [minuty rozmów](#voice-calls), kiedy dzieje się praca, skąd przychodzą runy, miks modeli, opóźnienia, jakość odpowiedzi, kto z tego korzysta |
+Dopóki nic nie uruchomisz, widok **Ja** otwiera karta **Pierwsze kroki** (Get started):
+zacznij czat, opowiedz agentom o sobie, podłącz usługę, ustaw rutynę, zbuduj agenta. Każdy
+krok jest odhaczany na podstawie tego, co istnieje, gdziekolwiek go zrobiono, i widzisz
+tylko kroki, które możesz wykonać. **Ukryj** (Hide) chowa kartę. Obok są agenci do
+wypróbowania i po jednej wskazówce; zamknięta wskazówka znika w tej przeglądarce.
+Organizacja albo grupa, w której nikt jeszcze nic nie uruchomił, mówi to raz i pokazuje,
+co jest gotowe do użycia.
+
+Karta z kilkoma wierszami zachowuje swój rozmiar: pokazuje to, co jest, następny krok,
+który możesz wykonać, i zarys miejsca na kolejne. Karta bez danych w wybranym okresie
+proponuje dłuższy. Karta, której nie udało się odczytać, mówi o tym i daje **Spróbuj
+ponownie** (Try again); błąd nigdy nie wygląda jak pusta karta.
+
+### Karty w katalogu { #dashboard-catalog }
+
+Reszta czeka pod **Dostosuj → Dodaj widget** (Customize → Add widget), w grupach z
+wyszukiwarką: między innymi integracje, kanały, rutyny, synchronizacja wiedzy, działy,
+członkowie, sandboxy i karty jakości.
 
 Karta **Wyniki zatwierdzeń (Approval outcomes)** czeka w katalogu, dla każdego, kto może
 oglądać workflow. Pokazuje, jak ludzie rozstrzygali [kroki zatwierdzenia](workflows.md#running-a-workflow),
@@ -368,23 +381,6 @@ w ciągu ostatnich 24 godzin, w tym błędów. Wpis prowadzi do swojego runu, a 
 workflow do jego strony Logs. Jest pusta, dopóki nie uruchomi się krok z Quick Logiem,
 i nie zważa na okres ustawiony na dashboardzie.
 
-Dashboard otwiera się kartą **Pierwsze kroki**, dopóki nie zrobisz wszystkich jej
-kroków: opowiedzieć agentom o sobie, zacząć rozmowę, podłączyć usługę własnym
-kontem, ustawić rutynę i zbudować agenta - to ostatnie jest pytaniem do
-AgenticOS, który buduje go razem z tobą. Kto buduje agentów, ma po nich kroki
-organizacji: opublikować agenta, dać mu bazę wiedzy, dodać działy, zaprosić kogoś
-z zespołu i - jeśli może - wstawić agenta do komunikatora. Każdy krok jest
-odhaczany na podstawie tego, co istnieje, gdziekolwiek go zrobiono, a nie z
-kliknięcia na karcie; zamknięcie karty ukrywa ją w tej przeglądarce.
-
-Twój własny widok pokazuje też **Odkryj AgenticOS**. Najpierw przedstawia własne
-subskrypcje Claude Code, ChatGPT (Codex) i Antigravity, pierwsze zadanie w czacie
-oraz użycie AgenticOS z dotychczasowego klienta do kodowania. Kolejne kafelki
-obejmują własne połączenia z narzędziami, projekty i pamięć, a dalej sandboxy,
-subagentów, aplikacje, rutyny, kanały, przeglądarkę, wiedzę i skills. Każdy prowadzi
-do konfiguracji lub miejsca pracy; akcje wymagające uprawnień widzą tylko osoby,
-które mogą ich użyć. Zamknij kafelek albo wszystkie; to też zostaje w przeglądarce.
-
 Wykresy w czasie same dobierają krok. Odcinek od pierwszego runu w okresie do
 teraz jest rysowany w najwyżej 48 punktach, najdrobniejszym krokiem, który się
 mieści - minuta, pięć, piętnaście, godzina, trzy albo sześć godzin, dzień,
@@ -393,18 +389,25 @@ tygodniach, zamiast jednego skoku przy prawej krawędzi.
 
 ### Zmiana układu { #rearranging-it }
 
-Przeciągnij kartę, zmień jej rozmiar, ukryj którąś. Układ jest **twój** — przypisany
-do ciebie i organizacji, w której jesteś, a nie do organizacji — więc zmieniając
-go, nie zmieniasz strony nikomu innemu.
+**Dostosuj** (Customize) układa stronę na samych kartach. Przeciągnij kartę, żeby ją
+przenieść, pociągnij za róg, żeby zmienić szerokość, albo otwórz jej ustawienia, żeby ją
+przesunąć, poszerzyć lub usunąć. Zależnie od karty ustawienia mają też jej własny okres,
+jednego agenta, jedną osobę albo inny sposób pokazania. Karta zajmuje jedną trzecią, połowę,
+dwie trzecie albo całą szerokość; wysokość wynika z zawartości. **Dodaj sekcję** (Add
+section) wstawia między karty nagłówek, który można zwinąć. Na telefonie te same ustawienia
+otwierają się pod kartą na liście.
 
-Każdy widok ma własny układ: **Dostosuj** działa tak samo w widoku Ja, organizacji, grupy
-i wdrożenia, a zmiana jednego nie rusza pozostałych. Wszystkie grupy mają jeden
-wspólny układ, tylko z kart, które da się zawęzić do grupy. Domyślny dashboard roli
-i jego przywracanie dotyczą widoku organizacji.
+**Dodaj widget** (Add widget) pokazuje każdą kartę tak, jak będzie wyglądać. Naciśnij kartę,
+żeby ją dodać, i jeszcze raz, żeby ją cofnąć. **Zapisz** (Save) zachowuje układ, a
+**Anuluj** (Cancel) zostawia stronę bez zmian.
 
-Zapisz układ jako nazwany **preset**, żeby mieć więcej niż jeden i przełączać się
-między nimi. Zduplikowana nazwa zostaje odrzucona, zamiast po cichu nadpisać
-migawkę, którą chciałeś zachować.
+Układ jest **twój**, w organizacji, w której jesteś, więc zmieniając go, nie zmieniasz
+strony nikomu innemu. Każdy widok ma własny. Wszystkie grupy mają jeden wspólny układ, tylko
+z kart, które da się zawęzić do grupy. Domyślny dashboard roli dotyczy widoku organizacji.
+
+**Układy** (Layouts) zapisują układ pod nazwą, żeby mieć ich kilka i przełączać się między
+nimi, zacząć od pustej strony albo wrócić do domyślnego. Zduplikowana nazwa zostaje
+odrzucona, zamiast nadpisać układ, który chciałeś zachować.
 
 !!! info "Bramka działa na końcu, na tym, co dostanie"
 
@@ -474,12 +477,6 @@ Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i 
 
 Rutyny harmonogramowe, zdarzeniowe i obserwacje korzystają z tej samej ramy modalu: stałego nagłówka i nawigacji oraz przewijanego formularza. Tworzenie obserwacji prowadzi przez konfigurację, wiadomość i częstotliwość; przycisk Wstecz zachowuje wpisane dane. Wybór agenta pokazuje te same avatary co czat. Ustawienia wykonania i dostarczania obserwacji są zebrane w jednym panelu opcji zaawansowanych.
 
-Discover na dashboardzie zaczyna się od własnych kont i codziennych zadań. Najedź na wykres
-w _Your period_, aby zobaczyć przedział i wartość; koszty są kwotami. Projekty
-pokazują opisy, a wiersze agentów używają tych samych avatarów co chat.
-
-Karty dashboardu korzystają ze spójnych, zwartych wierszy, oznaczeń usług i etykiet statusu. Liczniki i wykresy dostosowują się do szerokości karty, również we własnych układach. Placeholdery odpowiadają rodzajowi ładowanej zawartości; niedostępny briefing pokazuje możliwość ponowienia zamiast informacji o braku propozycji.
-
 Nowy chat wita zależnie od lokalnej pory dnia i pokazuje zwarte pole wiadomości. Files unosi się nad historią rozmowy przy każdej szerokości czatu. W wąskim czacie ustawienia znajdują się obok Files; w szerszym ustawienia i tarcza uprawnień pozostają obok modelu. Zużycie kontekstu pozostaje ikoną do chwili otwarcia szczegółów.
 
 Linijka Inboxa w nowym czacie ma osobne stany ładowania, błędu i pustej listy. Dyktowanie i połączenia korzystają z tej samej lekkiej powierzchni co pole wiadomości. Widget Architecta korzysta z tego samego przycisku głównego i kontrolek dyktowania.
@@ -502,8 +499,8 @@ argumenty wywołania z samej prośby, z **Zatwierdź** (Approve) i **Odrzuć** (
 Filtruj po źródle albo
 otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
-zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako
-**Briefing**. Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
+zawężonego do obserwacji. Pierwsze z nich pokazuje na dashboardzie karta
+**Czeka na Ciebie** (Waiting for you). Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
 
 **Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 
@@ -1781,8 +1778,7 @@ Twoich czatów.
 Cała reszta - kto może dołączyć, logowanie dwuetapowe, narzędzia,
 zespół, Twój profil, budżet i branding - zachowuje działające ustawienie domyślne.
 Inbox trzyma pierwsze z nich, dopóki ich nie zrobisz: model, pierwsze
-zadanie, pocztę lub pliki i zespół. Resztę trzyma lista **Ustawienia do
-sprawdzenia** (Settings to review) na dashboardzie.
+zadanie, pocztę lub pliki i zespół.
 
 **Pierwsze kroki** (Get started) po ukończonej konfiguracji otwiera podsumowanie w
 wyglądzie rozmowy: każdy rozdział, który osoba może ustawiać, z tym, co
@@ -1790,16 +1786,6 @@ wybrano, i przyciskiem **Zmień** (Change) przy każdej odpowiedzi. Zmień zadaj
 to jedno pytanie ponownie i wraca do podsumowania. Bez podłączonego modelu
 podsumowanie mówi o tym: jako odpowiedź AI do zmiany dla kogoś, kto może go
 podłączyć, i jako oczekiwanie na administratora dla pozostałych.
-
-**Ustawienia do sprawdzenia** (Settings to review) pojawiają się na dashboardzie dla
-osoby z `org:settings` po ukończeniu startu, poza organizacją osobistą. Dopóki etap
-wdrożenia lub organizacji jest otwarty, w ich miejscu stoi karta tego etapu. Każda pozycja -
-podłączenie AI, zaproszenie zespołu, decyzja, kto może dołączyć, wymaganie
-weryfikacji dwuetapowej, budżet i branding - prowadzi tam, gdzie się ją ustawia, i
-liczy się jako zrobiona, gdy ustawienie jest na miejscu albo gdy pozycję otwarto.
-Pozycje o tym, kto może dołączyć, i o brandingu widzi tylko administrator
-aplikacji. Listę można ukryć; to, co otwarto i ukryto, jest zapamiętywane w tej
-przeglądarce.
 
 Start członka to krótsza rozmowa w organizacji, do której dołączył. Pyta o imię
 tylko wtedy, gdy konto go nie ma, o język tylko wtedy, gdy konto nigdy go nie
@@ -1878,8 +1864,6 @@ Historia runów rozróżnia osobę pytającą od publikującego, którego uprawn
 Wybór okresu znajduje się obok zakładek widoku dashboardu. Ostatnie wizualizacje korzystają najpierw z zapisanych miniatur; gdy miniatura jest niedostępna, rysunek jest odtwarzany dla właściciela i renderowany w izolowanej ramce, gdy karta zbliża się do widocznego obszaru. Ten podgląd nie wymaga przeglądarki na serwerze.
 
 Wyszukiwanie otwiera przycisk lupy obok zwijania paska bocznego; skrót klawiaturowy nadal działa. Na komputerze obszar roboczy ma zaokrągloną ramę obok paska bocznego. Galerie umieszczają karty zasobów bezpośrednio na stronie.
-
-Dashboard pokazuje wskazówki Discover pod danymi. Briefing używa wierszy z akcjami obok tekstu, gdy pozwala na to szerokość. Wyjaśnienie pustego widżetu rozwija się z jego podsumowania; błędy i przyciski ponowienia pozostają widoczne.
 
 Edytor agenta wyróżnia Test, Otwórz w czacie i Publikuj; Otwórz w czacie i wznowienie rozmowy pojawiają się po opublikowaniu agenta. Więcej akcji zawiera udostępnianie, mapę, wznowienie rozmowy i eksport. Aktywność łączy okres, filtry, wybór kolumn i eksport w jednym pasku. Kolumny mogą pokazywać autora, źródło, model i tokeny; koszt, czas trwania i data pozostają w głównej tabeli.
 

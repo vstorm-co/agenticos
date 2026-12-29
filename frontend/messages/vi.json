@@ -3262,7 +3262,6 @@
     "backgroundTasks": {
       "empty": "Hãy nhờ một agent có Chủ đề nền uỷ quyền công việc trong khi bạn tiếp tục trò chuyện.",
       "stop": "Dừng {title}",
-      "returnInterrupted": "Việc gửi kết quả bị gián đoạn",
       "status": {
         "queued": "Đang chờ",
         "running": "Đang làm việc",
@@ -3899,9 +3898,6 @@
     "remove": "Gỡ"
   },
   "dashboard": {
-    "actions": {
-      "newChat": "Cuộc trò chuyện mới"
-    },
     "activeSessions": "Phiên đang hoạt động",
     "allOtherSessionsRevoked": "Đã thu hồi mọi phiên khác",
     "breadcrumb": "Đường dẫn điều hướng",
@@ -3910,9 +3906,8 @@
     "current": "Hiện tại",
     "devicesCurrentlySignedYour": "Các thiết bị đang đăng nhập vào tài khoản của bạn.",
     "errors": {
-      "description": "Yêu cầu thất bại. Phần còn lại của trang không bị ảnh hưởng - mỗi thẻ lỗi độc lập.",
-      "retry": "Thử lại",
-      "title": "Không thể tải mục này"
+      "title": "Không thể tải mục này",
+      "retry": "Thử lại"
     },
     "everyDeviceSignedYour": "Mọi thiết bị đang đăng nhập vào tài khoản của bạn sẽ bị đăng xuất, trừ thiết bị này.",
     "failedRevokeSession": "Không thể thu hồi phiên",
@@ -3934,106 +3929,89 @@
     "revokeAllOthers": "Thu hồi mọi phiên khác",
     "revokeSession": "Thu hồi phiên",
     "revokeSession2": "Thu hồi phiên",
-    "sections": {
-      "attention": "Cần chú ý",
-      "deployment": "Triển khai",
-      "people": "Con người và chất lượng",
-      "sandboxes": "Nơi các agent chạy mã",
-      "usage": "Mức sử dụng và chi phí",
-      "workspace": "Workspace của bạn"
-    },
     "seeAll": "Xem tất cả",
     "sessionRevoked": "Đã thu hồi phiên",
     "states": {
-      "loading": "Đang tải"
+      "loading": "Đang tải",
+      "noneFromAgent": "Không có gì từ agent này",
+      "noneFromPerson": "Không có gì từ người này",
+      "widen": "Hiện 90 ngày",
+      "none": {
+        "1d": "Hôm nay chưa có gì",
+        "7d": "Không có gì trong 7 ngày qua",
+        "30d": "Không có gì trong 30 ngày qua",
+        "90d": "Không có gì trong 90 ngày qua",
+        "tm": "Tháng này chưa có gì",
+        "lm": "Tháng trước không có gì",
+        "custom": "Những ngày này không có gì"
+      }
     },
     "title": "Bảng điều khiển",
-    "whatThisShows": "{title} hiển thị gì",
     "unknownDevice": "Thiết bị không xác định",
     "widgets": {
       "summary": {
-        "title": "Tổng quan kỳ này",
-        "description": "Các run, kết quả của chúng, chi phí và số người đã dùng.",
-        "runs": "Run",
-        "completed": "Đã hoàn tất",
-        "spend": "Chi phí",
-        "people": "Người đang hoạt động",
-        "ofMembers": "{total, plural, =1 {trên 1 thành viên} other {trên # thành viên}}",
-        "delta": "so với kỳ trước",
+        "title": "Run, kết quả và chi phí",
         "empty": {
-          "title": "Không có gì chạy trong kỳ này",
-          "description": "Chọn khoảng thời gian rộng hơn hoặc chạy một agent."
-        },
-        "spendLabel": "Đã chi {amount}"
+          "title": "Số liệu bắt đầu từ cuộc trò chuyện đầu tiên"
+        }
       },
       "active-users": {
         "empty": {
-          "description": "Việc áp dụng bắt đầu từ run đầu tiên của người đầu tiên.",
-          "title": "Chưa ai chạy gì cả"
+          "title": "Chưa có ai hoạt động"
         },
         "subline": "đã chạy agent trong kỳ này",
         "title": "Người đang hoạt động",
-        "description": "Số người trong nhóm đã chạy agent trong kỳ này.",
-        "ofMembers": "{total, plural, =1 {trên 1 thành viên} other {trên # thành viên}}",
-        "ran": "Đã chạy agent",
-        "didNot": "Chưa chạy"
+        "ofMembers": "{total, plural, =1 {trên 1 người} other {trên # người}}"
       },
       "agents": {
         "empty": {
-          "description": "Chưa có gì được xuất bản trong tổ chức này.",
-          "title": "Chưa có agent nào được xuất bản"
+          "title": "Chưa có agent nào",
+          "action": "Agent mới"
         },
-        "idle": "Đã xuất bản nhưng không hoạt động trong kỳ này:",
-        "title": "Agent: được dùng và bị bỏ quên",
-        "description": "Những agent nào được dùng, những agent nào bị bỏ quên."
+        "idle": "{count, plural, other {# agent đã xuất bản không chạy}}",
+        "title": "Agent",
+        "all": "Tất cả agent",
+        "byRuns": "theo số run"
       },
       "approvals": {
         "empty": {
-          "description": "Mọi phê duyệt đã được quyết định.",
-          "title": "Không có gì đang chờ"
+          "title": "Không có gì chờ quyết định"
         },
-        "more": "Còn {count} mục nữa trong hàng đợi",
         "review": "Xem xét",
         "title": "Đang chờ quyết định",
         "waiting": "đang chờ {ago}",
-        "description": "Các run tạm dừng ở một lệnh gọi công cụ, đang chờ quyết định.",
         "someAgent": "Một agent",
         "forPerson": "cho {email} · đang chờ {ago}",
         "forChatAccount": "cho {name} (chưa xác minh{hasHandle, select, yes {, {handle}} other {}}) · đang chờ {ago}"
       },
       "budget-headroom": {
         "empty": {
-          "description": "Hãy đặt một mức cho tổ chức - phần còn lại sẽ hiển thị ở đây trước khi budget_exceeded xuất hiện.",
-          "title": "Chưa đặt giới hạn hằng tháng"
+          "title": "Chưa có ngân sách nào",
+          "action": "Đặt ngân sách"
         },
-        "headline": "trên giới hạn {cap} hằng tháng - còn {left}",
-        "title": "Budget còn lại",
-        "description": "Còn bao nhiêu budget hằng tháng, cho tổ chức và cho mọi agent có giới hạn riêng. budget_exceeded của biểu đồ tròn là triệu chứng; đây là nguyên nhân.",
-        "moreCapped": "{count, plural, =1 {Còn 1 agent có giới hạn} other {Còn # agent có giới hạn}}"
+        "title": "Ngân sách",
+        "ofCap": "{used} trên {cap}"
       },
       "conversations": {
-        "continue": "Tiếp tục",
         "empty": {
-          "description": "Hãy bắt đầu từ thẻ agent - nó sẽ chờ ở đây.",
-          "title": "Chưa có hội thoại nào"
+          "title": "Chưa có cuộc trò chuyện nào",
+          "action": "Cuộc trò chuyện mới"
         },
-        "title": "Tiếp tục từ chỗ bạn đã dừng",
+        "title": "Trò chuyện gần đây",
         "untitled": "Hội thoại chưa có tiêu đề",
-        "description": "Tiếp tục một cuộc trò chuyện gần đây từ chỗ bạn đã dừng."
+        "all": "Tất cả cuộc trò chuyện"
       },
       "health": {
         "empty": {
-          "description": "Thăm dò sức khoẻ chưa có phản hồi.",
-          "title": "Không có dịch vụ nào báo cáo"
+          "title": "Chưa có dịch vụ nào phản hồi"
         },
         "status": {
-          "healthy": "ổn",
-          "not_checked": "chưa kiểm tra",
-          "unconfigured": "chưa cấu hình",
-          "unhealthy": "ngừng hoạt động"
+          "healthy": "Hoạt động",
+          "not_checked": "Chưa kiểm tra",
+          "unconfigured": "Chưa thiết lập",
+          "unhealthy": "Ngừng hoạt động"
         },
-        "title": "Tình trạng dịch vụ",
-        "description": "Cơ sở dữ liệu, hàng đợi và kho vector có đang phản hồi hay không.",
+        "title": "Dịch vụ",
         "services": {
           "database": "Cơ sở dữ liệu",
           "redis": "Redis",
@@ -4041,52 +4019,46 @@
           "model_access": "Truy cập mô hình",
           "scheduler": "Tác vụ theo lịch",
           "map_tiles": "Ô bản đồ đường phố"
-        }
+        },
+        "setUpModels": "Thiết lập mô hình"
       },
       "knowledge-freshness": {
         "empty": {
-          "description": "Các bộ sưu tập đồng bộ từ Drive hoặc S3 báo cáo độ mới của chúng ở đây.",
-          "title": "Không có nguồn đồng bộ"
+          "title": "Chưa có thư mục nào được đồng bộ",
+          "action": "Kết nối một thư mục"
         },
         "failing": "đang lỗi",
         "fresh": "mới",
         "neverSynced": "chưa từng đồng bộ",
         "synced": "đã đồng bộ {ago}",
-        "title": "Đồng bộ tri thức",
-        "description": "Những bộ sưu tập tri thức nào đã ngừng đồng bộ."
+        "title": "Cập nhật kiến thức"
       },
       "latency": {
         "empty": {
-          "description": "Độ trễ cần ít nhất một run đã hoàn tất.",
-          "title": "Không có run nào hoàn tất"
+          "title": "Chưa có run nào hoàn tất"
         },
-        "p50": "Trung vị (p50)",
-        "p95": "5% chậm nhất (p95)",
-        "title": "Độ trễ",
-        "viewSlowest": "Mở các run này, chậm nhất trước",
-        "description": "Các run mất bao lâu, ở mức trung vị và phần đuôi.",
-        "tail": "5% chậm nhất mất gấp {ratio}× trung vị"
+        "p50": "Thông thường",
+        "p95": "5% chậm nhất",
+        "title": "Thời gian phản hồi",
+        "viewSlowest": "Xem chậm nhất",
+        "typical": "cho một run thông thường"
       },
       "mcp-health": {
         "checked": "đã kiểm tra {ago}",
         "down": "ngừng hoạt động",
         "downSince": "ngừng hoạt động từ {ago}",
         "empty": {
-          "description": "Hãy kết nối một cái từ danh mục - tình trạng của nó sẽ hiển thị ở đây.",
-          "title": "Chưa kết nối máy chủ MCP nào"
+          "title": "Chưa có kết nối nào",
+          "action": "Kết nối một dịch vụ"
         },
-        "title": "Tích hợp",
-        "unchecked": "chưa thăm dò",
-        "description": "Các máy chủ MCP đã kết nối có còn phản hồi hay không. Một máy chủ ngừng âm thầm sẽ làm mọi agent đang dùng nó mất các công cụ của nó."
+        "title": "Kết nối",
+        "unchecked": "chưa thăm dò"
       },
       "reachable": {
-        "title": "Ai có thể liên lạc",
-        "description": "Ai trong tổ chức có thể liên lạc ngay bây giờ, và những người khác đang ở đâu.",
-        "unit": "{count, plural, other {người sẵn sàng lúc này}}",
-        "nobody": "Hiện không có ai khác sẵn sàng.",
+        "title": "Đang sẵn sàng",
         "empty": {
-          "title": "Chỉ có bạn",
-          "description": "Mời ai đó để xem ai có thể liên lạc."
+          "title": "Hiện chỉ có bạn",
+          "action": "Mời mọi người"
         },
         "states": {
           "available": "Sẵn sàng",
@@ -4098,8 +4070,8 @@
       },
       "members": {
         "empty": {
-          "description": "Hãy mời ai đó - việc áp dụng cần có người.",
-          "title": "Chỉ có bạn"
+          "title": "Hiện chỉ có bạn",
+          "action": "Mời mọi người"
         },
         "roles": {
           "admin": "Quản trị viên",
@@ -4110,189 +4082,155 @@
           "viewer": "Người xem"
         },
         "title": "Thành viên",
-        "description": "Ai có trong tổ chức, theo vai trò.",
-        "unit": "{count, plural, =1 {thành viên} other {thành viên}}"
+        "unit": "{count, plural, =1 {người} other {người}}",
+        "manage": "Quản lý"
       },
       "model-mix": {
         "empty": {
-          "description": "Cơ cấu mô hình sẽ xuất hiện cùng run đầu tiên.",
-          "title": "Không có run nào trong kỳ này"
+          "title": "Chưa dùng mô hình nào",
+          "action": "Thiết lập mô hình"
         },
         "modelRepaired": "{model} · {repaired} đã sửa",
-        "notRecorded": "chưa ghi nhận",
-        "title": "Các mô hình đứng sau các run",
-        "description": "Những mô hình nào đứng sau các run, theo ghi nhận của từng run.",
+        "notRecorded": "Chưa ghi nhận",
+        "title": "Mô hình",
         "unit": "run"
       },
       "my-activity": {
         "empty": {
-          "description": "Hãy chạy một agent bất kỳ - lịch sử của riêng bạn sẽ hiển thị ở đây, và chỉ mình bạn thấy.",
-          "title": "Bạn chưa có run nào"
+          "title": "Hoạt động của bạn bắt đầu từ cuộc trò chuyện đầu tiên"
         },
         "pending": "{count} run của bạn đang chờ quyết định của ai đó",
         "title": "Hoạt động của bạn",
-        "unit": "run do bạn thực hiện trong kỳ này",
-        "description": "Các run của riêng bạn, và những gì đang chờ quyết định."
+        "unit": "run"
       },
       "my-agents": {
         "empty": {
-          "description": "Chưa có gì được chia sẻ với bạn - hãy nhờ một người xây dựng, hoặc tự tạo.",
-          "title": "Chưa có agent nào"
+          "title": "Bạn chưa tạo agent nào",
+          "action": "Agent mới"
         },
-        "openChat": "Mở trò chuyện",
-        "runs": "{count} run",
-        "shared": "được chia sẻ",
-        "sharedTitle": "Các agent được chia sẻ với bạn",
+        "openChat": "Trò chuyện",
+        "runs": "{count, plural, =1 {1 run} other {# run}}",
+        "shared": "Đã chia sẻ",
         "title": "Các agent của bạn",
-        "description": "Các agent bạn xây dựng và những agent được chia sẻ với bạn."
+        "openChatWith": "Trò chuyện với {agent}"
       },
       "my-quality": {
         "empty": {
-          "description": "Hãy đánh giá câu trả lời bằng thích hoặc không thích - xu hướng của riêng bạn sẽ hiển thị ở đây.",
-          "title": "Chưa có câu trả lời nào được đánh giá"
+          "title": "Bạn chưa đánh giá câu trả lời nào"
         },
         "subline": "trên {count} câu trả lời đã được đánh giá trong các hội thoại của bạn",
-        "title": "Chất lượng câu trả lời trong các cuộc trò chuyện của bạn",
-        "description": "Các câu trả lời trong cuộc trò chuyện của riêng bạn được đánh giá như thế nào."
+        "title": "Đánh giá của bạn"
       },
       "my-top-agents": {
         "empty": {
-          "description": "Hãy chạy một agent bất kỳ - các agent yêu thích của bạn sẽ hiển thị ở đây.",
-          "title": "Bạn chưa có run nào"
+          "title": "Agent bạn dùng sẽ hiện ở đây",
+          "action": "Xem các agent"
         },
-        "subline": "Các run của riêng bạn trong kỳ này - không phải của ai khác.",
-        "title": "Các agent bạn dùng nhiều nhất",
-        "description": "Các agent bạn dùng nhiều nhất."
+        "title": "Agent gần đây",
+        "all": "Tất cả agent"
       },
       "org-ratings": {
         "empty": {
-          "description": "Các đánh giá thích/không thích cho câu trả lời sẽ hiển thị ở đây.",
           "title": "Chưa có đánh giá nào"
         },
         "subline": "trên {count} câu trả lời được đánh giá là tích cực trong kỳ này",
-        "title": "Chất lượng câu trả lời",
-        "description": "Các câu trả lời được đánh giá như thế nào trong toàn tổ chức.",
+        "title": "Đánh giá",
         "bySurface": "{surface}: {percent}% tích cực"
       },
       "outcomes": {
-        "attention": "{count} trên {total, plural, =1 {1 run} other {# run}} cần chú ý trong kỳ này",
         "completed": "đã hoàn tất",
         "empty": {
-          "description": "Phân bố kết quả sẽ xuất hiện cùng run đầu tiên.",
-          "title": "Không có run nào trong kỳ này"
+          "title": "Chưa có run nào"
         },
         "status": {
-          "awaiting_approval": "Đang chờ phê duyệt",
-          "budget_exceeded": "Vượt budget",
           "completed": "Đã hoàn tất",
-          "partial": "Câu trả lời một phần",
           "failed": "Thất bại",
+          "partial": "Câu trả lời một phần",
+          "budget_exceeded": "Hết budget",
+          "awaiting_approval": "Đang chờ quyết định",
           "other": "Đang chạy hoặc đã huỷ"
         },
-        "title": "Kết quả",
-        "description": "Các run đã kết thúc ra sao - hoàn tất, thất bại, vượt budget, đang chờ."
+        "title": "Kết quả"
       },
       "platform": {
         "active24h": "{count} hoạt động trong 24 giờ",
         "agents": "Agent",
         "conversations": "Hội thoại",
         "empty": {
-          "description": "Một hệ thống triển khai mới: không có tổ chức nào ngoài tổ chức khởi tạo, không có run.",
           "title": "Chưa có gì ở đây"
         },
         "organizations": "Tổ chức",
-        "title": "Tổng quan nền tảng",
+        "title": "Trên mọi tổ chức",
         "users": "Người dùng",
-        "description": "Số liệu toàn hệ thống: tổ chức, con người, agent, hội thoại.",
         "messages": "{count, plural, =1 {1 tin nhắn} other {# tin nhắn}}"
       },
       "platform-ratings": {
         "empty": {
-          "description": "Chưa ai đánh giá câu trả lời nào trên toàn hệ thống triển khai.",
           "title": "Chưa có đánh giá nào"
         },
         "subline": "được đánh giá tích cực - {count} đánh giá trên mọi tổ chức",
-        "title": "Chất lượng câu trả lời, toàn hệ thống",
-        "description": "Các câu trả lời được đánh giá như thế nào trên toàn hệ thống triển khai."
+        "title": "Đánh giá, mọi tổ chức"
       },
       "recent-failures": {
         "budgetExceeded": "vượt budget giữa chừng run",
         "empty": {
-          "description": "Mọi run trong kỳ này đều kết thúc suôn sẻ.",
-          "title": "Không có lỗi"
+          "title": "Không có run thất bại"
         },
-        "failed": "thất bại",
+        "failed": "Thất bại",
         "partial": "câu trả lời một phần",
-        "open": "Mở các run",
-        "title": "Các lỗi gần đây",
+        "open": "Mở",
+        "title": "Run thất bại",
         "unknownAgent": "Agent không xác định",
-        "description": "Các run thất bại hoặc hết budget, mới nhất trước.",
         "timesFailed": "{count, plural, other {# lần}}"
       },
       "runs": {
-        "delta": "so với kỳ trước",
         "empty": {
-          "description": "Xuất bản một agent và các lượt chạy của nó sẽ hiện ở đây.",
-          "title": "Không có run nào trong kỳ này"
+          "title": "Chưa có run nào"
         },
-        "title": "Run theo thời gian",
-        "unit": "run",
-        "description": "Số run đã diễn ra trong kỳ, theo từng ngày."
+        "title": "Run",
+        "unit": "run"
       },
       "sandbox-capacity": {
         "elsewhere": "Các run trên Daytona - những sandbox đó được tính trong tài khoản đó, không phải ở đây.",
         "empty": {
-          "description": "Hãy đăng ký một máy chủ và dung lượng còn lại cho agent chạy mã sẽ hiển thị ở đây.",
-          "title": "Chưa đăng ký máy chủ sandbox nào"
+          "title": "Agent chưa thể chạy mã",
+          "action": "Thiết lập máy"
         },
-        "hostUncounted": "Không thể hiển thị mức đầy của chính máy chủ ở đây - nếu bị từ chối trong khi thẻ này còn dư chỗ, nghĩa là người khác đã làm đầy máy chủ.",
         "openOfTenantLimit": "{used} trên {limit}",
         "openUncapped": "{count, plural, =1 {1 đang mở} other {# đang mở}}",
-        "title": "Dung lượng sandbox",
-        "description": "Mức dung lượng sandbox đang dùng: số sandbox đang mở so với mức trần áp dụng cho tổ chức này, chính là con số tạo ra lỗi 429."
+        "title": "Chạy mã"
       },
       "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "Đang mở, toàn máy chủ",
-          "hostResident": "Đang cư trú, toàn máy chủ",
-          "perOrganization": "Tổ chức này"
-        },
-        "default": "mặc định",
+        "default": "Mặc định",
         "elsewhere": {
-          "description": "Daytona không công bố danh sách cho phép riêng - những gì nó cho phép là một cài đặt trên tài khoản đó.",
           "title": "Sandbox chạy trên Daytona"
         },
         "empty": {
-          "description": "Hãy đăng ký một máy chủ và các runtime nó cho phép sẽ hiển thị ở đây.",
-          "title": "Chưa đăng ký máy chủ sandbox nào"
+          "title": "Chưa có môi trường nào",
+          "action": "Thiết lập máy"
         },
-        "noMemoryCeiling": "không có mức trần",
         "noRuntime": "Dịch vụ này không cho phép runtime nào nên không agent nào chạy được mã trên đó.",
-        "title": "Runtime sandbox",
-        "description": "Những gì máy chủ sandbox cho phép agent chạy. Đây là các mức trần do dịch vụ đặt khi khởi động, không phải số đang dùng - chỉ mức theo từng tổ chức mới biểu diễn được dưới dạng tỷ lệ."
+        "title": "Môi trường được phép",
+        "upTo": "Tối đa {memory}"
       },
       "sandbox-sessions": {
         "activityOf": "Hiện những gì đã làm trong sandbox {id}",
         "elsewhere": {
-          "description": "Các phiên được mở ở đó hiển thị trong bảng điều khiển riêng của tài khoản đó, không phải ở đây.",
           "title": "Sandbox chạy trên Daytona"
         },
         "empty": {
-          "description": "Hãy đăng ký một máy chủ và các sandbox mà agent của bạn mở sẽ hiển thị ở đây.",
-          "title": "Chưa đăng ký máy chủ sandbox nào"
+          "title": "Không có môi trường nào đang mở"
         },
         "hideActivity": "Ẩn",
-        "idle": {
-          "hours": "nhàn rỗi {count} giờ",
-          "minutes": "nhàn rỗi {count} phút",
-          "seconds": "nhàn rỗi {count} giây"
-        },
         "memoryOfLimit": "{used} trên {limit}",
         "noActivity": "Chưa ghi nhận gì cho sandbox này.",
-        "nothingRunning": "Không có gì đang chạy. Một sandbox được mở lần đầu khi agent chạy mã.",
         "runningOn": "trên {name}",
         "sampleUsage": "Bộ nhớ",
         "sampleUsageHint": "Lấy mẫu bộ nhớ và CPU - một vòng gọi tới máy chủ cho mỗi sandbox",
+        "showActivity": "Hoạt động",
+        "title": "Môi trường đang mở",
+        "tookMs": "{ms} ms",
+        "unattributed": "Không ghi nhận agent nào",
         "scope": {
           "agent": "dùng chung cho toàn agent",
           "channel": "dùng chung trong một kênh",
@@ -4301,41 +4239,37 @@
           "unknown": "một phạm vi mà phiên bản này không nhận ra",
           "user": "do một người dùng chung"
         },
-        "showActivity": "Hoạt động",
-        "title": "Các sandbox đang mở",
-        "tookMs": "{ms} ms",
-        "unattributed": "Không ghi nhận agent nào",
-        "description": "Các phiên sandbox đang chạy ngay lúc này."
+        "idle": {
+          "hours": "nhàn rỗi {count} giờ",
+          "minutes": "nhàn rỗi {count} phút",
+          "seconds": "nhàn rỗi {count} giây"
+        }
       },
       "shared-with-you": {
         "agents": "Agent",
         "collections": "Bộ sưu tập",
         "empty": {
-          "description": "Khi ai đó chia sẻ một agent, một bộ sưu tập hoặc một skill, nó sẽ được tính ở đây.",
-          "title": "Chưa có gì được chia sẻ"
+          "title": "Chưa có gì được chia sẻ với bạn"
         },
         "skills": "Skill",
-        "title": "Được chia sẻ với bạn",
-        "description": "Agent, tri thức và skill được chia sẻ với bạn."
+        "title": "Được chia sẻ với bạn"
       },
       "spend": {
-        "delta": "so với kỳ trước",
         "empty": {
-          "description": "Chi phí mô hình sẽ hiển thị ở đây theo từng run.",
-          "title": "Chưa chi gì"
+          "title": "Chưa chi gì",
+          "action": "Đặt ngân sách"
         },
-        "monthToDate": "Tháng này tính đến nay: {amount}",
-        "notRecorded": "chưa ghi nhận",
+        "notRecorded": "Chưa ghi nhận",
         "title": "Chi phí",
-        "unit": "trong kỳ này",
-        "description": "Chi phí của kỳ này và của tháng dương lịch này tính đến nay. Số liệu của tháng khớp với hoá đơn nên cố ý bỏ qua bộ lọc kỳ.",
-        "split": "{models} cho mô hình{evals, select, none {} other { · {evals} cho đánh giá}}{improving, select, none {} other { · {improving} cho cải tiến}}{ingestion, select, none {} other { · {ingestion} cho lập chỉ mục}}",
-        "spentLabel": "Đã chi {amount}"
+        "ofCap": "trên {cap} trong tháng này",
+        "thisMonth": "trong tháng này",
+        "capUsed": "Ngân sách đã dùng tháng này",
+        "priciest": "Agent tốn kém nhất",
+        "inPeriod": "trong kỳ này"
       },
       "surfaces": {
         "empty": {
-          "description": "Playground, trò chuyện web, API, Slack, Telegram, Mattermost và widget nhúng sẽ hiển thị ở đây.",
-          "title": "Không có run nào trong kỳ này"
+          "title": "Chưa có run nào"
         },
         "names": {
           "api": "HTTP API",
@@ -4354,42 +4288,35 @@
           "whatsapp": "Áp dụng những gì",
           "zalo": "Zalo"
         },
-        "title": "Các run đến từ đâu",
-        "description": "Các run đến từ đâu - trò chuyện web, API, kênh.",
-        "unit": "run"
+        "title": "Nơi công việc bắt đầu",
+        "unit": "run",
+        "byRuns": "theo số run"
       },
       "top-orgs": {
         "agents": "Agent",
         "empty": {
-          "description": "Chỉ có tổ chức khởi tạo.",
-          "title": "Chưa có tổ chức nào"
+          "title": "Chưa có tổ chức nào",
+          "action": "Tổ chức mới"
         },
         "members": "Thành viên",
         "organization": "Tổ chức",
-        "title": "Các tổ chức hàng đầu",
-        "description": "Các tổ chức hoạt động nhiều nhất trên hệ thống triển khai này.",
+        "title": "Tổ chức",
         "owner": "Chủ sở hữu",
         "noOwner": "Không có chủ sở hữu"
       },
       "top-people": {
-        "columns": {
-          "cost": "Chi phí",
-          "lastRun": "Run gần nhất",
-          "person": "Người",
-          "runs": "Run"
-        },
         "empty": {
-          "description": "Run đầu tiên của người đầu tiên sẽ hiển thị tên ở đây.",
-          "title": "Chưa ai chạy gì cả"
+          "title": "Chưa có ai dùng agent",
+          "action": "Mời mọi người"
         },
-        "others": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
-        "title": "Ai đang dùng",
-        "description": "Những người dùng nhiều nhất, theo số run, kèm chi phí. Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên."
+        "title": "Con người",
+        "active": "{active} trên {total} hoạt động",
+        "all": "Tất cả mọi người",
+        "runs": "{count, plural, =0 {Chưa có run nào} =1 {1 run} other {# run}}"
       },
       "version-compare": {
         "empty": {
-          "description": "Hãy xuất bản một phiên bản mới - phần so sánh sẽ xuất hiện khi cả hai đều có run trong kỳ.",
-          "title": "Chỉ có một phiên bản đã chạy"
+          "title": "So sánh từ phiên bản thứ hai của agent"
         },
         "metric": {
           "completed": "Tỷ lệ thành công",
@@ -4399,19 +4326,19 @@
           "runs": "Run"
         },
         "subline": "{agent} - {current} (hiện tại) so với {previous}, chỉ tính các run đã thực thi từng phiên bản",
-        "title": "Từ phiên bản này sang phiên bản khác",
-        "description": "Phiên bản agent mới có hoạt động tốt hơn bản trước hay không."
+        "title": "Phiên bản mới so với bản trước"
       },
       "event-sources": {
         "title": "Nguồn sự kiện",
-        "description": "Xem có bao nhiêu nguồn webhook đang hoạt động hoặc tạm dừng.",
-        "empty": "Chưa có nguồn sự kiện",
+        "empty": {
+          "title": "Chưa có nguồn sự kiện",
+          "action": "Nguồn mới"
+        },
         "active": "Đang hoạt động",
         "paused": "Đã tạm dừng"
       },
       "routines": {
         "title": "Tác vụ định kỳ",
-        "description": "Những gì chạy khi không có ai thao tác, việc sớm nhất xếp trước, và run gần nhất diễn ra thế nào.",
         "unnamed": "Tác vụ định kỳ chưa đặt tên",
         "cost": "${cost}",
         "nextFire": "lần tới {at} ({zone})",
@@ -4445,13 +4372,13 @@
           "actions_need_approval": "dừng để phê duyệt"
         },
         "empty": {
-          "title": "Chưa có gì tự chạy",
-          "description": "Lịch chạy một agent theo giờ giấc; trình kích hoạt chạy agent khi có sự kiện đến."
-        }
+          "title": "Chưa có tác vụ định kỳ nào",
+          "action": "Tác vụ định kỳ mới"
+        },
+        "all": "Tất cả tác vụ định kỳ"
       },
       "channels": {
         "title": "Kênh",
-        "description": "Các kênh nhắn tin mà agent có thể được liên hệ, và mỗi cổng đang mở hay đóng.",
         "platforms": {
           "telegram": "Telegram",
           "slack": "Slack",
@@ -4471,8 +4398,8 @@
         "disconnected": "đã ngắt kết nối",
         "unknown": "chưa rõ kết nối",
         "empty": {
-          "title": "Chưa có kênh nào",
-          "description": "Đăng ký một bot và các agent của nó sẽ có thể liên hệ qua Slack, Telegram hoặc Mattermost."
+          "title": "Trò chuyện với agent ở nơi nhóm bạn nhắn tin",
+          "action": "Kết nối kênh"
         },
         "publicLine": "dòng công",
         "publicLinePill": "{mode} · {flag}",
@@ -4480,19 +4407,16 @@
       },
       "knowledge": {
         "title": "Tri thức",
-        "description": "Bao nhiêu phần dữ liệu đã tải lên thực sự được lập chỉ mục và truy xuất được.",
-        "collections": "Bộ sưu tập",
-        "documents": "Tài liệu",
-        "chunks": "Đoạn",
-        "notIndexed": "{count, plural, =1 {1 chưa được lập chỉ mục} other {# chưa được lập chỉ mục}}",
+        "notIndexed": "{count, plural, =1 {1 chưa sẵn sàng} other {# chưa sẵn sàng}}",
         "empty": {
-          "title": "Chưa có bộ sưu tập nào",
-          "description": "Tạo một bộ sưu tập và tải lên tài liệu - những gì agent đọc được sẽ hiện ở đây."
-        }
+          "title": "Đưa tài liệu để agent trả lời",
+          "action": "Thêm tài liệu"
+        },
+        "documentCount": "{count, plural, =1 {1 tài liệu} other {# tài liệu}}",
+        "ready": "Sẵn sàng"
       },
       "activity-rhythm": {
-        "title": "Khi nào công việc diễn ra",
-        "description": "Các run theo thứ trong tuần và giờ, theo UTC - xem khung giờ nào vắng.",
+        "title": "Khi nào agent làm việc",
         "weekdays": {
           "0": "CN",
           "1": "T2",
@@ -4503,268 +4427,198 @@
           "6": "T7"
         },
         "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} other {# run}}",
-        "hourTick": "{hour}h",
+        "hourTick": "{hour}:00",
         "empty": {
-          "title": "Không có gì chạy trong kỳ này",
-          "description": "Nhịp hoạt động sẽ xuất hiện khi đã có run để thể hiện."
-        }
+          "title": "Giờ cao điểm hiện sau những run đầu tiên"
+        },
+        "few": "sau khoảng {count} run"
       },
       "notifications": {
         "title": "Thông báo",
-        "description": "Các thông báo gần đây nhất của bạn.",
         "empty": {
-          "title": "Chưa có gì ở đây",
-          "description": "Thông báo sẽ hiện ở đây."
+          "title": "Không có thông báo"
         }
       },
       "artifacts": {
-        "title": "Ứng dụng",
-        "description": "Các ứng dụng mà agent của bạn đã xuất bản gần đây nhất.",
+        "title": "Ứng dụng gần đây",
         "empty": {
-          "title": "Chưa có gì được xuất bản",
-          "description": "Báo cáo và bảng điều khiển do agent xuất bản sẽ hiện ở đây."
-        }
+          "title": "Ứng dụng do agent tạo sẽ hiện ở đây",
+          "action": "Ứng dụng mới"
+        },
+        "all": "Tất cả ứng dụng"
       },
       "review-queue": {
-        "title": "Đang chờ xem xét",
-        "description": "Các câu trả lời đã chấm điểm đang chờ một người quyết định.",
-        "waiting": "{count, plural, =1 {1 kết quả đang chờ} other {# kết quả đang chờ}} quyết định",
+        "title": "Câu trả lời cần kiểm tra",
         "empty": {
-          "title": "Không có gì cần xem xét",
-          "description": "Các câu trả lời được gửi đi xem xét từ một run đánh giá hoặc từ việc chấm điểm của dataset sẽ hiện ở đây."
+          "title": "Không có câu trả lời cần kiểm tra"
         },
         "outcome": {
           "failed": "{count} không đạt",
           "unscored": "{count} chưa chấm điểm",
           "passed": "{count} đạt"
-        }
+        },
+        "check": "Kiểm tra"
       },
       "datasets": {
         "title": "Dataset",
-        "description": "Các dataset thay đổi gần đây nhất, và những gì các trường hợp của chúng kiểm tra.",
-        "cases": "{count, plural, =1 {1 trường hợp} other {# trường hợp}} · v{version}",
+        "cases": "{count, plural, =1 {1 trường hợp} other {# trường hợp}}",
         "empty": {
           "title": "Chưa có dataset nào",
-          "description": "Các trường hợp kiểm thử bạn thu thập cho phần đánh giá sẽ hiện ở đây."
+          "action": "Dataset mới"
         },
-        "toAccept": "{count, plural, =1 {1 bản nháp cần chấp nhận} other {# bản nháp cần chấp nhận}}",
-        "stat": {
-          "reference": "{count, plural, =1 {1 tham chiếu} other {# tham chiếu}}",
-          "counter": "{count, plural, =1 {1 phản ví dụ} other {# phản ví dụ}}",
-          "toolCalls": "{count, plural, =1 {1 có lệnh gọi công cụ} other {# có lệnh gọi công cụ}}",
-          "checks": "{count, plural, =1 {1 có kiểm tra} other {# có kiểm tra}}"
-        },
-        "source": {
-          "conversation": "{count} từ hội thoại",
-          "import": "{count} được nhập vào",
-          "manual": "{count} nhập tay",
-          "synthetic": "{count} được tạo tự động"
-        },
-        "waiting": "{count, plural, =1 {1 cần xem xét} other {# cần xem xét}}"
+        "toAccept": "{count, plural, =1 {1 bản nháp cần chấp nhận} other {# bản nháp cần chấp nhận}}"
       },
       "knowledge-gaps": {
-        "title": "Khoảng trống tri thức",
-        "description": "Những câu hỏi mà agent thường xuyên không tìm thấy gì trong kho tri thức.",
-        "asked": "{count, plural, =1 {được hỏi 1 lần} other {được hỏi # lần}}",
+        "title": "Câu hỏi chưa có lời đáp",
+        "asked": "{count, plural, =1 {Đã hỏi một lần} other {Đã hỏi # lần}}",
         "empty": {
-          "title": "Chưa có khoảng trống tri thức nào",
-          "description": "Khi agent tìm kiếm trong kho tri thức mà không thấy gì sát với câu hỏi, câu hỏi sẽ được đưa vào đây, gộp nhóm với các câu tương tự. Các khoảng trống được gộp nhóm mỗi 15 phút."
-        },
-        "breakdown": "Chủ đề theo từng kho tri thức",
-        "perCollection": "{name} · {count}"
+          "title": "Mọi câu hỏi đều có câu trả lời"
+        }
       },
       "department-spend": {
-        "title": "Chi phí theo phòng ban",
-        "description": "Những gì người trong mỗi phòng ban đã chạy trong tháng này, so với hạn mức của phòng ban. Một người thuộc hai phòng ban sẽ được tính ở cả hai.",
-        "ofCap": "{spent} / {cap}",
+        "title": "Chi phí theo nhóm",
+        "ofCap": "{spent} trên {cap}",
         "empty": {
-          "title": "Chưa có phòng ban nào",
-          "description": "Tạo phòng ban ở trang Phòng ban để xem chi phí theo nhóm."
-        }
+          "title": "Chưa có nhóm nào",
+          "action": "Nhóm mới"
+        },
+        "all": "Tất cả nhóm"
       },
       "department-quality": {
-        "title": "Chất lượng câu trả lời theo phòng ban",
-        "description": "Người trong mỗi phòng ban đã đánh giá câu trả lời ra sao trong kỳ này, ít hữu ích nhất xếp trước. Một người thuộc hai phòng ban sẽ được tính ở cả hai.",
-        "row": "{percent}% hữu ích · {total, plural, =1 {1 đánh giá} other {# đánh giá}}",
+        "title": "Đánh giá theo nhóm",
         "empty": {
-          "title": "Chưa có đánh giá của phòng ban nào",
-          "description": "Khi người trong một phòng ban đánh giá câu trả lời, mức độ hữu ích sẽ hiện ở đây, theo từng phòng ban."
-        }
+          "title": "Chưa có đánh giá từ các nhóm"
+        },
+        "all": "Tất cả nhóm"
       },
       "my-summary": {
-        "title": "Kỳ của bạn",
-        "description": "Các lượt chạy của bạn theo ngày, bao nhiêu lượt hoàn tất và chi phí.",
-        "runs": "Các run của bạn",
-        "finished": "Đã hoàn tất",
-        "spent": "Đã chi",
-        "spentLabel": "Đã chi {amount}"
+        "title": "Số liệu của bạn",
+        "empty": {
+          "title": "Số liệu của bạn bắt đầu từ cuộc trò chuyện đầu tiên",
+          "action": "Cuộc trò chuyện mới"
+        }
       },
       "eval-runs": {
-        "title": "Run đánh giá",
-        "description": "Các run mới nhất của agent trên dataset của chúng, kèm tỷ lệ đạt.",
+        "title": "Đánh giá",
         "empty": {
-          "title": "Chưa có run đánh giá nào",
-          "description": "Các run bắt đầu từ tab Đánh giá của một agent sẽ hiện ở đây."
-        },
-        "count": {
-          "running": "{count} đang chạy",
-          "completed": "{count} đã hoàn tất",
-          "failed": "{count} thất bại",
-          "budget_exceeded": "{count} hết budget"
+          "title": "Chưa có đánh giá nào",
+          "action": "Chạy đánh giá"
         }
       },
       "projects": {
         "title": "Dự án",
-        "description": "Các dự án của bạn, mới thay đổi gần đây nhất xếp trước.",
         "empty": {
           "title": "Chưa có dự án nào",
-          "description": "Một dự án lưu các hướng dẫn và tệp mà mọi hội thoại trong đó cùng dùng chung."
+          "action": "Dự án mới"
         }
       },
       "recent-visuals": {
         "title": "Hình ảnh gần đây",
-        "description": "Sơ đồ, bản giải thích và cảnh mà agent của bạn đã vẽ gần đây.",
-        "app": "Ứng dụng",
         "empty": {
-          "title": "Chưa vẽ gì",
-          "description": "Nhờ một agent có Visuals vẽ một thứ gì đó - sơ đồ, bản giải thích, cảnh 3D - và nó sẽ hiện ở đây."
+          "title": "Biểu đồ và sơ đồ từ trò chuyện sẽ hiện ở đây"
         }
       },
       "background-jobs": {
         "title": "Tác vụ nền",
-        "description": "Hàng đợi tác vụ đã hoàn tất những gì trong 24 giờ qua, và bao nhiêu trong số đó đã chết.",
         "empty": {
-          "title": "Chưa có gì hoàn tất",
-          "description": "Không có tác vụ nền nào hoàn tất trong 24 giờ qua."
-        }
+          "title": "Không có tác vụ nền trong 24 giờ qua"
+        },
+        "window": "24 giờ qua",
+        "finished": "Đã hoàn tất",
+        "failed": "Thất bại",
+        "said": "{count, plural, =1 {1 hoàn tất} other {# hoàn tất}}, {failed} thất bại"
       },
       "voice-minutes": {
-        "title": "Phút giọng nói",
-        "description": "Số phút cuộc gọi trong kỳ và agent nào đã tiếp nhận.",
+        "title": "Cuộc gọi thoại",
         "minutes": "{minutes} phút",
-        "calls": "{count, plural, other {# cuộc gọi}}",
+        "calls": "{count, plural, one {trong # cuộc gọi} other {trong # cuộc gọi}}",
         "empty": {
           "title": "Chưa có cuộc gọi thoại nào",
-          "description": "Số phút sẽ hiện ở đây khi thành viên hoặc khách truy cập gọi một agent."
+          "action": "Bật giọng nói"
         },
         "deletedAgent": "Agent đã xoá"
       },
       "tables": {
-        "title": "Bảng",
-        "description": "Các bảng của bạn, bảng mới đổi tên hoặc đổi cấu trúc gần đây nhất xếp trước.",
+        "title": "Bảng gần đây",
         "empty": {
           "title": "Chưa có bảng nào",
-          "description": "Tạo một bảng và nó sẽ hiện ở đây."
-        }
+          "action": "Bảng mới"
+        },
+        "all": "Tất cả bảng"
       },
       "workflows": {
         "title": "Quy trình",
-        "description": "Các run thực tế của quy trình của bạn đã làm gì trong kỳ này, quy trình bận nhất xếp trước, và hiện có bao nhiêu run đang chờ một người.",
         "empty": {
-          "title": "Không có run quy trình nào trong kỳ này",
-          "description": "Xuất bản một quy trình và chạy nó, các run của nó sẽ hiện ở đây."
+          "title": "Chưa có quy trình nào",
+          "action": "Quy trình mới"
         },
         "needsYou": "{count, plural, other {# run đang chờ bạn}}",
-        "runs": "Run",
-        "succeeded": "{count, number} thành công",
-        "failed": "Thất bại",
-        "cost": "Chi phí",
-        "row": "{runs, plural, other {# run}}",
-        "rowFailed": "{runs, plural, other {# run}}, {failed, number} thất bại"
+        "row": "{runs, plural, =1 {1 run} other {# run}}",
+        "all": "Tất cả quy trình",
+        "failedCount": "{count} thất bại"
       },
       "approval-outcomes": {
-        "title": "Kết quả phê duyệt",
-        "description": "Cách mọi người quyết định những gì quy trình của bạn đã hỏi trong kỳ này: phê duyệt như đề xuất, chỉnh sửa, từ chối, và mất bao lâu.",
+        "title": "Quyết định trong quy trình",
         "empty": {
-          "title": "Không có yêu cầu phê duyệt nào trong kỳ này",
-          "description": "Một quy trình có bước phê duyệt sẽ báo cáo ở đây khi có người được hỏi."
+          "title": "Chưa có quyết định nào trong quy trình"
         },
-        "unchanged": "Phê duyệt như đề xuất",
-        "edited": "Đã chỉnh sửa",
-        "editedCaption": "Thay đổi trung vị {ratio}",
-        "decideTime": "Thời gian quyết định",
-        "notMeasured": "Chưa đo được thay đổi",
-        "rowRequests": "{requests, plural, other {# yêu cầu}}",
-        "row": "{requests, plural, other {# yêu cầu}}, {rate} phê duyệt như đề xuất"
+        "unchanged": "Đã phê duyệt",
+        "edited": "Duyệt kèm thay đổi",
+        "decideTime": "Thời gian chờ thông thường",
+        "rejected": "Đã từ chối"
       },
       "workflow-logs": {
         "title": "Nhật ký quy trình",
-        "description": "Các dòng mới nhất mà quy trình của bạn ghi vào nhật ký, và số dòng được thêm trong 24 giờ qua - chỉ tính các run thực tế.",
         "empty": {
-          "title": "Chưa có dòng nhật ký nào",
-          "description": "Một bước quy trình có Quick Log sẽ ghi vào đây mỗi run."
+          "title": "Chưa có quy trình nào ghi nhật ký"
         },
-        "lastDay": "Số dòng, 24 giờ qua",
-        "errors": "Lỗi"
+        "errorCount": "{count, plural, =1 {1 lỗi} other {# lỗi}}"
       },
       "eval-suites": {
         "title": "Bộ đánh giá",
-        "description": "Các dataset mà agent phải đáp ứng, và kết quả lần gần nhất của từng dataset.",
-        "empty": "Chưa có bộ nào. Hãy thiết lập một bộ ở tab Đánh giá của agent.",
-        "never": "Chưa có kết quả",
-        "row": "{suite} · {agent}",
-        "count": {
-          "failing": "{count} không đạt",
-          "passing": "{count} đạt",
-          "waiting": "{count} đang chờ run đầu tiên",
-          "paused": "{count} đã tạm dừng",
-          "inconclusive": "{count} chưa kết luận được"
-        }
+        "empty": {
+          "title": "Chưa có bộ đánh giá nào",
+          "action": "Bộ kiểm tra mới"
+        },
+        "never": "Chưa có kết quả"
       },
       "suggestions": {
-        "title": "Bản tin tóm tắt",
-        "description": "Những gì các watch của bạn phát hiện và phần rà soát ban đêm đề xuất - việc không thể chờ xếp trước.",
+        "title": "Gợi ý",
         "empty": {
-          "title": "Chưa có đề xuất nào",
-          "description": "Phát hiện từ các watch của bạn và các gợi ý ban đêm sẽ hiện ở đây.",
-          "descriptionOff": "Tổ chức của bạn đã tắt tính năng chủ động."
+          "title": "Hiện không có đề xuất"
         },
-        "counts": "{instructions, plural, =0 {} =1 {1 thay đổi hướng dẫn} other {# thay đổi hướng dẫn}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 thay đổi công cụ} other {# thay đổi công cụ}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 thay đổi cài đặt} other {# thay đổi cài đặt}}}}",
-        "skillChanges": "Skill · {count, plural, =1 {1 thay đổi} other {# thay đổi}}",
-        "contextChanges": "Tệp ngữ cảnh · {count, plural, =1 {1 thay đổi} other {# thay đổi}}",
-        "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}",
-        "skills": "{count, plural, =1 {1 thay đổi skill} other {# thay đổi skill}} cần xem xét",
-        "more": "{count, plural, =1 {Còn 1 mục nữa trong hộp thư của bạn} other {Còn # mục nữa trong hộp thư của bạn}}",
         "seeAll": "Hộp thư",
         "turnOn": "Bật trong cài đặt"
       },
       "needs-attention": {
-        "title": "Agent cần chú ý",
-        "description": "Các agent có phiên bản đã xuất bản bị đánh giá thấp câu trả lời hoặc có run thất bại trong kỳ, hoặc có bộ đánh giá không đạt, chỉ một cú nhấp để cải thiện.",
+        "title": "Cần chú ý",
         "empty": {
-          "title": "Không có gì cần chú ý",
-          "description": "Không có phiên bản đã xuất bản nào bị đánh giá thấp câu trả lời hay có run thất bại trong kỳ này, và mọi bộ đều đạt."
+          "title": "Không có gì cần chú ý"
         },
         "improve": "Cải thiện"
       },
       "authoring-suggestions": {
-        "title": "Gợi ý đang chờ",
-        "description": "Những gì trợ lý soạn thảo đã gợi ý cho agent, skill và tệp ngữ cảnh của bạn, đang chờ bạn quyết định.",
+        "title": "Thay đổi được đề xuất",
         "empty": {
-          "title": "Không có gì đang chờ",
-          "description": "Mở Đánh giá để cải thiện agent từ kết quả thực tế."
+          "title": "Không có thay đổi được đề xuất"
         },
         "counts": "{instructions, plural, =0 {} =1 {1 thay đổi hướng dẫn} other {# thay đổi hướng dẫn}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 thay đổi công cụ} other {# thay đổi công cụ}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 thay đổi cài đặt} other {# thay đổi cài đặt}}}}",
         "skillChanges": "Skill · {count, plural, =1 {1 thay đổi} other {# thay đổi}}",
         "contextChanges": "Tệp ngữ cảnh · {count, plural, =1 {1 thay đổi} other {# thay đổi}}",
-        "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}",
-        "skills": "{count, plural, =1 {1 thay đổi skill} other {# thay đổi skill}} cần xem xét"
+        "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}"
       },
       "github-skills": {
         "title": "Skill từ GitHub",
-        "description": "Các skill theo GitHub đang chờ ai đó: một bản cập nhật cần xem xét, một lần kiểm tra thất bại hoặc tự động xuất bản đã tạm dừng.",
         "empty": {
-          "title": "Không có gì cần chú ý",
-          "description": "Bản cập nhật cần xem xét, lần kiểm tra thất bại và tự động xuất bản đã tạm dừng được liệt kê ở đây."
+          "title": "Chưa có skill nào từ GitHub",
+          "action": "Thêm từ GitHub"
         },
-        "more": "Và {count} mục nữa, được đánh dấu trên trang Skill."
+        "all": "Tất cả skill"
       },
       "improvements-waiting": {
-        "title": "Cải tiến đang chờ bạn",
-        "description": "Các phiên cải tiến, kiểm tra skill và thay đổi skill được đề xuất đang chờ bước tiếp theo hoặc quyết định của bạn.",
+        "title": "Cải tiến cần xem",
         "empty": {
-          "title": "Không có gì đang chờ",
-          "description": "Một cải tiến sẽ dừng ở đây sau khi đọc xong những gì đã sai, sau khi ghi thay đổi và khi kết quả sẵn sàng. Các agent được ghim và các fork mà main đã đi xa hơn cũng được liệt kê ở đây."
+          "title": "Không có gì cần xem xét"
         },
         "open": "Mở",
         "what": {
@@ -4791,118 +4645,105 @@
       },
       "phone-calls": {
         "title": "Cuộc gọi điện thoại",
-        "description": "Các ý định gọi điện gần đây và trạng thái của chúng; quản trị viên kênh xem được biên nhận định tuyến của tổ chức.",
         "empty": {
           "title": "Chưa có cuộc gọi điện thoại nào",
-          "description": "Cấu hình sự đồng ý gọi điện thoại trong Thông báo và một tuyến Twilio trong Kênh."
+          "action": "Thiết lập số"
         }
       },
       "background-tasks": {
-        "title": "Các chủ đề nền",
-        "description": "Công việc bạn đã giao và kết quả của chúng"
+        "title": "Đang làm việc",
+        "empty": {
+          "title": "Hiện không có agent nào làm việc"
+        }
       },
       "rooms": {
         "title": "Phòng",
-        "description": "Các phòng của bạn, phòng nhắc đến bạn và phòng có nhiều tin chưa đọc nhất ở trên cùng.",
         "empty": {
-          "title": "Chưa có phòng nào",
-          "description": "Tạo một phòng trong Chat, hoặc tham gia một phòng mở ở đó."
-        }
+          "title": "Bạn chưa ở phòng nào",
+          "action": "Phòng mới"
+        },
+        "all": "Tất cả phòng"
       },
       "my-waiting": {
         "title": "Đang chờ bạn",
-        "description": "Các phê duyệt, câu hỏi và gợi ý để trả lời ngay tại đây. Ẩn khỏi trang khi không có mục nào."
+        "empty": {
+          "title": "Không có gì đang chờ bạn"
+        }
       },
       "my-day": {
         "title": "Hôm nay",
-        "description": "Các quy trình định kỳ đã lên lịch hôm nay và việc của bạn trong tuần này."
+        "empty": {
+          "title": "Hôm nay không có việc",
+          "action": "Thêm việc"
+        }
       },
       "my-work": {
-        "title": "Các agent của bạn đang làm gì",
-        "description": "Công việc chạy nền và những việc vừa hoàn tất. Ẩn khỏi trang khi không có gì."
+        "title": "Kết quả mới nhất",
+        "empty": {
+          "title": "Việc đã xong sẽ hiện ở đây",
+          "action": "Giao việc cho agent"
+        }
       }
     },
     "edit": {
       "customize": "Tuỳ chỉnh",
-      "addWidget": "Thêm tiện ích",
-      "saveAsPreset": "Lưu thành…",
-      "addTitle": "Thêm tiện ích",
-      "addDescription": "Chọn một thẻ và nó sẽ được thả vào bảng điều khiển của bạn, sẵn sàng để kéo vào vị trí. Di chuột qua một dòng để xem trước với dữ liệu thật - bạn có thể thêm cùng một thẻ nhiều lần.",
-      "searchPlaceholder": "Tìm tiện ích…",
+      "addWidget": "Thêm widget",
       "searchLabel": "Tìm tiện ích",
       "noResults": "Không có tiện ích nào khớp với “{query}”.",
       "groups": {
-        "platform": "Nền tảng",
-        "attention": "Cần chú ý",
-        "usage": "Mức sử dụng & phân tích",
+        "all": "Tất cả",
+        "you": "Dành cho bạn",
+        "usage": "Mức dùng và chi phí",
+        "quality": "Chất lượng",
+        "automation": "Tự động hoá",
+        "data": "Dữ liệu",
         "people": "Con người",
-        "sandboxes": "Sandbox",
-        "workspace": "Workspace của bạn"
+        "system": "Hệ thống"
       },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "Xem trước trực tiếp",
-      "previewHint": "Di chuột qua một thẻ để xem trước ở đây.",
-      "reset": "Đặt lại về mặc định",
+      "reset": "Dùng bố cục mặc định",
       "cancel": "Huỷ",
       "save": "Lưu",
       "addSection": "Thêm mục",
-      "addToSection": "Thêm vào mục",
-      "topSection": "Trên cùng",
-      "newSection": "Mục mới",
       "untitledSection": "Mục chưa đặt tên",
       "sectionLabel": "Tên mục",
       "sectionPlaceholder": "Tên mục",
       "removeSection": "Xoá mục",
       "collapse": "Thu gọn {title}",
       "expand": "Mở rộng {title}",
-      "accents": {
-        "neutral": "Không màu",
-        "violet": "Tím",
-        "blue": "Xanh dương",
-        "green": "Xanh lá",
-        "amber": "Hổ phách",
-        "rose": "Hồng"
-      },
-      "customColour": "Màu tuỳ chỉnh",
-      "hide": "Ẩn {title}",
-      "moveUp": "Di chuyển {title} lên",
-      "moveDown": "Di chuyển {title} xuống",
-      "moveSectionUp": "Di chuyển mục {title} lên",
-      "moveSectionDown": "Di chuyển mục {title} xuống",
-      "narrower": "Thu hẹp {title}",
-      "wider": "Mở rộng chiều ngang {title}",
-      "shorter": "Giảm chiều cao {title}",
-      "taller": "Tăng chiều cao {title}",
-      "emptySection": "Thả một thẻ vào đây, hoặc thêm một thẻ vào mục này.",
-      "emptyDraft": "Chưa có thẻ nào - hãy thêm một thẻ, hoặc huỷ để giữ bảng điều khiển hiện tại.",
+      "moveUp": "Di chuyển lên",
+      "moveDown": "Di chuyển xuống",
       "emptyTitle": "Bảng điều khiển của bạn đang trống",
-      "emptyDescription": "Bạn đã ẩn mọi thẻ. Hãy thêm lại một vài thẻ, hoặc đặt lại về bố cục mặc định.",
       "saveFailed": "Không thể lưu bảng điều khiển của bạn. Hãy thử lại.",
       "resetFailed": "Không thể đặt lại bảng điều khiển của bạn. Hãy thử lại.",
       "tempSaveTitle": "Giữ bố cục này lâu dài?",
-      "tempSaveDescription": "Việc lưu sẽ đặt bố cục này làm bảng điều khiển đang dùng, nhưng nó chưa phải là mẫu đã lưu. Đặt lại về mặc định hoặc áp dụng bố cục khác sẽ thay thế nó, và cách sắp xếp này sẽ mất. Hãy lưu thành mẫu cố định để giữ lại và chuyển về bất cứ lúc nào.",
-      "tempSaveAsTemplate": "Lưu thành mẫu",
-      "tempSaveKeep": "Chỉ áp dụng lúc này",
-      "alreadyPlaced": "{count, plural, =1 {Đã có trên trang} other {Đã có trên trang ×#}}",
+      "tempSaveDescription": "Bố cục khác sẽ thay thế bố cục này. Lưu với một tên để quay lại bất cứ lúc nào.",
+      "tempSaveAsTemplate": "Lưu với tên",
+      "tempSaveKeep": "Chỉ dùng",
       "optionsFor": "Cài đặt cho {title}",
-      "sectionColour": "Màu của {title}"
+      "title": "Tuỳ chỉnh bảng điều khiển",
+      "addHere": "Thêm widget vào đây",
+      "added": "Đã thêm",
+      "kinds": "Loại widget",
+      "moveBack": "Chuyển ra trước",
+      "moveForward": "Chuyển ra sau",
+      "remove": "Gỡ",
+      "collapseSection": "Thu gọn",
+      "expandSection": "Mở rộng"
     },
     "presets": {
       "menu": "Bố cục",
-      "heading": "Bảng điều khiển đã lưu",
-      "default": "Bố cục mặc định",
-      "newBlank": "Bố cục trống mới",
-      "empty": "Chưa có bảng điều khiển đã lưu. Hãy sắp xếp một bảng, rồi chọn Lưu thành… để giữ ở đây.",
-      "saveTitle": "Lưu bảng điều khiển này",
-      "saveDescription": "Giữ cách sắp xếp hiện tại dưới một cái tên để bạn có thể chuyển lại.",
+      "default": "Mặc định",
+      "newBlank": "Bắt đầu trống",
+      "saveTitle": "Lưu bố cục này",
+      "saveDescription": "Đặt tên để quay lại bất cứ lúc nào.",
       "nameLabel": "Tên",
       "namePlaceholder": "Rà soát thứ Hai",
       "saved": "Đã lưu “{name}”.",
-      "saveFailed": "Không thể lưu bảng điều khiển này. Có thể tên đã được dùng.",
-      "applyFailed": "Không thể chuyển sang bảng điều khiển đó. Hãy thử lại.",
+      "saveFailed": "Không lưu được bố cục này. Có thể tên đã được dùng.",
       "delete": "Xoá {name}",
       "deleted": "Đã xoá “{name}”.",
-      "deleteFailed": "Không thể xoá bảng điều khiển đó. Hãy thử lại."
+      "deleteFailed": "Không xoá được bố cục đó. Hãy thử lại.",
+      "saveCurrent": "Lưu bố cục này"
     },
     "ratings": {
       "likes": "Hữu ích",
@@ -4911,77 +4752,46 @@
       "dislikesCount": "{count, plural, =1 {1 không hữu ích} other {# không hữu ích}}"
     },
     "styles": {
-      "area": "Vùng",
+      "area": "Đường",
       "bars": "Cột",
-      "donut": "Biểu đồ vành khuyên",
-      "list": "Danh sách",
-      "meter": "Đồng hồ đo",
-      "table": "Bảng",
-      "tiles": "Ô"
+      "donut": "Vòng",
+      "meter": "Thanh"
     },
     "options": {
-      "window": "Khoảng thời gian",
-      "style": "Kiểu",
+      "width": "Chiều rộng",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "Đầy đủ"
+      },
+      "style": "Hiển thị dạng",
+      "period": "Khoảng thời gian",
+      "samePeriod": "Giống trang",
       "agent": "Agent",
+      "allAgents": "Tất cả",
       "person": "Người",
-      "followPage": "Bộ lọc trang",
-      "allAgents": "Tất cả agent",
       "everyone": "Mọi người",
       "oneAgent": "Một agent",
-      "onePerson": "Một người",
-      "reset": "Theo trang trở lại"
+      "onePerson": "Một người"
     },
     "pageStatus": "Trạng thái",
     "morePageActions": "Thêm thao tác trang",
-    "startChecklist": {
-      "title": "Bắt đầu",
-      "progress": "Đã xong {done}/{total}",
-      "next": "Bước tiếp theo",
-      "dismiss": "Ẩn danh sách việc cần làm",
-      "steps": {
-        "agent": "Tạo một agent",
-        "publish": "Xuất bản nó",
-        "knowledge": "Cho nó một kho tri thức",
-        "channel": "Đưa một agent vào nơi nhóm bạn trò chuyện",
-        "profile": "Cho agent biết về bạn",
-        "chat": "Bắt đầu một hội thoại",
-        "routine": "Thiết lập tác vụ định kỳ",
-        "connection": "Kết nối một dịch vụ"
-      },
-      "agentAsk": "Giúp tôi tạo agent đầu tiên. Hãy hỏi tôi muốn nó làm gì.",
-      "hints": {
-        "profile": "Vai trò và công việc của bạn, để câu trả lời phù hợp với bạn.",
-        "chat": "Hỏi AgenticOS bất cứ điều gì về công việc của bạn.",
-        "routine": "Để một agent làm việc theo lịch.",
-        "connection": "Thư, lịch hoặc tệp của bạn, bằng chính tài khoản của bạn.",
-        "agent": "AgenticOS sẽ cùng bạn tạo một agent.",
-        "publish": "Để mọi người dùng được trong hội thoại và trong các kênh.",
-        "knowledge": "Những tài liệu mà nó dựa vào để trả lời.",
-        "channel": "Slack, Teams, Telegram, Mattermost, Discord, Matrix hoặc WhatsApp."
-      },
-      "left": "{count, plural, =1 {Còn 1 bước} other {Còn # bước}}",
-      "start": "Bắt đầu",
-      "showAll": "Hiện tất cả các bước ({count})",
-      "showLess": "Hiện ít bước hơn"
-    },
     "views": {
       "label": "Chế độ xem bảng điều khiển",
       "me": {
-        "label": "Tôi",
-        "description": "Các agent, hội thoại của bạn và những gì đang chờ bạn."
+        "label": "Tôi"
       },
       "org": {
-        "label": "Tổ chức",
-        "description": "Cách tổ chức dùng các agent của mình - những gì đã chạy, chi phí và những gì cần chú ý."
+        "label": "Tổ chức"
       },
       "group": {
         "label": "Nhóm",
-        "description": "Cách một nhóm dùng các agent của mình - các run, chi phí và thói quen của thành viên.",
         "pick": "Chọn một nhóm"
       },
       "deployment": {
         "label": "Triển khai",
-        "description": "Toàn bộ hệ thống triển khai - mọi tổ chức, các dịch vụ và chất lượng câu trả lời."
+        "title": "Tất cả tổ chức"
       }
     },
     "greeting": {
@@ -4992,87 +4802,71 @@
       "evening": "Chào buổi tối",
       "morningNamed": "Chào buổi sáng, {name}",
       "afternoonNamed": "Chào buổi chiều, {name}",
-      "eveningNamed": "Chào buổi tối, {name}",
-      "ran": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này.",
-      "nothingWaiting": "Không có gì đang chờ bạn.",
-      "waitingOn": "Đang chờ bạn: <b>{items}</b>.",
-      "waiting": {
-        "questions": "{count, plural, other {# câu hỏi}}",
-        "approvals": "{count, plural, other {# hành động cần phê duyệt}}",
-        "review": "{count, plural, =1 {1 câu trả lời cần xem xét} other {# câu trả lời cần xem xét}}",
-        "suites": "{count, plural, =1 {1 bộ không đạt} other {# bộ không đạt}}",
-        "suggestions": "{count, plural, other {# đề xuất trong Hộp thư}}"
-      },
-      "summary": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này. {waiting, plural, =0 {Không có gì đang chờ bạn.} =1 {<b>Một lệnh gọi</b> đang chờ bạn.} other {<b># lệnh gọi</b> đang chờ bạn.}}",
-      "help": "Ngày của bạn trong nháy mắt: các agent đã làm gì, việc gì đang chờ bạn và còn gì cần thiết lập. Các thẻ chuyển giữa công việc của bạn, tổ chức và bản triển khai."
+      "eveningNamed": "Chào buổi tối, {name}"
     },
     "discover": {
-      "title": "Khám phá AgenticOS",
-      "subtitle": "Những điều agent của bạn làm được mà dễ bị bỏ sót.",
-      "previous": "Mẹo trước",
-      "next": "Thêm mẹo",
-      "dismissAll": "Ẩn các mẹo",
+      "next": "Mẹo tiếp theo",
       "dismiss": "Ẩn mẹo {title}",
       "tips": {
         "mentions": {
-          "title": "Chỉ cho agent bằng @",
-          "body": "Trong hội thoại, gõ @ để trao cho agent một trong các server, capability, skill hoặc đồng đội của nó. Mục đó hiện dưới dạng chip, và agent sẽ dùng đúng mục đó.",
-          "cta": "Thử trong hội thoại"
+          "title": "Gõ @ trong trò chuyện",
+          "body": "Chọn agent, tệp hoặc dịch vụ để dùng.",
+          "cta": "Dùng thử"
         },
         "commands": {
-          "title": "Phím tắt với /",
-          "body": "Gõ / trong hội thoại để dùng các lệnh - tóm tắt, giải thích, bắt đầu lại - hoặc tự viết lệnh của bạn trong Cài đặt → Lệnh gạch chéo.",
-          "cta": "Mở hội thoại"
+          "title": "Gõ / trong trò chuyện",
+          "body": "Dùng một lệnh hoặc tự viết trong Cài đặt.",
+          "cta": "Dùng thử"
         },
         "mcp": {
-          "title": "Dùng từ Claude Code hoặc Cursor",
-          "body": "AgenticOS cũng là một MCP server: kết nối Claude Code, Codex hoặc Cursor để tạo agent, chạy chúng và đọc kết quả mà không cần rời khỏi các công cụ đó.",
-          "cta": "Kết nối một ứng dụng"
+          "title": "Dùng AgenticOS từ Claude Code",
+          "body": "Kết nối Claude Code, Codex hoặc Cursor.",
+          "cta": "Kết nối"
         },
         "subagents": {
-          "title": "Để các agent làm việc như một nhóm",
-          "body": "Trao Subagents cho một agent và nó sẽ giao từng phần công việc cho đồng nghiệp - một người nghiên cứu, một người xem xét - còn bạn theo dõi họ cùng trao đổi.",
-          "cta": "Mở một agent"
+          "title": "Để các agent làm việc cùng nhau",
+          "body": "Một agent có thể giao một phần việc cho agent khác.",
+          "cta": "Mở agent"
         },
         "sandbox": {
-          "title": "Cho agent một máy tính riêng",
-          "body": "Với Sandbox, agent có thể ghi tệp, chạy mã và giữ lại công việc giữa các hội thoại - an toàn, tách biệt khỏi hệ thống của bạn.",
-          "cta": "Bật lên"
+          "title": "Cho agent chạy mã",
+          "body": "Agent có nơi an toàn riêng cho tệp và chương trình.",
+          "cta": "Mở agent"
         },
         "apps": {
           "title": "Biến câu trả lời thành ứng dụng",
-          "body": "Agent xuất bản báo cáo, bảng điều khiển và công cụ nhỏ dưới dạng Ứng dụng mà mọi người mở bằng liên kết - và cập nhật chúng khi số liệu thay đổi.",
-          "cta": "Xem các ứng dụng của bạn"
+          "body": "Chia sẻ báo cáo hoặc công cụ nhỏ bằng liên kết.",
+          "cta": "Xem ứng dụng"
         },
         "routines": {
-          "title": "Chạy agent theo lịch",
-          "body": "Tác vụ định kỳ khởi động một agent mỗi sáng, qua webhook hoặc khi có email đến, rồi gửi kết quả tìm được đến nơi nhóm bạn đọc.",
-          "cta": "Tạo một tác vụ định kỳ"
+          "title": "Để agent làm việc theo lịch",
+          "body": "Báo cáo mỗi thứ Hai, không cần nhắc.",
+          "cta": "Thiết lập"
         },
         "channels": {
-          "title": "Gặp nhóm của bạn ở nơi họ trò chuyện",
-          "body": "Thêm agent vào Slack, Teams, Telegram, Mattermost, Discord, Matrix hoặc WhatsApp để mọi người có thể hỏi ngay trong luồng trò chuyện đang dùng.",
-          "cta": "Thêm một ứng dụng chat"
+          "title": "Trò chuyện với agent trong Slack hoặc Teams",
+          "body": "Chúng trả lời ở nơi nhóm bạn nhắn tin.",
+          "cta": "Kết nối"
         },
         "browser": {
           "title": "Để agent dùng trình duyệt",
-          "body": "Với Web browser, agent có thể nhấp chuột, điền biểu mẫu và đọc các trang phía sau màn hình đăng nhập - và bạn có thể tiếp quản bất cứ lúc nào.",
-          "cta": "Cho nó một trình duyệt"
+          "body": "Agent mở trang và đọc giúp bạn.",
+          "cta": "Mở agent"
         },
         "knowledge": {
           "title": "Trả lời từ tài liệu của bạn",
-          "body": "Tải lên sổ tay, hợp đồng hoặc cả một ổ đĩa, và các agent sẽ trả lời dựa trên đó và chỉ ra mỗi câu trả lời đến từ trang nào.",
-          "cta": "Thêm tri thức"
+          "body": "Thêm tệp và agent sẽ trích dẫn chúng.",
+          "cta": "Thêm tài liệu"
         },
         "skills": {
-          "title": "Dạy cách nhóm bạn làm việc",
-          "body": "Skill là các hướng dẫn bằng văn bản - mẫu đề xuất, danh sách việc cần làm khi tiếp nhận nhân sự - mà agent tải khi tác vụ cần đến.",
-          "cta": "Viết một skill"
+          "title": "Dạy agent cách bạn làm việc",
+          "body": "Viết một lần thành skill, dùng cho mọi agent.",
+          "cta": "Mở skill"
         },
         "subscriptions": {
           "title": "Dùng tài khoản Claude hoặc Codex của bạn",
-          "body": "Kết nối tài khoản Claude Code, ChatGPT (Codex) hoặc Antigravity được hỗ trợ, rồi chọn mô hình của tài khoản đó trong cuộc trò chuyện riêng.",
-          "cta": "Kết nối thuê bao"
+          "body": "Kết nối một lần và chạy agent bằng gói của bạn.",
+          "cta": "Kết nối"
         },
         "firstTask": {
           "title": "Bắt đầu bằng một công việc thực tế",
@@ -5080,46 +4874,104 @@
           "cta": "Thử công việc đầu tiên"
         },
         "connectedTools": {
-          "title": "Kết nối công cụ hằng ngày",
-          "body": "Kết nối GitHub, Notion hoặc Google Workspace để agent làm việc với các dịch vụ theo quyền bạn cho phép.",
-          "cta": "Kết nối công cụ"
+          "title": "Kết nối thư và lịch của bạn",
+          "body": "Agent đọc và hành động ở đó thay bạn.",
+          "cta": "Kết nối"
         },
         "projects": {
           "title": "Giữ dự án ở cùng một nơi",
-          "body": "Giữ các cuộc trò chuyện, tệp và hướng dẫn liên quan trong một dự án. Cuộc trò chuyện mới có thể dùng chung ngữ cảnh.",
+          "body": "Các cuộc trò chuyện dùng chung tệp và hướng dẫn.",
           "cta": "Mở dự án"
         },
         "personalMemory": {
-          "title": "Kiểm soát ngữ cảnh cá nhân",
-          "body": "Xem những gì agent ghi nhớ về bạn. Sửa hoặc xoá dữ kiện đã lưu trong cài đặt bộ nhớ riêng.",
-          "cta": "Xem lại bộ nhớ"
+          "title": "Cho agent biết cần nhớ gì",
+          "body": "Bạn xem và sửa mọi thứ chúng lưu.",
+          "cta": "Mở bộ nhớ"
         }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} không chạy gì trong kỳ này",
-      "body": "{count, plural, =0 {Chưa có ai trong nhóm - hãy thêm người và chia sẻ một agent với nhóm.} =1 {Thành viên duy nhất của nhóm chưa chạy agent nào. Hãy chia sẻ một agent với nhóm và nó sẽ hiện trong hội thoại của họ.} other {Không thành viên nào trong # thành viên của nhóm đã chạy agent. Hãy chia sẻ một agent với nhóm và nó sẽ hiện trong hội thoại của họ.}}",
-      "openGroup": "Mở nhóm",
-      "widen": "Hiện 90 ngày gần nhất"
+      },
+      "tip": "Mẹo"
     },
     "appSession": "AgenticOS cho {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "Thiết bị này nhận thông báo đẩy",
     "moreActions": "Thêm thao tác",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {trên 1 run} other {trên # run}}",
-      "ofRunsFailed": "{total, plural, =1 {trên 1 run} other {trên # run}} · <link>{failed} thất bại</link>"
-    },
     "myDay": {
       "openInbox": "Mở Hộp thư đến",
-      "runsByDay": "Lần chạy theo ngày",
-      "runs": "{count, plural, =0 {Chưa có lần chạy} other {# lần chạy}}",
       "today": "Hôm nay",
-      "tasks": "Nhiệm vụ của bạn",
       "dueToday": "Hôm nay",
-      "nothingWaiting": "Không có gì đang chờ bạn",
-      "noWork": "Không có việc nào đang chạy",
-      "dayClear": "Hôm nay chưa có kế hoạch nào"
+      "allTasks": "Tất cả việc",
+      "noTasks": "Hôm nay không có việc",
+      "tick": "Đánh dấu {task} đã xong",
+      "addTask": "Thêm việc",
+      "taskPlaceholder": "Cần làm gì?"
+    },
+    "usageTabs": {
+      "label": "Biểu đồ hiển thị gì",
+      "runs": "Run",
+      "finished": "Đã hoàn tất",
+      "spent": "Chi phí",
+      "outOf": "{count} trên {total}",
+      "unit": "{count, plural, =1 {run} other {run}}",
+      "filling": "Đầy dần theo từng run",
+      "said": {
+        "runs": "{count, plural, =1 {1 run} other {# run}}",
+        "finished": "{count} hoàn tất",
+        "failed": "{count} thất bại"
+      }
+    },
+    "start": {
+      "title": "Bắt đầu",
+      "hide": "Ẩn",
+      "progress": "{done} trên {total}",
+      "done": "(đã xong)",
+      "agentsToTry": "Agent nên thử",
+      "allAgents": "Tất cả agent",
+      "steps": {
+        "chat": {
+          "title": "Bắt đầu trò chuyện",
+          "hint": "Hỏi AgenticOS bất cứ điều gì về công việc của bạn.",
+          "action": "Cuộc trò chuyện mới"
+        },
+        "about": {
+          "title": "Cho agent biết về bạn",
+          "hint": "Vai trò và công việc của bạn, để câu trả lời phù hợp với bạn.",
+          "action": "Thêm"
+        },
+        "connect": {
+          "title": "Kết nối một dịch vụ",
+          "hint": "Thư, lịch hoặc tệp của bạn, bằng chính tài khoản của bạn.",
+          "action": "Kết nối"
+        },
+        "routine": {
+          "title": "Thiết lập tác vụ định kỳ",
+          "hint": "Để một agent làm việc theo lịch.",
+          "action": "Thiết lập"
+        },
+        "agent": {
+          "title": "Tạo một agent",
+          "hint": "AgenticOS sẽ cùng bạn tạo một agent.",
+          "action": "Tạo"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "Cuộc trò chuyện mới",
+      "ready": "Sẵn sàng sử dụng",
+      "chat": "Trò chuyện",
+      "chatWith": "Trò chuyện với {name}",
+      "webChat": "Trò chuyện web",
+      "org": {
+        "title": "Chưa có run nào",
+        "body": "Run, kết quả và chi phí hiện sau cuộc trò chuyện đầu tiên."
+      },
+      "group": {
+        "title": "Nhóm này chưa có run nào",
+        "body": "Chia sẻ một agent và số liệu của nhóm sẽ hiện ở đây.",
+        "share": "Chia sẻ agent",
+        "open": "Mở nhóm",
+        "noRuns": "Chưa có run nào",
+        "noAgents": "Chưa có agent nào được chia sẻ với nhóm này"
+      }
     }
   },
   "errors": {
@@ -6683,11 +6535,11 @@
       },
       "dashboard-customize": {
         "title": "Biến nó thành của bạn",
-        "body": "Tuỳ chỉnh mở một trình chỉnh sửa: kéo một thẻ để di chuyển giữa các mục, kéo cạnh của nó để đổi kích thước từ một phần tư hàng đến toàn bộ chiều rộng, ẩn những thẻ bạn không bao giờ đọc, và Thêm tiện ích cho phần còn lại của danh mục - cùng một thẻ có thể thêm nhiều lần nếu bạn muốn theo từng agent. Các mục có thể được đổi tên, tô màu, thu gọn và thêm mới. Lưu để giữ lại, Huỷ để bỏ, và Đặt lại về mặc định sẽ khôi phục cách sắp xếp ban đầu. Bố cục lưu nhiều cách sắp xếp như vậy và chuyển đổi giữa chúng, nên bảng bạn đọc vào thứ Hai không nhất thiết là bảng bạn đọc khi có sự cố. Tất cả đều theo từng người - không ai khác thấy cách sắp xếp của bạn."
+        "body": "Tuỳ chỉnh cho phép bạn di chuyển thẻ, đổi độ rộng, chọn nội dung từng thẻ và thêm thẻ từ danh sách widget. Bố cục giữ nhiều cách sắp xếp với tên riêng. Không ai khác thấy cách của bạn."
       },
       "dashboard-filters": {
-        "title": "Chọn khoảng thời gian",
-        "body": "Mọi con số trên trang này đều theo khoảng thời gian bạn chọn ở đây. Nó nằm trong URL, nên vẫn còn sau khi tải lại và có thể chia sẻ qua liên kết."
+        "title": "Chọn nội dung để xem",
+        "body": "Chuyển giữa trang của bạn, tổ chức và một nhóm. Trang tổ chức và trang nhóm còn cho chọn khoảng thời gian."
       },
       "finish": {
         "title": "Bạn đã sẵn sàng",
@@ -22698,7 +22550,6 @@
       "pickModel": "Chọn một mô hình từ danh mục bên dưới."
     },
     "sidebarReminder": {
-      "snooze": "Nhắc tôi ngày mai",
       "manualTitle": "Thiết lập có hướng dẫn",
       "manualHint": "Quay lại thiết lập bất cứ lúc nào, kể cả khi đã tắt lời nhắc.",
       "manualAction": "Mở thiết lập",
@@ -22863,8 +22714,6 @@
     "checkAgain": "Kiểm tra lại",
     "lastResult": "Tiếp tục hội thoại đã hoàn tất gần nhất",
     "tour": "Khám phá ứng dụng",
-    "offerTitle": "Bắt đầu với một việc hữu ích",
-    "offerHint": "Thử một ví dụ làm sẵn. Bạn có thể quay lại sau.",
     "openStart": "Bắt đầu",
     "later": "Để sau",
     "extrasTitle": "Bạn muốn làm gì tiếp theo?",
@@ -22904,7 +22753,6 @@
     "invite": "Mời một đồng đội",
     "loadHint": "Hãy kiểm tra kết nối hoặc chọn một tổ chức khác mà bạn thuộc về. Kiểm tra thất bại không xoá dữ liệu của bạn.",
     "choiceNotSaved": "Lựa chọn của bạn chưa được lưu. Vui lòng thử lại.",
-    "snooze": "Ẩn trong 24 giờ",
     "guided": {
       "guideLabel": "Người đồng hành thiết lập của bạn",
       "back": "Quay lại",
