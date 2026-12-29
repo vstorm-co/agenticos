@@ -226,6 +226,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_attachments.py::TestThePerTurnTextBudget::test_text_past_the_turn_budget_is_truncated_and_said_once": "a per-turn character budget truncates pasted attachment text, text limit, not spend",
     "tests/test_conversation_search.py::TestWhatARenderedTranscriptCosts::test_the_first_turn_is_written_even_when_it_alone_blows_the_budget": "the first turn is written past the character budget, text limit, not spend",
     "tests/test_conversation_search.py::TestWhatARenderedTranscriptCosts::test_the_window_stops_at_the_budget_and_reports_where": "a character budget bounds transcript rendering, text limit, not a spend budget",
+    "tests/test_coverage_edges.py::TestRunNotifications::test_a_tried_case_still_asks_for_an_approval": "an approval notification is still sent, not a refusal",
     "tests/test_coverage_edges.py::TestRunNotifications::test_a_budget_stop_is_reported_with_the_reason_it_gave": "a budget-stop notification carries reason and scope, notification, no enforcement",
     "tests/test_email_smtp_provider.py::test_tls_off_is_plaintext_whatever_the_mode_says": "TLS-off SMTP is plaintext regardless of mode, config, keyword coincidental",
     "tests/test_email_smtp_provider.py::test_tls_off_sends_plaintext_and_never_upgrades": "TLS-off SMTP stays plaintext and never upgrades, config, keyword coincidental",
