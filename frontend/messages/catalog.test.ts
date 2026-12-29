@@ -600,6 +600,21 @@ it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", 
   expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
 });
 
+it.each([
+  ["pl", pl],
+  ["de", de],
+  ["tr", tr],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+])("%s names a row's part of the spend, not the act of sharing", (_locale, catalog) => {
+  expect([catalog.chat.share, catalog.artifacts.share]).not.toContain(catalog.pages.runs.share);
+});
+
 describe("Vietnamese catalogue", () => {
   it("covers the current English catalogue without fallback or removed keys", () => {
     expect(

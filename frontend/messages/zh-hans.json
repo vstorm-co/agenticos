@@ -9627,7 +9627,7 @@
       "anAgent": "某个 agent",
       "decidedSection": "已处理",
       "waitingSection": "等你处理",
-      "share": "分享",
+      "share": "占比",
       "monthAgainstCap": "本月 {spent} / {cap}",
       "spendOverTime": "支出趋势",
       "actionInService": "{service}：{action}",
