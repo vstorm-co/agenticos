@@ -138,7 +138,7 @@ async def test_an_approval_grants_exactly_the_shown_arguments_once():
             capability_id="email", tool_name="send_invoice", tool_call_id="call_1", tool_args=args
         )
     )
-    assert granted == ApprovalGranted(args)
+    assert granted == ApprovalGranted(args, by_person=True)
     again = await channel(
         ApprovalRequest(
             capability_id="email", tool_name="send_invoice", tool_call_id="call_2", tool_args=args
@@ -201,6 +201,27 @@ async def test_a_call_that_always_asks_is_left_to_text_even_for_a_caller_who_may
     ]
     assert "in text" in _rows.expired.await_args.kwargs["note"]
     _rows.decided.assert_not_awaited()
+
+
+async def test_a_call_the_organization_asks_about_can_be_answered_aloud(_rows):
+    channel = _channel()
+    ask = ApprovalRequest(
+        capability_id="email",
+        tool_name="send_invoice",
+        tool_call_id="call_1",
+        tool_args={"to": "Ahmad"},
+        required_by_org=True,
+    )
+    assert isinstance(await channel(ask), ApprovalPending)
+    bridge, frames = _bridge(channel)
+    handler = asyncio.create_task(bridge(MagicMock(), _requests("call_1", {"to": "Ahmad"})))
+    await asyncio.sleep(0)
+
+    assert await bridge.decide(frames[0][1]["id"], approve=True)
+    await handler
+
+    assert _rows.requested.await_args.kwargs["required_by_org"] is True
+    assert isinstance(await channel(ask), ApprovalGranted)
 
 
 async def test_a_decision_for_an_approval_this_call_is_not_waiting_on_is_ignored(_rows):
@@ -382,7 +403,7 @@ async def test_a_sibling_delegates_call_with_the_same_id_is_neither_asked_about_
     _rows.requested.assert_awaited_once()
     assert _rows.requested.await_args.kwargs["tool_args"] == second
     assert isinstance(await _replay(channel, "task-1", first), ApprovalPending)
-    assert await _replay(channel, "task-2", second) == ApprovalGranted(second)
+    assert await _replay(channel, "task-2", second) == ApprovalGranted(second, by_person=True)
     assert [(entry.task_id, entry.tool_args) for entry in channel.requested] == [("task-1", first)]
     assert channel.decided == {} and channel.released == {}
 
@@ -403,5 +424,5 @@ async def test_a_grant_stays_with_its_level_between_the_agent_and_a_delegate(
 
     assert shown["args"] == mine
     assert isinstance(await _replay(channel, other, theirs), ApprovalPending)
-    assert await _replay(channel, approved, mine) == ApprovalGranted(mine)
+    assert await _replay(channel, approved, mine) == ApprovalGranted(mine, by_person=True)
     assert [(entry.task_id, entry.tool_args) for entry in channel.requested] == [(other, theirs)]

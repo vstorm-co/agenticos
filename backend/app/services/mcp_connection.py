@@ -77,7 +77,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.agents.tool_rules import RuleServer
+from app.agents.tool_rules import RuleServer, ServerAccount, ToolSource, server_address
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -3551,6 +3551,7 @@ class McpConnectionService:
             raise OAuthError("This authorization session has expired - start again.")
         # Newly staged organization flows carry the initiator in the sealed
         # pending payload. Discard it before promoting the credential.
+        initiator = payload.mcp_initiator_id
         if payload.mcp_initiator_id is not None:
             if not await self._may_finish_org_consent(
                 connection, payload.mcp_initiator_id, payload.provider
@@ -3726,8 +3727,8 @@ class McpConnectionService:
                 poll_cursor = fresh
         if previous_refresh:
             payload = payload.model_copy(update={"refresh_token": previous_refresh})
+        moved = connection.url != payload.server_url
         identity_consent_cleared = False
-        identity_consent_actor = payload.mcp_initiator_id
         if (
             connection.scope == "org"
             and connection.purpose == "mcp"
@@ -3786,17 +3787,24 @@ class McpConnectionService:
                 "last_checked_at": datetime.now(UTC),
             },
         )
-        if identity_consent_cleared and connection.organization_id is not None:
-            # The setting change is audited like one made in the connection's
-            # settings, attributed to whoever started the OAuth flow (#4267).
+        if connection.purpose == "mcp":
+            # The new tokens may be another account's, so a sign-in is recorded like a
+            # token set by hand, for whoever started it.
             await record_audit(
                 self.db,
-                actor_user_id=identity_consent_actor,
+                actor_user_id=initiator or connection.user_id,
                 organization_id=connection.organization_id,
                 action="mcp_connection.updated",
                 target_type="mcp_connection",
                 target_id=str(connection.id),
-                details={"fields": ["send_identity", "url"], "send_identity": False},
+                details={
+                    "fields": [
+                        "oauth_payload",
+                        *(["send_identity"] if identity_consent_cleared else []),
+                        *(["url"] if moved else []),
+                    ],
+                    **({"send_identity": False} if identity_consent_cleared else {}),
+                },
             )
         if connection.purpose == "portal":
             return connection
@@ -4977,6 +4985,7 @@ async def build_toolsets_for_agent(
             connection_id=connection.id,
             source_connection_id=connection.id,
             authorization_generation=connection.authorization_generation,
+            rule_source=rule_source(connection),
             agent_id=agent_id,
             binding_key=binding_key(ref),
             writes_ask=quotes_others,
@@ -5278,6 +5287,8 @@ async def _test_spec(
         connection_id=test.id,
         source_connection_id=test.id,
         authorization_generation=test.authorization_generation,
+        # A test account answers the rules about the production one it stands in for.
+        rule_source=rule_source(test, stands_in_for=production),
         ceiling_source=(
             production.id,
             McpSourceIdentity(
@@ -5287,6 +5298,22 @@ async def _test_spec(
         )
         if production is not None
         else None,
+    )
+
+
+def rule_source(
+    connection: McpConnection, *, stands_in_for: McpConnection | None = None
+) -> ToolSource:
+    """The server an account's tools come from, as tool rules know it."""
+    connections = [one for one in (stands_in_for, connection) if one is not None]
+    return ToolSource(
+        "mcp",
+        connection_ids=frozenset(connection.id for connection in connections),
+        addresses=frozenset(server_address(connection.url) for connection in connections),
+        catalog_key=next(
+            (connection.catalog_key for connection in connections if connection.catalog_key), None
+        ),
+        account=ServerAccount(connection.id, server_address(connection.url)),
     )
 
 
@@ -5416,6 +5443,7 @@ async def _own_specs(
             account=_account_name(account) if len(owned) > 1 else account.label,
             source_connection_id=account.id,
             authorization_generation=account.authorization_generation,
+            rule_source=rule_source(account),
         )
         accounts.append(_OwnAccount(spec=spec, label=_account_name(account)))
     return accounts or "unauthorized"
@@ -5441,6 +5469,7 @@ async def watched_connection_spec(connection: McpConnection) -> McpServerSpec | 
         allowed_tools=connection.allowed_tools,
         include_instructions=connection.include_instructions,
         account=_account_name(connection),
+        rule_source=rule_source(connection),
     )
 
 

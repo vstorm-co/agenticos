@@ -70,6 +70,7 @@ from app.agents.deps import AgentDeps
 from app.agents.mcp import NEEDS_APPROVAL, tool_origin
 
 active_code: ContextVar[str | None] = ContextVar("durable_code_active", default=None)
+_cannot_wait: ContextVar[bool] = ContextVar("code_cannot_wait", default=False)
 _JSON_HISTORY = TypeAdapter(list[dict[str, JsonValue]])
 # Harness 0.82 groups content by origin. Checkpoints already reject a
 # different runtime, so use the exact field schema of the running harness.
@@ -155,9 +156,22 @@ class _ContinuedPrint(PrintCapture):
         return self.earlier + self.callback.output
 
 
+def script_cannot_wait() -> bool:
+    """Whether the call is made by a script that has no way to pause for a person.
+
+    Such a script was started when nothing it can call was known to ask.
+    """
+    return _cannot_wait.get()
+
+
+def under_no_rule(_definition: ToolDefinition) -> bool:
+    return False
+
+
 @dataclass
 class DurableCodeMode(CodeMode[AgentDeps]):
     required_tool_names: frozenset[str] = frozenset()
+    under_rule: Callable[[ToolDefinition], bool] = under_no_rule
 
     def get_wrapper_toolset(
         self, toolset: AbstractToolset[AgentDeps]
@@ -169,12 +183,14 @@ class DurableCodeMode(CodeMode[AgentDeps]):
             dynamic_catalog=self.dynamic_catalog,
             capability=self,
             required_tool_names=self.required_tool_names,
+            under_rule=self.under_rule,
         )
 
 
 @dataclass
 class DurableCodeToolset(CodeModeToolset[AgentDeps]):
     required_tool_names: frozenset[str] = frozenset()
+    under_rule: Callable[[ToolDefinition], bool] = under_no_rule
 
     async def _renders_sequential_async(self, ctx: RunContext[AgentDeps]) -> bool:
         # Keep the catalog consistent with the durable feed. A sequential
@@ -229,9 +245,14 @@ class DurableCodeToolset(CodeModeToolset[AgentDeps]):
         if saved is None and not any(
             definition.name in self.required_tool_names
             or (definition.metadata or {}).get(NEEDS_APPROVAL) is True
+            or self.under_rule(definition)
             for definition in tool.callable_defs.values()
         ):
-            return await super()._execute_code(code, ctx, tool, execution)
+            token = _cannot_wait.set(True)
+            try:
+                return await super()._execute_code(code, ctx, tool, execution)
+            finally:
+                _cannot_wait.reset(token)
         if saved is not None:
             if (
                 saved.format != 1

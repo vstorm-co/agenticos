@@ -23,7 +23,7 @@ from fnmatch import fnmatchcase
 from functools import lru_cache
 from hashlib import sha256
 from posixpath import normpath
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 from urllib.parse import unquote
 from uuid import UUID
 
@@ -232,6 +232,14 @@ class RuleServer(BaseModel):
 
 
 @dataclass(frozen=True)
+class ServerAccount:
+    """One MCP connection, and where its server answers."""
+
+    connection_id: UUID
+    address: ServerAddress
+
+
+@dataclass(frozen=True)
 class ToolSource:
     """Where a tool comes from, by what an agent cannot rename.
 
@@ -242,6 +250,7 @@ class ToolSource:
             connection the production one it stands in for.
         addresses: The :func:`server_address` of each of those.
         catalog_key: The catalog service the connection is to.
+        account: The one of those connections that calls go through.
     """
 
     kind: Literal["capability", "mcp", "platform"]
@@ -249,6 +258,14 @@ class ToolSource:
     connection_ids: frozenset[UUID] = frozenset()
     addresses: frozenset[ServerAddress] = frozenset()
     catalog_key: str | None = None
+    account: ServerAccount | None = None
+
+
+class RuleTarget(NamedTuple):
+    """One tool as rules know it: where it comes from, and its stable name there."""
+
+    source: ToolSource
+    tool: str
 
 
 @dataclass(frozen=True)
@@ -258,10 +275,14 @@ class RuleInForce:
     Attributes:
         rule: What the rule says.
         servers: Every address its server has or had.
+        rule_id: What a standing consent names. A rule without one has none.
+        every_time: The rule accepts no standing consent.
     """
 
     rule: ToolRule
     servers: Sequence[RuleServer] = ()
+    rule_id: UUID | None = None
+    every_time: bool = False
 
     def tools_at(self, source: ToolSource) -> frozenset[str | None]:
         """The tools of a source the rule is about. `None` among them is every tool.
@@ -294,6 +315,40 @@ class RuleInForce:
         return not self.tools_at(source).isdisjoint({None, tool})
 
 
+@dataclass(frozen=True)
+class StandingConsent:
+    """One tool an organization's rule asks about, let run in advance.
+
+    For one routine or one workflow version, whose runs read it with the rules.
+    """
+
+    rule_id: UUID
+    tool: str
+    account: ServerAccount | None = None
+    """The connection it was given for, at the server it had then. `None` for a tool that is
+    not reached through one."""
+    whole_host: bool = False
+    """The server's host is one service's own, so another path there is the same server."""
+    given_by: UUID | None = None
+    """`None` once that person's account is gone. The consent stays the organization's."""
+
+    def is_for(self, account: ServerAccount | None) -> bool:
+        """Whether it was given for calls through this account.
+
+        A connection keeps its id when somebody points it at another server, and a new
+        server is not the one that was consented to. New credentials for the same server
+        do not end a consent: a rotated token cannot be told from another account's.
+        """
+        if self.account is None or account is None:
+            return self.account is account
+        given, called = self.account.address, account.address
+        return (
+            self.account.connection_id == account.connection_id
+            and bool(given.host)
+            and (given == called or (self.whole_host and given.host == called.host))
+        )
+
+
 def server_address(url: str) -> ServerAddress:
     """Where the server at a URL answers. URLs that cannot be read are all one address.
 
@@ -314,15 +369,15 @@ def _host(url: Url) -> str:
     return (url.host or "").rstrip(".")
 
 
-def decide(
+def applying(
     rules: Iterable[RuleInForce],
     source: ToolSource,
     tool: str,
     args: Mapping[str, object] | None,
     *,
     parameters: JsonSchema | None,
-) -> ToolRuleDecision | None:
-    """What the rules say about one call; `None` when none of them applies.
+) -> list[RuleInForce]:
+    """The rules that apply to one call.
 
     Args:
         rules: The rules in force.
@@ -332,14 +387,19 @@ def decide(
             read as such.
         parameters: The JSON Schema of the tool's arguments, when it is known.
     """
-    applying = {
-        covering.rule.decision
+    return [
+        covering
         for covering in rules
         if covering.covers(source, tool) and _applies(covering.rule, args, parameters)
-    }
-    if "deny" in applying:
+    ]
+
+
+def decision_of(rules: Iterable[RuleInForce]) -> ToolRuleDecision | None:
+    """What rules that apply to a call say together; `None` when there are none."""
+    decisions = {applied.rule.decision for applied in rules}
+    if "deny" in decisions:
         return "deny"
-    return "ask" if applying else None
+    return "ask" if decisions else None
 
 
 def argument_problems(

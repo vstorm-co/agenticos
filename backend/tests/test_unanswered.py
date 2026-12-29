@@ -359,6 +359,7 @@ class TestEveryDelegateGetsItToo:
         delegation.recorders = []
         delegation.budget = MagicMock()
         delegation.approvals = approvals
+        delegation.organization_rules = None
         delegation.stash = MagicMock()
         with patch.object(runners, "build_agent") as build:
             runners._delegate_builder(

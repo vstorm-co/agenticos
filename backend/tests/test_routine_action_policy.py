@@ -129,7 +129,9 @@ async def test_off_refuses_the_call_in_either_mode() -> None:
 @pytest.mark.parametrize("mode", ["reviewed", "trust_agent"])
 async def test_ask_asks_whatever_the_mode_and_the_creator_may(mode: str) -> None:
     authority, trigger = routine(mode=mode, setting="ask")
-    assert await decide(authority, trigger, EXECUTE) == RoutineToolDecision(required=True)
+    assert await decide(authority, trigger, EXECUTE) == RoutineToolDecision(
+        required=True, asks_by_choice=True
+    )
 
 
 @pytest.mark.parametrize(
@@ -174,7 +176,9 @@ async def test_a_trusting_routine_leaves_an_effect_to_the_agent() -> None:
 @pytest.mark.parametrize(
     ("mode", "delegates", "holds", "expected"),
     [
-        ("reviewed", "ask", True, "asks"),
+        ("reviewed", "ask", True, "asks by choice"),
+        # Whoever may let nothing run has chosen nothing by leaving it at "ask".
+        ("reviewed", "ask", False, "asks"),
         ("reviewed", "allow", True, "consented"),
         ("reviewed", "allow", False, "asks"),
         ("trust_agent", "ask", False, "free"),
@@ -191,6 +195,7 @@ async def test_a_delegates_effect_follows_the_delegates_setting_not_the_root_too
         == {
             "consented": RoutineToolDecision(required=True, consented_by=authority.user_id),
             "asks": RoutineToolDecision(required=True),
+            "asks by choice": RoutineToolDecision(required=True, asks_by_choice=True),
             "free": RoutineToolDecision(),
         }[expected]
     )
@@ -415,7 +420,7 @@ async def test_a_platform_tool_is_named_by_its_name_on_the_platforms_server(
         await decide(authority, trigger, tool)
         == {
             "consented": RoutineToolDecision(required=True, consented_by=authority.user_id),
-            "asks": RoutineToolDecision(required=True),
+            "asks": RoutineToolDecision(required=True, asks_by_choice=setting == "ask"),
             "free": RoutineToolDecision(),
         }[expected]
     )

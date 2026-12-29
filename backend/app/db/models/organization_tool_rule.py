@@ -139,6 +139,10 @@ class ToolRuleConsent(Base, TimestampMixin):
     # Not a foreign key, like the rule's own. Set for an MCP tool alone: a rule covers
     # every connection to a server, a consent only the account it was given for.
     connection_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    server: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    """The `ServerAddress` that connection had. A connection may be pointed at another
+    server, which nobody consented to."""
+
     consented_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -152,6 +156,9 @@ class ToolRuleConsent(Base, TimestampMixin):
         ),
         CheckConstraint(
             "(routine_id IS NULL) = (intent_hash IS NULL)", name="ck_tool_rule_consent_intent"
+        ),
+        CheckConstraint(
+            "(connection_id IS NULL) = (server IS NULL)", name="ck_tool_rule_consent_server"
         ),
         UniqueConstraint(
             "rule_id",

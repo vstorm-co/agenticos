@@ -12,7 +12,7 @@ The cycle survived only because the annotation hid behind `TYPE_CHECKING` and
 a lazily-evaluated alias, with a comment apologising for it. Moving the types
 down a layer, below both, removes the cycle rather than tiptoeing around it.
 
-This module imports nothing from `app`.
+Of `app` this module imports the tool rules alone, which import no agent module.
 """
 
 from collections.abc import Awaitable, Callable, Generator
@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Protocol, runtime_checkable
 from uuid import UUID
+
+from app.agents.tool_rules import StandingConsent
 
 
 class ApprovalMode(StrEnum):
@@ -116,6 +118,18 @@ class ApprovalRequest:
     """Whether the tool is one of the platform's own, as the platform binding marked
     its definition - see `app.agents.mcp.PLATFORM_TOOL`. Never read off the name."""
 
+    required_by_org: bool = False
+    """Whether an organization's tool rule asks for a person's answer to this call.
+
+    No consent given in advance answers for it, except the rule's own: full chat consent,
+    a remembered choice, a routine's **Run freely** and the approval reviewer all leave it
+    to a person. Apart from `always_asks`, because a voice call and a live card may still
+    decide it."""
+
+    rule_consent: StandingConsent | None = None
+    """The standing consent that answers the organization's rules for this call, when they
+    are all that asks about it."""
+
     approved_in_run: tuple[str, ...] | None = None
     """Set when pydantic-ai runs this call again as approved within the run: the run's
     capabilities that can approve a deferred call, by class name. `None` otherwise.
@@ -141,6 +155,10 @@ class ApprovalGranted:
 
     on_card: bool = False
     """Whether a person decided it on an approval card, which named the call to them."""
+
+    by_person: bool = False
+    """Whether a person answered this very call, on a card or aloud, rather than a consent
+    given in advance or the approval reviewer."""
 
 
 @dataclass(frozen=True)
@@ -199,6 +217,31 @@ def left_to_a_person(tool_call_id: str) -> Generator[None]:
 def needs_a_person(tool_call_id: str) -> bool:
     """Whether the call now at the gate was left to a person by the tool-call judge."""
     return _unseen_by_judge.get() == tool_call_id
+
+
+_by_person: ContextVar[tuple[str, dict[str, Any]] | None] = ContextVar(
+    "call_approved_by_a_person", default=None
+)
+
+
+@contextmanager
+def approved_by_a_person(tool_call_id: str, args: dict[str, Any]) -> Generator[None]:
+    """Mark the call now running as answered by a person, against these arguments.
+
+    Opened by the approval gate around a tool that may ask about its own call as well. The
+    channel gives each decision once, so without it the tool would ask the same person the
+    same question for as long as they kept saying yes.
+    """
+    token = _by_person.set((tool_call_id, args))
+    try:
+        yield
+    finally:
+        _by_person.reset(token)
+
+
+def person_approved(tool_call_id: str, args: dict[str, Any]) -> bool:
+    """Whether a person already allowed this call with exactly these arguments."""
+    return _by_person.get() == (tool_call_id, args)
 
 
 @runtime_checkable
@@ -277,4 +320,29 @@ def refusal(tool_name: str, reason: str) -> str:
         f"'{tool_name}' was not performed: {reason}. "
         "This is final - do not call it again. "
         "Tell the user what you were about to do and that it needs a person to approve it."
+    )
+
+
+def rule_refusal(tool_name: str) -> str:
+    """What the model reads for a call the organization's rules refuse.
+
+    Neither the arguments nor the rule: the refusal goes into a conversation that other
+    people's text may reach, and what a rule compares is the organization's to know.
+    """
+    return (
+        f"'{tool_name}' was not performed: the organization's rules do not allow this call. "
+        "This is final and nobody can approve it - do not call it again. Continue without "
+        "it, and tell the user what you were about to do and that the organization's rules "
+        "do not allow it."
+    )
+
+
+def rule_asks_now(tool_name: str) -> str:
+    """What the model reads when a rule began to ask about a call that nobody was asked about.
+
+    Unlike a refusal it is not final: the next call is the one a person answers.
+    """
+    return (
+        f"'{tool_name}' was not performed: the organization's rules changed and now need a "
+        "person's approval for this call. Call it again with the same arguments to ask for it."
     )

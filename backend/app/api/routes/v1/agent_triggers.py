@@ -24,7 +24,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.api.deps import AgentTriggerSvc, Auth, require
+from app.api.deps import AgentTriggerSvc, Auth, RoutineRuleConsentSvc, require
 from app.api.public_api import PUBLIC
 from app.core.permissions import Perm
 from app.schemas.agent_trigger import (
@@ -47,6 +47,7 @@ from app.schemas.portal import (
 )
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_readiness import TriggerReadinessList, TriggerReadinessRequest
+from app.schemas.tool_rules import RoutineRuleConsentCreate, RoutineRuleConsents
 from app.schemas.trigger_template import TriggerTemplateList, TriggerTemplateRead
 from app.services import trigger_templates
 
@@ -328,6 +329,54 @@ async def replace_routine_access(
     not enable a paused routine.
     """
     return await service.set_access(ctx, agent_id, trigger_id, data)
+
+
+@router.get("/{agent_id}/triggers/{trigger_id}/rule-consents", response_model=RoutineRuleConsents)
+async def routine_rule_consents(
+    agent_id: UUID, trigger_id: UUID, ctx: Auth, service: RoutineRuleConsentSvc
+) -> Any:
+    """The organization's tool rules over this routine's tools, and who let which run.
+
+    Only the tools a rule covers, those of delegates included. For the routine's
+    creator, and for a member who may see the agent and holds `approvals:decide` or
+    `tool_rules:manage`.
+    """
+    return await service.review(ctx, agent_id, trigger_id)
+
+
+@router.post("/{agent_id}/triggers/{trigger_id}/rule-consents", response_model=RoutineRuleConsents)
+async def give_routine_rule_consents(
+    agent_id: UUID,
+    trigger_id: UUID,
+    data: RoutineRuleConsentCreate,
+    ctx: Auth,
+    service: RoutineRuleConsentSvc,
+) -> Any:
+    """Let tools a rule asks about run in this routine without asking.
+
+    Send the `review_token` from GET: a changed rule, routine, tool or server is refused
+    with 409 rather than consented to unseen. Needs `approvals:decide` in a console session
+    and the organization's standing consent setting. A rule that refuses, or that asks
+    every time, accepts none.
+
+    A consent ends when the rule or the routine's work changes, or the connection is moved
+    to another server. It does not end when the connection gets new credentials for the same
+    server, or when a new version of the agent is published, unless the routine pins its
+    version.
+    """
+    return await service.give(ctx, agent_id, trigger_id, data)
+
+
+@router.delete(
+    "/{agent_id}/triggers/{trigger_id}/rule-consents/{consent_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def revoke_routine_rule_consent(
+    agent_id: UUID, trigger_id: UUID, consent_id: UUID, ctx: Auth, service: RoutineRuleConsentSvc
+) -> None:
+    """Make the tool ask again. The creator, or whoever may see this list, can."""
+    await service.revoke(ctx, agent_id, trigger_id, consent_id)
 
 
 @router.get(

@@ -92,6 +92,7 @@ async def test_actual_delegate_resource_filter_and_builder_use_child_specific_dr
     delegation.recorders = []
     delegation.budget = MagicMock()
     delegation.approvals = MagicMock()
+    delegation.organization_rules = None
     delegation.stash = MagicMock()
     built = MagicMock()
     build = MagicMock(return_value=built)

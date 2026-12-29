@@ -39,6 +39,7 @@ async def test_runner_build_keeps_delegate_policy_and_does_not_mutate_parent_res
     delegation.computer_resources = {}
     delegation.request_computer_access = None
     delegation.routine_check = None
+    delegation.organization_rules = None
     delegation.routine_action_check = checked
     delegation.isolation = None
     delegation.answering_call = None

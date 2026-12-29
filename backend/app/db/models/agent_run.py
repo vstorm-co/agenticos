@@ -703,6 +703,8 @@ class ApprovalDecidedVia(enum.StrEnum):
         JUDGE: Refused before anybody was asked by the agent's tool-call judge, a
             second model its spec opted into; `decided_by_judge` names it, and no
             person decided. Only ever `rejected`: a judge never approves.
+        RULE: Refused before anybody was asked by a tool rule of the organization.
+            Only ever `rejected`, and nobody is named: nobody decided this call.
     """
 
     CLICK = "click"
@@ -710,6 +712,7 @@ class ApprovalDecidedVia(enum.StrEnum):
     PLAN = "plan"
     REVIEWER = "reviewer"
     JUDGE = "judge"
+    RULE = "rule"
 
 
 class ToolApproval(Base, TimestampMixin):
@@ -822,6 +825,14 @@ class ToolApproval(Base, TimestampMixin):
     Written when the call is parked rather than looked up from the tool later,
     because a tool may ask always for some calls and not others.
     """
+    required_by_org: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    """Whether a tool rule of the organization asks about this call, so it is never remembered.
+
+    Written when the call is parked: the rule may have changed by the time somebody reads
+    the row.
+    """
     plan_approval_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("tool_approvals.id", ondelete="SET NULL"),
@@ -872,7 +883,7 @@ class ToolApproval(Base, TimestampMixin):
             name="ck_tool_approval_status",
         ),
         CheckConstraint(
-            "decided_via IN ('click', 'standing', 'plan', 'reviewer', 'judge')",
+            "decided_via IN ('click', 'standing', 'plan', 'reviewer', 'judge', 'rule')",
             name="ck_tool_approval_decided_via",
         ),
         CheckConstraint(
@@ -882,6 +893,10 @@ class ToolApproval(Base, TimestampMixin):
         CheckConstraint(
             "decided_via <> 'judge' OR status = 'rejected'",
             name="ck_tool_approval_judge_rejects",
+        ),
+        CheckConstraint(
+            "decided_via <> 'rule' OR status = 'rejected'",
+            name="ck_tool_approval_rule_refuses",
         ),
         CheckConstraint(
             "(decided_via = 'reviewer') = (decided_by_reviewer IS NOT NULL)",

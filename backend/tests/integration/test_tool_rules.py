@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.agents.tool_rules import RuleInForce, ToolSource, decide, server_address
+from app.agents.tool_rules import RuleInForce, ToolSource, applying, decision_of, server_address
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent
@@ -502,7 +502,7 @@ class TestTheServerARuleIsAbout:
     @staticmethod
     def _decides(rules: list[RuleInForce], url: str, tool: str = "send") -> str | None:
         source = ToolSource("mcp", addresses=frozenset({server_address(url)}))
-        return decide(rules, source, tool, {}, parameters=None)
+        return decision_of(applying(rules, source, tool, {}, parameters=None))
 
     @staticmethod
     async def _change(db, ctx: AuthContext, connection: McpConnection, **fields: Any) -> None:

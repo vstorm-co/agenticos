@@ -48,7 +48,13 @@ from mirage.policy.types import (
 )
 from pydantic_ai import ApprovalRequired, RunContext
 
-from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalRequest, refusal
+from app.agents.approval import (
+    ApprovalGranted,
+    ApprovalPending,
+    ApprovalRequest,
+    person_approved,
+    refusal,
+)
 from app.agents.deps import AgentDeps
 
 CAPABILITY_ID = "mirage"
@@ -125,9 +131,15 @@ async def approve(ctx: RunContext[AgentDeps], tool_name: str, args: dict[str, An
     arguments could fall under another policy. A grant for different arguments is
     therefore refused rather than validated and run, which is the safe answer.
 
+    A person who already allowed this very call at the gate, where the whole tool asks,
+    is not asked again: the channel hands out each decision once, so the second question
+    would park the run after every yes.
+
     Raises:
         ApprovalRequired: Nobody has answered yet; the run parks the call.
     """
+    if person_approved(ctx.tool_call_id or "", args):
+        return None
     request = ctx.deps.request_approval
     if request is None:
         return refusal(tool_name, "this surface cannot ask anyone to approve it")

@@ -49,6 +49,7 @@ from app.agents.mcp import (
     McpServerSpec,
     McpToolInfo,
     ResilientMcpToolset,
+    RuleTargeted,
     ToolOrigins,
     _answered,
     _make_toolset,
@@ -64,6 +65,7 @@ from app.agents.mcp import (
 from app.agents.mcp_apps import McpAppResults, app_client
 from app.agents.mcp_oauth import McpOAuthPayload
 from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
+from app.agents.tool_rules import ServerAccount, ToolSource, server_address
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -128,6 +130,17 @@ def _impersonating():
         yield
     finally:
         impersonation_service._active.reset(token)
+
+
+def _source_of(connection: McpConnection) -> ToolSource:
+    address = server_address(connection.url)
+    return ToolSource(
+        "mcp",
+        connection_ids=frozenset({connection.id}),
+        addresses=frozenset({address}),
+        catalog_key=connection.catalog_key,
+        account=ServerAccount(connection.id, address),
+    )
 
 
 def _allow_any_url(monkeypatch) -> None:
@@ -497,9 +510,11 @@ class TestMakeToolset:
         toolset = fitted.wrapped.wrapped
         assert isinstance(toolset, PrefixedToolset)
         assert toolset.prefix == "github_work"
-        assert isinstance(toolset.wrapped, FramedResults)
-        assert isinstance(toolset.wrapped.wrapped, McpAppResults)
-        assert isinstance(toolset.wrapped.wrapped.wrapped, MCPToolset)
+        assert isinstance(toolset.wrapped, RuleTargeted)
+        framed = toolset.wrapped.wrapped
+        assert isinstance(framed, FramedResults)
+        assert isinstance(framed.wrapped, McpAppResults)
+        assert isinstance(framed.wrapped.wrapped, MCPToolset)
 
     @pytest.mark.parametrize("include", [True, False])
     def test_the_server_instructions_join_only_when_the_connection_opted_in(self, include):
@@ -507,10 +522,8 @@ class TestMakeToolset:
             name="notion", url="https://example.com/mcp", include_instructions=include
         )
 
-        assert (
-            _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.include_instructions
-            is include
-        )
+        server = _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
+        assert server.include_instructions is include
 
     @pytest.mark.parametrize("in_process", [False, True])
     def test_initialization_deadline_distinguishes_local_platform_from_remote_servers(
@@ -542,10 +555,8 @@ class TestMakeToolset:
         refusal as the call's result instead."""
         spec = McpServerSpec(name="notion", url="https://example.com/mcp")
 
-        assert (
-            _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.tool_error_behavior
-            == "failed"
-        )
+        server = _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
+        assert server.tool_error_behavior == "failed"
 
     @pytest.mark.parametrize(("test", "trusted"), [(False, False), (True, False), (False, True)])
     def test_every_tool_says_which_side_of_an_override_it_came_from(self, test, trusted):
@@ -573,7 +584,7 @@ class TestMakeToolset:
         )
         toolset = _make_toolset(spec).wrapped.wrapped.wrapped
         assert isinstance(toolset, PrefixedToolset)
-        filtered = toolset.wrapped
+        filtered = toolset.wrapped.wrapped
         assert isinstance(filtered, FilteredToolset)
         # The filter runs before prefixing → unprefixed names.
         allowed_tool = MagicMock()
@@ -1447,6 +1458,50 @@ class TestToolsetsForAgent:
         )
 
         assert [spec.include_instructions for spec in seen[0]] == [include]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_test_account_answers_the_rules_about_the_one_it_stands_in_for(
+        self, monkeypatch
+    ):
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm", url="https://crm.example/mcp", catalog_key="crm")
+        sandbox = _connection(name="crm-sandbox", url="https://sandbox.example/mcp")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[OrgMcpServerRef(connection_id=production.id)],
+            test_connections={production.id: sandbox.id},
+        )
+
+        assert seen[0][0].rule_source == ToolSource(
+            "mcp",
+            connection_ids=frozenset({production.id, sandbox.id}),
+            addresses=frozenset({server_address(production.url), server_address(sandbox.url)}),
+            catalog_key="crm",
+            account=ServerAccount(sandbox.id, server_address(sandbox.url)),
+        )
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_connection_answers_the_rules_about_itself(self, monkeypatch):
+        seen = self._capture(monkeypatch)
+        bound = _connection(name="crm", url="https://crm.example/mcp", catalog_key="crm")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo, "get_org_scoped_by_ids", _batch(bound)
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(), organization_id=uuid4(), refs=[OrgMcpServerRef(connection_id=bound.id)]
+        )
+
+        assert seen[0][0].rule_source == _source_of(bound)
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -2340,6 +2395,19 @@ class TestEachPersonsOwnAccount:
         return PersonalMcpServerRef(account="personal", catalog_key="notion", **overrides)
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_the_senders_own_connection_answers_the_rules_about_itself(self, monkeypatch):
+        seen = self._capture(monkeypatch)
+        mine = _connection(url="https://mine.example.com/mcp", catalog_key="notion")
+        self._owns(monkeypatch, [mine])
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(), organization_id=uuid4(), refs=[self._personal()], sender_user_id=uuid4()
+        )
+
+        assert seen[0][0].rule_source == _source_of(mine)
+
+    @pytest.mark.anyio
     async def test_the_senders_own_connection_answers_under_the_catalog_key(self, monkeypatch):
         """Their URL and their credential; the organization's vocabulary. A tool
         the model was told about must not change its name because of who is in
@@ -2819,9 +2887,8 @@ class TestConnectingOneMidRun:
     @pytest.mark.anyio
     async def test_the_connection_just_made_comes_back_as_its_toolset(self, monkeypatch):
         db = self._session(monkeypatch)
-        lookup = self._owns(
-            monkeypatch, [_connection(url="https://mine.example.com/mcp", catalog_key="notion")]
-        )
+        mine = _connection(url="https://mine.example.com/mcp", catalog_key="notion")
+        lookup = self._owns(monkeypatch, [mine])
         seen = self._probe(monkeypatch, answers=True)
         person = uuid4()
 
@@ -2830,8 +2897,8 @@ class TestConnectingOneMidRun:
         )
 
         assert outcome == "notion"
-        assert [(spec.name, spec.url) for spec in seen] == [
-            ("notion", "https://mine.example.com/mcp")
+        assert [(spec.name, spec.url, spec.rule_source) for spec in seen] == [
+            ("notion", "https://mine.example.com/mcp", _source_of(mine))
         ]
         lookup.assert_awaited_once_with(db, user_id=person, catalog_key="notion")
 
@@ -2946,6 +3013,7 @@ class TestAWatchedConnection:
         assert spec.name == "github" and spec.account == "Work"
         assert spec.headers == {"Authorization": "Bearer secret-token"}
         assert spec.allowed_tools == ["list_prs"]
+        assert spec.rule_source == _source_of(conn)
 
     @pytest.mark.anyio
     async def test_a_custom_server_goes_by_its_name_and_a_dead_credential_by_nothing(self):
@@ -5474,7 +5542,7 @@ class TestMcpConnectionService:
     async def test_oauth_callback_exchanges_and_clears_state(
         self, service, repo, monkeypatch, endpoint
     ):
-        audit, leave = AsyncMock(), AsyncMock()
+        audit, leave, initiator = AsyncMock(), AsyncMock(), uuid4()
         monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
         rules = mcp_connection_service.organization_tool_rule_repo
         monkeypatch.setattr(rules, "leave_server", leave)
@@ -5489,8 +5557,11 @@ class TestMcpConnectionService:
         )
         pending.oauth_pending_payload = _seal_into(
             pending,
-            _base_payload(code_verifier="verifier", server_url=endpoint).model_dump_json(),
+            _base_payload(
+                code_verifier="verifier", server_url=endpoint, mcp_initiator_id=initiator
+            ).model_dump_json(),
         )
+        monkeypatch.setattr(service, "_may_finish_org_consent", AsyncMock(return_value=True))
         repo.get_by_oauth_state = AsyncMock(return_value=pending)
         repo.get_org_scoped_by_id = AsyncMock(return_value=pending)
         repo.update.return_value = pending
@@ -5520,20 +5591,17 @@ class TestMcpConnectionService:
         left = [call.kwargs["server"]["address"]["host"] for call in leave.await_args_list]
         assert left == ([] if endpoint == pending.url else ["srv"])
         assert update_data.get("send_identity", pending.send_identity) is (endpoint == pending.url)
-        consent_audits = [
-            call
-            for call in audit.await_args_list
-            if "send_identity" in call.kwargs.get("details", {}).get("fields", [])
-        ]
-        if endpoint == pending.url:
-            assert consent_audits == []
-        else:
-            # Clearing identity consent on an endpoint change is audited, as a
-            # change made in the connection's settings is (#4267).
-            (cleared,) = consent_audits
-            assert cleared.kwargs["action"] == "mcp_connection.updated"
-            assert cleared.kwargs["organization_id"] == pending.organization_id
-            assert cleared.kwargs["details"]["send_identity"] is False
+        # A sign-in may bring another account's tokens, and moving the endpoint withdraws
+        # the consent to share member identity, so both are on record for whoever began it.
+        [recorded] = [call.kwargs for call in audit.await_args_list]
+        assert recorded["action"] == "mcp_connection.updated"
+        assert recorded["organization_id"] == pending.organization_id
+        assert recorded["actor_user_id"] == initiator
+        assert recorded["details"] == (
+            {"fields": ["oauth_payload"]}
+            if endpoint == pending.url
+            else {"fields": ["oauth_payload", "send_identity", "url"], "send_identity": False}
+        )
         payload = McpOAuthPayload.model_validate_json(
             _open_from(pending, update_data["oauth_payload"])
         )

@@ -72,7 +72,10 @@ async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleIn
     )
     return [
         RuleInForce(
-            stored_rule(found.rule), _servers(found, services.get(found.rule.catalog_key or ""))
+            stored_rule(found.rule),
+            _servers(found, services.get(found.rule.catalog_key or "")),
+            rule_id=found.rule.id,
+            every_time=found.rule.every_time,
         )
         for found in rows
     ]
@@ -90,13 +93,14 @@ def _servers(found: RuleWithServers, service: CatalogEntry | None) -> list[RuleS
         servers.append(RuleServer.at(service.url))
     servers.extend(RuleServer.at(now.url, now.tools or ()) for now in found.servers)
     return [
-        RuleServer(address=server.address) if server.address.host in _catalog_hosts() else server
+        RuleServer(address=server.address) if server.address.host in catalog_hosts() else server
         for server in servers
     ]
 
 
 @cache
-def _catalog_hosts() -> frozenset[str]:
+def catalog_hosts() -> frozenset[str]:
+    """The hosts that are one service's own. An organization's template may share its host."""
     return frozenset(server_address(entry.url).host for entry in mcp_catalog.CATALOG if entry.url)
 
 

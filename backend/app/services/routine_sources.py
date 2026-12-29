@@ -71,6 +71,9 @@ from app.services.mcp_connection import can_manage_shared_mcp, reviewed_personal
 from app.services.project import ProjectService
 
 _TOOLS = TypeAdapter(list[McpToolRead])
+
+MAX_DELEGATE_VERSIONS = 64
+"""How many delegate versions one routine may reach, nested ones included."""
 # A future spec field is conservatively source-bearing unless deliberately
 # excluded here. Publishing instructions or model settings alone may still follow.
 _PRESENTATION_FIELDS = frozenset({"show_starters", "skip_document_text_companions"})
@@ -515,9 +518,9 @@ class RoutineSourceService:
             for delegate in current.served_subagents:
                 if delegate.agent_version_id in seen:
                     continue
-                if len(seen) >= 64:
+                if len(seen) >= MAX_DELEGATE_VERSIONS:
                     raise RoutineSourcesRequired(
-                        message="A routine can review at most 64 delegate versions"
+                        message=f"A routine can review at most {MAX_DELEGATE_VERSIONS} delegate versions"
                     )
                 seen.add(delegate.agent_version_id)
                 # Published parents lend their pinned delegates. Requiring a new

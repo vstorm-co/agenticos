@@ -356,7 +356,7 @@ def test_only_tools_with_their_own_describer_are_enriched() -> None:
         REGISTRY.pop("partial_described")
 
 
-@pytest.mark.parametrize("mode", ["all", "load", "other", "none"])
+@pytest.mark.parametrize("mode", ["all", "load", "rule", "other", "none"])
 async def test_replayed_skill_loads_cannot_bypass_the_current_gate(mode: str) -> None:
     from pydantic_ai import RunContext
     from pydantic_ai.messages import (
@@ -371,11 +371,20 @@ async def test_replayed_skill_loads_cannot_bypass_the_current_gate(mode: str) ->
 
     from app.agents.capabilities._registry import LOAD_CAPABILITY
     from app.agents.deps import AgentDeps
+    from app.agents.organization_rules import OrganizationRules, RuleBook
+    from app.agents.tool_rules import RuleInForce, ToolRule
 
+    about_skills = {"source": "capability", "capability_id": "skills", "tool": None}
+    rule = ToolRule.model_validate({"decision": "ask", "tool": about_skills})
     gate = ApprovalGate(
+        rules=OrganizationRules(
+            RuleBook([RuleInForce(rule)] if mode == "rule" else []),
+            read=AsyncMock(),
+            refused=MagicMock(),
+        ),
         gate_every_tool=mode == "all",
         required_tool_names=frozenset({LOAD_CAPABILITY if mode == "load" else "other"})
-        if mode != "none"
+        if mode in {"load", "other"}
         else frozenset(),
     )
     restored = CapabilityLoadDeltaPart(
@@ -393,7 +402,7 @@ async def test_replayed_skill_loads_cannot_bypass_the_current_gate(mode: str) ->
     )
     handler = AsyncMock(return_value=object())
     assert await gate.wrap_run(ctx, handler=handler) is handler.return_value
-    gated = mode in {"all", "load"}
+    gated = mode in {"all", "load", "rule"}
     assert any(part is restored for message in ctx.messages for part in message.parts) is (
         not gated
     )

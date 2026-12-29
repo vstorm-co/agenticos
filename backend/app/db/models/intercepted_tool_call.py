@@ -49,8 +49,8 @@ class InterceptionReason(enum.StrEnum):
     Attributes:
         WRITES: The tool changes something outside the run and the environment
             gives it no test connection.
-        NEEDS_APPROVAL: The tool would have run, but the agent gates it behind an
-            approval and an isolated run has nobody to ask.
+        NEEDS_APPROVAL: The tool would have run, but the agent or a tool rule of the
+            organization holds it back and an isolated run has nobody to ask.
         EXTERNAL: The tool only reads, but what it reads is outside this
             deployment - a web page, a search engine, a remote agent, an
             open-world MCP server - so the call would carry the model's

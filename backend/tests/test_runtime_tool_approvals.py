@@ -80,8 +80,11 @@ async def test_live_decisions_preserve_the_full_action_and_commit_before_executi
             answers=[RuntimeAnswer(selected=["Yes" if approved else "No"])]
         )
 
-    result = await channel.live(request(always_asks=True), user_id=uuid4(), questions=ask)
+    result = await channel.live(
+        request(always_asks=True, required_by_org=True), user_id=uuid4(), questions=ask
+    )
     assert isinstance(result, ApprovalGranted if approved else ApprovalRejected)
+    assert service.request.await_args.kwargs["required_by_org"] is True
     assert not channel.parked and not channel.requested
     assert member.await_count == 3
     assert service.decide.call_args.kwargs == {"approved": approved}
@@ -89,6 +92,7 @@ async def test_live_decisions_preserve_the_full_action_and_commit_before_executi
     service.expire_now.assert_not_awaited()
     if isinstance(result, ApprovalGranted):
         assert result.tool_args == {"record": "exact action"}
+        assert result.by_person
 
 
 @pytest.mark.parametrize(

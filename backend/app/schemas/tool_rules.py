@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 
 from app.agents.tool_rules import ToolRule, ToolRuleCondition, ToolRuleDecision, ToolSelector
 from app.schemas.base import BaseSchema
+from app.schemas.routine_sources import Fingerprint
+from app.schemas.routine_tool_keys import AllowBlockedReason
 
 type ToolRuleWarning = Literal[
     "server_removed",
@@ -126,3 +128,92 @@ class AgentToolRuleRead(BaseSchema):
 class AgentToolRuleList(BaseSchema):
     items: list[AgentToolRuleRead]
     total: int
+
+
+class RoutineRuleConsentRead(BaseSchema):
+    """A standing consent to one rule, for one tool of one routine."""
+
+    id: UUID
+    consented_by_user_id: UUID | None = Field(
+        default=None,
+        description="Null once that person's account is gone; the consent stays in force",
+    )
+    created_at: datetime
+    in_force: bool = Field(
+        description=(
+            "False when the routine does something else since, the connection leads to another "
+            "server, the rule asks every time, or the organization no longer lets anybody "
+            "waive approvals"
+        )
+    )
+
+
+class RoutineRuledTool(BaseSchema):
+    """A tool of a routine that one of the organization's rules covers."""
+
+    rule_id: UUID
+    decision: ToolRuleDecision
+    every_time: bool
+    conditional: bool = Field(
+        description="The rule depends on the call's arguments, which only its managers may read"
+    )
+    source: Literal["capability", "mcp", "platform"]
+    capability_id: str | None = None
+    connection_id: UUID | None = None
+    tool: str
+    name: str = Field(description="What the routine's agent calls the tool")
+    account_name: str | None = Field(
+        default=None,
+        description="The connection's name. Null for a personal account that is not the caller's",
+    )
+    server_address: str | None = Field(
+        default=None,
+        description=(
+            "The host of the connection's server. For a tool that is not offered, the one the "
+            "consent was given for"
+        ),
+    )
+    offered: bool = Field(
+        default=True,
+        description="False for a consent to a tool the routine's agents do not have now",
+    )
+    consent: RoutineRuleConsentRead | None = None
+
+
+class RoutineRuleConsents(BaseSchema):
+    """The organization's rules over one routine's tools, and the consents given in advance."""
+
+    items: list[RoutineRuledTool]
+    total: int
+    review_token: Fingerprint
+    can_consent: bool
+    consent_blocked_reason: AllowBlockedReason | None = None
+    follows_published_agent: bool = Field(
+        description=(
+            "The routine runs whatever version of its agent is published, so a consent also "
+            "holds for instructions written later. Pin a version to keep the two together"
+        )
+    )
+    unlisted_accounts: int = Field(
+        default=0,
+        description="How many accounts need a connection check before their tools can be shown",
+    )
+
+
+class RoutineRuleConsentTarget(BaseModel):
+    """One listed tool to let run, under one rule."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rule_id: UUID
+    tool: str = Field(min_length=1, max_length=255)
+    connection_id: UUID | None = None
+
+
+class RoutineRuleConsentCreate(BaseModel):
+    """The tools to let run without asking, out of a list the caller has seen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    review_token: Fingerprint
+    tools: list[RoutineRuleConsentTarget] = Field(min_length=1, max_length=500)

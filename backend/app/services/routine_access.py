@@ -368,6 +368,33 @@ async def allow_holds(db: AsyncSession, *, organization_id: UUID, user_id: UUID)
     return await allow_blocked(db, ctx) is None
 
 
+def account_name(connection: McpConnection) -> str:
+    if connection.label and connection.label != connection.name:
+        return f"{connection.label} ({connection.name})"
+    return connection.name
+
+
+def listed_tools(
+    ref: OrgMcpServerRef | PersonalMcpServerRef, connection: McpConnection
+) -> list[McpToolRead] | None:
+    """The account's tools the agent may call, or `None` while nobody knows its tools.
+
+    That is a server never listed, or listed in a shape this version cannot read: a
+    connection check lists it again.
+    """
+    try:
+        tools = MCP_TOOLS.validate_python(connection.last_tools)
+    except ValidationError:
+        return None
+    return [
+        tool
+        for tool in tools
+        if 1 <= len(tool.name) <= 1000
+        and (ref.allowed_tools is None or tool.name in ref.allowed_tools)
+        and (connection.allowed_tools is None or tool.name in connection.allowed_tools)
+    ]
+
+
 class RoutineAccessService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -384,7 +411,10 @@ class RoutineAccessService:
         ):
             raise AuthorizationError(message="Only the routine's owner can review its access")
 
-    async def _spec(self, ctx: AuthContext, trigger: AgentTrigger) -> AgentSpec:
+    async def version_spec(self, ctx: AuthContext, trigger: AgentTrigger) -> AgentSpec:
+        """What the routine's agent runs, with the channel actions its bots grant it."""
+        from app.services.channel_actions import ChannelActionService, with_actions
+
         if trigger.pinned_version_id is not None:
             _, spec, _ = await self.agents.get_pinned_spec(
                 ctx, trigger.agent_id, trigger.pinned_version_id
@@ -393,7 +423,11 @@ class RoutineAccessService:
             _, spec, _ = await self.agents.get_runnable_spec(
                 ctx, trigger.agent_id, environment_id=trigger.environment_id
             )
-        return spec
+        return with_actions(
+            spec,
+            await ChannelActionService(ctx, trigger.agent_id).tools(self.db),
+            ask_before_sending=False,
+        )
 
     async def offered(
         self, ctx: AuthContext, trigger: AgentTrigger
@@ -403,15 +437,8 @@ class RoutineAccessService:
         With the accounts whose tool list needs a connection check first, and
         whether the agent delegates to other agents at all.
         """
-        spec = await self._spec(ctx, trigger)
+        spec = await self.version_spec(ctx, trigger)
         mcp, unlisted = await self._mcp_tools(ctx, trigger, spec)
-        from app.services.channel_actions import ChannelActionService, with_actions
-
-        spec = with_actions(
-            spec,
-            await ChannelActionService(ctx, trigger.agent_id).tools(self.db),
-            ask_before_sending=False,
-        )
         options: list[RoutineToolOption] = [
             *capability_tool_options(spec, local=trigger.local_target is not None),
             *mcp,
@@ -757,6 +784,39 @@ class RoutineAccessService:
     ) -> tuple[list[RoutineMcpToolOption], list[str]]:
         offered: dict[RoutineMcpToolKey, RoutineMcpToolOption] = {}
         unavailable: set[str] = set()
+        for ref, connection in await self.accounts(ctx, spec, as_creator=trigger.runs_as_creator):
+            name = account_name(connection)
+            tools = listed_tools(ref, connection)
+            if tools is None:
+                unavailable.add(name)
+                continue
+            for tool in tools:
+                key = RoutineMcpToolKey(connection_id=connection.id, tool_id=tool.name)
+                offered[key] = RoutineMcpToolOption(
+                    **key.model_dump(),
+                    name=tool.name,
+                    account_name=name,
+                    account_scope="personal"
+                    if isinstance(ref, PersonalMcpServerRef)
+                    else "organization",
+                    effect=not tool.read_only,
+                    agent=_agent_setting(
+                        approval_needed(
+                            ref.approval,
+                            read_only=tool.read_only,
+                            own=ref.tool_approval.get(tool.name, "default"),
+                        )
+                    ),
+                )
+        return sorted(
+            offered.values(), key=lambda option: (str(option.connection_id), option.tool_id)
+        ), sorted(unavailable)
+
+    async def accounts(
+        self, ctx: AuthContext, spec: AgentSpec, *, as_creator: bool
+    ) -> list[tuple[OrgMcpServerRef | PersonalMcpServerRef, McpConnection]]:
+        """The MCP accounts a routine's run gives an agent, each with the binding behind it."""
+        accounts: list[tuple[OrgMcpServerRef | PersonalMcpServerRef, McpConnection]] = []
         for ref in spec.mcp_servers:
             connections: list[McpConnection]
             if isinstance(ref, OrgMcpServerRef):
@@ -764,52 +824,15 @@ class RoutineAccessService:
                     self.db, connection_id=ref.connection_id, organization_id=ctx.organization_id
                 )
                 connections = [] if connection is None else [connection]
-            elif isinstance(ref, PersonalMcpServerRef) and trigger.runs_as_creator:
+            elif isinstance(ref, PersonalMcpServerRef) and as_creator:
                 connections = await mcp_connection_repo.list_user_scoped_by_catalog_key(
                     self.db, user_id=ctx.subject_id, catalog_key=ref.catalog_key
                 )
             else:
                 continue
-            for connection in connections:
-                if not connection.is_enabled or connection.purpose != "mcp":
-                    continue
-                name = connection.name
-                if connection.label and connection.label != name:
-                    name = f"{connection.label} ({name})"
-                try:
-                    tools = MCP_TOOLS.validate_python(connection.last_tools)
-                except ValidationError:
-                    # Never listed, or listed in a shape this version cannot read:
-                    # a connection check lists it again.
-                    unavailable.add(name)
-                    continue
-                for tool in tools:
-                    if (
-                        not 1 <= len(tool.name) <= 1000
-                        or (ref.allowed_tools is not None and tool.name not in ref.allowed_tools)
-                        or (
-                            connection.allowed_tools is not None
-                            and tool.name not in connection.allowed_tools
-                        )
-                    ):
-                        continue
-                    key = RoutineMcpToolKey(connection_id=connection.id, tool_id=tool.name)
-                    offered[key] = RoutineMcpToolOption(
-                        **key.model_dump(),
-                        name=tool.name,
-                        account_name=name,
-                        account_scope="personal"
-                        if isinstance(ref, PersonalMcpServerRef)
-                        else "organization",
-                        effect=not tool.read_only,
-                        agent=_agent_setting(
-                            approval_needed(
-                                ref.approval,
-                                read_only=tool.read_only,
-                                own=ref.tool_approval.get(tool.name, "default"),
-                            )
-                        ),
-                    )
-        return sorted(
-            offered.values(), key=lambda option: (str(option.connection_id), option.tool_id)
-        ), sorted(unavailable)
+            accounts.extend(
+                (ref, connection)
+                for connection in connections
+                if connection.is_enabled and connection.purpose == "mcp"
+            )
+        return accounts

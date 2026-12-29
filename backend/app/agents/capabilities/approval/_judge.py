@@ -49,12 +49,13 @@ from pydantic_ai_harness.compaction._shared import HARNESS_HISTORY_NOTE
 from pydantic_ai_harness.tool_call_judge._capability import _JUDGE_INSTRUCTIONS
 from pydantic_core import PydanticSerializationError, to_jsonable_python
 
-from app.agents.approval import ApprovalRequest, JudgedCalls, left_to_a_person
+from app.agents.approval import JudgedCalls, left_to_a_person
 from app.agents.capabilities._ambient import AmbientCallSkipped, run_ambient_agent
+from app.agents.capabilities.approval._refused import kept_private, refused_call
 from app.agents.deps import AgentDeps
 from app.agents.durable_code import active_code
 from app.agents.isolation import ToolClass, classify
-from app.agents.mcp import ACCOUNT, PLATFORM_TOOL
+from app.agents.organization_rules import OrganizationRules
 from app.core.redaction import scrubbed
 
 logger = logging.getLogger(__name__)
@@ -76,17 +77,6 @@ def judged_refusal(tool_name: str) -> str:
     )
 
 
-def _private(deps: AgentDeps, tool_call_id: str) -> bool:
-    """Whether the people using the agent see nothing of the call.
-
-    Such a refusal is left out of the approvals history: anyone who decides
-    approvals reads it, and only whoever may view the agent's configuration may see
-    a private call. Nobody was asked about it, so no card ever named it either.
-    """
-    identity = deps.tool_identities.get(tool_call_id)
-    return identity is not None and identity.ui_visibility == "private"
-
-
 @dataclass
 class PreGateJudge(AbstractCapability[AgentDeps]):
     """Answer the spec's question about each judged call before the gate, and refuse the `yes`es.
@@ -103,6 +93,8 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
             calls it, for telling a read from an act.
         asking_tool_names: Tools that are themselves a question to the person.
         tool_ids: Effective tool name to its capability's stable tool id, for the row.
+        rules: The organization's tool rules. A call they refuse is left to the gate,
+            which refuses it without a model being asked first.
     """
 
     name: str
@@ -114,6 +106,7 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
     known_tools: Mapping[str, ToolClass] | None = None
     asking_tool_names: frozenset[str] = frozenset()
     tool_ids: Mapping[str, str] | None = None
+    rules: OrganizationRules | None = None
 
     def judges(self, tool_def: ToolDefinition) -> bool:
         """Whether a call to this tool is put to the judge at all."""
@@ -145,7 +138,14 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
                 ctx.deps.run_id,
             )
             return await handler(args)
-        request = self._request(call, tool_def, asked)
+        ruling = (
+            None
+            if self.rules is None
+            else await self.rules.ruling(tool_def, self.tool_ids or {}, asked)
+        )
+        if ruling is not None and ruling.decision == "deny":
+            return await handler(args)
+        request = refused_call(call, tool_def, asked, self.tool_ids or {})
         channel = ctx.deps.request_approval
         recorder = channel if isinstance(channel, JudgedCalls) else None
         # Worked out before the decision is looked up: the replay of a call left to a
@@ -164,26 +164,11 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
             call.tool_call_id,
             ctx.deps.run_id,
         )
-        if recorder is not None and not _private(ctx.deps, call.tool_call_id):
+        if recorder is not None and not kept_private(ctx.deps, call.tool_call_id):
             recorder.record_judged_refusal(request, judge=self.name)
         if active_code.get() == call.tool_call_id:
             raise RuntimeError("The tool-call judge refused the call")
         return judged_refusal(tool_def.name)
-
-    def _request(
-        self, call: ToolCallPart, tool_def: ToolDefinition, asked: dict[str, Any]
-    ) -> ApprovalRequest:
-        owned = tool_def.capability_id is not None
-        metadata = tool_def.metadata or {}
-        return ApprovalRequest(
-            capability_id=tool_def.capability_id,
-            tool_name=tool_def.name,
-            tool_call_id=call.tool_call_id,
-            tool_args=asked,
-            account=None if owned else metadata.get(ACCOUNT),
-            capability_tool_id=(self.tool_ids or {}).get(tool_def.name) if owned else None,
-            platform_call=not owned and metadata.get(PLATFORM_TOOL) is True,
-        )
 
     @staticmethod
     def _prompt(
