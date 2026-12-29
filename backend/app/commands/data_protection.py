@@ -166,6 +166,7 @@ OUTBOUND_CAPABILITIES: dict[str, str] = {
         "picture addresses the model names, on hosts the agent's web readers may reach; "
         "the whole drawing to the browser at VISUAL_RENDER_CDP_URL, where it is set"
     ),
+    "http_files": "the configured HTTPS download folder and upload endpoint allowed by the HTTP credential",
     "web_fetch": "whatever address the model asks for",
     "web_research": "DuckDuckGo by default, or the search provider the binding names",
 }
