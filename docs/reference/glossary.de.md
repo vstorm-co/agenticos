@@ -1,5 +1,5 @@
 ---
-source_sha: "36f114390352"
+source_sha: "7820ea4ee4f4"
 ---
 
 # Glossar { #glossary }
@@ -154,6 +154,7 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Google Sheets | `google_sheets` |
 | Google Docs | `google_docs` |
 | Google Drive | `google_drive` |
+| HTTP-Dateien | `http_files` |
 | Google Calendar | `google_calendar` |
 | Gmail | `gmail` |
 | Infos zum Chat-Kanal | `channel_tools` |

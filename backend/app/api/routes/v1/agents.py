@@ -1056,8 +1056,8 @@ async def dictate_into_composer(
 
     The audio is not stored; the text comes back for the person to edit before
     sending. Refusals carry `details.reason`: 400 `empty`, `unsupported_type` or
-    `too_large`; 503 `not_configured`, `provider_error` or `timeout`; 429 past
-    `RATE_LIMIT_DICTATION_PER_MINUTE`.
+    `too_large`; 503 `not_configured`, `not_json`, `provider_error` or `timeout`;
+    429 past `RATE_LIMIT_DICTATION_PER_MINUTE`.
     """
     agent = await registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
     text = await ml.dictate(

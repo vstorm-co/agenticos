@@ -29,6 +29,7 @@ function renderWidget() {
         { surface: "web", runs: 16 },
         { surface: "workflow", runs: 3 },
         { surface: "proactive", runs: 2 },
+        { surface: "zalo", runs: 1 },
       ],
     },
     isLoading: false,
@@ -64,6 +65,12 @@ describe("the surfaces widget", () => {
     renderWidget();
 
     expect(screen.getByRole("link", { name: "Workflow" })).toBeVisible();
+  });
+
+  it("names a run that came in over Zalo", () => {
+    renderWidget();
+    const link = screen.getByRole("link", { name: "Zalo" });
+    expect(link.getAttribute("href")).toContain("surface=zalo");
   });
 
   it("names proactive checks and links to their Activity filter", () => {

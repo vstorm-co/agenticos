@@ -401,10 +401,11 @@ async def embed_dictation(
     The audio is not stored, and the text is the visitor's to edit before sending.
     Refusals carry `details.reason` exactly as `POST /agents/{id}/dictation` does:
     400 `empty`, `unsupported_type`, `too_large`; 503 `not_configured`,
-    `provider_error`, `timeout`. 404 for every refusal about the embed, and 429
-    past the per-address, per-link or per-visitor limit. Each attempt that reaches
-    the provider is a paid call outside every model budget, which is what those
-    limits are for - `docs/channels.md` gives the worst case for a leaked link.
+    `not_json`, `provider_error`, `timeout`. 404 for every refusal about the
+    embed, and 429 past the per-address, per-link or per-visitor limit. Each
+    attempt that reaches the provider is a paid call outside every model budget,
+    which is what those limits are for - `docs/channels.md` gives the worst case
+    for a leaked link.
     """
     try:
         admission = await service.admit_dictation(

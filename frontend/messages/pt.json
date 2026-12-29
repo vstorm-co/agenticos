@@ -2978,6 +2978,8 @@
         "keptBody": "Sua gravação de {duration} será mantida até você tentar novamente ou descartá-la.",
         "notSetUpTitle": "O ditado não está configurado.",
         "notSetUpBody": "O provedor de conversão de fala em texto deste agente não tem mais uma chave utilizável.",
+        "notJson": "<strong>O ditado não está configurado corretamente.</strong> O servidor de transcrição não respondeu em um formato que o ditado consiga ler. Peça a um administrador da organização para verificar o servidor de transcrição.",
+        "notJsonAdmin": "<strong>O ditado não está configurado corretamente.</strong> O servidor de transcrição não respondeu em JSON. Verifique se a conexão pede json (definido pela API) e confira o endereço da conexão.",
         "speechDenied": "Autorize o reconhecimento de fala para este app nos Ajustes do iOS e tente novamente."
       },
       "pill": "Ditado",
@@ -4094,7 +4096,8 @@
           "workflow": "Workflow",
           "proactive": "Proativo",
           "table": "Tabela",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "De onde vêm as execuções",
         "description": "De onde vêm as execuções: chat web, API, canais.",
@@ -4199,7 +4202,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "recebendo",
         "polling": "consultando",
@@ -7056,6 +7060,10 @@
         "title": "AgenticOS em páginas compartilhadas",
         "body": "Mostra um pequeno selo flutuante do AgenticOS com um link para o GitHub em apps, painéis e relatórios públicos e abaixo de conversas compartilhadas."
       },
+      "org-rooms": {
+        "title": "Salas",
+        "body": "Ative ou desative salas, Global e mensagens diretas para toda a organização."
+      },
       "org-public-live-data": {
         "title": "Dados ao vivo em páginas públicas",
         "body": "Define se links públicos e incorporações podem mostrar dados de tabelas a pessoas sem conta. Essa opção vem desativada por padrão, e o proprietário de cada página ainda precisa confirmar a sua página."
@@ -9141,7 +9149,6 @@
       "botTokenHintImessage": "A senha do servidor BlueBubbles. Ela é armazenada no vault; não a coloque na URL do servidor.",
       "imessageRegisterWebhook": "Registrar webhook do iMessage",
       "imessageWebhookHint": "Salve antes quaisquer alterações de endpoint ou senha. Isto registra um callback autenticado no servidor BlueBubbles salvo. Para um endereço do AgenticOS em rede privada, o administrador do BlueBubbles deve permitir que webhooks de API alcancem endereços locais.",
-      "imessageWebhookRegistered": "Webhook do iMessage registrado",
       "imessageReactionHint": "Opcional. Os tapbacks do iMessage exigem a Private API do BlueBubbles; deixe desativado ao usar somente AppleScript.",
       "botTokenHintDiscord": "O token em Bot no Discord Developer Portal. Ative Message Content Intent e desative Public Bot ali, depois convide o bot com os escopos bot e applications.commands.",
       "botTokenHintMatrix": "O token de acesso da conta Matrix do bot: um token de compatibilidade gerado com `mas-cli manage issue-compatibility-token` em um homeserver com MAS, ou o token de um login por senha, caso não haja MAS. Depois, convide o bot para cada sala em que ele deve responder.",
@@ -9330,7 +9337,11 @@
       "whatsappStepSubscribe": "Assine o campo messages.",
       "whatsappStepToken": "Use um token de acesso permanente de usuário do sistema.",
       "whatsappVerifyToken": "Token de verificação",
-      "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido."
+      "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido.",
+      "botTokenHintZalo": "O token que o Zalo Bot Creator envia para você no Zalo quando você cria um bot. Depois de salvar, abra as configurações do bot e registre o webhook.",
+      "zaloWebhookHint": "O Zalo entrega as mensagens no endereço público desta implantação. Registre o webhook depois de salvar o bot e novamente sempre que trocar o token. O Zalo testa o endereço na hora: o firewall ou a CDN precisa deixar passar as requisições.",
+      "zaloRegisterWebhook": "Registrar webhook do Zalo",
+      "webhookRegistered": "Webhook registrado"
     },
     "invitations": {
       "acceptInvitation": "Aceitar convite",
@@ -9427,6 +9438,10 @@
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
+      "ingestionStage": "{stage, select, waiting {Aguardando início} reading_pages {Leitura de páginas} describing_pictures {Descrição de imagens} indexing {Indexação} other {Análise do arquivo}}",
+      "ingestionCount": "{step}, {completed, number} de {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Último progresso em {date}",
+      "ingestionMayBeStuck": "Pode estar travado",
       "missingPictures": "Descrições de imagens em falta",
       "indexDocumentNamed": "Indexar {name}",
       "retryPictures": "Tentar novamente as descrições em falta",
@@ -10082,7 +10097,8 @@
         "agentRuns": "Execuções de agentes",
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -12246,6 +12262,9 @@
     "publicAttributionSaved": "Configuração de marca em páginas compartilhadas salva",
     "publicAttributionFailed": "Não foi possível atualizar a marca em páginas compartilhadas",
     "publicLiveData": "Páginas públicas com dados em tempo real",
+    "roomsDescription": "Permita que os membros usem salas, incluindo Global e mensagens diretas.",
+    "roomsSaved": "Configuração de salas salva.",
+    "roomsSaveFailed": "Não foi possível salvar a configuração de salas.",
     "publicLiveDataDescription": "Define se páginas públicas podem mostrar dados de tabelas a pessoas sem conta.",
     "publicLiveDataHint": "Desativado por padrão. Quando ativado, o link público e os embeds de uma página mostram os dados da tabela depois que o proprietário confirma. Desativar oculta os dados em todos os lugares, mas mantém as confirmações.",
     "publicLiveDataOn": "Páginas públicas agora podem mostrar dados em tempo real",
@@ -17094,6 +17113,14 @@
       "does": "Acessa o Google Docs por meio de uma conta conectada.",
       "name": "Google Docs"
     },
+    "http_files": {
+      "name": "Arquivos HTTP",
+      "does": "Baixa arquivos para a sandbox do projeto selecionado e envia resultados aprovados para um endereço HTTPS fixo.",
+      "example1": "Baixe um desenho para revisão",
+      "example2": "Solicite aprovação para enviar o arquivo revisado",
+      "needs": "Um projeto selecionado com sandbox e uma credencial HTTP do cofre.",
+      "never": "A credencial nunca entra na sandbox. Os envios pedem aprovação, a menos que o chat esteja em Aprovar tudo."
+    },
     "google_drive": {
       "example1": "Pesquisar informações na conta selecionada",
       "example2": "Preparar uma alteração e solicitar aprovação",
@@ -18094,6 +18121,20 @@
       "disabled_tools": {
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Pasta de download",
+        "description": "URL HTTPS da pasta com uma barra no final. Só é possível solicitar arquivos dessa pasta."
+      },
+      "upload_url": {
+        "title": "URL de envio",
+        "description": "Endereço HTTPS fixo que aceita um arquivo em formato multipart. Deixe em branco para desativar os envios."
+      },
+      "scheme": {
+        "title": "Esquema de autorização",
+        "description": "Prefixo do token armazenado na credencial HTTP."
       }
     },
     "google_drive": {
@@ -33187,6 +33228,7 @@
     "calendarMeetings": "Mostrar reuniões da minha agenda"
   },
   "rooms": {
+    "disabled": "As salas estão desativadas nesta organização.",
     "mute": "Silenciar notificações",
     "unmute": "Ativar notificações",
     "muted": "Notificações silenciadas",

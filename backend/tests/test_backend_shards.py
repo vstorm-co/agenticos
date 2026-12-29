@@ -67,6 +67,26 @@ def test_measured_runtime_and_scaled_size_fallback(
     assert shards.partition(backend, 2) == expected
 
 
+def test_a_shard_hands_its_workers_one_test_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Any larger chunk lets one worker queue a whole file of slow tests."""
+    backend = tmp_path / "backend"
+    (backend / "tests").mkdir(parents=True)
+    (backend / "tests/test_a.py").write_text("def test_a() -> None: ...\n")
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(shards.subprocess, "run", run)
+
+    assert shards.run_shard(backend, 1, 1) == 0
+    (command,) = commands
+    assert command[command.index("--maxschedchunk") + 1] == "1"
+
+
 def test_deleted_files_do_not_contribute_to_the_fallback_rate(tmp_path: Path) -> None:
     backend = tmp_path / "backend"
     (backend / "tests").mkdir(parents=True)

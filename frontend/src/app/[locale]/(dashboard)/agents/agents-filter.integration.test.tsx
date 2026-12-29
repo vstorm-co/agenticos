@@ -4,13 +4,15 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../../messages/en.json";
-import uk from "../../../../../messages/uk.json";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AgentsPage from "./page";
 import { qk } from "@/lib/query-keys";
 import { apiClient } from "@/lib/api-client";
 import type { Agent } from "@/types/agents";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const uk = await loadCatalog("uk");
 
 /**
  * The agents gallery's status filter.

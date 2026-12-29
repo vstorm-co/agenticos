@@ -14,6 +14,7 @@ from app.repositories import (
     resource_grant_repo,
     room_repo,
 )
+from app.repositories import organization as organization_repo
 from app.repositories import task as task_repo
 from app.services.authz import PrincipalService
 
@@ -44,6 +45,8 @@ async def scope_allows(
     if kind == "room":
         # The room's membership, as for everything else in it: an administrator
         # outside a room sees its tasks no more than its messages.
+        if not await organization_repo.rooms_enabled(db, ctx.organization_id):
+            return False
         room = await room_repo.get(db, organization_id=ctx.organization_id, room_id=scope_id)
         if (
             room is None

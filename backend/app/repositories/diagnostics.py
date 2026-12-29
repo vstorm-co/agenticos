@@ -60,6 +60,7 @@ async def feature_counts(db: AsyncSession, *, since: datetime) -> dict[Feature, 
                 "email",
                 "imessage",
                 "whatsapp",
+                "zalo",
             ]
         ),
         "routines": AgentRun.surface == "schedule",

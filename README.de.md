@@ -1,4 +1,4 @@
-<!-- source_sha: bc50e24ba45e -->
+<!-- source_sha: da4db17ea5ec -->
 
 <div align="center">
 
@@ -8,6 +8,12 @@
   <b>AgenticOS ist eine Open-Source-Plattform für KI-Agenten im ganzen Unternehmen.</b><br>
   Betreibe Agenten auf deinen eigenen Servern. Du bestimmst, welche Werkzeuge und Dateien jeder Agent nutzen darf und welche Aktionen eine Freigabe erfordern.<br>
   <sub>Apache-2.0 &middot; gebaut auf Pydantic AI</sub>
+</p>
+
+<p>
+  <b>AgenticOS Cloud</b><br>
+  Kein eigener Server? Wir betreiben einen privaten für deine Firma, 29 USD pro Person und Monat.<br>
+  <a href="https://buy.stripe.com/4gMcN4awwgkZcwPelm73G00?locale=en"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Workspace bestellen"></a>
 </p>
 
 <p>
@@ -57,7 +63,9 @@
   <a href="README.pl.md">Polski</a> &middot;
   <b>Deutsch</b> &middot;
   <a href="README.es.md">Español</a> &middot;
-  <a href="README.tr.md">Türkçe</a>
+  <a href="README.tr.md">Türkçe</a> &middot;
+  <a href="README.it.md">Italiano</a> &middot;
+  <a href="README.ro.md">Română</a>
 </p>
 
 </div>
@@ -236,6 +244,7 @@ Es läuft mit Docker Compose auf deiner eigenen Infrastruktur und arbeitet mit 2
 |---|---|
 | Deine Firma nutzt bereits AgenticOS | Frage nach der Workspace-URL und melde dich im Browser an oder [installiere die Desktop-App](#die-desktop-app-installieren). |
 | Deine Firma braucht einen Workspace | Lass die IT [einen Server einrichten](#einen-firmenserver-bereitstellen) oder [frage Vstorm](https://vstorm.co/contact-us/). |
+| Du möchtest einen Workspace ohne eigenen Serverbetrieb | [Hol dir AgenticOS Cloud](https://vstorm-co.github.io/vstormos-landing/cloud/): ein privater Server, den Vstorm einrichtet und betreibt, für 29 USD pro Person und Monat. Du verbindest deine eigenen KI-Modelle. |
 | Du möchtest es ohne Terminalbefehle auf deinem Computer ausprobieren | [Installiere die Desktop-App](#die-desktop-app-installieren), wähle **Auf diesem Computer** und folge der Einrichtung. Prüfe zuerst die [Voraussetzungen](https://vstorm-co.github.io/agenticos/de/desktop/#running-it); KI benötigt ein konfiguriertes Modell, gespeicherte Beispiele nicht. |
 | Du möchtest lokal entwickeln und testen | [Starte den Docker-Quickstart](#lokal-ausprobieren). |
 
@@ -604,7 +613,7 @@ Monatliche Budgets pro Agent und pro Organisation werden vor jeder Modellanfrage
 <details>
 <summary><b>Worin unterscheidet es sich von ChatGPT Enterprise, Copilot Studio oder n8n?</b></summary>
 
-AgenticOS läuft auf deiner Infrastruktur mit jedem von 28 Modellanbietern und hat keine eigenen Gebühren pro Arbeitsplatz oder Credits. Es baut Agenten für die Organisation, veröffentlicht in Chats, auf Websites und über APIs, statt Assistenten-Lizenzen für einzelne Mitarbeitende. Anders als n8n beginnt es beim Agenten statt bei einer Workflow-Oberfläche, und viele Teams nutzen beides. Die Leitfäden behandeln auch den selbst gehosteten Builder [Dify](https://vstorm-co.github.io/agenticos/de/about/dify/) und Coding-Agenten wie Claude Code. [Vergleiche](https://vstorm-co.github.io/agenticos/de/about/comparison/)
+AgenticOS läuft auf deiner Infrastruktur mit jedem von 28 Modellanbietern und kostet im Eigenbetrieb keine Gebühren pro Arbeitsplatz oder Credits. Es baut Agenten für die Organisation, veröffentlicht in Chats, auf Websites und über APIs, statt Assistenten-Lizenzen für einzelne Mitarbeitende. Anders als n8n beginnt es beim Agenten statt bei einer Workflow-Oberfläche, und viele Teams nutzen beides. Die Leitfäden behandeln auch den selbst gehosteten Builder [Dify](https://vstorm-co.github.io/agenticos/de/about/dify/) und Coding-Agenten wie Claude Code. [Vergleiche](https://vstorm-co.github.io/agenticos/de/about/comparison/)
 
 </details>
 

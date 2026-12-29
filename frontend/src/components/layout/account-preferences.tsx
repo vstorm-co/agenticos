@@ -240,7 +240,7 @@ function LanguageMenu(props: SectionProps) {
             value={option}
             className="max-md:data-[state=checked]:bg-control-active gap-2.5 max-md:gap-1.5 max-md:px-1.5 max-md:text-xs max-md:[&>span.absolute]:hidden"
           >
-            <span aria-hidden className="text-base leading-none">
+            <span aria-hidden className="w-[1.25em] shrink-0 text-base leading-none">
               {getLocaleFlag(option)}
             </span>
             {getLocaleLabel(option)}

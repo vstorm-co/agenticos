@@ -119,9 +119,7 @@ class TestListingItsMessages:
     async def test_the_caller_is_the_owner_the_service_is_asked_about(self) -> None:
         caller = uuid4()
         service = MagicMock(
-            # The page, its total and what the whole thread cost - one call,
-            # because they are one read and authorize once between them.
-            transcript=AsyncMock(return_value=([], 0, None)),
+            transcript=AsyncMock(return_value=([], 0, None, False)),
         )
 
         async with _client(user_id=caller, service=service) as client:
@@ -131,9 +129,7 @@ class TestListingItsMessages:
 
     async def test_an_app_admin_does_not_get_an_unscoped_read_here(self) -> None:
         service = MagicMock(
-            # The page, its total and what the whole thread cost - one call,
-            # because they are one read and authorize once between them.
-            transcript=AsyncMock(return_value=([], 0, None)),
+            transcript=AsyncMock(return_value=([], 0, None, False)),
         )
 
         async with _client(user_id=uuid4(), service=service) as client:
@@ -152,9 +148,7 @@ class TestListingItsMessages:
         """
         org = uuid4()
         service = MagicMock(
-            # The page, its total and what the whole thread cost - one call,
-            # because they are one read and authorize once between them.
-            transcript=AsyncMock(return_value=([], 0, None)),
+            transcript=AsyncMock(return_value=([], 0, None, False)),
         )
 
         async with _client(user_id=uuid4(), service=service, organization_id=org) as client:
@@ -165,7 +159,7 @@ class TestListingItsMessages:
     @pytest.mark.security
     async def test_latest_and_cursor_paging_keep_the_caller_and_tenant(self) -> None:
         caller, org, cursor, conversation = uuid4(), uuid4(), uuid4(), uuid4()
-        service = MagicMock(transcript=AsyncMock(return_value=([], 250, None)))
+        service = MagicMock(transcript=AsyncMock(return_value=([], 250, None, False)))
         async with _client(user_id=caller, service=service, organization_id=org) as client:
             response = await client.get(
                 f"{settings.API_V1_STR}/conversations/{conversation}/messages",
@@ -180,7 +174,7 @@ class TestListingItsMessages:
         assert kwargs["user_id"] == caller
 
     async def test_invalid_message_cursor_is_rejected_before_service(self) -> None:
-        service = MagicMock(transcript=AsyncMock(return_value=([], 0, None)))
+        service = MagicMock(transcript=AsyncMock(return_value=([], 0, None, False)))
         async with _client(user_id=uuid4(), service=service) as client:
             response = await client.get(
                 f"{settings.API_V1_STR}/conversations/{uuid4()}/messages",

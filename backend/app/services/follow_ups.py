@@ -135,6 +135,7 @@ class FollowUpService:
                 RunSurface.DISCORD,
                 RunSurface.MATRIX,
                 RunSurface.WHATSAPP,
+                RunSurface.ZALO,
                 RunSurface.GOOGLE_CHAT,
             }
             and channel is None

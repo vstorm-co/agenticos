@@ -93,5 +93,12 @@
         "language_field": "language_code"
       }
     ]
+  },
+  {
+    "provider": "openai_compatible",
+    "api": "transcriptions",
+    "base_url": null,
+    "via_connection": true,
+    "models": []
   }
 ]

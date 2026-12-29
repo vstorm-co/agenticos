@@ -39,6 +39,9 @@ class TestTheCatalog:
     def test_every_phrase_has_its_english(self) -> None:
         assert [key for key, texts in PHRASES.items() if DEFAULT_LOCALE not in texts] == []
 
+    def test_bulgarian_has_every_phrase(self) -> None:
+        assert [key for key, texts in PHRASES.items() if "bg" not in texts] == []
+
     def test_a_translation_is_only_for_a_console_language(self) -> None:
         assert {locale for texts in PHRASES.values() for locale in texts} <= LOCALES
 
@@ -79,6 +82,8 @@ class TestWhichLanguage:
             ("fr-FR", "fr"),
             ("pt_BR", "pt"),
             ("DE", "de"),
+            ("it-IT", "it"),
+            ("ro-RO", "ro"),
             ("ja", "en"),
             ("", "en"),
             (None, "en"),
@@ -94,6 +99,8 @@ class TestWhichLanguage:
 
     def test_a_phrase_is_filled_in_its_language(self) -> None:
         assert phrase("command.start", "fr", bot="Ada").startswith("Bienvenue ! Je suis Ada.")
+        assert "Ada" in phrase("command.start", "it", bot="Ada")
+        assert "Ada" in phrase("command.start", "ro", bot="Ada")
 
     def test_an_unknown_phrase_is_a_typo_not_a_gap(self) -> None:
         with pytest.raises(KeyError):
@@ -173,7 +180,12 @@ class TestWhileTheAgentWorks:
 
     def test_a_language_without_the_phrase_reads_english(self) -> None:
         untranslated = next(
-            (locale for locale in sorted(LOCALES) if locale not in ("en", "fr")), None
+            (
+                locale
+                for locale in sorted(LOCALES)
+                if locale not in PHRASES["status.tool.web_search"]
+            ),
+            None,
         )
         if untranslated is None:
             pytest.skip("every console language is translated")

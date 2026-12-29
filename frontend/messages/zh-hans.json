@@ -2796,6 +2796,8 @@
         "keptBody": "你的 {duration} 录音会保留，直到你重试或丢弃。",
         "notSetUpTitle": "语音输入尚未设置。",
         "notSetUpBody": "此 agent 的语音转文字 provider 已没有可用的密钥。",
+        "notJson": "<strong>语音输入设置有误。</strong>转写服务器的回复不是语音输入能读取的格式。请联系组织管理员检查转写服务器。",
+        "notJsonAdmin": "<strong>语音输入设置有误。</strong>转写服务器没有以 JSON 回复。请确认其连接请求的是 json（通过 API 设置），并检查连接的地址。",
         "speechDenied": "在 iOS 设置中允许此应用使用语音识别，然后重试听写。"
       },
       "pill": "语音输入",
@@ -3893,7 +3895,8 @@
           "workflow": "工作流",
           "proactive": "主动触达",
           "table": "表",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "run 的来源",
         "description": "run 的来源：网页聊天、API、渠道。",
@@ -4005,7 +4008,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "监听中",
         "polling": "轮询中",
@@ -6761,6 +6765,10 @@
         "title": "共享页面上的 AgenticOS",
         "body": "在公开的应用、仪表盘和报告上，以及共享对话的下方，显示一个带 GitHub 链接的悬浮 AgenticOS 小徽标。"
       },
+      "org-rooms": {
+        "title": "房间",
+        "body": "为整个组织启用或停用聊天室、Global 和私信。"
+      },
       "org-public-live-data": {
         "title": "公开页面上的实时数据",
         "body": "公开链接和 embed 是否可以向没有账户的人显示表数据。默认关闭，且每个页面的所有者仍须确认自己的页面。"
@@ -8854,7 +8862,6 @@
       "botTokenHintImessage": "BlueBubbles 服务器密码。它存储在 vault 中；请勿将其放入服务器 URL。",
       "imessageRegisterWebhook": "注册 iMessage webhook",
       "imessageWebhookHint": "请先保存所有端点或密码的更改。此操作会在已保存的 BlueBubbles 服务器上注册一个带身份验证的回调。如果 AgenticOS 地址位于专用网络，其 BlueBubbles 管理员必须允许 API webhook 访问本地地址。",
-      "imessageWebhookRegistered": "iMessage webhook 已注册",
       "imessageReactionHint": "可选。iMessage 的 tapback 需要 BlueBubbles Private API；仅使用 AppleScript 时请保持关闭。",
       "botTokenHintDiscord": "Discord Developer Portal 中 Bot 下的 token。请在该处开启 Message Content Intent 并关闭 Public Bot，然后使用 bot 和 applications.commands 作用域邀请机器人。",
       "botTokenHintMatrix": "机器人 Matrix 账户的访问 token：在使用 MAS 的 homeserver 上，是通过 `mas-cli manage issue-compatibility-token` 获取的兼容 token；没有 MAS 时，则是密码登录得到的 token。之后请将机器人邀请到它需要回复的每个房间。",
@@ -9031,7 +9038,11 @@
       "mattermostPluginOrganization": "组织 ID：<code>{id}</code>",
       "mattermostPluginInstructions": "插件与安装说明",
       "mattermostPluginFinishHint": "在 Mattermost 中连接后，请在此刷新渠道。每个人在聊天前都必须关联自己的 AgenticOS 账户。",
-      "mattermostPluginRefresh": "刷新渠道"
+      "mattermostPluginRefresh": "刷新渠道",
+      "botTokenHintZalo": "创建机器人时 Zalo Bot Creator 在 Zalo 中发给你的 token。保存后，打开机器人的设置并注册 webhook。",
+      "zaloWebhookHint": "Zalo 会把消息发送到此部署的公开地址。请在保存机器人后注册，更换 token 后需重新注册。Zalo 会立即测试该地址：防火墙或 CDN 必须放行它的请求。",
+      "zaloRegisterWebhook": "注册 Zalo webhook",
+      "webhookRegistered": "Webhook 已注册"
     },
     "invitations": {
       "acceptInvitation": "接受邀请",
@@ -9128,6 +9139,10 @@
       "moreUploads": "{count, plural, other {上传队列中还有 # 个文件}}",
       "indexDocument": "索引",
       "retryDocument": "重试",
+      "ingestionStage": "{stage, select, waiting {等待开始} reading_pages {正在读取页面} describing_pictures {正在描述图片} indexing {正在建立索引} other {正在解析文件}}",
+      "ingestionCount": "{step}，已完成 {completed, number} 项，共 {total, number} 项 ({fraction, number, percent})",
+      "ingestionLastProgress": "上次进度更新于 {date}",
+      "ingestionMayBeStuck": "可能已卡住",
       "missingPictures": "缺少图片描述",
       "indexDocumentNamed": "索引 {name}",
       "retryPictures": "重试缺失的描述",
@@ -9783,7 +9798,8 @@
         "agentRuns": "Agent run",
         "context_summary": "对话摘要",
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",
@@ -11947,6 +11963,9 @@
     "publicAttributionSaved": "共享页面品牌设置已保存",
     "publicAttributionFailed": "无法更新共享页面品牌设置",
     "publicLiveData": "带实时数据的公开页面",
+    "roomsDescription": "允许成员使用聊天室，包括 Global 和私信。",
+    "roomsSaved": "已保存聊天室设置。",
+    "roomsSaveFailed": "无法保存聊天室设置。",
     "publicLiveDataDescription": "公开页面是否可以向没有账户的人展示表数据。",
     "publicLiveDataHint": "默认关闭。开启后，页面的公开链接和 embed 在所有者确认后会显示其表数据。关闭会在所有位置隐藏数据，但保留已有的确认。",
     "publicLiveDataOn": "公开页面现在可以显示实时数据",
@@ -16778,6 +16797,14 @@
       "needs": "在 vault 中连接的账户，并具有所需的产品权限范围。",
       "never": "绝不会读取他人的账户；写入需要审批。"
     },
+    "http_files": {
+      "name": "HTTP 文件",
+      "does": "将文件下载到所选项目的沙箱，并将已获批准的结果发送到固定的 HTTPS 地址。",
+      "example1": "下载图纸以供审阅",
+      "example2": "发送审阅后的文件以供审批",
+      "needs": "选择带有沙箱的项目，并从凭据库选择 HTTP 凭据。",
+      "never": "凭据绝不会进入沙箱。除非聊天设置为“全部批准”，否则上传需要授权。"
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "通过已连接的账户使用 Google Drive。",
@@ -17742,6 +17769,20 @@
       "connection_ids": {
         "title": "组织账户",
         "description": "此 capability 可使用的组织账户。有多个账户时，若请求不明确，agent 会询问使用哪一个。"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "下载文件夹",
+        "description": "以斜杠结尾的 HTTPS 文件夹地址。只能请求此文件夹中的文件。"
+      },
+      "upload_url": {
+        "title": "上传地址",
+        "description": "接收多部分文件的固定 HTTPS 地址。留空即可禁用上传。"
+      },
+      "scheme": {
+        "title": "授权方案",
+        "description": "存储在 HTTP 凭据中的令牌前缀。"
       }
     },
     "google_drive": {
@@ -32774,6 +32815,7 @@
     "calendarMeetings": "显示我日历中的会议"
   },
   "rooms": {
+    "disabled": "此组织已停用聊天室。",
     "mute": "静音通知",
     "unmute": "开启通知",
     "muted": "通知已静音",

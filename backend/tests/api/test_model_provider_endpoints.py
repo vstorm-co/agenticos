@@ -45,7 +45,7 @@ async def test_custom_listing_uses_the_endpoint_without_opening_a_vault_key():
     assert response.items[0].id == "vendor/chat"
 
 
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "xindu"])
 async def test_a_custom_authenticated_listing_sends_the_selected_key(provider: str):
     secrets = MagicMock(spec=OrganizationSecretService)
     secrets.listing_key = AsyncMock(return_value="sk_stav_test")
@@ -135,7 +135,7 @@ async def test_custom_listing_refuses_unsupported_provider_or_unsafe_url(
         )
 
 
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "xindu"])
 async def test_custom_listing_cannot_use_an_implicit_organization_key(provider: str) -> None:
     secrets = MagicMock(spec=OrganizationSecretService)
     with (
@@ -154,6 +154,34 @@ async def test_custom_listing_cannot_use_an_implicit_organization_key(provider: 
             accounts=MagicMock(spec=SubscriptionAccountService),
         )
     secrets.listing_key.assert_not_called()
+    listing.assert_not_called()
+
+
+@pytest.mark.parametrize(("purpose", "visible"), [("openai", True), ("xindu", False)])
+async def test_xindu_rejects_another_providers_key_or_an_unshared_key(
+    purpose: str, visible: bool
+) -> None:
+    secret = MagicMock(purpose=purpose, kind="api_key")
+    with (
+        patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=secret),
+        ),
+        patch(
+            "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=visible)
+        ),
+        patch("app.services.organization_secret.unseal_kind") as unseal,
+        patch("app.api.routes.v1.model_providers.models_for", new=AsyncMock()) as listing,
+        pytest.raises(BadRequestError),
+    ):
+        await list_provider_models(
+            "xindu",
+            OrganizationSecretService(AsyncMock()),
+            context("builder"),
+            secret_id=uuid4(),
+            accounts=MagicMock(spec=SubscriptionAccountService),
+        )
+    unseal.assert_not_called()
     listing.assert_not_called()
 
 
