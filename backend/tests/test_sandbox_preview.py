@@ -192,6 +192,25 @@ class TestTheSetting:
                 ARTIFACT_ORIGIN="https://pages.example.com",
             )
 
+    @pytest.mark.parametrize(
+        ("preview", "artifacts"),
+        [
+            ("https://preview.xn--bcher-kva.de", "https://pages.bücher.de"),
+            ("https://preview.bücher.de", "https://pages.xn--bcher-kva.de"),
+            ("https://Preview.Example.com.", "https://pages.example.com"),
+        ],
+    )
+    def test_one_site_spelled_two_ways_is_still_one_site(
+        self, preview: str, artifacts: str
+    ) -> None:
+        with pytest.raises(SettingsError, match="ARTIFACT_ORIGIN"):
+            Settings(
+                SANDBOX_PREVIEW_BASE_URL=preview,
+                FRONTEND_URL="https://console.example.net",
+                PUBLIC_BASE_URL="https://console.example.net",
+                ARTIFACT_ORIGIN=artifacts,
+            )
+
     def test_a_local_console_may_use_a_localhost_preview_site(self) -> None:
         configured = Settings(
             SANDBOX_PREVIEW_BASE_URL="http://preview.localhost:8000",

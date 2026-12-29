@@ -18,25 +18,28 @@ too.
 
 A request or WebSocket whose `Origin` is another site is refused: previews
 framed in one console share its cookie partition, so one preview's page could
-otherwise reach another preview with that preview's cookie. A streamed response
-is rechecked like a WebSocket, on a timer of its own so an idle event stream is
-rechecked too, and ends when the browser leaves - also while the app has not
-answered yet. A response that breaks off, or whose access ends, is aborted
-rather than ended, so the browser never takes half a file for a whole one; an
-upload the browser abandons is aborted to the app the same way.
+otherwise reach another preview with that preview's cookie. `Origin: null` passes
+only when the browser's `Sec-Fetch-Site` says the preview sent it. A relayed
+request is rechecked like a WebSocket, on a timer of its own from its start, so
+a slow first compile and an idle event stream are rechecked too, and it ends
+when the browser leaves. Access lost before the app answers is a page; a
+response that breaks off, or whose access ends, is aborted rather than ended,
+so the browser never takes half a file for a whole one; an upload the browser
+abandons is aborted to the app the same way.
 
 Before forwarding, the proxy takes its own cookie out of `Cookie`, so the app
 gets only the cookies it set, drops `Authorization`, the API key header,
 hop-by-hop and `X-Sandbox-*` headers, and gives `Origin` the address sandboxd
-gives the app in `Host`. sandboxd's own redirects are never followed:
-they would carry the sandbox token to wherever they point. On the way back it
-drops cookies scoped beyond the preview's own host or named like its own,
-refuses redirects to other sites, and marks every response `private`, so a
+gives the app in `Host`; a WebSocket gets the same cookies and `Origin`.
+sandboxd's own redirects are never followed: they would carry the sandbox token
+to wherever they point. On the way back it drops cookies scoped beyond the
+preview's own host or named like its own, refuses redirects to other sites,
+marks every response `private` and drops caching meant for a CDN alone, so a
 shared cache never answers for a person who lost access.
 
-At most `PREVIEW_CONNECTIONS` requests per preview are relayed at a time from
-one process, the rest waiting their turn: sandboxd allows as many, and the relay
-client's connections are shared by every organization's previews.
+At most `PREVIEW_CONNECTIONS` requests and WebSockets per preview are relayed at
+a time from one process, the rest waiting their turn: sandboxd allows as many,
+and the relay client's connections are shared by every organization's previews.
 """
 
 import html
@@ -86,8 +89,9 @@ _WS_MAX_MESSAGE = 8 * 1024 * 1024
 PREVIEW_CONNECTIONS = 16
 # How long a request waits for one of its preview's connections before a 429.
 SLOT_WAIT_SECONDS = 15.0
-# How long the app may take to send its response headers. A first compile is
-# slow; a server that accepted a request and never answers is not.
+# How long the app may take to send its response headers once the request body
+# is sent. A first compile is slow; a server that accepted a request and never
+# answers is not.
 FIRST_RESPONSE_SECONDS = 120.0
 _CACHE_LIMIT = 4096
 _CLOSE_SECONDS = 2.0
@@ -125,6 +129,15 @@ _SENDABLE_CLOSE = frozenset(
 )
 # A shared cache keeps a response these allow for everyone who asks.
 _SHARED_CACHE = frozenset({"public", "s-maxage", "proxy-revalidate", "private"})
+# Caching meant for a CDN alone, which it obeys before `Cache-Control`.
+_CDN_CACHING = frozenset(
+    {
+        "cdn-cache-control",
+        "surrogate-control",
+        "cloudflare-cdn-cache-control",
+        "vercel-cdn-cache-control",
+    }
+)
 
 
 class _BodyTooLarge(Exception):
@@ -143,8 +156,21 @@ class _Slots:
     users: int = 0
 
 
-def _socket_headers(headers: dict[str, str], app_cookies: str | None) -> dict[str, str]:
-    return headers if app_cookies is None else {**headers, "Cookie": app_cookies}
+def _app_origin(port: int) -> str:
+    """The origin a request from the app's own page has: sandboxd sends it `Host: localhost:<port>`.
+
+    A framework that checks `Origin` against `Host` (Next.js server actions,
+    Django's CSRF, a WebSocket server's origin check) would otherwise refuse
+    every form post and socket, as a dev server's own proxy rewrites it.
+    """
+    return f"http://localhost:{port}"
+
+
+def _socket_headers(headers: dict[str, str], app_cookies: str | None, port: int) -> dict[str, str]:
+    kept = {**headers, "Origin": _app_origin(port)}
+    if app_cookies is not None:
+        kept["Cookie"] = app_cookies
+    return kept
 
 
 class _connect_without_redirects(connect):
@@ -225,6 +251,21 @@ def _frame_ancestors() -> tuple[bytes, bytes]:
 # browser refuse to hand any response to another origin, the server's own check
 # of `Sec-Fetch-*` below refusing the request before it reaches the app.
 _SAME_ORIGIN_ONLY = (b"cross-origin-resource-policy", b"same-origin")
+
+
+def _foreign_origin(scope: Scope, preview_id: UUID) -> bool:
+    """Whether the request names another site as its origin.
+
+    A page with `Referrer-Policy: no-referrer` sends `Origin: null` with its own
+    form posts; the browser's `Sec-Fetch-Site`, which no page can set, says
+    whether one came from the preview itself.
+    """
+    origin = _header(scope, b"origin")
+    if origin is None or origin.lower() == preview_origin(preview_id):
+        return False
+    return not (
+        origin == "null" and (_header(scope, b"sec-fetch-site") or "").lower() == "same-origin"
+    )
 
 
 def _foreign_subresource(scope: Scope) -> bool:
@@ -361,6 +402,8 @@ def _response_headers(response: httpx.Response, own_origin: str) -> list[tuple[b
         if name == "cache-control":
             caching.append(value)
             continue
+        if name in _CDN_CACHING:
+            continue
         if name == "set-cookie" and not _kept_cookie(value):
             continue
         if name == "location":
@@ -422,8 +465,7 @@ class SandboxPreviewProxy:
                         scope, receive, send, 400, "This preview address is not allowed."
                     )
                     return
-                origin = _header(scope, b"origin")
-                if origin is not None and origin.lower() != preview_origin(preview_id):
+                if _foreign_origin(scope, preview_id):
                     await self._refuse(
                         scope, receive, send, 403, "Another site cannot reach this preview."
                     )
@@ -552,12 +594,8 @@ class SandboxPreviewProxy:
             if name in dropped or name.startswith("x-sandbox-") or name == "cookie":
                 continue
             if name == "origin":
-                # `__call__` let only the preview's own origin through. sandboxd
-                # sends the app `Host: localhost:<port>`, and a framework that
-                # checks the two agree (Next.js server actions, Django's CSRF)
-                # would refuse every form post if they did not, as a dev server's
-                # own proxy rewrites it.
-                value = f"http://localhost:{authorized.port}".encode("latin-1")
+                # `__call__` let only the preview's own origin through.
+                value = _app_origin(authorized.port).encode("latin-1")
             headers.append((key, value))
         app_cookies = _app_cookies(scope)
         if app_cookies is not None:
@@ -571,6 +609,11 @@ class SandboxPreviewProxy:
         body_sent = anyio.Event()
         if not has_body:
             body_sent.set()
+        # Timed from the end of the upload: a large one on a slow line is not an
+        # app that does not answer.
+        waiting = anyio.CancelScope()
+        refused: list[str] = []
+        started = False
 
         async def body() -> AsyncIterator[bytes]:
             received = 0
@@ -592,6 +635,11 @@ class SandboxPreviewProxy:
             finally:
                 body_sent.set()
 
+        async def relayed(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
         async with anyio.create_task_group() as group:
 
             async def browser_leaves() -> None:
@@ -600,11 +648,36 @@ class SandboxPreviewProxy:
                     pass
                 group.cancel_scope.cancel()
 
+            async def answer_due() -> None:
+                await body_sent.wait()
+                waiting.deadline = anyio.current_time() + FIRST_RESPONSE_SECONDS
+
+            async def recheck() -> None:
+                # From the start, not from the answer: a first compile can take
+                # minutes, and access lost meanwhile must not be served once.
+                while True:
+                    await anyio.sleep(RECHECK_SECONDS)
+                    result = await self._authorize(token, "session", preview_id, fresh=True)
+                    if isinstance(result, str):
+                        refused.append(result)
+                        group.cancel_scope.cancel()
+                        return
+
             group.start_soon(browser_leaves)
+            group.start_soon(answer_due)
+            group.start_soon(recheck)
             await self._exchange(
-                send, url, scope["method"], headers, body() if has_body else None, token, preview_id
+                relayed,
+                url,
+                scope["method"],
+                headers,
+                body() if has_body else None,
+                waiting,
+                preview_id,
             )
             group.cancel_scope.cancel()
+        if refused and not started:
+            await _page(send, 403, refused[0])
 
     async def _exchange(
         self,
@@ -613,27 +686,32 @@ class SandboxPreviewProxy:
         method: str,
         headers: list[tuple[bytes, bytes]],
         content: AsyncIterator[bytes] | None,
-        token: str,
+        waiting: anyio.CancelScope,
         preview_id: UUID,
     ) -> None:
-        """Send the request, and the response back; cancelled when the browser leaves."""
+        """Send the request, and the response back; cancelled when the browser leaves.
+
+        `waiting` bounds the wait for the response headers; its deadline is set
+        once the request body is sent.
+        """
         client = relay_client()
         request = client.build_request(method, url, headers=headers, content=content)
+        response: httpx.Response | None = None
         try:
-            with anyio.fail_after(FIRST_RESPONSE_SECONDS):
+            with waiting:
                 response = await client.send(request, stream=True)
         except _BodyTooLarge:
             await _page(send, 413, "That upload is too large for a preview.")
             return
         except _BrowserLeft:
             return
-        except TimeoutError:
+        except httpx.HTTPError:
+            await _page(send, 502, "The sandbox did not answer. Ask the agent to check the server.")
+            return
+        if response is None:
             await _page(
                 send, 504, "The app took too long to answer. Ask the agent to check the server."
             )
-            return
-        except httpx.HTTPError:
-            await _page(send, 502, "The sandbox did not answer. Ask the agent to check the server.")
             return
         try:
             refusal = response.headers.get(PREVIEW_ERROR_HEADER)
@@ -648,7 +726,7 @@ class SandboxPreviewProxy:
             await send(
                 {"type": "http.response.start", "status": response.status_code, "headers": kept}
             )
-            if await self._stream(send, response, token, preview_id):
+            if await self._stream(send, response):
                 await send({"type": "http.response.body", "body": b""})
         finally:
             # Shielded: a browser that left cancels this, and the connection must
@@ -656,34 +734,20 @@ class SandboxPreviewProxy:
             with anyio.move_on_after(_CLOSE_SECONDS, shield=True):
                 await response.aclose()
 
-    async def _stream(
-        self, send: Send, response: httpx.Response, token: str, preview_id: UUID
-    ) -> bool:
-        """Pass the body on, rechecked like a socket: an event stream can last hours.
+    @staticmethod
+    async def _stream(send: Send, response: httpx.Response) -> bool:
+        """Pass the body on; returns whether it ended whole.
 
-        Returns whether it ended whole. One that broke off or lost its access is
-        left unfinished, which the server sends as an aborted response.
+        One that broke off is left unfinished, which the server sends as an
+        aborted response. `_relay` stops one whose access ended the same way.
         """
-        ended = False
-        async with anyio.create_task_group() as group:
-
-            async def recheck() -> None:
-                while True:
-                    await anyio.sleep(RECHECK_SECONDS)
-                    result = await self._authorize(token, "session", preview_id, fresh=True)
-                    if isinstance(result, str):
-                        group.cancel_scope.cancel()
-                        return
-
-            group.start_soon(recheck)
-            try:
-                async for chunk in response.aiter_raw():
-                    await send({"type": "http.response.body", "body": chunk, "more_body": True})
-                ended = True
-            except httpx.HTTPError:
-                logger.info("sandbox preview response ended early", exc_info=True)
-            group.cancel_scope.cancel()
-        return ended
+        try:
+            async for chunk in response.aiter_raw():
+                await send({"type": "http.response.body", "body": chunk, "more_body": True})
+        except httpx.HTTPError:
+            logger.info("sandbox preview response ended early", exc_info=True)
+            return False
+        return True
 
     async def _websocket(
         self, scope: Scope, receive: Receive, send: Send, preview_id: UUID
@@ -705,21 +769,31 @@ class SandboxPreviewProxy:
         if not upstream.within(url):
             await send({"type": "websocket.close", "code": 4400})
             return
-        try:
-            connection = await _connect_without_redirects(
-                url,
-                subprotocols=scope.get("subprotocols") or None,
-                additional_headers=_socket_headers(upstream.headers, _app_cookies(scope)),
-                proxy=None,
-                open_timeout=10,
-                max_size=_WS_MAX_MESSAGE,
-            )
-        except OSError, TimeoutError, InvalidHandshake, InvalidURI:
-            await send({"type": "websocket.close", "code": 1011, "reason": "Sandbox unavailable"})
-            return
-        async with connection:
-            await send({"type": "websocket.accept", "subprotocol": connection.subprotocol})
-            await self._pump(receive, send, connection, token, preview_id)
+        # A socket holds one of sandboxd's connections for the preview as long as
+        # it lasts, so it counts among them here too.
+        async with self._slot(preview_id) as admitted:
+            if not admitted:
+                await send({"type": "websocket.close", "code": 1013, "reason": "Preview busy"})
+                return
+            try:
+                connection = await _connect_without_redirects(
+                    url,
+                    subprotocols=scope.get("subprotocols") or None,
+                    additional_headers=_socket_headers(
+                        upstream.headers, _app_cookies(scope), result[1].port
+                    ),
+                    proxy=None,
+                    open_timeout=10,
+                    max_size=_WS_MAX_MESSAGE,
+                )
+            except OSError, TimeoutError, InvalidHandshake, InvalidURI:
+                await send(
+                    {"type": "websocket.close", "code": 1011, "reason": "Sandbox unavailable"}
+                )
+                return
+            async with connection:
+                await send({"type": "websocket.accept", "subprotocol": connection.subprotocol})
+                await self._pump(receive, send, connection, token, preview_id)
 
     async def _pump(
         self,

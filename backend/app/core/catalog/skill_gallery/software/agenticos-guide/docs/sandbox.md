@@ -758,10 +758,12 @@ agent starts the dev server with `execute`, detached, then calls `open_preview`
 with the port. The tab follows the server: a change the dev server reloads, the
 preview reloads too.
 
-It is off twice over, and both have to be on:
+It is off three times over, and all three have to be on:
 
 - The deployment sets `SANDBOX_PREVIEW_BASE_URL`, a site with a wildcard host;
   see [Configuration](https://vstorm-co.github.io/agenticos/configuration/#agent-workspaces).
+- `sandboxd` runs with `SANDBOXD_PREVIEWS_ENABLED=true`. It is off there by
+  default, and `sandboxd` refuses every preview until it is set.
 - The agent's Sandbox binding turns on **Live app previews**
   (`dev_server_preview`). Publish refuses it on the `state` backend and on a
   deployment without the setting.
@@ -791,10 +793,12 @@ link, which the preview host exchanges for a cookie of its own, valid on that
 one host. Every request through that cookie checks again that the person is
 still a member with a live sign-in and still has the conversation, and that the
 preview is still open. A positive check is reused for five seconds, because a
-dev server's first load is hundreds of requests. An open WebSocket, and a
-response still streaming, such as an event stream, is checked again every 30
-seconds. An API key cannot open a preview, and an impersonation session cannot
-open, list or close one.
+dev server's first load is hundreds of requests. A request still in progress
+is checked again every 30 seconds: one waiting on a slow first compile, a
+response still streaming, such as an event stream, and an open WebSocket. Access
+lost before the app answers shows a page; after that, the response is cut off.
+An API key cannot open a preview, and an impersonation session cannot open,
+list or close one.
 
 **What the app gets, and what it does not.** Each preview has a host of its own
 on the preview site, and that site is on a registrable domain apart from the
@@ -807,19 +811,26 @@ Before a request reaches the dev server, the API takes its own cookie out of
 `Cookie`, so the app gets back only the cookies it set. It removes
 `Authorization`, the API key header and anything addressed to `sandboxd`, and it
 sends `Origin` as `http://localhost:<port>`, the address the app is given as
-its host, so a framework that compares the two accepts a form post. It refuses
-a request or WebSocket that another site's page started.
+its host, so a framework that compares the two accepts a form post. A WebSocket
+gets the same cookies and `Origin`.
 
-From the answer it
-removes cookies set for a wider domain, refuses a redirect to another site and
-marks the response `private`, so a shared cache stores none of it. The app can
-be framed only by the console.
+The API refuses a request or WebSocket that
+another site's page started. A page that sends no referrer sends `Origin: null`
+with its form posts; the browser's `Sec-Fetch-Site` header, which no page can
+set, tells the preview's own posts, which pass, from another site's.
+
+From the answer it removes cookies set for a wider domain, refuses a redirect
+to another site, marks the response `private` and removes caching headers meant
+for a CDN alone, such as `CDN-Cache-Control` and `Surrogate-Control`, so a
+shared cache stores none of it. The app can be framed only by the console.
 
 **Limits.** A request body or a WebSocket message is at most 8 MiB, and the
-request headers 16 KiB. One API process relays 16 requests of a preview at a
-time; more wait up to 15 seconds for a turn, then get a 429 with `Retry-After`.
-The app has 120 seconds to start an answer. A response or an upload that breaks
-off is aborted, not ended, so neither side takes half a file for a whole one.
+request headers 16 KiB. One API process relays 16 requests and WebSockets of a
+preview at a time; more wait up to 15 seconds for a turn, then get a 429 with
+`Retry-After`, or a WebSocket close with code 1013. Once the request body is
+sent, the app has 120 seconds to start an answer. A response or an upload that
+breaks off is aborted, not ended, so neither side takes half a file for a whole
+one.
 
 ## How long anything survives
 

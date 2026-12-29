@@ -72,6 +72,15 @@ def _registrable_domain(host: str) -> str:
     return host
 
 
+def _site_host(url: str) -> str:
+    """The host of *url* as a browser sends it: lower case, IDNA-encoded, no final dot.
+
+    `pages.bücher.de` and `pages.xn--bcher-kva.de` are one site to a browser, and
+    so to the comparison of sites below.
+    """
+    return wire_spelling((urlsplit(url).hostname or "").removesuffix("."))
+
+
 def find_env_file() -> Path | None:
     """Find .env file in current or parent directories."""
     current = Path.cwd()
@@ -381,11 +390,11 @@ class Settings(BaseSettings):
         """
         if self.SANDBOX_PREVIEW_BASE_URL is None:
             return self
-        preview = urlsplit(self.SANDBOX_PREVIEW_BASE_URL).hostname or ""
+        preview = _site_host(self.SANDBOX_PREVIEW_BASE_URL)
         # Published pages are their own site for the same reason: a preview must
         # not set a cookie a page reads, nor a page one a preview reads.
         for site_url in (self.FRONTEND_URL, self.PUBLIC_BASE_URL, self.ARTIFACT_ORIGIN or ""):
-            other = urlsplit(site_url).hostname or ""
+            other = _site_host(site_url)
             if not other:
                 continue
             if other in {"localhost", "127.0.0.1"} and preview.endswith(".localhost"):

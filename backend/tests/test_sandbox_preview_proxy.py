@@ -265,8 +265,9 @@ async def _drive(
     app: SandboxPreviewProxy | None = None,
     method: str = "GET",
     headers: list[tuple[bytes, bytes]] | None = None,
+    pause: float = 0.0,
 ) -> list[dict[str, Any]]:
-    """One request whose browser sends `messages`, then holds the connection open."""
+    """One request whose browser sends `messages`, `pause` apart, then holds the connection open."""
     sent: list[dict[str, Any]] = []
     pending = iter(messages)
     scope = {
@@ -284,6 +285,7 @@ async def _drive(
 
     async def receive() -> Message:
         for message in pending:
+            await anyio.sleep(pause)
             return message
         await anyio.sleep_forever()
         raise AssertionError  # pragma: no cover
@@ -623,6 +625,48 @@ class TestRelay:
         sent = await _drive(uuid4(), [_REQUEST])
         assert sent[0]["status"] == 504 and b"took too long" in sent[1]["body"]
 
+    async def test_access_lost_while_the_app_compiles_is_a_page(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Rechecked from the start: a first compile can outlast the recheck.
+        monkeypatch.setattr(proxy, "RECHECK_SECONDS", 0.01)
+        abandoned = anyio.Event()
+
+        async def compile_forever(_request: httpx.Request) -> httpx.Response:
+            access.refusal = "This preview was closed."
+            try:
+                await anyio.sleep_forever()
+            finally:
+                abandoned.set()
+            raise AssertionError  # pragma: no cover
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(compile_forever))
+        monkeypatch.setattr(proxy, "relay_client", lambda: client)
+        sent = await _drive(uuid4(), [_REQUEST])
+        assert sent[0]["status"] == 403 and b"This preview was closed." in sent[1]["body"]
+        assert abandoned.is_set()
+
+    async def test_the_wait_for_an_answer_starts_once_the_upload_is_sent(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # A large upload on a slow line is not an app that does not answer.
+        monkeypatch.setattr(proxy, "FIRST_RESPONSE_SECONDS", 0.1)
+
+        async def answer(request: httpx.Request) -> httpx.Response:
+            return _answer(200, content=await request.aread())
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+        monkeypatch.setattr(proxy, "relay_client", lambda: client)
+        chunks = [{"type": "http.request", "body": b"x", "more_body": True}] * 5
+        sent = await _drive(
+            uuid4(),
+            [*chunks, {"type": "http.request", "body": b"y"}],
+            method="POST",
+            headers=[(b"transfer-encoding", b"chunked")],
+            pause=0.04,
+        )
+        assert sent[0]["status"] == 200 and sent[1]["body"] == b"xxxxxy"
+
     async def test_a_preview_queues_past_its_connections_then_says_busy(
         self, access: Access, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -806,6 +850,50 @@ class TestRelay:
         )
         assert seen[0].headers.get_list("cookie") == ["theme=dark; sid=abc"]
 
+    @pytest.mark.parametrize(
+        ("fetch_site", "status"), [("same-origin", 204), ("cross-site", 403), (None, 403)]
+    )
+    async def test_an_opaque_origin_passes_only_from_the_preview_itself(
+        self, access: Access, sandboxd, fetch_site: str | None, status: int
+    ) -> None:
+        # A form post from a page with `Referrer-Policy: no-referrer` (Helmet's
+        # default) says `Origin: null`; the browser's Sec-Fetch-Site says whence.
+        seen = sandboxd(lambda _: _answer(204))
+        preview_id = uuid4()
+        headers = {"Cookie": f"{COOKIE}={_token(preview_id)}", "Origin": "null"}
+        if fetch_site is not None:
+            headers["Sec-Fetch-Site"] = fetch_site
+        async with _browser(preview_id) as browser:
+            response = await browser.post("/login", headers=headers)
+        assert response.status_code == status
+        if status == 204:
+            assert seen[0].headers["origin"] == "http://localhost:5173"
+
+    async def test_caching_meant_for_a_cdn_is_dropped(self, access: Access, sandboxd) -> None:
+        # A CDN obeys these before `Cache-Control`, and would keep the response.
+        sandboxd(
+            lambda _: _answer(
+                200,
+                headers=[
+                    ("cdn-cache-control", "public, max-age=600"),
+                    ("Surrogate-Control", "max-age=600"),
+                    ("cloudflare-cdn-cache-control", "max-age=600"),
+                    ("vercel-cdn-cache-control", "max-age=600"),
+                    ("etag", '"v1"'),
+                ],
+            )
+        )
+        preview_id = uuid4()
+        async with _browser(preview_id) as browser:
+            response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
+        assert not {
+            "cdn-cache-control",
+            "surrogate-control",
+            "cloudflare-cdn-cache-control",
+            "vercel-cdn-cache-control",
+        } & set(response.headers.keys())
+        assert response.headers["etag"] == '"v1"'
+
     async def test_the_app_is_sent_its_own_origin(self, access: Access, sandboxd) -> None:
         # sandboxd sends `Host: localhost:<port>`; a framework comparing the two
         # would refuse every form post.
@@ -986,6 +1074,7 @@ class TestWebSocket:
             seen["path"] = connection.request.path
             seen["token"] = connection.request.headers.get("X-Sandbox-Token")
             seen["cookie"] = connection.request.headers.get("Cookie")
+            seen["origin"] = connection.request.headers.get("Origin")
             async for message in connection:
                 await connection.send(message)
 
@@ -1013,6 +1102,8 @@ class TestWebSocket:
             "path": "/sessions/sess/previews/reg/ws/__vite_hmr?token=abc",
             "token": "sandbox-secret",
             "cookie": "sid=abc",
+            # As over HTTP: the origin of a page served by `localhost:<port>`.
+            "origin": "http://localhost:5173",
         }
 
     async def test_a_redirect_from_the_sandbox_is_not_followed(self, access: Access) -> None:
@@ -1159,6 +1250,45 @@ class TestWebSocket:
             access.refusal = "This preview was closed."
             closed = await socket.outbox.receive()
         assert closed == {"type": "websocket.close", "code": 4403, "reason": "Preview refused"}
+
+    async def test_a_socket_waits_for_one_of_the_previews_connections(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # sandboxd counts a socket among the preview's connections for as long
+        # as it lasts, so the proxy does too.
+        monkeypatch.setattr(proxy, "PREVIEW_CONNECTIONS", 1)
+        monkeypatch.setattr(proxy, "SLOT_WAIT_SECONDS", 0.05)
+        release = anyio.Event()
+
+        class Held(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                await release.wait()
+                yield b"x"
+
+        client = httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=Held()))
+        )
+        monkeypatch.setattr(proxy, "relay_client", lambda: client)
+        app = SandboxPreviewProxy(AsyncMock())
+        preview_id = uuid4()
+        socket = Socket(preview_id, _token(preview_id), [])
+
+        async def hold() -> None:
+            await _drive(preview_id, [_REQUEST], app=app)
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(hold)
+            await anyio.wait_all_tasks_blocked()
+            await socket.inbox.send({"type": "websocket.connect"})
+            with anyio.fail_after(5):
+                await app(socket.scope, socket.receive, socket.send)
+            release.set()
+        assert await socket.outbox.receive() == {
+            "type": "websocket.close",
+            "code": 1013,
+            "reason": "Preview busy",
+        }
+        assert app._slots == {}
 
     async def test_a_closed_browser_does_not_fail_the_close(self, access: Access) -> None:
         async def leave(connection: ServerConnection) -> None:
