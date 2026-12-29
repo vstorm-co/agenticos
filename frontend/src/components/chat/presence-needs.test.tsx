@@ -100,6 +100,16 @@ describe("PresenceNeeds", () => {
     expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
+  it("settles the call that the caller may decide, past one that somebody else has to", async () => {
+    const value = approval({ may_decide: false });
+    value.approvals.push({ id: "ap2", tool_name: "web_search", may_decide: true });
+    show(value);
+
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+
+    expect(decide.mock.calls.map(([vars]) => vars)).toEqual([{ id: "ap2", approved: true }]);
+  });
+
   it("answers a plain question with a pick or typed text", async () => {
     show(asking({ question: "Which region?", options: [{ label: "EU" }, { label: "US" }] }));
 
