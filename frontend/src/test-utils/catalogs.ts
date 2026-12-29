@@ -1,3 +1,5 @@
+import { createTranslator } from "next-intl";
+
 import type { Locale } from "@/lib/locales";
 
 import type en from "../../messages/en.json";
@@ -11,4 +13,12 @@ import type en from "../../messages/en.json";
  */
 export async function loadCatalog(locale: Locale): Promise<typeof en> {
   return (await import(`../../messages/${locale}.json`)).default;
+}
+
+/** A translator over a whole catalog, without a type naming each of its keys. */
+export function translator(locale: Locale, messages: object) {
+  return createTranslator({ locale, messages } as never) as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string;
 }

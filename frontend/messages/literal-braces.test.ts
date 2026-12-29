@@ -6,10 +6,10 @@ import {
   type SelectElement,
 } from "@formatjs/icu-messageformat-parser";
 import { describe, expect, it } from "vitest";
-import { createTranslator, type AbstractIntlMessages } from "next-intl";
+import { createTranslator } from "next-intl";
 
 import en from "./en.json";
-import { loadCatalog } from "../src/test-utils/catalogs";
+import { loadCatalog, translator } from "../src/test-utils/catalogs";
 
 const bg = await loadCatalog("bg");
 const de = await loadCatalog("de");
@@ -67,7 +67,7 @@ function literalText(nodes: readonly MessageFormatElement[]): string {
 }
 
 describe("Ukrainian console rendering", () => {
-  const t = createTranslator({ locale: "uk", messages: uk as AbstractIntlMessages });
+  const t = translator("uk", uk);
 
   it("translates product nouns while preserving explicitly identified code and brands", () => {
     const source = new Map(entries(en));

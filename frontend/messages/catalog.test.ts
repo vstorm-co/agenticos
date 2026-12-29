@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createTranslator, type AbstractIntlMessages } from "next-intl";
+import { createTranslator } from "next-intl";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
 
 import en from "./en.json";
-import { loadCatalog } from "../src/test-utils/catalogs";
+import { loadCatalog, translator } from "../src/test-utils/catalogs";
 
 const de = await loadCatalog("de");
 const pl = await loadCatalog("pl");
@@ -577,7 +577,7 @@ describe.each([
 });
 
 it("names Ukrainian breadcrumb navigation accessibly", () => {
-  const t = createTranslator({ locale: "uk", messages: uk as AbstractIntlMessages });
+  const t = translator("uk", uk);
   expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
   expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
   expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
