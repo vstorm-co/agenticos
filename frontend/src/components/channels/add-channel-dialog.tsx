@@ -72,6 +72,7 @@ const PLATFORMS: readonly ChannelPlatform[] = [
   "email",
   "imessage",
   "whatsapp",
+  "zalo",
   "feishu",
 ];
 
@@ -91,6 +92,7 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   matrix: "Matrix",
   // i18n-exempt: a product's own name, written the same in every language
   google_chat: "Google Chat",
+  zalo: "Zalo",
   // i18n-exempt: a product\'s own name, written the same in every language
   whatsapp: "WhatsApp",
   // i18n-exempt: a product's own name, written the same in every language
@@ -111,6 +113,7 @@ const TOKEN_HINT: Record<ChannelPlatform, string> = {
   matrix: "botTokenHintMatrix",
   google_chat: "botTokenHintGoogleChat",
   whatsapp: "botTokenHintWhatsapp",
+  zalo: "botTokenHintZalo",
   feishu: "botTokenHintFeishu",
 };
 
@@ -375,7 +378,10 @@ export function AddChannelDialog({
           : {}),
         ...(platform === "feishu" ? { rate_answers: false } : answerStyle),
         ...(platform === "discord" ||
-        (respondToBroadcasts && platform !== "whatsapp" && platform !== "feishu")
+        (respondToBroadcasts &&
+          platform !== "whatsapp" &&
+          platform !== "zalo" &&
+          platform !== "feishu")
           ? {
               access_policy: {
                 ...(respondToBroadcasts ? { respond_to_broadcasts: true } : {}),
@@ -902,7 +908,7 @@ export function AddChannelDialog({
                   </>
                 )}
 
-                {platform !== "whatsapp" && platform !== "feishu" && (
+                {platform !== "whatsapp" && platform !== "zalo" && platform !== "feishu" && (
                   <MentionPolicyFields
                     idPrefix="channel"
                     platform={platform}

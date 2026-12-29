@@ -132,6 +132,19 @@ Two things are versioned separately from this file and worth knowing about:
 - See the current indexing step, progress counts, and last update for each
   knowledge base document. Editors can retry a stalled document from its saved
   original. (#4368)
+### Added
+
+- **Zalo** is a channel, for one-to-one chats through the official Zalo Bot
+  Platform. Register the bot's token under **Channels → Add channel**, bind an
+  agent, then choose **Register Zalo webhook** in the channel's settings.
+  Members link with `/link`, approvals and questions are answered with a
+  number, and photos, files and voice messages are read. Group chats are not
+  served. See [Zalo](docs/channels.md#zalo).
+
+### Upgrading
+
+- Apply `0518_zalo_channel.py`, which lets `agent_exposures.surface` be `zalo`.
+  Its downgrade deletes Zalo bots and their bindings.
 
 ## [1.134.0] - 2026-12-25
 

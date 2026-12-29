@@ -16,6 +16,7 @@ checks — the surface changes, the agent does not.
 | **Telegram** | a bot token | a Telegram account, optionally linked |
 | **Mattermost** | a bot token and your server URL | a Mattermost account, optionally linked |
 | **WhatsApp** | a Meta app, a business number and an access token | a WhatsApp account, linked by a code sent from the chat |
+| **Zalo** | a bot token | a Zalo account, optionally linked |
 | **Feishu / Lark** | a self-built app with outbound WebSocket or a public HTTPS webhook | a Feishu or Lark account, linked by a link sent from the chat |
 
 The dashboard also opens as a [desktop app](desktop.md): a window around the same
@@ -2578,7 +2579,7 @@ are visible in **Admin → System → Background jobs** (`deliver-channel-handba
 
 ### Routine answers in a private chat { #routine-answers-in-a-private-chat }
 
-A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Google Chat, Discord or Matrix that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
+A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix or Zalo that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
 
 The private-chat routine send has one durable attempt. If the worker stops or the platform does not confirm acceptance, it is marked unavailable rather than sent automatically again; the complete answer remains in the console. This favors avoiding duplicate messages over retrying an uncertain send.
 
@@ -3710,6 +3711,29 @@ delivery or agent binding. Webhook registration remains a separate explicit
 `channel-webhook-register` action; no macOS permissions or Private API settings
 are changed.
 
+
+## Zalo { #zalo }
+
+A Zalo bot runs on the official [Zalo Bot Platform](https://bot.zapps.me/docs/) and answers in one-to-one chats. Zalo marks group chats as beta, so a message from a group is ignored.
+
+1. In the Zalo app, open the **Zalo Bot Manager** official account and choose **Tạo bot**. The bot's name must start with `Bot`. Zalo sends you its token in Zalo.
+2. Register the bot: **Channels → Add channel**, platform **Zalo**, and paste the token. It is sealed in the vault.
+3. Publish the agent and bind it to the bot under **Channels → Bind agent** or the agent's **Availability** tab.
+4. Edit the channel and choose **Register Zalo webhook**. From a terminal, `uv run agenticos cmd channel-webhook-register --bot-id <uuid>` does the same.
+
+**Register again after changing the token.** A new token replaces the webhook secret, so the bot the old token belonged to can no longer deliver messages.
+
+Zalo tests the address as soon as it is registered, and the console shows the reason when it fails. Zalo calls `/api/v1/zalo/{bot_id}/webhook` at the origin in `PUBLIC_BASE_URL` with a `Java/<version>` user agent: a firewall or CDN that blocks it (`webhook.http.403`) has to let it through. Every request carries the bot's own secret in `X-Bot-Api-Secret-Token`, which is checked before the body is read.
+
+**Who is speaking** is the sender's Zalo user ID. To use the bot as an AgenticOS member, send `/link` and confirm in the console.
+
+**How answers look.** Zalo cannot edit a sent message, so the bot shows that it is typing and then answers whole. An answer over 2,000 characters is split. Bold, italic, headings, lists and quotes are drawn; a table becomes plain lines, and a link is written out in full.
+
+**Approvals and questions are numbered.** Zalo has no buttons: reply with just the number shown.
+
+**Files.** The agent reads the photos, files and voice messages somebody sends, up to the upload limit; stickers are ignored. It sends photos up to 10 MB, and common documents, archives, images, audio and video up to 50 MB.
+
+**Limits are Zalo's.** Its plan caps the messages a bot sends each month and the people it serves, and each part of a split answer, file and prompt counts. When the quota is used up, Zalo refuses the answer; it stays in the console.
 
 ## Older history and authenticated previews { #history-pages-and-live-views }
 
