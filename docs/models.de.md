@@ -1,5 +1,5 @@
 ---
-source_sha: "b389a15759b3"
+source_sha: "c6a757842ddb"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -780,6 +780,7 @@ nie gesagt, wer die Mitglieder sind.
     "issuer": "agenticos",
     "audience": null,
     "subject": "user_id",
+    "include_email": false,
     "lifetime_seconds": 120,
     "when_no_member": "omit"
   }
@@ -795,6 +796,11 @@ erneut geprüft. Der Schlüssel wird nie zurückgegeben, und ein Profil, dessen
 Schlüssel gelöscht wurde oder nicht mehr für seinen Endpunkt gespeichert ist,
 verweigert seine Runs, statt sie unsigniert zu senden.
 
+`include_email` fügt jedem Token die bestätigte Adresse des Mitglieds hinzu.
+Lassen Sie es aus, solange das Gateway die Adresse nicht braucht: `sub` genügt
+zum Zählen und Begrenzen, ein Token ist signiert, aber nicht verschlüsselt, und
+Gateways protokollieren oft die Header der Anfragen.
+
 **Was die Bestätigung sagt.** Ein kompaktes JWT mit dem Header `{"alg": "HS256",
 "typ": "JWT"}`, für jede Anfrage neu signiert, gestreamt oder nicht:
 
@@ -804,7 +810,7 @@ verweigert seine Runs, statt sie unsigniert zu senden.
 | `aud` | Nur wenn das Profil `audience` setzt: dieser Wert |
 | `sub` | Mit `subject: user_id` die ID des Mitglieds auf dieser Plattform. Mit `subject: oidc_subject` das `sub`, das `OIDC_ISSUER` des Deployments ihm gegeben hat |
 | `idp` | Nur mit `oidc_subject`: `OIDC_ISSUER` ohne abschließenden Schrägstrich, der Aussteller, zu dem dieses `sub` gehört |
-| `email` | Die Adresse des Mitglieds, wenn sie bestätigt ist |
+| `email` | Nur wenn das Profil `include_email` setzt: die Adresse des Mitglieds, wenn sie bestätigt ist |
 | `org` | Die ID der Organisation |
 | `run` | Die ID des Runs |
 | `iat`, `exp` | Ganzzahlen; `exp` ist `iat` plus `lifetime_seconds`, 10 bis 300 |

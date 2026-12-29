@@ -187,7 +187,6 @@ async def test_each_request_carries_a_fresh_assertion_the_gateway_can_verify(
     assert claims == {
         "iss": "agenticos",
         "sub": str(member.user_id),
-        "email": "ada@example.com",
         "org": str(member.organization_id),
         "run": str(member.run_id),
         "iat": claims["iat"],
@@ -311,6 +310,22 @@ async def test_an_oidc_subject_travels_with_its_issuer_and_needs_one() -> None:
     assert signer.sign(_member(oidc_subject=None)) is None
     # The platform's own id belongs to no identity provider.
     assert "idp" not in _verified(_signer().sign(_member()) or "")
+
+
+def test_the_address_travels_only_where_the_profile_asks_for_it() -> None:
+    """A token is signed, not encrypted, and gateways log headers: a profile that names
+    its members by an opaque `sub` does not send the gateway their addresses too."""
+
+    def claims(signer: MemberAssertionSigner, member: AssertedMember) -> dict[str, Any]:
+        return _verified(signer.sign(member) or "")
+
+    assert "email" not in claims(_signer(), _member())
+    assert "email" not in claims(_signer(subject="oidc_subject"), _member())
+    for subject in ("user_id", "oidc_subject"):
+        asked = _signer(subject=subject, include_email=True)
+        assert claims(asked, _member())["email"] == "ada@example.com"
+        # An address that is not verified is never sent, whatever the profile asks.
+        assert "email" not in claims(asked, _member(email=None))
 
 
 def test_an_audience_names_the_one_gateway_its_tokens_are_for() -> None:
@@ -465,6 +480,7 @@ def test_the_defaults_are_off_by_choice_and_neutral() -> None:
     )
     assert (assertion.lifetime_seconds, assertion.when_no_member) == (120, "omit")
     assert assertion.audience is None
+    assert assertion.include_email is False
 
 
 def test_the_key_never_shows_in_a_repr() -> None:
@@ -489,7 +505,7 @@ async def test_ten_people_running_at_once_on_one_profile_are_each_asserted_alone
         provider="openai_compatible",
         model=MODEL,
         params={},
-        credential=_credential(_signer()),
+        credential=_credential(_signer(include_email=True)),
         fallbacks=[],
     )
     organization_id = uuid4()

@@ -1,5 +1,5 @@
 ---
-source_sha: "b389a15759b3"
+source_sha: "c6a757842ddb"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -738,6 +738,7 @@ członkowie.
     "issuer": "agenticos",
     "audience": null,
     "subject": "user_id",
+    "include_email": false,
     "lifetime_seconds": 120,
     "when_no_member": "omit"
   }
@@ -752,6 +753,11 @@ Przeniesienie profilu na inny endpoint sprawdza go ponownie. Klucz nigdy nie
 jest zwracany, a profil, którego klucz usunięto albo który nie jest już zapisany
 dla jego endpointu, odmawia swoich runów zamiast wysyłać je bez podpisu.
 
+`include_email` dodaje do każdego tokenu zweryfikowany adres członka. Zostaw je
+wyłączone, chyba że bramka potrzebuje adresu: `sub` wystarcza do liczenia i
+limitowania, token jest podpisany, ale nie zaszyfrowany, a bramki często
+zapisują w logach nagłówki żądań.
+
 **Co mówi poświadczenie.** Kompaktowy JWT z nagłówkiem `{"alg": "HS256", "typ":
 "JWT"}`, podpisywany na nowo dla każdego żądania, strumieniowanego lub nie:
 
@@ -761,7 +767,7 @@ dla jego endpointu, odmawia swoich runów zamiast wysyłać je bez podpisu.
 | `aud` | Tylko gdy profil ustawia `audience`: ta wartość |
 | `sub` | Przy `subject: user_id` id członka na tej platformie. Przy `subject: oidc_subject` `sub`, który nadał mu `OIDC_ISSUER` wdrożenia |
 | `idp` | Tylko przy `oidc_subject`: `OIDC_ISSUER` bez końcowego ukośnika, wystawca, do którego należy ten `sub` |
-| `email` | Adres członka, jeśli jest zweryfikowany |
+| `email` | Tylko gdy profil ustawia `include_email`: adres członka, jeśli jest zweryfikowany |
 | `org` | Id organizacji |
 | `run` | Id runa |
 | `iat`, `exp` | Liczby całkowite; `exp` to `iat` plus `lifetime_seconds`, od 10 do 300 |

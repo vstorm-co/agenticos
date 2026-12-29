@@ -1,5 +1,5 @@
 ---
-source_sha: "b389a15759b3"
+source_sha: "c6a757842ddb"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -755,6 +755,7 @@ dice quiénes son los miembros.
     "issuer": "agenticos",
     "audience": null,
     "subject": "user_id",
+    "include_email": false,
     "lifetime_seconds": 120,
     "when_no_member": "omit"
   }
@@ -769,6 +770,11 @@ endpoint. Mover el perfil a otro endpoint la comprueba de nuevo. La clave nunca
 se devuelve, y un perfil cuya clave se borró, o ya no está guardada para su
 endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
 
+`include_email` añade a cada token la dirección verificada del miembro. Déjalo
+desactivado salvo que la pasarela necesite la dirección: `sub` basta para contar
+y limitar, un token está firmado pero no cifrado, y las pasarelas suelen
+registrar las cabeceras de las peticiones.
+
 **Qué dice la aserción.** Un JWT compacto, con la cabecera `{"alg": "HS256",
 "typ": "JWT"}`, firmado de nuevo para cada petición, en streaming o no:
 
@@ -778,7 +784,7 @@ endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
 | `aud` | Solo cuando el perfil define `audience`: ese valor |
 | `sub` | Con `subject: user_id`, el id del miembro en esta plataforma. Con `subject: oidc_subject`, el `sub` que le dio el `OIDC_ISSUER` del despliegue |
 | `idp` | Solo con `oidc_subject`: `OIDC_ISSUER` sin la barra final, el emisor al que pertenece ese `sub` |
-| `email` | La dirección del miembro, cuando está verificada |
+| `email` | Solo cuando el perfil define `include_email`: la dirección del miembro, cuando está verificada |
 | `org` | El id de la organización |
 | `run` | El id del run |
 | `iat`, `exp` | Enteros; `exp` es `iat` más `lifetime_seconds`, de 10 a 300 |

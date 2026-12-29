@@ -158,6 +158,7 @@ async def member_assertion_signer(
         when_no_member=assertion.when_no_member,
         key=key.signing_key,
         audience=assertion.audience,
+        include_email=assertion.include_email,
     )
 
 

@@ -138,7 +138,11 @@ async def test_an_imported_model_is_created_with_the_assertion_its_definition_ca
         "base_url": "https://gateway.example/v1",
     }
     if asserted:
-        payload["member_assertion"] = {"secret_id": str(signing_key), "header": "X-Team-Member"}
+        payload["member_assertion"] = {
+            "secret_id": str(signing_key),
+            "header": "X-Team-Member",
+            "include_email": True,
+        }
     await PortabilityService(mock_db_session)._create(
         AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
         BundleResourceKind.MODEL_PROFILE,
@@ -149,6 +153,7 @@ async def test_an_imported_model_is_created_with_the_assertion_its_definition_ca
     if asserted:
         assert assertion.secret_id == signing_key
         assert assertion.header == "X-Team-Member"
+        assert assertion.include_email is True
     else:
         assert assertion is None
 

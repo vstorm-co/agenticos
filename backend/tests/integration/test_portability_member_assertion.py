@@ -62,7 +62,7 @@ async def _keys(db: AsyncSession, ctx: AuthContext) -> tuple[UUID, UUID]:
 
 
 async def _exported_agent(
-    db: AsyncSession, ctx: AuthContext, assertion: dict[str, str | int] | None
+    db: AsyncSession, ctx: AuthContext, assertion: dict[str, str | int | bool] | None
 ) -> tuple[BundleImportCreate, str, MemberAssertion | None]:
     """An agent on a gateway profile, exported with every copyable dependency."""
     provider, signing = await _keys(db, ctx)
@@ -120,6 +120,7 @@ async def test_a_copied_profile_signs_with_the_key_the_importer_mapped(db: Async
             "issuer": "agenticos-eu",
             "audience": "gateway.example",
             "subject": "user_id",
+            "include_email": True,
             "lifetime_seconds": 60,
             "when_no_member": "agent_owner",
         },

@@ -104,10 +104,11 @@ def refused_header(name: str) -> str | None:
 class AssertedMember:
     """The member a request is made for, as a gateway is told.
 
-    `email` is set only where the account's address is verified. `oidc_issuer`
-    and `oidc_subject` are set together, and only where the person signed in
-    through the deployment's configured OIDC issuer: the issuer without its
-    trailing slash, and the `sub` it gave them.
+    `email` is set only where the account's address is verified, and sent only
+    by a profile that asks for it. `oidc_issuer` and `oidc_subject` are set
+    together, and only where the person signed in through the deployment's
+    configured OIDC issuer: the issuer without its trailing slash, and the `sub`
+    it gave them.
     """
 
     user_id: UUID
@@ -137,6 +138,7 @@ class MemberAssertionSigner:
     when_no_member: WhenNoMember
     key: SecretStr = field(repr=False)
     audience: str | None = None
+    include_email: bool = False
 
     def sign(self, member: AssertedMember) -> str | None:
         """A compact HS256 JWT for `member`, or `None` when it has no such subject.
@@ -145,6 +147,10 @@ class MemberAssertionSigner:
         that issuer as `idp`, and a member with no identity of the configured
         issuer is not asserted at all. An `audience` travels as `aud`, so a
         gateway can refuse a token minted for another one signed with the same key.
+        The member's address travels as `email` only where the profile sets
+        `include_email`: the token is signed, not encrypted, and gateways log
+        request headers, so a profile naming members by an opaque `sub` would
+        otherwise hand every address to the gateway as well.
         """
         claims: dict[str, str | int] = {"iss": self.issuer}
         if self.subject == "user_id":
@@ -161,7 +167,7 @@ class MemberAssertionSigner:
         }
         if self.audience is not None:
             claims["aud"] = self.audience
-        if member.email is not None:
+        if self.include_email and member.email is not None:
             claims["email"] = member.email
         if member.run_id is not None:
             claims["run"] = str(member.run_id)

@@ -718,6 +718,7 @@ a vendor's public API is never told who the members are.
     "issuer": "agenticos",
     "audience": null,
     "subject": "user_id",
+    "include_email": false,
     "lifetime_seconds": 120,
     "when_no_member": "omit"
   }
@@ -732,6 +733,10 @@ endpoint checks it again. The key is never returned, and a profile whose key was
 deleted, or is no longer stored for its endpoint, refuses its runs rather than
 sending them unsigned.
 
+`include_email` adds the member's verified address to each token. Leave it off
+unless the gateway needs the address: `sub` is enough to count and limit, a
+token is signed but not encrypted, and gateways often log request headers.
+
 **What the assertion says.** A compact JWT, header `{"alg": "HS256", "typ":
 "JWT"}`, signed fresh for every request, streamed or not:
 
@@ -741,7 +746,7 @@ sending them unsigned.
 | `aud` | Only when the profile sets `audience`: that value |
 | `sub` | With `subject: user_id`, the member's id on this platform. With `subject: oidc_subject`, the `sub` the deployment's `OIDC_ISSUER` gave them |
 | `idp` | Only with `oidc_subject`: `OIDC_ISSUER` without its trailing slash, the issuer that `sub` belongs to |
-| `email` | The member's address, when it is verified |
+| `email` | Only when the profile sets `include_email`: the member's address, when it is verified |
 | `org` | The organization's id |
 | `run` | The run's id |
 | `iat`, `exp` | Integers; `exp` is `iat` plus `lifetime_seconds`, 10 to 300 |

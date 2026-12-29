@@ -110,9 +110,9 @@ class MemberAssertion(BaseSchema):
 
     Each request carries, in `header`, a compact HS256 JWT signed with the vault
     key `secret_id` names: `iss`, `sub`, `org`, `iat` and `exp`, with `aud` where
-    an `audience` is set, `email` where the member's address is verified, `run`
-    where the request belongs to one and, for an `oidc_subject`, `idp`: the OIDC
-    issuer that subject belongs to.
+    an `audience` is set, `email` where `include_email` is set and the member's
+    address is verified, `run` where the request belongs to one and, for an
+    `oidc_subject`, `idp`: the OIDC issuer that subject belongs to.
     Only for a profile on an `openai_compatible` endpoint, with a key of purpose
     `model_member_assertion` stored for that endpoint. The key is never returned.
     """
@@ -156,6 +156,14 @@ class MemberAssertion(BaseSchema):
             "the subject the deployment's OIDC issuer (`OIDC_ISSUER`) gave them, sent with "
             "that issuer as `idp`. A member who did not sign in through that issuer is then "
             "asserted by no request"
+        ),
+    )
+    include_email: bool = Field(
+        default=False,
+        description=(
+            "Whether each assertion also carries the member's address as `email`, where it "
+            "is verified. Off, the gateway is told `sub` alone, which is enough to count and "
+            "limit: a token is signed, not encrypted, and gateways often log request headers"
         ),
     )
     lifetime_seconds: int = Field(

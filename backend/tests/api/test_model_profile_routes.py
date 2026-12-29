@@ -393,12 +393,17 @@ async def test_a_member_assertion_reaches_creation_and_its_key_never_comes_back(
         json=_profile(
             provider="openai_compatible",
             base_url="https://gateway.example/v1",
-            member_assertion={"secret_id": str(secret_id), "subject": "oidc_subject"},
+            member_assertion={
+                "secret_id": str(secret_id),
+                "subject": "oidc_subject",
+                "include_email": True,
+            },
         ),
     )
     assert response.status_code == 201
     assertion = created.await_args.kwargs["member_assertion"]
     assert (assertion.secret_id, assertion.subject) == (secret_id, "oidc_subject")
+    assert assertion.include_email is True
 
     stored = _stored("gpt-4.1")
     stored.member_assertion = assertion.model_dump(mode="json")
@@ -412,6 +417,7 @@ async def test_a_member_assertion_reaches_creation_and_its_key_never_comes_back(
         "issuer": "agenticos",
         "audience": None,
         "subject": "oidc_subject",
+        "include_email": True,
         "lifetime_seconds": 120,
         "when_no_member": "omit",
     }

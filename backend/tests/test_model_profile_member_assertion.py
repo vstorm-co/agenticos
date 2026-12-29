@@ -88,6 +88,7 @@ async def test_an_assertion_signed_with_a_key_stored_for_the_gateway_is_kept() -
         "issuer": "agenticos",
         "subject": "user_id",
         "audience": None,
+        "include_email": False,
         "lifetime_seconds": 120,
         "when_no_member": "agent_owner",
     }
@@ -318,6 +319,7 @@ async def test_a_run_signs_with_the_profiles_contract_and_the_opened_key() -> No
         issuer="agents",
         audience="https://gateway.example",
         subject="oidc_subject",
+        include_email=True,
         lifetime_seconds=60,
     ).model_dump(mode="json")
 
@@ -331,6 +333,7 @@ async def test_a_run_signs_with_the_profiles_contract_and_the_opened_key() -> No
         when_no_member="omit",
         key=SecretStr(SIGNING_KEY),
         audience="https://gateway.example",
+        include_email=True,
     )
 
 

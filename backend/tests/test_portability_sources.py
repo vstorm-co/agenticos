@@ -614,7 +614,10 @@ async def test_a_member_assertion_is_exported_with_its_key_as_a_vault_reference(
 
     identity, provider_key, signing_key = uuid4(), uuid4(), uuid4()
     stored = MemberAssertion(
-        secret_id=signing_key, audience="gateway.example", when_no_member="agent_owner"
+        secret_id=signing_key,
+        audience="gateway.example",
+        include_email=True,
+        when_no_member="agent_owner",
     ).model_dump(mode="json")
     row = SimpleNamespace(
         id=identity,
@@ -645,6 +648,7 @@ async def test_a_member_assertion_is_exported_with_its_key_as_a_vault_reference(
     assert result.copyable
     assert result.definition is not None
     assert result.definition["member_assertion"] == stored
+    assert stored["include_email"] is True, "the fixture must carry a non-default choice"
     assert result.content is not None
     assert {ref.path: ref.target for ref, _ in references_for(result.content)} == {
         ("secret_id",): f"secret/{provider_key}",
