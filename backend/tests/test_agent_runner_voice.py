@@ -12,6 +12,7 @@ import pytest
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.agents.hand_off import HAND_OFF_TOOL
+from app.agents.organization_rules import OrganizationRules
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.voice import VoiceOptions
 from app.core.permissions import AuthContext, OrgRoleName
@@ -255,10 +256,14 @@ async def test_the_twin_is_the_agents_text_run_settling_approvals_with_the_calle
     prepared = await runner_with_mocks.service.prepare(_ctx(), agent.id, voice=voice)
     assert prepared.hand_off is not None
 
+    call = runner_with_mocks.build_agent.call_args
     prepared.hand_off._build()
 
     twin = runner_with_mocks.build_agent.call_args
     assert twin.kwargs["answering_call"] is voice.options
+    # One object, so what the call has read of the organization's rules holds the twin too.
+    assert isinstance(twin.kwargs["organization_rules"], OrganizationRules)
+    assert twin.kwargs["organization_rules"] is call.kwargs["organization_rules"]
     assert "voice" not in twin.kwargs
     assert [binding.id for binding in twin.args[0].capabilities] == ["sandbox"]
     assert HAND_OFF_TOOL not in _tool_names(twin.kwargs["extra_toolsets"])

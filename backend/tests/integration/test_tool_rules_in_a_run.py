@@ -7,8 +7,10 @@ from decimal import Decimal
 from typing import Any
 from unittest.mock import patch
 
+import httpx2
 import pytest
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.common_tools import web_fetch
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -18,7 +20,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import (
@@ -28,14 +30,20 @@ from app.agents.capabilities import (
     load_builtins,
     register,
 )
+from app.agents.capabilities.approval import ApprovalGate
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, SubagentRef
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalDecidedVia, RunStatus, ToolApproval
-from app.db.models.organization_tool_rule import OrganizationToolRule
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
+from app.db.session import get_db_context
 from app.repositories import agent_run_repo, conversation_repo
-from app.schemas.tool_rules import OrganizationToolRuleSpec
+from app.schemas.agent_trigger import TriggerCreate
+from app.schemas.tool_rules import OrganizationToolRuleSpec, RoutineRuleConsentCreate
 from app.services.agent_runner import AgentRunnerService
+from app.services.agent_trigger import AgentTriggerService
 from app.services.approvals import ApprovalService
+from app.services.tool_rule_consents import RoutineRuleConsentService
 from app.services.tool_rules import ToolRuleService
 from tests.integration.test_platform_flows import (
     Tenant,
@@ -237,3 +245,204 @@ async def test_the_rules_of_another_organization_do_not_reach_the_run(
     await AgentRunnerService(db).execute(tenant.ctx, agent.id, "post it")
 
     assert posts.sent == ["ann"]
+
+
+async def _routine(db: AsyncSession, tenant: Tenant, agent: Agent) -> AgentTrigger:
+    tenant.organization.chat_may_waive_approvals = True
+    trigger = await AgentTriggerService(db).create(
+        tenant.ctx, agent.id, TriggerCreate(prompt="post it", interval_seconds=900)
+    )
+    await db.commit()
+    return trigger
+
+
+async def _consent(db: AsyncSession, tenant: Tenant, trigger: AgentTrigger) -> None:
+    """Let the routine use every tool a rule asks about, as somebody would in the console."""
+    service = RoutineRuleConsentService(db)
+    review = await service.review(tenant.ctx, trigger.agent_id, trigger.id)
+    await service.give(
+        tenant.ctx,
+        trigger.agent_id,
+        trigger.id,
+        RoutineRuleConsentCreate.model_validate(
+            {
+                "review_token": review.review_token,
+                "tools": [
+                    {"rule_id": item.rule_id, "tool": item.tool, "connection_id": None}
+                    for item in review.items
+                ],
+            }
+        ),
+    )
+    await db.commit()
+
+
+async def _fired(db: AsyncSession, trigger: AgentTrigger) -> AgentRun:
+    await AgentTriggerService(db).fire(trigger.id)
+    await db.commit()
+    await db.refresh(trigger)
+    assert trigger.last_run_id is not None
+    return await db.get_one(AgentRun, trigger.last_run_id)
+
+
+@pytest.mark.parametrize("delegating", [False, True], ids=["own", "delegates"])
+async def test_a_routine_waits_for_a_person_until_somebody_consents(
+    db: AsyncSession, posts: _Posts, delegating: bool
+) -> None:
+    tenant, agent = await _poster(db, delegating=delegating)
+    await _rule(db, tenant, "ask")
+    trigger = await _routine(db, tenant, agent)
+
+    run = await _fired(db, trigger)
+
+    assert posts.sent == []
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+    [row] = [row for row in await _records(db, run) if row.capability_tool_id == SEND]
+    assert (row.status, row.required_by_org) == ("pending", True)
+
+
+@pytest.mark.parametrize("delegating", [False, True], ids=["own", "delegates"])
+@pytest.mark.parametrize("again", [False, True], ids=["as-it-began", "read-again"])
+async def test_a_routine_uses_its_consent(
+    db: AsyncSession, posts: _Posts, delegating: bool, again: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if again:
+        monkeypatch.setattr(ApprovalGate.ruling, "__kwdefaults__", {"max_age": 0})
+    tenant, agent = await _poster(db, delegating=delegating)
+    await _rule(db, tenant, "ask")
+    trigger = await _routine(db, tenant, agent)
+    await _consent(db, tenant, trigger)
+
+    run = await _fired(db, trigger)
+
+    assert posts.sent == ["ann"]
+    assert run.status == RunStatus.COMPLETED.value
+    [row] = [row for row in await _records(db, run) if row.capability_tool_id == SEND]
+    assert (row.status, row.decided_via) == ("approved", ApprovalDecidedVia.STANDING.value)
+    assert row.decided_by_user_id == tenant.user.id
+    assert row.subagent_name == ("helper" if delegating else None)
+
+
+async def test_a_consent_taken_back_stops_a_routine_already_running(
+    db: AsyncSession, posts: _Posts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ApprovalGate.ruling, "__kwdefaults__", {"max_age": 0})
+    tenant, agent = await _poster(db)
+    await _rule(db, tenant, "ask")
+    trigger = await _routine(db, tenant, agent)
+    await _consent(db, tenant, trigger)
+
+    async def taken_back(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        async with get_db_context() as other:
+            await other.execute(delete(ToolRuleConsent))
+        return await _calls(messages, info)
+
+    with patch("app.agents.model_resolver.build_model", lambda *_args: FunctionModel(taken_back)):
+        run = await _fired(db, trigger)
+
+    assert posts.sent == []
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+
+
+async def test_a_chat_in_the_routines_conversation_still_asks(
+    db: AsyncSession, posts: _Posts
+) -> None:
+    tenant, agent = await _poster(db)
+    await _rule(db, tenant, "ask")
+    trigger = await _routine(db, tenant, agent)
+    await _consent(db, tenant, trigger)
+    fired = await _fired(db, trigger)
+    assert posts.sent == ["ann"]
+
+    _said, run = await AgentRunnerService(db).execute(
+        tenant.ctx, agent.id, "post it again", conversation_id=fired.conversation_id
+    )
+
+    assert run.conversation_id == fired.conversation_id
+    assert posts.sent == ["ann"]
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+
+
+class _SearchEngine:
+    """DuckDuckGo's client, without the network."""
+
+    def __enter__(self) -> _SearchEngine:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        return None
+
+    def text(self, query: str, *, max_results: int) -> list[dict[str, str]]:
+        return [{"title": "Found", "href": "https://found.example", "body": f"about {query}"}]
+
+
+async def _download(url: str, **_bounds: object) -> httpx2.Response:
+    return httpx2.Response(
+        200,
+        text="the page itself",
+        headers={"content-type": "text/plain"},
+        request=httpx2.Request("GET", url),
+    )
+
+
+@pytest.mark.parametrize(
+    ("capability", "args", "found"),
+    [
+        ("web_research", {"query": "pgvector"}, "about pgvector"),
+        ("web_fetch", {"url": "https://found.example/page"}, "the page itself"),
+    ],
+)
+async def test_what_the_provider_would_run_is_done_here_once_a_person_allows_it(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    capability: str,
+    args: dict[str, str],
+    found: str,
+) -> None:
+    """With nothing configured for it: the agent's author chose the provider's own tool."""
+    load_builtins()
+    monkeypatch.setattr("ddgs.DDGS", _SearchEngine)
+    monkeypatch.setattr(web_fetch, "safe_download", _download)
+
+    async def looks_it_up(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        answers = [
+            str(part.content)
+            for message in messages
+            for part in message.parts
+            if isinstance(part, ToolReturnPart)
+        ]
+        if answers:
+            return ModelResponse(parts=[TextPart(answers[-1])])
+        [tool] = [tool.name for tool in info.function_tools if tool.name.startswith("web_")]
+        return ModelResponse(parts=[ToolCallPart(tool, args, tool_call_id="call-1")])
+
+    monkeypatch.setattr(
+        "app.agents.model_resolver.build_model", lambda *_args: FunctionModel(looks_it_up)
+    )
+    tenant = await _tenant(db, name="Acme", monthly_budget_usd=Decimal("50"))
+    await _keyed_model_profile(db, tenant)
+    binding = CapabilityBindingSpec(id=capability, config={"method": "native"})
+    agent = await _published_agent(
+        db, tenant, spec=AgentSpec(name="Reader", capabilities=[binding])
+    )
+    await ToolRuleService(db).create(
+        tenant.ctx,
+        OrganizationToolRuleSpec.model_validate(
+            {
+                "decision": "ask",
+                "tool": {"source": "capability", "capability_id": capability, "tool": None},
+            }
+        ),
+    )
+    await db.commit()
+
+    _said, run = await AgentRunnerService(db).execute(tenant.ctx, agent.id, "look it up")
+
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+    [asked] = await _records(db, run)
+    await ApprovalService(db).decide(tenant.ctx, asked.id, approved=True)
+    await db.commit()
+    resumed = await AgentRunnerService(db).resume(tenant.ctx, run.id)
+
+    assert resumed.run.status == RunStatus.COMPLETED.value
+    assert found in resumed.output
