@@ -88,7 +88,13 @@ export function useVersionUsage(
     enabled: (options?.enabled ?? true) && agentId !== null,
     ...DASHBOARD_FRESHNESS,
   });
-  return { byVersion: data?.by_version ?? [], isLoading, isStale: isPlaceholderData, error, refetch };
+  return {
+    byVersion: data?.by_version ?? [],
+    isLoading,
+    isStale: isPlaceholderData,
+    error,
+    refetch,
+  };
 }
 
 /**
