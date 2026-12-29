@@ -132,6 +132,24 @@ describe("BackgroundWork", () => {
     );
   });
 
+  it("names each run by what started it, not by the surface it was recorded on", () => {
+    runsBy.mockImplementation(({ surface }) =>
+      surface === "proactive"
+        ? [
+            run("watch", { surface: "proactive" }),
+            run("reply", { surface: "proactive", initiated_by_publisher_fallback: true }),
+          ]
+        : [run("deleted-routine", { surface: "schedule", trigger_id: null })],
+    );
+
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    const row = (id: string) => document.querySelector(`[data-background-run="${id}"]`);
+    expect(row("watch")).toHaveTextContent("Watch check");
+    expect(row("reply")).toHaveTextContent("Channel reply");
+    expect(row("deleted-routine")).toHaveTextContent("Routine run");
+  });
+
   it("lists only the latest few runs", () => {
     runsBy.mockImplementation(({ statuses }) =>
       statuses

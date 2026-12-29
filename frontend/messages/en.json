@@ -1441,7 +1441,7 @@
     "observationMentioned": "Threads where the agent has already been mentioned",
     "observationTimingHint": "An @mention triggers an immediate answer, regardless of these intervals. Scheduled checks analyze only new messages; empty intervals make no model requests.",
     "observationAllChannels": "All channels this bot can access",
-    "observationAuthorityHint": "The decision model has no tools. Automatic replies use the published agent’s main model and bound organization MCP accounts, with their normal approval rules. Personal accounts and other action tools require someone to mention the bot in the thread. Calls needing approval are not executed automatically. Both model costs appear in Activity.",
+    "observationAuthorityHint": "The decision model has no tools. Automatic replies use the published agent’s main model and bound organization MCP accounts, with their normal approval rules. Personal accounts and other action tools require someone to mention the bot in the thread. Calls needing approval are not executed automatically. Both model costs appear in Activity, the decision model's as platform work.",
     "observationRequired": "Select the model that decides whether the agent should join.",
     "observationSaveFailed": "Could not save. Your edits remain in this form; try again.",
     "observationSave": "Save participation settings",
@@ -6297,11 +6297,11 @@
       },
       "activity-overview": {
         "title": "Watch activity",
-        "body": "Every run is recorded with its cost and outcome, so you can see what your agents did and step in when one is waiting on a decision. These figures summarise the lot."
+        "body": "Every run is recorded with its cost and outcome, so you can see what your agents did and step in when one is waiting on a decision. The number on each tab sums up what is on it."
       },
       "activity-runs": {
-        "title": "Every run",
-        "body": "The full history: who ran which agent, what it cost and how it ended. Filter it, or open a run to see the whole conversation and the tools it called."
+        "title": "Run history",
+        "body": "Who ran which agent, what it cost and how it ended. What the platform does for people on its own is left out until you show it. Filter the list, or open a run to see the whole conversation and the tools it called."
       },
       "activity-spend": {
         "title": "Where the money went",
@@ -7314,7 +7314,7 @@
       },
       "org-proactivity-model": {
         "title": "Choose the proactivity model",
-        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions and MCP watches. These checks use this model independently of the AgenticOS starter shown in Activity."
+        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions and MCP watches. These checks use this model independently of the AgenticOS starter agent."
       },
       "org-proactivity": {
         "title": "Proactivity",
@@ -9903,6 +9903,12 @@
       "peopleNotListed": "{count, plural, =1 {1 more person is not listed} other {# more people are not listed}}",
       "platformWork": "Platform work",
       "platformWorkHint": "Platform work is counted apart from the cost. It is what the platform does for people on its own, such as checking for news, tidying their memory and suggesting follow-up questions.",
+      "platformWorkLeftOutCount": "Platform work is left out: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Show it</toggle>",
+      "platformWorkLeftOut": "Platform work is left out. <toggle>Show it</toggle>",
+      "platformWorkIncluded": "Platform work is included. <toggle>Leave it out</toggle>",
+      "onlyPlatformWork": "Only platform work ran here",
+      "onlyPlatformWorkHint": "This list leaves out what the platform does for people on its own, and nothing else matches.",
+      "showPlatformWork": "Show platform work",
       "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window.",
       "perPersonDisclosure": "Builders and operators see this list too, not only owners and admins.",
       "perRun": "Cost per run",
@@ -10010,7 +10016,7 @@
       "version": "version",
       "versionFilter": "Filter by version",
       "versionStripCouldNot": "The per-version summary could not be read",
-      "versionsCaption": "The last 30 days, so a version can show fewer runs than the whole history in the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. Runs include what this version did as a delegate.",
+      "versionsCaption": "The chosen period, without evals, platform work and automatic channel replies, so a version can show fewer runs than the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. Runs include what this version did as a delegate.",
       "versionsTitle": "By version",
       "whatWentIn": "What went in",
       "whatYourAgentsDid2": "What your agents did, what it cost, and what is waiting on a person.",
@@ -33034,6 +33040,7 @@
     "recentEmptyHint": "Runs from this agent's routines and watches show here.",
     "routineRun": "Routine run",
     "watchRun": "Watch check",
+    "channelReply": "Channel reply",
     "issue": {
       "routineStopped": "{name} stopped itself after repeated failures",
       "routineSetup": "{name} needs setting up before it can run",

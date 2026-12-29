@@ -184,12 +184,15 @@ export function runsHref(options: {
   tab?: RunsTab;
   /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
   by?: SpendFacet;
+  /** Platform work in the list or out of it, where the caller counted it otherwise than the page. */
+  background?: "show" | "hide";
 }): string {
   const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.by && options.by !== "agent") params.set("by", options.by);
   if (options.agentId) params.set("agent", options.agentId);
   if (options.sort) params.set("sort", options.sort);
+  if (options.background) params.set("background", options.background);
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();
   return query ? `${ROUTES.RUNS}?${query}` : ROUTES.RUNS;
@@ -211,4 +214,38 @@ export function runStatusQuery(status: RunFilters["status"]): {
   if (status === "partial") return { partial: true };
   if (status === "whole") return { statuses: ["completed"], partial: false };
   return { statuses: [status] };
+}
+
+/**
+ * Whether the run list holds platform work: what the platform does on its own for
+ * people, such as its personal looks, memory upkeep and follow-up suggestions.
+ *
+ * Left out until somebody asks for it with `?background=show`, or names a surface it is
+ * recorded on. `proactive` records an agent's watches and channel replies too, so there
+ * `hide` still takes the platform's part away. `follow_ups` records nothing else, and
+ * hiding it there would only empty the list.
+ */
+export function showsPlatformWork(background: string | null, surface: string): boolean {
+  if (surface === "follow_ups") return true;
+  return surface === "proactive" ? background !== "hide" : background === "show";
+}
+
+/**
+ * What `?background=` says for a choice made on this surface.
+ *
+ * Showing it is written even where the surface shows it anyway, so that the choice still
+ * holds once the surface is cleared. Leaving it out is what every other list does unasked.
+ */
+export function platformWorkParam(shown: boolean, surface: string): "show" | "hide" | null {
+  if (shown) return "show";
+  return showsPlatformWork(null, surface) ? "hide" : null;
+}
+
+/**
+ * Whether showing platform work or leaving it out changes this list at all. Not on a
+ * surface that never records it, nor on the one that records nothing else, nor under a
+ * source: none of the three holds it.
+ */
+export function offersPlatformWork({ surface, source }: RunFilters): boolean {
+  return source === "all" && (surface === "all" || surface === "proactive");
 }

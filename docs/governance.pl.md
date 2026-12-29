@@ -1,5 +1,5 @@
 ---
-source_sha: "6372e3215b07"
+source_sha: "fce840d9d48f"
 ---
 
 # Governance { #governance }
@@ -640,13 +640,13 @@ uruchomienie niesie [rolę systemową](#system-agents), która wykonała pracę.
 Osobny model proaktywności i limity wybierasz w **Organizacje → Członkowie →
 Proaktywność**.
 
-Aktywność pokazuje ikonę i filtr **Proaktywne**, żądania do
-modelu i ich koszty oraz zapisaną wymianę, łącznie z wynikami narzędzi i
-końcową strukturalną odpowiedzią. Nieudane sprawdzenia zachowują wymianę
-dostępną sprzed błędu. Te zapisy wymagają `runs:view`, jak inne zapisy
-Aktywności, i nie tworzą rozmów w Czacie. Starsze uruchomienia nie odzyskają
-wymian, które nigdy nie zostały zapisane; zapisy zbyt duże wyraźnie mówią, że
-zostały przycięte.
+Aktywność pomija te runy, dopóki nie wybierzesz **Pokaż ją** nad jej listą albo
+powierzchni **Proaktywność**. Każdy z nich pokazuje swoje żądania do modelu i ich koszty
+oraz zapisaną wymianę, łącznie z wynikami narzędzi i końcową strukturalną odpowiedzią.
+Nieudane sprawdzenia zachowują wymianę dostępną sprzed błędu. Te zapisy wymagają
+`runs:view`, jak inne zapisy Aktywności, i nie tworzą rozmów w Czacie. Starsze
+uruchomienia nie odzyskają wymian, które nigdy nie zostały zapisane; zapisy zbyt duże
+wyraźnie mówią, że zostały przycięte.
 
 Pole modelu korzysta z tego samego wyboru dostawcy, modelu i klucza z sejfu co
 Builder agenta. Uprawnienie `models:manage` pozwala utworzyć tam profil
@@ -1074,7 +1074,7 @@ agent_, wraz z pracą delegatów:
 | Pytanie | Odpowiedź |
 | --- | --- |
 | `GET /runs` | Runy, które ktoś uruchomił. `parent_run_id IS NULL` |
-| `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta. O to pytają panel Recent runs w Builderze i `?agent=` na stronie **Aktywność** (Activity), bo wiersze delegata to jedyny zapis tego, co on sam zrobił |
+| `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta razem z runami delegowanymi, bo wiersze delegata to jedyny zapis tego, co on sam zrobił. O to pyta `?agent=` na stronie **Aktywność** (Activity), z `include_background=false`, dopóki praca platformy nie jest pokazana |
 | `GET /runs?parent_run_id=<id>` | Co ten run zdelegował — zapytanie, dla którego istnieje `agent_runs_parent_run_id_idx`. Ma pierwszeństwo przed `include_delegations` |
 | `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy w tle](#what-the-dashboards-aggregates-show). Run, który czeka na decyzję człowieka, jest na niej zawsze. `background_left_out` podaje liczbę pominiętych runów, ich koszt i to, ilu z nich nie dało się w pełni wycenić. Bez tego parametru lista je zawiera, a pole ma wartość null |
 | `GET /runs/<id>` | Jeden run, zdelegowany albo nie. Tu ląduje link z transkryptu |
@@ -1367,6 +1367,11 @@ Panel, który przeżywa zakładkę, która go otworzyła, siedzi obok kolejki, z
 nie ma nic wspólnego — a poniżej `lg` zastępuje listę, więc pasek pozostawał
 żywy, podczas gdy treść każdej zakładki była ukryta.
 
+**Oraz tego, czy widać pracę platformy.** W historii runów `?background=show` dodaje do
+listy [pracę platformy](#what-the-dashboards-aggregates-show), a `?background=hide` ją
+pomija. Bez tego parametru jest pominięta, chyba że wybrano `?surface=proactive` albo
+`?surface=follow_ups`: pod tymi powierzchniami jest zapisywana.
+
 **Czas trwania jest liczony w SQL-u, na całym zawężonym zbiorze.**
 
 To właśnie prowadzi od _„p95 to 14,8 s”_ na dashboardzie do **tamtych runów**.
@@ -1433,10 +1438,10 @@ własnych rozmów członka, ta sama reguła zakresu i to samo słownictwo okien 
 `GET /stats/usage` (zobacz [Uprawnienia](permissions.md)). Same liczniki —
 komentarze zostają za szczegółami runa, powyżej.
 
-Trzy liczby Aktywności nad zakładkami pozostają liczbami organizacji, łącznie z
-licznikiem runów, nawet gdy tabela pod nimi jest zawężona do jednego agenta.
-Licznik per agent obok miesiąca organizacji byłby dwoma pytaniami pod jedną
-etykietą — a to licznik per agent jest tym, który włącza delegacje.
+Liczba na zakładce **Runy** w Aktywności mówi, ile runów jest na liście, z tymi samymi
+filtrami i tym samym wyborem dotyczącym pracy platformy. Po zawężeniu do jednego agenta
+obejmuje też to, co zrobił jako delegat. Liczby na zakładkach **Zatwierdzenia** i
+**Wydatki** pozostają liczbami organizacji.
 
 **Osierocona delegacja jest raportowana bez swojego uchwytu.** `parent_run_id` ma
 `ON DELETE SET NULL`, więc usunięcie rodzica zostawia wiersz, który poprawnie
@@ -1514,7 +1519,8 @@ które route'y listujące odpowiadać nie muszą:
 - **Praca platformy.** Z `include_background=false` plik pomija
   [pracę platformy w tle](#what-the-dashboards-aggregates-show), więc jego koszty
   sumują się do mniej niż rachunek. Mówi o tym nazwa pliku:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **Eksportuj CSV** w Aktywności daje
+  ten plik, dopóki lista pomija pracę platformy.
 - **Dane osobowe.** Każdy eksport wysyła dokładnie tę tożsamość, którą jego
   zakładka już pokazuje. Tabela runów pokazuje `user_id` i żadnego nazwiska, więc
   eksport runów wysyła samo id — CSV z tym, kto co uruchomił, z rozwiązanymi

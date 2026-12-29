@@ -97,7 +97,7 @@ A dataset’s **Results → Test runs** view lists every agent measured on it wi
 The dashboard's **Eval runs** card lists the organization's latest runs with
 their agent and verdict. An eval's cases and the judge's grading are kept out
 of every other dashboard figure. [Activity](https://vstorm-co.github.io/agenticos/console/#activity) lists them
-with every other run, labelled **Eval** and **Grader**, and its **Source**
+with the other runs, labelled **Eval** and **Grader**, and its **Source**
 filter narrows to them. Activity's list shows what
 every run was asked - its first user turn, or the eval case's question, and for
 the judge's run what it graded - so a run can be found again to become a case.

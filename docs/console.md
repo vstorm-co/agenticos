@@ -327,10 +327,10 @@ members, sandboxes - wait in the catalog, one click away under **Customize**:
 routines, watches, table columns and workflow steps. Evals are not counted. Neither is
 **platform work**, which the platform does for people on its own, such as checking for
 news, tidying their memory and suggesting follow-up questions. Both still cost money, so
-**Spend** names them beside the other parts of the bill. Failed platform work shows in
-**Activity**, not under recent failures, and it does not mark an agent as needing
-attention. On **Me**, the runs are the ones you started yourself, and the cost is
-everything done in your name.
+**Spend** names them beside the other parts of the bill. Failed platform work is not
+under recent failures, and it does not mark an agent as needing attention: to see it,
+choose **Show it** in **Activity**. On **Me**, the runs are the ones you started
+yourself, and the cost is everything done in your name.
 
 **Who is using it** lists the people who used an agent themselves, and when each of them
 last did. Under a person's cost it shows what platform work cost for them. A line below
@@ -430,7 +430,9 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. Platform work is not listed there. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. [Platform work](governance.md#what-the-dashboards-aggregates-show) is listed there only while it waits for a person's decision.
+
+**Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
 
 ## Routines and watches
 
@@ -1471,7 +1473,7 @@ Open **Runs → RAG & summaries** to see model calls for indexing, search and em
 
 The same view lists metered conversation summaries. Only message counts are recorded for the exchange. Summary charges already count towards the run. Export CSV applies the period and operation filters across all pages and omits request and response content.
 
-**Activity** lists every run in the organization to a holder of `runs:view`:
+**Activity** lists the runs in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the
 platform's own agents at work. Who may read a run and its transcript does not
 change with the kind of run.
@@ -1490,9 +1492,19 @@ rest, including routines, workflows and tables, but not
 [platform work](governance.md#what-the-dashboards-aggregates-show). No option lists
 platform work: it shows only when no source is chosen.
 
-The page's address keeps the list's filters, the open tab and how **Spend** splits the
-cost, so a link you share opens the same view. `/runs?tab=spend&by=person`, for example,
-opens the cost by person.
+Activity opens without platform work, such as checking for news or suggesting follow-up
+questions. If that leaves runs out, a line above the list says how many and what they
+cost: **Show it** adds them, and **Leave it out** hides them again. A `+` after the cost
+means at least that much: some of those runs could not be fully priced. The number on
+the **Runs** tab and **Export CSV** follow the same choice. Clearing the filters or
+changing the period does not change it.
+
+A run that waits for a person's decision is always listed. Choosing the **Proactive** or
+**Follow-ups** surface shows platform work too, because that is where it is recorded.
+
+The page's address keeps the list's filters, the choice about platform work, the open
+tab and how **Spend** splits the cost, so a link you share opens the same view.
+`/runs?tab=spend&by=person`, for example, opens the cost by person.
 
 ### Partial answers { #partial-answers }
 

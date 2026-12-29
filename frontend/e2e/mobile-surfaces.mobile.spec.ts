@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { ArtifactDetail } from "../src/types/artifact";
 import type { KBDocument } from "../src/types/knowledge-base";
-import type { AgentRun, CostSummary, ToolApproval } from "../src/types/runs";
+import type { AgentRun, AgentRunList, CostSummary, ToolApproval } from "../src/types/runs";
 
 import { expect, test } from "./fixtures";
 import {
@@ -901,9 +901,12 @@ for (const platform of ["ios", "android"] as const) {
         parent_run_id: null,
         subagent_task_id: null,
       };
-      await page.route(/\/api\/runs(?:\?|$)/, (route) =>
-        route.fulfill({ json: { items: [run], total: 1 } }),
-      );
+      const runs: AgentRunList = {
+        items: [run],
+        total: 1,
+        background_left_out: { run_count: 1284, cost_usd: "0.42", partial_run_count: 0 },
+      };
+      await page.route(/\/api\/runs(?:\?|$)/, (route) => route.fulfill({ json: runs }));
       const spend: CostSummary = {
         period_days: 30,
         from_date: "2026-11-01T00:00:00Z",
@@ -944,6 +947,7 @@ for (const platform of ["ios", "android"] as const) {
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
           await expectContained(page);
           if (name.source === "^Runs") {
+            await expectTouchTarget(page.getByRole("button", { name: "Show it", exact: true }));
             const row = page.getByRole("row").filter({ hasText: request });
             await expect(
               row.getByText(request, { exact: true }).filter({ visible: true }),

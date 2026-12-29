@@ -4600,6 +4600,12 @@
       "peopleNotListed": "{count, plural, one {Na liście brakuje jeszcze # osoby} few {Na liście brakuje jeszcze # osób} many {Na liście brakuje jeszcze # osób} other {Na liście brakuje jeszcze # osoby}}",
       "platformWork": "Praca platformy",
       "platformWorkHint": "Praca platformy jest liczona osobno od kosztu. To czynności, które platforma wykonuje dla ludzi sama, na przykład sprawdza nowości, porządkuje ich pamięć i podpowiada kolejne pytania.",
+      "platformWorkLeftOutCount": "Praca platformy jest pominięta: {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {amount}. <toggle>Pokaż ją</toggle>",
+      "platformWorkLeftOut": "Praca platformy jest pominięta. <toggle>Pokaż ją</toggle>",
+      "platformWorkIncluded": "Praca platformy jest uwzględniona. <toggle>Pomiń ją</toggle>",
+      "onlyPlatformWork": "Jest tu tylko praca platformy",
+      "onlyPlatformWorkHint": "Ta lista pomija to, co platforma robi dla ludzi sama, a nic innego nie pasuje.",
+      "showPlatformWork": "Pokaż pracę platformy",
       "overRunsInWindow": "Z {count, plural, =0 {zera runów} one {1 runu} few {# runów} many {# runów} other {# runu}} w tym oknie.",
       "perPersonDisclosure": "Tę listę widzą też builderzy i operatorzy, nie tylko właściciele i admini.",
       "perRun": "Koszt na run",
@@ -4706,7 +4712,7 @@
       "version": "wersja",
       "versionFilter": "Filtruj według wersji",
       "versionStripCouldNot": "Nie udało się odczytać podsumowania wersji",
-      "versionsCaption": "Ostatnie 30 dni, więc wersja może pokazywać mniej runów niż cała historia w tabeli poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. Runy obejmują to, co ta wersja zrobiła jako delegat.",
+      "versionsCaption": "Wybrany okres bez ewaluacji, pracy platformy i automatycznych odpowiedzi na kanałach, więc wersja może pokazywać mniej runów niż tabela poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. Runy obejmują to, co ta wersja zrobiła jako delegat.",
       "versionsTitle": "Według wersji",
       "whatWentIn": "Co trafiło do modelu",
       "whatYourAgentsDid2": "Co zrobili Twoi agenci, ile to kosztowało i co czeka na człowieka.",
@@ -8633,11 +8639,11 @@
       },
       "activity-overview": {
         "title": "Obserwuj aktywność",
-        "body": "Każdy run jest zapisany z kosztem i wynikiem, więc widzisz, co zrobili Twoi agenci, i wkraczasz, gdy któryś czeka na decyzję. Te liczby podsumowują całość."
+        "body": "Każdy run jest zapisany z kosztem i wynikiem, więc widzisz, co zrobili Twoi agenci, i wkraczasz, gdy któryś czeka na decyzję. Liczba na każdej zakładce podsumowuje jej zawartość."
       },
       "activity-runs": {
-        "title": "Każdy run",
-        "body": "Pełna historia: kto uruchomił którego agenta, ile to kosztowało i jak się skończyło. Filtruj albo otwórz run, żeby zobaczyć całą rozmowę i wywołane narzędzia."
+        "title": "Historia runów",
+        "body": "Kto uruchomił którego agenta, ile to kosztowało i jak się skończyło. To, co platforma robi dla ludzi sama, jest pominięte, dopóki tego nie pokażesz. Filtruj listę albo otwórz run, żeby zobaczyć całą rozmowę i wywołane narzędzia."
       },
       "activity-spend": {
         "title": "Gdzie poszły pieniądze",
@@ -9650,7 +9656,7 @@
       },
       "org-proactivity-model": {
         "title": "Wybierz model proaktywności",
-        "body": "Wybierz dostawcę, model i klucz z Vault, a potem dodaj profil modelu. Utworzenie profilu zapisuje go od razu; Save stosuje go do nocnych sugestii i obserwacji MCP. Te zadania korzystają z tego modelu niezależnie od agenta startowego AgenticOS widocznego w Aktywności."
+        "body": "Wybierz dostawcę, model i klucz z Vault, a potem dodaj profil modelu. Utworzenie profilu zapisuje go od razu; Save stosuje go do nocnych sugestii i obserwacji MCP. Te zadania korzystają z tego modelu niezależnie od agenta startowego AgenticOS."
       },
       "org-proactivity": {
         "title": "Proaktywność",
@@ -13010,7 +13016,7 @@
     "observationMentioned": "Wątki, w których agent był już oznaczony",
     "observationTimingHint": "Oznaczenie @agenta wywołuje odpowiedź od razu, niezależnie od tych interwałów. Zaplanowane analizy obejmują tylko nowe wiadomości; puste interwały nie wywołują modelu.",
     "observationAllChannels": "Wszystkie kanały dostępne botowi",
-    "observationAuthorityHint": "Model decyzyjny nie ma narzędzi. Automatyczne odpowiedzi korzystają z głównego modelu agenta i przypiętych kont MCP organizacji, z ich zwykłymi zasadami akceptacji. Konta prywatne i pozostałe narzędzia wymagają oznaczenia bota przez osobę w wątku. Wywołania wymagające akceptacji nie wykonają się automatycznie. Koszt obu modeli widać w Aktywność.",
+    "observationAuthorityHint": "Model decyzyjny nie ma narzędzi. Automatyczne odpowiedzi korzystają z głównego modelu agenta i przypiętych kont MCP organizacji, z ich zwykłymi zasadami akceptacji. Konta prywatne i pozostałe narzędzia wymagają oznaczenia bota przez osobę w wątku. Wywołania wymagające akceptacji nie wykonają się automatycznie. Koszt obu modeli widać w Aktywności, przy czym koszt modelu decyzyjnego jest tam liczony jako praca platformy.",
     "observationRequired": "Wybierz model podejmujący decyzję o dołączeniu do rozmowy.",
     "observationSaveFailed": "Nie udało się zapisać. Zmiany pozostały w formularzu; spróbuj ponownie.",
     "observationSave": "Zapisz ustawienia uczestnictwa",
@@ -32801,6 +32807,7 @@
     "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
     "routineRun": "Uruchomienie rutyny",
     "watchRun": "Sprawdzenie obserwacji",
+    "channelReply": "Odpowiedź na kanale",
     "issue": {
       "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
       "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",

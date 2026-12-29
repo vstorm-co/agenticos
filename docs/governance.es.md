@@ -1,5 +1,5 @@
 ---
-source_sha: "6372e3215b07"
+source_sha: "fce840d9d48f"
 ---
 
 # Governance { #governance }
@@ -639,23 +639,14 @@ runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo de
 proactividad aparte y los límites se eligen en **Organizaciones → Miembros →
 Proactividad**.
 
-Actividad muestra el icono y el filtro **Proactivo**, las
-peticiones al modelo y sus costes, y el intercambio registrado, con los
-resultados de herramientas y la respuesta estructurada final. Las comprobaciones
-fallidas conservan el intercambio disponible antes del fallo. Estos registros
-requieren `runs:view`, como otros registros de Actividad, y no crean
+Activity deja fuera estos runs hasta que eliges **Show it** sobre su lista, o la
+superficie **Proactive**. Cada uno muestra sus peticiones al modelo y sus costes, y el
+intercambio registrado, con los resultados de herramientas y la respuesta estructurada
+final. Las comprobaciones fallidas conservan el intercambio disponible antes del fallo.
+Estos registros requieren `runs:view`, como otros registros de Activity, y no crean
 conversaciones en el Chat. Los runs antiguos no pueden recuperar intercambios que
 nunca se registraron; los registros demasiado grandes dicen expresamente que se
 recortaron.
-
-El modelo independiente y los límites se eligen en **Organizaciones →
-Miembros → Proactividad**. Activity muestra el icono y filtro **Proactivo**, las
-solicitudes al modelo y sus costes, y el intercambio registrado con resultados
-de herramientas y respuesta estructurada final. Las comprobaciones fallidas
-conservan el intercambio disponible antes del error. Como los demás registros
-de Activity, requieren `runs:view` y no crean conversaciones en Chat. No se
-pueden recuperar intercambios antiguos que nunca se registraron; los registros
-demasiado grandes indican explícitamente que se recortaron.
 
 El campo del modelo usa el mismo selector de proveedor, modelo y clave del
 Vault que el Builder de agentes. Con `models:manage`, una persona puede
@@ -1092,7 +1083,7 @@ agent_, trabajo delegado incluido:
 | Pregunta | Respuesta |
 | --- | --- |
 | `GET /runs` | Los runs que alguien inició. `parent_run_id IS NULL` |
-| `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent. Lo que piden el panel Recent runs del Builder y el `?agent=` de Activity, porque las filas de un delegado son el único registro de lo que hizo él mismo |
+| `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent, con los runs delegados, porque las filas de un delegado son el único registro de lo que hizo él mismo. Es lo que pide el `?agent=` de Activity, con `include_background=false` hasta que se muestra el trabajo de la plataforma |
 | `GET /runs?parent_run_id=<id>` | Lo que delegó ese run — la consulta para la que existe `agent_runs_parent_run_id_idx`. Tiene prioridad sobre `include_delegations` |
 | `GET /runs?include_background=false` | La misma lista sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show). Un run que espera la decisión de una persona siempre aparece en ella. `background_left_out` indica cuántos runs quedaron fuera, cuánto costaron y cuántos de ellos no se pudieron tarifar del todo. Sin el parámetro, la lista los incluye y el campo es null |
 | `GET /runs/<id>` | Un run, delegado o no. Donde aterriza un enlace desde una transcripción |
@@ -1379,6 +1370,12 @@ panel que sobrevive a la pestaña que lo abrió queda al lado de una cola con la
 tiene nada que ver — y por debajo de `lg` sustituye a la lista, así que la tira seguía
 viva mientras el contenido de cada pestaña estaba oculto.
 
+**Y si se muestra el trabajo de la plataforma.** En el historial de runs,
+`?background=show` añade a la lista el
+[trabajo de la plataforma](#what-the-dashboards-aggregates-show) y `?background=hide` lo
+deja fuera. Sin el parámetro queda fuera, salvo con `?surface=proactive` o
+`?surface=follow_ups`: son las superficies bajo las que se registra.
+
 **La duración se calcula en SQL, sobre todo el conjunto acotado.**
 
 Eso es lo que lleva de _"el p95 es 14,8 s"_ en el dashboard a **esos runs**. Ordenar
@@ -1439,10 +1436,10 @@ conversaciones propias de un miembro, la misma regla de alcance y el mismo vocab
 de ventana que `GET /stats/usage` (mira [Permisos](permissions.md)). Solo recuentos —
 los comentarios se quedan detrás del detalle del run de arriba.
 
-Las tres cifras de Activity sobre las pestañas siguen siendo las de la organización,
-incluido el recuento de runs, aunque la tabla de abajo esté acotada a un agent. Un
-recuento por agent junto al mes de la organización serían dos preguntas bajo una
-etiqueta — y el recuento por agent es el que incluye delegaciones.
+El número de la pestaña **Runs** de Activity cuenta lo que contiene la lista, con los
+mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un agent,
+eso incluye lo que este hizo como delegado. Los números de **Approvals** y **Spend**
+siguen siendo los de la organización.
 
 **Una delegación huérfana se informa sin su manejador.** `parent_run_id` es
 `ON DELETE SET NULL`, así que borrar al padre deja una fila que correctamente empieza
@@ -1518,7 +1515,8 @@ las rutas de listado no tienen por qué responder:
 - **Trabajo de la plataforma.** Con `include_background=false` el archivo deja fuera el
   [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show), así
   que sus costes suman menos que la factura. Lo dice su nombre:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **Export CSV** en Activity da este
+  archivo mientras la lista deja fuera el trabajo de la plataforma.
 - **Datos personales.** Cada exportación entrega exactamente la identidad que ya
   muestra su pestaña. La tabla de runs muestra un `user_id` y ningún nombre, así que
   la exportación de runs entrega solo el id — un CSV de quién-ejecutó-qué con los

@@ -1,5 +1,5 @@
 ---
-source_sha: "80271bbca3a4"
+source_sha: "b6e600c7e7fd"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -116,7 +116,7 @@ Unter **Ergebnisse → Testläufe** zeigt ein Dataset alle gemessenen Agents in 
 Die Karte **Eval-Runs** (Eval runs) im Dashboard listet die neuesten Runs der
 Organisation mit ihrem Agent und ihrem Urteil. Die Fälle eines Evals und die
 Bewertung durch den Bewerter bleiben aus jeder anderen Dashboard-Zahl heraus.
-[Aktivität](console.md#activity) führt sie mit allen anderen Runs auf,
+[Aktivität](console.md#activity) führt sie mit den anderen Runs auf,
 beschriftet mit **Eval** und **Bewerter**, und ihr Filter **Herkunft** grenzt die
 Liste auf sie ein.
 

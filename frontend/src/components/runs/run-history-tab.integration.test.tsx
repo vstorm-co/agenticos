@@ -23,7 +23,10 @@ import type { Period } from "@/lib/dashboard/period";
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), raw: vi.fn() },
 }));
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 
 const perm = vi.hoisted(() => ({ canView: true }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -71,6 +74,8 @@ function ControlledTab({ agentId = null }: { agentId?: string | null }) {
       filters={filters}
       onFiltersChange={setFilters}
       onAgentChange={vi.fn()}
+      platformWorkShown={false}
+      onPlatformWorkChange={vi.fn()}
       onFocusRun={vi.fn()}
     />
   );
@@ -145,6 +150,7 @@ describe("the export beside the filters", () => {
     expect(params.surface).toBe("slack");
     expect(params.started_from).toBe("2026-07-16T00:00:00.000Z");
     expect(params.started_to).toBe("2026-08-14T23:59:59.999Z");
+    expect(params.include_background).toBe("false");
   });
 
   it("sends the problems narrowing as the statuses it stands for", async () => {

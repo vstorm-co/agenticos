@@ -275,7 +275,7 @@ Questions an agent searched its knowledge bases for and found nothing relevant t
 
 ### Runs
 
-Every run this organization made, with its status, surface, model, person and cost. A run is the process: it starts, it can be stopped, and it leaves a record.
+The runs this organization made, each with its status, surface, model, person and cost. [Platform work](governance.md#what-the-dashboards-aggregates-show) is left out until you choose **Show it**. A run is the process: it starts, it can be stopped, and it leaves a record.
 
 ![Runs](assets/screens/light/activity.webp?v=20261102-industrial#only-light)
 ![Runs](assets/screens/dark/activity.webp?v=20261102-industrial#only-dark)

@@ -9,6 +9,7 @@ import { ApiError, apiClient } from "@/lib/api-client";
 import { readThrough } from "@/lib/offline/device-cache";
 import { DASHBOARD_FRESHNESS } from "@/lib/query-freshness";
 import { qk } from "@/lib/query-keys";
+import { runListParams, type RunListQuery } from "@/lib/runs/run-query";
 import type {
   AgentRun,
   AgentRunList,
@@ -16,8 +17,6 @@ import type {
   CostSummary,
   ResumedRun,
   RunManifest,
-  RunSource,
-  RunStatus,
   RunTranscript,
   ToolApproval,
 } from "@/types/runs";
@@ -49,7 +48,7 @@ import type {
  */
 export function useRuns(
   agentId?: string,
-  options?: {
+  options?: RunListQuery & {
     enabled?: boolean;
     /**
      * Poll while something is expected to appear - a trigger's fire dispatched
@@ -57,124 +56,36 @@ export function useRuns(
      */
     refetchIntervalMs?: number;
     refetchInBackground?: boolean;
-    startedFrom?: string;
-    startedTo?: string;
-    orderBy?: "started_at" | "duration" | "cost" | "tokens";
-    descending?: boolean;
-    rated?: "down" | "up";
-    /** Narrows to these statuses - `failed,budget_exceeded` is "the problems". */
-    statuses?: RunStatus[];
-    /** `true` adds the partial answers to the statuses, or lists them alone; `false` leaves them out. */
-    partial?: boolean;
-    surface?: string;
-    /** Conversations, an agent answering evals, or a platform agent's own work. */
-    source?: RunSource;
-    /**
-     * `false` leaves out what the platform does on its own to look after people,
-     * where the question is what an agent is doing. A run waiting for a decision
-     * is listed either way.
-     */
-    includeBackground?: boolean;
-    /** Voice calls or text runs (#54); a call is one row, however often it reconnected. */
-    modality?: "text" | "voice";
-    /** The model as the run recorded it - the dashboard's bars count these. */
-    modelLabel?: string;
-    /** Who the run ran as. */
-    userId?: string;
-    /** Narrow to one conversation, or to a routine across its execution chats. */
-    conversationId?: string;
-    triggerId?: string;
-    /** The frozen spec the run executed - "did v4 behave better than v3", as rows. */
-    agentVersionId?: string;
-    /** Only test runs from the Builder's panel (true), only the rest (false) (#2074). */
-    isTest?: boolean;
-    /** Rows to skip - the pager's, always a multiple of the page size. */
-    skip?: number;
   },
 ) {
-  const {
-    startedFrom,
-    startedTo,
-    orderBy,
-    descending,
-    rated,
-    statuses,
-    partial,
-    surface,
-    source,
-    includeBackground,
-    modality,
-    modelLabel,
-    userId,
-    conversationId,
-    triggerId,
-    agentVersionId,
-    isTest,
-    skip,
-  } = options ?? {};
+  const { enabled, refetchIntervalMs, refetchInBackground, ...query } = options ?? {};
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: qk.runs.list({
-      agentId,
-      startedFrom,
-      startedTo,
-      orderBy,
-      descending,
-      rated,
-      statuses,
-      partial,
-      surface,
-      source,
-      includeBackground,
-      modality,
-      modelLabel,
-      userId,
-      conversationId,
-      triggerId,
-      agentVersionId,
-      isTest,
-      skip,
-    }),
+    queryKey: qk.runs.list({ agentId, ...query }),
     queryFn: () => {
-      const params: Record<string, string> = {};
-      if (agentId) {
-        params.agent_id = agentId;
-        params.include_delegations = "true";
-      }
-      if (startedFrom) params.started_from = startedFrom;
-      if (startedTo) params.started_to = startedTo;
-      if (orderBy && orderBy !== "started_at") params.order_by = orderBy;
-      if (descending === false) params.descending = "false";
-      // The highest-signal queue on this page: the runs somebody said were
-      // wrong. A run matches if anybody rated a message it produced that way.
-      if (rated) params.rated = rated;
-      if (isTest !== undefined) params.test = String(isTest);
-      if (statuses && statuses.length > 0) params.status = statuses.join(",");
-      if (partial !== undefined) params.partial = String(partial);
-      if (surface) params.surface = surface;
-      if (source) params.source = source;
-      if (includeBackground === false) params.include_background = "false";
-      if (modality) params.modality = modality;
-      if (modelLabel) params.model_label = modelLabel;
-      if (userId) params.user_id = userId;
-      if (conversationId) params.conversation_id = conversationId;
-      if (triggerId) params.trigger_id = triggerId;
-      if (agentVersionId) params.agent_version_id = agentVersionId;
-      if (skip) params.skip = String(skip);
+      const params = runListParams(agentId, query);
       return apiClient.get<AgentRunList>(
         "/runs",
         Object.keys(params).length > 0 ? { params } : undefined,
       );
     },
-    enabled: options?.enabled ?? true,
-    refetchInterval: options?.refetchIntervalMs ?? false,
-    refetchIntervalInBackground: options?.refetchInBackground ?? false,
+    enabled: enabled ?? true,
+    refetchInterval: refetchIntervalMs ?? false,
+    refetchIntervalInBackground: refetchInBackground ?? false,
     // The RUNS figure and the Run history tab are left open while an agent runs
     // and read back on return, so they carry the dashboard's freshness like the
     // spend figure beside them; on the app-wide five-minute cache the list only
     // moves on a full page reload.
     ...DASHBOARD_FRESHNESS,
   });
-  return { runs: data?.items ?? [], total: data?.total ?? 0, isLoading, error, refetch };
+  return {
+    runs: data?.items ?? [],
+    total: data?.total ?? 0,
+    /** Undefined until an answer says; null on a list that holds platform work. */
+    backgroundLeftOut: data?.background_left_out,
+    isLoading,
+    error,
+    refetch,
+  };
 }
 
 /**

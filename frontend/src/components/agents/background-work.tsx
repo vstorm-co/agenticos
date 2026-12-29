@@ -120,6 +120,13 @@ export function BackgroundWork({
     }
   };
 
+  const runName = (run: AgentRun): string => {
+    const routine = run.trigger_id && routineName.get(run.trigger_id);
+    if (routine) return routine;
+    if (run.surface !== "proactive") return t("routineRun");
+    return run.initiated_by_publisher_fallback ? t("channelReply") : t("watchRun");
+  };
+
   return (
     <div className="space-y-4" data-agent-background data-tour="agent-background">
       {issues.length > 0 && (
@@ -172,10 +179,7 @@ export function BackgroundWork({
                     data-background-run={run.id}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">
-                        {(run.trigger_id && routineName.get(run.trigger_id)) ||
-                          (run.surface === "proactive" ? t("watchRun") : t("routineRun"))}
-                      </span>
+                      <span className="block truncate">{runName(run)}</span>
                       {run.preview && (
                         <span className="text-muted-foreground block truncate text-xs">
                           {run.preview}

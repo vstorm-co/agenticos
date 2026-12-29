@@ -61,7 +61,12 @@ export function SurfacesWidget({ title, hint, period, seeAll, options }: Dashboa
             // The runs behind this bar, over the window this bar counted -
             // the hand-off the p95 figure has had all along, now that
             // Activity's facets travel in the URL (#768).
-            href: runsHref({ period, filters: { surface: row.surface } }),
+            // `proactive` holds platform work too, which this card leaves out.
+            href: runsHref({
+              period,
+              filters: { surface: row.surface },
+              background: row.surface === "proactive" ? "hide" : undefined,
+            }),
           }));
           const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (

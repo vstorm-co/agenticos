@@ -1,5 +1,5 @@
 ---
-source_sha: "6372e3215b07"
+source_sha: "fce840d9d48f"
 ---
 
 # Governance { #governance }
@@ -682,14 +682,14 @@ solche Run trägt die [Systemrolle](#system-agents), die die Arbeit erledigt hat
 Das eigene Proaktivitätsmodell und die Limits wählen Sie unter **Organisationen →
 Mitglieder → Proaktivität**.
 
-Aktivität zeigt das Symbol und den Filter
-**Proaktiv**, die Modellanfragen und ihre Kosten sowie den aufgezeichneten
-Austausch einschließlich Tool-Ergebnissen und der strukturierten Endantwort.
-Fehlgeschlagene Prüfungen behalten den Austausch, der vor dem Fehler vorlag. Diese
-Aufzeichnungen erfordern `runs:view`, wie andere Aktivitätseinträge, und erzeugen
-keine Unterhaltungen im Chat. Ältere Runs können nie aufgezeichnete Austausche
-nicht wiederherstellen; zu große Aufzeichnungen sagen ausdrücklich, dass sie
-gekürzt wurden.
+Aktivität lässt diese Runs aus, bis Sie über der Liste **Einblenden** oder die
+Oberfläche **Proaktiv** wählen. Jeder von ihnen zeigt seine Modellanfragen und ihre
+Kosten sowie den aufgezeichneten Austausch einschließlich Tool-Ergebnissen und der
+strukturierten Endantwort. Fehlgeschlagene Prüfungen behalten den Austausch, der vor dem
+Fehler vorlag. Diese Aufzeichnungen erfordern `runs:view`, wie andere
+Aktivitätseinträge, und erzeugen keine Unterhaltungen im Chat. Ältere Runs können nie
+aufgezeichnete Austausche nicht wiederherstellen; zu große Aufzeichnungen sagen
+ausdrücklich, dass sie gekürzt wurden.
 
 Das Modellfeld verwendet dieselbe Auswahl für Anbieter, Modell und Vault-Schlüssel
 wie der Agent Builder. Mit `models:manage` kann ein Mitglied dort ein
@@ -1138,7 +1138,7 @@ zeigt, was _dieser Agent_ getan hat, die Arbeit seiner Delegates eingeschlossen:
 | Frage | Antwort |
 | --- | --- |
 | `GET /runs` | Runs, die jemand gestartet hat. `parent_run_id IS NULL` |
-| `GET /runs?agent_id=<id>&include_delegations=true` | Die eigene Historie eines Agents. Das fragen das Panel Recent runs im Builder und `?agent=` in **Aktivität** (Aktivität), denn die Zeilen eines Delegates sind der einzige Datensatz darüber, was er selbst getan hat |
+| `GET /runs?agent_id=<id>&include_delegations=true` | Die eigene Historie eines Agents, delegierte Runs eingeschlossen, denn die Zeilen eines Delegates sind der einzige Datensatz darüber, was er selbst getan hat. Das fragt `?agent=` in **Aktivität**, mit `include_background=false`, bis die Arbeit der Plattform eingeblendet ist |
 | `GET /runs?parent_run_id=<id>` | Was dieser Run delegiert hat — die Abfrage, für die `agent_runs_parent_run_id_idx` existiert. Hat Vorrang vor `include_delegations` |
 | `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer darauf. `background_left_out` nennt die Zahl der ausgelassenen Runs, ihre Kosten und wie viele von ihnen sich nicht vollständig bepreisen ließen. Ohne den Parameter enthält die Liste sie, und das Feld ist null |
 | `GET /runs/<id>` | Ein Run, delegiert oder nicht. Wo ein Link aus einem Transkript landet |
@@ -1449,6 +1449,11 @@ Panel, das den Tab überlebt, der es geöffnet hat, steht neben einer Queue, mit
 der es nichts zu tun hat — und unterhalb von `lg` ersetzt es die Liste, sodass die
 Leiste lebendig blieb, während der Inhalt jedes Tabs verborgen war.
 
+**Und ob die Arbeit der Plattform zu sehen ist.** In der Run-Historie nimmt
+`?background=show` die [Arbeit der Plattform](#what-the-dashboards-aggregates-show) in
+die Liste auf, `?background=hide` lässt sie aus. Ohne den Parameter fehlt sie, außer bei
+`?surface=proactive` und `?surface=follow_ups`: Unter diesen Oberflächen wird sie erfasst.
+
 **Die Dauer wird in SQL berechnet, über die ganze eingeengte Menge.**
 
 Das ist es, was von _„p95 ist 14,8 s"_ auf dem Dashboard zu **diesen Runs**
@@ -1521,11 +1526,10 @@ Scope-Regel und dasselbe Fenster-Vokabular wie `GET /stats/usage` (siehe
 [Berechtigungen](permissions.md)). Nur Zählungen — die Kommentare bleiben hinter
 dem Run-Detail oben.
 
-Die drei Zahlen in **Aktivität** (Aktivität) über den Tabs bleiben die der Organisation,
-einschließlich der Run-Zählung, auch wenn die Tabelle darunter auf einen Agent
-eingeengt ist. Eine Zählung je Agent neben dem Monat der Organisation wären zwei
-Fragen unter einem Etikett — und die Zählung je Agent ist diejenige, die
-Delegationen einschließt.
+Die Zahl am Tab **Runs** in **Aktivität** zählt, was die Liste enthält: mit denselben
+Filtern und derselben Wahl zur Arbeit der Plattform. Auf einen Agent eingeengt, gehört
+dazu auch, was er als Delegate getan hat. Die Zahlen an **Freigaben** und **Ausgaben**
+bleiben die der Organisation.
 
 **Eine verwaiste Delegation wird ohne ihr Handle gemeldet.** `parent_run_id` ist
 `ON DELETE SET NULL`, sodass das Löschen des Parents eine Zeile hinterlässt, die
@@ -1606,7 +1610,8 @@ Fragen, die die Listen-Routen nicht beantworten müssen:
 - **Arbeit der Plattform.** Mit `include_background=false` lässt die Datei die
   [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show) aus, ihre
   Kosten ergeben also weniger als die Rechnung. Das sagt ihr Name:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **CSV exportieren** in der Aktivität
+  liefert diese Datei, solange die Liste die Arbeit der Plattform weglässt.
 - **Personenbezogene Daten.** Jeder Export liefert genau die Identität, die sein
   Tab ohnehin zeigt. Die Run-Tabelle zeigt eine `user_id` und keinen Namen, also
   liefert der Run-Export allein die Id — eine CSV, wer was ausgeführt hat, mit

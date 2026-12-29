@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { PAGE_SIZE } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
-import { saveBlob } from "@/lib/file-access";
+import { downloadName, saveBlob } from "@/lib/file-access";
 import { qk } from "@/lib/query-keys";
 import type {
   Dataset,
@@ -292,8 +292,7 @@ export async function exportDataset(
   const params: Record<string, string> = { format };
   if (version !== null) params.version = String(version);
   const response = await apiClient.raw(`/datasets/${datasetId}/export`, { params });
-  const name = response.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1];
-  saveBlob(await response.blob(), name ?? `dataset.${format}`);
+  saveBlob(await response.blob(), downloadName(response, `dataset.${format}`));
 }
 
 /** What "Add to dataset" sends: which answer, and whether it is the bad or the good one. */

@@ -73,6 +73,16 @@ describe("the surfaces widget", () => {
     expect(link.querySelector("svg")).not.toBeNull();
   });
 
+  it("leaves platform work out of the runs a proactive bar opens, as the bar does", () => {
+    renderWidget();
+
+    const proactive = screen.getByRole("link", { name: "Proactive" });
+    expect(proactive.getAttribute("href")).toContain("background=hide");
+    // Every other surface leaves it out without being told.
+    const mattermost = screen.getByRole("link", { name: "Mattermost" });
+    expect(mattermost.getAttribute("href")).not.toContain("background");
+  });
+
   it("draws the surface's own mark beside its name", () => {
     const { container } = renderWidget();
 
