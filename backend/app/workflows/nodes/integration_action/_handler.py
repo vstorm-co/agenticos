@@ -17,7 +17,7 @@ from app.services.capability_contracts import tool_contracts
 from app.services.integrations import PRODUCTS, AccountSelection, IntegrationService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
-from app.workflows.nodes._tool_rules import Cleared, StepCall, clear, request
+from app.workflows.nodes._tool_rules import Cleared, StepCall, clear, record, request
 
 
 class IntegrationInput(BaseModel):
@@ -59,6 +59,7 @@ def handler_for(
             )
             if not isinstance(cleared, Cleared):
                 return cleared
+            await record(db, call, cleared)
         try:
             async with get_worker_db_context() as db:
                 result = await IntegrationService(db).run(

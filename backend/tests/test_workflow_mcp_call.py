@@ -215,6 +215,14 @@ async def test_a_tool_not_marked_read_only_waits_for_approval_without_being_call
     assert server.notified[0]["channels"] is None
 
 
+async def test_a_request_says_when_it_does_not_show_every_argument(server):
+    await _run(_config("create_lead"), {"note": "x" * 5000, "to": "ada@example.com"})
+
+    details = server.asked[0]["details"]
+    assert "ada@example.com" not in details
+    assert details.endswith("[Not complete: the first 4,000 of 5,043 characters]")
+
+
 async def test_a_server_with_no_label_is_named_by_its_name(server):
     server.connection.label = None
 

@@ -27,7 +27,7 @@ from app.workflows.nodes._approvals import notify_approvers
 DENIED = "TOOL_DENIED_BY_ORGANIZATION"
 
 MAX_SHOWN = 4000
-"""The most of a call's arguments, as JSON, that its request shows."""
+"""The most characters of a call's arguments, as JSON, that its request shows."""
 
 
 @dataclass(frozen=True)
@@ -52,14 +52,27 @@ class StepCall:
 
     @property
     def details(self) -> str:
-        return json.dumps(dict(self.shown), indent=2, default=str)[:MAX_SHOWN]
+        """The arguments for a person to read, saying so when they are not all there."""
+        text = json.dumps(dict(self.shown), indent=2, default=str)
+        if len(text) <= MAX_SHOWN:
+            return text
+        return (
+            f"{text[:MAX_SHOWN]}\n\n"
+            f"[Not complete: the first {MAX_SHOWN:,} of {len(text):,} characters]"
+        )
 
 
 @dataclass(frozen=True)
 class Cleared:
-    """The call may be made. `by_person` says somebody approved this very request."""
+    """The call may be made.
+
+    Attributes:
+        by_person: Somebody approved this very request.
+        consent: The consent it runs under, while no row says so yet - see `record`.
+    """
 
     by_person: bool
+    consent: StandingConsent | None = None
 
 
 async def clear(
@@ -71,7 +84,9 @@ async def clear(
 ) -> Cleared | Failed | Waiting:
     """Whether the call may be made now, after asking for a person where one is needed.
 
-    Commit `db` before making the call: a consent that lets it run is recorded there.
+    A consent answers the rule and never the step's own question, so a step that asks for
+    itself still does: before every call with `step_asks`, or later, by itself, when the
+    result is not `by_person`. Before the call is made, hand the result to `record`.
 
     Args:
         ask: Opens the step's request. It is told whether an organization's rule needs it.
@@ -94,9 +109,32 @@ async def clear(
     ruled = ruling is not None and ruling.consent is None
     if ruled or step_asks:
         return await ask(ruled)
-    if ruling is not None and ruling.consent is not None and approval is None:
-        await _record(db, call, ruling.consent)
-    return Cleared(by_person=False)
+    return Cleared(
+        by_person=False,
+        consent=ruling.consent if ruling is not None and approval is None else None,
+    )
+
+
+async def record(db: AsyncSession, call: StepCall, cleared: Cleared) -> None:
+    """Say which consent the call is about to run under. Commit `db` before the call.
+
+    An approved row that names whoever consented, with nobody asked. A step has one, so
+    another attempt under a consent finds it there.
+    """
+    if cleared.consent is None:
+        return
+    current = context.current()
+    await approval_repo.create_standing(
+        db,
+        organization_id=current.organization_id,
+        workflow_id=_workflow_id(),
+        workflow_run_id=current.workflow_run_id,
+        node_run_id=current.node_run_id,
+        title=call.title,
+        details=call.details,
+        consented_by_user_id=cleared.consent.given_by,
+        at=datetime.now(UTC),
+    )
 
 
 async def request(
@@ -154,21 +192,6 @@ def waiting() -> Waiting:
         reason="approval",
         resume_token=str(context.current().node_run_id),
         effect_not_started=True,
-    )
-
-
-async def _record(db: AsyncSession, call: StepCall, consent: StandingConsent) -> None:
-    current = context.current()
-    await approval_repo.create_standing(
-        db,
-        organization_id=current.organization_id,
-        workflow_id=_workflow_id(),
-        workflow_run_id=current.workflow_run_id,
-        node_run_id=current.node_run_id,
-        title=call.title,
-        details=call.details,
-        consented_by_user_id=consent.given_by,
-        at=datetime.now(UTC),
     )
 
 

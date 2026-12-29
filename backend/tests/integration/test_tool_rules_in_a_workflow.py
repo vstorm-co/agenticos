@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from mcp.types import CallToolResult, ListToolsResult, TextContent, Tool, ToolAnnotations
@@ -28,7 +29,14 @@ from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.db.models.user import User
 from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
-from app.db.models.workflow_run import NodeAttempt, NodeRun, WorkflowRun, WorkflowRunMode
+from app.db.models.workflow_run import (
+    DispatchOutbox,
+    NodeAttempt,
+    NodeRun,
+    WorkflowRun,
+    WorkflowRunMode,
+)
+from app.repositories import workflow_approval as approval_repo
 from app.schemas.tool_rules import OrganizationToolRuleSpec
 from app.services.integrations import IntegrationService
 from app.services.tool_rules import ToolRuleService
@@ -87,6 +95,8 @@ class Workflow:
     mail: McpConnection
     wakes: list[Coroutine[Any, Any, None]]
     sent: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    fails: int = 0
+    """How many calls the server breaks off before it answers one."""
 
     async def rule(self, decision: str = "ask", tool: Any = None, **fields: Any) -> uuid.UUID:
         about = tool or {"source": "mcp", "connection_id": self.mail.id, "tool": "send"}
@@ -248,6 +258,9 @@ def workflow(engine: AsyncEngine, wakes: Any, monkeypatch: pytest.MonkeyPatch) -
                 )
 
             async def call_tool(self, name: str, arguments: dict[str, Any]) -> CallToolResult:
+                if state.fails:
+                    state.fails -= 1
+                    raise TimeoutError
                 state.sent.append((name, arguments))
                 return CallToolResult(content=[TextContent(type="text", text="Sent")])
 
@@ -466,6 +479,49 @@ class TestConsent:
         await flow.answer(approved=True)
         assert (await flow.run())[flow.step.id] == "succeeded"
         assert len(flow.sent) == 1
+
+    async def test_a_step_that_asks_for_itself_records_no_standing_call(
+        self, workflow, monkeypatch
+    ):
+        recorded = AsyncMock()
+        monkeypatch.setattr(approval_repo, "create_standing", recorded)
+        flow = await workflow(approval="writes")
+        await flow.consent(await flow.rule())
+
+        await flow.run()
+        await flow.answer(approved=True)
+
+        assert (await flow.run())[flow.step.id] == "succeeded"
+        recorded.assert_not_awaited()
+
+    @pytest.mark.parametrize("revoked", [False, True], ids=["consent-holds", "consent-revoked"])
+    async def test_another_attempt_reads_the_consent_again(self, workflow, revoked):
+        flow = await workflow(idempotency_key_argument="text")
+        await flow.consent(await flow.rule())
+        flow.fails = 1
+        await flow.run()
+        first = await flow.asked()
+        assert first is not None and first.standing
+        async with flow.seeded.factory() as db:
+            if revoked:
+                await db.execute(delete(ToolRuleConsent))
+            await db.execute(update(DispatchOutbox).values(available_at=datetime.now(UTC)))
+            await db.commit()
+
+        statuses = await flow.run()
+
+        # A step has one row: the call it recorded, or the request that row turned into.
+        row = await flow.asked()
+        assert row is not None and row.id == first.id
+        if not revoked:
+            assert statuses[flow.step.id] == "succeeded"
+            assert row.standing and row.status == "approved"
+            return
+        assert statuses[flow.step.id] == "waiting"
+        assert not row.standing and row.required_by_org and row.status == "pending"
+        assert row.decided_by_user_id is None
+        await flow.answer(approved=True)
+        assert (await flow.run())[flow.step.id] == "succeeded"
 
     @pytest.mark.parametrize("change", ["revoked", "server", "setting"])
     async def test_a_consent_that_stopped_holding_asks_again(self, workflow, change):

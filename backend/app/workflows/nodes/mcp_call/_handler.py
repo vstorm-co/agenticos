@@ -31,6 +31,7 @@ import asyncio
 import base64
 import binascii
 import json
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote, quote_plus
 from uuid import UUID
@@ -57,7 +58,7 @@ from app.workflows.contracts.results import (
     Waiting,
     WorkflowError,
 )
-from app.workflows.nodes._tool_rules import Cleared, StepCall, clear, request
+from app.workflows.nodes._tool_rules import Cleared, StepCall, clear, record, request
 
 if TYPE_CHECKING:
     from mcp.types import CallToolResult
@@ -360,12 +361,14 @@ async def _call(
     *,
     ask_first: bool,
     recorded_read_only: bool,
+    before_call: Callable[[], Awaitable[None]],
 ) -> McpCallOutput | Literal["ask"] | Failed | Uncertain:
     """Call the tool - or, when `ask_first` and the server does not mark it
     read-only, report `"ask"` without calling it.
 
     A step with a key argument lists the tools first too, to check the tool declares it.
     The step's key goes in after any approval, so a request for one never shows it.
+    `before_call` runs once nothing else can hold the call back.
     """
     from mcp.types import CallToolResult
 
@@ -398,6 +401,7 @@ async def _call(
                     )
                 if ask_first and not read_only:
                     return "ask"
+            await before_call()
             called = True
             result = await session.call_tool(config.tool, _sent(config, arguments))
     except (Exception, BaseExceptionGroup) as exc:
@@ -494,6 +498,11 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         )
         if not isinstance(cleared, Cleared):
             return cleared
+
+    async def before_call() -> None:
+        async with get_worker_db_context() as db:
+            await record(db, call, cleared)
+
     answer = await _call(
         config,
         url,
@@ -504,6 +513,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         # resume does not list again, so a recorded read-only mark must not undo that.
         recorded_read_only=recorded_read_only
         and not (cleared.by_person and config.approval == "writes"),
+        before_call=before_call,
     )
     if answer == "ask":
         async with get_worker_db_context() as db:
