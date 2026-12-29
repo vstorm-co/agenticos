@@ -8971,6 +8971,7 @@ class AgentRunnerService:
                         # without these it read as the publisher's own.
                         initiated_by_publisher_fallback=parent.initiated_by_publisher_fallback,
                         workflow_started_by_person=parent.workflow_started_by_person,
+                        is_test=parent.is_test,
                         runs_as_agent=parent.runs_as_agent,
                         channel_identity_id=parent.channel_identity_id,
                         conversation_id=parent.conversation_id,
@@ -9903,12 +9904,12 @@ class AgentRunnerService:
             RunSurface.EVAL,
             RunSurface.FOLLOW_UPS,
             RunSurface.TABLE,
-        ):
+        ) and not (run.surface == RunSurface.WORKFLOW.value and run.is_test):
             # A chat user watching `WEB` already sees the outcome on screen, a
             # follow-up run is part of the answer it follows, and an `EVAL` or
-            # `TABLE` run is one of many its eval or column fill reports on as a
-            # whole; every other surface is the "stops silently" gap this module's
-            # docstring names.
+            # `TABLE` run, or a workflow step's try of a case, is one of many its
+            # eval, column fill or try reports on as a whole; every other surface is
+            # the "stops silently" gap this module's docstring names.
             # A routine's own finish is told by the routine, with its name and the
             # start of its answer, which this point does not have (#2301).
             if (
@@ -11066,6 +11067,7 @@ class AgentRunnerService:
                 user_id=run.user_id,
                 initiated_by_publisher_fallback=run.initiated_by_publisher_fallback,
                 workflow_started_by_person=run.workflow_started_by_person,
+                is_test=run.is_test,
                 runs_as_agent=run.runs_as_agent,
                 channel_identity_id=run.channel_identity_id,
                 conversation_id=run.conversation_id,

@@ -72,6 +72,7 @@ async def asked(
     rating: int | None = None,
     comment: str | None = None,
     surface: str = "web",
+    is_test: bool = False,
     author: User | None = None,
 ) -> tuple[AgentRun, Conversation, Message]:
     """A conversation in which `person` asked `agent` one question and got an answer.
@@ -92,6 +93,7 @@ async def asked(
         conversation_id=conversation.id,
         status="completed",
         surface=surface,
+        is_test=is_test,
         started_at=START + timedelta(minutes=minutes),
     )
     db.add(run)

@@ -244,9 +244,9 @@ class RunSource(enum.StrEnum):
     `CONVERSATION` is what a person, a client, a schedule, a workflow or a table asked
     an agent for: every run but an eval's and what the platform does on its own to look
     after people. `EVALUATION` is one of the organization's agents answering an
-    eval case - an eval run, or Improve measuring a candidate. `SYSTEM` is a
-    platform agent (`AgentKind` other than `AGENT`) at work: the judge, the
-    improver, the knowledge-gap classifier and drafter, the case generator.
+    eval case - an eval run, Improve measuring a candidate, or a workflow step tried on
+    its cases. `SYSTEM` is a platform agent (`AgentKind` other than `AGENT`) at work:
+    the judge, the improver, the knowledge-gap classifier and drafter, the case generator.
     """
 
     CONVERSATION = "conversation"
@@ -422,9 +422,10 @@ class AgentRun(Base, TimestampMixin):
         nullable=True,
     )
 
-    # Started from the Builder's test panel (#2074): budgeted and recorded like
-    # any run, and marked so Activity can tell somebody trying an agent from
-    # somebody using it.
+    # Started from the Builder's test panel, or by trying a workflow step on its
+    # cases, with everything such a run delegates: budgeted and recorded like any
+    # run, and marked so Activity can tell somebody trying an agent from somebody
+    # using it. A workflow step's own **Test step** does not set it.
     is_test: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false"), index=True
     )

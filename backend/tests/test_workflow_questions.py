@@ -135,11 +135,24 @@ async def test_a_stale_or_cancelled_step_cannot_start_a_new_child(condition):
         await questions.link_agent_run(MagicMock(), current, MagicMock())
 
 
-async def test_admitting_a_child_records_ownership_before_the_model_starts():
+@pytest.mark.parametrize(
+    ("mode", "tried", "is_test"),
+    [("test", True, True), ("test", False, False), ("real", True, False)],
+)
+async def test_admitting_a_child_records_ownership_before_the_model_starts(mode, tried, is_test):
     current = _dispatch()
     child = SimpleNamespace(id=uuid.uuid4())
-    run = SimpleNamespace(status="running", triggered_by="api", public_origin=False)
+    run = SimpleNamespace(
+        id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        workflow_id=uuid.uuid4(),
+        status="running",
+        mode=mode,
+        triggered_by="api",
+        public_origin=False,
+    )
     with (
+        patch.object(questions.workflow_eval_repo, "tried", AsyncMock(return_value=tried)),
         patch.object(
             questions.workflow_run_repo, "get_run_by_id_for_update", AsyncMock(return_value=run)
         ),
@@ -162,6 +175,7 @@ async def test_admitting_a_child_records_ownership_before_the_model_starts():
         assert update.await_args.kwargs["update_data"] == {"waiting_agent_run_id": child.id}
         assert link.await_args.kwargs["agent_run_id"] == child.id
     assert child.workflow_started_by_person is True
+    assert child.is_test is is_test
 
 
 @pytest.mark.parametrize("public", [False, True])

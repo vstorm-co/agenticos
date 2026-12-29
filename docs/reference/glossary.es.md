@@ -1,5 +1,5 @@
 ---
-source_sha: "6394f043334c"
+source_sha: "36f114390352"
 ---
 
 # Glosario { #glossary }
@@ -19,7 +19,7 @@ tal como se ven en pantalla.
 | Draft | Los cambios sin publicar de un agent; fuera del Builder nadie los ve | `draft_spec` |
 | Publish | Congelar el borrador como una versión numerada que ejecutan todas las superficies | `POST /agents/{id}/publish` |
 | Version | Un estado publicado de un agent, guardado y comparable | `agent_version` |
-| Test panel | El chat junto al Builder que responde como el borrador o como cualquier versión | `is_test` en sus runs |
+| Test panel | El chat junto al Builder que responde como el borrador o como cualquier versión | `is_test` en sus runs y en los que prueban un paso de workflow con sus casos |
 | Instructions | Lo que se le dice al agent antes de cada conversación | `instructions` |
 | Variables | `{{name}}` en las instrucciones, que se rellena al empezar un run | `variables` |
 | Primeros mensajes | Lo que un chat vacío ofrece a quien abre el agent, cada uno con un clic | `starters` |

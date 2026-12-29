@@ -1,5 +1,5 @@
 ---
-source_sha: "642cf2936ee5"
+source_sha: "94e23399d581"
 ---
 
 # Governance { #governance }
@@ -1142,9 +1142,10 @@ una segunda persona y una segunda llegada por un canal que alguien usó una vez.
 una llamada a la API o un mensaje en un canal, y también una rutina, una vigilancia,
 una columna de tabla, un paso de workflow o la respuesta automática de un agent en un
 canal. Dos tipos de run quedan fuera del número de runs, de la latencia y de las
-personas. Los evals miden un agent. El trabajo en segundo plano de la plataforma cuida
-de las personas sin que nadie lo pida: busca algo que merezca la pena contarles, ordena
-su memoria, sugiere preguntas de seguimiento y decide si un canal espera respuesta.
+personas. Los evals miden un agent, y probar un paso de workflow con sus casos mide ese
+paso. El trabajo en segundo plano de la plataforma cuida de las personas sin que nadie lo
+pida: busca algo que merezca la pena contarles, ordena su memoria, sugiere preguntas de
+seguimiento y decide si un canal espera respuesta.
 
 Ambos cuestan dinero igualmente, así que `cost` nombra cada parte: `model_usd` por el
 trabajo de los agents, `eval_usd`, `authoring_usd`, `background_usd` por el trabajo en
@@ -1322,7 +1323,7 @@ anónimo de entrada.
 | --- | --- |
 | `status` | Separados por comas. `?status=failed,budget_exceeded` es la consulta de enséñame-los-problemas, y los dos son estados separados precisamente para que pedir uno no sea pedir el otro |
 | `surface` | De dónde vino el run |
-| `source` | `evaluation`: los agents de la organización que responden evals. `system`: los agents propios de la plataforma, como el juez. `conversation`: todo lo demás, también rutinas, workflows y tablas, pero sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show), ni siquiera el que espera la decisión de una persona. Ningún valor muestra ese trabajo: omite `source` para verlo |
+| `source` | `evaluation`: los agents de la organización que responden evals, y un paso de workflow [probado con sus casos](workflows.md#evals-for-a-model-step). `system`: los agents propios de la plataforma, como el juez. `conversation`: todo lo demás, también rutinas, workflows y tablas, pero sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show), ni siquiera el que espera la decisión de una persona. Ningún valor muestra ese trabajo: omite `source` para verlo |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
 | `started_from`, `started_to` | Inclusive por ambos extremos, porque un selector de rango entrega días enteros |
@@ -2522,7 +2523,7 @@ que se cambian en la tarjeta **Agent activity** de arriba.
 
 Las solicitudes para compartir páginas y los cambios de propietario nombran la página y la persona, nunca sus datos.
 
-Un run `eval` es uno de los muchos que la evaluación comunica juntos; no envía una notificación individual de finalización o fallo.
+Un run `eval` es uno de los muchos que la evaluación comunica juntos; no envía una notificación individual de finalización o fallo. Tampoco la envía un run que prueba un paso de workflow con uno de sus casos.
 
 La misma página lleva además
 cada uno de los demás eventos que entrega el buzón: un run que termina o falla

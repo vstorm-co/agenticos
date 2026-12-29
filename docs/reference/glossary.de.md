@@ -1,5 +1,5 @@
 ---
-source_sha: "6394f043334c"
+source_sha: "36f114390352"
 ---
 
 # Glossar { #glossary }
@@ -18,7 +18,7 @@ nicht bricht.
 | Entwurf | Die unveröffentlichten Änderungen eines Agents; außerhalb des Builders sieht sie niemand | `draft_spec` |
 | Veröffentlichen | Den Entwurf als nummerierte Version einfrieren, die jede Oberfläche ausführt | `POST /agents/{id}/publish` |
 | Version | Ein veröffentlichter Stand eines Agents, aufbewahrt und vergleichbar | `agent_version` |
-| Test | Der Chat neben dem Builder, der als Entwurf oder als beliebige Version antwortet | `is_test` an seinen Runs |
+| Test | Der Chat neben dem Builder, der als Entwurf oder als beliebige Version antwortet | `is_test` an seinen Runs und an denen, die einen Workflow-Schritt an seinen Fällen ausprobieren |
 | Instruktionen | Was der Agent vor jedem Gespräch gesagt bekommt | `instructions` |
 | Variablen | `{{name}}` in den Instruktionen, beim Start eines Runs ausgefüllt | `variables` |
 | Erste Nachrichten | Was ein leerer Chat jemandem anbietet, der den Agent öffnet, jede mit einem Klick | `starters` |

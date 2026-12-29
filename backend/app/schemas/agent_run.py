@@ -97,7 +97,10 @@ class AgentRunRead(BaseSchema):
         ),
     )
     is_test: bool = Field(
-        default=False, description="Started from the Builder's test panel (#2074)"
+        default=False,
+        description=(
+            "Started from the Builder's test panel, or by trying a workflow step on its cases"
+        ),
     )
     status: str
     model_label: str | None = None

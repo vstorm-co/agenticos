@@ -1065,10 +1065,10 @@ somebody used once.
 **A run counts when an agent worked, whoever set it off.** That is a chat, an API
 call or a channel message, and also a routine, a watch, a table column, a workflow
 step or an agent's automatic reply in a channel. Two kinds of run are left out of
-the counts, the latency and the people. Evals measure an agent. The platform's
-background work looks after people without being asked: it looks for something worth
-telling them, tidies their memory, suggests follow-up questions and decides whether
-a channel wants an answer.
+the counts, the latency and the people. Evals measure an agent, and trying a workflow
+step on its cases measures that step. The platform's background work looks after people
+without being asked: it looks for something worth telling them, tidies their memory,
+suggests follow-up questions and decides whether a channel wants an answer.
 
 Both still cost money, so `cost` names every part: `model_usd` for the agents' work,
 `eval_usd`, `authoring_usd`, `background_usd` for the platform's background work, and
@@ -1240,7 +1240,7 @@ being deleted and a widget's visitor is anonymous to begin with.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `status`                     | Comma-separated. `?status=failed,budget_exceeded` is the show-me-the-problems query, and the two are separate statuses precisely so that asking for one is not asking for the other                                                                                                                            |
 | `surface`                    | Where the run came from                                                                                                                                                                                                                                                                                       |
-| `source` | `evaluation`: the organization's agents answering evals. `system`: the platform's own agents, such as the judge. `conversation`: the rest, including routines, workflows and tables, but without [the platform's background work](#what-the-dashboards-aggregates-show), even where it waits for a person's decision. No value lists that work: leave `source` out to see it |
+| `source` | `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `conversation`: the rest, including routines, workflows and tables, but without [the platform's background work](#what-the-dashboards-aggregates-show), even where it waits for a person's decision. No value lists that work: leave `source` out to see it |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
 | `started_from`, `started_to` | Inclusive both ends, because a range picker hands over whole days                                                                                                                                                                                                                                             |
@@ -2371,7 +2371,7 @@ skips the alerts that always arrive (security, configuration and paused
 background tasks) and leaves the budget, approval and usage e-mails, which are
 switched in the **Agent activity** card above.
 
-An `eval` run is one of many reported together by the eval; it sends no individual completion or failure notification.
+An `eval` run is one of many reported together by the eval; it sends no individual completion or failure notification. Neither does a run that tries a workflow step on one of its cases.
 
 Page-sharing requests and page ownership changes name the page and person, never its data.
 
