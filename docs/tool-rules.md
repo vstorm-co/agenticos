@@ -1,4 +1,5 @@
 ---
+title: Tool rules
 description: Make a person approve single tools in every agent and workflow of your organization, or refuse them, whatever an agent's own settings say.
 ---
 

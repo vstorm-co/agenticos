@@ -1,6 +1,7 @@
 ---
+title: Tool-Regeln
 description: Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz.
-source_sha: "4960bf50c36e"
+source_sha: "c5027d35ed98"
 ---
 
 # Tool-Regeln { #tool-rules }
