@@ -1,5 +1,5 @@
 ---
-source_sha: "642cf2936ee5"
+source_sha: "94e23399d581"
 ---
 
 # Governance { #governance }
@@ -1135,9 +1135,10 @@ kanał, z którego ktoś skorzystał raz.
 **Run się liczy, gdy pracował agent, niezależnie od tego, kto go uruchomił.** To czat,
 wywołanie API albo wiadomość na kanale, ale też rutyna, obserwacja, kolumna tabeli,
 krok workflow i automatyczna odpowiedź agenta na kanale. Dwa rodzaje runów nie
-wchodzą do liczby runów, opóźnień ani osób. Ewaluacje mierzą agenta. Praca platformy
-w tle dba o ludzi bez pytania: szuka czegoś, o czym warto im powiedzieć, porządkuje
-ich pamięć, podpowiada kolejne pytania i decyduje, czy kanał oczekuje odpowiedzi.
+wchodzą do liczby runów, opóźnień ani osób. Ewaluacje mierzą agenta, a uruchomienie
+kroku workflow na jego przypadkach mierzy ten krok. Praca platformy w tle dba o ludzi
+bez pytania: szuka czegoś, o czym warto im powiedzieć, porządkuje ich pamięć, podpowiada
+kolejne pytania i decyduje, czy kanał oczekuje odpowiedzi.
 
 Obie nadal kosztują, więc `cost` nazywa każdą część: `model_usd` to praca agentów,
 dalej `eval_usd`, `authoring_usd`, `background_usd` za pracę platformy w tle i
@@ -1319,7 +1320,7 @@ początku.
 | --- | --- |
 | `status` | Po przecinku. `?status=failed,budget_exceeded` to zapytanie „pokaż mi problemy”, a te dwa są osobnymi statusami właśnie po to, żeby pytanie o jeden nie było pytaniem o drugi |
 | `surface` | Skąd przyszedł run |
-| `source` | `evaluation`: agenci organizacji odpowiadający w ewaluacjach. `system`: własni agenci platformy, na przykład sędzia. `conversation`: cała reszta, także rutyny, workflow i tabele, ale bez [pracy platformy w tle](#what-the-dashboards-aggregates-show), nawet takiej, która czeka na decyzję człowieka. Żadna wartość jej nie pokazuje: aby ją zobaczyć, pomiń `source` |
+| `source` | `evaluation`: agenci organizacji odpowiadający w ewaluacjach oraz krok workflow [uruchomiony na swoich przypadkach](workflows.md#evals-for-a-model-step). `system`: własni agenci platformy, na przykład sędzia. `conversation`: cała reszta, także rutyny, workflow i tabele, ale bez [pracy platformy w tle](#what-the-dashboards-aggregates-show), nawet takiej, która czeka na decyzję człowieka. Żadna wartość jej nie pokazuje: aby ją zobaczyć, pomiń `source` |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
 | `started_from`, `started_to` | Włącznie z obiema granicami, bo wybierak zakresu podaje całe dni |
@@ -2512,7 +2513,7 @@ Prośba o udostępnienie strony i zmiana jej właściciela podają nazwę strony
 Ta sama strona niesie też
 każde inne zdarzenie, które dostarcza skrzynka: nienadzorowane zakończenie albo
 
-Run `eval` jest jednym z wielu raportowanych razem przez ewaluację; nie wysyła osobnego powiadomienia o zakończeniu ani błędzie.
+Run `eval` jest jednym z wielu raportowanych razem przez ewaluację; nie wysyła osobnego powiadomienia o zakończeniu ani błędzie. Nie wysyła go też run, który sprawdza krok workflow na jednym z jego przypadków.
 
 błąd runa - koniec rutyny nazwany jej imieniem i zaczynający się początkiem jej
 odpowiedzi, dla osoby, która ją ustawiła - prośbę o włączenie capability, dla

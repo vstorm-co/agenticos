@@ -1,5 +1,5 @@
 ---
-source_sha: "642cf2936ee5"
+source_sha: "94e23399d581"
 ---
 
 # Governance { #governance }
@@ -1200,7 +1200,8 @@ Ankunft auf einem Channel erfinden, den jemand einmal benutzt hat.
 ein Chat, ein API-Aufruf oder eine Kanalnachricht, aber auch eine Routine, eine
 Beobachtung, eine Tabellenspalte, ein Workflow-Schritt oder die automatische Antwort
 eines Agents in einem Kanal. Zwei Arten von Runs fehlen in den Zahlen zu Runs, Latenz
-und Personen. Evals messen einen Agent. Die Hintergrundarbeit der Plattform kümmert
+und Personen. Evals messen einen Agent, und einen Workflow-Schritt an seinen Fällen
+auszuprobieren misst diesen Schritt. Die Hintergrundarbeit der Plattform kümmert
 sich ungefragt um Menschen: Sie sucht nach etwas Mitteilenswertem, räumt ihr
 Gedächtnis auf, schlägt Anschlussfragen vor und entscheidet, ob ein Kanal eine
 Antwort will.
@@ -1400,7 +1401,7 @@ anonym.
 | --- | --- |
 | `status` | Durch Kommas getrennt. `?status=failed,budget_exceeded` ist die Zeig-mir-die-Probleme-Abfrage, und die beiden sind genau deshalb getrennte Status, damit nach dem einen zu fragen nicht heißt, nach dem anderen zu fragen |
 | `surface` | Woher der Run kam |
-| `source` | `evaluation`: die Agents der Organisation, die Evals beantworten. `system`: die eigenen Agents der Plattform, etwa der Bewerter. `conversation`: alles Übrige, auch Routinen, Workflows und Tabellen, aber ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show), selbst wenn sie auf die Entscheidung eines Menschen wartet. Kein Wert listet diese Arbeit auf: Lassen Sie `source` weg, um sie zu sehen |
+| `source` | `evaluation`: die Agents der Organisation, die Evals beantworten, und ein Workflow-Schritt, der [an seinen Fällen ausprobiert wird](workflows.md#evals-for-a-model-step). `system`: die eigenen Agents der Plattform, etwa der Bewerter. `conversation`: alles Übrige, auch Routinen, Workflows und Tabellen, aber ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show), selbst wenn sie auf die Entscheidung eines Menschen wartet. Kein Wert listet diese Arbeit auf: Lassen Sie `source` weg, um sie zu sehen |
 | `user_id` | Als wer der Run lief, was nicht immer der ist, der gefragt hat — die Runs eines Widgets tragen die Identität des Widget-Besitzers, weil der Besucher anonym ist |
 | `model_label` | Das Modell **so, wie der Run es festgehalten hat**, exakt verglichen. Nicht über den Modellkatalog aufgelöst: Die Spalte ist das, was geantwortet hat, und ein Profil, aus dem es kam, kann seither umbenannt oder gelöscht worden sein. Die Modellkarte des Dashboards zählt dieselben Zeichenketten, sodass „die Runs hinter diesem Balken" auf beiden Bildschirmen eine Menge ist |
 | `started_from`, `started_to` | An beiden Enden einschließlich, denn ein Bereichswähler übergibt ganze Tage |
@@ -2668,7 +2669,7 @@ Anfragen zum Teilen einer Seite und Besitzerwechsel nennen die Seite und die Per
 Dieselbe Seite
 trägt auch jedes andere Ereignis, das das Postfach zustellt: einen Run, der
 
-Ein `eval`-Run ist einer von vielen gemeinsam gemeldeten Runs einer Evaluation; er sendet keine einzelne Abschluss- oder Fehlermeldung.
+Ein `eval`-Run ist einer von vielen gemeinsam gemeldeten Runs einer Evaluation; er sendet keine einzelne Abschluss- oder Fehlermeldung. Das gilt auch für einen Run, der einen Workflow-Schritt an einem seiner Fälle ausprobiert.
 
 unbeaufsichtigt fertig wird oder scheitert - das Ende einer Routine nach ihr
 benannt und mit dem Anfang ihrer Antwort, für die Person, die sie eingerichtet

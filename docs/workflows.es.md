@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "0d9f147af632"
 ---
 
 # Workflows { #workflows }
@@ -557,6 +557,13 @@ puede iniciarse - demasiado trabajo en curso, el presupuesto mensual agotado - s
 como no superado con el motivo. Prueba los casos tras cambiar el prompt, el modelo o
 las instrucciones. Un paso admite hasta 50 casos, y probarlos requiere
 `workflows:edit`, como probar el borrador.
+
+Estas ejecuciones miden el paso, así que no son el uso de un agente por parte de nadie.
+El dashboard suma su coste a los evals, y Activity las muestra en **Improve and evals** y
+como runs de prueba. Nadie recibe un aviso por cada ejecución que termina o falla, pero
+la petición de una aprobación o de una respuesta sigue llegando. Un agente probado así
+no puede llamar a nadie por teléfono. **Test step** sigue siendo el uso de la persona
+que lo pulsó.
 
 ### Agentes del catálogo { #an-agent-configured-in-the-step }
 

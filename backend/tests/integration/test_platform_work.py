@@ -100,8 +100,10 @@ CHANNEL_CHECK = {
 }
 CHANNEL_REPLY = {"surface": RunSurface.PROACTIVE, "initiated_by_publisher_fallback": True}
 FOLLOW_UPS = {"surface": RunSurface.FOLLOW_UPS}
+TRIED = {"surface": RunSurface.WORKFLOW, "workflow_started_by_person": True, "is_test": True}
 
 PLATFORM, OWN, AGENTS = "platform work", "somebody's own use", "an agent's unattended work"
+MEASURED = "a measurement of an agent or a step"
 
 
 def _kinds() -> list[tuple[str, dict[str, object], str]]:
@@ -136,10 +138,11 @@ def _kinds() -> list[tuple[str, dict[str, object], str]]:
         ("a watch", {"surface": RunSurface.PROACTIVE, **_routine("watch")}, AGENTS),
         ("a routine", {"surface": RunSurface.SCHEDULE, **_routine()}, AGENTS),
         ("a table column", {"surface": RunSurface.TABLE}, AGENTS),
-        ("an eval", {"surface": RunSurface.EVAL}, AGENTS),
+        ("an eval", {"surface": RunSurface.EVAL}, MEASURED),
         ("a workflow by hand", {**workflow, "workflow_started_by_person": True}, OWN),
         ("a triggered workflow", {**workflow, "workflow_started_by_person": False}, AGENTS),
         ("a workflow with no history", workflow, AGENTS),
+        ("a step tried on its cases", TRIED, MEASURED),
         ("a widget's visitor", {"surface": RunSurface.EMBED} | _stand_in(), AGENTS),
         ("a routine delivered on the web", {"surface": RunSurface.WEB, **_routine()}, AGENTS),
     ]
@@ -150,7 +153,11 @@ def _stand_in() -> dict[str, object]:
 
 
 @pytest.mark.parametrize(
-    ("marks", "whose"), [pytest.param(marks, whose, id=name) for name, marks, whose in _kinds()]
+    ("marks", "whose"),
+    [
+        *(pytest.param(marks, whose, id=name) for name, marks, whose in _kinds()),
+        pytest.param({"is_test": True}, OWN, id="a test in the Builder"),
+    ],
 )
 async def test_every_sort_of_run_is_somebodys_work(
     db: AsyncSession, marks: dict[str, object], whose: str
@@ -160,12 +167,14 @@ async def test_every_sort_of_run_is_somebodys_work(
     run = await _run(db, agent, owner, **marks)
 
     sorted_as = await db.execute(
-        select(agent_run_repo.platform_work(), agent_run_repo.own_use()).where(
-            AgentRun.id == run.id
-        )
+        select(
+            agent_run_repo.platform_work(),
+            agent_run_repo.own_use(),
+            agent_run_repo.measurement(),
+        ).where(AgentRun.id == run.id)
     )
 
-    assert sorted_as.one() == (whose == PLATFORM, whose == OWN)
+    assert sorted_as.one() == (whose == PLATFORM, whose == OWN, whose == MEASURED)
 
 
 async def test_a_watch_that_delegates_is_the_agents_work_all_the_way_down(
@@ -485,6 +494,41 @@ async def test_a_version_is_compared_on_its_own_runs(db: AsyncSession) -> None:
     assert [(row[0], row[2]) for row in rows] == [(version.id, 1)]
 
 
+async def test_trying_a_steps_cases_costs_what_an_eval_does_and_is_nobodys_use(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent, specialist = [await _agent(db, org, owner) for _ in range(2)]
+    step = await _run(
+        db, agent, owner, "0.10", surface=RunSurface.WORKFLOW, workflow_started_by_person=True
+    )
+    tries = [await _run(db, agent, owner, "0.20", seconds=60, **TRIED) for _ in range(2)]
+    delegate = await _run(db, specialist, owner, "0.05", parent_run_id=tries[0].id, **TRIED)
+    window = {"organization_id": org.id, "start": START, "end": END}
+
+    usage = await _usage(db, owner, org)
+    totals = await agent_run_repo.window_totals(db, **window)
+    people = await agent_run_repo.usage_by_user(db, **window, limit=10)
+    used = await agent_run_repo.runs_by_agent(db, **window)
+    listed = {
+        source: await _listed(db, org, RunFilters(source=source), include_delegations=True)
+        for source in RunSource
+    }
+
+    assert usage.cost is not None and usage.active_users is not None
+    assert (usage.total_runs, usage.active_users.active) == (1, 1)
+    assert (usage.cost.model_usd, usage.cost.eval_usd) == (Decimal("0.10"), Decimal("0.40"))
+    assert _parts(usage) == usage.cost.period_usd == Decimal("0.50")
+    assert usage.latency_ms is not None and usage.latency_ms.p95 == 1000.0
+    assert totals[:3] == (1, Decimal("0.10"), Decimal("0.40"))
+    assert [(row.runs, row.cost_usd) for row in people.rows] == [(1, Decimal("0.10"))]
+    assert used == [(agent.id, agent.name, 1)]
+    assert set(listed[RunSource.CONVERSATION]) == {step.id}
+    assert set(listed[RunSource.EVALUATION]) == {tries[0].id, tries[1].id, delegate.id}
+    assert listed[RunSource.SYSTEM] == {}
+
+
 @pytest.mark.parametrize("by_person", [True, False])
 async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in(
     db: AsyncSession, by_person: bool
@@ -514,6 +558,7 @@ async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in
         user_id=owner.id,
         initiated_by_publisher_fallback=False,
         workflow_started_by_person=step.workflow_started_by_person,
+        is_test=step.is_test,
         channel_identity_id=None,
         conversation_id=None,
         exposure_id=None,
@@ -599,7 +644,7 @@ async def test_a_list_and_what_it_leaves_out_add_up_however_it_is_narrowed(
             **marks,
         )
         failed = {"at": START + DAY, "status": RunStatus.FAILED, "is_test": True}
-        await _run(db, other, colleague, f"1.{cents:02}", **failed, **marks)
+        await _run(db, other, colleague, f"1.{cents:02}", **{**failed, **marks})
     watch = await _run(db, agent, owner, "3.00", surface=RunSurface.PROACTIVE, **_routine("watch"))
     await _run(db, agent, owner, "0.50", surface=RunSurface.PROACTIVE, parent_run_id=watch.id)
 
@@ -713,9 +758,7 @@ async def test_conversations_hold_everything_but_evals_and_platform_work(
     left_out = await agent_run_repo.background_left_out(db, organization_id=org.id, filters=quiet)
 
     assert {sort_of[run] for run in listed} == {
-        name
-        for name, marks, whose in _kinds()
-        if whose != PLATFORM and marks["surface"] is not RunSurface.EVAL
+        name for name, _marks, whose in _kinds() if whose not in {PLATFORM, MEASURED}
     }
     assert await _listed(db, org, quiet) == listed
     assert left_out == RunsLeftOut(0, Decimal(0), partial_run_count=0)
@@ -780,13 +823,11 @@ async def test_an_agent_is_busy_or_was_active_only_for_work_of_its_own(db: Async
     recent = await agent_presence_repo.recent_agent_ids(db, **person, since=_ago(10), limit=100)
     active = await agent_presence_repo.last_active(db, **person, agent_ids=list(sort_of))
 
-    # A stand-in's run and an eval's case are nobody's errand, whoever they name.
+    # A stand-in's run and a measurement are nobody's errand, whoever they name.
     errands = {
         name
         for name, marks, whose in _kinds()
-        if whose != PLATFORM
-        and marks["surface"] is not RunSurface.EVAL
-        and "initiated_by_publisher_fallback" not in marks
+        if whose not in {PLATFORM, MEASURED} and "initiated_by_publisher_fallback" not in marks
     }
     assert {sort_of[item.agent_id] for item in shown.items if item.state != "idle"} == errands
     assert {sort_of[agent_id] for agent_id in recent} == errands
@@ -888,9 +929,7 @@ async def test_a_failure_counts_against_an_agent_only_for_work_of_its_own(
     counted = await agent_run_repo.failed_by_agent(db, organization_id=org.id, start=START, end=END)
 
     assert {sort_of[agent_id]: failures for agent_id, failures in counted.items()} == {
-        name: 1
-        for name, marks, whose in _kinds()
-        if whose != PLATFORM and marks["surface"] is not RunSurface.EVAL
+        name: 1 for name, _marks, whose in _kinds() if whose not in {PLATFORM, MEASURED}
     }
 
 

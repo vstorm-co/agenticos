@@ -18,10 +18,12 @@ from app.db.models.workflow_run import (
     NodeRunStatus,
     WaitingReason,
     WorkflowRun,
+    WorkflowRunMode,
     WorkflowRunStatus,
     WorkflowRunTrigger,
 )
 from app.repositories import agent_run as agent_run_repo
+from app.repositories import workflow_eval as workflow_eval_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import WorkflowQuestionRead
 from app.services.workflow_execution import context, dispatch_queue
@@ -140,8 +142,9 @@ async def own_agent_run(
     Settling reads the cost the runner committed for the child off this link, so
     an attempt that crashed after spending is still billed. A step that never
     parks on its child links only this; `link_agent_run` also waits on it. The
-    child also learns here whether a person started the workflow, which its own
-    row cannot tell and the workflow's history does not outlive.
+    child also learns here whether a person started the workflow, and whether that
+    was to try the step on its cases, which its own row cannot tell and the
+    workflow's history does not outlive.
 
     Raises:
         BadRequestError: The step no longer accepts an agent run.
@@ -163,5 +166,11 @@ async def own_agent_run(
             details={"node_run_id": current.node_run_id},
         )
     child.workflow_started_by_person = started_by_person(run)
+    child.is_test = run.mode == WorkflowRunMode.TEST.value and await workflow_eval_repo.tried(
+        db,
+        organization_id=run.organization_id,
+        workflow_id=run.workflow_id,
+        workflow_run_id=run.id,
+    )
     await workflow_run_repo.link_attempt_agent_run(db, attempt=latest, agent_run_id=child.id)
     return node

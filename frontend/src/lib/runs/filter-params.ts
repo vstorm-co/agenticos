@@ -37,7 +37,7 @@ export interface RunFilters {
   model: string;
   /** Text runs or voice calls (#54). */
   modality: "all" | "text" | "voice";
-  /** Runs from the Builder's test panel: only them, none of them, or both (#2074). */
+  /** Test runs, of an agent or of a workflow step's cases: only them, none of them, or both. */
   test: "all" | "only" | "hide";
 }
 

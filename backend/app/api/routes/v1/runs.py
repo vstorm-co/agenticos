@@ -126,7 +126,11 @@ async def list_runs(
     rated: RunRating | None = Query(None, description="Only runs somebody rated this way"),
     modality: Literal["text", "voice"] | None = Query(None, description="Text runs or voice calls"),
     test: bool | None = Query(
-        None, description="Only runs from the Builder's test panel, or only the rest"
+        None,
+        description=(
+            "Only runs from the Builder's test panel or from trying a workflow step on its "
+            "cases, or only the rest"
+        ),
     ),
     source: RunSource | None = Query(
         None,

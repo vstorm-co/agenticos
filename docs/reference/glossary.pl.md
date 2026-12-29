@@ -1,5 +1,5 @@
 ---
-source_sha: "6394f043334c"
+source_sha: "36f114390352"
 ---
 
 # Słownik { #glossary }
@@ -17,7 +17,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Wersja robocza | Nieopublikowane zmiany agenta; nikt poza Builderem ich nie widzi | `draft_spec` |
 | Opublikuj | Zamrożenie wersji roboczej jako numerowanej wersji, którą uruchamia każde miejsce | `POST /agents/{id}/publish` |
 | Wersja | Jeden opublikowany stan agenta, zachowany i porównywalny | `agent_version` |
-| Test | Czat obok Buildera, który odpowiada jako wersja robocza albo dowolna wersja | `is_test` na jego runach |
+| Test | Czat obok Buildera, który odpowiada jako wersja robocza albo dowolna wersja | `is_test` na jego runach i na tych, które sprawdzają krok workflow na jego przypadkach |
 | Instrukcje | To, co agent słyszy przed każdą rozmową | `instructions` |
 | Zmienne | `{{name}}` w instrukcjach, uzupełniane na starcie runu | `variables` |
 | Pierwsze wiadomości | To, co pusty czat proponuje komuś, kto otwiera agenta, każda jednym kliknięciem | `starters` |

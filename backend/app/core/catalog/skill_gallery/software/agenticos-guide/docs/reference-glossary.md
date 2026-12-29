@@ -14,7 +14,7 @@ rename.
 | Draft | An agent's unpublished changes; nothing outside the Builder sees them | `draft_spec` |
 | Publish | Freeze the draft as a numbered version that every surface runs | `POST /agents/{id}/publish` |
 | Version | One published state of an agent, kept and comparable | `agent_version` |
-| Test panel | The chat beside the Builder that answers as the draft or any version | `is_test` on its runs |
+| Test panel | The chat beside the Builder that answers as the draft or any version | `is_test` on its runs, and on those that try a workflow step on its cases |
 | Instructions | What the agent is told before every conversation | `instructions` |
 | Variables | `{{name}}` in the instructions, filled in when a run starts | `variables` |
 | First messages | What an empty chat offers whoever opens the agent, one click each | `starters` |

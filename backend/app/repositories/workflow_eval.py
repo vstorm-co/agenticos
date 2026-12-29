@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.workflow_eval import WorkflowEvalRun, WorkflowStepEval
@@ -101,6 +101,23 @@ async def get_run(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def tried(
+    db: AsyncSession, *, organization_id: UUID, workflow_id: UUID, workflow_run_id: UUID
+) -> bool:
+    """Whether a try of a step's cases started this workflow run."""
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    WorkflowEvalRun.organization_id == organization_id,
+                    WorkflowEvalRun.workflow_id == workflow_id,
+                    WorkflowEvalRun.cases.contains([{"workflow_run_id": str(workflow_run_id)}]),
+                )
+            )
+        )
+    )
 
 
 async def latest_run(

@@ -313,6 +313,7 @@ async def record_delegated_run(
     user_id: UUID | None,
     initiated_by_publisher_fallback: bool,
     workflow_started_by_person: bool | None,
+    is_test: bool,
     channel_identity_id: UUID | None,
     conversation_id: UUID | None,
     exposure_id: UUID | None,
@@ -367,6 +368,7 @@ async def record_delegated_run(
         user_id=user_id,
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
         workflow_started_by_person=workflow_started_by_person,
+        is_test=is_test,
         runs_as_agent=runs_as_agent,
         channel_identity_id=channel_identity_id,
         conversation_id=conversation_id,
@@ -695,8 +697,8 @@ class RunFilters:
             `voice_chain`. Off by default, and off for the CSV export: a
             continuation's run is still money spent, and an export that dropped
             it would not add up to the bill.
-        is_test: Only test runs from the Builder's panel, or only real ones
-            (#2074). Unset lists both.
+        is_test: Only test runs - the Builder's panel, and a workflow step tried
+            on its cases - or only real ones. Unset lists both.
         source: Conversations, an agent answering evals, or a platform agent's
             own work - see `RunSource`.
     """
@@ -784,15 +786,13 @@ class RunFilters:
         if self.is_test is not None:
             clauses.append(AgentRun.is_test.is_(self.is_test))
         if self.source is RunSource.CONVERSATION:
-            clauses.extend((AgentRun.surface != RunSurface.EVAL.value, ~platform_work()))
+            clauses.extend((~measurement(), ~platform_work()))
         elif self.source is not None:
             platform = AgentRun.agent_id.in_(
                 select(Agent.id).where(Agent.kind != AgentKind.AGENT.value)
             )
             clauses.append(
-                platform
-                if self.source is RunSource.SYSTEM
-                else and_(AgentRun.surface == RunSurface.EVAL.value, ~platform)
+                platform if self.source is RunSource.SYSTEM else and_(measurement(), ~platform)
             )
         return clauses
 
@@ -1199,8 +1199,8 @@ async def questions_asked(
     decides whose text this returns. `comment` is the newest comment left with a
     thumbs-down on that run's answers.
 
-    Production traffic only: an eval run, and any run that ran isolated (it left
-    intercepted tool calls), answered a test rather than a person, and a case
+    Production traffic only: a `measurement` run, and any run that ran isolated (it
+    left intercepted tool calls), answered a test rather than a person, and a case
     drafted from it would test the agent on its own earlier test.
     """
     rated_down = (
@@ -1243,7 +1243,7 @@ async def questions_asked(
             func.length(func.trim(Message.content)) > 0,
             AgentRun.agent_id == agent_id,
             AgentRun.organization_id == organization_id,
-            AgentRun.surface != RunSurface.EVAL.value,
+            ~measurement(),
             ~select(InterceptedToolCall.id)
             .where(InterceptedToolCall.run_id == AgentRun.id)
             .exists(),
@@ -1324,7 +1324,7 @@ async def rated_answers(
         Message.role == "assistant",
         AgentRun.agent_id == agent_id,
         AgentRun.organization_id == organization_id,
-        AgentRun.surface != RunSurface.EVAL.value,
+        ~measurement(),
         ~select(InterceptedToolCall.id).where(InterceptedToolCall.run_id == AgentRun.id).exists(),
         Conversation.organization_id == organization_id,
     ]
@@ -1401,6 +1401,21 @@ def background_work() -> ColumnElement[bool]:
     return and_(platform_work(), AgentRun.status.not_in(_PARKED))
 
 
+def measurement() -> ColumnElement[bool]:
+    """Runs that measure an agent or a workflow step, whose answers nobody asked for.
+
+    Everything on the eval surface, and a step's runs under **Try**, which asks it each
+    of its cases. Those stay on the workflow surface, whose approvals and questions wake
+    the step, and are told by `is_test`. **Test step** leaves its run unmarked on
+    purpose: one run is its person's own use. Marking every test-mode workflow run
+    would take those out of what people use.
+    """
+    return or_(
+        AgentRun.surface == RunSurface.EVAL.value,
+        and_(AgentRun.surface == RunSurface.WORKFLOW.value, AgentRun.is_test.is_(True)),
+    )
+
+
 def own_use() -> ColumnElement[bool]:
     """Runs the person a run names asked for themselves.
 
@@ -1416,6 +1431,7 @@ def own_use() -> ColumnElement[bool]:
         AgentRun.initiated_by_publisher_fallback.is_(False),
         AgentRun.trigger_id.is_(None),
         AgentRun.routine_origin_id.is_(None),
+        ~measurement(),
     )
 
 
@@ -2321,7 +2337,7 @@ class RunFilter:
     group_id: UUID | None = None
 
 
-_EVAL = AgentRun.surface == RunSurface.EVAL.value
+_EVAL = measurement()
 # The authoring assistant and the knowledge-gap drafter and classifier run on the eval
 # surface like every system agent, but they improve agents and their knowledge rather
 # than measure them, so the bill names them apart.
@@ -2342,12 +2358,12 @@ def _window_conditions(
     """The window every dashboard aggregate shares: the work agents did in it.
 
     Delegations are out by default, and so are two kinds of run nobody asked an
-    agent for. Eval traffic - an eval run answering a dataset's cases, and the judge
-    grading them - is measurement: counted in, one eval of a hundred cases outweighs
-    a week of people. The platform's own background work (`platform_work`) goes on
-    for people who never open the product. `whole_bill` keeps both in, for an
-    aggregate that separates them itself in the same scan to report their cost
-    beside the rest.
+    agent for. Eval traffic - an eval run answering a dataset's cases, the judge
+    grading them, and a workflow step tried on its cases - is `measurement`: counted in,
+    one eval of a hundred cases outweighs a week of people. The platform's own background
+    work (`platform_work`) goes on for people who never open the product. `whole_bill`
+    keeps both in, for an aggregate that separates them itself in the same scan to report
+    their cost beside the rest.
     """
     filters = where or RunFilter()
     conditions: list[ColumnElement[bool]] = [

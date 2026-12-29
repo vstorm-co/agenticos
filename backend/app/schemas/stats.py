@@ -172,9 +172,10 @@ class CostBlock(BaseSchema):
     `previous_period_usd` is the whole bill too, so the change against the last
     window compares like with like.
 
-    `eval_usd` is what eval runs and their judge cost - inside `period_usd`,
-    because it is money spent, but outside `model_usd`, which is the agents' work
-    as every other figure on the dashboard is. `authoring_usd` is what
+    `eval_usd` is what eval runs, their judge and trying a workflow step on its cases
+    cost - inside `period_usd`, because it is money spent, but outside `model_usd`,
+    which is the agents' work as every other figure on the dashboard is.
+    `authoring_usd` is what
     the platform's improvers cost - the authoring assistant proposing changes to
     agents, and the knowledge-gap classifier and drafter finding and filling what
     a knowledge base lacks: they run on the eval surface too, but are not
