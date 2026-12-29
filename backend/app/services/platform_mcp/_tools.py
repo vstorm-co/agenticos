@@ -18,6 +18,7 @@ change the caller's permissions or a write's side-effect annotation.
 import json as json_module
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
@@ -1640,8 +1641,11 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             return deleted
         return {"discarded": str(agent_id)}
 
-    async def get_spend(days: int = 30) -> dict[str, Any]:
+    async def get_spend(days: Annotated[int, Field(ge=1, le=365)] = 30) -> dict[str, Any]:
         """What the organization's agents cost: month to date, and per agent over `days`.
+
+        `days` are whole days in UTC, and today so far is added: from_date is the
+        midnight they start at.
 
         Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
         was the platform's own work rather than the agent's, background_run_count the
@@ -1650,7 +1654,11 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         agent's own runs cost and whether that is a lower bound. A figure missing from
         a row is zero, and a missing monthly_cap_usd means no cap.
         """
-        spend = await api.request("GET", "/spend", params={"days": days})
+        # A long answer is read in parts. Each part asks again and is refused if the answer
+        # changed, so the window starts at a moment that every read of the same day shares.
+        midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        since = midnight - timedelta(days=days)
+        spend = await api.request("GET", "/spend", params={"from": since.isoformat()})
         # An answer past the size limit is cut to its totals, so rows carry no empty fields.
         spend["by_agent"] = [
             {
