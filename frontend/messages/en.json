@@ -17206,7 +17206,7 @@
       "example1": "Download a drawing for review",
       "example2": "Send the reviewed file for approval",
       "needs": "A selected project with a sandbox and an HTTP credential from the vault.",
-      "never": "Every upload requires approval. The credential stays outside the sandbox."
+      "never": "The credential never enters the sandbox. Uploads ask for approval unless the chat is set to Approve everything."
     },
     "google_drive": {
       "name": "Google Drive",

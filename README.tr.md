@@ -91,7 +91,7 @@ Kendi sunucularınızda çalışan AgenticOS ile ekibiniz tarayıcıda ajan olu�
 
 ### Ekibiniz ve agentlarınız, tek bir canlı odada
 
-Bir proje herkese aynı dosyaları, talimatları ve agentlar için bir bilgisayarı sunar. [HTTP dosyaları](docs/reference/capabilities.md#http-files) ile dosyayı doğrudan proje ortamına indirebilir ve incelenen sonucu geri gönderebilirsiniz. İş arkadaşlarınızı davet edin ve bir ekibin çalıştığı gibi çalışın: kimin burada olduğunu görün, bir ekip arkadaşınızın agentının yazılırken yanıt vermesini izleyin ve `@` ile herhangi bir agentı, aracı veya belgeyi dahil edin.
+Bir proje herkese aynı dosyaları, talimatları ve agentlar için bir bilgisayarı sunar. İş arkadaşlarınızı davet edin ve bir ekibin çalıştığı gibi çalışın: kimin burada olduğunu görün, bir ekip arkadaşınızın agentının yazılırken yanıt vermesini izleyin ve `@` ile herhangi bir agentı, aracı veya belgeyi dahil edin.
 
 <a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Aster renewal proje sohbeti: Sales Desk, Jon'un onayladığı fiyatla e-postayı yazdı ve Gmail üzerinden gönderimi bir kişinin onaylamasını bekliyor." width="100%"></a>
 

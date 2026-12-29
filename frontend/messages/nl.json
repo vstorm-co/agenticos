@@ -17106,7 +17106,7 @@
       "example1": "Download een tekening ter controle",
       "example2": "Vraag toestemming om het gecontroleerde bestand te versturen",
       "needs": "Een geselecteerd project met een sandbox en HTTP-inloggegevens uit de kluis.",
-      "never": "Elke upload vereist goedkeuring. De inloggegevens blijven buiten de sandbox."
+      "never": "De inloggegevens komen nooit in de sandbox. Uploads vragen om goedkeuring, tenzij de chat op Alles goedkeuren staat."
     },
     "google_drive": {
       "example1": "Informatie zoeken in het geselecteerde account",

@@ -17106,7 +17106,7 @@
       "example1": "Baixe um desenho para revisão",
       "example2": "Solicite aprovação para enviar o arquivo revisado",
       "needs": "Um projeto selecionado com sandbox e uma credencial HTTP do cofre.",
-      "never": "Cada envio exige aprovação. A credencial fica fora da sandbox."
+      "never": "A credencial nunca entra na sandbox. Os envios pedem aprovação, a menos que o chat esteja em Aprovar tudo."
     },
     "google_drive": {
       "example1": "Pesquisar informações na conta selecionada",

@@ -2994,6 +2994,8 @@
         "keptBody": "Înregistrarea ta de {duration} este păstrată până când reîncerci sau renunți la ea.",
         "notSetUpTitle": "Dictarea nu este configurată.",
         "notSetUpBody": "Providerul de recunoaștere vocală al acestui agent nu mai are nicio cheie utilizabilă.",
+        "notJson": "<strong>Dictarea nu este configurată corect.</strong> Serverul de transcriere nu a răspuns într-un format pe care dictarea îl poate citi. Cere unui administrator al organizației să verifice serverul de transcriere.",
+        "notJsonAdmin": "<strong>Dictarea nu este configurată corect.</strong> Serverul de transcriere nu a răspuns în JSON. Asigură-te că această conexiune cere json (se setează prin API) și verifică adresa conexiunii.",
         "speechDenied": "Permite Recunoașterea vorbirii pentru această aplicație în Setări iOS, apoi încearcă să dictezi din nou."
       },
       "pill": "Dictare",
@@ -4094,7 +4096,8 @@
           "workflow": "Workflow",
           "proactive": "Proactiv",
           "table": "Tabel",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "De unde vin run-urile",
         "description": "De unde vin run-urile — chat web, API, canale.",
@@ -4204,7 +4207,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "ascultă",
         "polling": "interogare periodică",
@@ -6950,6 +6954,10 @@
         "title": "AgenticOS pe paginile partajate",
         "body": "Afișează o mică insignă plutitoare AgenticOS cu un link către GitHub pe aplicațiile, tablourile de bord și rapoartele publice, precum și sub conversațiile partajate."
       },
+      "org-rooms": {
+        "title": "Canale",
+        "body": "Folosește comutatorul Canale pentru a activa sau dezactiva canalele, canalul general și mesajele directe pentru toată lumea din organizație."
+      },
       "org-public-live-data": {
         "title": "Date live pe paginile publice",
         "body": "Dacă linkurile publice și embed-urile pot afișa date din tabele persoanelor fără cont. Este dezactivat implicit, iar proprietarul fiecărei pagini tot trebuie să își confirme pagina."
@@ -9035,7 +9043,6 @@
       "botTokenHintImessage": "Parola serverului BlueBubbles. Este stocată în vault; nu o introduce în URL-ul serverului.",
       "imessageRegisterWebhook": "Înregistrează webhook iMessage",
       "imessageWebhookHint": "Salvează mai întâi orice modificare a endpoint-ului sau a parolei. Aceasta înregistrează un callback autentificat pe serverul BlueBubbles salvat. Pentru o adresă AgenticOS dintr-o rețea privată, administratorul BlueBubbles trebuie să permită webhook-urilor API să acceseze adrese locale.",
-      "imessageWebhookRegistered": "Webhook iMessage înregistrat",
       "imessageReactionHint": "Opțional. Reacțiile tapback în iMessage necesită BlueBubbles Private API; lasă dezactivat când folosești doar AppleScript.",
       "botTokenHintDiscord": "Tokenul de sub Bot din Discord Developer Portal. Activează Message Content Intent și dezactivează Public Bot acolo, apoi invită botul cu permisiunile bot și applications.commands.",
       "botTokenHintMatrix": "Tokenul de acces al contului Matrix al botului: un token de compatibilitate obținut prin `mas-cli manage issue-compatibility-token` pe un homeserver cu MAS, sau tokenul unei autentificări cu parolă fără acesta. Apoi invită botul în fiecare canal Matrix în care trebuie să răspundă.",
@@ -9212,7 +9219,11 @@
       "mattermostPluginOrganization": "ID organizație: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin și instrucțiuni de instalare",
       "mattermostPluginFinishHint": "După conectarea în Mattermost, reîmprospătează canalele aici. Fiecare persoană trebuie să își asocieze propriul cont AgenticOS înainte de a conversa.",
-      "mattermostPluginRefresh": "Reîmprospătează canalele"
+      "mattermostPluginRefresh": "Reîmprospătează canalele",
+      "botTokenHintZalo": "Tokenul pe care Zalo Bot Creator ți-l trimite în Zalo când creezi un bot. După salvare, deschide setările botului și înregistrează webhook-ul.",
+      "zaloWebhookHint": "Zalo livrează mesajele la adresa publică a acestei implementări. Înregistrează webhook-ul după ce botul este salvat și din nou după ce îi schimbi tokenul. Zalo testează adresa imediat: firewall-ul sau CDN-ul trebuie să îi lase cererile să treacă.",
+      "zaloRegisterWebhook": "Înregistrează webhook-ul Zalo",
+      "webhookRegistered": "Webhook înregistrat"
     },
     "invitations": {
       "acceptInvitation": "Acceptă invitația",
@@ -9309,6 +9320,10 @@
       "moreUploads": "{count, plural, one {Încă # fișier în coada de încărcare} few {Încă # fișiere în coada de încărcare} other {Încă # de fișiere în coada de încărcare}}",
       "indexDocument": "Indexează",
       "retryDocument": "Reîncearcă",
+      "ingestionStage": "{stage, select, waiting {Așteaptă să înceapă} reading_pages {Se citesc paginile} describing_pictures {Se descriu imaginile} indexing {Se indexează} other {Se analizează}}",
+      "ingestionCount": "{step}, {completed, number} din {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Ultimul progres: {date}",
+      "ingestionMayBeStuck": "S-ar putea să fie blocat",
       "missingPictures": "Descrieri de imagini lipsă",
       "indexDocumentNamed": "Indexează {name}",
       "retryPictures": "Reîncearcă descrierile lipsă",
@@ -9954,7 +9969,8 @@
         "agentRuns": "Run-uri ale agenților",
         "context_summary": "Rezumat conversație",
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -12118,6 +12134,9 @@
     "publicAttributionSaved": "Brandingul pentru paginile partajate a fost salvat",
     "publicAttributionFailed": "Nu s-a putut actualiza brandingul paginilor partajate",
     "publicLiveData": "Pagini publice cu date live",
+    "roomsDescription": "Permite membrilor să folosească canalele, inclusiv canalul general și mesajele directe.",
+    "roomsSaved": "Setarea pentru canale a fost salvată.",
+    "roomsSaveFailed": "Setarea pentru canale nu a putut fi salvată.",
     "publicLiveDataDescription": "Dacă paginile publice pot afișa datele din tabele persoanelor fără cont.",
     "publicLiveDataHint": "Dezactivat implicit. Când este activat, linkul public al unei pagini și embed-urile acesteia afișează datele din tabel după confirmarea proprietarului. Dezactivarea ascunde datele peste tot, dar păstrează confirmările.",
     "publicLiveDataOn": "Paginile publice pot afișa acum date live",
@@ -16949,6 +16968,14 @@
       "needs": "Un cont conectat în Vault cu permisiunile de produs necesare.",
       "never": "Nu citește niciodată contul altei persoane; scrierile necesită aprobare."
     },
+    "http_files": {
+      "name": "Fișiere HTTP",
+      "does": "Descarcă fișiere în sandbox-ul proiectului selectat și trimite rezultatele aprobate la un endpoint HTTPS fix.",
+      "example1": "Descarcă un desen pentru verificare",
+      "example2": "Trimite fișierul verificat spre aprobare",
+      "needs": "Un proiect selectat cu sandbox și o credențială HTTP din vault.",
+      "never": "Credențiala nu ajunge niciodată în sandbox. Încărcările cer aprobare, cu excepția cazului în care chatul este setat pe Aprobă tot."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Folosește Google Drive printr-un cont conectat.",
@@ -17913,6 +17940,20 @@
       "connection_ids": {
         "title": "Conturi ale organizației",
         "description": "Conturile organizației pe care le poate folosi această capability. Cu mai multe conturi, agentul întreabă pe care să îl folosească atunci când cererea este ambiguă."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Folder de descărcare",
+        "description": "Adresa HTTPS a folderului, terminată cu o bară oblică. Pot fi cerute doar fișierele din acest folder."
+      },
+      "upload_url": {
+        "title": "Adresă de încărcare",
+        "description": "Endpoint HTTPS fix care acceptă un fișier multipart. Lasă gol pentru a dezactiva încărcările."
+      },
+      "scheme": {
+        "title": "Schemă de autorizare",
+        "description": "Prefixul tokenului salvat în credențiala HTTP."
       }
     },
     "google_drive": {
@@ -33057,6 +33098,7 @@
     "calendarMeetings": "Afișează ședințele din calendarul meu"
   },
   "rooms": {
+    "disabled": "Canalele sunt dezactivate pentru această organizație.",
     "mute": "Dezactivează sunetul notificărilor",
     "unmute": "Activează notificările",
     "muted": "Notificări dezactivate",

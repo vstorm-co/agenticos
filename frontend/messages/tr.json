@@ -7839,6 +7839,20 @@
         "description": "Bu yeteneğin kullanabileceği kuruluş hesapları. Birden fazla hesap varsa ve istek belirsizse aracı hangi hesabın kullanılacağını sorar."
       }
     },
+    "http_files": {
+      "download_folder": {
+        "title": "İndirme klasörü",
+        "description": "Eğik çizgiyle biten HTTPS klasör adresi. Yalnızca bu klasördeki dosyalar istenebilir."
+      },
+      "upload_url": {
+        "title": "Yükleme adresi",
+        "description": "Multipart dosya kabul eden sabit HTTPS adresi. Yüklemeleri kapatmak için boş bırakın."
+      },
+      "scheme": {
+        "title": "Yetkilendirme şeması",
+        "description": "HTTP kimlik bilgisinde saklanan token'ın ön eki."
+      }
+    },
     "google_drive": {
       "account": {
         "title": "Hesap sahibi",
@@ -8643,6 +8657,14 @@
       "example2": "Bir değişiklik hazırlayın ve onay isteyin",
       "needs": "Gerekli ürün izinleriyle Vault üzerinden bağlanmış bir hesap.",
       "never": "Başka bir kişinin hesabını okumaz; yazma işlemleri onay gerektirir."
+    },
+    "http_files": {
+      "name": "HTTP dosyaları",
+      "does": "Dosyaları seçili projenin sandbox'ına indirir ve onaylanan sonuçları sabit bir HTTPS adresine gönderir.",
+      "example1": "İncelemek için bir çizim indir",
+      "example2": "İncelenen dosyayı onaya gönder",
+      "needs": "Sandbox'ı olan seçili bir proje ve kasadan bir HTTP kimlik bilgisi.",
+      "never": "Kimlik bilgisi sandbox'a hiçbir zaman girmez. Sohbet Her şeye izin ver olarak ayarlanmadıkça yüklemeler onay ister."
     },
     "google_drive": {
       "name": "Google Drive",

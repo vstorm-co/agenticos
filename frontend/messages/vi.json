@@ -17167,7 +17167,7 @@
       "example1": "Tải bản vẽ xuống để kiểm tra",
       "example2": "Yêu cầu phê duyệt việc gửi tệp đã kiểm tra",
       "needs": "Một dự án đã chọn có môi trường cô lập và thông tin xác thực HTTP trong kho bảo mật.",
-      "never": "Mỗi lần tải lên đều cần phê duyệt. Thông tin xác thực được giữ bên ngoài môi trường cô lập."
+      "never": "Thông tin xác thực không bao giờ vào môi trường cô lập. Tải lên cần được phê duyệt, trừ khi cuộc trò chuyện được đặt thành Phê duyệt tất cả."
     },
     "google_drive": {
       "name": "Google Drive",

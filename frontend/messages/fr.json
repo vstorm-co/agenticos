@@ -16440,6 +16440,14 @@
       "needs": "Pour le contrôle, un modèle juge et son effort de raisonnement. Utilisé pour les runs par API, planifiés et de workflow, pas dans le chat.",
       "never": "Ne bloque jamais un run : un juge qui ne peut pas répondre laisse la réponse telle quelle, marquée comme non vérifiée. Un juge à faible effort refuse des réponses correctes."
     },
+    "http_files": {
+      "name": "Fichiers HTTP",
+      "does": "Télécharge des fichiers dans la sandbox du projet sélectionné et envoie les résultats approuvés à un endpoint HTTPS fixe.",
+      "example1": "Télécharge un plan à relire",
+      "example2": "Envoie le fichier relu pour approbation",
+      "needs": "Un projet sélectionné avec une sandbox et un identifiant HTTP du coffre.",
+      "never": "L'identifiant n'entre jamais dans la sandbox. Les envois demandent une approbation, sauf si le chat est réglé sur Tout approuver."
+    },
     "history_shelf": {
       "name": "Étagère d’historique",
       "does": "Met de côté les arguments et résultats des anciens appels d’outils dans ce qui est envoyé au modèle, pour que la conversation continue quand un filtre réseau la bloque ou qu’elle devient trop longue. L’agent peut toujours relire chaque étape.",
@@ -17177,6 +17185,20 @@
       "effort": {
         "title": "Effort du juge",
         "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Dossier de téléchargement",
+        "description": "URL HTTPS du dossier, terminée par une barre oblique. Seuls les fichiers de ce dossier peuvent être demandés."
+      },
+      "upload_url": {
+        "title": "URL d'envoi",
+        "description": "Endpoint HTTPS fixe acceptant un fichier multipart. Laissez vide pour désactiver les envois."
+      },
+      "scheme": {
+        "title": "Schéma d'autorisation",
+        "description": "Préfixe du jeton enregistré dans l'identifiant HTTP."
       }
     },
     "history_shelf": {

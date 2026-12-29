@@ -23,7 +23,13 @@ from app.core.secret_kinds import HttpCredentialSecret
 from app.services.workspace_upload import HTTP_SLOTS, PART_BYTES, WorkspaceChunk
 
 TRANSIENT = frozenset({408, 500, 502, 503, 504})
-RETRYABLE = (httpx2.ConnectError, httpx2.ReadError, httpx2.ConnectTimeout, httpx2.ReadTimeout)
+RETRYABLE = (
+    httpx2.ConnectError,
+    httpx2.ReadError,
+    httpx2.RemoteProtocolError,
+    httpx2.ConnectTimeout,
+    httpx2.ReadTimeout,
+)
 FAILURES = (
     AppException,
     WorkspaceError,
@@ -252,7 +258,9 @@ def build_tools(
         except FAILURES:
             return "Upload not confirmed. Check access and the destination before retrying."
 
-    tools.add_function(download_project_file, sequential=True)
-    tools.add_function(download_project_files, sequential=True)
-    tools.add_function(upload_project_file, sequential=True)
+    if config.download_folder:
+        tools.add_function(download_project_file, sequential=True)
+        tools.add_function(download_project_files, sequential=True)
+    if config.upload_url:
+        tools.add_function(upload_project_file, sequential=True)
     return tools

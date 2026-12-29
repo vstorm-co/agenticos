@@ -1417,7 +1417,11 @@ class RunProjectWorkspace(Workspace):
             if self._project_mount is not None:
                 await self._project_mount.close()
             if self._http_scratch:
-                await self._clear_http_scratch()
+                try:
+                    await self._clear_http_scratch()
+                except WorkspaceUnavailableError:
+                    # A leftover input loses no work, so it must not fail the run.
+                    logger.warning("Temporary HTTP downloads were left behind", exc_info=True)
         finally:
             try:
                 if self.finish_environment_project_directory is not None:

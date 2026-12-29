@@ -2994,6 +2994,8 @@
         "keptBody": "La tua registrazione di {duration} viene conservata finché non riprovi o la scarti.",
         "notSetUpTitle": "La dettatura non è configurata.",
         "notSetUpBody": "Il provider di trascrizione vocale di questo agent non ha più una chiave utilizzabile.",
+        "notJson": "<strong>La dettatura non è configurata correttamente.</strong> Il server di trascrizione non ha risposto in un formato leggibile dalla dettatura. Chiedi a un amministratore dell'organizzazione di controllare il server di trascrizione.",
+        "notJsonAdmin": "<strong>La dettatura non è configurata correttamente.</strong> Il server di trascrizione non ha risposto in JSON. Assicurati che la sua connessione richieda json (si imposta tramite l'API) e controlla l'indirizzo della connessione.",
         "speechDenied": "Consenti il Riconoscimento vocale per questa app nelle Impostazioni di iOS, poi riprova a dettare."
       },
       "pill": "Dettatura",
@@ -4094,7 +4096,8 @@
           "workflow": "Workflow",
           "proactive": "Proattivo",
           "table": "Tabella",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Da dove arrivano i run",
         "description": "Da dove arrivano i run: chat web, API, canali.",
@@ -4204,7 +4207,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "in ascolto",
         "polling": "in polling",
@@ -6950,6 +6954,10 @@
         "title": "AgenticOS sulle pagine condivise",
         "body": "Mostra un piccolo badge AgenticOS in sovrimpressione con un link a GitHub su app, dashboard e report pubblici, e sotto le conversazioni condivise."
       },
+      "org-rooms": {
+        "title": "Canali",
+        "body": "Usa l'interruttore Canali per attivare o disattivare i canali, il canale generale e i messaggi diretti per tutta l'organizzazione."
+      },
       "org-public-live-data": {
         "title": "Dati in tempo reale sulle pagine pubbliche",
         "body": "Consente ai link pubblici e agli embed di mostrare i dati delle tabelle a chi non ha un account. È disattivato per impostazione predefinita e il proprietario di ogni pagina deve comunque confermarla."
@@ -9035,7 +9043,6 @@
       "botTokenHintImessage": "La password del server BlueBubbles. Viene salvata nel vault; non inserirla nell'URL del server.",
       "imessageRegisterWebhook": "Registra webhook iMessage",
       "imessageWebhookHint": "Salva prima eventuali modifiche all'endpoint o alla password. Questa operazione registra un callback autenticato sul server BlueBubbles salvato. Per un indirizzo AgenticOS su rete privata, l'amministratore di BlueBubbles deve consentire ai webhook API di raggiungere indirizzi locali.",
-      "imessageWebhookRegistered": "Webhook iMessage registrato",
       "imessageReactionHint": "Facoltativo. I tapback di iMessage richiedono la Private API di BlueBubbles; lascia disattivato se usi solo AppleScript.",
       "botTokenHintDiscord": "Il token nella sezione Bot del Discord Developer Portal. Attiva Message Content Intent e disattiva Public Bot, poi invita il bot con gli scope bot e applications.commands.",
       "botTokenHintMatrix": "Il token di accesso dell'account Matrix del bot: un token di compatibilità ottenuto da `mas-cli manage issue-compatibility-token` su un homeserver con MAS, oppure il token di un accesso con password in assenza di MAS. Poi invita il bot in ogni canale Matrix in cui deve rispondere.",
@@ -9212,7 +9219,11 @@
       "mattermostPluginOrganization": "ID organizzazione: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin e istruzioni di installazione",
       "mattermostPluginFinishHint": "Dopo il collegamento in Mattermost, aggiorna i canali qui. Ogni persona deve collegare il proprio account AgenticOS prima di chattare.",
-      "mattermostPluginRefresh": "Aggiorna canali"
+      "mattermostPluginRefresh": "Aggiorna canali",
+      "botTokenHintZalo": "Il token che Zalo Bot Creator ti invia su Zalo quando crei un bot. Dopo il salvataggio, apri le impostazioni del bot e registra il webhook.",
+      "zaloWebhookHint": "Zalo consegna i messaggi all'indirizzo pubblico di questa installazione. Registra il webhook una volta salvato il bot, e di nuovo dopo averne cambiato il token. Zalo verifica subito l'indirizzo: firewall e CDN devono lasciar passare le sue richieste.",
+      "zaloRegisterWebhook": "Registra il webhook Zalo",
+      "webhookRegistered": "Webhook registrato"
     },
     "invitations": {
       "acceptInvitation": "Accetta invito",
@@ -9309,6 +9320,10 @@
       "moreUploads": "{count, plural, one {# altro file in coda di caricamento} other {# altri file in coda di caricamento}}",
       "indexDocument": "Indicizza",
       "retryDocument": "Riprova",
+      "ingestionStage": "{stage, select, waiting {In attesa di avvio} reading_pages {Lettura delle pagine} describing_pictures {Descrizione delle immagini} indexing {Indicizzazione} other {Analisi}}",
+      "ingestionCount": "{step}, {completed, number} di {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Ultimo avanzamento: {date}",
+      "ingestionMayBeStuck": "Potrebbe essere bloccato",
       "missingPictures": "Descrizioni delle immagini mancanti",
       "indexDocumentNamed": "Indicizza {name}",
       "retryPictures": "Riprova le descrizioni mancanti",
@@ -9954,7 +9969,8 @@
         "agentRuns": "Run degli agent",
         "context_summary": "Riepilogo della conversazione",
         "accounting": "I costi dei riepiloghi sono inclusi nei totali del run. Un trattino indica utilizzo o prezzo non noto."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Nessun accesso alle connessioni sandbox",
@@ -12118,6 +12134,9 @@
     "publicAttributionSaved": "Branding delle pagine condivise salvato",
     "publicAttributionFailed": "Impossibile aggiornare il branding delle pagine condivise",
     "publicLiveData": "Pagine pubbliche con dati in tempo reale",
+    "roomsDescription": "Consenti ai membri di usare i canali, compresi il canale generale e i messaggi diretti.",
+    "roomsSaved": "Impostazione dei canali salvata.",
+    "roomsSaveFailed": "Impossibile salvare l'impostazione dei canali.",
     "publicLiveDataDescription": "Indica se le pagine pubbliche possono mostrare i dati delle tabelle alle persone senza un account.",
     "publicLiveDataHint": "Disattivo per impostazione predefinita. Se attivo, il link pubblico di una pagina e i relativi embed mostrano i dati delle tabelle una volta confermati dal proprietario. Disattivandolo, i dati vengono nascosti ovunque ma le conferme restano salvate.",
     "publicLiveDataOn": "Le pagine pubbliche ora possono mostrare dati in tempo reale",
@@ -16949,6 +16968,14 @@
       "needs": "Un account collegato nel vault con i permessi richiesti dal prodotto.",
       "never": "Non legge mai l'account di un'altra persona; la scrittura richiede approvazione."
     },
+    "http_files": {
+      "name": "File HTTP",
+      "does": "Scarica file nella sandbox del progetto selezionato e invia i risultati approvati a un endpoint HTTPS fisso.",
+      "example1": "Scarica un disegno da revisionare",
+      "example2": "Invia il file revisionato per l'approvazione",
+      "needs": "Un progetto selezionato con una sandbox e una credenziale HTTP dal vault.",
+      "never": "La credenziale non entra mai nella sandbox. I caricamenti chiedono l'approvazione, a meno che la chat non sia impostata su Approva tutto."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Usa Google Drive tramite un account collegato.",
@@ -17913,6 +17940,20 @@
       "connection_ids": {
         "title": "Account dell'organizzazione",
         "description": "Gli account dell'organizzazione che questa capability può usare. Con più account, l'agent chiede quale usare quando la richiesta è ambigua."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Cartella di download",
+        "description": "URL HTTPS della cartella, con una barra finale. Si possono richiedere solo i file in questa cartella."
+      },
+      "upload_url": {
+        "title": "URL di caricamento",
+        "description": "Endpoint HTTPS fisso che accetta un file multipart. Lascia vuoto per disattivare i caricamenti."
+      },
+      "scheme": {
+        "title": "Schema di autorizzazione",
+        "description": "Prefisso del token salvato nella credenziale HTTP."
       }
     },
     "google_drive": {
@@ -33057,6 +33098,7 @@
     "calendarMeetings": "Mostra le riunioni del mio calendario"
   },
   "rooms": {
+    "disabled": "I canali sono disattivati per questa organizzazione.",
     "mute": "Silenzia le notifiche",
     "unmute": "Attiva le notifiche",
     "muted": "Notifiche silenziate",

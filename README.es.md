@@ -89,7 +89,7 @@ Con AgenticOS en tus servidores, tu equipo puede crear y compartir agentes en el
 
 ### Tu equipo y tus agentes, en una sala en vivo
 
-Un proyecto da a todos los mismos archivos, instrucciones y un ordenador para los agentes. [Archivos HTTP](docs/reference/capabilities.es.md#http-files) permite descargar un archivo directamente en el entorno del proyecto y enviar el resultado revisado. Invita a tus compañeros y trabajad como un equipo: ves quién está, sigues la respuesta del agente de un compañero mientras se escribe y llamas a cualquier agente, herramienta o documento con una `@`.
+Un proyecto da a todos los mismos archivos, instrucciones y un ordenador para los agentes. Invita a tus compañeros y trabajad como un equipo: ves quién está, sigues la respuesta del agente de un compañero mientras se escribe y llamas a cualquier agente, herramienta o documento con una `@`.
 
 <a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="El chat del proyecto Aster renewal: el Sales Desk ha escrito el correo con el precio aprobado por Jon y espera a que una persona apruebe el envío por Gmail." width="100%"></a>
 

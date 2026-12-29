@@ -18081,7 +18081,7 @@
       "example1": "Pobierz rysunek do sprawdzenia",
       "example2": "Poproś o zatwierdzenie wysyłki sprawdzonego pliku",
       "needs": "Wybrany projekt z sandboxem i dane dostępowe HTTP ze skarbca.",
-      "never": "Każda wysyłka wymaga zatwierdzenia. Dane dostępowe pozostają poza sandboxem."
+      "never": "Dane dostępowe nigdy nie trafiają do sandboxa. Wysyłka wymaga zatwierdzenia, chyba że w czacie wybrano Zatwierdzaj wszystko."
     },
     "google_drive": {
       "name": "Google Drive",

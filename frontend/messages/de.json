@@ -16800,7 +16800,7 @@
       "example1": "Eine Zeichnung zur Prüfung herunterladen",
       "example2": "Die geprüfte Datei zur Genehmigung vorlegen",
       "needs": "Ein ausgewähltes Projekt mit Sandbox und HTTP-Zugangsdaten aus dem Tresor.",
-      "never": "Jeder Upload erfordert eine Genehmigung. Die Zugangsdaten bleiben außerhalb der Sandbox."
+      "never": "Die Zugangsdaten gelangen nie in die Sandbox. Uploads erfordern eine Genehmigung, außer im Chat ist Alles freigeben eingestellt."
     },
     "google_drive": {
       "name": "Google Drive",

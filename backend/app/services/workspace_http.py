@@ -8,7 +8,12 @@ import anyio
 from pydantic_ai.workspaces import Workspace
 
 from app.core.exceptions import BadRequestError
+from app.services.file_limits import MIB
 from app.services.workspace_upload import PART_BYTES
+
+# The snapshot takes real space on the worker, and the project stays locked while
+# it is copied, whatever a sparse file costs inside the sandbox.
+MAX_OUTPUT_BYTES = 100 * MIB
 
 
 async def snapshot_output(workspace: Workspace, name: str, target: BinaryIO) -> str:
@@ -22,6 +27,10 @@ async def snapshot_output(workspace: Workspace, name: str, target: BinaryIO) -> 
     metadata = await workspace.stat(path)
     if metadata.is_dir or metadata.size is None or metadata.size <= 0:
         raise BadRequestError(message="Choose a non-empty file of known size.", details={})
+    if metadata.size > MAX_OUTPUT_BYTES:
+        raise BadRequestError(
+            message=f"Choose a file of at most {MAX_OUTPUT_BYTES // MIB} MB.", details={}
+        )
     digest = sha256()
     root = await workspace.working_dir()
     for offset in range(0, metadata.size, PART_BYTES):

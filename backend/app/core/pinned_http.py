@@ -43,6 +43,7 @@ builders.
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 from functools import partial
 
 import httpx2
@@ -76,8 +77,9 @@ def _dial(
 ) -> httpx2.Request:
     """Copy *request* addressed at a validated IP rather than at the hostname.
 
-    Buffered requests can try a second address after a refused connection.
-    A single-use upload passes its original stream through exactly once.
+    A buffered request carries its body as bytes, so a second address can be
+    tried after a refused connection. A `None` body sends the request's own
+    stream, which can be read only once.
     """
     headers = httpx2.Headers(request.headers)
     headers["Host"] = request.url.netloc.decode("ascii")
@@ -92,6 +94,22 @@ def _dial(
         stream=request.stream if body is None else None,
         extensions=extensions,
     )
+
+
+class _SingleUseStream(httpx2.AsyncByteStream):
+    """A request body that remembers whether a connection has begun to read it."""
+
+    def __init__(self, inner: httpx2.AsyncByteStream) -> None:
+        self._inner = inner
+        self.started = False
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        self.started = True
+        async for chunk in self._inner:
+            yield chunk
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
 
 
 class PinnedTransport(httpx2.AsyncBaseTransport):
@@ -122,18 +140,23 @@ class PinnedTransport(httpx2.AsyncBaseTransport):
         pinned = await asyncio.to_thread(
             partial(resolve_pinned_url, str(request.url), private_allowlist=self._private_allowlist)
         )
+        stream: _SingleUseStream | None = None
+        body: bytes | None = None
         if request.extensions.get("stream_once"):
-            # Preserve multipart framing and Content-Length. Once handed to the
-            # transport, an upload must never be replayed at another address.
-            return await self._inner.handle_async_request(
-                _dial(request, pinned, pinned.ips[0], None)
-            )
-        body = await request.aread()
+            # Preserve multipart framing and Content-Length without buffering.
+            if not isinstance(request.stream, httpx2.AsyncByteStream):
+                raise TypeError("A single-use upload needs an asynchronous body.")
+            request.stream = stream = _SingleUseStream(request.stream)
+        else:
+            body = await request.aread()
         *rest, final = pinned.ips
         for ip in rest:
             try:
                 return await self._inner.handle_async_request(_dial(request, pinned, ip, body))
             except _UNREACHED as exc:
+                # Part of the body may have arrived, so it is never sent again.
+                if stream is not None and stream.started:
+                    raise
                 logger.debug(
                     "Pinned address %s for %s is unreachable: %s", ip, pinned.hostname, exc
                 )
