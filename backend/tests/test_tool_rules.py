@@ -148,21 +148,58 @@ class TestWhichTool:
     ) -> None:
         assert RuleInForce(_rule(tool=selector)).covers(source, tool) is covered
 
-    def test_a_connection_rule_covers_another_connection_to_the_same_server(self) -> None:
-        here = server_address("https://mcp.acme.com/v1/mcp")
+    @pytest.mark.parametrize(
+        ("tool", "servers", "called", "covered"),
+        [
+            ("send", {"mcp.acme.com": None}, "send", True),
+            ("send", {"mcp.acme.com": None}, "read", False),
+            ("send", {"mcp.acme.com": frozenset({"read"})}, "send", True),
+            ("send", {"mcp.other.com": None}, "send", False),
+            (None, {"mcp.acme.com": frozenset({"send", "read"})}, "send", True),
+            (None, {"mcp.acme.com": frozenset({"send", "read"})}, "book_invoice", False),
+            (None, {"mcp.acme.com": None}, "book_invoice", True),
+            (None, {"mcp.acme.com": frozenset()}, "book_invoice", True),
+            (None, {"mcp.other.com": None}, "send", False),
+        ],
+    )
+    def test_a_connection_rule_reaches_another_connection_to_its_host(
+        self,
+        tool: str | None,
+        servers: dict[str, frozenset[str] | None],
+        called: str,
+        covered: bool,
+    ) -> None:
         rule = RuleInForce(
-            _rule(tool={"source": "mcp", "connection_id": str(MAIL), "tool": "send"}),
-            addresses=frozenset({here}),
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL), "tool": tool}), servers
+        )
+        another = ToolSource(
+            "mcp", connection_ids=frozenset({uuid4()}), addresses=frozenset({"mcp.acme.com"})
         )
 
-        assert rule.covers(
-            ToolSource("mcp", connection_ids=frozenset({uuid4()}), addresses=frozenset({here})),
-            "send",
+        assert rule.covers(another, called) is covered
+
+    def test_a_rule_about_a_server_covers_its_own_connection_whole(self) -> None:
+        rule = RuleInForce(
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL)}),
+            {"mcp.acme.com": frozenset({"send"})},
         )
-        assert not rule.covers(
-            ToolSource("mcp", addresses=frozenset({server_address("https://mcp.other.com")})),
-            "send",
+        own = ToolSource(
+            "mcp", connection_ids=frozenset({MAIL}), addresses=frozenset({"mcp.acme.com"})
         )
+
+        assert rule.covers(own, "added_since")
+
+    @pytest.mark.parametrize("tool", ["send", None])
+    def test_a_catalog_rule_covers_a_connection_made_by_hand_to_the_same_host(
+        self, tool: str | None
+    ) -> None:
+        rule = RuleInForce(
+            _rule(tool={"source": "mcp", "catalog_key": "notion", "tool": tool}),
+            {"mcp.notion.com": None},
+        )
+
+        assert rule.covers(ToolSource("mcp", addresses=frozenset({"mcp.notion.com"})), "send")
+        assert not rule.covers(ToolSource("mcp", addresses=frozenset({"mcp.linear.app"})), "send")
 
     def test_a_source_that_names_no_catalog_entry_is_not_every_catalog_entry(self) -> None:
         rule = RuleInForce(_rule(tool={"source": "mcp", "connection_id": str(MAIL)}))
@@ -170,30 +207,20 @@ class TestWhichTool:
         assert not rule.covers(ToolSource("mcp"), "send")
 
     @pytest.mark.parametrize(
-        "url",
+        ("url", "address"),
         [
-            "https://mcp.acme.com/v1/mcp/",
-            "https://MCP.acme.com:443/v1/mcp",
-            "https://mcp.acme.com./v1/mcp?key=secret#part",
-            "http://user:secret@mcp.acme.com/v1/mcp",
+            ("https://mcp.acme.com/v1/mcp", "mcp.acme.com"),
+            ("https://mcp.acme.com/v1/sse", "mcp.acme.com"),
+            ("https://MCP.acme.com:443/v1/mcp/", "mcp.acme.com"),
+            ("http://mcp.acme.com/v1//mcp", "mcp.acme.com"),
+            ("http://mcp.acme.com:80", "mcp.acme.com"),
+            ("https://user:secret@mcp.acme.com./secret-token/mcp?key=secret#part", "mcp.acme.com"),
+            ("https://mcp.acme.com:8443/v1/mcp", "mcp.acme.com:8443"),
+            ("https://b\u00fccher.example/mcp", "xn--bcher-kva.example"),
         ],
     )
-    def test_one_server_written_differently_has_one_address(self, url: str) -> None:
-        assert server_address(url) == server_address("https://mcp.acme.com/v1/mcp")
-
-    @pytest.mark.parametrize(
-        "url",
-        [
-            "https://mcp.acme.com/v2/mcp",
-            "https://mcp.acme.com:8443/v1/mcp",
-            "https://other.acme.com/v1/mcp",
-        ],
-    )
-    def test_another_server_has_another_address(self, url: str) -> None:
-        assert server_address(url) != server_address("https://mcp.acme.com/v1/mcp")
-
-    def test_an_address_does_not_show_the_url(self) -> None:
-        assert "acme" not in server_address("https://mcp.acme.com/secret-token/mcp")
+    def test_a_server_is_known_by_its_host_and_port(self, url: str, address: str) -> None:
+        assert server_address(url) == address
 
 
 class TestDecisions:
@@ -245,6 +272,13 @@ class TestMatches:
             ("/etc/*", "/srv/../etc/passwd", True),
             ("/etc/*", "//etc/passwd", True),
             ("/etc/*", "/srv/etc/passwd", False),
+            ("https://acme.com/admin*", "https://acme.com/../admin", True),
+            ("https://acme.com/admin*", "https://acme.com/a/../../admin/users", True),
+            ("https://acme.com/admin*", " https://acme.com/admin", True),
+            ("https://acme.com/admin*", "https://acme.com/a/../admin?next=/../b", True),
+            ("https://acme.com/admin*", "https://acme.com/open", False),
+            ("https://acme.com", "https://acme.com", True),
+            ("file:///etc/*", "file:///srv/../etc/passwd", True),
             ("[!A]*", "beta", True),
             ("*prod*", "a line\nabout PROD", True),
         ],
@@ -270,7 +304,12 @@ class TestNotMatches:
             ("/reports/*", "/reports/", False),
             ("https://acme.com/*", "https://acme.com/a", False),
             ("https://acme.com/*", "https://acme.com/", False),
-            ("https://acme.com/*", "https://acme.com/../other.com/a", True),
+            ("https://acme.com/*", "https://acme.com/../other.com/a", False),
+            ("https://acme.com/open/*", "https://acme.com/open/../admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/%2E%2e/admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/..\\admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/.\t./admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/a?next=/../b", False),
         ],
     )
     def test_an_allowed_pattern_has_to_fit_both_forms(
@@ -299,7 +338,10 @@ class TestEmailsOutside:
             ("ann@acme.com, bob@acme.com; eve@acme.com;", False),
             ("ann@acme.com bob@other.com", True),
             ("ann@acme.com, bob@other.com", True),
-            ('"bob@other.com" <ann@acme.com>', False),
+            ('"bob@other.com" <ann@acme.com>', True),
+            ('" <bob@other.com>, " <ann@acme.com>', True),
+            ('"bob@other.com" ann@acme.com', True),
+            ('"ann@acme.com" <ann@acme.com>', False),
             ('"Kowalska, Anna" <ann@acme.com>', False),
             ("ann@sub.acme.com", True),
             ("ann@notacme.com", True),
@@ -323,10 +365,24 @@ class TestEmailsOutside:
             "ann@acme.com|bob",
             "ann@",
             "ann@\u00e9" + "a" * 80 + ".com",
+            "ann@acme\u200d.com",
+            ",",
+            " ; ",
+            '","',
+            "<>",
         ],
     )
     def test_text_that_is_not_plainly_addresses_cannot_be_told(self, value: str) -> None:
         assert _acts(OUTSIDE, {"to": [value]})
+
+    def test_a_domain_that_only_looks_folded_is_another_domain(self) -> None:
+        condition = _condition("emails_outside", "strasse.de")
+
+        assert _acts(condition, {"to": ["ann@stra\u00dfe.de"]})
+        assert not _acts(condition, {"to": ["ann@STRASSE.de"]})
+        spelled = _condition("emails_outside", "stra\u00dfe.de")
+        assert not _acts(spelled, {"to": ["ann@stra\u00dfe.de"]})
+        assert _acts(spelled, {"to": ["ann@strasse.de"]})
 
     def test_a_star_adds_subdomains_and_not_the_domain_itself(self) -> None:
         condition = _condition("emails_outside", "*.acme.com")
@@ -434,6 +490,30 @@ class TestNestedArguments:
         assert argument_problems(_rule(condition).when, SCHEMA) == []
         looped = {"$ref": "#/$defs/A", "$defs": {"A": {"$ref": "#/$defs/A"}}}
         assert _acts(_condition("matches", "x"), {}, schema=looped)
+
+    @pytest.mark.parametrize("kind", [{"x": 1}, [{"x": 1}], 7])
+    def test_a_schema_whose_type_cannot_be_read_tells_nothing(self, kind: object) -> None:
+        condition = _condition("matches", "x")
+
+        for schema in ({"type": kind}, {"type": "object", "properties": {"to": {"type": kind}}}):
+            assert argument_problems(_rule(condition).when, schema) == []
+            assert _acts(condition, {"to": "x"}, schema=schema)
+            assert not _acts(condition, {"to": "y"}, schema=schema)
+        assert _acts(condition, {}, schema={"type": kind})
+        assert arguments_unchecked(_rule(condition).when, {"type": kind})
+
+    def test_schemas_that_refer_to_each_other_do_not_multiply(self) -> None:
+        names = [f"V{index}" for index in range(300)]
+        every = {"anyOf": [{"$ref": f"#/$defs/{name}"} for name in names]}
+        schema = {
+            "$ref": "#/$defs/V0",
+            "$defs": {name: {"type": "object", "properties": {"a": every}} for name in names},
+        }
+        started = time.perf_counter()
+
+        assert argument_problems(_rule(_condition("matches", "x", on="a.a.a.a.a")).when, schema)
+
+        assert time.perf_counter() - started < 2
 
 
 class TestCheckingArguments:

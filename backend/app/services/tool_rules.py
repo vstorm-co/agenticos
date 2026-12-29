@@ -39,7 +39,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_tool_rule import OrganizationToolRule
 from app.db.models.resource_grant import Visibility
 from app.repositories import mcp_connection_repo, organization_tool_rule_repo
-from app.repositories.organization_tool_rule import RuleColumns
+from app.repositories.organization_tool_rule import RuleColumns, RuleWithServer
 from app.schemas.tool_rules import (
     AgentToolRuleList,
     AgentToolRuleRead,
@@ -53,6 +53,7 @@ from app.services import mcp_catalog
 from app.services.access import MCP_CONNECTION, resolve_access
 from app.services.agent_registry import AgentRegistryService, bound_capability_ids
 from app.services.capability_contracts import tool_contracts
+from app.services.mcp_catalog import CatalogEntry
 from app.services.platform_mcp import agent_platform_tool_catalog
 
 MAX_RULES = 200
@@ -61,15 +62,36 @@ MAX_RULES = 200
 
 async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleInForce]:
     """The organization's rules, ready to be held against a call."""
+    rows = await organization_tool_rule_repo.list_for_org(db, organization_id)
+    services = await mcp_catalog.entries_for(
+        db,
+        {found.rule.catalog_key for found in rows if found.rule.catalog_key},
+        organization_id=organization_id,
+    )
     return [
         RuleInForce(
-            stored_rule(row),
-            frozenset(
-                address for address in (row.server_address, url and server_address(url)) if address
-            ),
+            stored_rule(found.rule), _servers(found, services.get(found.rule.catalog_key or ""))
         )
-        for row, url in await organization_tool_rule_repo.list_for_org(db, organization_id)
+        for found in rows
     ]
+
+
+def _servers(
+    found: RuleWithServer, service: CatalogEntry | None
+) -> dict[str, frozenset[str] | None]:
+    """Where the server of a rule is, and the tools it is known to have there.
+
+    Both the host the rule was written for and the one its connection leads to since.
+    """
+    servers: dict[str, frozenset[str] | None] = {}
+    if found.rule.server_address:
+        servers[found.rule.server_address] = None
+    if service is not None and service.url:
+        servers[server_address(service.url)] = None
+    if found.server_url:
+        names = frozenset(name for name in found.server_tools or () if isinstance(name, str))
+        servers[server_address(found.server_url)] = names or None
+    return servers
 
 
 def stored_rule(row: OrganizationToolRule) -> OrganizationToolRuleSpec:
@@ -194,7 +216,8 @@ def _changed(rule: OrganizationToolRuleSpec, data: ToolRuleUpdate) -> Organizati
         every_time = rule.every_time and decision == "ask"
     if when and tool.tool is None:
         raise refused_field(
-            "when", "Conditions are about one tool's arguments. Choose the tool, or remove them."
+            f"tool.{tool.source}.tool" if data.when is None else "when",
+            "Conditions are about one tool's arguments. Choose the tool, or remove them.",
         )
     if every_time and decision == "deny":
         raise refused_field("every_time", "A rule that refuses every call asks nobody.")
@@ -225,6 +248,7 @@ async def _read(row: OrganizationToolRule, connection: McpConnection | None) -> 
         **dict(rule),
         id=row.id,
         server_name=connection.name if connection else row.server_name,
+        server_address=server_address(connection.url) if connection else row.server_address,
         warnings=_warnings(
             rule,
             await _target(rule, connection),
@@ -237,10 +261,19 @@ async def _read(row: OrganizationToolRule, connection: McpConnection | None) -> 
 
 
 async def _check_arguments(
-    rule: OrganizationToolRuleSpec, connection: McpConnection | None
+    rule: OrganizationToolRuleSpec,
+    connection: McpConnection | None,
+    *,
+    conditions_sent: bool = True,
 ) -> None:
     target = await _target(rule, connection)
-    if problems := argument_problems(rule.when, target.parameters):
+    problems = argument_problems(rule.when, target.parameters)
+    if problems and not conditions_sent:
+        raise refused_field(
+            f"tool.{rule.tool.source}.tool",
+            "The rule's conditions do not fit this tool. Change them too, or remove them.",
+        )
+    if problems:
         raise BadRequestError(
             message="The rule names arguments that it cannot compare.",
             details={"fields": named_field_problems(problems, root="")},
@@ -254,8 +287,8 @@ class ToolRuleService:
     async def list(self, ctx: AuthContext) -> ToolRuleList:
         """The organization's rules, each with what could not be checked about it."""
         rows = [
-            row
-            for row, _ in await organization_tool_rule_repo.list_for_org(
+            found.rule
+            for found in await organization_tool_rule_repo.list_for_org(
                 self.db, ctx.organization_id
             )
         ]
@@ -317,7 +350,7 @@ class ToolRuleService:
         if rule.tool != before.tool:
             server = await self._checked_server(ctx, rule, connection)
         if (rule.tool, rule.when) != (before.tool, before.when):
-            await _check_arguments(rule, connection)
+            await _check_arguments(rule, connection, conditions_sent=data.when is not None)
         row = await organization_tool_rule_repo.replace(
             self.db, row, columns=_columns(rule, server)
         )
@@ -357,13 +390,13 @@ class ToolRuleService:
                 capability_id=source.capability_id,
                 connection_id=next(iter(source.connection_ids), None),
                 catalog_key=source.catalog_key,
-                tool=covering.rule.tool.tool,
+                tool=tool,
                 decision=covering.rule.decision,
                 conditional=bool(covering.rule.when),
             )
             for covering in await rules_in_force(self.db, ctx.organization_id)
             for source in sources
-            if covering.reaches(source)
+            for tool in sorted(covering.tools_at(source), key=str)
         ]
         items = [*dict.fromkeys(covered)]
         return AgentToolRuleList(items=items, total=len(items))

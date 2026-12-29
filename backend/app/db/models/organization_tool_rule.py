@@ -42,8 +42,8 @@ class OrganizationToolRule(Base, TimestampMixin):
     # Not a foreign key: deleting a connection must not take its rule away, and the
     # rule keeps covering other connections to the server through `server_address`.
     connection_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
-    server_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    """Hash of the server's host and path when the rule was written - see `server_address`."""
+    server_address: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    """The server's host and port when the rule was written - see `server_address`."""
 
     catalog_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     server_name: Mapped[str | None] = mapped_column(String(200), nullable=True)

@@ -3,8 +3,9 @@
 from typing import NamedTuple, TypedDict
 from uuid import UUID
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, case, cast, func, select, update
 from sqlalchemy import delete as sql_delete
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.mcp_connection import McpConnection
@@ -27,10 +28,12 @@ class RuleColumns(TypedDict):
 
 
 class RuleWithServer(NamedTuple):
-    """A rule, and where its connection leads now. `None` once the connection is gone."""
+    """A rule, and what is known of its connection now. Nothing is, once that is gone."""
 
     rule: OrganizationToolRule
     server_url: str | None
+    server_tools: list[object] | None
+    """The names of the server's tools, for a rule about all of them."""
 
 
 async def get_for_update(
@@ -50,8 +53,17 @@ async def get_for_update(
 
 async def list_for_org(db: AsyncSession, organization_id: UUID) -> list[RuleWithServer]:
     """The organization's rules in the order they were written."""
+    # Only the names: a server's whole list, with its schemas, can be very long, and
+    # every run reads this again and again.
+    names = func.jsonb_path_query_array(
+        McpConnection.last_tools, cast("$[*].name", JSONPATH), type_=JSONB
+    )
     result = await db.execute(
-        select(OrganizationToolRule, McpConnection.url)
+        select(
+            OrganizationToolRule,
+            McpConnection.url,
+            case((OrganizationToolRule.tool.is_(None), names)),
+        )
         .outerjoin(
             McpConnection,
             and_(
@@ -62,7 +74,7 @@ async def list_for_org(db: AsyncSession, organization_id: UUID) -> list[RuleWith
         .where(OrganizationToolRule.organization_id == organization_id)
         .order_by(OrganizationToolRule.created_at, OrganizationToolRule.id)
     )
-    return [RuleWithServer(rule, url) for rule, url in result.all()]
+    return [RuleWithServer(*row) for row in result.all()]
 
 
 async def count_for_org(db: AsyncSession, organization_id: UUID) -> int:
