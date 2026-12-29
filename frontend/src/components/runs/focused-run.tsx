@@ -180,16 +180,22 @@ export function FocusedRun({
   // false while a failure for *this* one is already known - and the held row
   // would otherwise be drawn as though it were the answer to the id in the URL.
   if (error) {
-    // The two reasons do not read the same. A run that is gone - or in another
+    // The reasons do not read the same. A run that is gone - or in another
     // tenant, which the API answers identically and on purpose - is a fact about
-    // the link. Anything else is a fact about the request, and saying "no such
-    // run" for a refused permission sends somebody looking for a run that is
-    // there.
+    // the link. A refused permission is a fact about the reader: "no such run"
+    // would send them looking for a run that is there, and a retry never helps.
+    // Anything else is a fact about the request.
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         {unavailableHeader}
         {error instanceof ApiError && error.status === 404 ? (
           <EmptyState icon={Activity} title={t("noSuchRun")} description={t("theRunNamedIn")} />
+        ) : error instanceof ApiError && error.status === 403 ? (
+          <EmptyState
+            icon={Activity}
+            title={t("noAccessToRuns")}
+            description={t("runNeedsPermission")}
+          />
         ) : (
           <ErrorState
             title={t("runCouldNotBeRead")}

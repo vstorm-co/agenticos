@@ -376,6 +376,17 @@ describe("the row being held while the next one loads", () => {
     expect(screen.getByText("That run could not be read")).toBeVisible();
   });
 
+  it("names the missing permission, and offers no retry that cannot help", () => {
+    serve({ error: new ApiError(403, "Insufficient permissions", undefined) });
+
+    renderRun();
+
+    expect(screen.getByText("No access to run activity")).toBeVisible();
+    expect(screen.getByText(/takes the runs:view permission/)).toBeVisible();
+    expect(screen.queryByText("That run could not be read")).toBeNull();
+    expect(screen.queryByRole("button", { name: /try again|retry/i })).toBeNull();
+  });
+
   it("waits with a skeleton only when it is holding nothing at all", () => {
     serve({ isLoading: true });
 

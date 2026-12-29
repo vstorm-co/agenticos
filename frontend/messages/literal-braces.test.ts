@@ -33,6 +33,7 @@ const protectedUkrainianCopy: Record<string, readonly string[]> = {
   "pages.channels.botTokenHintEmail": ["agent@mail.example.com"],
   "pages.vault.connectedAccounts.setup.slack": ["Agents MCP Server"],
   "pages.vault.connectedAccounts.setup.slackMcp": ["Agents → MCP Server"],
+  "pages.runs.runNeedsPermission": ["runs:view"],
   "pages.runs.runsViewIsMissing": ["runs:view"],
   "skills.github.found": ["SKILL.md"],
   "skills.github.problem.invalid_skill": ["SKILL.md"],

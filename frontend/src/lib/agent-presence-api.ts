@@ -76,6 +76,16 @@ export type PresenceQuestion = z.infer<typeof parkedQuestionSchema>;
 export type AgentPresence = z.infer<typeof agentPresenceSchema>;
 export type AgentPresenceList = z.infer<typeof agentPresenceListSchema>;
 
+/** The parked call that the reader may answer, the first of them where there are several. */
+export function callToDecide(run: PresenceRun): PresenceParkedCall | undefined {
+  return run.approvals.find((call) => call.may_decide);
+}
+
+/** Whether a run is parked on calls that only somebody else may answer. */
+export function waitsOnOthers(run: PresenceRun): boolean {
+  return run.waiting_for === "approval" && run.approvals.length > 0 && !callToDecide(run);
+}
+
 /** The caller's agents, most demanding first: what each is doing for them now. */
 export async function fetchAgentPresence(): Promise<AgentPresenceList> {
   return agentPresenceListSchema.parse(await apiClient.get<unknown>("/agents/presence"));
