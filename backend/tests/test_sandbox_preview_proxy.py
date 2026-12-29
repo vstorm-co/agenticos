@@ -96,6 +96,7 @@ class Access:
         return AuthorizedPreview(
             upstream=self.upstream,
             path=self.path,
+            port=5173,
             expires_at=datetime.now(UTC) + timedelta(minutes=30),
         )
 
@@ -257,6 +258,64 @@ async def _asgi(
     return sent
 
 
+async def _drive(
+    preview_id: UUID,
+    messages: list[dict[str, Any]],
+    *,
+    app: SandboxPreviewProxy | None = None,
+    method: str = "GET",
+    headers: list[tuple[bytes, bytes]] | None = None,
+) -> list[dict[str, Any]]:
+    """One request whose browser sends `messages`, then holds the connection open."""
+    sent: list[dict[str, Any]] = []
+    pending = iter(messages)
+    scope = {
+        "type": "http",
+        "method": method,
+        "path": "/app",
+        "raw_path": b"/app",
+        "query_string": b"",
+        "headers": [
+            (b"host", f"{preview_id.hex}.preview.example.net".encode()),
+            (b"cookie", f"{COOKIE}={_token(preview_id)}".encode()),
+            *(headers or []),
+        ],
+    }
+
+    async def receive() -> Message:
+        for message in pending:
+            return message
+        await anyio.sleep_forever()
+        raise AssertionError  # pragma: no cover
+
+    async def send(message: Message) -> None:
+        sent.append(dict(message))
+
+    with anyio.fail_after(5):
+        await (app or SandboxPreviewProxy(AsyncMock()))(scope, receive, send)
+    return sent
+
+
+def _hanging_sandbox(monkeypatch: pytest.MonkeyPatch) -> dict[str, bool]:
+    """A sandboxd that never answers, recording whether the request was abandoned."""
+    state = {"cancelled": False}
+
+    async def hang(_request: httpx.Request) -> httpx.Response:
+        try:
+            await anyio.sleep_forever()
+        except anyio.get_cancelled_exc_class():
+            state["cancelled"] = True
+            raise
+        raise AssertionError  # pragma: no cover
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(hang))
+    monkeypatch.setattr(proxy, "relay_client", lambda: client)
+    return state
+
+
+_REQUEST = {"type": "http.request", "body": b""}
+
+
 class TestGuards:
     @pytest.mark.parametrize(
         "raw_path",
@@ -372,6 +431,7 @@ class TestRelay:
                     ("x-sandbox-session", "internal"),
                     ("set-cookie", "theme=dark; Path=/"),
                     ("set-cookie", "track=1; Domain=example.net; Path=/"),
+                    ("set-cookie", "wide=1; Path=/;  domain = .example.net"),
                     ("set-cookie", f"{COOKIE}=forged; Path=/; Secure"),
                 ],
                 content=b"export default 1",
@@ -497,20 +557,33 @@ class TestRelay:
             response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
         assert response.status_code == 502 and "another site (evil.example)" in response.text
 
+    @pytest.mark.parametrize(
+        ("status", "reason", "shown", "said"),
+        [
+            (413, "limit", 413, "upload is too large"),
+            (431, "limit", 431, "request is too large"),
+            (429, "limit", 429, "too many requests at once"),
+            (404, "expired", 410, "has stopped"),
+            (410, "stopped", 410, "has stopped"),
+            (401, "unauthorized", 502, "refused this deployment"),
+            (502, "unreachable", 502, "The app did not answer"),
+            (500, "error", 502, "could not relay this request"),
+        ],
+    )
     async def test_sandboxds_own_refusal_is_not_the_apps_page(
-        self, access: Access, sandboxd
+        self, access: Access, sandboxd, status: int, reason: str, shown: int, said: str
     ) -> None:
         sandboxd(
             lambda _: _answer(
-                404, headers={"x-sandbox-preview-error": "stopped"}, content=b"internal detail"
+                status, headers={"x-sandbox-preview-error": reason}, content=b"internal detail"
             )
         )
         preview_id = uuid4()
         async with _browser(preview_id) as browser:
             response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
-        assert response.status_code == 502
-        assert "This preview is stopped." in response.text
+        assert response.status_code == shown and said in response.text
         assert "internal detail" not in response.text
+        assert response.headers.get("retry-after") == ("5" if shown == 429 else None)
 
     async def test_an_unreachable_sandbox_is_a_page(self, access: Access, sandboxd) -> None:
         def refuse(request: httpx.Request) -> httpx.Response:
@@ -522,17 +595,110 @@ class TestRelay:
             response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
         assert response.status_code == 502 and "did not answer" in response.text
 
-    async def test_a_response_cut_short_ends_the_body(self, access: Access, sandboxd) -> None:
+    async def test_a_response_cut_short_is_left_unfinished(self, access: Access, sandboxd) -> None:
+        # A final empty chunk would tell the browser a truncated file was whole;
+        # without it the server aborts the response.
         class Broken(httpx.AsyncByteStream):
             async def __aiter__(self) -> AsyncIterator[bytes]:
                 yield b"partial"
                 raise httpx.ReadError("gone")
 
         sandboxd(lambda _: httpx.Response(200, stream=Broken()))
+        sent = await _drive(uuid4(), [_REQUEST])
+        assert sent[0]["status"] == 200
+        assert sent[1:] == [{"type": "http.response.body", "body": b"partial", "more_body": True}]
+
+    async def test_a_browser_leaving_before_the_answer_abandons_the_request(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        sandbox = _hanging_sandbox(monkeypatch)
+        sent = await _drive(uuid4(), [_REQUEST, {"type": "http.disconnect"}])
+        assert sent == [] and sandbox["cancelled"]
+
+    async def test_an_app_that_never_answers_is_a_timeout_page(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(proxy, "FIRST_RESPONSE_SECONDS", 0.05)
+        _hanging_sandbox(monkeypatch)
+        sent = await _drive(uuid4(), [_REQUEST])
+        assert sent[0]["status"] == 504 and b"took too long" in sent[1]["body"]
+
+    async def test_a_preview_queues_past_its_connections_then_says_busy(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(proxy, "PREVIEW_CONNECTIONS", 1)
+        monkeypatch.setattr(proxy, "SLOT_WAIT_SECONDS", 0.05)
+        release = anyio.Event()
+
+        class Held(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                await release.wait()
+                yield b"done"
+
+        answered: list[int] = []
+
+        async def answer(_request: httpx.Request) -> httpx.Response:
+            # Only the first request holds its slot; the rest answer at once.
+            answered.append(1)
+            return httpx.Response(200, stream=Held() if len(answered) == 1 else _Body(b"x"))
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+        monkeypatch.setattr(proxy, "relay_client", lambda: client)
+        app = SandboxPreviewProxy(AsyncMock())
         preview_id = uuid4()
-        async with _browser(preview_id) as browser:
-            response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
-        assert response.content == b"partial"
+        first: list[dict[str, Any]] = []
+
+        async def hold() -> None:
+            first.extend(await _drive(preview_id, [_REQUEST], app=app))
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(hold)
+            await anyio.wait_all_tasks_blocked()
+            busy = await _drive(preview_id, [_REQUEST], app=app)
+            other = await _drive(uuid4(), [_REQUEST], app=app)
+            release.set()
+
+        assert busy[0]["status"] == 429 and (b"retry-after", b"5") in busy[0]["headers"]
+        # Another preview has slots of its own.
+        assert other[0]["status"] == 200
+        assert first[0]["status"] == 200 and first[-1] == {
+            "type": "http.response.body",
+            "body": b"",
+        }
+        assert app._slots == {}
+
+    async def test_a_waiting_request_takes_the_slot_that_frees(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(proxy, "PREVIEW_CONNECTIONS", 1)
+        release = anyio.Event()
+
+        class Held(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                await release.wait()
+                yield b"x"
+
+        async def answer(_request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, stream=Held())
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+        monkeypatch.setattr(proxy, "relay_client", lambda: client)
+        app = SandboxPreviewProxy(AsyncMock())
+        preview_id = uuid4()
+        results: list[list[dict[str, Any]]] = []
+
+        async def request() -> None:
+            results.append(await _drive(preview_id, [_REQUEST], app=app))
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(request)
+            await anyio.wait_all_tasks_blocked()
+            group.start_soon(request)
+            await anyio.wait_all_tasks_blocked()
+            assert app._slots[preview_id].users == 2
+            release.set()
+        assert [result[0]["status"] for result in results] == [200, 200]
+        assert app._slots == {}
 
     @pytest.mark.parametrize(("origin", "status"), [("https://evil.example", 403), (None, 204)])
     async def test_another_site_cannot_call_the_preview(
@@ -587,31 +753,100 @@ class TestRelay:
         if status == 403:
             assert "cannot load this preview" in response.text and access.calls == 0
 
-    @pytest.mark.parametrize("allowed", [True, False])
-    async def test_a_long_response_is_rechecked(
-        self, access: Access, sandboxd, monkeypatch: pytest.MonkeyPatch, allowed: bool
+    async def test_an_idle_event_stream_ends_once_access_is_gone(
+        self, access: Access, sandboxd, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # An event stream can outlive the preview; it stops once access is gone.
-        monkeypatch.setattr(proxy, "RECHECK_SECONDS", 0)
+        # Rechecked on a timer, not per chunk: a quiet stream sends none.
+        monkeypatch.setattr(proxy, "RECHECK_SECONDS", 0.01)
 
-        class Chunks(httpx.AsyncByteStream):
+        class Quiet(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                yield b"data: hello\n\n"
+                access.refusal = "This preview was closed."
+                await anyio.sleep_forever()
+                yield b""  # pragma: no cover
+
+        sandboxd(lambda _: httpx.Response(200, stream=Quiet()))
+        sent = await _drive(uuid4(), [_REQUEST])
+        assert sent[1:] == [
+            {"type": "http.response.body", "body": b"data: hello\n\n", "more_body": True}
+        ]
+        assert access.calls >= 2
+
+    async def test_a_long_response_with_access_ends_whole(
+        self, access: Access, sandboxd, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(proxy, "RECHECK_SECONDS", 0.01)
+
+        class Slow(httpx.AsyncByteStream):
             async def __aiter__(self) -> AsyncIterator[bytes]:
                 yield b"a"
+                await anyio.sleep(0.05)
                 yield b"b"
 
-        def answer(_: httpx.Request) -> httpx.Response:
-            if not allowed:
-                access.refusal = "This preview was closed."
-            return httpx.Response(200, stream=Chunks())
+        sandboxd(lambda _: httpx.Response(200, stream=Slow()))
+        sent = await _drive(uuid4(), [_REQUEST])
+        assert b"".join(message.get("body", b"") for message in sent[1:]) == b"ab"
+        assert sent[-1] == {"type": "http.response.body", "body": b""}
+        assert access.calls >= 2
 
-        sandboxd(answer)
+    async def test_the_app_gets_its_own_cookies_and_never_the_proxys(
+        self, access: Access, sandboxd
+    ) -> None:
+        # An app that signs people in needs its session cookie back; HTTP/2 may
+        # send the cookies in several headers.
+        seen = sandboxd(lambda _: _answer(204))
+        await _drive(
+            uuid4(),
+            [_REQUEST],
+            headers=[
+                (b"cookie", b"theme=dark"),
+                (b"cookie", b"sid=abc; " + COOKIE.encode() + b"=x"),
+            ],
+        )
+        assert seen[0].headers.get_list("cookie") == ["theme=dark; sid=abc"]
+
+    async def test_the_app_is_sent_its_own_origin(self, access: Access, sandboxd) -> None:
+        # sandboxd sends `Host: localhost:<port>`; a framework comparing the two
+        # would refuse every form post.
+        seen = sandboxd(lambda _: _answer(204))
         preview_id = uuid4()
         async with _browser(preview_id) as browser:
-            response = await browser.get(
-                "/events", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"}
+            await browser.post(
+                "/api",
+                headers={
+                    "Cookie": f"{COOKIE}={_token(preview_id)}",
+                    "Origin": f"https://{preview_id.hex}.preview.example.net",
+                },
             )
-        assert response.content == (b"ab" if allowed else b"")
-        assert access.calls == (3 if allowed else 2)
+        assert seen[0].headers["origin"] == "http://localhost:5173"
+
+    @pytest.mark.parametrize(
+        ("sent", "kept"),
+        [
+            ([], "private"),
+            (["no-store"], "private, no-store"),
+            (["public, max-age=60", "s-maxage=600, proxy-revalidate"], "private, max-age=60"),
+            (["private, no-cache"], "private, no-cache"),
+        ],
+    )
+    async def test_no_shared_cache_may_keep_a_preview(
+        self, access: Access, sandboxd, sent: list[str], kept: str
+    ) -> None:
+        # Every preview answers for one signed-in member, on a host a CDN serves.
+        sandboxd(lambda _: _answer(200, headers=[("cache-control", value) for value in sent]))
+        preview_id = uuid4()
+        async with _browser(preview_id) as browser:
+            response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
+        assert response.headers.get_list("cache-control") == [kept]
+
+    async def test_a_redirect_nobody_can_read_is_a_page(self, access: Access, sandboxd) -> None:
+        # httpx takes it as a path; read as a URL, `//[bad` is a broken IPv6 host.
+        sandboxd(lambda _: _answer(302, headers={"location": "/\\[bad"}))
+        preview_id = uuid4()
+        async with _browser(preview_id) as browser:
+            response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
+        assert response.status_code == 502 and "cannot follow" in response.text
 
     async def test_the_apps_own_cookies_do_not_hide_the_proxys(
         self, access: Access, sandboxd
@@ -624,9 +859,10 @@ class TestRelay:
             response = await browser.get("/", headers={"Cookie": cookie})
         assert response.status_code == 204
 
-    async def test_a_browser_leaving_mid_upload_ends_the_body(
+    async def test_a_browser_leaving_mid_upload_abandons_the_request(
         self, access: Access, sandboxd
     ) -> None:
+        # Ending the chunked body would deliver half a file as a complete upload.
         seen = sandboxd(lambda request: _answer(201, content=request.content))
         preview_id = uuid4()
         messages = iter(
@@ -657,7 +893,8 @@ class TestRelay:
             ],
         }
         await SandboxPreviewProxy(AsyncMock())(scope, receive, send)
-        assert seen[0].content == b"half" and sent[0]["status"] == 201
+        # The mock reads the whole body before answering, so it never answers.
+        assert seen == [] and sent == []
 
     @pytest.mark.parametrize("cookie", [None, "theme=dark", f"{COOKIE}"])
     async def test_without_the_cookie_nothing_is_relayed(
@@ -748,11 +985,13 @@ class TestWebSocket:
         async def echo(connection: ServerConnection) -> None:
             seen["path"] = connection.request.path
             seen["token"] = connection.request.headers.get("X-Sandbox-Token")
+            seen["cookie"] = connection.request.headers.get("Cookie")
             async for message in connection:
                 await connection.send(message)
 
         preview_id = uuid4()
         socket = Socket(preview_id, _token(preview_id), ["vite-hmr"])
+        socket.scope["headers"].append((b"cookie", b"sid=abc"))
         async with (
             _sandbox_socket(echo, ["vite-hmr"]) as base_url,
             anyio.create_task_group() as group,
@@ -773,6 +1012,7 @@ class TestWebSocket:
         assert seen == {
             "path": "/sessions/sess/previews/reg/ws/__vite_hmr?token=abc",
             "token": "sandbox-secret",
+            "cookie": "sid=abc",
         }
 
     async def test_a_redirect_from_the_sandbox_is_not_followed(self, access: Access) -> None:
@@ -812,6 +1052,30 @@ class TestWebSocket:
                 closed = await socket.outbox.receive()
         assert closed["type"] == "websocket.close" and closed["code"] == 4400
         assert access.calls == 0
+
+    @pytest.mark.parametrize(("code", "forwarded"), [(4003, 4003), (1000, 1000), (1006, 1001)])
+    async def test_the_browsers_close_code_reaches_the_app(
+        self, access: Access, code: int, forwarded: int
+    ) -> None:
+        closed: list[int | None] = []
+        done = anyio.Event()
+
+        async def wait(connection: ServerConnection) -> None:
+            await connection.wait_closed()
+            closed.append(connection.close_code)
+            done.set()
+
+        preview_id = uuid4()
+        socket = Socket(preview_id, _token(preview_id), [])
+        async with _sandbox_socket(wait) as base_url:
+            async with anyio.create_task_group() as group:
+                group.start_soon(self._run, socket, base_url, access)
+                await socket.inbox.send({"type": "websocket.connect"})
+                await socket.outbox.receive()
+                await socket.inbox.send({"type": "websocket.disconnect", "code": code})
+            with anyio.fail_after(2):
+                await done.wait()
+        assert closed == [forwarded]
 
     async def test_the_sandbox_closing_closes_the_browser(self, access: Access) -> None:
         async def leave(connection: ServerConnection) -> None:

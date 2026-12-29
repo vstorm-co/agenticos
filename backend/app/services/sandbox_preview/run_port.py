@@ -90,6 +90,27 @@ async def _forget(target: PreviewTarget, remote_id: str) -> None:
         logger.warning("sandbox preview registration %s left open: close timed out", remote_id)
 
 
+def _port_refusal(capabilities: remote.RemoteCapabilities | None, port: int) -> str | None:
+    """Why sandboxd would refuse this port, with the ports it takes; `None` to try it.
+
+    Asked first so a refused port leaves the preview already open as it was. A
+    service that does not describe itself is left to answer the registration.
+    """
+    if capabilities is None:
+        return None
+    if not capabilities.supported:
+        return capabilities.reason or "The sandbox service cannot show previews of this sandbox."
+    if port in capabilities.allowed_ports:
+        return None
+    ports = ", ".join(str(allowed) for allowed in sorted(capabilities.allowed_ports))
+    if not ports:
+        return "The sandbox service previews no ports. An operator sets which ports it serves."
+    return (
+        f"The sandbox service previews only ports {ports}. Start the server on one of "
+        "them and call open_preview again; the preview already open stays as it is."
+    )
+
+
 def _message(preview: SandboxPreviewRead) -> str:
     if preview.state == "ready":
         return (
@@ -127,10 +148,10 @@ class RunSandboxPreview:
         self.workspace = workspace
         self.created_by_id = created_by_id
         self.execution = execution
-        # sandboxd keeps one registration per session, so two calls the model
-        # makes in parallel would replace each other's registration between
-        # their `prepare` and `record`; one at a time keeps the row and sandboxd
-        # agreeing. A conversation takes one turn at a time, so one run's lock is
+        # sandboxd keeps one registration per session and a new one replaces it,
+        # so two calls the model makes in parallel would replace each other's
+        # registration between their `prepare` and `record`; one at a time keeps
+        # the row and sandboxd agreeing. A conversation takes one turn at a time, so one run's lock is
         # enough.
         self._one_at_a_time = anyio.Lock()
 
@@ -160,6 +181,11 @@ class RunSandboxPreview:
                     agent_workspace_id=self.agent_workspace_id,
                     live_session_id=None if ref is None else ref.id,
                 )
+            refusal = _port_refusal(
+                await remote.capabilities(target.connection, session_id=target.session_id), port
+            )
+            if refusal is not None:
+                return refusal
             registered = await remote.register(
                 target.connection, session_id=target.session_id, port=port
             )

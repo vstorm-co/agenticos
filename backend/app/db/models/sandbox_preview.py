@@ -10,7 +10,16 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,6 +38,21 @@ class SandboxPreview(Base, TimestampMixin):
             name="state",
         ),
         CheckConstraint("port BETWEEN 1 AND 65535", name="port"),
+        # The conversation and workspace are the preview's own organization's: a
+        # write that crossed tenants is a database error, not a row the proxy
+        # would then read its authority from.
+        ForeignKeyConstraint(
+            ["organization_id", "conversation_id"],
+            ["conversations.organization_id", "conversations.id"],
+            name="fk_sandbox_preview_conversation_tenant",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "agent_workspace_id"],
+            ["agent_workspaces.organization_id", "agent_workspaces.id"],
+            name="fk_sandbox_preview_workspace_tenant",
+            ondelete="CASCADE",
+        ),
         # sandboxd keeps one registration per session, so a workspace has at most
         # one open preview; opening another closes the first.
         Index(
@@ -49,16 +73,9 @@ class SandboxPreview(Base, TimestampMixin):
         index=True,
     )
     conversation_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("conversations.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
+        PG_UUID(as_uuid=True), nullable=False, index=True
     )
-    agent_workspace_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("agent_workspaces.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    agent_workspace_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any, cast
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import anyio
@@ -46,6 +46,7 @@ from app.services.sandbox_preview import origin, remote, run_port, service
 from app.services.sandbox_preview.remote import (
     PreviewsUnsupportedError,
     PreviewUpstream,
+    RemoteCapabilities,
     RemotePreview,
 )
 from app.services.sandbox_preview.service import (
@@ -181,6 +182,15 @@ class TestTheSetting:
             SANDBOX_PREVIEW_BASE_URL=preview, FRONTEND_URL=console, PUBLIC_BASE_URL=console
         )
         assert preview == configured.SANDBOX_PREVIEW_BASE_URL
+
+    def test_a_preview_site_beside_the_artifact_origin_is_refused(self) -> None:
+        with pytest.raises(SettingsError, match="ARTIFACT_ORIGIN"):
+            Settings(
+                SANDBOX_PREVIEW_BASE_URL="https://preview.example.com",
+                FRONTEND_URL="https://console.example.net",
+                PUBLIC_BASE_URL="https://console.example.net",
+                ARTIFACT_ORIGIN="https://pages.example.com",
+            )
 
     def test_a_local_console_may_use_a_localhost_preview_site(self) -> None:
         configured = Settings(
@@ -338,6 +348,34 @@ class TestSandboxd:
         with pytest.raises(ExternalServiceError):
             await remote.register(_connection(), session_id="s", port=5173)
 
+    async def test_capabilities_say_which_ports_are_served(self, sandboxd) -> None:
+        seen = sandboxd(
+            lambda _: httpx.Response(
+                200,
+                json={
+                    "supported": True,
+                    "reason": None,
+                    "allowed_ports": [5173, 3000],
+                    "limits": {"connections": 16},
+                },
+            )
+        )
+        answered = await remote.capabilities(_connection(), session_id="s/1")
+        assert answered == RemoteCapabilities(supported=True, allowed_ports=(5173, 3000))
+        assert str(seen[0].url) == "http://sandboxd:8080/sessions/s%2F1/previews/capabilities"
+        assert seen[0].headers["X-Sandbox-Token"] == "sandbox-secret"
+
+    @pytest.mark.parametrize(
+        "response",
+        [httpx.Response(404), httpx.Response(200, json={"allowed_ports": "all"})],
+        ids=["older-service", "unreadable"],
+    )
+    async def test_capabilities_nobody_can_read_are_none(
+        self, sandboxd, response: httpx.Response
+    ) -> None:
+        sandboxd(lambda _: response)
+        assert await remote.capabilities(_connection(), session_id="s") is None
+
     async def test_an_unreachable_service_is_named(self, sandboxd) -> None:
         def refuse(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("refused", request=request)
@@ -486,14 +524,16 @@ class TestEffectiveState:
 
 
 class TestPrepare:
-    async def test_the_open_preview_is_closed_before_another(self, world) -> None:
+    async def test_the_open_preview_is_left_to_the_registration_that_replaces_it(
+        self, world
+    ) -> None:
+        """Opus review: closing it here closed a working preview for a port sandboxd
+        then refused. sandboxd replaces it only once the new one registers."""
         ctx = _ctx()
         conversation_id = uuid4()
         workspace = _workspace(conversation_id)
         world.workspace.return_value = workspace
-        old = _row()
-        world.open_for_workspace.return_value = [old]
-        world.close.side_effect = ExternalServiceError(message="down")
+        world.open_for_workspace.return_value = [_row()]
 
         target = await SandboxPreviewService(MagicMock()).prepare(
             ctx,
@@ -507,7 +547,8 @@ class TestPrepare:
         world.connections.resolve.assert_awaited_once_with(
             ctx, workspace.connection_id, ensure_default=False
         )
-        assert old.state == "closed" and old.closed_at is not None
+        world.close.assert_not_awaited()
+        world.set_state.assert_not_awaited()
 
     @pytest.mark.parametrize(
         "changes",
@@ -574,30 +615,6 @@ class TestPrepare:
                 agent_workspace_id=uuid4(),
                 live_session_id="sess-live",
             )
-
-    async def test_sandboxd_is_called_before_any_row_is_written(self, world) -> None:
-        # An UPDATE holds its row lock until the transaction commits, so a slow
-        # sandboxd must not be waited on after the workspace row was written.
-        order: list[str] = []
-        conversation_id = uuid4()
-        workspace = _workspace(conversation_id, session_id="sess-old")
-        world.workspace.return_value = workspace
-        world.open_for_workspace.return_value = [_row()]
-        world.close.side_effect = lambda *_a, **_k: order.append("sandboxd")
-        world.set_state.side_effect = lambda _db, row, **changes: (
-            order.append("row"),
-            _apply(row, changes),
-        )[1]
-        world.record_live.side_effect = lambda *_a, **_k: order.append("workspace") or True
-
-        await SandboxPreviewService(MagicMock()).prepare(
-            _ctx(),
-            conversation_id=conversation_id,
-            agent_workspace_id=workspace.id,
-            live_session_id="sess-live",
-        )
-
-        assert order == ["sandboxd", "row", "workspace"]
 
     async def test_a_cloud_sandbox_cannot_preview_yet(self, world) -> None:
         conversation_id = uuid4()
@@ -766,6 +783,35 @@ class TestListAndRecord:
         assert values["agent_workspace_id"] == target.agent_workspace_id
         assert values["expires_at"] - datetime.now(UTC) <= timedelta(minutes=5)
 
+    async def test_recording_closes_the_row_of_the_registration_it_replaced(self, world) -> None:
+        order: list[str] = []
+        old = _row()
+        world.open_for_workspace.return_value = [old]
+        world.set_state.side_effect = lambda _db, row, **changes: (
+            order.append("closed"),
+            _apply(row, changes),
+        )[1]
+        world.create.side_effect = lambda _db, **values: order.append("created") or _row()
+        target = PreviewTarget(connection=_connection(), agent_workspace_id=uuid4(), session_id="s")
+
+        await SandboxPreviewService(MagicMock()).record(
+            _ctx(),
+            target,
+            RemotePreview(id="reg-2", state="ready"),
+            conversation_id=uuid4(),
+            created_by_id=None,
+            port=3000,
+            path="/",
+            title="Shop",
+            ttl=timedelta(minutes=5),
+        )
+
+        # Closed first: one open preview per workspace is a unique index.
+        assert order == ["closed", "created"]
+        assert old.state == "closed" and old.reason == "The agent opened another preview."
+        world.open_for_workspace.assert_awaited_once_with(ANY, target.agent_workspace_id)
+        world.close.assert_not_awaited()
+
 
 class TestEntry:
     async def test_an_impersonation_is_refused(self, world, monkeypatch) -> None:
@@ -863,6 +909,15 @@ class TestClose:
         world.close.assert_not_awaited()
         assert row.state == "closed"
 
+    async def test_the_row_closes_when_sandboxd_refuses_the_close(self, world) -> None:
+        row = _row()
+        world.get.return_value = row
+        world.workspace.return_value = _workspace(row.conversation_id)
+        world.close.side_effect = ExternalServiceError(message="sandboxd failed")
+        await SandboxPreviewService(MagicMock()).close(_ctx(), row.conversation_id, row.id)
+        world.close.assert_awaited_once()
+        assert row.state == "closed"
+
     async def test_the_row_closes_without_a_workspace(self, world) -> None:
         row = _row()
         world.get.return_value = row
@@ -948,6 +1003,7 @@ def run(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         previews=previews,
         target=target,
         register=AsyncMock(return_value=RemotePreview(id="r", state="starting")),
+        capabilities=AsyncMock(return_value=None),
         settle=AsyncMock(),
     )
 
@@ -958,6 +1014,7 @@ def run(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(run_port, "get_db_context", session)
     monkeypatch.setattr(run_port, "SandboxPreviewService", lambda _db: previews)
     monkeypatch.setattr(run_port.remote, "register", state.register)
+    monkeypatch.setattr(run_port.remote, "capabilities", state.capabilities)
     monkeypatch.setattr(run_port, "settle", state.settle)
     return state
 
@@ -1034,6 +1091,39 @@ class TestRunPort:
     ) -> None:
         assert said in await _port().open_preview(port, path=path, title=None)
         run.previews.prepare.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("capabilities", "said"),
+        [
+            (
+                RemoteCapabilities(supported=True, allowed_ports=(8000, 3000)),
+                "previews only ports 3000, 8000",
+            ),
+            (RemoteCapabilities(supported=True), "previews no ports"),
+            (RemoteCapabilities(supported=False, reason="Runtime has no previews."), "no previews"),
+            (RemoteCapabilities(supported=False), "cannot show previews of this sandbox"),
+        ],
+    )
+    async def test_a_port_sandboxd_would_refuse_leaves_the_open_preview_alone(
+        self, run, capabilities: RemoteCapabilities, said: str
+    ) -> None:
+        """Opus review: a refused port used to close the working preview first."""
+        run.capabilities.return_value = capabilities
+
+        assert said in await _port().open_preview(5173, path="/", title=None)
+
+        run.register.assert_not_awaited()
+        run.previews.record.assert_not_awaited()
+
+    async def test_an_allowed_port_is_registered(self, run) -> None:
+        run.capabilities.return_value = RemoteCapabilities(supported=True, allowed_ports=(5173,))
+        run.settle.return_value = RemotePreview(id="r", state="ready")
+        run.previews.record.return_value = _read()
+
+        await _port().open_preview(5173, path="/", title=None)
+
+        run.register.assert_awaited_once()
+        assert run.capabilities.await_args.kwargs == {"session_id": "s"}
 
     async def test_the_run_hands_over_the_session_it_holds(self, run) -> None:
         run.settle.return_value = RemotePreview(id="r", state="ready")

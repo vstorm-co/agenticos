@@ -2,7 +2,9 @@
 
 The preview proxy reads its authority from these rows. A partial unique index
 keeps one open preview per workspace, because sandboxd keeps one registration
-per session.
+per session. The conversation and workspace are bound to the row's organization
+by composite foreign keys, which gives `agent_workspaces` an
+`(organization_id, id)` key to point at.
 
 Revision ID: 0518_sandbox_previews
 Revises: 0517_mcp_identity
@@ -22,6 +24,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.create_unique_constraint(
+        "uq_agent_workspace_org_id", "agent_workspaces", ["organization_id", "id"]
+    )
     op.create_table(
         "sandbox_previews",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
@@ -53,15 +58,15 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["conversation_id"],
-            ["conversations.id"],
-            name=op.f("sandbox_previews_conversation_id_fkey"),
+            ["organization_id", "conversation_id"],
+            ["conversations.organization_id", "conversations.id"],
+            name="fk_sandbox_preview_conversation_tenant",
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["agent_workspace_id"],
-            ["agent_workspaces.id"],
-            name=op.f("sandbox_previews_agent_workspace_id_fkey"),
+            ["organization_id", "agent_workspace_id"],
+            ["agent_workspaces.organization_id", "agent_workspaces.id"],
+            name="fk_sandbox_preview_workspace_tenant",
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
@@ -89,3 +94,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("sandbox_previews")
+    op.drop_constraint("uq_agent_workspace_org_id", "agent_workspaces", type_="unique")

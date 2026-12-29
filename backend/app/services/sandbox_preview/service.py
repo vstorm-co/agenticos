@@ -56,6 +56,9 @@ logger = logging.getLogger(__name__)
 
 ENTRY_LIFETIME = timedelta(minutes=1)
 READY_WAIT_SECONDS = 20.0
+# The newest previews a conversation lists; each open one is asked of sandboxd,
+# and a long chat opens many over its life.
+LIST_LIMIT = 50
 _POLL_SECONDS = 0.5
 _EXPIRED = "This preview's time ran out. Ask the agent to open it again."
 _CONTAINER_GONE = (
@@ -105,6 +108,7 @@ class AuthorizedPreview:
 
     upstream: PreviewUpstream
     path: str
+    port: int
     expires_at: datetime
 
 
@@ -184,10 +188,11 @@ class SandboxPreviewService:
         agent_workspace_id: UUID,
         live_session_id: str | None,
     ) -> PreviewTarget:
-        """Check the run's workspace can preview, and close the preview it has open.
+        """Check the run's workspace can preview, and say where to register it.
 
-        sandboxd keeps one registration per session, so opening a preview replaces
-        the last one; closing it here first keeps the rows saying the same.
+        The preview the workspace has open stays open until `record`: sandboxd
+        replaces a session's registration only when the new one succeeds, so a
+        refused port leaves the working preview as it was.
 
         The run's live session is written to the workspace row when the row does
         not have it yet: the proxy finds the container through the row, and a
@@ -216,21 +221,6 @@ class SandboxPreviewService:
                     f"runs on {connection.kind}, which cannot show one yet."
                 ),
                 details={"connection_id": str(connection.row.id)},
-            )
-        # sandboxd is called before anything is written: an UPDATE holds its row
-        # lock until this transaction commits, and a slow sandboxd must not hold
-        # the workspace row with it.
-        open_rows = await preview_repo.open_for_workspace(self.db, agent_workspace_id)
-        for row in open_rows:
-            await self._close_remote(connection, container.session_id, row)
-        now = datetime.now(UTC)
-        for row in open_rows:
-            await preview_repo.set_state(
-                self.db,
-                row,
-                state="closed",
-                reason="The agent opened another preview.",
-                closed_at=now,
             )
         if container.session_id != container.recorded_session_id:
             published = await agent_workspace_repo.record_live_session(
@@ -266,6 +256,16 @@ class SandboxPreviewService:
         title: str,
         ttl: timedelta,
     ) -> SandboxPreviewRead:
+        """Record a registration sandboxd made, closing the row of the one it replaced."""
+        now = datetime.now(UTC)
+        for previous in await preview_repo.open_for_workspace(self.db, target.agent_workspace_id):
+            await preview_repo.set_state(
+                self.db,
+                previous,
+                state="closed",
+                reason="The agent opened another preview.",
+                closed_at=now,
+            )
         row = await preview_repo.create(
             self.db,
             organization_id=ctx.organization_id,
@@ -283,7 +283,7 @@ class SandboxPreviewService:
         return to_read(row, datetime.now(UTC))
 
     async def list(self, ctx: AuthContext, conversation_id: UUID) -> SandboxPreviewList:
-        """The conversation's previews, newest first.
+        """The conversation's newest `LIST_LIMIT` previews, newest first.
 
         A preview still running is asked of sandboxd, so a server that started
         after the tool stopped waiting shows as ready, and one that stopped shows
@@ -292,7 +292,10 @@ class SandboxPreviewService:
         """
         await self._conversation(ctx, conversation_id)
         rows = await preview_repo.list_for_conversation(
-            self.db, organization_id=ctx.organization_id, conversation_id=conversation_id
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=conversation_id,
+            limit=LIST_LIMIT,
         )
         refreshed: list[SandboxPreview] = []
         for row in rows:
@@ -466,6 +469,7 @@ class SandboxPreviewService:
                 connection, session_id=container.session_id, remote_id=row.remote_id
             ),
             path=row.path,
+            port=row.port,
             expires_at=row.expires_at,
         )
 

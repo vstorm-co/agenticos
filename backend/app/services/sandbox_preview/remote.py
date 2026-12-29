@@ -30,6 +30,10 @@ _CONTROL_TIMEOUT = httpx.Timeout(15.0)
 # A dev server streams (server-sent events, slow first compiles), so a relayed
 # response has no read deadline; the socket's lifetime is sandboxd's limit.
 _RELAY_TIMEOUT = httpx.Timeout(connect=10.0, read=None, write=60.0, pool=10.0)
+# Shared by every organization's previews. The proxy admits at most
+# `PREVIEW_CONNECTIONS` requests per preview to it, so one busy preview takes a
+# share of these rather than all of them.
+_RELAY_LIMITS = httpx.Limits(max_connections=512, max_keepalive_connections=64)
 
 
 class PreviewsUnsupportedError(BadRequestError):
@@ -59,6 +63,16 @@ class RemotePreview(BaseModel):
     id: str = Field(min_length=1, max_length=128)
     state: RemoteState
     reason: Annotated[str | None, AfterValidator(_shortened)] = None
+
+
+class RemoteCapabilities(BaseModel):
+    """What sandboxd can preview for one session: whether at all, and on which ports."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    supported: bool
+    reason: str | None = None
+    allowed_ports: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -133,6 +147,7 @@ def relay_client() -> httpx.AsyncClient:
     if _relay_client is None or _relay_client.is_closed or _relay_loop is not loop:
         _relay_client = httpx.AsyncClient(
             timeout=_RELAY_TIMEOUT,
+            limits=_RELAY_LIMITS,
             follow_redirects=False,
             # Shared by every preview, so it must keep no cookie: httpx stores a
             # response's cookies in the client and sends them on the next request,
@@ -204,8 +219,34 @@ def _parsed(response: httpx.Response, connection: ResolvedConnection) -> RemoteP
         ) from exc
 
 
+async def capabilities(
+    connection: ResolvedConnection, *, session_id: str
+) -> RemoteCapabilities | None:
+    """The ports sandboxd previews for this session; `None` when it does not say.
+
+    Read before registering, so a port it would refuse is reported with the ports
+    it takes, and the preview already open is left as it is.
+
+    Raises:
+        ExternalServiceError: It did not answer.
+    """
+    response = await _call(
+        connection, "GET", f"{_sessions_url(connection, session_id)}/capabilities"
+    )
+    if response.status_code != 200:
+        return None
+    try:
+        return RemoteCapabilities.model_validate(response.json())
+    except ValueError, ValidationError:
+        return None
+
+
 async def register(connection: ResolvedConnection, *, session_id: str, port: int) -> RemotePreview:
     """Ask sandboxd to serve one port of this session's container.
+
+    A registration the session already has is replaced, so one this deployment
+    lost track of - a cancelled run, a close sandboxd never heard - cannot block
+    the next.
 
     Raises:
         PreviewsUnsupportedError: The service has no preview routes (404, 405), or

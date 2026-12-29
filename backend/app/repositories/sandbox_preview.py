@@ -73,7 +73,7 @@ async def open_for_workspace(
 
 
 async def list_for_conversation(
-    db: AsyncSession, *, organization_id: UUID, conversation_id: UUID
+    db: AsyncSession, *, organization_id: UUID, conversation_id: UUID, limit: int
 ) -> Sequence[SandboxPreview]:
     result = await db.execute(
         select(SandboxPreview)
@@ -82,6 +82,7 @@ async def list_for_conversation(
             SandboxPreview.conversation_id == conversation_id,
         )
         .order_by(SandboxPreview.created_at.desc(), SandboxPreview.id.desc())
+        .limit(limit)
     )
     return result.scalars().all()
 

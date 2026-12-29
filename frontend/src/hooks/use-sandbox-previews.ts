@@ -30,6 +30,8 @@ export function useSandboxPreviews(
       if (!shown || state.status !== "success") return false;
       const current = state.data?.items.find((item) => item.id === selected);
       if (current?.state === "starting") return 5000;
+      // A server that stopped listening comes back when it is restarted on its port.
+      if (current?.state === "error") return 15000;
       return current?.state === "ready" ? 30000 : false;
     },
   });

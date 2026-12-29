@@ -370,7 +370,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_sandbox_preview_site(self) -> Settings:
-        """A preview host on the console's or the API's registrable domain is refused.
+        """A preview host on the console's, the API's or the artifacts' registrable domain is refused.
 
         A preview's code could otherwise set a cookie for that whole domain, such
         as a session cookie the console then sends as its own. Siblings count:
@@ -382,19 +382,23 @@ class Settings(BaseSettings):
         if self.SANDBOX_PREVIEW_BASE_URL is None:
             return self
         preview = urlsplit(self.SANDBOX_PREVIEW_BASE_URL).hostname or ""
-        for console_url in (self.FRONTEND_URL, self.PUBLIC_BASE_URL):
-            console = urlsplit(console_url).hostname or ""
-            if console in {"localhost", "127.0.0.1"} and preview.endswith(".localhost"):
+        # Published pages are their own site for the same reason: a preview must
+        # not set a cookie a page reads, nor a page one a preview reads.
+        for site_url in (self.FRONTEND_URL, self.PUBLIC_BASE_URL, self.ARTIFACT_ORIGIN or ""):
+            other = urlsplit(site_url).hostname or ""
+            if not other:
+                continue
+            if other in {"localhost", "127.0.0.1"} and preview.endswith(".localhost"):
                 continue
             if (
-                console == preview
-                or console.endswith(f".{preview}")
-                or preview.endswith(f".{console}")
-                or _registrable_domain(console) == _registrable_domain(preview)
+                other == preview
+                or other.endswith(f".{preview}")
+                or preview.endswith(f".{other}")
+                or _registrable_domain(other) == _registrable_domain(preview)
             ):
                 raise ValueError(
                     "SANDBOX_PREVIEW_BASE_URL must be on a registrable domain of its own, "
-                    "not the console's or the API's: preview.example.net beside "
+                    "not the console's, the API's or ARTIFACT_ORIGIN's: preview.example.net beside "
                     "console.example.com, not preview.example.com"
                 )
         return self

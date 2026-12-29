@@ -274,6 +274,29 @@ it.each(["expired", "stopped"])(
   },
 );
 
+it("keeps polling a server that stopped listening and shows it again once it answers", async () => {
+  vi.useFakeTimers();
+  const ready = { ...app, expires_at: new Date(Date.now() + 3_000_000_000).toISOString() };
+  const { get } = setup([ready]);
+  await tick(10);
+  fireEvent.click(button("Open"));
+  await tick(10);
+  expect(screen.getByTitle("Demo")).toBeVisible();
+  let listed: Item = { ...ready, state: "error", reason: "The server stopped listening." };
+  get.mockImplementation(async (path) =>
+    path === entry ? { url: url + "2" } : { items: [listed], total: 1 },
+  );
+  await tick(30000);
+  expect(screen.queryByTitle("Demo")).toBeNull();
+  expect(screen.getByText("The server stopped listening.")).toBeVisible();
+  get.mockClear();
+  await tick(15000);
+  expect(get).toHaveBeenCalledTimes(1);
+  listed = ready;
+  await tick(15000);
+  expect(screen.getByTitle("Demo")).toHaveAttribute("src", url + "2");
+});
+
 it("cancels the ready poll and expiry timer when the panel is hidden", async () => {
   vi.useFakeTimers();
   const { get } = setup([{ ...app, expires_at: new Date(Date.now() + 45000).toISOString() }]);

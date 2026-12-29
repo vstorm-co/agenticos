@@ -121,9 +121,29 @@ class TestPreviewRows:
 
         assert list(await preview_repo.open_for_workspace(db, workspace.id)) == [second]
         listed = await preview_repo.list_for_conversation(
-            db, organization_id=organization.id, conversation_id=conversation.id
+            db, organization_id=organization.id, conversation_id=conversation.id, limit=50
         )
         assert {row.id for row in listed} == {first.id, second.id}
+        shortened = await preview_repo.list_for_conversation(
+            db, organization_id=organization.id, conversation_id=conversation.id, limit=1
+        )
+        assert len(shortened) == 1
+
+    @pytest.mark.parametrize(
+        "constraint",
+        ["fk_sandbox_preview_conversation_tenant", "fk_sandbox_preview_workspace_tenant"],
+    )
+    async def test_a_row_cannot_name_another_organizations_conversation_or_workspace(
+        self, db, constraint: str
+    ) -> None:
+        organization, user, conversation, workspace = await _world(db)
+        other, _, other_conversation, other_workspace = await _world(db)
+        if constraint == "fk_sandbox_preview_conversation_tenant":
+            changes = {"conversation_id": other_conversation.id}
+        else:
+            changes = {"agent_workspace_id": other_workspace.id}
+        with pytest.raises(IntegrityError, match=constraint):
+            await _open(db, organization, user, conversation, workspace, **changes)
 
     async def test_a_second_open_preview_is_refused(self, db) -> None:
         organization, user, conversation, workspace = await _world(db)
