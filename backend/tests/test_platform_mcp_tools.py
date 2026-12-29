@@ -2,9 +2,10 @@
 
 import json
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, call, patch
 
 import httpx
 import pytest
@@ -395,7 +396,7 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
             },
         ),
     ),
-    ("get_spend", {}, ("GET", "/spend", {"params": {"days": 30}})),
+    ("get_spend", {}, ("GET", "/spend", {"params": {"from": ANY}})),
     ("list_knowledge_bases", {}, ("GET", "/kb", {})),
     ("list_embedding_models", {}, ("GET", "/rag/embedding-models", {})),
     (
@@ -988,6 +989,89 @@ async def test_an_agents_spend_carries_no_empty_fields(server: FastMCP, api: Mag
     answer = await server.call_tool("get_spend", {})
 
     assert answer.structured_content == {"month_to_date_usd": "1.50", "by_agent": [capped, own]}
+
+
+class TestSpendInALargeOrganization:
+    """An answer over the size limit is read in parts, and each part repeats the whole read."""
+
+    MORNING = datetime(2026, 12, 29, 9, 5, 12, 345678, tzinfo=UTC)
+    AGENTS: ClassVar[list[str]] = [f"Agent {number}" for number in range(120)]
+
+    @pytest.fixture
+    def clock(self) -> Iterator[MagicMock]:
+        with patch("app.services.platform_mcp._tools.datetime") as clock:
+            clock.now.return_value = self.MORNING
+            yield clock
+
+    @pytest.fixture
+    def spend(self, api: MagicMock, clock: MagicMock) -> MagicMock:
+        """`GET /spend`, where `days` counts back from the present moment."""
+
+        async def answer(_method: str, _path: str, *, params: dict[str, Any]) -> dict[str, Any]:
+            rolling = clock.now() - timedelta(days=params.get("days", 30))
+            return {
+                "from_date": params.get("from", rolling.isoformat()),
+                "month_to_date_usd": "90.00",
+                "by_agent": [
+                    {
+                        "agent_id": str(uuid.UUID(int=number)),
+                        "agent_name": name,
+                        "cost_usd": "1.50",
+                        "run_count": number,
+                        "month_to_date_usd": "1.50",
+                    }
+                    for number, name in enumerate(self.AGENTS)
+                ],
+            }
+
+        api.request.side_effect = answer
+        return api
+
+    @pytest.mark.parametrize(
+        ("arguments", "start"),
+        [({}, "2026-11-29T00:00:00+00:00"), ({"days": 7}, "2026-12-22T00:00:00+00:00")],
+    )
+    async def test_the_window_starts_at_midnight(
+        self, server: FastMCP, spend: MagicMock, arguments: dict[str, int], start: str
+    ) -> None:
+        await server.call_tool("get_spend", arguments)
+
+        spend.request.assert_awaited_once_with("GET", "/spend", params={"from": start})
+
+    async def test_a_long_answer_is_read_to_the_end_later_the_same_day(
+        self, server: FastMCP, spend: MagicMock, clock: MagicMock
+    ) -> None:
+        cut = (await server.call_tool("get_spend", {})).structured_content
+        assert cut["read_tool"] == "read_platform_details"
+
+        text = ""
+        window: dict[str, Any] = {"next_offset": 0}
+        while window["next_offset"] is not None:
+            clock.now.return_value += timedelta(minutes=47)
+            part = await server.call_tool(
+                "read_platform_details",
+                {
+                    "continuation": cut["continuation"],
+                    "pointer": "/by_agent",
+                    "mode": "content",
+                    "offset": window["next_offset"],
+                    "expected_hash": window.get("value_hash"),
+                },
+            )
+            window = part.structured_content
+            text += window["content"]
+
+        assert self.MORNING < clock.now() < self.MORNING.replace(hour=23, minute=59)
+        assert [row["agent_name"] for row in json.loads(text)] == self.AGENTS
+
+    @pytest.mark.parametrize("days", [0, 366])
+    async def test_a_window_the_api_refuses_is_not_asked_for(
+        self, server: FastMCP, spend: MagicMock, days: int
+    ) -> None:
+        with pytest.raises(MCPValidationError):
+            await server.call_tool("get_spend", {"days": days})
+
+        spend.request.assert_not_awaited()
 
 
 class TestListingMyConnections:
