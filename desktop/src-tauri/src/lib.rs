@@ -499,7 +499,7 @@ fn connection_target(typed: &str) -> Result<(Url, Option<String>), String> {
         ["invitations", token] => Some(*token),
         [locale, "invitations", token]
             if [
-                "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "bg", "it",
+                "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "bg", "it", "ro",
             ]
             .contains(locale) =>
         {
@@ -554,6 +554,8 @@ mod onboarding_language_tests {
         assert_eq!(destination.as_deref(), Some("zh-hant/invitations/abc_DEF-123"));
         let (_, destination) = connection_target("https://team.example/it/invitations/abc_DEF-123").unwrap();
         assert_eq!(destination.as_deref(), Some("it/invitations/abc_DEF-123"));
+        let (_, destination) = connection_target("https://team.example/ro/invitations/abc_DEF-123").unwrap();
+        assert_eq!(destination.as_deref(), Some("ro/invitations/abc_DEF-123"));
         assert_eq!(connection_target("team.example").unwrap().1, None);
         assert!(connection_target("https://team.example/invitations/pending?flow=secret").is_err());
         assert!(connection_target("https://team.example/invitations/%2F%2Fevil.example").is_err());
@@ -581,6 +583,7 @@ mod onboarding_language_tests {
             format!("zh-hant/{CONNECTION_SETUP}")
         );
         assert_eq!(connection_setup_path(Some("it")), format!("it/{CONNECTION_SETUP}"));
+        assert_eq!(connection_setup_path(Some("ro")), format!("ro/{CONNECTION_SETUP}"));
         assert_eq!(connection_setup_path(None), CONNECTION_SETUP);
         assert_eq!(connection_setup_path(Some("https://example.com")), CONNECTION_SETUP);
         assert_eq!(connection_setup_path(Some("../other")), CONNECTION_SETUP);

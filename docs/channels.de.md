@@ -1,5 +1,5 @@
 ---
-source_sha: "355be458f9cd"
+source_sha: "beb79f9f7628"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2925,7 +2925,7 @@ anderen Befehle, die Einladung zum Verknüpfen, die Antwort auf eine leere
 Antwort und was die Nachricht anzeigt, während der Agent arbeitet ("Searching
 the web…", "Preparing the answer…", Slacks "is thinking…", Discords "On it.") -
 folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt hat.
-Französisch und Italienisch sind übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
+Französisch, Bulgarisch, Italienisch und Rumänisch sind übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
 Wer nicht verknüpft ist, erhält Englisch, außer auf Discord, wo das
 Bewertungsformular der Sprache des Discord-Clients folgt. Das Befehlsmenü von
 Telegram und das Teams-App-Paket werden einmal pro Bot festgelegt und bleiben

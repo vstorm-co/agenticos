@@ -51,6 +51,7 @@ PREVIEW_LINES: dict[PreviewLocale, str] = {
     "zh-hant": "你好，這是我的聲音。你可以問我任何問題，我會用語音回答。",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Здравейте, така звучи гласът ми. Попитайте ме нещо и ще ви отговоря на глас.",
     "it": "Ciao, questa è la mia voce. Chiedimi quello che vuoi e ti risponderò a voce.",
+    "ro": "Salut, așa sună vocea mea. Întreabă-mă orice și îți voi răspunde cu voce tare.",
 }
 
 SPEECH_LANGUAGES: dict[PreviewLocale, str] = {"zh-hans": "zh", "zh-hant": "zh"}

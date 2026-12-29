@@ -17,6 +17,7 @@ import vi from "./vi.json";
 import zhHans from "./zh-hans.json";
 import zhHant from "./zh-hant.json";
 import itCatalog from "./it.json";
+import ro from "./ro.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -176,6 +177,7 @@ describe.each([
   ["zh-hant.json", zhHant],
   ["bg.json", bg],
   ["it.json", itCatalog],
+  ["ro.json", ro],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -837,6 +839,95 @@ describe("Italian catalogue", () => {
   it("holds the legal consent controls in Italian", () => {
     const t = createTranslator({ locale: "it", messages: itCatalog.legal });
     expect(t("acceptAll")).toBe("Accetta tutto");
+    expect(t("savePreferences")).toBeTruthy();
+  });
+});
+
+describe("Romanian catalogue", () => {
+  it("covers the current English catalogue, except the legal documents, without removed keys", () => {
+    const sourceKeys = new Set(entries(en).map(([key]) => key));
+    const translatedKeys = new Set(entries(ro).map(([key]) => key));
+    expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+    expect(
+      [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+    ).toEqual([]);
+    expect([...translatedKeys].filter((key) => key.startsWith("legal.")).sort()).toEqual(
+      entries(uk)
+        .map(([key]) => key)
+        .filter((key) => key.startsWith("legal."))
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag, selector and exact count", () => {
+    const translated = new Map(entries(ro));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      if (value === undefined) return [];
+      return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("uses standard comma-below Romanian diacritics and no foreign plural categories", () => {
+    const cedillas = entries(ro)
+      .filter(([, value]) => /[şŞţŢ]/.test(value))
+      .map(([key]) => key);
+    expect(cedillas).toEqual([]);
+
+    const foreignCategories = (nodes: MessageFormatElement[]): string[] =>
+      nodes.flatMap((node) => {
+        if (node.type === TYPE.tag) return foreignCategories(node.children);
+        if (node.type !== TYPE.plural && node.type !== TYPE.select) return [];
+        const own =
+          node.type === TYPE.plural
+            ? Object.keys(node.options).filter(
+                (key) => !key.startsWith("=") && key !== "one" && key !== "few" && key !== "other",
+              )
+            : [];
+        return [...own, ...Object.values(node.options).flatMap((o) => foreignCategories(o.value))];
+      });
+    const offenders = entries(ro)
+      .filter(([, value]) => foreignCategories(parse(value)).length > 0)
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it("translates readable labels while keeping the product's own nouns in English", () => {
+    expect(ro.agents.signingSecret).toBe("Secret de semnare");
+    expect(ro.pages.runs.systemPrompt).toBe("Prompt de sistem"); // codespell:ignore sistem
+    expect(ro.tables.cells.true).toBe("Adevărat");
+    expect(ro.tables.cells.false).toBe("Fals"); // codespell:ignore fals
+    expect(ro.desktop.blobby.lines.byte["1"]).toBe("Cod de ieșire 0.");
+    expect(ro.artifacts.embedSnippet).toBe("Cod embed");
+    expect(ro.notifications.kind.routineBudgetPaused.toLowerCase()).toContain("budget");
+  });
+
+  it("renders Romanian counts across one, few and de-plural boundaries", () => {
+    const t = createTranslator({
+      locale: "ro",
+      messages: {
+        inboxCount: ro.nav.inboxCount,
+        skillCount: ro.agents.skillCount,
+        snoozeDays: ro.start.sidebarReminder.snoozeDays,
+      },
+    });
+    expect(t("inboxCount", { count: 1 })).toBe("1 în așteptare");
+    expect(t("inboxCount", { count: 12 })).toBe("12 în așteptare");
+    expect(t("skillCount", { count: 1 })).toBe("1 skill");
+    expect(t("skillCount", { count: 2 })).toBe("2 skill-uri");
+    expect(t("skillCount", { count: 19 })).toBe("19 skill-uri");
+    expect(t("skillCount", { count: 20 })).toBe("20 de skill-uri");
+    expect(t("skillCount", { count: 102 })).toBe("102 skill-uri");
+    expect(t("snoozeDays", { days: 2 })).toBe("Amintește-mi peste 2 zile");
+    expect(t("snoozeDays", { days: 25 })).toBe("Amintește-mi peste 25 de zile");
+  });
+
+  it("holds the legal consent controls in Romanian", () => {
+    const t = createTranslator({ locale: "ro", messages: ro.legal });
+    expect(t("acceptAll")).toBe("Acceptă tot");
     expect(t("savePreferences")).toBeTruthy();
   });
 });

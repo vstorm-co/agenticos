@@ -31,6 +31,7 @@ describe("reading a token out of a path", () => {
     expect(invitationTokenFrom("/zh-hans/invitations/abc123")).toBe("abc123");
     expect(invitationTokenFrom("/zh-hant/invitations/abc123")).toBe("abc123");
     expect(invitationTokenFrom("/it/invitations/abc123")).toBe("abc123");
+    expect(invitationTokenFrom("/ro/invitations/abc123")).toBe("abc123");
   });
 
   it("tolerates a trailing slash", () => {
@@ -78,6 +79,7 @@ describe("the flow a staging is bound to", () => {
     expect(invitationFlowFrom(`/pl/invitations/pending?flow=${flow}`)).toBe(flow);
     expect(invitationFlowFrom(`/zh-hans/invitations/pending?flow=${flow}`)).toBe(flow);
     expect(invitationFlowFrom(`/it/invitations/pending?flow=${flow}`)).toBe(flow);
+    expect(invitationFlowFrom(`/ro/invitations/pending?flow=${flow}`)).toBe(flow);
     expect(invitationFlowFrom(`/invitations/pending/?flow=${flow}&registered=true`)).toBe(flow);
   });
 

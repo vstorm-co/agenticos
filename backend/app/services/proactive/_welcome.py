@@ -85,6 +85,7 @@ GREETING = {
         "пожелаете направо в този чат или отворете конзолата: {url}"
     ),
     "it": "Ti diamo il benvenuto in {organization}! Sono {bot}, l'assistente AI qui. Chiedimi pure quello che vuoi in questa chat, oppure apri la console: {url}",
+    "ro": "Bun venit în {organization}! Sunt {bot}, asistentul AI de aici. Întreabă-mă orice direct în acest chat - sau deschide consola: {url}",
 }
 
 # No WhatsApp: a member is found by email, and WhatsApp has no lookup by one (#2076).

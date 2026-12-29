@@ -291,3 +291,5 @@ def test_every_console_language_has_a_voice_preview_line() -> None:
     assert PREVIEW_LINES["zh-hant"].startswith("你好")
     assert VoicePreviewRequest.model_validate({"voice": _block(), "locale": "it"}).locale == "it"
     assert PREVIEW_LINES["it"].startswith("Ciao")
+    assert VoicePreviewRequest.model_validate({"voice": _block(), "locale": "ro"}).locale == "ro"
+    assert PREVIEW_LINES["ro"].startswith("Salut")

@@ -1,5 +1,5 @@
 ---
-source_sha: "355be458f9cd"
+source_sha: "beb79f9f7628"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2728,7 +2728,7 @@ komentarza, `/help` i pozostałe polecenia, zaproszenie do połączenia konta,
 komunikat przy pustej odpowiedzi oraz to, co wiadomość mówi, gdy agent pracuje
 ("Searching the web…", "Preparing the answer…", "is thinking…" Slacka, "On it."
 Discorda) - jest w języku, który połączony członek wybrał
-dla konsoli. Francuski i włoski są przetłumaczone; zdanie jeszcze nieprzetłumaczone
+dla konsoli. Francuski, bułgarski, włoski i rumuński są przetłumaczone; zdanie jeszcze nieprzetłumaczone
 zostaje po angielsku. Osoba bez połączonego konta dostaje angielski, z wyjątkiem
 Discorda, gdzie formularz oceny jest w języku jej klienta Discorda. Menu poleceń
 Telegrama i pakiet aplikacji Teams ustawia się raz na bota i zostają po

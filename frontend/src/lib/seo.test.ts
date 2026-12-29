@@ -59,6 +59,18 @@ describe("pageMetadata", () => {
     expect(meta.openGraph?.alternateLocale).not.toContain("it_IT");
     expect(meta.openGraph?.alternateLocale).toContain("en_US");
   });
+  it("keeps Romanian canonical URLs and Open Graph language together", () => {
+    const meta = pageMetadata({
+      title: "Termeni",
+      description: "…",
+      path: "/legal/terms",
+      locale: "ro",
+    });
+    expect(meta.openGraph?.locale).toBe("ro_RO");
+    expect(meta.alternates?.canonical).toBe(`${siteOrigin()}/ro/legal/terms`);
+    expect(meta.openGraph?.alternateLocale).not.toContain("ro_RO");
+    expect(meta.openGraph?.alternateLocale).toContain("en_US");
+  });
   it("uses the Turkish Open Graph locale for Turkish pages", () => {
     const meta = pageMetadata({
       title: "Koşullar",
@@ -95,6 +107,7 @@ describe("pageMetadata", () => {
       "zh-hant": `${siteOrigin()}/zh-hant/legal/terms`,
       bg: `${siteOrigin()}/bg/legal/terms`,
       it: `${siteOrigin()}/it/legal/terms`,
+      ro: `${siteOrigin()}/ro/legal/terms`,
     });
   });
 
@@ -116,6 +129,7 @@ describe("pageMetadata", () => {
       "zh-hant": `${siteOrigin()}/zh-hant`,
       bg: `${siteOrigin()}/bg`,
       it: `${siteOrigin()}/it`,
+      ro: `${siteOrigin()}/ro`,
     });
   });
 
@@ -191,6 +205,7 @@ describe("pageMetadata", () => {
       OG_LOCALE["zh-hant"],
       OG_LOCALE.bg,
       OG_LOCALE.it,
+      OG_LOCALE.ro,
     ]);
   });
 

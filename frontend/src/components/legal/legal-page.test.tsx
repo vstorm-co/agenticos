@@ -15,7 +15,7 @@ vi.mock("@/components/branding/brand-mark", () => ({
 }));
 
 describe("LegalPage", () => {
-  it.each(["uk", "it"] as const)(
+  it.each(["uk", "bg", "it", "ro"] as const)(
     "marks the fallback English policy body as lang=en on %s",
     async (locale) => {
       render(

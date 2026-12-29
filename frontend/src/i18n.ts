@@ -72,6 +72,8 @@ export function getLocaleLabel(locale: Locale): string {
     bg: "Български",
     // i18n-exempt: invariant native language autonym, as with the other language names.
     it: "Italiano",
+    // i18n-exempt: invariant native language autonym, as with the other language names.
+    ro: "Română",
   };
   return labels[locale];
 }

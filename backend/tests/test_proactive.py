@@ -2104,6 +2104,7 @@ class TestMemoryMaintenanceAllowance:
         ("zh-hans", "你的监视有 7 条新发现：", "…还有 2 条。"),  # noqa: RUF001 - Chinese full-width punctuation
         ("zh-hant", "你的監視有 7 條新發現：", "…還有 2 條。"),  # noqa: RUF001 - Chinese full-width punctuation
         ("it", "Novità dai tuoi monitoraggi (7):", "…e altre 2."),
+        ("ro", "Noutăți din monitorizările tale (7):", "…și încă 2."),
     ],
 )
 def test_localized_briefing_keeps_the_count_and_console_link(

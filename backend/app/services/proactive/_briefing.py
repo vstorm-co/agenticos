@@ -62,6 +62,7 @@ HEADING = {
     "zh-hant": "你的監視有 {count} 條新發現：",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Нови находки от вашите наблюдения ({count}):",
     "it": "Novità dai tuoi monitoraggi ({count}):",
+    "ro": "Noutăți din monitorizările tale ({count}):",
 }
 MORE = {
     "en": "…and {count} more.",
@@ -77,6 +78,7 @@ MORE = {
     "zh-hant": "…還有 {count} 條。",
     "bg": "…и още {count}.",
     "it": "…e altre {count}.",
+    "ro": "…și încă {count}.",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
@@ -92,6 +94,7 @@ OPEN = {
     "zh-hant": "在收件匣中檢視全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Всичко е във Входящи: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
     "it": "Trovi tutto nella sezione In arrivo: {url}",
+    "ro": "Toate sunt în Inbox-ul tău: {url}",
 }
 
 
@@ -109,6 +112,7 @@ NEEDS_MODEL = {
     "zh-hant": "建議功能已開啟，但尚未選擇模型。請選擇一個：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Предложенията са включени, но още не е избран модел. Изберете модел: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
     "it": "I suggerimenti sono attivi, ma non è ancora stato scelto un modello. Scegline uno: {url}",
+    "ro": "Sugestiile sunt activate, dar nu a fost ales încă niciun model. Alege unul: {url}",  # codespell:ignore alege
 }
 """Said to whoever may choose the suggestions' model, while there is none."""
 
@@ -268,6 +272,17 @@ LABELS = {
         "domande",
         "hanno saltato un passaggio che richiedeva te",  # codespell:ignore te
         "Novità nella tua memoria: {count}. Controlla o annulla: {url}",
+    ),
+    "ro": _Labels(
+        "Peste noapte",
+        "finalizate",
+        "eșuate",
+        "oprite de o limită de budget",
+        "Te așteaptă",  # codespell:ignore te
+        "aprobări",
+        "întrebări",
+        "au sărit peste un pas care avea nevoie de tine",
+        "Nou în memoria ta: {count}. Verifică sau anulează: {url}",
     ),
 }
 """The day's sections, as `label: count` pairs so no language needs plurals."""
