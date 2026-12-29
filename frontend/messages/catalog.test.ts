@@ -1,23 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { createTranslator } from "next-intl";
+import { createTranslator, type AbstractIntlMessages } from "next-intl";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
 
-import de from "./de.json";
 import en from "./en.json";
-import pl from "./pl.json";
-import tr from "./tr.json";
-import fr from "./fr.json";
-import nl from "./nl.json";
-import pt from "./pt.json";
-import uk from "./uk.json";
-import bg from "./bg.json";
-import vi from "./vi.json";
-import zhHans from "./zh-hans.json";
-import zhHant from "./zh-hant.json";
-import itCatalog from "./it.json";
-import ro from "./ro.json";
+import { loadCatalog } from "../src/test-utils/catalogs";
+
+const de = await loadCatalog("de");
+const pl = await loadCatalog("pl");
+const tr = await loadCatalog("tr");
+const fr = await loadCatalog("fr");
+const nl = await loadCatalog("nl");
+const pt = await loadCatalog("pt");
+const uk = await loadCatalog("uk");
+const bg = await loadCatalog("bg");
+const vi = await loadCatalog("vi");
+const zhHans = await loadCatalog("zh-hans");
+const zhHant = await loadCatalog("zh-hant");
+const itCatalog = await loadCatalog("it");
+const ro = await loadCatalog("ro");
 
 /**
  * That the catalog holds copy, and only copy.
@@ -575,7 +577,7 @@ describe.each([
 });
 
 it("names Ukrainian breadcrumb navigation accessibly", () => {
-  const t = createTranslator({ locale: "uk", messages: uk });
+  const t = createTranslator({ locale: "uk", messages: uk as AbstractIntlMessages });
   expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
   expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
   expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");

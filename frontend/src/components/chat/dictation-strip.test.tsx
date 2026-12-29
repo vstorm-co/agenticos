@@ -7,9 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DictationActions, DictationState } from "@/hooks/use-dictation";
 
-import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
-import pl from "../../../messages/pl.json";
 
 import {
   browserFailureHint,
@@ -18,6 +16,10 @@ import {
   movesOn,
   type DictationHintInput,
 } from "./dictation-strip";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const de = await loadCatalog("de");
+const pl = await loadCatalog("pl");
 
 const motionState = vi.hoisted(() => ({ reduced: false }));
 

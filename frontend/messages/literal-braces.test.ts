@@ -6,17 +6,19 @@ import {
   type SelectElement,
 } from "@formatjs/icu-messageformat-parser";
 import { describe, expect, it } from "vitest";
-import { createTranslator } from "next-intl";
+import { createTranslator, type AbstractIntlMessages } from "next-intl";
 
-import bg from "./bg.json";
-import de from "./de.json";
 import en from "./en.json";
-import fr from "./fr.json";
-import nl from "./nl.json";
-import pl from "./pl.json";
-import pt from "./pt.json";
-import tr from "./tr.json";
-import uk from "./uk.json";
+import { loadCatalog } from "../src/test-utils/catalogs";
+
+const bg = await loadCatalog("bg");
+const de = await loadCatalog("de");
+const fr = await loadCatalog("fr");
+const nl = await loadCatalog("nl");
+const pl = await loadCatalog("pl");
+const pt = await loadCatalog("pt");
+const tr = await loadCatalog("tr");
+const uk = await loadCatalog("uk");
 
 // These are executable names, wire identifiers or external UI/brand names,
 // rather than English product nouns to translate. Keep each exception local.
@@ -65,7 +67,7 @@ function literalText(nodes: readonly MessageFormatElement[]): string {
 }
 
 describe("Ukrainian console rendering", () => {
-  const t = createTranslator({ locale: "uk", messages: uk });
+  const t = createTranslator({ locale: "uk", messages: uk as AbstractIntlMessages });
 
   it("translates product nouns while preserving explicitly identified code and brands", () => {
     const source = new Map(entries(en));

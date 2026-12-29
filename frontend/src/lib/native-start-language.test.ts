@@ -60,15 +60,25 @@ it("uses Ukrainian system preferences in the native start", async () => {
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "uk" });
 });
 
-it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi", "zh-hans", "zh-hant", "bg", "it", "ro"] as const)(
-  "translates the complete native catalog in %s",
-  (locale) => {
-    for (const [source, translations] of Object.entries(TRANSLATIONS)) {
-      expect(translations, source).toHaveProperty(locale);
-      expect(translated(source, locale), source).toBeTruthy();
-    }
-  },
-);
+it.each([
+  "pl",
+  "de",
+  "tr",
+  "pt",
+  "nl",
+  "uk",
+  "vi",
+  "zh-hans",
+  "zh-hant",
+  "bg",
+  "it",
+  "ro",
+] as const)("translates the complete native catalog in %s", (locale) => {
+  for (const [source, translations] of Object.entries(TRANSLATIONS)) {
+    expect(translations, source).toHaveProperty(locale);
+    expect(translated(source, locale), source).toBeTruthy();
+  }
+});
 
 it("keeps Vietnamese native copy and connection language together", async () => {
   vi.spyOn(window.navigator, "language", "get").mockReturnValue("vi-VN");
