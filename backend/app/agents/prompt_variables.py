@@ -52,6 +52,9 @@ LANGUAGE_NAMES = {
     "vi": "Vietnamese",
     "zh-hans": "Simplified Chinese",
     "zh-hant": "Traditional Chinese",
+    "bg": "Bulgarian",
+    "it": "Italian",
+    "ro": "Romanian",
 }
 """The account's console locales, rendered as language names for instructions."""
 
@@ -139,6 +142,7 @@ _CHANNELS = {
     "sms": "SMS",
     "email": "e-mail",
     "whatsapp": "WhatsApp",
+    "zalo": "Zalo",
     "discord": "Discord",
     "matrix": "Matrix",
     "schedule": "a scheduled run",

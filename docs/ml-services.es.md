@@ -1,5 +1,5 @@
 ---
-source_sha: "1017d37ae720"
+source_sha: "0bfa52a4b1db"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -148,16 +148,8 @@ Cada nivel que configura la voz a texto funciona igual: el modelo es una elecci�
 del catálogo de voz a texto y la clave es un secreto del vault nombrado a su
 lado. No se lee ningún model profile - los profiles son lo que usa un run de
 texto - y nada elige una clave por ser la única de un proveedor. Con dos claves
-de OpenAI en el vault, paga la nombrada.
-
-!!! note "Todavía no hay un servidor propio de voz a texto"
-
-    Cada proveedor del catálogo se alcanza en su propia dirección, con una
-    clave. Un servidor sin clave en tu propia red - un Whisper detrás de una API
-    compatible con OpenAI - no es alcanzable hoy. Es un paso previsto: un
-    [conexión de servicio](configuration.md) de un tipo nuevo, `speech`, nombrado en
-    lugar de una clave, como las colecciones ya nombran un servidor de
-    embeddings o de OCR.
+de OpenAI en el vault, paga la nombrada. La única excepción es un
+[servidor propio](#a-self-hosted-server), nombrado en lugar de la clave.
 
 Un rechazo dice por qué en `details.reason`, aquí y en el
 [dictado](#dictation-in-chat) por igual. El texto de error del propio proveedor
@@ -166,12 +158,104 @@ su mensaje la URL de la petición, clave incluida.
 
 | `reason` | Estado | Qué ha pasado |
 |---|---|---|
-| `not_configured` | 503 | No hay una clave utilizable nombrada para el proveedor - no se eligió, se borró o ese nivel ya no puede usarla; en el dictado, también que el dictado en servidor no está configurado |
+| `not_configured` | 503 | No hay una clave utilizable nombrada para el proveedor - no se eligió, se borró o ese nivel ya no puede usarla - o, para un servidor propio, ningún servidor utilizable; en el dictado, también que el dictado en servidor no está configurado |
 | `empty` | 400 | El motor no oyó voz, o la grabación no tiene bytes |
 | `unsupported_type` | 400 | Solo dictado: la grabación no es WAV PCM de 16 bits, mono y 16 kHz - ni, donde el despliegue acepta audio comprimido, WebM, Ogg o MP4 -, o, en una página alojada o un widget, no se puede leer la duración de una grabación comprimida. `details.accepted` enumera los tipos aceptados |
 | `too_large` | 400 | Más de 25 MB, o por encima del límite de dictado de la organización en bytes o en duración medida; `details.limit_seconds` indica el límite |
+| `not_json` | 503 | Un [servidor propio](#a-self-hosted-server) respondió algo que no es un objeto JSON - pon el `response_format` de la conexión en `json` o, si nunca responde JSON, revisa su dirección |
 | `provider_error` | 503 | El proveedor rechazó la petición o falló al atenderla |
 | `timeout` | 503 | El proveedor no respondió en 60 segundos |
+
+#### Un servidor propio { #a-self-hosted-server }
+
+Un Whisper en tu propia red, detrás de una ruta `/audio/transcriptions`
+compatible con OpenAI, es una [conexión de servicio](configuration.md) de tipo
+`speech` con el proveedor `openai_compatible`, registrada en
+`POST /api/v1/service-connections` como un servidor de embeddings o de OCR - por
+ejemplo, un servidor whisper.cpp detrás de un adaptador compatible con OpenAI. La
+conexión guarda la dirección, una clave opcional del vault - una clave
+`openai_compatible`, para un servidor que la pida; una conexión de todo el
+despliegue no lleva clave - y el `response_format` que se pide: `json`,
+`verbose_json` (así indica un servidor Whisper la duración de la grabación) o
+ninguno, el valor por defecto del servidor.
+
+La dirección sigue la regla de toda dirección de conexión: sin credenciales, sin
+query string, nunca un host link-local ni de metadatos de instancia.
+
+Deja `response_format` sin valor solo para un servidor que por defecto responde en
+JSON: uno cuyo valor por defecto es `text` hace fallar cada grabación como
+`not_json`, así que pídele `json`.
+
+El servidor tiene 60 segundos para responder a una grabación, dure lo que dure. Prueba
+la grabación más larga que aceptes: en un servidor sin GPU, reduce el límite de dictado
+de la organización o elige un modelo más pequeño, porque una respuesta más lenta falla
+con `timeout`.
+
+El valor por defecto de voz a texto de la organización nombra la conexión **en
+lugar de una clave**: `speech_to_text_provider` `openai_compatible`,
+`speech_to_text_model` el nombre con el que el servidor conoce su modelo - el
+catálogo no lista ninguno, así que se acepta cualquier nombre - y
+`speech_to_text_service_id` la conexión. Los agentes y los bots de canal que no
+nombran un par propio lo heredan, así que el dictado en el compositor y las notas
+de voz de un canal también van al servidor. Nombrar una conexión con clave exige
+`connections:view`, porque su clave paga entonces cada grabación.
+
+Elegir, cambiar o quitar el servidor queda en el registro de auditoría de la
+organización como `organization.speech_server_changed`, con la conexión de
+antes y la de después.
+
+Mover la conexión a otra dirección la desnombra en cada organización que la
+eligió: quien puede editar una conexión no es quien eligió adónde van las
+grabaciones, así que el par espera a que `org:settings` vuelva a elegir el
+servidor, como cuando se borra la conexión. Una grabación que ya va de camino
+cuando se confirma el cambio tampoco la sigue: la elección de la organización y
+la dirección del servidor se leen juntas al enviarla, así que se rechaza como
+`not_configured`. El registro de auditoría de cada organización anota el
+desnombramiento, por un cambio de dirección o un borrado, como
+`organization.speech_server_unnamed`.
+
+Desactiva un servidor (`is_active: false`) antes de borrarlo. Borrar la conexión
+espera a cada transcripción que aún se esté registrando en él - la de un turno de
+un canal hasta que se confirma, tras su última nota de voz, y en una conexión de
+todo el despliegue la de cada organización -, mientras que desactivarlo no espera
+a ninguna, y en cuanto se confirma no se le envía ninguna grabación más.
+
+En este endpoint, `service_id` nombra la conexión para `openai_compatible`; si se
+omite, se usa el servidor por defecto de la organización, y solo para ese
+proveedor. Una conexión nombrada aquí que la organización no ve, o que se borró,
+responde 404; una de otro tipo o proveedor, o apagada, se rechaza con 400 en
+`service_id`, y el nombre de la conexión aparece en ese mensaje solo para quien
+tiene `connections:view`.
+
+`not_configured` es lo que se encuentra al enviar la grabación: ningún servidor
+por defecto elegido, o el elegido borrado, movido, apagado o sin una clave
+guardada para su dirección desde entonces - el mismo motivo que una clave de
+proveedor que falta -, o una conexión sin clave, nombrada por quien no tiene
+`connections:view`, que desde entonces recibió una clave. La [comprobación de disponibilidad del dictado](#dictation-in-chat)
+lo indica como `no_server`.
+
+Un servidor es lo que la organización señaló, no un proveedor, así que su
+respuesta está acotada: se pide y se exige sin codificación, se lee en 60
+segundos y se abandona pasados 4 MB antes de analizarla, y nunca se sigue una
+redirección.
+
+La duración de la grabación que declara el servidor, que alimenta el registro de
+uso, se limita a la medida aquí - leída del contenedor o de las muestras de la
+grabación, o tal como la indica la plataforma del canal - y nunca a más de un
+día; su transcripción, a 30 caracteres por segundo de esa duración y nunca más
+de 100.000 caracteres. El número de bytes no acota ninguna de las dos: Opus
+apenas gasta nada en el silencio, y un minuto en calma ocupa menos bytes de los
+que pide su tasa de bits más baja. Su fila de uso nombra la conexión, donde la
+de un proveedor nombra la clave.
+
+Faltan dos cosas todavía. Un agente o un bot de canal no puede nombrar un
+servidor propio: uno que nombra `openai_compatible` se rechaza con una referencia
+a los ajustes de la organización. Y la tarjeta de Voz de la consola y el
+formulario de conexión no ofrecen un servidor: se registra y se elige por la API.
+La ruta del catálogo de voz a texto, `GET /api/v1/providers/speech-to-text-models`,
+lista solo proveedores y sus modelos, así que los selectores de la consola no
+cambian. La tarjeta de Voz no marca como no preparado un par de servidor que no
+sabe mostrar, y Knowledge → Integrations no lista las conexiones `speech`.
 
 #### Dictado en el chat { #dictation-in-chat }
 
@@ -208,8 +292,9 @@ clave utilizable nombrada junto al par — se comprueba que existe, nunca se abr
 agent no está archivado, y `browser` en otro caso.
 
 Cuando es falso, `unavailable` dice qué falta: `no_provider`
-(ningún nivel nombra un par), `not_offered` (el catálogo lo retiró) o `no_key`
-(no hay una clave utilizable nombrada - elige una). El formulario del embed lee
+(ningún nivel nombra un par), `not_offered` (el catálogo lo retiró), `no_key`
+(no hay una clave utilizable nombrada - elige una) o `no_server` (no hay un
+[servidor propio](#a-self-hosted-server) utilizable nombrado - elige uno). El formulario del embed lee
 `server_available`, porque una [página alojada o un widget](channels.md#dictation-on-a-widget-or-a-hosted-page)
 no depende del interruptor del agent en `/chat`.
 
@@ -247,10 +332,15 @@ de peticiones del despliegue rechaza antes de que la ruta se ejecute recibe un
 Después **se mide la duración** antes de llamar al proveedor, y una grabación
 más larga que `dictation_max_seconds` se rechaza como `too_large`, con tres
 segundos de margen porque el cuadro de mensaje la detiene cada segundo. En PCM
-la duración son las muestras contadas, exactamente. La de una grabación comprimida se lee de su propia cabecera - la última página Ogg, las
-marcas de tiempo de los bloques WebM, las cabeceras de película o de fragmento
-de MP4 -, que un archivo hecho a mano puede falsear a la baja. Una cuya
-duración no se puede leer se acepta aquí, dentro del límite de bytes;
+la duración son las muestras contadas, exactamente.
+
+La de una grabación comprimida se lee de su propia cabecera - la posición de
+gránulo más avanzada de cada flujo Ogg, con la suma de verificación de cada
+página completa comprobada, sumadas cuando los flujos van encadenados uno tras
+otro, las marcas de tiempo de los bloques WebM, la cabecera de película, las
+tablas de muestras o las cabeceras de fragmento de MP4 -, que un archivo hecho a
+mano puede falsear a la baja. Una cuya duración no se puede leer se acepta aquí,
+dentro del límite de bytes;
 [una página alojada o un widget](channels.md#what-it-costs-and-what-bounds-it)
 la rechaza.
 

@@ -365,6 +365,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     from app.services.channels.sms import SmsAdapter
     from app.services.channels import teams as channel_teams
     from app.services.channels.teams import TeamsAdapter
+    from app.services.channels.zalo import ZaloAdapter
     from app.services.channels.whatsapp import WhatsAppAdapter
 
     # A previous lifespan in this process (a test, a reload) may have declined
@@ -393,6 +394,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # Google Chat posts every event to the app's endpoint; nothing to open.
     _google_chat_adapter = GoogleChatAdapter()
     register_adapter(_google_chat_adapter)
+
+    # Zalo posts every message to the bot's webhook; nothing to open.
+    _zalo_adapter = ZaloAdapter()
+    register_adapter(_zalo_adapter)
 
     _feishu_adapter = FeishuAdapter(receive=receive_socket)
     register_adapter(_feishu_adapter)
@@ -504,6 +509,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
         _slack_adapter,
         _teams_adapter,
         _google_chat_adapter,
+        _zalo_adapter,
         _feishu_adapter,
         _sms_adapter,
         _email_adapter,

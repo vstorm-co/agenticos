@@ -2553,6 +2553,9 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against Google's published keys with this bot's own endpoint as audience
         # and Chat's service account as subject before anything in the body is read.
         ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
+        # Zalo: `X-Bot-Api-Secret-Token` is compared with this bot's own sealed
+        # secret before anything in the body is read.
+        ("POST", f"{V1}/zalo/{{bot_id}}/webhook"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A

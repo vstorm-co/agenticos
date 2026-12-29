@@ -56,6 +56,7 @@ from app.repositories import (
     credential_repo,
     dataset_repo,
     message_rating_repo,
+    organization_repo,
     personal_data_repo,
     promotion_gate_repo,
     resource_grant_repo,
@@ -878,7 +879,9 @@ class DatasetService:
             await conversation_member_repo.roles_of(
                 self.db, user_id=ctx.user_id, conversation_ids=rooms
             )
-            if ctx.user_id is not None and rooms
+            if ctx.user_id is not None
+            and rooms
+            and await organization_repo.rooms_enabled(self.db, ctx.organization_id)
             else {}
         )
         hidden = {

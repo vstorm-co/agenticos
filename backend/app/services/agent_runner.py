@@ -2988,14 +2988,39 @@ def _destinations(model: ModelRequestSpec) -> list[dict[str, object]]:
     ]
 
 
-def _conversation_judge(
+def _conversation_recipients(
     spec: AgentSpec, models: Mapping[UUID, ModelRequestSpec]
-) -> ModelRequestSpec | None:
-    """The tool-call judge's resolved model, when the judge is shown the conversation."""
+) -> dict[str, object]:
+    """The destinations of every second model the run shows its conversation to.
+
+    Each run reviewer reads the conversation; the tool-call judge and the approval
+    reviewer read it only with `include_conversation`. A model that did not resolve
+    is left out, as the run leaves it out.
+    """
+    recipients: dict[str, object] = {}
     judge = spec.tool_call_judge
-    if judge is None or not judge.include_conversation or judge.model_profile_id is None:
-        return None
-    return models.get(judge.model_profile_id)
+    if judge is not None and judge.include_conversation and judge.model_profile_id is not None:
+        model = models.get(judge.model_profile_id)
+        if model is not None:
+            recipients["judge_destinations"] = _destinations(model)
+    reviewers = {
+        reviewer.name: _destinations(models[reviewer.model_profile_id])
+        for reviewer in spec.reviewers
+        if reviewer.model_profile_id is not None and reviewer.model_profile_id in models
+    }
+    if reviewers:
+        recipients["reviewer_destinations"] = reviewers
+    approval = spec.approval_reviewer
+    if (
+        approval is not None
+        and approval.include_conversation
+        and approval.model_profile_id is not None
+        and approval.model_profile_id in models
+    ):
+        recipients["approval_reviewer_destinations"] = _destinations(
+            models[approval.model_profile_id]
+        )
+    return recipients
 
 
 def _history_provenance(
@@ -3004,12 +3029,12 @@ def _history_provenance(
     model: ModelRequestSpec,
     user_id: UUID | None,
     *,
-    judge: ModelRequestSpec | None = None,
+    recipients: Mapping[str, object] | None = None,
 ) -> HistoryProvenance:
     """Bind replay to resolved configuration without reading or retaining credential values.
 
-    `judge` is a second recipient of the conversation - the tool-call judge's model,
-    when it reads the conversation - so its destinations bind replay as the agent's do.
+    `recipients` are the other models shown the conversation, from
+    `_conversation_recipients`, so their destinations bind replay as the agent's do.
     """
     configuration: dict[str, object] = {
         "spec": spec.model_dump(mode="json"),
@@ -3021,8 +3046,8 @@ def _history_provenance(
     }
     if model.fallbacks:
         configuration["fallback_params"] = [dict(entry.params) for entry in model.fallbacks]
-    if judge is not None:
-        configuration["judge_destinations"] = _destinations(judge)
+    if recipients:
+        configuration.update(recipients)
     return HistoryProvenance(
         agent_id=agent_id,
         mcp_destination_digest=_mcp_destination_digest({}) if not spec.mcp_servers else None,
@@ -5904,7 +5929,7 @@ class AgentRunnerService:
                 spec,
                 model_spec,
                 provenance_user_id,
-                judge=_conversation_judge(spec, reviewer_models),
+                recipients=_conversation_recipients(spec, reviewer_models),
             )
         )
         if model_spec is not None and expected_history_provenance is not None:
@@ -6841,7 +6866,7 @@ class AgentRunnerService:
                         spec,
                         model_spec,
                         provenance_user_id,
-                        judge=_conversation_judge(spec, reviewer_models),
+                        recipients=_conversation_recipients(spec, reviewer_models),
                     ),
                     resolved.sources,
                 )

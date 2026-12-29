@@ -44,6 +44,7 @@ from app.repositories import (
     room_repo,
     user_repo,
 )
+from app.repositories import organization as organization_repo
 from app.schemas.conversation import ChatPerson, MessageRead
 from app.schemas.file import FileUploadResponse
 from app.schemas.mention import Mentionable
@@ -138,6 +139,10 @@ class RoomService:
             private_id=None if previously_open or room.visibility == "open" else room.id,
         )
 
+    async def _require_enabled(self, organization_id: UUID) -> None:
+        if not await organization_repo.rooms_enabled(self.db, organization_id):
+            raise AuthorizationError(message="Rooms are disabled for this organization")
+
     async def create(self, ctx: AuthContext, data: RoomCreate) -> RoomRead:
         """Open a room with its creator as its owner and the people named in it.
 
@@ -149,6 +154,7 @@ class RoomService:
             BadRequestError: An invitee is outside the organization or a room quota is full.
             RateLimitError: Too many attempts by the creator or organization.
         """
+        await self._require_enabled(ctx.organization_id)
         creator = ctx.subject_id
         await rate_limit.require_write_budget(
             surface="room_create",
@@ -256,6 +262,8 @@ class RoomService:
         no search, and no agent reads it. Whom it is about is its author, so their name
         is read as it is now and goes with their account.
         """
+        if not user_ids or not await organization_repo.rooms_enabled(self.db, room.organization_id):
+            return
         for user_id in user_ids:
             message = await conversation_repo.create_message(
                 self.db,
@@ -282,6 +290,7 @@ class RoomService:
             BadRequestError: They named themselves or somebody outside the organization.
             RateLimitError: Too many begun by this person or the organization.
         """
+        await self._require_enabled(ctx.organization_id)
         me = ctx.subject_id
         if user_id == me:
             raise refused_field("user_id", "Choose somebody else")
@@ -334,6 +343,7 @@ class RoomService:
         limit: int = 50,
     ) -> RoomList:
         """The rooms this person is in, and the open ones they may join."""
+        await self._require_enabled(ctx.organization_id)
         rooms, total = await room_repo.listing(
             self.db,
             organization_id=ctx.organization_id,
@@ -803,6 +813,8 @@ class RoomService:
             BadRequestError: The organization has reached its room message storage limit.
         """
         await room_repo.lock(self.db, room_id, organization_id=organization_id)
+        if not await organization_repo.rooms_enabled(self.db, organization_id):
+            raise _missing(room_id)
         room = await room_repo.get(self.db, organization_id=organization_id, room_id=room_id)
         if room is None:
             raise _missing(room_id)
@@ -921,7 +933,9 @@ class RoomService:
         A room's members read everything said in it, an agent's waiting calls
         included (#3902). Archived or not: a member reads their archived room.
         """
-        if not await self.is_room(organization_id, conversation_id):
+        if not await organization_repo.rooms_enabled(
+            self.db, organization_id
+        ) or not await self.is_room(organization_id, conversation_id):
             return False
         member = await conversation_member_repo.get(
             self.db, conversation_id=conversation_id, user_id=user_id
@@ -996,6 +1010,8 @@ class RoomService:
         return room
 
     async def _room(self, ctx: AuthContext, room_id: UUID) -> Conversation:
+        if not await organization_repo.rooms_enabled(self.db, ctx.organization_id):
+            raise _missing(room_id)
         room = await room_repo.get(self.db, organization_id=ctx.organization_id, room_id=room_id)
         if room is None:
             raise _missing(room_id)

@@ -2978,6 +2978,8 @@
         "keptBody": "Je opname van {duration} blijft bewaard totdat je het opnieuw probeert of de opname verwijdert.",
         "notSetUpTitle": "Dicteren is niet ingesteld.",
         "notSetUpBody": "De spraak-naar-tekstprovider van deze agent heeft geen bruikbare sleutel meer.",
+        "notJson": "<strong>Dicteren is niet goed ingesteld.</strong> De transcriptieserver antwoordde niet in een formaat dat dicteren kan lezen. Vraag een organisatiebeheerder om de transcriptieserver te controleren.",
+        "notJsonAdmin": "<strong>Dicteren is niet goed ingesteld.</strong> De transcriptieserver antwoordde niet in JSON. Zorg dat de verbinding om json vraagt (ingesteld via de API) en controleer het adres van de verbinding.",
         "speechDenied": "Sta spraakherkenning voor deze app toe in de iOS-instellingen en probeer het opnieuw."
       },
       "pill": "Dicteren",
@@ -4094,7 +4096,8 @@
           "workflow": "Workflow",
           "proactive": "Proactief",
           "table": "Tabel",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Waar runs vandaan komen",
         "description": "Waar runs vandaan komen - webchat, API, kanalen.",
@@ -4197,7 +4200,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "luistert",
         "polling": "polling",
@@ -7053,6 +7057,10 @@
         "title": "AgenticOS op gedeelde pagina's",
         "body": "Toon een kleine zwevende AgenticOS-badge met een GitHub-link op openbare apps, dashboards en rapporten, en onder gedeelde gesprekken."
       },
+      "org-rooms": {
+        "title": "Ruimtes",
+        "body": "Schakel ruimtes, Global en directe berichten in of uit voor de hele organisatie."
+      },
       "org-public-live-data": {
         "title": "Live gegevens op openbare pagina's",
         "body": "Of openbare links en embeds tabelgegevens mogen tonen aan mensen zonder account. Standaard staat het uit, en de eigenaar van elke pagina moet zijn pagina nog steeds bevestigen."
@@ -9138,7 +9146,6 @@
       "botTokenHintImessage": "Het wachtwoord van de BlueBubbles-server. Het wordt in de vault bewaard; zet het niet in de server-URL.",
       "imessageRegisterWebhook": "iMessage-webhook registreren",
       "imessageWebhookHint": "Sla eerst eventuele wijzigingen aan endpoint of wachtwoord op. Dit registreert een geauthenticeerde callback op de opgeslagen BlueBubbles-server. Voor een AgenticOS-adres op een privénetwerk moet de BlueBubbles-beheerder toestaan dat API-webhooks lokale adressen bereiken.",
-      "imessageWebhookRegistered": "iMessage-webhook geregistreerd",
       "imessageReactionHint": "Optioneel. Tapbacks in iMessage vereisen de Private API van BlueBubbles; laat dit uit als je alleen AppleScript gebruikt.",
       "botTokenHintDiscord": "Het token onder Bot in de Discord Developer Portal. Schakel daar Message Content Intent in en Public Bot uit, en nodig de bot dan uit met de scopes bot en applications.commands.",
       "botTokenHintMatrix": "Het toegangstoken van het Matrix-account van de bot: een compatibiliteitstoken uit `mas-cli manage issue-compatibility-token` op een homeserver met MAS, of zonder MAS het token van een login met wachtwoord. Nodig de bot daarna uit in elke ruimte waarin hij moet antwoorden.",
@@ -9327,7 +9334,11 @@
       "whatsappStepSubscribe": "Abonneer je op het veld messages.",
       "whatsappStepToken": "Gebruik een permanent toegangstoken voor een System User.",
       "whatsappVerifyToken": "Verificatietoken",
-      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond."
+      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
+      "botTokenHintZalo": "Het token dat Zalo Bot Creator je in Zalo stuurt wanneer je een bot aanmaakt. Open na het opslaan de instellingen van de bot en registreer de webhook.",
+      "zaloWebhookHint": "Zalo bezorgt berichten op het openbare adres van deze installatie. Registreer de webhook zodra de bot is opgeslagen, en opnieuw nadat je het token wijzigt. Zalo test het adres meteen: een firewall of CDN moet de verzoeken doorlaten.",
+      "zaloRegisterWebhook": "Zalo-webhook registreren",
+      "webhookRegistered": "Webhook geregistreerd"
     },
     "invitations": {
       "acceptInvitation": "Uitnodiging accepteren",
@@ -9424,6 +9435,10 @@
       "moreUploads": "{count, plural, one {Nog # bestand in de uploadwachtrij} other {Nog # bestanden in de uploadwachtrij}}",
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
+      "ingestionStage": "{stage, select, waiting {Wacht op start} reading_pages {Pagina’s lezen} describing_pictures {Afbeeldingen beschrijven} indexing {Indexeren} other {Bestand verwerken}}",
+      "ingestionCount": "{step}, {completed, number} van {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Laatste voortgang op {date}",
+      "ingestionMayBeStuck": "Mogelijk vastgelopen",
       "missingPictures": "Ontbrekende afbeeldingsbeschrijvingen",
       "indexDocumentNamed": "{name} indexeren",
       "retryPictures": "Ontbrekende beschrijvingen opnieuw proberen",
@@ -10069,7 +10084,8 @@
         "agentRuns": "Agentuitvoeringen",
         "context_summary": "Gesprekssamenvatting",
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -12233,6 +12249,9 @@
     "publicAttributionSaved": "Branding van gedeelde pagina's opgeslagen",
     "publicAttributionFailed": "Kon de branding van gedeelde pagina's niet bijwerken",
     "publicLiveData": "Openbare pagina's met live gegevens",
+    "roomsDescription": "Sta leden toe om ruimtes, waaronder Global en directe berichten, te gebruiken.",
+    "roomsSaved": "Instelling voor ruimtes opgeslagen.",
+    "roomsSaveFailed": "De instelling voor ruimtes kon niet worden opgeslagen.",
     "publicLiveDataDescription": "Of openbare pagina's tabelgegevens mogen tonen aan mensen zonder account.",
     "publicLiveDataHint": "Standaard uitgeschakeld. Zodra deze instelling aanstaat en de eigenaar bevestigt dat de gegevens van een pagina openbaar mogen zijn, zijn de tabelgegevens zichtbaar via de openbare link en de embeds van die pagina. Schakel je deze instelling uit, dan verdwijnen de gegevens overal uit beeld. De bevestigingen blijven bewaard.",
     "publicLiveDataOn": "Openbare pagina's mogen nu live gegevens tonen",
@@ -17081,6 +17100,14 @@
       "does": "Gebruikt Google Docs via een gekoppeld account.",
       "name": "Google Docs"
     },
+    "http_files": {
+      "name": "HTTP-bestanden",
+      "does": "Downloadt bestanden naar de sandbox van het geselecteerde project en stuurt goedgekeurde resultaten naar een vast HTTPS-eindpunt.",
+      "example1": "Download een tekening ter controle",
+      "example2": "Vraag toestemming om het gecontroleerde bestand te versturen",
+      "needs": "Een geselecteerd project met een sandbox en HTTP-inloggegevens uit de kluis.",
+      "never": "De inloggegevens komen nooit in de sandbox. Uploads vragen om goedkeuring, tenzij de chat op Alles goedkeuren staat."
+    },
     "google_drive": {
       "example1": "Informatie zoeken in het geselecteerde account",
       "example2": "Een wijziging voorbereiden en om goedkeuring vragen",
@@ -18081,6 +18108,20 @@
       "disabled_tools": {
         "description": "Vaste ID’s van tools die deze capability niet mag aanbieden.",
         "title": "Uitgeschakelde tools"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Downloadmap",
+        "description": "HTTPS-URL van de map, eindigend op een schuine streep. Alleen bestanden in deze map kunnen worden opgevraagd."
+      },
+      "upload_url": {
+        "title": "Upload-URL",
+        "description": "Vast HTTPS-eindpunt dat een bestand in multipart-formaat accepteert. Laat leeg om uploads uit te schakelen."
+      },
+      "scheme": {
+        "title": "Autorisatieschema",
+        "description": "Voorvoegsel van het token dat bij de HTTP-inloggegevens is opgeslagen."
       }
     },
     "google_drive": {
@@ -33173,6 +33214,7 @@
     "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   },
   "rooms": {
+    "disabled": "Ruimtes zijn uitgeschakeld voor deze organisatie.",
     "mute": "Meldingen dempen",
     "unmute": "Meldingen inschakelen",
     "muted": "Meldingen gedempt",

@@ -27,6 +27,18 @@
             "state": "translated",
             "value": "Cerrar"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiudi"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Închide"
+          }
         }
       }
     },
@@ -55,6 +67,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo añadir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aggiungere l’elemento"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu a putut fi adăugat"
           }
         }
       }
@@ -85,6 +109,18 @@
             "state": "translated",
             "value": "Añadiendo a AgenticOS…"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunta ad AgenticOS…"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se adaugă în AgenticOS…"
+          }
         }
       }
     },
@@ -113,6 +149,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo en AgenticOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto in AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregătit în AgenticOS"
           }
         }
       }
@@ -143,6 +191,18 @@
             "state": "translated",
             "value": "Te espera en un mensaje nuevo para que lo envíes."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti aspetta in un nuovo messaggio pronto da inviare."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te așteaptă într-un mesaj nou, gata de trimis."
+          }
         }
       }
     },
@@ -171,6 +231,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir AgenticOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide AgenticOS"
           }
         }
       }

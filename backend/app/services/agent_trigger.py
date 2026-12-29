@@ -98,6 +98,7 @@ from app.repositories import (
 )
 from app.repositories import background_job as background_job_repo
 from app.repositories import channel_bot as channel_bot_repo
+from app.repositories import organization as organization_repo
 from app.repositories import routine_delivery as routine_delivery_repo
 from app.repositories import routine_device_wait as device_wait_repo
 from app.repositories.monetary import set_terms as set_monetary_terms
@@ -4222,6 +4223,8 @@ class AgentTriggerService:
         if ctx.user_id is None or room.is_archived:
             return False
         if ctx.source_conversation_id not in (None, room.id):
+            return False
+        if not await organization_repo.rooms_enabled(self.db, room.organization_id):
             return False
         return (
             await conversation_member_repo.current(

@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "24bec7f4366c"
 ---
 
 # Governance { #governance }
@@ -232,6 +232,36 @@ pero no a la nueva hora.
     petición al modelo y fue rechazado con $4 de margen, diciéndole a su dueño que
     había alcanzado un tope del que estaba al 60%. El tope de la organización se
     contaba doble igual.
+
+Dentro de un run, las llamadas auxiliares a un modelo que una capability hace por
+el camino común de la plataforma se comprueban igual:
+
+- un juez de llamadas a herramientas, que pregunta una vez por llamada;
+- el revisor de aprobaciones y un revisor de runs;
+- la comprobación de finalización y un recordatorio del sistema;
+- un resumen del resultado de una herramienta y un resumen de compactación;
+- la expansión de consulta y la inferencia de filtros de una búsqueda de
+  conocimiento.
+
+Las concurrentes reservan su coste estimado hasta que terminan. Cerca de un tope
+esperan su turno, así que las llamadas hermanas a herramientas lo pasan como mucho
+por una petición entre todas, no por una cada una.
+
+Una llamada que espera sitio más que el timeout de su petición se omite, como
+con un presupuesto agotado.
+
+Las herramientas de imagen, vídeo y voz, y la sesión de un agente de programación
+en un sandbox, reservan su coste igual pero nunca esperan: duran minutos, así que
+cerca de un tope una que no cabe junto a las llamadas en curso se rechaza al
+momento. Un clip de vídeo o de voz reserva su precio, conocido antes de hacerlo;
+una imagen y una sesión de programación reservan la mayor petición que el run ha
+registrado hasta ahora.
+
+El navegador hace una navegación cada vez y comprueba cada paso antes de
+enviarlo. Un agente A2A remoto y un agente de programación en el propio ordenador
+de la persona se facturan a sus propias cuentas, no al run: registran una entrada
+sin precio, que marca el coste del run como un mínimo, y no gastan nada que cuente
+un tope.
 
 La guarda es una parada en seco para un run que _ve_ el gasto, y el coste propio de
 un run solo aterriza en su fila cuando termina.
@@ -1570,6 +1600,11 @@ organización antes de hacerse y se anotan en el run, al precio del modelo del
 revisor. Una rechazada por el budget se omite, y un revisor que falla queda
 registrado; ninguna de las dos hace fallar el run. Un agente sin revisor no hace
 llamadas de modelo adicionales.
+
+El modelo de un revisor recibe la conversación, así que sus destinos vinculan el
+[historial privado](console.md#chat) del run como el modelo del agente: mover su
+perfil a otro endpoint, conexión o respaldo reconstruye el siguiente turno desde
+el chat visible, y una ejecución en espera tiene que empezar de nuevo.
 
 ### Modo código { #code-mode }
 

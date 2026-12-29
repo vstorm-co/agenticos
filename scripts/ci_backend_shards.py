@@ -90,6 +90,11 @@ def run_shard(root: Path, index: int, count: int) -> int:
             "auto",
             "--maxprocesses",
             "4",
+            # A larger chunk lets each worker queue hundreds of tests ahead, so
+            # consecutive slow ones, such as `tests/test_migrations.py`, land on
+            # one worker while the others finish and sit idle.
+            "--maxschedchunk",
+            "1",
             "--durations=30",
             f"--junitxml={reports / f'junit-{index}.xml'}",
         ],

@@ -1,15 +1,17 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import pl from "../../messages/pl.json";
-import tr from "../../messages/tr.json";
-import fr from "../../messages/fr.json";
-import nl from "../../messages/nl.json";
 import type { Translate } from "@/lib/agent-step-captions";
 
 import { usd, wordedSummary } from "./notification-wording";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const de = await loadCatalog("de");
+const pl = await loadCatalog("pl");
+const tr = await loadCatalog("tr");
+const fr = await loadCatalog("fr");
+const nl = await loadCatalog("nl");
 
 function translator(locale: string, messages: object): Translate {
   const t = createTranslator({ locale, messages, namespace: "notifications" } as never) as (

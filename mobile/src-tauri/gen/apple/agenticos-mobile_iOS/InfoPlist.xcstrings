@@ -27,6 +27,18 @@
             "state": "translated",
             "value": "Aprobaciones"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approvazioni"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobări"
+          }
         }
       }
     },
@@ -55,6 +67,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamar a un agente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiama un agent"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sună un agent"
           }
         }
       }
@@ -85,6 +109,18 @@
             "state": "translated",
             "value": "Dictar"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictează"
+          }
         }
       }
     },
@@ -113,6 +149,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para escanear el código de vinculación de tu consola y hacer una foto para un mensaje."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per scansionare il codice di associazione mostrato nella console e scattare una foto per un messaggio."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a scana codul de asociere afișat în consolă și pentru a face o fotografie pentru un mesaj."
           }
         }
       }
@@ -143,6 +191,18 @@
             "state": "translated",
             "value": "Para desbloquear AgenticOS."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per sbloccare AgenticOS."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a debloca AgenticOS."
+          }
         }
       }
     },
@@ -171,6 +231,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat nuevo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova chat"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat nou"
           }
         }
       }
@@ -201,6 +273,18 @@
             "state": "translated",
             "value": "Para transcribir un mensaje dictado. Si el reconocimiento en el dispositivo no está disponible, iOS puede enviar la grabación a Apple."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per trascrivere un messaggio dettato. Se il riconoscimento sul dispositivo non è disponibile, iOS potrebbe inviare la registrazione ad Apple."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a transcrie un mesaj dictat. Dacă recunoașterea pe dispozitiv nu este disponibilă, iOS poate trimite înregistrarea către Apple."
+          }
         }
       }
     },
@@ -229,6 +313,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para dictar mensajes y hablar por voz con tus agentes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per dettare un messaggio e parlare a voce con i tuoi agent."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a dicta un mesaj și a vorbi vocal cu agenții tăi."
           }
         }
       }

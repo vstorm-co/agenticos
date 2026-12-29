@@ -1011,7 +1011,18 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 @pytest.mark.security
 @pytest.mark.parametrize(
     "provider",
-    ["stav", "otari", "zai", "straitly", "bf16", "cheaper_inference", "worldrouter", "hopscotch"],
+    [
+        "stav",
+        "otari",
+        "zai",
+        "straitly",
+        "bf16",
+        "cheaper_inference",
+        "worldrouter",
+        "hopscotch",
+        "voight",
+        "xindu",
+    ],
 )
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
@@ -1280,6 +1291,28 @@ async def test_worldrouter_listing_preserves_ids_without_inventing_metadata() ->
 
 
 @pytest.mark.anyio
+async def test_xindu_lists_only_with_a_key_and_keeps_the_returned_ids() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(200, json={"data": [{"id": "gpt-6.3-astra"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            assert await models_for("xindu") == ([], "unlisted")
+            assert await models_for("xindu", api_key="") == ([], "unlisted")
+            assert await models_for("xindu", api_key="   ") == ([], "unlisted")
+            models, source = await models_for("xindu", api_key="selected-key")
+    assert source == "live"
+    assert models == [model_catalog.CatalogModel(id="gpt-6.3-astra", name="gpt-6.3-astra")]
+    assert len(received) == 1
+    assert received[0].method == "GET"
+    assert str(received[0].url) == "https://xindu.xyz/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer selected-key"
+
+
+@pytest.mark.anyio
 async def test_hopscotch_lists_only_chat_models_for_the_selected_key() -> None:
     received: list[httpx.Request] = []
 
@@ -1308,6 +1341,44 @@ async def test_hopscotch_lists_only_chat_models_for_the_selected_key() -> None:
     assert len(received) == 1
     assert str(received[0].url) == "https://api.hopscotchlabs.ai/v1/models"
     assert received[0].headers["Authorization"] == "Bearer test-key"
+
+
+@pytest.mark.anyio
+async def test_voight_listing_reads_names_context_and_output_modalities() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "z-ai/glm-5.4",
+                        "name": "GLM-5.4",
+                        "context_length": 1000000,
+                        "architecture": {"output_modalities": ["text"]},
+                    },
+                    {
+                        "id": "qwen/qwen3.8-27b",
+                        "name": "Qwen 3.8 27B",
+                        "context_length": 131072,
+                        "architecture": {"output_modalities": ["text"]},
+                    },
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for("voight", api_key="voight-test-key")
+    assert source == "live"
+    assert [m.id for m in models] == ["qwen/qwen3.8-27b", "z-ai/glm-5.4"]
+    assert models[0].name == "Qwen 3.8 27B"
+    assert models[0].context_length == 131072
+    assert models[0].output_modalities == ("text",)
+    assert str(received[0].url) == "https://gateway.voight.xyz/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer voight-test-key"
 
 
 @pytest.mark.anyio
@@ -1352,6 +1423,51 @@ async def test_bf16_listing_reads_names_context_and_output_modalities() -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("base_url", [None, "https://trustedrouter.example/v1/"])
+async def test_trustedrouter_lists_its_public_text_models_without_the_key(
+    base_url: str | None,
+) -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek/deepseek-v4-flash",
+                        "name": "DeepSeek: DeepSeek V4 Flash",
+                        "context_length": 1048576,
+                        "architecture": {"output_modalities": ["text"]},
+                    }
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for(
+                "trustedrouter", api_key="trustedrouter-test-key", base_url=base_url
+            )
+    assert source == "live"
+    assert models == [
+        model_catalog.CatalogModel(
+            id="deepseek/deepseek-v4-flash",
+            name="DeepSeek: DeepSeek V4 Flash",
+            context_length=1048576,
+            output_modalities=("text",),
+        )
+    ]
+    endpoint = (
+        "https://trustedrouter.example/v1" if base_url else "https://api.trustedrouter.com/v1"
+    )
+    (request,) = received
+    assert str(request.url) == f"{endpoint}/models?output_modalities=text"
+    assert "Authorization" not in request.headers
+
+
+@pytest.mark.anyio
 async def test_explicit_refresh_bypasses_only_the_requested_catalog_cache() -> None:
     old = [model_catalog.CatalogModel(id="vendor/old", name="Old")]
     new = [model_catalog.CatalogModel(id="vendor/new", name="New")]
@@ -1365,3 +1481,43 @@ async def test_explicit_refresh_bypasses_only_the_requested_catalog_cache() -> N
         assert (await models_for("openrouter"))[0] == new
         assert (await models_for("openrouter", api="decisions", refresh=True))[0] == new
         assert fetch.await_count == 3
+
+
+@pytest.mark.anyio
+async def test_empty_refresh_forgets_the_old_listing_only_for_that_key() -> None:
+    rows = iter([["old"], ["other"], [], ["new"]])
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"id": model} for model in next(rows)]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            old, _ = await models_for("worldrouter", api_key="a")
+            other, _ = await models_for("worldrouter", api_key="b")
+            assert [m.id for m in old] == ["old"]
+            assert [m.id for m in other] == ["other"]
+            assert await models_for("worldrouter", api_key="a", refresh=True) == ([], "unlisted")
+            assert await models_for("worldrouter", api_key="b") == (other, "live")
+            current, source = await models_for("worldrouter", api_key="a")
+    assert source == "live"
+    assert [m.id for m in current] == ["new"]
+
+
+@pytest.mark.anyio
+async def test_a_late_empty_refresh_keeps_a_newer_listing() -> None:
+    rows = iter(["old", None, "new"])
+    newer = [model_catalog.CatalogModel(id="new", name="new")]
+
+    async def respond(request: httpx.Request) -> httpx.Response:
+        model = next(rows)
+        if model is None:
+            # Another refresh completes before this empty answer arrives.
+            await models_for("worldrouter", api_key="a", refresh=True)
+            return httpx.Response(200, json={"data": []})
+        return httpx.Response(200, json={"data": [{"id": model}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            await models_for("worldrouter", api_key="a")
+            assert await models_for("worldrouter", api_key="a", refresh=True) == ([], "unlisted")
+            assert await models_for("worldrouter", api_key="a") == (newer, "live")

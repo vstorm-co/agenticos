@@ -1,12 +1,15 @@
 """Endpoints a collection may be pointed at, and the key that opens one when it has one.
 
-Three kinds today. `embedding`: an OpenAI-compatible embeddings endpoint a knowledge
+Four kinds today. `embedding`: an OpenAI-compatible embeddings endpoint a knowledge
 base embeds through - an Ollama on the deployment's network, or any gateway the
 organization registers. `ocr`: the LiteParse OCR sidecar a parse may send its pages
 to. `document_parser`: a server a collection's documents - and, where the organization
 or the agent chooses it, chat attachments - are parsed by, with an optional key: a
 Docling Serve, a vision model behind an OpenAI-compatible API, or any server that
-answers the Markdown contract (`docs/file-processing.md#markdown-http`). The first two began as environment variables (`EMBEDDING_OLLAMA_BASE_URL`,
+answers the Markdown contract (`docs/file-processing.md#markdown-http`). `speech`: a
+transcription server behind an OpenAI-compatible `/audio/transcriptions` route - a
+Whisper on the deployment's network - that the organization's speech-to-text default
+names in place of a vendor key. The first two began as environment variables (`EMBEDDING_OLLAMA_BASE_URL`,
 `LITEPARSE_OCR_SERVER_URL`): one address per deployment was wrong for the same reason
 `SANDBOXD_URL` was, since a deployment can run more than one, an organization may run
 its own, and there was nowhere in the product to see or change either.
@@ -43,6 +46,7 @@ class ServiceConnectionKind(StrEnum):
     EMBEDDING = "embedding"
     OCR = "ocr"
     DOCUMENT_PARSER = "document_parser"
+    SPEECH = "speech"
 
 
 class ServiceConnection(Base, TimestampMixin):
@@ -51,7 +55,8 @@ class ServiceConnection(Base, TimestampMixin):
     __tablename__ = "service_connections"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('embedding', 'ocr', 'document_parser')", name="ck_service_connections_kind"
+            "kind IN ('embedding', 'ocr', 'document_parser', 'speech')",
+            name="ck_service_connections_kind",
         ),
         CheckConstraint(
             "organization_id IS NOT NULL OR secret_id IS NULL",
@@ -64,6 +69,11 @@ class ServiceConnection(Base, TimestampMixin):
         CheckConstraint(
             "(provider = 'openai_vision') = (model IS NOT NULL)",
             name="vision_model",
+        ),
+        CheckConstraint(
+            "response_format IS NULL OR "
+            "(kind = 'speech' AND response_format IN ('json', 'verbose_json'))",
+            name="speech_response_format",
         ),
     )
 
@@ -93,6 +103,12 @@ class ServiceConnection(Base, TimestampMixin):
     """The model an `openai_vision` connection asks to read each page, as the server
     names it (`rednote-hilab/dots.ocr`). Required for that provider and null for every
     other: a vision server is one model behind one address, so the row says which."""
+    response_format: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """The `response_format` a `speech` connection asks its server for: `json`,
+    `verbose_json` - which is how a Whisper server states the recording's
+    `duration` - or null to send none and take the server's default. Null for every
+    other kind. On the row rather than in the catalog because servers differ: one
+    that refuses `verbose_json` is told nothing it might not accept."""
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     """Turned off rather than deleted, so a collection naming it keeps its meaning
     and its refusal says the service is paused rather than gone."""

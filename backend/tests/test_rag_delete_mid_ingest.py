@@ -8,6 +8,8 @@ so each settler is what has to clean up. The orderings against a real delete are
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -17,7 +19,14 @@ from sqlalchemy.dialects import postgresql
 from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorScope
 from app.repositories import rag_document_repo
-from app.services.rag.models import IngestionResult, IngestionStatus
+from app.services.rag.ingestion import IngestionService
+from app.services.rag.models import (
+    Document,
+    DocumentMetadata,
+    DocumentPageChunk,
+    IngestionResult,
+    IngestionStatus,
+)
 from app.services.rag_document import RAGDocumentService
 from app.worker.jobs import DISCARD_VECTOR_DOCUMENT, DiscardVectorDocument, IngestDocument
 from app.worker.tasks import rag_tasks, teardown_tasks
@@ -50,19 +59,26 @@ class TestCompletingAnIngest:
     async def test_a_row_deleted_before_the_update_reports_it(self, monkeypatch) -> None:
         monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=MagicMock()))
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=None))
-        monkeypatch.setattr(rag_document_repo, "is_present", AsyncMock(return_value=False))
+        monkeypatch.setattr(
+            rag_document_repo, "tracks_vector_document", AsyncMock(return_value=False)
+        )
 
         assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is False
 
-    async def test_a_superseded_attempt_is_not_mistaken_for_a_deletion(self, monkeypatch) -> None:
-        """A newer retry owns the row: these chunks are not this settlement's to drop."""
+    @pytest.mark.parametrize("tracked", [False, True])
+    async def test_a_superseded_attempt_keeps_only_tracked_chunks(
+        self, monkeypatch, tracked: bool
+    ) -> None:
+        """A retry can take over after the vector commit but before settlement."""
         superseded = AsyncMock()
+        present = AsyncMock(return_value=tracked)
         monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=MagicMock()))
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=None))
-        monkeypatch.setattr(rag_document_repo, "is_present", AsyncMock(return_value=True))
+        monkeypatch.setattr(rag_document_repo, "tracks_vector_document", present)
         monkeypatch.setattr(rag_document_repo, "get_superseded", superseded)
 
-        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is True
+        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is tracked
+        assert present.await_args.kwargs == {"vector_document_id": "vec-1"}
         superseded.assert_not_awaited()
 
     @pytest.mark.parametrize("scoped", [False, True])
@@ -131,14 +147,59 @@ async def test_the_delete_reads_the_vector_id_from_the_deleted_row(parsed_path: 
 
 
 @pytest.mark.parametrize("found", [True, False])
-async def test_presence_is_a_query_not_the_sessions_cached_row(found: bool) -> None:
+async def test_vector_ownership_reads_past_the_cached_row(found: bool) -> None:
     """A column select, which the identity map cannot answer from a loaded row."""
     db = MagicMock(scalar=AsyncMock(return_value=uuid.uuid4() if found else None))
 
-    assert await rag_document_repo.is_present(db, uuid.uuid4()) is found
+    assert (
+        await rag_document_repo.tracks_vector_document(db, uuid.uuid4(), vector_document_id="vec-1")
+        is found
+    )
     sql = str(db.scalar.await_args.args[0].compile(dialect=postgresql.dialect()))
     assert sql.startswith("SELECT rag_documents.id")
     assert "WHERE rag_documents.id =" in sql
+    assert "AND rag_documents.vector_document_id =" in sql
+
+
+@pytest.mark.parametrize("reported", [False, True])
+async def test_a_stalled_retry_checks_the_observed_progress_even_when_absent(
+    reported: bool,
+) -> None:
+    from app.core.ingestion_progress import IngestionProgressSnapshot
+
+    snapshot = (
+        IngestionProgressSnapshot(
+            stage="parsing",
+            completed=None,
+            total=None,
+            milestone_at="",
+            dispatch_attempt=1,
+            queue_attempt=1,
+        )
+        if reported
+        else None
+    )
+    db = MagicMock(execute=AsyncMock(return_value=MagicMock(rowcount=0)))
+    assert (
+        await rag_document_repo.update_status(
+            db,
+            uuid.uuid4(),
+            status=DocumentStatus.PROCESSING,
+            expected_attempt=1,
+            retrying_stalled=True,
+            stalled_progress=snapshot,
+        )
+        is None
+    )
+
+    sql = str(db.execute.await_args.args[0].compile(dialect=postgresql.dialect()))
+    where = sql.split("WHERE", 1)[1]
+    assert "rag_documents.status =" in where
+    assert (
+        "rag_documents.ingestion_progress ="
+        if reported
+        else "rag_documents.ingestion_progress IS NULL"
+    ) in where
 
 
 @pytest.mark.parametrize("unless_parsing", [True, False])
@@ -399,3 +460,117 @@ async def test_the_cli_queues_the_removal_for_a_row_deleted_meanwhile(
         )
     assert complete_sync.await_args.kwargs["ingested"] == (1 if recorded else 0)
     assert complete_sync.await_args.kwargs["failed"] == 0
+
+
+class TestAReplacementRetiresTheOldIndexOnlyWhenItSettles:
+    """A stalled retry can take the row between the vector write and settlement."""
+
+    @pytest.mark.parametrize("defer", [True, False])
+    async def test_the_ingester_leaves_the_replaced_document_for_the_settlement(
+        self, defer: bool
+    ) -> None:
+        document = Document(
+            pages=[], metadata=DocumentMetadata(filename="a.md", filesize=1, filetype="md")
+        )
+        document.chunked_pages = [
+            DocumentPageChunk(chunk_content="c", chunk_num=0, page_num=1, content="c")
+        ]
+        order: list[str] = []
+        store = MagicMock(
+            insert_document=AsyncMock(side_effect=lambda **_: order.append("insert")),
+            delete_document=AsyncMock(side_effect=lambda *_a, **_k: order.append("delete")),
+        )
+        service = IngestionService(
+            processor=MagicMock(process_file=AsyncMock(return_value=document)),
+            vector_store=store,
+        )
+        service.existing_document = AsyncMock(  # type: ignore[method-assign]
+            return_value=SimpleNamespace(document_id="old")
+        )
+
+        result = await service.ingest_file(
+            filepath=Path("a.md"), collection_name="docs", replace=True, defer_replace=defer
+        )
+
+        assert result.status is IngestionStatus.DONE
+        assert result.replaced_document_id == "old"
+        assert order == (["insert"] if defer else ["insert", "delete"])
+
+    async def test_a_superseded_settlement_keeps_the_old_index(self, monkeypatch) -> None:
+        monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=MagicMock()))
+        monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=None))
+        monkeypatch.setattr(
+            rag_document_repo, "tracks_vector_document", AsyncMock(return_value=False)
+        )
+        service = RAGDocumentService(MagicMock(execute=AsyncMock()))
+        discard = AsyncMock()
+        monkeypatch.setattr(service, "discard_untracked", discard)
+
+        recorded = await service.complete_ingestion(
+            str(uuid.uuid4()),
+            vector_document_id="vec-1",
+            chunk_count=2,
+            replaced_document_id="old",
+            warnings=None,
+            attempt=1,
+            discard_replaced=SCOPE,
+        )
+
+        assert recorded is False
+        discard.assert_not_awaited()
+
+    async def test_the_current_settlement_queues_the_old_index_for_removal(
+        self, monkeypatch
+    ) -> None:
+        doc = RAGDocument(id=uuid.uuid4(), collection_name="docs")
+        monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=doc))
+        monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=doc))
+        monkeypatch.setattr(
+            "app.services.rag_document.rag_document_group_repo.inherit_place",
+            AsyncMock(return_value=False),
+        )
+        service = RAGDocumentService(MagicMock(execute=AsyncMock()))
+        discard = AsyncMock()
+        monkeypatch.setattr(service, "discard_untracked", discard)
+        monkeypatch.setattr(service, "_retire_superseded", AsyncMock())
+        monkeypatch.setattr(service, "_content_changed", AsyncMock())
+
+        recorded = await service.complete_ingestion(
+            str(doc.id),
+            vector_document_id="vec-1",
+            chunk_count=2,
+            replaced_document_id="old",
+            warnings=None,
+            attempt=1,
+            discard_replaced=SCOPE,
+        )
+
+        assert recorded is True
+        discard.assert_awaited_once_with("docs", "old", scope=SCOPE)
+
+    async def test_a_superseded_upload_discards_only_its_own_vectors(
+        self, worker: MagicMock
+    ) -> None:
+        replaced = IngestionResult(
+            status=IngestionStatus.DONE,
+            document_id="vec-1",
+            chunk_count=2,
+            replaced_document_id="old",
+        )
+        ingest = AsyncMock(return_value=replaced)
+
+        @asynccontextmanager
+        async def ingestion_service(**_: object) -> AsyncIterator[MagicMock]:
+            yield MagicMock(ingest_file=ingest)
+
+        with patch.object(rag_tasks, "_ingestion_service", new=ingestion_service):
+            outcome = await rag_tasks.ingest_document(_job())
+
+        assert outcome == {"status": "deleted", "filename": "a.md"}
+        assert ingest.await_args.kwargs["defer_replace"] is True
+        settle = worker.complete_ingestion.await_args.kwargs
+        assert settle["replaced_document_id"] == "old"
+        assert settle["discard_replaced"] == VectorScope(tenant=None)
+        worker.discard_untracked.assert_awaited_once_with(
+            "docs", "vec-1", scope=VectorScope(tenant=None)
+        )

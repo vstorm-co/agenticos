@@ -7,9 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DictationActions, DictationState } from "@/hooks/use-dictation";
 
-import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
-import pl from "../../../messages/pl.json";
 
 import {
   browserFailureHint,
@@ -18,6 +16,10 @@ import {
   movesOn,
   type DictationHintInput,
 } from "./dictation-strip";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const de = await loadCatalog("de");
+const pl = await loadCatalog("pl");
 
 const motionState = vi.hoisted(() => ({ reduced: false }));
 
@@ -84,11 +86,13 @@ function show({
   state = {},
   href = null,
   agentHref = null,
+  manageConnections = false,
   maxSeconds = 300,
 }: {
   state?: Partial<DictationState>;
   href?: string | null;
   agentHref?: string | null;
+  manageConnections?: boolean;
   maxSeconds?: number;
 } = {}) {
   const actions = fakeActions();
@@ -99,6 +103,7 @@ function show({
       maxSeconds={maxSeconds}
       voiceSettingsHref={href}
       agentVoiceHref={agentHref}
+      canManageConnections={manageConnections}
     />,
   );
   return { ...view, actions };
@@ -365,6 +370,12 @@ describe("dictationHint", () => {
       /Dictation isn't set up\. This agent's speech-to-text provider has no usable key any more\. Ask an organization admin to set it up\./,
       ["Dismiss"],
     ],
+    [
+      "a server that answered no JSON, to a member, keeping nothing",
+      { state: { phase: "failed", reason: "not_json" } },
+      /^Dictation isn't set up correctly\. The transcription server didn't answer in a format dictation can read\. Ask an organization admin to check the transcription server\./,
+      ["Dismiss"],
+    ],
   ])("says %s", (_label, input, text, buttons) => {
     const { container } = show(input);
 
@@ -508,6 +519,63 @@ describe("dictationHint", () => {
     expect(container.textContent).toMatch(
       /^Voice input isn't available right now\. Please type your message instead\.Dismiss$/,
     );
+  });
+
+  it("tells a hosted page's visitor of a server that answered no JSON what to do instead", () => {
+    // The same sentence as a server not set up: the visitor can do no more about either.
+    function Visitor(input: DictationHintInput) {
+      const t = useTranslations("hosted.dictation");
+      return <DictationStrip hint={dictationHint(input, t)} />;
+    }
+    const { container } = render(
+      <Visitor
+        state={dictationState({ phase: "failed", reason: "not_json" })}
+        actions={fakeActions()}
+        maxSeconds={300}
+        voiceSettingsHref={null}
+        agentVoiceHref={null}
+        visitor
+      />,
+    );
+
+    expect(container.textContent).toMatch(
+      /^Voice input isn't available right now\. Please type your message instead\.Dismiss$/,
+    );
+  });
+
+  it("tells a connections:manage holder what to check on a server that answered no JSON", () => {
+    // A Builder: connections:manage without org:settings, so no Voice settings
+    // link - yet the fix is on the connection, which is theirs to change.
+    show({
+      state: { phase: "failed", reason: "not_json" },
+      href: null,
+      manageConnections: true,
+    });
+
+    expect(panel()).toHaveTextContent(
+      "Dictation isn't set up correctly. The transcription server didn't answer in JSON. Make sure its connection asks for json (set through the API), and check the connection's address.",
+    );
+    // The console does not show the server, so there is nowhere to link to.
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(panel()).not.toHaveTextContent(/Ask an (?:organization )?admin/);
+    expect(screen.queryAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Dismiss",
+    ]);
+  });
+
+  it("asks an org:settings holder without connections:manage to have the server checked", () => {
+    // The Voice settings are theirs, the connection is not: a sentence telling
+    // them to change it would meet a 403.
+    show({
+      state: { phase: "failed", reason: "not_json" },
+      href: "/orgs/o1/members#org-voice",
+      manageConnections: false,
+    });
+
+    expect(panel()).toHaveTextContent(
+      "Dictation isn't set up correctly. The transcription server didn't answer in a format dictation can read. Ask an organization admin to check the transcription server.",
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("links an org:settings holder to the Voice card instead of asking an admin", () => {

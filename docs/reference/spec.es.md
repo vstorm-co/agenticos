@@ -1,5 +1,5 @@
 ---
-source_sha: "1327fe03870b"
+source_sha: "f84c7a02189c"
 ---
 
 # El spec del agent { #the-agent-spec }
@@ -28,7 +28,7 @@ console»). Consulta [adónde llega el nombre del despliegue](../deployment.md#i
 define su propia variable `platform_name` conserva su valor: el nombre pasó a ser una
 variable del sistema después de que los agentes pudieran definirlo.
 
-`{{language}}` es el idioma guardado en la cuenta de la persona para la que se ejecuta el run, expresado como nombre de idioma (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese o Ukrainian). Si el run no tiene una persona o una preferencia admitida, usa English; los runs desatendidos no toman el idioma de quien los publicó.
+`{{language}}` es el idioma guardado en la cuenta de la persona para la que se ejecuta el run, expresado como nombre de idioma (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese, Ukrainian o Bulgarian). Si el run no tiene una persona o una preferencia admitida, usa English; los runs desatendidos no toman el idioma de quien los publicó.
 
 El contexto de la persona trata este valor como alternativa: los requisitos explícitos del agente y las peticiones del usuario conservan su prioridad de instrucciones. En los demás casos la respuesta sigue el mensaje actual, después el idioma establecido si el mensaje es ambiguo y, solo entonces, la preferencia de la cuenta. Las fuentes citadas y las salidas de herramientas no fijan el idioma. Las instrucciones publicadas no se reescriben: revisa y publica de nuevo una copia antigua de AgenticOS que imponga expresamente el idioma de la cuenta si quieres este criterio basado en la conversación. Mantén los requisitos deliberados de idioma fijo de otros agentes.
 

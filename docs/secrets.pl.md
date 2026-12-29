@@ -1,5 +1,5 @@
 ---
-source_sha: "de335be72656"
+source_sha: "7c57512a4dc5"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -111,7 +111,7 @@ kończy z poświadczeniem, które zawodzi przy pierwszym runie. Sekret ma więc
 | `git_token` | Token dostępu do git przez HTTPS i jedyny host, do którego wolno go wysłać |
 | `entra_app` | Tenant id, client id i client secret rejestracji aplikacji Microsoft Entra |
 | `dropbox_app` | Klucz i sekret aplikacji Dropbox oraz refresh token, który przyznało jej jedno konto Dropbox |
-| `http_credential` | Token wysyłany przez krok HTTP workflowu, opcjonalna nazwa użytkownika i originy, do których wolno go wysłać |
+| `http_credential` | Token do kroków i plików HTTP, opcjonalna nazwa użytkownika i dozwolone źródła |
 | `webhook_credentials` | Nazwa użytkownika i hasło tylko do zapisu dla Basic Auth przychodzących webhooków, bez podpowiedzi wartości; nie służy do wychodzących żądań HTTP |
 | `smtp_account` | Serwer SMTP, port, TLS, nadawca i dane logowania zapieczętowane razem dla poczty workflow |
 | `microsoft_oauth_app` | Te same trzy pola, dla rejestracji aplikacji, przez którą ludzie się logują |
@@ -303,7 +303,7 @@ zostawia swoje profile oznaczone `missing_key`, dopóki nie dostaną innego, tak
 profil przed gatewayem. Bez klucza dalej działa tylko profil celowo zapisany bez
 klucza ([Profil bez klucza](models.md#a-profile-without-a-key)).
 
-**Połączenia usług.** Połączenie embeddingowe w stylu zgodnym z OpenAI może wskazywać klucz z
+**Połączenia usług.** Połączenie embeddingowe lub mowy w stylu zgodnym z OpenAI może wskazywać klucz z
 vaultu, klucz API o przeznaczeniu `openai_compatible`. Tylko połączenie należące do organizacji może go
 mieć; połączenie ogólnowdrożeniowe jest bezkluczowe. Przypięcie klucza to jego użyczenie, jak przy
 profilu modelu: jego wybór, przy tworzeniu i przy każdej zmianie klucza, wymaga `secrets:view` na tym

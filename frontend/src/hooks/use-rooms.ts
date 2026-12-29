@@ -20,6 +20,7 @@ import {
   removeRoomMember,
   updateRoom,
 } from "@/lib/rooms-api";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { useRoomActivity } from "@/hooks/use-room-activity";
 import { useOrgStore } from "@/stores/org-store";
 import type { RoomCreate, RoomUpdate } from "@/types/room";
@@ -27,27 +28,30 @@ import type { RoomCreate, RoomUpdate } from "@/types/room";
 /** The reader's joined rooms in the active organization. */
 export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
   const orgId = useOrgStore((state) => state.activeOrgId);
+  const roomsEnabled = useRoomsEnabled();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.list(orgId),
     queryFn: ({ signal }) => listRooms(orgId, signal),
     // A former member no longer receives private room events. Refresh stale lists too.
     refetchInterval: 60_000,
-    enabled,
+    enabled: enabled && roomsEnabled,
   });
-  return { rooms: data ?? [], isLoading, error, refetch };
+  return { rooms: roomsEnabled ? (data ?? []) : [], isLoading, error, refetch };
 }
 
 /** Keep page zero warm for the Browse button. Fetch later pages on demand. */
 export function useRoomDirectory(page: number) {
+  const roomsEnabled = useRoomsEnabled();
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.directory(orgId, page),
     queryFn: ({ signal }) => listJoinableRooms(orgId, page, signal),
     refetchInterval: 60_000,
+    enabled: roomsEnabled,
   });
   return {
-    rooms: data?.items ?? [],
-    total: data?.total ?? 0,
+    rooms: roomsEnabled ? (data?.items ?? []) : [],
+    total: roomsEnabled ? (data?.total ?? 0) : 0,
     pageSize: ROOM_PAGE_SIZE,
     isLoading,
     error,
@@ -57,27 +61,31 @@ export function useRoomDirectory(page: number) {
 
 /** Who is in a room. Its dialog mounts only while open, so there is always a room to ask about. */
 export function useRoomMembers(roomId: string) {
+  const roomsEnabled = useRoomsEnabled();
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.members(roomId, orgId),
     queryFn: () => listRoomMembers(roomId),
+    enabled: roomsEnabled,
   });
-  return { members: data?.items ?? [], isLoading, error, refetch };
+  return { members: roomsEnabled ? (data?.items ?? []) : [], isLoading, error, refetch };
 }
 
 /** The room's people by id, and how far the others among them have read. */
 export function useRoomPeople(roomId: string | undefined) {
+  const roomsEnabled = useRoomsEnabled();
+  const activeRoom = roomsEnabled ? roomId : undefined;
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data } = useQuery({
     queryKey: qk.rooms.members(roomId ?? "", orgId),
     queryFn: () => listRoomMembers(roomId!),
-    enabled: roomId !== undefined,
+    enabled: activeRoom !== undefined,
   });
   const people = useMemo(
-    () => new Map(data?.items.map(({ person }) => [person.user_id, person])),
-    [data],
+    () => new Map(roomsEnabled ? data?.items.map(({ person }) => [person.user_id, person]) : []),
+    [data, roomsEnabled],
   );
-  return { people, readers: useRoomActivity(roomId).readers };
+  return { people, readers: useRoomActivity(activeRoom).readers };
 }
 
 /**

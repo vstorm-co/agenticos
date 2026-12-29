@@ -41,6 +41,7 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_audio_duration.py::test_an_ogg_of_more_pages_than_the_budget_is_unknown": "a limit on how many container elements are read, not spend enforcement",
     "tests/test_history_shelf.py::TestRecovery::test_resends_stop_once_the_process_spent_its_budget": "a per-process cap on resends, not spend enforcement",
     "tests/test_history_shelf.py::TestRecovery::test_the_budget_frees_up_as_the_window_moves": "a per-process cap on resends, not spend enforcement",
     "tests/test_agent_runner.py::test_a_poll_asked_after_an_approval_hangs_on_the_saved_answer": "which message a poll belongs to after a resume, not a refusal",

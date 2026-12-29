@@ -27,6 +27,18 @@
             "state": "translated",
             "value": "Esperando"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "În așteptare"
+          }
         }
       }
     },
@@ -55,6 +67,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamar a un agente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiama un agent"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sună un agent"
           }
         }
       }
@@ -85,6 +109,18 @@
             "state": "translated",
             "value": "Una llamada de voz con tu agente"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una chiamata vocale con il tuo agent"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un apel vocal cu agentul tău"
+          }
         }
       }
     },
@@ -113,6 +149,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat nuevo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova chat"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat nou"
           }
         }
       }
@@ -143,6 +191,18 @@
             "state": "translated",
             "value": "Un chat nuevo en AgenticOS"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nuova chat in AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un chat nou în AgenticOS"
+          }
         }
       }
     },
@@ -171,6 +231,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dictar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictează"
           }
         }
       }
@@ -201,6 +273,18 @@
             "state": "translated",
             "value": "Dicta un mensaje"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta un messaggio"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictează un mesaj"
+          }
         }
       }
     },
@@ -229,6 +313,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "presupuesto restante"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "budget rimanente"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "budget rămas"
           }
         }
       }
@@ -259,6 +355,18 @@
             "state": "translated",
             "value": "Lo que te espera y lo que está en curso"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa ti aspetta e cosa è in corso"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce te așteaptă și ce este în curs"
+          }
         }
       }
     },
@@ -287,6 +395,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld esperando · %2$lld en curso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld in attesa · %2$lld in corso"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld în așteptare · %2$lld în curs"
           }
         }
       }
@@ -317,6 +437,18 @@
             "state": "translated",
             "value": "Abre AgenticOS"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide AgenticOS"
+          }
         }
       }
     },
@@ -345,6 +477,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "en curso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in corso"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "în curs"
           }
         }
       }
@@ -435,6 +579,48 @@
               }
             }
           }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in corso"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in corso"
+                }
+              }
+            }
+          }
+        },
+        "ro": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld în curs"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld în curs"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld în curs"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -463,6 +649,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "por aprobar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "da approvare"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de aprobat"
           }
         }
       }
@@ -553,6 +751,48 @@
               }
             }
           }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ti aspetta"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ti aspettano"
+                }
+              }
+            }
+          }
+        },
+        "ro": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld te așteaptă"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld te așteaptă"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld te așteaptă"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -581,6 +821,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un chat nuevo con un agente fijado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nuova chat con un agent fissato"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un chat nou cu un agent fixat"
           }
         }
       }
@@ -611,6 +863,18 @@
             "state": "translated",
             "value": "Fija un agente en su página de AgenticOS"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fissa un agent nella sua pagina in AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixează un agent pe pagina lui din AgenticOS"
+          }
         }
       }
     },
@@ -639,6 +903,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agentes fijados"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent fissati"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenți fixați"
           }
         }
       }
@@ -669,6 +945,18 @@
             "state": "translated",
             "value": "Chat nuevo"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova chat"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat nou"
+          }
         }
       }
     },
@@ -697,6 +985,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat rápido"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat rapida"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat rapid"
           }
         }
       }
@@ -727,6 +1027,18 @@
             "state": "translated",
             "value": "Inicia un chat, dicta, llama o abre la bandeja de entrada o los agentes."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia una chat, detta, chiama oppure apri la posta in arrivo o gli agent."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pornește un chat, dictează, sună sau deschide mesajele primite ori agenții."
+          }
         }
       }
     },
@@ -755,6 +1067,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pregúntale a AgenticOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi ad AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Întreabă AgenticOS"
           }
         }
       }
@@ -785,6 +1109,18 @@
             "state": "translated",
             "value": "Bandeja de entrada"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posta in arrivo"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaje primite"
+          }
         }
       }
     },
@@ -813,6 +1149,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenți"
           }
         }
       }
@@ -843,6 +1191,18 @@
             "state": "translated",
             "value": "Chats recientes"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat recenti"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaturi recente"
+          }
         }
       }
     },
@@ -872,6 +1232,18 @@
             "state": "translated",
             "value": "Abre uno de tus dos chats más recientes."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri una delle tue due chat più recenti."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide unul dintre ultimele două chaturi."
+          }
         }
       }
     },
@@ -900,6 +1272,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre un chat en la aplicación. Si ocultas las vistas previas, la lista queda vacía."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri una chat nell’app. Se nascondi le anteprime, questo elenco resta vuoto."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide un chat în aplicație. Dacă ascunzi previzualizările, lista rămâne goală."
           }
         }
       }

@@ -37,6 +37,7 @@ INBOUND_PATHS: dict[str, str] = {
     "email": "/api/v1/email/{bot_id}/inbound",
     "imessage": "/api/v1/imessage/{bot_id}/webhook",
     "whatsapp": "/api/v1/whatsapp/{bot_id}/webhook",
+    "zalo": "/api/v1/zalo/{bot_id}/webhook",
 }
 
 
@@ -49,7 +50,7 @@ Matrix homeserver has no outgoing webhook either; the bot reads its `/sync`.
 """
 
 
-SECRET_MINTED_BY_US: frozenset[str] = frozenset({"telegram", "imessage"})
+SECRET_MINTED_BY_US: frozenset[str] = frozenset({"telegram", "imessage", "zalo"})
 """Platforms we hand a webhook secret to, rather than being handed one.
 
 `setWebhook` takes the secret as a parameter, so for Telegram the deployment

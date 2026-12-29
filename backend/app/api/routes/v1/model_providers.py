@@ -249,10 +249,15 @@ async def list_speech_to_text_models() -> Any:
     `languages` is the ISO-639-1 codes a recording may be pinned to, which an
     organization's dictation settings choose from.
 
+    A provider reached through a `speech` service connection (`openai_compatible`)
+    is not listed: it has no models to pick and no key to choose beside them. Its
+    servers are listed by `GET /service-connections`, and the organization's
+    settings name one by id.
+
     Declared before `/{provider}/models`, which would otherwise match
     "speech-to-text-models" as a provider.
     """
-    offered = speech_to_text_providers()
+    offered = [entry for entry in speech_to_text_providers() if not entry.via_connection]
     return SpeechToTextProviderList(
         items=[
             SpeechToTextProviderRead(

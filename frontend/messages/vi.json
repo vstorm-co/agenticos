@@ -2950,6 +2950,8 @@
         "keptBody": "Bản ghi {duration} của bạn được giữ lại cho đến khi bạn thử lại hoặc bỏ nó.",
         "notSetUpTitle": "Chưa thiết lập đọc chính tả.",
         "notSetUpBody": "Provider chuyển giọng nói thành văn bản của agent này không còn key dùng được.",
+        "notJson": "<strong>Đọc chính tả chưa được thiết lập đúng.</strong> Máy chủ phiên âm không trả lời theo định dạng mà tính năng đọc chính tả đọc được. Hãy nhờ quản trị viên kiểm tra máy chủ phiên âm.",
+        "notJsonAdmin": "<strong>Đọc chính tả chưa được thiết lập đúng.</strong> Máy chủ phiên âm không trả lời bằng JSON. Hãy đảm bảo kết nối của nó yêu cầu json (đặt qua API), và kiểm tra địa chỉ của kết nối.",
         "speechDenied": "Cho phép ứng dụng nhận dạng giọng nói trong phần Cài đặt của iOS rồi thử lại."
       },
       "pill": "Đọc chính tả",
@@ -4055,7 +4057,8 @@
           "workflow": "Quy trình",
           "proactive": "Chủ động",
           "table": "Bảng",
-          "whatsapp": "Áp dụng những gì"
+          "whatsapp": "Áp dụng những gì",
+          "zalo": "Zalo"
         },
         "title": "Các run đến từ đâu",
         "description": "Các run đến từ đâu - trò chuyện web, API, kênh.",
@@ -4158,7 +4161,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "Áp dụng những gì"
+          "whatsapp": "Áp dụng những gì",
+          "zalo": "Zalo"
         },
         "webhook": "đang lắng nghe",
         "polling": "đang polling",
@@ -7118,6 +7122,10 @@
         "title": "AgenticOS trên các trang được chia sẻ",
         "body": "Hiển thị một huy hiệu AgenticOS nhỏ nổi kèm liên kết GitHub trên các ứng dụng, bảng điều khiển và báo cáo công khai, và bên dưới các hội thoại được chia sẻ."
       },
+      "org-rooms": {
+        "title": "Phòng",
+        "body": "Bật hoặc tắt phòng, Global và tin nhắn trực tiếp cho cả tổ chức."
+      },
       "org-public-live-data": {
         "title": "Dữ liệu trực tiếp trên trang công khai",
         "body": "Cho phép liên kết công khai và embed hiển thị dữ liệu bảng cho người không có tài khoản hay không. Mặc định tắt, và chủ sở hữu mỗi trang vẫn phải xác nhận trang của mình."
@@ -9215,7 +9223,6 @@
       "botTokenHintImessage": "Mật khẩu máy chủ BlueBubbles. Mật khẩu được lưu trong vault; đừng đặt nó trong URL máy chủ.",
       "imessageRegisterWebhook": "Đăng ký webhook iMessage",
       "imessageWebhookHint": "Hãy lưu mọi thay đổi về endpoint hoặc mật khẩu trước. Thao tác này đăng ký một callback có xác thực trên máy chủ BlueBubbles đã lưu. Với địa chỉ AgenticOS trong mạng riêng, quản trị viên BlueBubbles phải cho phép webhook API truy cập các địa chỉ cục bộ.",
-      "imessageWebhookRegistered": "Đã đăng ký webhook iMessage",
       "imessageReactionHint": "Tuỳ chọn. Tapback của iMessage cần BlueBubbles Private API; hãy tắt mục này nếu chỉ dùng AppleScript.",
       "botTokenHintDiscord": "Token nằm dưới mục Bot trong Discord Developer Portal. Bật Message Content Intent và tắt Public Bot tại đó, rồi mời bot với các scope bot và applications.commands.",
       "botTokenHintMatrix": "Access token của tài khoản Matrix của bot: token tương thích từ `mas-cli manage issue-compatibility-token` trên homeserver có MAS, hoặc token của đăng nhập bằng mật khẩu nếu không có MAS. Sau đó hãy mời bot vào từng phòng mà nó cần trả lời.",
@@ -9404,7 +9411,11 @@
       "mattermostPluginConfigure": "Đặt địa chỉ URL HTTPS của đặc vụ này, mã nhận diện tổ chức của bạn và mã nhận diện tác vụ đã được công bố trong thiết lập bổ sung.",
       "mattermostPluginInstructions": "Name",
       "mattermostPluginFinishHint": "Sau khi kết nối trong Vật Chất, làm mới các kênh ở đây, mỗi người phải liên kết tài khoản đặc vụ của mình trước khi nói chuyện.",
-      "mattermostPluginRefresh": "Cập nhật kênh"
+      "mattermostPluginRefresh": "Cập nhật kênh",
+      "botTokenHintZalo": "Token mà Zalo Bot Creator gửi cho bạn trong Zalo khi tạo bot. Sau khi lưu, mở phần cài đặt của bot và đăng ký webhook.",
+      "zaloWebhookHint": "Zalo gửi tin nhắn tới địa chỉ công khai của hệ thống này. Hãy đăng ký sau khi lưu bot, và đăng ký lại mỗi khi đổi token. Zalo kiểm tra địa chỉ ngay lúc đó: tường lửa hoặc CDN phải cho yêu cầu của Zalo đi qua.",
+      "zaloRegisterWebhook": "Đăng ký webhook Zalo",
+      "webhookRegistered": "Đã đăng ký webhook"
     },
     "invitations": {
       "acceptInvitation": "Chấp nhận lời mời",
@@ -9501,6 +9512,10 @@
       "moreUploads": "{count, plural, other {Còn # tệp nữa trong hàng đợi tải lên}}",
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
+      "ingestionStage": "{stage, select, waiting {Đang chờ bắt đầu} reading_pages {Đang đọc trang} describing_pictures {Đang mô tả hình ảnh} indexing {Đang lập chỉ mục} other {Đang phân tích tệp}}",
+      "ingestionCount": "{step}, {completed, number} trên {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Cập nhật tiến độ lần cuối lúc {date}",
+      "ingestionMayBeStuck": "Có thể đã bị kẹt",
       "missingPictures": "Thiếu mô tả hình ảnh",
       "indexDocumentNamed": "Lập chỉ mục {name}",
       "retryPictures": "Thử lại các mô tả còn thiếu",
@@ -10146,7 +10161,8 @@
         "agentRuns": "Lượt chạy tác nhân",
         "context_summary": "Tóm tắt cuộc trò chuyện",
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",
@@ -12310,6 +12326,9 @@
     "publicAttributionSaved": "Đã lưu thương hiệu trang chia sẻ",
     "publicAttributionFailed": "Không thể cập nhật thương hiệu trang chia sẻ",
     "publicLiveData": "Trang công khai có dữ liệu trực tiếp",
+    "roomsDescription": "Cho phép thành viên sử dụng phòng, bao gồm Global và tin nhắn trực tiếp.",
+    "roomsSaved": "Đã lưu cài đặt phòng.",
+    "roomsSaveFailed": "Không thể lưu cài đặt phòng.",
     "publicLiveDataDescription": "Có cho phép trang công khai hiện dữ liệu bảng cho người không có tài khoản hay không.",
     "publicLiveDataHint": "Mặc định tắt. Khi bật, liên kết công khai và bản nhúng của trang sẽ hiện dữ liệu bảng của nó sau khi chủ sở hữu xác nhận. Tắt sẽ ẩn dữ liệu ở mọi nơi nhưng vẫn giữ các xác nhận.",
     "publicLiveDataOn": "Trang công khai giờ có thể hiện dữ liệu trực tiếp",
@@ -17142,6 +17161,14 @@
       "needs": "Một tài khoản kết nối trong Cổng với các phạm vi sản phẩm cần thiết.",
       "never": "Đừng bao giờ đọc lời tường thuật của người khác; viết thư đòi hỏi phải được chấp nhận."
     },
+    "http_files": {
+      "name": "Tệp HTTP",
+      "does": "Tải tệp xuống môi trường cô lập của dự án đã chọn và gửi kết quả đã duyệt đến một địa chỉ HTTPS cố định.",
+      "example1": "Tải bản vẽ xuống để kiểm tra",
+      "example2": "Yêu cầu phê duyệt việc gửi tệp đã kiểm tra",
+      "needs": "Một dự án đã chọn có môi trường cô lập và thông tin xác thực HTTP trong kho bảo mật.",
+      "never": "Thông tin xác thực không bao giờ vào môi trường cô lập. Tải lên cần được phê duyệt, trừ khi cuộc trò chuyện được đặt thành Phê duyệt tất cả."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Sử dụng Google Drive thông qua một tài khoản kết nối.",
@@ -18106,6 +18133,20 @@
       "connection_ids": {
         "title": "Tài khoản tổ chức",
         "description": "Tổ chức có thể dùng khả năng này. Với nhiều tài khoản, tác nhân hỏi khi nào yêu cầu được mơ hồ."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Thư mục tải xuống",
+        "description": "URL HTTPS của thư mục, kết thúc bằng dấu gạch chéo. Chỉ có thể yêu cầu tệp trong thư mục này."
+      },
+      "upload_url": {
+        "title": "URL tải lên",
+        "description": "Địa chỉ HTTPS cố định nhận tệp ở định dạng multipart. Để trống để tắt tính năng tải lên."
+      },
+      "scheme": {
+        "title": "Kiểu ủy quyền",
+        "description": "Tiền tố của mã thông báo đã lưu trong thông tin xác thực HTTP."
       }
     },
     "google_drive": {
@@ -33289,6 +33330,7 @@
     "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
   },
   "rooms": {
+    "disabled": "Tổ chức này đã tắt phòng.",
     "mute": "Tắt thông báo",
     "unmute": "Bật thông báo",
     "muted": "Đã tắt thông báo",
