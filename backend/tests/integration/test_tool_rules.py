@@ -276,6 +276,17 @@ class TestWhatAReaderIsTold:
         assert (await rules.create(ctx, _spec(_on(mail)))).warnings == ["tool_unchecked"]
         assert (await rules.create(ctx, _spec(_on(mail, None)))).warnings == []
 
+    async def test_a_tool_the_connection_does_not_list_is_saved_and_said(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        rules = ToolRuleService(db)
+
+        created = await rules.create(ctx, _spec(_on(mail, "archive")))
+
+        assert created.warnings == ["tool_unknown"]
+        [kept] = (await rules.list(ctx)).items
+        assert (kept.id, kept.tool.tool) == (created.id, "archive")
+
     async def test_a_tool_the_server_renamed_and_an_argument_it_dropped(self, db):
         ctx = await _org(db)
         mail = await _mail(db, ctx)

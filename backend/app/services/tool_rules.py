@@ -502,7 +502,12 @@ class ToolRuleService:
     async def _checked_server(
         self, ctx: AuthContext, rule: OrganizationToolRuleSpec, connection: McpConnection | None
     ) -> _Server | None:
-        """The MCP server a rule names, after refusing a rule that names nothing here."""
+        """The MCP server a rule names, after refusing a rule that names nothing here.
+
+        A tool missing from the connection's `last_tools` is not refused. That is the last
+        list one connection got, and the rule also covers other connections to the server,
+        which may have other tools. The answer to the save says `tool_unknown`.
+        """
         selector = rule.tool
         if isinstance(selector, McpToolSelector):
             if selector.catalog_key is not None:
