@@ -448,6 +448,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | WorldRouter | `worldrouter` | API key | ✓ |
 | Cheaper Inference | `cheaper_inference` | API key | ✓ |
 | Hopscotch | `hopscotch` | API key | ✓ |
+| Voight | `voight` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -493,7 +494,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -508,6 +509,7 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
+| Voight | `https://gateway.voight.xyz/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -530,6 +532,8 @@ limit; without those prices, uncapped runs remain available and costs stay unpri
 **Cheaper Inference pricing.** The picker lists models that support Chat Completions. [Rates](https://api.cheaperinference.com/public/models) can vary by route. Set input and output token prices on the profile to use a dollar limit. Without those prices, runs without a limit are still available and show no cost estimate.
 
 **Hopscotch pricing.** The picker lists the Hopscotch models that serve Chat Completions; embedding models are left out of it. The same filter applies to a custom endpoint: each model it lists needs `chat_completions` in `uniblock.endpoint_families`, so a proxy that returns model ids without that field shows an empty picker even when chat requests work. Model ids are pinned as `provider/model`, for example `z-ai/glm-5.3`. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Hopscotch costs are unpriced. See the [Hopscotch documentation](https://docs.hopscotchlabs.ai/integrations/overview).
+
+**Voight pricing.** Voight bills its own per-token rates, which can differ from the model maker's. Model ids are `vendor/model`, for example `qwen/qwen3.8-27b`. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Voight costs are unpriced. See the [Voight models and prices](https://voight.xyz/models) and the [Voight documentation](https://docs.voight.xyz/gateway/quickstart).
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -827,7 +831,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with

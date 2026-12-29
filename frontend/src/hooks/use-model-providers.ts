@@ -395,6 +395,7 @@ export const KEYED_LISTINGS = [
   "worldrouter",
   "cheaper_inference",
   "hopscotch",
+  "voight",
   ...KEYED_PLAN_ENDPOINTS,
 ];
 
