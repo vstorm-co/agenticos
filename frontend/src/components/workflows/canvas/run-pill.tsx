@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Hourglass, LoaderCircle, X } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { Check, Hourglass, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -67,7 +68,7 @@ export function RunPill({
       )}
     >
       {(state === "running" || state === "starting") && (
-        <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />
+        <Spinner aria-hidden="true" className="size-3" />
       )}
       {state === "waiting" && <Hourglass aria-hidden="true" className="size-3" />}
       {state === "done" && <Check aria-hidden="true" className="size-3" />}

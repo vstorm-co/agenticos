@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -127,6 +127,13 @@ function renderAsTiles(): void {
   });
 }
 
+/** Opens one of the page's filters, revealing them first when they are closed. */
+async function openFilter(name: string) {
+  const toggle = screen.getByRole("button", { name: /^Filters/ });
+  if (toggle.getAttribute("aria-expanded") !== "true") await userEvent.click(toggle);
+  await userEvent.click(screen.getByRole("combobox", { name }));
+}
+
 describe("WorkspaceBrowser", () => {
   beforeEach(() => {
     state.flat = {
@@ -251,41 +258,18 @@ describe("WorkspaceBrowser", () => {
     expect(screen.getByText("plain words")).toBeInTheDocument();
   });
 
-  it("keeps recent phone files collapsed until requested", async () => {
-    viewport.phone = true;
+  it("narrows to one shelf of files", async () => {
     const base = state.flat!.items[0]!;
     state.flat = {
       ...state.flat!,
-      items: Array.from({ length: 6 }, (_, index) => ({ ...base, path: "/doc-" + index + ".md" })),
-      total: 6,
+      items: ["/plan.md", "/costs.xlsx", "/photo.png"].map((path) => ({ ...base, path })),
+      total: 3,
     };
     render(<WorkspaceBrowser />);
-    const recent = screen.getByText("Recent");
-    expect(recent.closest("details")).not.toHaveAttribute("open");
-    await userEvent.click(recent);
-    expect(recent.closest("details")).toHaveAttribute("open");
-    expect(within(screen.getByRole("group")).getAllByRole("listitem")).toHaveLength(4);
-  });
-
-  it("previews the newest files above the groups once there is more than a screen", async () => {
-    const base = state.flat!.items[0]!;
-    state.flat = {
-      ...state.flat!,
-      items: Array.from({ length: 6 }, (_, index) => ({
-        ...base,
-        path: `/file-${index}.md`,
-        modified_at: new Date(Date.now() - index * 60_000).toISOString(),
-      })),
-      total: 6,
-    };
-    render(<WorkspaceBrowser />);
-
-    const recent = screen.getByRole("region", { name: "Recent" });
-    expect(within(recent).getAllByRole("listitem")).toHaveLength(4);
-    await userEvent.click(within(recent).getByRole("button", { name: "Download file-0.md" }));
-    expect(state.downloaded).toEqual([["w-1", "/file-0.md"]]);
-    await userEvent.click(within(recent).getByRole("button", { name: "Open file-0.md" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Images" }));
+    expect(screen.getByText("photo.png")).toBeVisible();
+    expect(screen.queryByText("plan.md")).toBeNull();
+    expect(screen.queryByText("costs.xlsx")).toBeNull();
   });
 
   it("lists what a search found flat, each still opening and downloading", async () => {
@@ -360,7 +344,7 @@ describe("WorkspaceBrowser", () => {
     // and grouping an empty list drew nothing at all.
     render(<WorkspaceBrowser />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Who put it there" }));
+    await openFilter("Who put it there");
     await userEvent.click(screen.getByRole("option", { name: "Attached" }));
 
     expect(screen.getByText(/No file matches that search/)).toBeVisible();
@@ -402,11 +386,11 @@ describe("WorkspaceBrowser", () => {
     const paths = () => screen.getAllByText(/\.csv/).map((node) => node.textContent?.split(" ")[0]);
     expect(paths()).toEqual(["new.csv", "old.csv"]);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Sort files" }));
+    await openFilter("Sort files");
     await userEvent.click(screen.getByRole("option", { name: "By size" }));
     expect(paths()).toEqual(["old.csv", "new.csv"]);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Sort files" }));
+    await openFilter("Sort files");
     await userEvent.click(screen.getByRole("option", { name: "By modified" }));
     expect(paths()).toEqual(["new.csv", "old.csv"]);
   });
@@ -426,7 +410,7 @@ describe("WorkspaceBrowser", () => {
     render(<WorkspaceBrowser />);
     const paths = () => screen.getAllByText(/\.csv/).map((node) => node.textContent?.split(" ")[0]);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Sort files" }));
+    await openFilter("Sort files");
     await userEvent.click(screen.getByRole("option", { name: "By agent" }));
 
     expect(paths()).toEqual(["alpha.csv", "zeta.csv", "mid.csv"]);
@@ -548,13 +532,13 @@ describe("who put a file in the workspace", () => {
   it("filters to one or the other", async () => {
     render(<WorkspaceBrowser />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Who put it there" }));
+    await openFilter("Who put it there");
     await userEvent.click(screen.getByRole("option", { name: "Attached" }));
 
     expect(screen.getByText("8b1e-book.pdf")).toBeVisible();
     expect(screen.queryByText("summary.md")).toBeNull();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Who put it there" }));
+    await openFilter("Who put it there");
     await userEvent.click(screen.getByRole("option", { name: "By the agent" }));
     expect(screen.getByText("summary.md")).toBeVisible();
     expect(screen.queryByText("8b1e-book.pdf")).toBeNull();

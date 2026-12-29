@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Clock, ExternalLink, MessageSquare, MoreHorizontal } from "lucide-react";
+import { Check, Clock, ExternalLink, MessageSquare } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
@@ -12,14 +12,8 @@ import {
   useSuggestionSource,
 } from "@/components/chat/suggestion-actions";
 import { SuggestionPriority } from "@/components/chat/suggestion-priority";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { Badge, Button, Skeleton } from "@/components/ui";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RowActions } from "@/components/ui/row-actions";
 import type { Suggestion } from "@/lib/suggestions-api";
 import styles from "./inbox-row.module.css";
 import { cn, timeAgo } from "@/lib/utils";
@@ -49,7 +43,6 @@ export function SuggestionRows({
   showDetails?: boolean;
   className?: string;
 }) {
-  const phone = usePhoneLayout();
   const t = useTranslations("chat.suggestions");
   const tInbox = useTranslations("inbox");
   const tTime = useTranslations("time");
@@ -67,7 +60,7 @@ export function SuggestionRows({
 
   return (
     <>
-      <ul aria-label={t("label")} className={cn("list-rows", className)}>
+      <ul aria-label={t("label")} className={cn(dense ? "list-rows" : styles.rows, className)}>
         {urgentFirst(items).map((suggestion) => {
           const tableId = suggestion.payload.table_id;
           const tableUrl =
@@ -98,7 +91,7 @@ export function SuggestionRows({
               className={cn(
                 dense
                   ? "list-row grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 @[48rem]/widget:grid-cols-[2rem_minmax(0,1fr)_auto]"
-                  : cn(styles.row, "list-row"),
+                  : styles.row,
               )}
             >
               <SuggestionMark
@@ -216,51 +209,38 @@ export function SuggestionRows({
                   </>
                 ) : (
                   <>
-                    <Button
-                      asChild
-                      size="sm"
-                      variant="secondary"
-                      className="touch-hit h-9 max-md:min-h-11 max-md:max-w-full max-md:rounded-full"
-                    >
-                      <Link href={(phone && workingChatUrl) || suggestionChatUrl(suggestion.id)}>
-                        <MessageSquare className="size-3.5 md:hidden" aria-hidden />
-                        <span className="max-md:truncate">
-                          {phone && workingChatUrl ? tInbox("openWorkingChat") : tInbox("discuss")}
-                        </span>
+                    <Button asChild size="sm" className={styles.main}>
+                      <Link href={workingChatUrl ?? suggestionChatUrl(suggestion.id)}>
+                        {tInbox(workingChatUrl ? "card.open" : "card.discuss")}
                       </Link>
                     </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="text-muted-foreground touch-hit size-9"
-                          aria-label={tInbox("moreActions", { title: suggestion.title })}
-                        >
-                          <MoreHorizontal className="size-4" aria-hidden />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {workingChatUrl && (
-                          <DropdownMenuItem asChild>
-                            <Link href={phone ? suggestionChatUrl(suggestion.id) : workingChatUrl}>
-                              {phone ? tInbox("discuss") : tInbox("openWorkingChat")}
-                            </Link>
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onSelect={() => take(suggestion)}>
-                          {suggestion.kind === "finding" && (
-                            <Check className="size-4" aria-hidden />
-                          )}
-                          {t(`take.${suggestion.kind}`)}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => notNow(suggestion)}>
-                          <Clock className="size-3.5" aria-hidden />
-                          {t("notNow")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className={styles.second}
+                      onClick={() => take(suggestion)}
+                    >
+                      {t(`take.${suggestion.kind}`)}
+                    </Button>
+                    <RowActions
+                      name={suggestion.title}
+                      className={cn("touch-hit size-9", styles.more)}
+                      actions={[
+                        workingChatUrl !== null && {
+                          key: "discuss",
+                          label: tInbox("discuss"),
+                          icon: MessageSquare,
+                          href: suggestionChatUrl(suggestion.id),
+                        },
+                        {
+                          key: "later",
+                          label: t("notNow"),
+                          icon: Clock,
+                          onSelect: () => notNow(suggestion),
+                        },
+                      ]}
+                    />
                   </>
                 )}
               </div>

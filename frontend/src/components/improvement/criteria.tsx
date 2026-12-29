@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
 import { useLocale, useTranslations } from "next-intl";
 import type { FamilyMove } from "@/types/eval-runs";
 import type {
@@ -274,37 +275,38 @@ export function CriteriaTable({ criteria }: { criteria: CriterionRow[] }) {
   return (
     <section className="space-y-2">
       <h4 className="text-sm font-medium">{t("title")}</h4>
-      <table className="w-full text-left text-sm">
-        <thead className="text-muted-foreground text-xs">
-          <tr>
-            <th className="py-1 pr-3 font-normal">{t("criterion")}</th>
-            <th className="py-1 pr-3 font-normal">{t("before")}</th>
-            <th className="py-1 pr-3 font-normal">{t("after")}</th>
-            <th className="py-1 font-normal">{t("moved")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {criteria.map((item) => (
-            <tr key={item.key} className="border-t">
-              <td className="py-1 pr-3">
+      <DataTable
+        dense
+        rows={criteria}
+        getRowKey={(item) => item.key}
+        columns={[
+          {
+            key: "criterion",
+            header: t("criterion"),
+            cell: (item) => (
+              <>
                 {scoredName(item, criteria)}
                 {item.skill && (
                   <span className="text-muted-foreground block text-xs">
                     {t("skill", { skill: item.skill })}
                   </span>
                 )}
-              </td>
-              <td className="py-1 pr-3 tabular-nums">
-                {t("passed", { passed: item.before, graded: item.graded })}
-              </td>
-              <td className="py-1 pr-3 tabular-nums">
-                {t("passed", { passed: item.after, graded: item.graded })}
-              </td>
-              <td className="py-1">{movedText(t, item)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </>
+            ),
+          },
+          {
+            key: "before",
+            header: t("before"),
+            cell: (item) => t("passed", { passed: item.before, graded: item.graded }),
+          },
+          {
+            key: "after",
+            header: t("after"),
+            cell: (item) => t("passed", { passed: item.after, graded: item.graded }),
+          },
+          { key: "moved", header: t("moved"), cell: (item) => movedText(t, item) },
+        ]}
+      />
     </section>
   );
 }

@@ -5,20 +5,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { Bell, Globe, Monitor, Smartphone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Badge,
-  Button,
-  PaginationBar,
-} from "@/components/ui";
+import { Badge, Button, PaginationBar } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { SectionCard } from "@/components/settings/settings-section";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -26,6 +13,7 @@ import { qk } from "@/lib/query-keys";
 import { cn, timeAgo } from "@/lib/utils";
 import type { SessionListResponse } from "@/types";
 import { useLocale, useTranslations } from "next-intl";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const PAGE_SIZE = 5;
 
@@ -141,23 +129,19 @@ export function ActiveSessions({ framed = false }: { framed?: boolean }) {
       description={t("devicesCurrentlySignedYour")}
       action={
         total > 0 ? (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <ConfirmDialog
+            trigger={
               <Button variant="outline" size="sm">
                 {t("revokeAllOthers")}
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("revokeAllOtherSessions")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("everyDeviceSignedYour")}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction onClick={handleRevokeAll}>{t("revokeAll")}</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+            title={t("revokeAllOtherSessions")}
+            description={t("everyDeviceSignedYour")}
+            cancelLabel={t("cancel")}
+            confirmLabel={t("revokeAll")}
+            destructive
+            onConfirm={handleRevokeAll}
+          />
         ) : null
       }
     >

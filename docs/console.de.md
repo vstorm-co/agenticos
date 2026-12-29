@@ -1,5 +1,5 @@
 ---
-source_sha: "834d949bbe0a"
+source_sha: "db6af32b8ec3"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -127,9 +127,9 @@ Organisationen bietet eine Suche nach Namen und Slugs der Mitgliedschaften; die 
 
 Die AI-Architect-Karte steuert die Verfügbarkeit für die Organisation ohne zusätzliche Agent-Builder-Aktion. Modell, Anweisungen und Wissen bleiben unter Agents bearbeitbar. Persönliche, Organisations- und Deployment-Einstellungen sind eine Spalte gerahmter Karten mit demselben Kopf: Titel, sichtbare Beschreibung und eine optionale Aktion rechts, ohne Symbolkachel. Zeilen setzen die Beschriftung links und das Steuerelement rechts. In schmalen Karten wechseln größere Auswahllisten in eine eigene rechtsbündige Zeile. Die Hauptaktion einer Listenseite - **Ins Team einladen** (Invite teammate), **Neue Gruppe** (New group), **Zuordnung hinzufügen** (Add mapping), **Neuer Befehl** (New command), **Schlüssel erstellen** (Create key) - steht rechts in ihrem Kopf.
 
-Die Me-Ansicht beginnt mit einer Zusammenfassung des Zeitraums als Karte, gefolgt von einem kompakten Briefing mit Titeln, Quellen und Aktionen. Vollständige Vorschläge bleiben im Posteingang.
+Die Ich-Ansicht beginnt mit dem, was auf Ihre Entscheidung wartet, gefolgt von Ihrem Zeitraum, der laufenden Arbeit Ihrer Agents, dem Erledigten und den Agents, die Sie am häufigsten nutzen. Daneben steht Ihr Tag: die für heute geplanten Routinen und Ihre offenen Aufgaben der Woche. Ein leerer Teil entfällt.
 
-Das persönliche Dashboard liest Onboarding und Briefing gemeinsam, bevor es die erste Zeile anzeigt. Ein reservierter Ladebereich verhindert wechselnde Platzhalterlayouts; andere Widgets laden unabhängig. Fehlgeschlagene Lesevorgänge können erneut versucht werden. Der Arbeitsbereich hat weder auf dem Smartphone noch auf dem Desktop eine Schaltfläche zum Erweitern; eine Größenänderung des Fensters behält ungespeicherte Felder.
+Die Teile des persönlichen Dashboards laden unabhängig voneinander, und ein fehlgeschlagener Lesevorgang kann erneut versucht werden. Der Arbeitsbereich hat weder auf dem Smartphone noch auf dem Desktop eine Schaltfläche zum Erweitern; eine Größenänderung des Fensters behält nicht gespeicherte Felder.
 
 Die Kontexteinstellungen zeigen kompakte Dateizeilen mit Einstellungen für die Nutzung durch den Agenten. Lange Beschreibungen strecken benachbarte Dateien nicht mehr; ausschließlich eingefügter Kontext erhält einen neutralen Hinweis. Availability zeigt das Plattformlogo neben dem Botnamen. Beim Teilen einer App stehen Seitenlink und Personen mit Zugriff zuerst. Ablaufdatum, Versionsbindung, Einbettung und Passwort sind zunächst unter Link-Einstellungen eingeklappt. Aktive Einschränkungen bleiben als Kennzeichnungen sichtbar; Einklappen erhält die Bearbeitung.
 
@@ -342,12 +342,12 @@ an, die Sie öffnen dürfen. Alle starten in der Ansicht **Ich**:
 
 | Ansicht          | Beantwortet                                                                                                                                                                                                                                                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ich**          | Ihr Zeitraum, Briefing und Discover-Tipps; letzte Unterhaltungen, Projekte, eigene und häufig verwendete Agents sowie letzte Visualisierungen. Entscheidungs-, Hintergrundthemen- und Freigabekarten entfallen in dieser persönlichen Standardansicht.                                                                        |
+| **Ich**          | Was auf Sie wartet, Ihr Zeitraum, laufende und erledigte Arbeit, Ihre Agents und daneben Ihr Tag: geplante Routinen und Aufgaben. Die Ansicht ist für alle gleich und nicht anpassbar. |
 | **Organisation** | Die anordenbare Seite unten                                                                                                                                                                                                                                                                                                   |
 | **Gruppe**       | Die Mitglieder einer [Gruppe](departments.md) - ihre Runs, Ausgaben, Modelle, wann sie arbeiten und wer es am meisten nutzt. Die Gruppe wählen Sie neben dem Schalter. Eine Gruppe, deren Mitglieder im Zeitraum nichts ausgeführt haben, sagt das einmal, mit einem Weg zur Gruppe, statt eine Seite leerer Karten zu zeigen |
 | **Deployment**   | Nur für einen [Deployment-Admin](permissions.md) — Plattformsummen, Health, aktivste Tenants, Bewertungen                                                                                                                                                                                                                     |
 
-Das persönliche Briefing richtet Titel und Quelle an den Aktionen aus. Discover folgt direkt darunter. Letzte Visualisierungen zeigen ihre Bilder vollständig in zentrierten Vorschauen. Beantwortete Fragen warten nicht mehr, sobald der Server die zugelassene Fortsetzung startet. Ein Klick schließt schließbare Toasts mit kurzem Ausblenden; laufende Vorgänge bleiben sichtbar.
+Ein wartender Eintrag in der Ich-Ansicht ist wie im Posteingang eine Karte, auf der Sie direkt antworten. Solange noch nichts ausgeführt wurde, zeigt die Ansicht stattdessen **Erste Schritte** und Discover. Beantwortete Fragen warten nicht mehr, sobald der Server die zugelassene Fortsetzung startet. Ein Klick schließt schließbare Toasts mit kurzem Ausblenden; laufende Vorgänge bleiben sichtbar.
 
 Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
 

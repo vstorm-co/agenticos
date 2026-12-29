@@ -319,8 +319,6 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
             <ListFilters
               open={filtersOpen || runProblem !== undefined}
               onOpenChange={setFiltersOpen}
-              compact
-              below
               active={
                 Number(step !== null) +
                 Number(outcomes.length > 0) +

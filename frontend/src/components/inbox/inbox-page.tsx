@@ -1,14 +1,8 @@
 "use client";
 
+import { CountPill } from "@/components/ui/count-pill";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import {
-  CheckCheck,
-  CircleAlert,
-  Radar,
-  SlidersHorizontal,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+import { CheckCheck, Radar, SlidersHorizontal, UserCheck, type LucideIcon } from "lucide-react";
 import { InboxIcon as InboxIcon } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -17,6 +11,7 @@ import { YourSuggestions } from "@/components/assistant/your-suggestions";
 import { DIALOG_FORM } from "@/lib/dialog-sizes";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useUrlState } from "@/hooks/use-url-state";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { SuggestionMark } from "@/components/chat/suggestion-actions";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -45,7 +40,7 @@ import { useSuggestionHistory, useSuggestions } from "@/hooks/use-suggestions";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type { Suggestion } from "@/lib/suggestions-api";
-import { timeAgo } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import { crossfade } from "@/lib/page-swap";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
@@ -61,23 +56,21 @@ import {
   WorkflowQuestionsWaiting,
 } from "./workflow-questions-waiting";
 
-type Filter = "all" | "urgent" | "watches" | "suggestions" | "done";
+type Filter = "all" | "approvals" | "watches" | "done";
 
-const FILTERS: Filter[] = ["all", "urgent", "watches", "suggestions", "done"];
+const FILTERS: Filter[] = ["all", "approvals", "watches", "done"];
 
 const FILTER_ICONS: Record<Filter, LucideIcon> = {
   all: InboxIcon,
-  urgent: CircleAlert,
+  approvals: UserCheck,
   watches: Radar,
-  suggestions: Sparkles,
   done: CheckCheck,
 };
 
 const KEEPS: Record<Exclude<Filter, "done">, (item: Suggestion) => boolean> = {
   all: () => true,
-  urgent: (item) => item.urgent === true,
+  approvals: () => false,
   watches: (item) => item.kind === "finding",
-  suggestions: (item) => item.kind !== "finding",
 };
 
 /** `?filter=watches` from the Watches card opens the inbox already narrowed. */
@@ -111,13 +104,12 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
   const isLoading = suggested.isLoading || pending.isLoading;
   const error = suggested.error ?? pending.error;
   const refetch = () => Promise.all([suggested.refetch(), pending.refetch()]);
-  const showsUrgent = filter === "all" || filter === "urgent";
+  const showsUrgent = filter === "all" || filter === "approvals";
   const showsApprovals = showsUrgent && !isLoading && !error && approvals > 0;
   // What setup still needs is nobody waiting, so it closes the list and stays out
   // of every count, here and in the navigation.
   const setup = useSetupSteps();
-  const showsSetup =
-    setup.length > 0 && !isLoading && !error && (filter === "all" || filter === "suggestions");
+  const showsSetup = setup.length > 0 && !isLoading && !error && filter === "all";
   const waiting = suggestions.length + approvals + questions.count + workflowQuestions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
   const showsWorkflowQuestions =
@@ -126,6 +118,8 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
   const loaded =
     !isLoading && !questionsLoading && !error && !questions.error && !workflowQuestions.error;
   const counted = loaded && waiting > 0;
+  const blocked = approvals + questions.count + workflowQuestions.count;
+  const counts: Partial<Record<Filter, number>> = { all: waiting, approvals: blocked };
   const changeFilter = (value: string) => {
     const next = FILTERS.find((each) => each === value);
     if (next) setFilter(next === "all" ? null : next);
@@ -146,7 +140,12 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
     phone && !preview && loaded && Object.values(cards).some((items) => items.length > 0);
 
   const list = (
-    <ListCard fill={!preview} namedByPage title={t("title")} contentClassName="p-0">
+    <ListCard
+      fill={!preview}
+      namedByPage
+      title={t("title")}
+      contentClassName={cn("p-0", styles.list)}
+    >
       {showsQuestions && <QuestionsWaiting questions={questions} />}
       {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
       {showsApprovals && (
@@ -188,15 +187,14 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
         actions={
           <Dialog>
             <DialogTrigger asChild>
-              {/* The icon alone on a phone, where the label made a settings
-                  link the widest thing on the screen. */}
               <Button
-                variant="outline"
-                className="max-sm:size-11 max-sm:rounded-full max-sm:px-0"
+                variant="ghost"
+                size="icon"
+                className="max-sm:size-11 max-sm:rounded-full"
                 title={t("preferences")}
+                aria-label={t("preferences")}
               >
                 <SlidersHorizontal className="size-4" aria-hidden />
-                <span className="max-sm:sr-only">{t("preferences")}</span>
               </Button>
             </DialogTrigger>
             <DialogContent className={DIALOG_FORM}>
@@ -209,8 +207,6 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
           </Dialog>
         }
       />
-      {/* The filters are views of the page, so they are the page's tabs above
-          the card - the strip Runs and a project use - not pills inside it. */}
       {phone ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           <div className="flex shrink-0 items-center gap-2" data-tour="inbox-filters">
@@ -226,12 +222,9 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
               >
                 <SelectValue />
                 {filter === "all" && counted && (
-                  <span
-                    aria-label={t("waiting", { count: waiting })}
-                    className="bg-foreground/10 ms-auto rounded-full px-2 py-0.5 text-xs tabular-nums"
-                  >
+                  <CountPill aria-label={t("waiting", { count: waiting })} className="ms-auto">
                     {waiting}
-                  </span>
+                  </CountPill>
                 )}
               </SelectTrigger>
               <SelectContent>
@@ -253,30 +246,29 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
         </div>
       ) : (
         <Tabs value={filter} className="flex min-h-0 flex-1 flex-col" onValueChange={changeFilter}>
-          <TabsList aria-label={t("filterLabel")} className="shrink-0" data-tour="inbox-filters">
-            {FILTERS.map((value) => {
-              const Icon = FILTER_ICONS[value];
-              return (
-                <TabsTrigger key={value} value={value} className="gap-1 px-3 sm:gap-2 sm:px-3">
-                  <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
-                  {t(`filter.${value}`)}
-                  {/* What waits, on the tab that shows all of it - the card
-                    below keeps no header row just to say so. */}
-                  {value === "all" && counted ? (
-                    <span
-                      aria-label={t("waiting", { count: waiting })}
-                      className="bg-foreground/10 text-foreground/80 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums sm:ms-1 sm:px-2"
-                    >
-                      {waiting}
-                    </span>
-                  ) : null}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
+          <PageToolbar>
+            <TabsList aria-label={t("filterLabel")} className="shrink-0" data-tour="inbox-filters">
+              {FILTERS.map((value) => {
+                const count = loaded ? (counts[value] ?? 0) : 0;
+                return (
+                  <TabsTrigger key={value} value={value} className="gap-2 px-3">
+                    {t(`filter.${value}`)}
+                    {count > 0 && (
+                      <span
+                        aria-label={t("waiting", { count })}
+                        className="text-muted-foreground text-xs tabular-nums"
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </PageToolbar>
           {/* One panel whose value is always the active one, so every tab's
             `aria-controls` names the list it narrows. */}
-          <TabsContent value={filter} className="mt-2 flex min-h-0 flex-1 flex-col">
+          <TabsContent value={filter} className="flex min-h-0 flex-1 flex-col">
             {list}
           </TabsContent>
         </Tabs>
@@ -338,9 +330,9 @@ function Decided() {
     }
   };
   return (
-    <ul className="list-rows">
+    <ul className={styles.rows}>
       {decided.map((item) => (
-        <li key={item.id} aria-label={item.title} className={`${styles.row} list-row`}>
+        <li key={item.id} aria-label={item.title} className={styles.row}>
           <SuggestionMark suggestion={item} className={`bg-muted shadow-none ${styles.mark}`} />
           <div className="min-w-0">
             <p className={styles.title}>{item.title}</p>

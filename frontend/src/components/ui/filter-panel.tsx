@@ -12,23 +12,27 @@ export function FilterPanel({
   trigger,
   children,
   className,
+  open,
+  onOpenChange,
 }: {
   title: string;
   trigger: ReactElement;
   children: ReactNode;
   className: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const phone = usePhoneLayout();
   if (phone)
     return (
-      <PhoneFilters title={title} trigger={trigger}>
+      <PhoneFilters title={title} trigger={trigger} open={open} onOpenChange={onOpenChange}>
         {children}
       </PhoneFilters>
     );
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="end" className={className}>
+      <PopoverContent align="end" aria-label={title} className={className}>
         {children}
       </PopoverContent>
     </Popover>

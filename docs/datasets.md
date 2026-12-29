@@ -15,7 +15,7 @@ imported from a file, taken from a real conversation where somebody rated
 the answer down, or drafted by the case generator and accepted by a person. The last is usually the most useful, because it is a question
 a person actually asked and an answer that actually disappointed them.
 
-**Cases**, **Results** and **Settings** share one workspace that fills the page. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. Add case, Import, Generate cases and Add from Activity stay beside the cases table. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
+**Cases**, **Results** and **Settings** share one workspace that fills the page. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. **Add case** and **Generate cases** stand over the cases; **Import** and **Add from Activity** are in the dataset's **⋯** menu. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
 
 **Generate cases** opens its configuration dialog directly from Cases. Starting generation opens the proposals view; cancelling keeps you with the cases. Reference and actual answers support Markdown, with expandable previews for long content. On a wide screen, answer details show them side by side.
 
@@ -33,8 +33,8 @@ Use Cases to prepare data, Results to inspect runs and answers, and Settings to 
 4. **Review results.** Inspect the answers and the criteria they passed or failed. Completed evals offer a shortcut to Review.
 
 The cases table uses coloured labels for sources, expectations and tags. Click a
-row to open it; its action menu holds Edit and Delete. Generation and import stay
-visible beside Add case, while Activity is in the additional-actions menu.
+row to open it; its action menu holds Edit and Delete.
+Before each question stands how the last finished run answered it, right or wrong.
 
 ## What a case holds
 

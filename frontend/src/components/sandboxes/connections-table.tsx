@@ -6,10 +6,12 @@ import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-r
 import { useMemo, type ReactNode } from "react";
 import { Pencil, ShieldCheck, Star, Trash2 } from "lucide-react";
 
-import { Badge, Button, DataTable, type Column } from "@/components/ui";
+import { Badge, DataTable, type Column } from "@/components/ui";
 import { ConnectionKindIcon } from "./connection-kind-icon";
 import type { SandboxConnectionRecord } from "@/lib/sandbox-connections-api";
 import { useTranslations } from "next-intl";
+
+import { RowActions } from "@/components/ui/row-actions";
 
 interface ConnectionsTableProps {
   connections: readonly SandboxConnectionRecord[];
@@ -148,41 +150,30 @@ export function ConnectionsTable({
         header: t("actions"),
         align: "right",
         cell: (connection) => (
-          <div className="flex justify-end gap-1 @max-md/table:justify-start">
-            {connection.kind === "docker" && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onInspect(connection)}
-                aria-label={t("whatNamedAllows", { name: connection.name })}
-                title={t("whatNamedAllows", { name: connection.name })}
-              >
-                {/* An icon on a phone, where the words took the name's room. */}
-                <ShieldCheck className="hidden h-4 w-4 @max-[64rem]/table:block" aria-hidden />
-                <span className="@max-[64rem]/table:hidden">{t("whatAllows")}</span>
-              </Button>
-            )}
-            {canManage && (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => onEdit(connection)}
-                  aria-label={tc("editNamed", { name: connection.name })}
-                >
-                  <Pencil className="h-4 w-4" aria-hidden />
-                </Button>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  onClick={() => onDelete(connection)}
-                  aria-label={tc("deleteNamed", { name: connection.name })}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                </Button>
-              </>
-            )}
-          </div>
+          <RowActions
+            name={connection.name}
+            actions={[
+              connection.kind === "docker" && {
+                key: "inspect",
+                label: t("whatAllows"),
+                icon: ShieldCheck,
+                onSelect: () => onInspect(connection),
+              },
+              canManage && {
+                key: "edit",
+                label: tc("edit"),
+                icon: Pencil,
+                onSelect: () => onEdit(connection),
+              },
+              canManage && {
+                key: "delete",
+                label: tc("delete"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => onDelete(connection),
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -214,7 +205,6 @@ export function ConnectionsTable({
       skeletonRows={3}
       stackOnNarrow
       getRowKey={(connection) => connection.id}
-      className="rounded-none border-0 bg-transparent"
     />
   );
 }

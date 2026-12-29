@@ -72,7 +72,7 @@ describe("ViewSwitcher", () => {
   });
 });
 
-it("keeps the same surface clearance for actions when there is only one view", () => {
+it("keeps the actions when there is only one view to be on", () => {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <ViewSwitcher
@@ -86,5 +86,6 @@ it("keeps the same surface clearance for actions when there is only one view", (
       />
     </NextIntlClientProvider>,
   );
-  expect(screen.getByRole("button", { name: "Filters" }).parentElement).toHaveClass("mb-4");
+  expect(screen.queryByRole("group", { name: "Dashboard view" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Filters" })).toBeVisible();
 });

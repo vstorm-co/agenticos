@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, Label } from "@/components/ui";
 import { useStart } from "@/hooks/use-start";
@@ -107,11 +108,7 @@ export function StartTasks({ data }: { data: Onboarding }) {
                         : "workbench.getAccess",
                   )}
               {saving && chatAgent ? (
-                <LoaderCircle
-                  size={16}
-                  className="animate-spin motion-reduce:animate-none"
-                  aria-hidden
-                />
+                <Spinner width={16} height={16} aria-hidden />
               ) : (
                 <ArrowRight size={16} aria-hidden />
               )}

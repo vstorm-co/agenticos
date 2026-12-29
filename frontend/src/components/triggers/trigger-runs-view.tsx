@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { FilteredEventDiagnostic } from "./filtered-event-diagnostic";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Loader2, PlayCircle, XCircle } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, PlayCircle, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -211,7 +212,7 @@ function RunHistory({
       <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
         {starting && (
           <li className="text-muted-foreground flex items-center gap-2 px-6 py-3 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Spinner className="h-4 w-4" />
             {t("fireStarting")}
           </li>
         )}

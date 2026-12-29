@@ -30,6 +30,8 @@ import { listedFile, type GroupingTarget } from "@/components/rag/document-group
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { EditionsBar } from "@/components/rag/editions-bar";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
+import { SplitView } from "@/components/ui/side-panel";
+import { KBDocumentPanel } from "@/components/kb/document-panel";
 import { KBDocumentViewer } from "@/components/kb/document-viewer";
 import { KBSearchTab } from "@/components/rag/search-tab";
 import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
@@ -43,7 +45,9 @@ import { useUrlOverlay } from "@/hooks/use-url-state";
 import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
 import type { IngestionOverride, KBDocument, KnowledgeBaseUpdateInput } from "@/types";
+import { getErrorMessage } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 interface KBDetailPageProps {
   params: Promise<{ id: string }>;
@@ -60,6 +64,7 @@ function parseTab(value: string | null, maySeeGaps: boolean): KBTab {
 
 export default function KBDetailPage({ params }: KBDetailPageProps) {
   const t = useTranslations("pages.kb");
+  const tErrors = useTranslations("errors");
   const tGaps = useTranslations("knowledgeGaps");
   const router = useRouter();
   const { id } = use(params);
@@ -139,6 +144,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // dismissed and reopened does not close the newer one.
   const wizardSession = useRef(0);
   const [viewerDoc, setViewerDoc] = useState<KBDocument | null>(null);
+  // The panel beside the list shows the file; the window shows what became of it.
+  const [fullView, setFullView] = useState(false);
+  const [retryingFailed, setRetryingFailed] = useState(false);
+  const [groupingByName, setGroupingByName] = useState(false);
   const [groupingTarget, setGroupingTarget] = useState<GroupingTarget | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -260,6 +269,20 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
       }),
   };
 
+  const failedCount = kb.failed_count ?? 0;
+  const loadedFailed = documents.filter((doc) => doc.status === "error" && doc.has_file);
+  const retryFailed = async () => {
+    setRetryingFailed(true);
+    try {
+      for (const doc of loadedFailed) await retryDocument(doc.id, uploadOverride);
+      void refresh();
+    } catch (failure) {
+      toast.error(getErrorMessage(failure, tErrors));
+    } finally {
+      setRetryingFailed(false);
+    }
+  };
+
   return (
     <FileDropZone
       collectionName={kb.name}
@@ -290,6 +313,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
+          onGroupByName={kb.editions_enabled ? () => setGroupingByName(true) : undefined}
         />
       </div>
 
@@ -401,6 +425,8 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             <EditionsBar
               kbId={id}
               mayEdit={mayEdit}
+              byName={groupingByName}
+              onByName={setGroupingByName}
               filter={documentQuery?.versions}
               onFilter={(versions) => void goToDocumentsPage(0, { ...documentQuery, versions })}
               target={groupingTarget}
@@ -408,27 +434,74 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               onOpenFile={setViewerDoc}
             />
           )}
-          <DocumentsTable
-            key={`${id}:${documentsPage}`}
-            onParse={parseDocuments}
-            kbId={id}
-            documents={documents}
-            documentsTotal={documentsTotal}
-            query={documentQuery}
-            onQuery={(next) => void goToDocumentsPage(0, next)}
-            page={documentsPage}
-            pageSize={documentsPageSize}
-            isLoading={isLoading}
-            mayEdit={mayEdit}
-            onPage={(page) => void goToDocumentsPage(page)}
-            onPreview={setViewerDoc}
-            onRemove={setRemovingDocument}
-            onRetry={(doc) =>
-              retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
+          {failedCount > 0 && documentQuery?.status !== "error" && (
+            <div
+              role="status"
+              className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-3 text-sm"
+            >
+              <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />
+              <p className="min-w-0 flex-1">
+                {loadedFailed.length === 1 && failedCount === 1
+                  ? t("fileFailedNamed", { name: loadedFailed[0]!.filename })
+                  : t("filesFailedWhy", { count: failedCount })}
+              </p>
+              {mayEdit && loadedFailed.length === failedCount ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={retryingFailed}
+                  onClick={() => void retryFailed()}
+                >
+                  <RefreshCw className="size-3.5" aria-hidden />
+                  {t("retry")}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void goToDocumentsPage(0, { ...documentQuery, status: "error" })}
+                >
+                  {t("showFailed")}
+                </Button>
+              )}
+            </div>
+          )}
+          <SplitView
+            panel={
+              viewerDoc?.has_file &&
+              !fullView && (
+                <KBDocumentPanel
+                  key={viewerDoc.id}
+                  kbId={kb.id}
+                  doc={documents.find((doc) => doc.id === viewerDoc.id) ?? viewerDoc}
+                  onOpenFull={() => setFullView(true)}
+                  onClose={() => setViewerDoc(null)}
+                />
+              )
             }
-            onChooseFiles={() => fileInputRef.current?.click()}
-            {...(kb.editions_enabled ? versionActions : {})}
-          />
+          >
+            <DocumentsTable
+              key={`${id}:${documentsPage}`}
+              onParse={parseDocuments}
+              kbId={id}
+              documents={documents}
+              documentsTotal={documentsTotal}
+              query={documentQuery}
+              onQuery={(next) => void goToDocumentsPage(0, next)}
+              page={documentsPage}
+              pageSize={documentsPageSize}
+              isLoading={isLoading}
+              mayEdit={mayEdit}
+              onPage={(page) => void goToDocumentsPage(page)}
+              onPreview={setViewerDoc}
+              onRemove={setRemovingDocument}
+              onRetry={(doc) =>
+                retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
+              }
+              onChooseFiles={() => fileInputRef.current?.click()}
+              {...(kb.editions_enabled ? versionActions : {})}
+            />
+          </SplitView>
         </TabsContent>
 
         <TabsContent value="search" className="flex min-h-0 flex-1 flex-col">
@@ -551,15 +624,19 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       )}
 
-      {viewerDoc !== null && (
+      {viewerDoc !== null && (fullView || !viewerDoc.has_file) && (
         <KBDocumentViewer
           kbId={kb.id}
           kbName={kb.name}
           doc={viewerDoc}
-          onClose={() => setViewerDoc(null)}
+          onClose={() => {
+            setFullView(false);
+            setViewerDoc(null);
+          }}
           mayEdit={mayEdit}
           onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
           onIndexed={() => {
+            setFullView(false);
             setViewerDoc(null);
             void refresh();
             void refreshIngestion();

@@ -27,6 +27,7 @@ import type {
   WorkflowGraph,
 } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 /** The steps whose answer a model writes - `MODEL_STEPS` in `workflow_evals.py`. */
 export const MODEL_STEPS: ReadonlySet<string> = new Set([
@@ -93,9 +94,7 @@ export function StepEvals({
       )}
 
       {isLoading ? null : cases.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
-          {t("none")}
-        </p>
+        <EmptyNote>{t("none")}</EmptyNote>
       ) : (
         <ul className="divide-border divide-y rounded-lg border">
           {cases.map((one) => (

@@ -179,7 +179,7 @@ describe("TriggerRow run list", () => {
     expect(summary).toHaveClass("basis-full", "@min-[48rem]/routine:basis-0");
     expect(within(summary).getByText("Weekly planning and priorities")).toBeVisible();
     expect(within(summary).getByText(prompt)).toBeVisible();
-    for (const name of ["Run now", "Edit", "Pause", "Delete"]) {
+    for (const name of ["Run now", "Edit", "Delete"]) {
       const action = screen.getByRole("button", { name });
       expect(action).toBeEnabled();
       expect(summary).not.toContainElement(action);
@@ -198,8 +198,8 @@ describe("TriggerRow run list", () => {
     await user.hover(screen.getByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Edit");
     await user.unhover(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.focus(screen.getByRole("button", { name: "Pause" }));
-    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Pause"));
+    fireEvent.focus(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Delete"));
     rerender(<TriggerRow trigger={trigger({ is_active: false })} />);
     expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
     await user.hover(screen.getByRole("button", { name: "Run now" }).parentElement!);
@@ -331,7 +331,7 @@ describe("TriggerRow run list", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     render(<TriggerRow trigger={trigger()} />, { wrapper });
 
-    await user.click(screen.getByRole("button", { name: "Pause" }));
+    await user.click(screen.getByRole("switch", { checked: true }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: false });
@@ -577,7 +577,7 @@ it("reopens pending setup from Resume without enabling an unreviewed routine", a
     />,
     { wrapper },
   );
-  await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+  await userEvent.click(screen.getByRole("switch", { checked: false }));
   expect(await screen.findByRole("dialog", { name: "Routine access" })).toBeVisible();
   expect(apiClient.patch).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Finish later" }));
@@ -613,7 +613,7 @@ it("finishes deferred setup before enabling the routine", async () => {
     is_active: true,
   });
   render(<TriggerRow trigger={pending} />, { wrapper });
-  await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+  await userEvent.click(screen.getByRole("switch", { checked: false }));
   await userEvent.click(await screen.findByRole("button", { name: "Save and enable" }));
   await waitFor(() =>
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: true }),

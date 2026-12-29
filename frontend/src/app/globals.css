@@ -5071,3 +5071,8 @@ button[data-press-feedback="surface"]:active {
     transform: translateY(1.75rem);
   }
 }
+
+/* A count beside an empty list's own words would say "none" twice. */
+#main:has([data-empty="none"]) [data-page-toolbar] [data-slot="list-count"] {
+  display: none;
+}

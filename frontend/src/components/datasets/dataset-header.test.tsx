@@ -60,15 +60,13 @@ describe("DatasetHeader", () => {
     expect(screen.queryByText("10 training · 14 holdout")).toBeNull();
   });
 
-  it("adds a case from the button and puts every rarer action in the menu", async () => {
-    const onAddCase = vi.fn();
+  it("keeps the run beside the name and every rarer action in the menu", async () => {
     const on = handlers();
     render(
       <DatasetHeader
         dataset={dataset()}
         version={null}
         actions={<button type="button">Run evals</button>}
-        onAddCase={onAddCase}
         onImport={vi.fn()}
         {...on}
       />,
@@ -76,8 +74,12 @@ describe("DatasetHeader", () => {
 
     expect(screen.getByRole("button", { name: "Run evals" })).toBeInTheDocument();
     expect(screen.getByText("v2")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Add case" }));
-    expect(onAddCase).toHaveBeenCalled();
+    await openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Add from Activity" })).toHaveAttribute(
+      "href",
+      "/runs?dataset=d1",
+    );
+    await userEvent.keyboard("{Escape}");
 
     for (const [item, handler] of [
       ["Edit details", on.onEditDetails],
@@ -99,7 +101,6 @@ describe("DatasetHeader", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Add case" })).toBeNull();
     expect(screen.queryByText("v0")).toBeNull();
     await openMenu();
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);

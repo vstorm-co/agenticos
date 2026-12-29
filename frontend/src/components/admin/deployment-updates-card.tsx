@@ -1,16 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  Clock,
-  Copy,
-  Download,
-  Loader2,
-  RefreshCw,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowUpRight, Check, Clock, Copy, Download, RefreshCw, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { SETTINGS_ROWS, SettingsRow } from "@/components/settings/settings-section";
@@ -258,7 +250,7 @@ export function DeploymentUpdatesCard() {
             label={
               <span className="flex items-center gap-2">
                 {running ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Spinner className="size-4" />
                 ) : operation.phase === "succeeded" ? (
                   <ShieldCheck className="size-4" />
                 ) : (

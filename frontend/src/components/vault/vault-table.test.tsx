@@ -1,3 +1,4 @@
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { render as baseRender, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -96,10 +97,10 @@ describe("phone vault rows", () => {
     const details = within(screen.getByRole("dialog", { name: /Payroll/ }));
     expect(details.getByText("shared with 2 people")).toBeVisible();
     expect(details.getByText("Custom service")).toBeVisible();
-    expect(details.queryByRole("button", { name: /Rotate|Delete|Manage access/ })).toBeNull();
+    expect(details.queryByRole("button", { name: /More actions/ })).toBeNull();
     await user.click(row("Close"));
     await user.click(row("Mine"));
-    await user.click(row("Rotate Mine"));
+    await chooseRowAction("Mine", "Rotate");
     expect(rotate).toHaveBeenCalledWith(personal);
   });
 
@@ -157,11 +158,12 @@ describe("phone vault rows", () => {
     expect(screen.queryByRole("button", { name: /Reconnect|Disconnect/ })).toBeNull();
     await user.click(row("Close"));
     await user.click(row("ops@example.test"));
-    expect(screen.queryByRole("button", { name: /Reconnect/ })).toBeNull();
-    expect(row("Disconnect ops@example.test")).toBeVisible();
+    const ops = await openRowActions("ops@example.test");
+    expect(ops.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Disconnect"]);
+    await user.keyboard("{Escape}");
     await user.click(row("Close"));
     await user.click(row("Personal"));
-    await user.click(row("Reconnect alex@example.test"));
+    await chooseRowAction("Personal", "Reconnect");
     expect(reconnect).toHaveBeenCalledWith(expired);
   });
 });
@@ -206,14 +208,14 @@ describe("the keys", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Rotate Main OpenAI" }));
+    await chooseRowAction("Main OpenAI", "Rotate");
 
     expect(onRotate).toHaveBeenCalled();
   });
 });
 
 describe("the rotate action", () => {
-  it("hides rotation for a protected credential while keeping access and deletion actions", () => {
+  it("hides rotation for a protected credential while keeping access and deletion actions", async () => {
     render(
       <VaultTable
         secrets={[secret({ name: "Priced key", can_edit: true, can_rotate: false })]}
@@ -224,9 +226,11 @@ describe("the rotate action", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Rotate Priced key" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /manage access to priced key/i })).toBeVisible();
-    expect(screen.getByRole("button", { name: /delete priced key/i })).toBeVisible();
+    const menu = await openRowActions("Priced key");
+    expect(menu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Share",
+      "Delete",
+    ]);
   });
 
   it("is a reconnect for a ChatGPT sign-in, which is replaced by signing in again", async () => {
@@ -247,8 +251,10 @@ describe("the rotate action", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Rotate a-key" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Reconnect My ChatGPT" }));
+    const plain = await openRowActions("a-key");
+    expect(plain.getByRole("menuitem", { name: "Rotate" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await chooseRowAction("My ChatGPT", "Reconnect");
 
     expect(onRotate).toHaveBeenCalledWith(chatgpt);
   });
@@ -269,11 +275,10 @@ it("shows actions only on individually editable keys while retaining read-only m
     />,
   );
   expect(screen.getByText("Read-only key")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Rotate Read-only key" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Delete Read-only key" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Delete Granted key" }));
+  expect(screen.queryByRole("button", { name: "More actions for Read-only key" })).toBeNull();
+  await chooseRowAction("Granted key", "Delete");
   expect(onDelete).toHaveBeenCalledWith(edit);
-  await userEvent.click(screen.getByRole("button", { name: /access.*Granted key/i }));
+  await chooseRowAction("Granted key", "Share");
   expect(onShare).toHaveBeenCalledWith(edit);
 });
 
@@ -315,11 +320,11 @@ it("keeps personal and organization accounts in the same table with owner-specif
   expect(screen.getAllByRole("table")).toHaveLength(1);
   expect(screen.getByText("alex@example.test")).toBeInTheDocument();
   expect(screen.getByText("sales@example.test")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Reconnect alex@example.test" }));
+  await chooseRowAction("alex@example.test", "Reconnect");
   expect(reconnect).toHaveBeenCalledWith(expect.objectContaining({ id: "a1", owner: "personal" }));
-  await userEvent.click(screen.getByRole("button", { name: "Disconnect alex@example.test" }));
+  await chooseRowAction("alex@example.test", "Disconnect");
   expect(disconnect).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }));
-  expect(screen.queryByRole("button", { name: "Disconnect sales@example.test" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More actions for sales@example.test" })).toBeNull();
 });
 
 it("shows data without promising unavailable account actions or inventing an account creator", () => {
@@ -344,8 +349,7 @@ it("shows data without promising unavailable account actions or inventing an acc
       onDelete={noop}
     />,
   );
-  expect(screen.queryByRole("button", { name: /^Reconnect/ })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Disconnect sales@example.test" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More actions for sales@example.test" })).toBeNull();
   expect(screen.getAllByLabelText("Not recorded")).toHaveLength(2);
 });
 
@@ -442,98 +446,25 @@ describe("authorizing a Dropbox credential again", () => {
     const authorize = vi.fn();
     renderWith([dropbox], authorize);
 
-    await userEvent.click(screen.getByRole("button", { name: "Authorize Team Dropbox again" }));
+    await chooseRowAction("Team Dropbox", "Authorize again");
 
     expect(authorize).toHaveBeenCalledWith(dropbox);
   });
 
-  it("is not offered when the reader may not edit it", () => {
+  it("is not offered when the reader may not edit it", async () => {
     renderWith([secret({ kind: "dropbox_app", can_edit: false })], vi.fn());
-    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
   });
 
-  it("is not offered on any other kind of credential", () => {
+  it("is not offered on any other kind of credential", async () => {
     renderWith([secret({ kind: "api_key", can_edit: true })], vi.fn());
-    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /More actions/ }));
+    expect(screen.queryByRole("menuitem", { name: "Authorize again" })).toBeNull();
   });
 
-  it("is not offered by a table that was given no way to do it", () => {
+  it("is not offered by a table that was given no way to do it", async () => {
     renderWith([secret({ kind: "dropbox_app", can_edit: true })]);
-    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
-  });
-});
-
-describe("naming the row actions on hover", () => {
-  const ACCOUNT = {
-    id: "a1",
-    owner: "personal" as const,
-    email: "kim@acme.test",
-    provider: "google" as const,
-    scopes: [],
-    needs_reconnect: true,
-    created_at: "2026-11-01",
-  };
-
-  it.each([
-    "Manage access to Team Dropbox",
-    "Authorize Team Dropbox again",
-    "Rotate Team Dropbox",
-    "Delete Team Dropbox",
-  ])("shows %s as a tooltip on a key", async (name) => {
-    render(
-      <VaultTable
-        secrets={[secret({ name: "Team Dropbox", kind: "dropbox_app", can_edit: true })]}
-        purposes={PURPOSES}
-        onShare={noop}
-        onRotate={noop}
-        onDelete={noop}
-        onAuthorizeAgain={noop}
-      />,
-    );
-
-    await userEvent.hover(screen.getByRole("button", { name }));
-
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(name);
-  });
-
-  it.each(["Reconnect kim@acme.test", "Disconnect kim@acme.test"])(
-    "shows %s as a tooltip on an account",
-    async (name) => {
-      render(
-        <VaultTable
-          secrets={[]}
-          purposes={PURPOSES}
-          accounts={[ACCOUNT]}
-          canManageAccount={() => true}
-          onShare={noop}
-          onRotate={noop}
-          onDelete={noop}
-          onReconnectAccount={noop}
-          onDisconnectAccount={noop}
-        />,
-      );
-
-      await userEvent.hover(screen.getByRole("button", { name }));
-
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(name);
-    },
-  );
-
-  it("still runs the action when the hinted button is clicked", async () => {
-    const onDelete = vi.fn();
-    const key = secret({ name: "Old", can_edit: true });
-    render(
-      <VaultTable
-        secrets={[key]}
-        purposes={PURPOSES}
-        onShare={noop}
-        onRotate={noop}
-        onDelete={onDelete}
-      />,
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "Delete Old" }));
-
-    expect(onDelete).toHaveBeenCalledWith(key);
+    await userEvent.click(screen.getByRole("button", { name: /More actions/ }));
+    expect(screen.queryByRole("menuitem", { name: "Authorize again" })).toBeNull();
   });
 });

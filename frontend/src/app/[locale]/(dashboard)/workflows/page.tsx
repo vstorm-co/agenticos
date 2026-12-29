@@ -172,14 +172,14 @@ export default function WorkflowsPage() {
         placeholder={t("searchPlaceholder")}
       />
       <ListFilters
-        compact
-        mobilePopover
-        desktopInline={{
-          controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
-          active: Number(projectId !== null),
-        }}
-        active={Number(filter !== "all") + Number(tagParam !== null) + Number(sort !== "edited")}
+        active={
+          Number(projectId !== null) +
+          Number(filter !== "all") +
+          Number(tagParam !== null) +
+          Number(sort !== "edited")
+        }
       >
+        <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
         <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>
           <SelectTrigger size="sm" className="w-36" aria-label={t("filterByStatus")}>
             <SelectValue />

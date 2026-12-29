@@ -15,12 +15,11 @@ function renderCard() {
 }
 
 describe("McpConnect", () => {
-  it("chooses a client from the phone select and updates its instructions", async () => {
+  it("chooses a client and updates its instructions", async () => {
     renderCard();
-    await userEvent.click(screen.getByRole("combobox", { name: "MCP client" }));
-    await userEvent.click(screen.getByRole("option", { name: "Codex" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Codex" }));
     expect(screen.getByText(/codex mcp login agenticos/)).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Codex" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "Codex" })).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByText(/^claude mcp add/)).not.toBeInTheDocument();
   });
 
@@ -53,26 +52,19 @@ describe("McpConnect", () => {
     expect(screen.getByText(/cannot open a browser/)).toBeInTheDocument();
   });
 
-  it("marks every client's tab with its icon", () => {
+  it("marks every client with its icon", () => {
     renderCard();
 
     for (const name of ["Claude Code", "Codex", "Claude Desktop", "Cursor", "VS Code"]) {
-      expect(screen.getByRole("tab", { name }).querySelector("svg")).not.toBeNull();
+      expect(screen.getByRole("radio", { name }).querySelector("svg")).not.toBeNull();
     }
   });
 
   it("tells Claude Desktop to add a custom connector, with no command to copy", async () => {
     renderCard();
 
-    await userEvent.click(screen.getByRole("tab", { name: "Claude Desktop" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Claude Desktop" }));
     expect(screen.getByText(/Add custom connector/)).toBeInTheDocument();
     expect(screen.queryByText(/^claude mcp add/)).not.toBeInTheDocument();
-  });
-
-  it("gives Codex its add and login commands", async () => {
-    renderCard();
-
-    await userEvent.click(screen.getByRole("tab", { name: "Codex" }));
-    expect(screen.getByText(/codex mcp login agenticos/)).toBeInTheDocument();
   });
 });

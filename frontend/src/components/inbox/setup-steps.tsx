@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bot, Clock, Compass, Plug, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
+import { Bot, Compass, Plug, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
@@ -139,9 +139,9 @@ export function SetupRows({ steps }: { steps: SetupStep[] }) {
   const t = useTranslations("inbox.setup");
   const later = useSetupLaterLabel();
   return (
-    <ul aria-label={t("label")} className="list-rows">
+    <ul aria-label={t("label")} className={styles.rows}>
       {steps.map((step) => (
-        <li key={step.id} aria-label={step.title} className={`${styles.row} list-row`}>
+        <li key={step.id} aria-label={step.title} className={styles.row}>
           <span
             className={cn(styles.mark, "bg-muted grid place-items-center rounded-lg")}
             aria-hidden
@@ -153,17 +153,16 @@ export function SetupRows({ steps }: { steps: SetupStep[] }) {
             <span className={styles.metadata}>{t("label")}</span>
           </div>
           <div className={cn(styles.controls, styles.actions)}>
-            <SetupAction step={step} size="sm" variant="secondary" className="touch-hit h-9" />
+            <SetupAction step={step} size="sm" className={styles.main} />
             <Button
               type="button"
-              size="icon"
-              variant="ghost"
-              className="text-muted-foreground touch-hit size-9"
-              aria-label={later}
+              size="sm"
+              variant="secondary"
+              className={styles.second}
               title={later}
               onClick={step.later}
             >
-              <Clock className="size-4" aria-hidden />
+              {t("later")}
             </Button>
           </div>
         </li>

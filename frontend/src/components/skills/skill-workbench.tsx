@@ -23,7 +23,6 @@ import {
 } from "@/components/ui";
 import { ContextHelp } from "@/components/ui/context-help";
 import { FileEditor } from "@/components/files";
-import { ResourceActions } from "@/components/sharing/resource-actions";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { FilePane, FileTree, NewFileForm, UploadButton } from "@/components/skills/skill-files";
 import { CategoryInput } from "@/components/skills/category-input";
@@ -36,6 +35,7 @@ import { useSkill } from "@/hooks";
 import type { SkillEdit } from "@/hooks/use-skills";
 import type { Skill } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
 
 /** The body's place in the tree. A skill is a folder, and this is its manifest. */
 const BODY = "SKILL.md";
@@ -387,7 +387,7 @@ export function SkillWorkbench({
                       onSelect={onDelete}
                     >
                       <Trash2 aria-hidden />
-                      {common("deleteNamed", { name: skill.name })}
+                      {common("delete")}
                     </DropdownMenuItem>
                   )}
                 </>
@@ -407,7 +407,19 @@ export function SkillWorkbench({
             </Button>
           )}
           {!phone && canEdit && onDelete && (
-            <ResourceActions name={skill.name} onDelete={onDelete} disabled={busy} />
+            <RowActions
+              name={skill.name}
+              disabled={busy}
+              actions={[
+                {
+                  key: "delete",
+                  label: common("delete"),
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: onDelete,
+                },
+              ]}
+            />
           )}
         </div>
         <Button variant="outline" onClick={onCancel}>

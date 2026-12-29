@@ -9,7 +9,6 @@ import { Alert, AlertDescription, Button, DialogFooter, Input, Label } from "@/c
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 import { FileEditor } from "@/components/files";
-import { ResourceActions } from "@/components/sharing/resource-actions";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { ImproveContextButton } from "@/components/authoring/improve-skill-button";
 import { displayName } from "@/components/context/file-name";
@@ -17,6 +16,8 @@ import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import type { ContextEdit } from "@/hooks/use-context";
 import type { ContextFile } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
+import { Trash2 } from "lucide-react";
 
 interface ContextEditorProps {
   file: ContextFile;
@@ -58,6 +59,7 @@ export function ContextEditor({
   renderHeading,
 }: ContextEditorProps) {
   const t = useTranslations("context");
+  const tCommon = useTranslations("common");
   const [description, setDescription] = useState(file.description ?? "");
   const [content, setContent] = useState(file.content);
   const [metadataOpen, setMetadataOpen] = useState(false);
@@ -168,7 +170,19 @@ export function ContextEditor({
           <div className="mr-auto flex items-center gap-2">
             {commands}
             {canEdit && onDelete && (
-              <ResourceActions name={file.name} onDelete={onDelete} disabled={isSaving} />
+              <RowActions
+                name={file.name}
+                disabled={isSaving}
+                actions={[
+                  {
+                    key: "delete",
+                    label: tCommon("delete"),
+                    icon: Trash2,
+                    destructive: true,
+                    onSelect: onDelete,
+                  },
+                ]}
+              />
             )}
           </div>
         )}

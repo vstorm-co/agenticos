@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Download, FileX2, LoaderCircle } from "lucide-react";
+import { Download, FileX2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -58,7 +59,7 @@ export function FileResultCard({
     <FileIcon name={file.name} className="size-[18px]" />
   );
   const actions = checking ? (
-    <LoaderCircle
+    <Spinner
       aria-hidden
       className="text-muted-foreground mx-2 size-4 shrink-0 motion-safe:animate-spin"
     />

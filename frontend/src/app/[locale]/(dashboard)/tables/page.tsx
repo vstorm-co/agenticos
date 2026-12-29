@@ -163,11 +163,7 @@ export default function TablesPage() {
                 }}
                 placeholder={t("searchPlaceholder")}
               />
-              <ListFilters
-                compact
-                mobilePopover
-                active={Number(shown !== "live") + Number(scope !== null)}
-              >
+              <ListFilters active={Number(shown !== "live") + Number(scope !== null)}>
                 <Select
                   value={scope ?? "all"}
                   onValueChange={(value) => {

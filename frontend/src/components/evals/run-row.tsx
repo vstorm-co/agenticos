@@ -56,7 +56,7 @@ export function VerdictChip({ run }: { run: EvalRun }) {
 }
 
 /** A run that is one stage of a skill's check, with the version its current side read. */
-function stageOf(run: EvalRun): SideCheck | null {
+export function stageOf(run: EvalRun): SideCheck | null {
   const record = run.proposal_check;
   if (record?.kind !== "skill" || !record.skill_check_id) return null;
   const skill = run.arms.find((arm) => arm.role === "candidate")?.skill_ids?.[0];

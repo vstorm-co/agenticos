@@ -199,6 +199,8 @@ describe("everything in one table", () => {
     await waitFor(() => expect(runsCalls()).not.toHaveLength(0));
   }
   async function choose(filter: string, option: string) {
+    const toggle = screen.getByRole("button", { name: /^Filters/ });
+    if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
     await userEvent.click(screen.getByRole("combobox", { name: filter }));
     await userEvent.click(await screen.findByRole("option", { name: option }));
   }

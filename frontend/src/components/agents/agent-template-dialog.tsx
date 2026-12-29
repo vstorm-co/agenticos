@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
@@ -12,7 +13,6 @@ import {
   HeartPulse,
   Landmark,
   Library,
-  Loader2,
   Scale,
   ShoppingBag,
   Sparkles,
@@ -266,7 +266,7 @@ function TemplateRow({
           disabled={disabled}
           onClick={onInstall}
         >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : t("use")}
+          {busy ? <Spinner className="size-4" /> : t("use")}
         </Button>
       )}
     </TemplateLibraryItem>

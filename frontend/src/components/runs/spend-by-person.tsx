@@ -102,7 +102,6 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
         rows={byUser}
         getRowKey={(person) => person.user_id}
         empty={t("nobodyHasRunAnything")}
-        className="rounded-none border-0 bg-transparent"
       />
       {others > 0 ? (
         <p className="text-muted-foreground px-6 text-xs">

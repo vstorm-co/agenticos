@@ -180,8 +180,8 @@ export default function AgentsPage() {
   const inlineFilters = (
     <>
       <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
-      <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
-        <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
+      <div className="flex flex-col gap-1">
+        <span className="text-muted-foreground text-xs" aria-hidden>
           {t("filterByStatus")}
         </span>
         <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
@@ -227,16 +227,13 @@ export default function AgentsPage() {
         className="min-w-0 max-md:flex-1 max-md:[&_input]:h-11"
       />
       <ListFilters
-        compact
-        mobilePopover
-        active={categories.length + tags.length}
-        desktopInline={{
-          controls: inlineFilters,
-          active: Number(projectId !== null) + Number(filter !== "all"),
-        }}
+        active={
+          categories.length + tags.length + Number(projectId !== null) + Number(filter !== "all")
+        }
       >
+        {inlineFilters}
         {hasLabels && (
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
+          <div className="grid grid-cols-1 gap-2">
             <LabelFilter
               options={categoryOptions}
               selected={categories}

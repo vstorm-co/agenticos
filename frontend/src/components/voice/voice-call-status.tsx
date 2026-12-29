@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { useTranslations } from "next-intl";
 
 import type { VoiceEndingCopy } from "./voice-call-strip";
@@ -99,7 +99,7 @@ export function VoiceCallStatus({
         <p className="truncate text-base leading-5 font-semibold">{agentName}</p>
         <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm leading-[1.125rem]">
           {connecting && (
-            <Loader2
+            <Spinner
               data-testid="voice-call-connecting"
               className="size-3.5 shrink-0 motion-safe:animate-spin"
               aria-hidden
@@ -125,7 +125,7 @@ export function VoiceCallStatus({
     return (
       <div className="flex min-w-0 items-center gap-2 text-sm">
         {connecting && (
-          <Loader2
+          <Spinner
             data-testid="voice-call-connecting"
             className="h-3.5 w-3.5 shrink-0 opacity-70 motion-safe:animate-spin"
             aria-hidden
@@ -151,7 +151,7 @@ export function VoiceCallStatus({
     <div className="flex min-w-0 flex-col gap-0.5">
       <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
         {connecting && (
-          <Loader2
+          <Spinner
             data-testid="voice-call-connecting"
             className="text-muted-foreground h-3.5 w-3.5 shrink-0 motion-safe:animate-spin"
             aria-hidden

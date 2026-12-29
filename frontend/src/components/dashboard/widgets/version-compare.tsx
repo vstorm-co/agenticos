@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useLocale, useTranslations } from "next-intl";
@@ -57,56 +58,60 @@ export function VersionCompareWidget({
               previous: `v${previous.version}`,
             })}
           </p>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground text-left text-xs">
-                <th className="pb-1 font-normal" />
-                <th className="pb-1 text-right font-normal">v{previous.version}</th>
-                <th className="pb-1 text-right font-normal">v{current.version}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
+          <DataTable
+            dense
+            rows={
+              [
                 [
-                  [
-                    t("metric.runs"),
-                    previous.runs.toLocaleString(locale),
-                    current.runs.toLocaleString(locale),
-                  ],
-                  [
-                    t("metric.completed"),
-                    percent(versionTally(previous).completed, previous.runs),
-                    percent(versionTally(current).completed, current.runs),
-                  ],
-                  [
-                    t("metric.p95"),
-                    formatMs(previous.p95_ms, locale),
-                    formatMs(current.p95_ms, locale),
-                  ],
-                  [
-                    t("metric.cost"),
-                    previous.avg_cost_usd !== null
-                      ? formatMoney(previous.avg_cost_usd, locale)
-                      : "—",
-                    current.avg_cost_usd !== null ? formatMoney(current.avg_cost_usd, locale) : "—",
-                  ],
-                  [
-                    t("metric.ratings"),
-                    percent(previous.like_count, previous.rating_count),
-                    percent(current.like_count, current.rating_count),
-                  ],
-                ] as const
-              ).map(([metric, before, after]) => (
-                <tr key={metric} className="border-foreground/8 border-t">
-                  <td className="text-muted-foreground py-1.5 pr-2 text-xs">{metric}</td>
-                  <td className="py-1.5 text-right tabular-nums">{before}</td>
-                  <td className="text-foreground py-1.5 text-right font-medium tabular-nums">
-                    {after}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  t("metric.runs"),
+                  previous.runs.toLocaleString(locale),
+                  current.runs.toLocaleString(locale),
+                ],
+                [
+                  t("metric.completed"),
+                  percent(versionTally(previous).completed, previous.runs),
+                  percent(versionTally(current).completed, current.runs),
+                ],
+                [
+                  t("metric.p95"),
+                  formatMs(previous.p95_ms, locale),
+                  formatMs(current.p95_ms, locale),
+                ],
+                [
+                  t("metric.cost"),
+                  previous.avg_cost_usd !== null ? formatMoney(previous.avg_cost_usd, locale) : "—",
+                  current.avg_cost_usd !== null ? formatMoney(current.avg_cost_usd, locale) : "—",
+                ],
+                [
+                  t("metric.ratings"),
+                  percent(previous.like_count, previous.rating_count),
+                  percent(current.like_count, current.rating_count),
+                ],
+              ] as const
+            }
+            getRowKey={([metric]) => metric}
+            columns={[
+              {
+                key: "metric",
+                header: null,
+                className: "text-muted-foreground",
+                cell: ([metric]) => metric,
+              },
+              {
+                key: "before",
+                header: `v${previous.version}`,
+                align: "right",
+                cell: ([, before]) => before,
+              },
+              {
+                key: "after",
+                header: `v${current.version}`,
+                align: "right",
+                className: "font-medium",
+                cell: ([, , after]) => after,
+              },
+            ]}
+          />
         </div>
       )}
     </WidgetFrame>

@@ -40,6 +40,7 @@ import type {
 
 import { CopyableValue } from "./copyable-value";
 import { WebhookSecretDialog } from "./webhook-secret-dialog";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface TriggerPanelProps {
   workflow: WorkflowDetail;
@@ -69,9 +70,7 @@ export function TriggerPanel({ workflow, draft, catalog, canEdit }: TriggerPanel
   return (
     <div className="space-y-6">
       {live === undefined ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
-          {t("triggerNeedsPublish")}
-        </p>
+        <EmptyNote>{t("triggerNeedsPublish")}</EmptyNote>
       ) : (
         <div className="space-y-4">
           {(workflow.live_triggers?.length ? workflow.live_triggers : [live]).map(

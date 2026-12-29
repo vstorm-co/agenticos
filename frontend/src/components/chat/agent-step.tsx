@@ -1,16 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Children, useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  EyeOff,
-  LoaderCircle,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, ChevronDown, ChevronRight, EyeOff, X, type LucideIcon } from "lucide-react";
 
 import { logoDataUri } from "@/lib/mcp-catalog";
 import { cn } from "@/lib/utils";
@@ -175,7 +168,7 @@ export function AgentStep({
         aria-hidden
       >
         {state === "running" ? (
-          <LoaderCircle className="text-foreground size-3.5 motion-safe:animate-spin" />
+          <Spinner className="text-foreground size-3.5 motion-safe:animate-spin" />
         ) : mark !== undefined ? (
           mark
         ) : brand !== null ? (

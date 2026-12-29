@@ -21,11 +21,11 @@ export interface Footprint {
 /**
  * Where a card's single input and single output sit, from its top: level with
  * the step's name (the 34 px above the row - the card's border, its 32 px header
- * and the header's rule - then the row's 12 px padding and half its 20 px line). At the card's middle instead, a card with a summary line and one without
+ * and the header's rule - then the row's 4 px padding and half its 20 px line). At the card's middle instead, a card with a summary line and one without
  * had their ports at different heights, and a wire between two steps in a row
  * stepped up or down on its way across.
  */
-export const PORT_Y = 56;
+export const PORT_Y = 48;
 
 /** What one extra line of text costs a card, in pixels: the name's line, the summary's. */
 const NAME_LINE = 20;

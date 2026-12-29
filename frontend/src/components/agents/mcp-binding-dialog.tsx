@@ -35,6 +35,7 @@ import type {
   McpToolVisibility,
   OrgMcpServerRef,
 } from "@/types/agents";
+import { Badge } from "@/components/ui/badge";
 
 /** A binding through somebody's account - every kind but the platform's own server. */
 export type AccountRef = Exclude<McpServerRef, { account: "platform" }>;
@@ -632,9 +633,9 @@ function OwnAccounts({
                 <span className="flex min-w-0 items-center gap-2 text-sm">
                   <span className="truncate">{account.label ?? account.name}</span>
                   {account.is_default && accounts.length > 1 && (
-                    <span className="text-muted-foreground bg-foreground/[0.05] shrink-0 rounded-full px-1.5 text-xs">
+                    <Badge variant="secondary" className="shrink-0">
                       {t("ownAccountMain")}
-                    </span>
+                    </Badge>
                   )}
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">

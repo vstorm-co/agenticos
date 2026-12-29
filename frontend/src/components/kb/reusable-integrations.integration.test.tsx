@@ -1,3 +1,4 @@
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -204,10 +205,11 @@ describe("KnowledgeIntegrations", () => {
     expect(within(table).getByText("Embedding server")).toBeVisible();
     const serviceRow = screen.getByText("Office embeddings").closest("tr");
     if (!serviceRow) throw new Error("Missing service connection row");
-    expect(
-      within(serviceRow).queryByRole("button", { name: "Use in knowledge base" }),
-    ).not.toBeInTheDocument();
-    expect(within(table).getAllByRole("button", { name: "Use in knowledge base" })).toHaveLength(1);
+    const service = await openRowActions("Office embeddings", serviceRow);
+    expect(service.queryByRole("menuitem", { name: "Use in knowledge base" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    const source = await openRowActions("Handbook drive");
+    expect(source.getByRole("menuitem", { name: "Use in knowledge base" })).toBeVisible();
     expect(screen.getByText("2 integrations")).toBeVisible();
   });
 
@@ -220,7 +222,7 @@ describe("KnowledgeIntegrations", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ ...UNASSIGNED, id: "s2" });
     render(<KnowledgeIntegrations targets={TARGETS} />, { wrapper });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Use in knowledge base" }));
+    await chooseRowAction("Handbook drive", "Use in knowledge base");
     await userEvent.click(screen.getByRole("combobox", { name: "Knowledge base" }));
     await userEvent.click(screen.getByRole("option", { name: "Runbooks" }));
     await userEvent.click(

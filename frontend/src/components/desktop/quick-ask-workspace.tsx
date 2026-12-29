@@ -1,9 +1,10 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { clientUuid } from "@/lib/ids";
 import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { History, X, Loader2 } from "lucide-react";
+import { History, X } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { toast } from "sonner";
 import { QuickAsk, type QuickAskTabState } from "./quick-ask";
@@ -131,7 +132,7 @@ function Workspace() {
                 className="focus-visible:outline-ring flex max-w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-xs aria-selected:font-medium"
               >
                 {tab.processing ? (
-                  <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden />
+                  <Spinner className="size-3 shrink-0" aria-hidden />
                 ) : (
                   <MessageSquare className="size-3 shrink-0" aria-hidden />
                 )}

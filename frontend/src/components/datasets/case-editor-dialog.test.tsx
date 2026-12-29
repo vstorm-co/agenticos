@@ -938,3 +938,24 @@ describe("keys drafted from the reference answer", () => {
     ]);
   });
 });
+
+it("reads a case beside its list, steps to its neighbours and turns into the form", async () => {
+  const onNext = vi.fn();
+  render(
+    <CaseEditorDialog
+      open
+      onOpenChange={vi.fn()}
+      initial={draftOf(STORED)}
+      viewing={STORED}
+      beside={{ answer: <p>What the agent said</p>, onNext }}
+      onSave={vi.fn()}
+      title="Case 2"
+    />,
+  );
+  expect(screen.getByText("What the agent said")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Previous question" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Next question" }));
+  expect(onNext).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(input()).toHaveValue(STORED.input);
+});

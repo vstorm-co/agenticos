@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Network, Plus, Lock } from "lucide-react";
+import { Network, Plus, Lock, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -57,7 +57,7 @@ export default function RemoteAgentsPage() {
       <ListCard
         fill
         namedByPage
-        layout={agents.length === 0 ? "grid" : "panel"}
+        layout="grid"
         empty={!isLoading && error === null && agents.length === 0}
         data-tour="remote-agents-list"
         title={t("listTitle")}
@@ -71,19 +71,10 @@ export default function RemoteAgentsPage() {
             role="status"
             aria-busy="true"
             aria-label={t("listTitle")}
-            className="divide-border divide-y"
+            className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
           >
-            {[0, 1, 2].map((row) => (
-              <div key={row} aria-hidden="true" className="flex items-start gap-3 py-4">
-                <Skeleton className="mt-0.5 size-8 shrink-0 rounded-lg" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton className="h-5 w-40 max-w-full" />
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
-                  <Skeleton className="h-5 w-24 rounded-full" />
-                </div>
-                <Skeleton className="h-8 w-16 shrink-0 rounded-lg" />
-              </div>
+            {[0, 1, 2].map((card) => (
+              <Skeleton key={card} className="h-60 rounded-2xl" />
             ))}
           </div>
         ) : permissionsError ? (
@@ -107,7 +98,13 @@ export default function RemoteAgentsPage() {
             description={t("emptyDescription")}
           />
         ) : (
-          <RemoteAgentList agents={agents} onRefresh={refresh} onRemove={remove} />
+          <div className="space-y-4">
+            <RemoteAgentList agents={agents} onRefresh={refresh} onRemove={remove} />
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden />
+              {t("onlyWhatYouSend")}
+            </p>
+          </div>
         )}
       </ListCard>
 

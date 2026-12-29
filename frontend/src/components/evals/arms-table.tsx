@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import Link from "next/link";
@@ -47,46 +48,8 @@ function SideLabel({
   );
 }
 
-/** One side's numbers, a dash where it has none under the tag read. */
-function SummaryCell({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <td className="flex min-w-0 items-start justify-between gap-4 py-1.5 @3xl:table-cell @3xl:py-2 @3xl:pr-3">
-      <span className="text-muted-foreground text-xs @3xl:hidden">{label}</span>
-      <span className="min-w-0 text-right break-words @3xl:text-left">{children}</span>
-    </td>
-  );
-}
-
-function SummaryCells({ summary, live }: { summary: ArmSummary | undefined; live: boolean }) {
-  const t = useTranslations("evals.arms");
-  const locale = useLocale();
-  const money = useMoney();
-  return (
-    <>
-      <SummaryCell label={t("passRate")}>{percent(summary?.pass_rate ?? null, locale)}</SummaryCell>
-      <SummaryCell label={t("criteria")}>
-        {percent(summary?.partial_credit ?? null, locale)}
-      </SummaryCell>
-      <SummaryCell label={live ? t("pending") : t("undecided")}>
-        {summary === undefined ? "—" : summary.incomplete + summary.ungraded}
-      </SummaryCell>
-      <SummaryCell label={t("costPerPass")}>
-        {money.cost(summary?.cost_per_pass_usd ?? null, locale)}
-      </SummaryCell>
-      <SummaryCell label={t("tokens")}>
-        {summary === undefined || summary.avg_tokens === null
-          ? "—"
-          : Math.round(summary.avg_tokens)}
-      </SummaryCell>
-      <SummaryCell label={t("latency")}>
-        {t("p50p95", {
-          p50: seconds(summary?.p50_ms ?? null, locale),
-          p95: seconds(summary?.p95_ms ?? null, locale),
-        })}
-      </SummaryCell>
-    </>
-  );
-}
+/** Two figures to a line where the table is stacked on a phone. */
+const HALF = "@max-md/table:w-1/2";
 
 /**
  * Every side of a run next to each other - the draft beside what is live, or
@@ -191,6 +154,33 @@ export function ArmsTable({
         </CardContent>
       </Card>
     );
+  // An arm with no case under the tag has no entry for it, and reads as dashes.
+  const sides: { key: string; label: ReactNode; summary: ArmSummary | undefined }[] = arms.map(
+    (arm) => ({
+      key: arm.id,
+      label: <SideLabel agentId={agentId} arm={arm} baseline={baseline} check={check} />,
+      summary: arm.failed_alike != null ? undefined : tag === null ? arm.summary : arm.by_tag[tag],
+    }),
+  );
+  if (earlier !== null)
+    sides.push({
+      key: "earlier",
+      label: (
+        <>
+          {tSide("sideModel", { name: sideName(earlier, tSide), model: earlier.model_label })}
+          {" · "}
+          <Link
+            href={`${ROUTES.AGENTS}/${agentId}/evals/${earlier.run_id}`}
+            className="text-muted-foreground underline underline-offset-4"
+          >
+            {earlier.finished_at
+              ? tSide("arms.reusedFrom", { date: formatDateTime(earlier.finished_at, locale) })
+              : tSide("arms.reused")}
+          </Link>
+        </>
+      ),
+      summary: tag === null ? (baselineSummary ?? undefined) : undefined,
+    });
   return (
     <Card>
       <CardHeader>
@@ -202,81 +192,65 @@ export function ArmsTable({
         aria-label={t("title")}
         tabIndex={0}
       >
-        <table className="block w-full text-sm @3xl:table">
-          <thead className="text-muted-foreground hidden text-left text-xs @3xl:table-header-group">
-            <tr>
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {t("side")}
-              </th>
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {t("passRate")}
-              </th>
-              <th scope="col" className="py-1 pr-3 font-normal" title={t("criteriaHint")}>
-                {t("criteria")}
-              </th>
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {live ? t("pending") : t("undecided")}
-              </th>
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {t("costPerPass")}
-              </th>
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {t("tokens")}
-              </th>
-              <th scope="col" className="py-1 pr-3 font-normal">
-                {t("latency")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="block tabular-nums @3xl:table-row-group">
-            {arms.map((arm) => (
-              <tr
-                key={arm.id}
-                className="block border-b py-3 last:border-b-0 @3xl:table-row @3xl:border-t @3xl:border-b-0 @3xl:py-0"
-              >
-                <td className="block py-2 font-medium break-words @3xl:table-cell @3xl:pr-3 @3xl:font-normal">
-                  <SideLabel agentId={agentId} arm={arm} baseline={baseline} check={check} />
-                </td>
-                {/* An arm with no case under the tag has no entry for it. */}
-                <SummaryCells
-                  summary={
-                    arm.failed_alike != null
-                      ? undefined
-                      : tag === null
-                        ? arm.summary
-                        : arm.by_tag[tag]
-                  }
-                  live={live}
-                />
-              </tr>
-            ))}
-            {earlier !== null && (
-              <tr className="block border-b py-3 last:border-b-0 @3xl:table-row @3xl:border-t @3xl:border-b-0 @3xl:py-0">
-                <td className="block py-2 font-medium break-words @3xl:table-cell @3xl:pr-3 @3xl:font-normal">
-                  {tSide("sideModel", {
-                    name: sideName(earlier, tSide),
-                    model: earlier.model_label,
-                  })}
-                  {" · "}
-                  <Link
-                    href={`${ROUTES.AGENTS}/${agentId}/evals/${earlier.run_id}`}
-                    className="text-muted-foreground underline underline-offset-4"
-                  >
-                    {earlier.finished_at
-                      ? tSide("arms.reusedFrom", {
-                          date: formatDateTime(earlier.finished_at, locale),
-                        })
-                      : tSide("arms.reused")}
-                  </Link>
-                </td>
-                <SummaryCells
-                  summary={tag === null ? (baselineSummary ?? undefined) : undefined}
-                  live={live}
-                />
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          dense
+          stackOnNarrow
+          rows={sides}
+          getRowKey={(side) => side.key}
+          columns={[
+            {
+              key: "side",
+              header: t("side"),
+              className: "break-words @max-md/table:w-full @max-md/table:font-medium",
+              cell: (side) => side.label,
+            },
+            {
+              key: "passRate",
+              header: t("passRate"),
+              className: HALF,
+              cell: ({ summary }) => percent(summary?.pass_rate ?? null, locale),
+            },
+            {
+              key: "criteria",
+              header: <span title={t("criteriaHint")}>{t("criteria")}</span>,
+              stackedLabel: t("criteria"),
+              className: HALF,
+              cell: ({ summary }) => percent(summary?.partial_credit ?? null, locale),
+            },
+            {
+              key: "undecided",
+              header: live ? t("pending") : t("undecided"),
+              className: HALF,
+              cell: ({ summary }) =>
+                summary === undefined ? "—" : summary.incomplete + summary.ungraded,
+            },
+            {
+              key: "costPerPass",
+              header: t("costPerPass"),
+              className: HALF,
+              cell: ({ summary }) => money.cost(summary?.cost_per_pass_usd ?? null, locale),
+            },
+            {
+              key: "tokens",
+              header: t("tokens"),
+              className: HALF,
+              cell: ({ summary }) =>
+                summary === undefined || summary.avg_tokens === null
+                  ? "—"
+                  : Math.round(summary.avg_tokens),
+            },
+            {
+              key: "latency",
+              header: t("latency"),
+              className: HALF,
+              cell: ({ summary }) =>
+                t("p50p95", {
+                  p50: seconds(summary?.p50_ms ?? null, locale),
+                  p95: seconds(summary?.p95_ms ?? null, locale),
+                }),
+            },
+          ]}
+        />
       </CardContent>
     </Card>
   );

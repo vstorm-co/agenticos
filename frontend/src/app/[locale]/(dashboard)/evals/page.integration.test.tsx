@@ -58,7 +58,8 @@ describe("the eval runs page", () => {
     answer({ items: [evalRun({ id: "run-1" })], total: 45 });
     render(<EvalRunsPage />, { wrapper });
 
-    expect(await screen.findByRole("link", { name: /Refund desk/ })).toHaveAttribute(
+    expect(await screen.findByText("Refund desk")).toBeVisible();
+    expect(screen.getByRole("link", { name: "See answers" })).toHaveAttribute(
       "href",
       "/agents/agent-1/evals/run-1",
     );
@@ -100,7 +101,7 @@ describe("the eval runs page", () => {
     render(<EvalRunsPage />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Next page" }));
 
-    expect(await screen.findByRole("link", { name: /Refund desk/ })).toBeInTheDocument();
+    expect(await screen.findByText("Refund desk")).toBeInTheDocument();
     expect(get).toHaveBeenLastCalledWith("/eval-runs/recent?skip=0&limit=20");
   });
 

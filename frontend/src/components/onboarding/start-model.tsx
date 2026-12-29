@@ -1,12 +1,13 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { Button } from "@/components/ui";
 import { useModelProviders } from "@/hooks/use-model-providers";
 import { useStart } from "@/hooks/use-start";
-import { LoaderCircle, PlugZap, ShieldCheck } from "lucide-react";
+import { PlugZap, ShieldCheck } from "lucide-react";
 import styles from "./start.module.css";
 import { getErrorMessage } from "@/lib/api-error";
 
@@ -47,7 +48,7 @@ export function StartModel({
         }}
       >
         {prepare.isPending ? (
-          <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden />
+          <Spinner className="size-4" aria-hidden />
         ) : (
           <PlugZap size={16} aria-hidden />
         )}

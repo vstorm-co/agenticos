@@ -1,8 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
-
-import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { MobileConversationNotifications } from "@/components/mobile/notification-preferences";
@@ -496,20 +495,19 @@ function ComputerWorkOn({ agentEnabled }: { agentEnabled: boolean }) {
                   .filter((service) => service.kind === "mcp")
                   .map((service) => (
                     <label key={service.id} className="flex min-h-10 items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        className={NATIVE_CHOICE}
+                      <Checkbox
                         checked={(target.mcp_services ?? []).includes(service.id)}
                         disabled={
                           (target.mcp_services?.length ?? 0) >= 8 &&
                           !(target.mcp_services ?? []).includes(service.id)
                         }
-                        onChange={(event) =>
+                        onCheckedChange={(on) =>
                           setTarget(conversationId, {
                             ...target,
-                            mcp_services: event.target.checked
-                              ? [...(target.mcp_services ?? []), service.id]
-                              : (target.mcp_services ?? []).filter((id) => id !== service.id),
+                            mcp_services:
+                              on === true
+                                ? [...(target.mcp_services ?? []), service.id]
+                                : (target.mcp_services ?? []).filter((id) => id !== service.id),
                           })
                         }
                       />

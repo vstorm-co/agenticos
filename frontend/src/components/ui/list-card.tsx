@@ -1,9 +1,12 @@
 "use client";
 
 import type { HTMLAttributes, ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePageToolbarSlot } from "@/components/ui/page-toolbar-slot";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +31,8 @@ export {
 } from "./list-card-empty";
 
 /**
- * A page's own list (`namedByPage`) lies on the page under its header, with no card
+ * A page's own list (`namedByPage`) puts its count, search and filters on the
+ * header's line (`usePageToolbarSlot`) and lies on the page under it, with no card
  * around it: the console's frame already bounds it, and a card inside that frame
  * drew a second border around the same content. A list that is one section among
  * others keeps its card, as on Overview and in settings.
@@ -147,6 +151,10 @@ function PageList({
   framed = false,
   ...rest
 }: ListParts & { framed?: boolean }) {
+  // Beside the page's title from a tablet up; a phone keeps search under the title.
+  const slot = usePageToolbarSlot();
+  const phone = usePhoneLayout();
+  const inHeader = slot !== null && !phone;
   {
     const gallery = layout === "grid";
     const Frame = framed ? Card : "div";
@@ -157,50 +165,75 @@ function PageList({
         className={cn("min-w-0", fill && FILL, NO_COUNT_WHEN_EMPTY, className)}
         {...rest}
       >
-        <CardHeader
-          data-list-toolbar
-          hidden={empty || (counted === undefined && !controls && !action)}
-          data-tour={headerTour}
-          className={cn(
-            // A column narrowed by an open side panel puts the count on a second line
-            // rather than over the controls.
-            "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
-            // Unframed, the filters start where the rows do, at the page's edge.
-            framed
-              ? // One control and one action share a line on a phone too.
-                "flex-row flex-wrap items-center border-b px-(--card-pad)"
-              : gallery
-                ? "px-0"
-                : "border-b px-0",
-          )}
-        >
+        {inHeader ? (
           <CardTitle className="sr-only">{title}</CardTitle>
-          {controls && (
-            // A select beside the search box takes the box's height (#3959 review).
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:min-w-min md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">
-              {controls}
-            </div>
-          )}
-          {counted !== undefined && (
+        ) : (
+          <CardHeader
+            data-list-toolbar
+            hidden={empty || (counted === undefined && !controls && !action)}
+            data-tour={headerTour}
+            className={cn(
+              // A column narrowed by an open side panel puts the count on a second line
+              // rather than over the controls.
+              // One control and one action share a line on a phone too.
+              "shrink-0 flex-row flex-wrap items-center gap-3 space-y-0 py-3 sm:min-h-14 sm:justify-between",
+              // Unframed, the filters start where the rows do, at the page's edge.
+              framed ? "border-b px-(--card-pad)" : gallery ? "px-0" : "border-b px-0",
+            )}
+          >
+            <CardTitle className="sr-only">{title}</CardTitle>
+            {controls && (
+              // A select beside the search box takes the box's height (#3959 review).
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:min-w-min md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">
+                {controls}
+              </div>
+            )}
+            {counted !== undefined && (
+              <div
+                data-slot="list-count"
+                className="text-muted-foreground shrink-0 text-xs tabular-nums sm:ml-auto"
+              >
+                {counted === null ? <Skeleton className="h-4 w-24" /> : counted}
+              </div>
+            )}
+            {action && (
+              <div
+                data-slot="list-action"
+                className={cn(
+                  "flex shrink-0 flex-wrap items-center gap-2",
+                  counted === undefined && "sm:ml-auto",
+                )}
+              >
+                {action}
+              </div>
+            )}
+          </CardHeader>
+        )}
+        {inHeader &&
+          !empty &&
+          createPortal(
             <div
-              data-slot="list-count"
-              className="text-muted-foreground shrink-0 text-xs tabular-nums sm:ml-auto"
+              data-list-toolbar
+              data-tour={headerTour}
+              className="flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden md:[&_[role=combobox]]:h-(--field-height)"
             >
-              {counted === null ? <Skeleton className="h-4 w-24" /> : counted}
-            </div>
-          )}
-          {action && (
-            <div
-              data-slot="list-action"
-              className={cn(
-                "flex shrink-0 flex-wrap items-center gap-2",
-                counted === undefined && "sm:ml-auto",
+              {counted !== undefined && (
+                <div
+                  data-slot="list-count"
+                  className="text-muted-foreground mr-1 shrink-0 text-xs tabular-nums"
+                >
+                  {counted === null ? <Skeleton className="h-4 w-16" /> : counted}
+                </div>
               )}
-            >
-              {action}
-            </div>
+              {controls}
+              {action && (
+                <div data-slot="list-action" className="flex shrink-0 items-center gap-2">
+                  {action}
+                </div>
+              )}
+            </div>,
+            slot,
           )}
-        </CardHeader>
         <CardContent
           data-list-layout={layout}
           className={cn(
@@ -371,7 +404,7 @@ export function ListCardFootRow({
     <div
       className={cn(
         // Empty when its pager has one page to show and draws nothing.
-        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-(--card-pad) py-3 empty:hidden",
+        "border-border bg-card in-data-[list-frame=page]:bg-background sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-(--card-pad) py-3 empty:hidden in-data-[list-frame=page]:rounded-none",
         className,
       )}
     >

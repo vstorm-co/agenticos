@@ -21,6 +21,7 @@ import { qk } from "@/lib/query-keys";
 import { getKBDocumentPages, kbDocumentAccess } from "@/lib/rag-api";
 import { cn } from "@/lib/utils";
 import type { KBParsedContent, KBParsedPicture } from "@/types";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * A document's original beside what the parser made of it.
@@ -277,9 +278,9 @@ function WaitingNote({
 /** How many pictures a size bound left out, or were not described on their own, beside the waiting note. */
 function SkippedChip({ label }: { label: string }) {
   return (
-    <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
+    <Badge variant="outline" className="text-muted-foreground shrink-0">
       {label}
-    </span>
+    </Badge>
   );
 }
 

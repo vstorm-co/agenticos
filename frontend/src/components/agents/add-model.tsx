@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { isChatGPTSignInKind, type SecretPurpose } from "@/types/secrets";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ExternalLink, Loader2, Plus, Save } from "lucide-react";
+import { ExternalLink, Plus, Save } from "lucide-react";
 
 import { ROUTES } from "@/lib/constants";
 import { canonicalJson } from "@/lib/canonical-json";
@@ -1344,7 +1345,7 @@ export function AddModel({
         )}
         {busy && (
           <span className="text-muted-foreground inline-flex h-8 items-center gap-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner className="h-4 w-4" aria-hidden />
             {t("savingModel")}
           </span>
         )}

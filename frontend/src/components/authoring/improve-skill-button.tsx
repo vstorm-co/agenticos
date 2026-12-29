@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -61,7 +62,7 @@ function ImproveButton({
         onClick={() => setAsking(true)}
       >
         {working ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Spinner className="h-4 w-4" aria-hidden />
         ) : (
           <Sparkles className="h-4 w-4" aria-hidden />
         )}

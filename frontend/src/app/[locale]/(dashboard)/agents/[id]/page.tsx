@@ -12,6 +12,7 @@ import { canonicalJson, sameJson } from "@/lib/canonical-json";
 import { AttachmentReaderSection } from "@/components/agents/attachment-reader-section";
 import { BuildSection } from "@/components/agents/build-section";
 import { MoreOptions } from "@/components/ui/more-options";
+import { PhoneSectionList } from "@/components/ui/phone-section-list";
 import { SectionPicker } from "@/components/ui/section-picker";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
@@ -22,27 +23,30 @@ import { useSearchParams } from "next/navigation";
 import { useMcpOAuthOutcome } from "@/hooks/use-mcp-oauth-outcome";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
-  SlidersHorizontal,
-  Wrench,
-  ShieldCheck,
+  ArrowLeft,
   Archive,
   ArchiveRestore,
+  CalendarClock,
   Copy,
   Download,
-  Pencil,
   FlaskConical,
   History,
   ImagePlus,
+  ListOrdered,
   Network,
+  Pencil,
   Plug,
+  Radio,
+  RotateCcw,
+  SearchX,
+  ShieldCheck,
+  SlidersHorizontal,
+  Timer,
   Trash2,
   TrendingUp,
   Upload,
-  Radio,
-  CalendarClock,
-  RotateCcw,
-  SearchX,
   UserPlus,
+  Wrench,
 } from "lucide-react";
 import {
   ChatIcon as MessageSquare,
@@ -82,6 +86,8 @@ import { useAgentTabAttention } from "@/hooks/use-agent-tab-attention";
 import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
+import { AgentSpendCard } from "@/components/agents/agent-spend-card";
+import { LimitCard } from "@/components/agents/limit-card";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ApprovalReviewerCard } from "@/components/agents/approval-reviewer-card";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
@@ -415,7 +421,8 @@ function AgentBuilderPage({ params }: PageProps) {
   const [gapTopic, gapTopicView] = useUrlOverlay("topic");
   const [improveMode, improveView] = useUrlOverlay("improve");
   const [gapStatusParam, setGapStatusParam] = useUrlState("status");
-  const setTab = (next: string) => changeTab(next === "build" ? null : next);
+  // A phone lists the sections first, so there Build is a choice of its own.
+  const setTab = (next: string) => changeTab(next === "build" && !phone ? null : next);
   // The Model card, which "No model selected" takes its reader to (#2483).
   // From another tab the card mounts a render after the tab changes, so the
   // scroll waits for the card to attach rather than for the tab.
@@ -1244,6 +1251,20 @@ function AgentBuilderPage({ params }: PageProps) {
     { id: "history", label: t("history"), icon: History },
   ];
 
+  // What each section holds now, from what the agent's map already names.
+  const holds = (key: string) => {
+    const node = mapNodes.find((entry) => entry.key === key);
+    return node && (node.items.map((item) => item.label).join(", ") || node.empty);
+  };
+  const said: Partial<Record<string, string>> = {
+    build: agent.description || holds("model"),
+    toolbox: holds("capabilities"),
+    mcp: holds("mcp"),
+    limits: holds("budget"),
+    availability: holds("surfaces"),
+  };
+  const listing = phone && tabParam === null;
+
   return (
     // Beside the Builder rather than over it: the test panel shares the width
     // (#2074), so the Builder stays usable while the agent is being tried.
@@ -1862,16 +1883,35 @@ function AgentBuilderPage({ params }: PageProps) {
             {gapsReason}
           </span>
         )}
-        <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
-          {phone && (
-            <SectionPicker
-              label={tc("chooseSection", {
-                section: sections.find(({ id }) => id === tab)?.label ?? t("build"),
-              })}
-              active={tab}
-              sections={sections}
-              onChange={setTab}
+        <Tabs value={listing ? "" : tab} onValueChange={setTab} className="flex flex-1 flex-col">
+          {listing && (
+            <PhoneSectionList
+              label={t("sections")}
+              sections={sections.map((section) => ({ ...section, said: said[section.id] }))}
+              onOpen={setTab}
             />
+          )}
+          {phone && !listing && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="icon"
+                className="size-11 shrink-0 rounded-full"
+                aria-label={t("sections")}
+                onClick={() => changeTab(null)}
+              >
+                <ArrowLeft aria-hidden className="rtl:rotate-180" />
+              </Button>
+              <SectionPicker
+                className="flex-1"
+                label={tc("chooseSection", {
+                  section: sections.find(({ id }) => id === tab)?.label ?? t("build"),
+                })}
+                active={tab}
+                sections={sections}
+                onChange={setTab}
+              />
+            </div>
           )}
           <TabsList hidden={phone} data-responsive-tab-activation>
             <TabsTrigger value="build" data-tour="agent-tab-build">
@@ -2299,112 +2339,103 @@ function AgentBuilderPage({ params }: PageProps) {
           </TabsContent>
 
           <TabsContent value="limits" className="mt-4 space-y-4">
-            <Card data-tour="agent-limits">
-              <CardHeader>
+            <AgentSpendCard agentId={id} cap={spec.budget?.monthly_usd ?? null}>
+              <div className="space-y-2">
                 <div className="flex items-center gap-1">
-                  <CardTitle>{t("runLimits")}</CardTitle>
-                  <ContextHelp>{t("agentAposSOwn")}</ContextHelp>
+                  <Label htmlFor="monthly">
+                    {t("monthlyUsd", { currency: money.currency ?? "—" })}
+                  </Label>
+                  <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* The figures in one row, the switches in a list under them: a
-                    switch in a half-width grid cell sat a column away from its
-                    label, and Code mode was left alone in its row. */}
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1">
-                      <Label htmlFor="monthly">
-                        {t("monthlyUsd", { currency: money.currency ?? "—" })}
-                      </Label>
-                      <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
-                    </div>
-                    <MonetaryInput
-                      id="monthly"
-                      monetary={monetary}
-                      field="monthly_usd"
-                      value={spec.budget?.monthly_usd ?? ""}
-                      disabled={!canEdit}
-                      onValueChange={(value, input) =>
-                        update({
-                          budget: value
-                            ? {
-                                monthly_usd: Number(value),
-                                monetary_inputs: input ? { monthly_usd: input } : {},
-                                ...(spec.budget?.hourly_percent == null
-                                  ? {}
-                                  : { hourly_percent: spec.budget.hourly_percent }),
-                              }
-                            : clearedBudget,
-                        })
-                      }
-                      placeholder={t("noLimit")}
-                    />
-                  </div>
-                  {spec.budget?.monthly_usd != null && (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-1">
-                        <Label htmlFor="hourly-percent">{t("hourlyPercent")}</Label>
-                        <ContextHelp>{t("hourlyPercentHint")}</ContextHelp>
-                      </div>
-                      <Input
-                        id="hourly-percent"
-                        type="number"
-                        step="1"
-                        min="1"
-                        max="100"
-                        value={spec.budget.hourly_percent ?? 10}
-                        disabled={!canEdit}
-                        onChange={(event) =>
-                          update({
-                            budget: {
-                              ...spec.budget,
-                              hourly_percent: Number(event.target.value) || 10,
-                            },
-                          })
-                        }
-                      />
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1">
-                      <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
-                      <ContextHelp>{t("howManyModelRequests")}</ContextHelp>
-                    </div>
-                    <Input
-                      id="max-steps"
-                      type="number"
-                      step="1"
-                      min="1"
-                      max="200"
-                      value={spec.max_steps ?? ""}
-                      disabled={!canEdit}
-                      onChange={(event) =>
-                        update({
-                          max_steps: event.target.value ? Number(event.target.value) : null,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="divide-border divide-y border-t [&>*]:py-4 [&>*:last-child]:pb-0">
-                  <LoopGuardFields
-                    value={spec.loop_guard}
-                    onChange={(loop_guard) => update({ loop_guard })}
+                <MonetaryInput
+                  id="monthly"
+                  monetary={monetary}
+                  field="monthly_usd"
+                  value={spec.budget?.monthly_usd ?? ""}
+                  disabled={!canEdit}
+                  onValueChange={(value, input) =>
+                    update({
+                      budget: value
+                        ? {
+                            monthly_usd: Number(value),
+                            monetary_inputs: input ? { monthly_usd: input } : {},
+                            ...(spec.budget?.hourly_percent == null
+                              ? {}
+                              : { hourly_percent: spec.budget.hourly_percent }),
+                          }
+                        : clearedBudget,
+                    })
+                  }
+                  placeholder={t("noLimit")}
+                />
+              </div>
+            </AgentSpendCard>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <LimitCard
+                icon={ListOrdered}
+                title={t("maxStepsPerRun")}
+                htmlFor="max-steps"
+                help={t("howManyModelRequests")}
+              >
+                <Input
+                  id="max-steps"
+                  type="number"
+                  step="1"
+                  min="1"
+                  max="200"
+                  value={spec.max_steps ?? ""}
+                  disabled={!canEdit}
+                  onChange={(event) =>
+                    update({
+                      max_steps: event.target.value ? Number(event.target.value) : null,
+                    })
+                  }
+                />
+              </LimitCard>
+              {spec.budget?.monthly_usd != null && (
+                <LimitCard
+                  icon={Timer}
+                  title={t("hourlyPercent")}
+                  htmlFor="hourly-percent"
+                  help={t("hourlyPercentHint")}
+                >
+                  <Input
+                    id="hourly-percent"
+                    type="number"
+                    step="1"
+                    min="1"
+                    max="100"
+                    value={spec.budget.hourly_percent ?? 10}
                     disabled={!canEdit}
+                    onChange={(event) =>
+                      update({
+                        budget: {
+                          ...spec.budget,
+                          hourly_percent: Number(event.target.value) || 10,
+                        },
+                      })
+                    }
                   />
-                  <CodeModeField
-                    value={spec.code_mode}
-                    onChange={(code_mode) => update({ code_mode })}
-                    disabled={!canEdit}
-                  />
-                  <UnattendedApprovalField
-                    value={spec.unattended_approval}
-                    onChange={(unattended_approval) => update({ unattended_approval })}
-                    disabled={!canEdit}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+                </LimitCard>
+              )}
+            </div>
+            <div className="bg-card divide-border divide-y rounded-2xl border px-(--card-pad) [&>*]:py-4">
+              <LoopGuardFields
+                value={spec.loop_guard}
+                onChange={(loop_guard) => update({ loop_guard })}
+                disabled={!canEdit}
+              />
+              <CodeModeField
+                value={spec.code_mode}
+                onChange={(code_mode) => update({ code_mode })}
+                disabled={!canEdit}
+              />
+              <UnattendedApprovalField
+                value={spec.unattended_approval}
+                onChange={(unattended_approval) => update({ unattended_approval })}
+                disabled={!canEdit}
+              />
+            </div>
             {/* Beside the budget rather than in a settings page of its own: the two
               questions are "how much may this agent spend" and "who is told when
               it stops", and answering the first without the second is how a run

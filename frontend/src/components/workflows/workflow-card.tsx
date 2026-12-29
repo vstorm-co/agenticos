@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessLabel } from "@/components/sharing/access-label";
+import { RowActions } from "@/components/ui/row-actions";
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
@@ -20,19 +22,12 @@ import {
   Building2,
   Copy,
   Lock,
-  MoreHorizontal,
   Trash2,
   Users,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import {
-  ConfirmDialog,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { PreviewBand, PreviewChip, StepsPreview } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
@@ -42,9 +37,6 @@ import { cn } from "@/lib/utils";
 import type { WorkflowRead } from "@/lib/workflows/types";
 
 const VISIBILITY_ICON = { org: Building2, team: Users, private: Lock } as const;
-const ACTION_CLASS =
-  "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 touch:size-11 max-md:size-11";
-
 /**
  * One workflow in the catalog - the agents gallery's card, for a workflow.
  *
@@ -75,6 +67,7 @@ export function WorkflowCard({
 }) {
   const t = useTranslations("pages.workflows");
   const tc = useTranslations("common");
+  const tw = useTranslations("workflows");
   const [deleting, setDeleting] = useState(false);
   const steps = workflow.first_steps ?? [];
   const archived = workflow.status === "archived";
@@ -85,48 +78,37 @@ export function WorkflowCard({
   const VisibilityIcon = VISIBILITY_ICON[visibility];
   const tone = archived ? "off" : live ? "live" : "draft";
   const state = archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft");
-  const management =
-    canCreate || canEdit ? (
-      <>
-        {canCreate && (
-          <button
-            type="button"
-            aria-label={t("duplicateWorkflow", { name: workflow.name })}
-            title={t("duplicateWorkflow", { name: workflow.name })}
-            onClick={onDuplicate}
-            className={ACTION_CLASS}
-          >
-            <Copy className="size-4" aria-hidden />
-          </button>
-        )}
-        {canEdit && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t("moreFor", { name: workflow.name })}
-              className={ACTION_CLASS}
-            >
-              <MoreHorizontal className="size-4" aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {archived ? (
-                <>
-                  <DropdownMenuItem onSelect={onRestore}>
-                    <ArchiveRestore className="h-4 w-4" /> {t("restore")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(true)}>
-                    <Trash2 className="h-4 w-4" /> {t("delete")}
-                  </DropdownMenuItem>
-                </>
-              ) : (
-                <DropdownMenuItem onSelect={onArchive}>
-                  <Archive className="h-4 w-4" /> {t("archive")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </>
-    ) : null;
+  const management = (
+    <RowActions
+      name={workflow.name}
+      actions={[
+        {
+          key: "runs",
+          label: t("allRuns"),
+          icon: Activity,
+          href: ROUTES.WORKFLOW_RUNS(workflow.id),
+        },
+        canCreate && {
+          key: "duplicate",
+          label: tw("menuDuplicate"),
+          icon: Copy,
+          onSelect: onDuplicate,
+        },
+        canEdit &&
+          (archived
+            ? { key: "restore", label: t("restore"), icon: ArchiveRestore, onSelect: onRestore }
+            : { key: "archive", label: t("archive"), icon: Archive, onSelect: onArchive }),
+        canEdit &&
+          archived && {
+            key: "delete",
+            label: t("delete"),
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeleting(true),
+          },
+      ]}
+    />
+  );
   const confirmDelete = (
     <ConfirmDialog
       open={deleting}
@@ -157,16 +139,7 @@ export function WorkflowCard({
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
           label={tc("openNamed", { name: workflow.name })}
           access={{ icon: VisibilityIcon, label: t(`visibility.${visibility}`) }}
-          actions={
-            <>
-              <CardAction
-                href={ROUTES.WORKFLOW_RUNS(workflow.id)}
-                label={t("runsFor", { name: workflow.name })}
-                icon={Activity}
-              />
-              {management}
-            </>
-          }
+          actions={management}
         />
         {confirmDelete}
       </>
@@ -200,49 +173,17 @@ export function WorkflowCard({
             <h3 className="text-foreground line-clamp-2 text-base font-semibold break-words">
               {workflow.name}
             </h3>
-            <span
-              role="img"
-              aria-label={t(`visibility.${visibility}`)}
-              title={t(`visibility.${visibility}`)}
-              className="text-muted-foreground flex items-center gap-2 text-xs"
-            >
-              <VisibilityIcon className="size-3 shrink-0" aria-hidden />
-              <span>{t(`visibility.${visibility}`)}</span>
-            </span>
+            <AccessLabel icon={VisibilityIcon} label={t(`visibility.${visibility}`)} />
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none my-4">
           {workflow.description || t("cardNoDescription")}
         </ResourceCardDescription>
         <ResourceCardFooter className="pointer-events-none justify-end pt-3">
-          <div className="pointer-events-auto ml-auto flex items-center gap-1">
-            <CardAction
-              href={ROUTES.WORKFLOW_RUNS(workflow.id)}
-              label={t("runsFor", { name: workflow.name })}
-              icon={Activity}
-            />
-
-            {management}
-          </div>
+          <div className="pointer-events-auto ml-auto flex items-center gap-1">{management}</div>
         </ResourceCardFooter>
       </ResourceCard>
       {confirmDelete}
     </div>
-  );
-}
-
-function CardAction({
-  href,
-  label,
-  icon: Icon,
-}: {
-  href: string;
-  label: string;
-  icon: typeof Activity;
-}) {
-  return (
-    <Link href={href} aria-label={label} title={label} className={ACTION_CLASS}>
-      <Icon className="size-4" aria-hidden />
-    </Link>
   );
 }

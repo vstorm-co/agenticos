@@ -88,7 +88,7 @@ describe("project loading layout", () => {
       const active = await screen.findByRole("tab", { selected: true });
       expect(active).toBeDisabled();
       expect(active).toHaveAttribute("data-state", "active");
-      expect(screen.getAllByRole("tab")).toHaveLength(7);
+      expect(screen.getAllByRole("tab")).toHaveLength(8);
     },
   );
 
@@ -137,11 +137,11 @@ describe("project loading layout", () => {
   });
 });
 
-it("opens a project on Chats while keeping explicit Files links", async () => {
+it("opens a project on its overview while keeping explicit Files links", async () => {
   tab = "";
   const view = await mount(<ProjectPage params={Promise.resolve({ id: "p-1" })} />);
-  expect(await screen.findByRole("tab", { selected: true })).toHaveTextContent("Chats");
-  expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Chats");
+  expect(await screen.findByRole("tab", { selected: true })).toHaveTextContent("Home");
+  expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Home");
   view.rerender(<ProjectPage params={Promise.resolve({ id: "p-1" })} />);
   tab = "files";
   view.rerender(<ProjectPage params={Promise.resolve({ id: "p-1" })} />);
@@ -193,7 +193,6 @@ it.each([0, 12])("counts %s chats in the tab without a separate count toolbar", 
   );
   expect(chatsTab).toHaveAccessibleName("Chats");
   expect(chatsTab.querySelector("[aria-hidden] + .sr-only")).toHaveTextContent(String(count + 1));
-  expect(screen.getByRole("tabpanel").querySelector("[hidden]")).toHaveAttribute("hidden");
   expect(screen.getByRole("link", { name: "New chat" })).toHaveAttribute(
     "href",
     "/chat?project=p-1",

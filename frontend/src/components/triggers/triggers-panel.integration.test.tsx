@@ -206,7 +206,7 @@ describe("TriggersPanel", () => {
     await mount({ canCreate: true });
 
     await waitFor(() => expect(screen.getByText("Every 15 minutes")).toBeVisible());
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("switch", { checked: true })).toBeNull();
   });
 
   it("pauses a trigger through its row action", async () => {
@@ -215,7 +215,7 @@ describe("TriggersPanel", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     await mount();
 
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    await user.click(await screen.findByRole("switch", { checked: true }));
 
     expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
       is_active: false,
@@ -498,8 +498,8 @@ describe("TriggersPanel", () => {
     ]);
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Pause" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Resume" })).toHaveLength(1);
+    expect(await screen.findByRole("switch", { checked: true })).toBeInTheDocument();
+    expect(screen.getAllByRole("switch", { checked: false })).toHaveLength(1);
   });
 
   it("lets somebody else only tighten the limits until running as its creator is cleared", async () => {
@@ -569,7 +569,7 @@ describe("TriggersPanel", () => {
     expect(
       await screen.findByRole("button", { name: "See what this trigger has done" }),
     ).toHaveAccessibleDescription(/Paused/);
-    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+    expect(screen.queryByRole("switch", { checked: false })).toBeNull();
   });
 
   it("locks the end for somebody else until running as its creator is cleared", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import {
   createContext,
@@ -12,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Clock, ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { Clock, ImageIcon, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -138,7 +139,7 @@ function OriginalPage({
         style={{ aspectRatio: `${page.width} / ${page.height}` }}
       >
         {url === null ? (
-          <Loader2 className="text-muted-foreground absolute top-1/2 left-1/2 h-5 w-5 -translate-1/2 animate-spin" />
+          <Spinner className="text-muted-foreground absolute top-1/2 left-1/2 h-5 w-5 -translate-1/2" />
         ) : (
           // A blob URL of a page drawn by the API: next/image has nothing to optimise.
           // eslint-disable-next-line @next/next/no-img-element
@@ -320,7 +321,7 @@ function StoredPicture({
           className,
         )}
       >
-        {isError ? <ImageIcon className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+        {isError ? <ImageIcon className="h-4 w-4" /> : <Spinner className="h-4 w-4" />}
       </span>
     );
   }

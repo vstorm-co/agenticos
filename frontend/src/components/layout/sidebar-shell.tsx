@@ -4,12 +4,10 @@
  * stay above the scrollable destinations; notifications and account stay below. */
 
 import Link from "next/link";
-import { SquarePen } from "lucide-react";
+import { Settings, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 
-import { SidebarDesktopOffer } from "./sidebar-promotions";
-import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 import { ConsoleVersion } from "@/components/layout/console-version";
 
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -18,7 +16,8 @@ import { OrganizationSwitcher } from "@/components/layout/organization-switcher"
 import { buttonVariants } from "@/components/ui/button";
 import { SCROLL_FADE_Y, useScrollFade } from "@/components/ui/scroll-fade";
 import { cn } from "@/lib/utils";
-import { ConsoleNavigationDialog } from "@/components/settings/console-navigation-dialog";
+import { IconTooltip } from "@/components/ui/tooltip";
+import { ROUTES } from "@/lib/constants";
 
 export function SidebarShell({
   children,
@@ -41,7 +40,7 @@ export function SidebarShell({
   // says so instead of half an icon peeking out above it.
   const destinations = useRef<HTMLDivElement>(null);
   useScrollFade(destinations, "y");
-  const promotions = useSidebarPromotions();
+  const nav = useTranslations("nav");
   return (
     <>
       <div className={cn("shrink-0 pt-1", collapsed ? "flex justify-center px-1 pb-2" : "px-3")}>
@@ -88,26 +87,32 @@ export function SidebarShell({
           collapsed ? "items-center px-1" : "px-3",
         )}
       >
-        {/* The language and the theme used to be
-            here too, which filed "set this once" beside "find something" under
-            four unlabelled glyphs; they are named rows in the account menu
-            below now. */}
-        {!chatOnly && (
-          <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
-            {!drawer && <NotificationBell variant="icon" />}
-            {/* Customizing and the desktop app are one-off jobs, so the rail leaves
-                them to the full column. */}
-            {!collapsed && (
-              <>
-                <ConsoleNavigationDialog compact sidebar />
-                <SidebarDesktopOffer promotions={promotions} />
-              </>
-            )}
-            <ConsoleVersion collapsed={collapsed} />
-          </div>
-        )}
+        {!chatOnly && <ConsoleVersion collapsed={collapsed} />}
         {drawer && modeSwitch}
-        <SidebarUser compact={collapsed} onNavigate={onNavigate} />
+        {/* The person and the two things they reach for from anywhere, on one
+            row: what happened while they were away, and their settings. */}
+        <div className={cn("flex min-w-0 items-center gap-0.5", collapsed && "flex-col-reverse")}>
+          <div className={cn(!collapsed && "min-w-0 flex-1")}>
+            <SidebarUser compact={collapsed} onNavigate={onNavigate} />
+          </div>
+          {!chatOnly && (
+            <>
+              {!drawer && <NotificationBell variant="icon" />}
+              {!collapsed && (
+                <IconTooltip label={nav("settings")}>
+                  <Link
+                    href={drawer ? ROUTES.SETTINGS : ROUTES.SETTINGS_PROFILE}
+                    onClick={onNavigate}
+                    aria-label={nav("settings")}
+                    className="text-muted-foreground hover:text-foreground hover:bg-control-hover focus-visible:ring-ring touch-hit inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
+                  >
+                    <Settings className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                  </Link>
+                </IconTooltip>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </>
   );

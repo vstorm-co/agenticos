@@ -32,6 +32,7 @@ import type {
   McpToolVisibility,
   ToolUIVisibility,
 } from "@/types/agents";
+import { CountPill } from "@/components/ui/count-pill";
 
 /** Past this many tools the list gets a search box. */
 const SEARCHABLE = 8;
@@ -379,9 +380,7 @@ export function ToolGroup({
           aria-label={t("toolsGroupAll", { group: label })}
         />
         <h4 className="text-sm font-medium">{label}</h4>
-        <span className="text-muted-foreground bg-foreground/[0.05] rounded-full px-1.5 text-xs tabular-nums">
-          {t("toolsOf", { chosen: on, total: tools.length })}
-        </span>
+        <CountPill>{t("toolsOf", { chosen: on, total: tools.length })}</CountPill>
         <Select
           // No value where the tools differ, so the trigger says so; either
           // choice then sets every one of them.

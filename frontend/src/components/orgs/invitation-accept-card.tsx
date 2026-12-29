@@ -1,9 +1,10 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -119,7 +120,6 @@ export function InvitationAcceptCard({
       <InvitationFrame presentation="page" title={t("teamInvitation")} flush>
         <DataTable
           stackOnNarrow
-          className="rounded-none border-0 bg-transparent"
           rows={[{ organization, role }]}
           getRowKey={(row) => row.organization}
           columns={[
@@ -201,7 +201,7 @@ export function InvitationAcceptCard({
             presentation === "page" ? "flex-row" : "flex-col",
           )}
         >
-          <Loader2 className="text-primary h-8 w-8 animate-spin" aria-hidden />
+          <Spinner className="text-primary h-8 w-8" aria-hidden />
           <p className="text-muted-foreground text-sm">
             {organization ? invitations("staged.joining", { organization }) : t("joining")}
           </p>

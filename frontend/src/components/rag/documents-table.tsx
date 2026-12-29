@@ -1,11 +1,11 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useId, useState } from "react";
 import {
   Download,
   Eye,
   Layers,
-  Loader2,
   MoreHorizontal,
   Play,
   RotateCw,
@@ -310,7 +310,7 @@ export function DocumentsTable({
           <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
             {doc.parse_state === "parsing" ? (
               <span className="flex items-center gap-1">
-                <Loader2 className="size-3 animate-spin" />
+                <Spinner className="size-3" />
                 {tk("previewParsing")}
               </span>
             ) : (
@@ -354,7 +354,7 @@ export function DocumentsTable({
                 }
               >
                 {retryingId === doc.id ? (
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
+                  <Spinner className="size-3" aria-hidden />
                 ) : doc.status === "stored" ? (
                   <Play className="size-3" aria-hidden />
                 ) : (
@@ -399,7 +399,7 @@ export function DocumentsTable({
                   aria-label={tc("resourceActions", { name: doc.filename })}
                 >
                   {downloadingId === doc.id ? (
-                    <Loader2 className="animate-spin" aria-hidden />
+                    <Spinner aria-hidden />
                   ) : (
                     <MoreHorizontal aria-hidden />
                   )}
@@ -489,7 +489,7 @@ export function DocumentsTable({
             cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
           />
         }
-        className="rounded-none border-0 bg-transparent [&_table]:table-fixed"
+        className="[&_table]:table-fixed"
       />
       {onGroup && chosen.length > 0 && (
         <ListCardFootRow className="flex min-h-12 flex-wrap items-center justify-end gap-2 px-4">
@@ -517,7 +517,7 @@ export function DocumentsTable({
             disabled={selected.length === 0 || parsing || retryingId !== null}
             onClick={() => void parse()}
           >
-            {parsing && <Loader2 className="size-3.5 animate-spin" />}
+            {parsing && <Spinner className="size-3.5" />}
             {tk("previewParseSelected", { count: selected.length })}
           </Button>
         </ListCardFootRow>

@@ -1,8 +1,8 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useTranslations } from "next-intl";
 
-import { cn } from "@/lib/utils";
 import type { SkillAgentUsage, SkillFork } from "@/types/skill-versions";
 import { eachAgentOnce, isShown, type ShownAgents } from "./skill-lines";
 
@@ -48,20 +48,13 @@ export function LineChips({
       data-view-switch
     >
       {choices.map((choice) => (
-        <button
+        <FilterChip
           key={choice.value}
-          type="button"
-          aria-pressed={value === choice.value}
+          active={value === choice.value}
           onClick={() => onChange(choice.value)}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            value === choice.value
-              ? "bg-primary text-primary-foreground border-transparent"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-          )}
         >
           {choice.label}
-        </button>
+        </FilterChip>
       ))}
     </div>
   );

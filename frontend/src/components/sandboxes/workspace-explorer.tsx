@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import {
   Fragment,
   useEffect,
@@ -19,7 +20,6 @@ import {
   Download,
   Folder,
   FolderInput,
-  Loader2,
   Info,
   Search,
   Trash2,
@@ -377,7 +377,7 @@ export function FileExplorer({
   };
   const renderEntryActions = (path: string, isDir: boolean) =>
     moving.has(path) ? (
-      <Loader2 className="size-4 animate-spin" aria-hidden />
+      <Spinner className="size-4" aria-hidden />
     ) : onMove ? (
       <ProjectEntryActions
         path={path}
@@ -432,7 +432,7 @@ export function FileExplorer({
             {toolbar}
             {moving.size > 0 && (
               <span role="status" className="inline-flex items-center gap-1">
-                <Loader2 className="size-3 animate-spin" aria-hidden />
+                <Spinner className="size-3" aria-hidden />
                 {tm("moving", { count: moving.size })}
               </span>
             )}

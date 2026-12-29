@@ -1125,6 +1125,7 @@ describe("McpServerList", () => {
     const oauthOnly = CATALOG.items.find((entry) => entry.auth === "oauth");
     expect(tokenOnly && oauthOnly).toBeTruthy();
 
+    await openFilters();
     await userEvent.click(screen.getByLabelText("Sign-in"));
     await userEvent.click(screen.getByRole("option", { name: "OAuth" }));
 
@@ -1137,6 +1138,7 @@ describe("McpServerList", () => {
     // Reading it off fifty-nine cards is the thing the filter replaces.
     await mount({ org: [connection()] });
 
+    await openFilters();
     await userEvent.click(screen.getByLabelText("Connection state"));
     await userEvent.click(screen.getByRole("option", { name: "Connected" }));
 
@@ -1591,6 +1593,7 @@ describe("naming a connection something a person can read", () => {
     await mount();
 
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await openFilters();
     await userEvent.click(screen.getByRole("combobox", { name: /Category/i }));
     await userEvent.click(await screen.findByRole("option", { name: /Development/i }));
 
@@ -1630,6 +1633,12 @@ describe("naming a connection something a person can read", () => {
 });
 
 /** Grafana deliberately sits beyond the first page of curated entries. */
+/** The filters sit behind one icon; opening them twice would close them. */
+async function openFilters() {
+  const button = screen.getByRole("button", { name: /^Filters/ });
+  if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
+}
+
 function multiPageCatalog(): McpCatalogEntry[] {
   return [
     ...CATALOG.items,
@@ -1658,6 +1667,7 @@ function accountFor(entry: McpCatalogEntry, id = entry.key): OrgMcpConnectionRec
 }
 
 async function filterBy(label: string, value: string) {
+  await openFilters();
   await userEvent.click(screen.getByLabelText(label));
   await userEvent.click(screen.getByRole("option", { name: value }));
 }

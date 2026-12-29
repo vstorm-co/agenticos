@@ -2,10 +2,12 @@
 
 import { Suspense, useState } from "react";
 import { CalendarClock, Radar, Zap, Plus } from "lucide-react";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { LoadingState } from "@/components/states";
+import { RoutineDays } from "@/components/triggers/routine-days";
 import { RoutinesList } from "@/components/triggers/routines-list";
 import { NewEventTriggerDialog } from "@/components/triggers/new-event-trigger-dialog";
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
@@ -22,6 +24,7 @@ import { useCanCreateTrigger, useOrganizations } from "@/hooks";
 
 export default function RoutinesPage() {
   const t = useTranslations("pages.routines");
+  const phone = usePhoneLayout();
   const canCreate = useCanCreateTrigger();
   const [creatingSchedule, setCreatingSchedule] = useState(false);
   const [creatingEvent, setCreatingEvent] = useState(false);
@@ -82,7 +85,13 @@ export default function RoutinesPage() {
 
       <div data-tour="routines-list" className="flex flex-1 flex-col">
         <Suspense fallback={<LoadingState variant="skeleton-list" rows={4} />}>
-          <RoutinesList emptyAction={emptyAction} />
+          {phone ? (
+            <RoutineDays>
+              <RoutinesList emptyAction={emptyAction} />
+            </RoutineDays>
+          ) : (
+            <RoutinesList emptyAction={emptyAction} />
+          )}
         </Suspense>
       </div>
 

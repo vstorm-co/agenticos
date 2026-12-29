@@ -411,7 +411,6 @@
     "modelIdProviderHint": "按 provider 的命名填写。可自由输入，因为它们发布新模型的速度比这里的任何列表更新得都快。",
     "modelsCouldNotBeListed": "无法列出模型",
     "modelsCouldNotBeListedHint": "此面板为空，是因为获取此组织模型的请求没有响应，而不是因为没有模型。",
-    "moreActionsFor": "{name} 的更多操作",
     "name": "名称",
     "name2": "名称",
     "name4": "名称",
@@ -1309,7 +1308,10 @@
       "checkHint": "现在测试几个问题，便于与后续版本比较",
       "chat": "在聊天中打开",
       "close": "关闭"
-    }
+    },
+    "chatShort": "聊天",
+    "chatWith": "与 {name} 开始聊天",
+    "startChat": "开始聊天"
   },
   "auth": {
     "mfa": {
@@ -3648,6 +3650,12 @@
     "historyShelved": {
       "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
       "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
+    },
+    "notes": {
+      "all": "全部 {count} 个来源",
+      "label": "关于此聊天",
+      "made": "在此聊天中创建",
+      "read": "已读取的文件"
     }
   },
   "approvalFeedback": {
@@ -3708,7 +3716,8 @@
     "moreInformation": "更多信息",
     "details": "详情",
     "resourceActions": "{name} 的更多操作",
-    "copyFailed": "复制失败"
+    "copyFailed": "复制失败",
+    "remove": "移除"
   },
   "dashboard": {
     "actions": {
@@ -4910,29 +4919,24 @@
     "appSession": "AgenticOS {platform} 版 {version}",
     "pushOn": "推送",
     "pushOnHint": "此设备会接收推送通知",
-    "finishSetup": {
-      "title": "待检查的设置",
-      "hide": "隐藏列表",
-      "items": {
-        "ai": "连接 AI",
-        "aiHint": "连接模型后，agent 才能作答",
-        "team": "邀请你的团队",
-        "teamHint": "同事通过邀请加入此组织",
-        "access": "决定谁可以加入",
-        "accessHint": "当前：仅限邀请",
-        "mfa": "要求双重验证",
-        "mfaHint": "适用于此组织中的所有人",
-        "budget": "设置每月 budget",
-        "budgetHint": "agent 可支出金额的上限",
-        "branding": "添加你的品牌",
-        "brandingHint": "此部署的名称、徽标和颜色"
-      },
-      "progress": "已完成 {done} / {total}"
-    },
     "moreActions": "更多操作",
     "finishedFigure": {
       "ofRuns": "{total, plural, =1 {共 1 个 run} other {共 # 个 run}}",
       "ofRunsFailed": "{total, plural, =1 {共 1 个 run} other {共 # 个 run}} · <link>{failed} 个失败</link>"
+    },
+    "myDay": {
+      "agents": "你的智能体",
+      "all": "查看全部",
+      "day": "你的一天",
+      "dueToday": "今天",
+      "finished": "已完成",
+      "openInbox": "打开收件箱",
+      "runs": "{count, plural, =0 {无运行} other {# 次运行}}",
+      "runsByDay": "每日运行",
+      "tasks": "你的任务",
+      "today": "今天",
+      "waiting": "等待你处理",
+      "working": "正在工作"
     }
   },
   "errors": {
@@ -5631,10 +5635,7 @@
     "sessionUnavailableHint": "服务器暂时不可用。已保留你保存的会话。连接恢复后请重试。",
     "retrySession": "重试",
     "desktopInstall": {
-      "title": "在桌面上使用 AgenticOS",
-      "description": "快速提问、语音和本地工具，一个快捷键即可调用。",
-      "download": "获取桌面应用",
-      "dismiss": "14 天后提醒我"
+      "download": "获取桌面应用"
     },
     "signInAgain": "重新登录"
   },
@@ -5893,8 +5894,6 @@
     "organization": "全组织",
     "search": "搜索 agent 和应用",
     "types": "全部类型",
-    "agents": "Agent",
-    "apps": "应用",
     "department": "全部部门",
     "category": "全部分类",
     "tag": "全部标签",
@@ -5902,15 +5901,16 @@
     "failed": "无法加载目录。",
     "noPins": "固定一个 agent 或应用，它就会显示在这里和侧边栏中。",
     "empty": "没有匹配项",
-    "agent": "Agent",
-    "app": "应用",
     "pin": "固定 {name}",
     "unpin": "取消固定 {name}",
-    "chat": "开始聊天",
-    "open": "打开",
-    "direct": "个人访问",
     "searchAgents": "搜索 agent",
-    "askAgenticOS": "询问 AgenticOS"
+    "askAgenticOS": "询问 AgenticOS",
+    "kinds": {
+      "agent": "智能体",
+      "app": "应用",
+      "project": "项目",
+      "table": "表格"
+    }
   },
   "nav": {
     "rooms": "房间",
@@ -7695,7 +7695,6 @@
         "published": "已发布",
         "archived": "已归档"
       },
-      "duplicateWorkflow": "复制 {name}",
       "copyOfName": "{name}（副本）",
       "createDialogTitle": "新建工作流",
       "useTemplate": "使用",
@@ -7736,7 +7735,6 @@
       },
       "neverPublished": "未发布",
       "editedWhen": "{when}编辑",
-      "runsFor": "{name} 的 run",
       "runStarted": "Run 已启动",
       "runCancelled": "Run 已取消",
       "runStatus": {
@@ -7972,7 +7970,6 @@
       "archivedToast": "工作流已归档，其触发器已暂停。",
       "restoredToast": "工作流已恢复。",
       "deletedToast": "工作流已删除。",
-      "moreFor": "{name} 的更多操作",
       "archive": "归档",
       "restore": "恢复",
       "delete": "删除",
@@ -8606,7 +8603,6 @@
       "noUsersYet": "还没有用户。",
       "organizations": "组织",
       "organizations2": "组织",
-      "overallStatus": "整体状态",
       "personal": "个人",
       "resultCount": "{count, plural, =1 {1 个结果} other {# 个结果}}",
       "searchByEmailName": "按邮箱或名称搜索…",
@@ -8743,7 +8739,9 @@
       "limitsSingleHint": "设置为 1–100 MiB，或留空。服务器的上限仍然适用。项目和知识库允许每个文件 {upload} MiB，聊天允许 {chat} MiB。超过 100 MiB 的文件会直接发送到已连接的 sandboxd 容器，并计入项目或聊天的总量。",
       "limitsStorage": "“文件”模式下，每个 workspace 最多存储 {size} MiB 的编码数据。大型文件夹请选择容器。Shell 写入取决于主机的磁盘配额。",
       "limitsLinked": "使用项目的限制",
-      "defaultOrganizationCustomRole": "自定义角色"
+      "defaultOrganizationCustomRole": "自定义角色",
+      "checkAgain": "再次检查",
+      "signInPreview": "用户登录时看到的内容"
     },
     "agentDetail": {
       "perMonth": "每月 ${amount}"
@@ -8759,7 +8757,6 @@
         "published": "已发布"
       },
       "agentAposSBehaviour": "agent 的行为在这里定义，而不是写在代码里。请具体说明它该做什么、该拒绝什么，以及如何引用来源。支持 Markdown，模型能读懂其中的结构：标题和列表能让较长的 prompt 更易遵循，因此预览中能看到渲染效果正是它的意义所在。",
-      "agentAposSOwn": "此 agent 的月度支出上限。组织的上限仍然在此基础上适用。",
       "agentCannotBePublished": "此 agent 暂时无法发布",
       "fixUseStateWorkspace": "将 workspace 切换为“文件”",
       "fixStopSharingUnbound": "停止共享此 agent 无法共享的内容",
@@ -8859,7 +8856,6 @@
       "replaceAvatar": "更换头像",
       "replaceAvatar2": "更换头像",
       "restore": "恢复",
-      "runLimits": "Run 限制",
       "saving": "正在保存…",
       "searchAgents2": "搜索 agent",
       "shownOfTotal": "显示 {visible} / {total}",
@@ -8920,7 +8916,12 @@
       "discardVersionChanged": "已发布了更新的版本。放弃草稿前请先查看。",
       "speechUseOrganizationDefaults": "使用组织默认值",
       "speechOrganizationDefaultsHint": "一并继承组织的 provider、模型、语音和密钥。关闭后可为此 agent 配置自己的语音。",
-      "background": "后台"
+      "background": "后台",
+      "monthlySpend": "本月支出",
+      "sections": "分区",
+      "spendByDay": "每日支出",
+      "spentOfThisMonth": "本月上限 {cap}",
+      "spentThisMonth": "本月"
     },
     "auth": {
       "backSign": "返回登录",
@@ -9012,7 +9013,6 @@
       "connectionDown": "未连接",
       "credentialStored": "已保存。留空则保持不变。",
       "credentialUnset": "未设置。",
-      "editBot": "编辑 {bot}",
       "editChannel": "编辑渠道",
       "editChannelDescription": "更改此机器人的名称，或替换它的某项凭据。凭据不会被回显，因此留空的字段会保留已存储的值。",
       "mattermostServerUrl": "服务器 URL",
@@ -9110,13 +9110,11 @@
       "googleChatServiceAccountKey": "服务账号密钥（JSON）",
       "googleChatEndpoint": "HTTP 端点 URL",
       "googleChatEndpointHint": "在 Google Chat API 的“配置”中，将连接方式选为 HTTP 端点 URL，粘贴此地址，并将 Authentication Audience 设为 HTTP endpoint URL。然后将应用添加到空间，或直接向其发消息。",
-      "mapDiscordRoles": "{bot} 的 Discord 角色",
       "discordGuilds": "已批准的 Discord 服务器 ID",
       "discordGuildsHint": "请在 Discord 中启用开发者模式，并复制每个已批准的服务器 ID。多个 ID 用逗号或空格分隔。列表为空时仅允许私信；服务器消息仍会被拦截。",
       "discordGuildsInvalid": "请输入十进制服务器 ID，用逗号或空格分隔（最多 2,500 个服务器）。",
       "emailAddress": "邮箱地址",
       "diagnostics": {
-        "open": "检查 {bot}",
         "title": "就绪情况：{bot}",
         "description": "个人检查针对你当前登录的账户。已保存的连接不会向其 provider 发起测试。",
         "loading": "正在检查配置…",
@@ -9213,7 +9211,6 @@
       "bindingRequestNote": "备注：{note}",
       "approve": "批准",
       "decline": "拒绝",
-      "customersOf": "{bot} 的客户",
       "customersTitle": "{bot} 的客户",
       "customerSearch": "按电话号码搜索",
       "customerSearchButton": "搜索",
@@ -9279,7 +9276,10 @@
       "feishuTenantKey": "租户标识（Tenant key）",
       "feishuTenantKeyHint": "填写自建应用所属企业的租户标识。更换租户需要新建机器人。",
       "feishuConfigured": "已配置，尚未验证连通性。请核对两项订阅、发布应用，再私聊发送 /link。",
-      "feishuIncomplete": "请检查应用、租户标识、Encrypt Key 和公网 HTTPS 请求地址。"
+      "feishuIncomplete": "请检查应用、租户标识、Encrypt Key 和公网 HTTPS 请求地址。",
+      "customers": "客户",
+      "inspect": "检查",
+      "discordRoles": "Discord 角色"
     },
     "invitations": {
       "acceptInvitation": "接受邀请",
@@ -9390,7 +9390,16 @@
       "retryDocumentHint": "使用当前知识库设置和待生效的上传更改重试。可能产生 provider 费用。",
       "credentialRefused": "凭据 ··{hint} 已于 {date} 被拒绝。请在 vault 中修复。",
       "credentialRefusedNoHint": "凭据已于 {date} 被拒绝。请在 vault 中修复。",
-      "credentialRefusedVault": "打开 vault"
+      "credentialRefusedVault": "打开 vault",
+      "fileFailedNamed": "无法读取 {name}，因此智能体回答时不会使用它。",
+      "filesFailed": "{count, plural, other {# 个文件失败}}",
+      "filesFailedWhy": "{count, plural, other {有 # 个文件无法读取，因此智能体回答时不会使用它们。}}",
+      "filesReading": "{count, plural, other {正在读取 # 个文件}}",
+      "filesReady": "已是最新",
+      "fullView": "完整视图",
+      "keepInSync": "保持文件同步",
+      "keepInSyncWhy": "连接 Drive、SharePoint 或网站，新文件会自动到达。",
+      "showFailed": "显示这些文件"
     },
     "mcp-servers": {
       "integrations": "集成",
@@ -9642,7 +9651,6 @@
       "aParkedRunIsStill": "暂挂的 run 仍处于暂挂状态。未做出任何决定，也没有任何内容过期。",
       "activity": "活动",
       "activity2": "活动",
-      "agentColumn": "Agent",
       "agentOrTask": "智能体或任务",
       "agentFilter": "按 agent 筛选",
       "agentsAreRunningWithout": "需要你决定的请求将显示在此处。",
@@ -9673,7 +9681,6 @@
       "contextCarriedHint": "本轮随历史一同发送所占用的 token 数（已计入压缩之后）",
       "cost": "成本",
       "currentVersion": "当前",
-      "dearestAgent": "支出最多",
       "decidedByStandingConsent": "已为此对话预先豁免",
       "decidedByPlan": "随计划一并批准",
       "decidedByReviewer": "由审核者 {name} 批准",
@@ -9710,11 +9717,9 @@
       "toolArgsRepaired": "{count, plural, =1 {修复了 1 次工具调用的格式错误参数，而不是重试} other {修复了 # 次工具调用的格式错误参数，而不是重试}}",
       "cacheSplit": "输入中有 {read, number} 个读取自 provider 的缓存，{write, number} 个写入缓存——两者与其余部分分开计价",
       "modelSettings": "模型设置",
-      "monthToDate": "本月至今",
       "narrowedToOneAgent": "已限定为单个 agent，包含其作为他人代理所执行的操作。",
       "nextRun": "下一个 run",
       "noAccessToRuns": "无权查看 run 活动",
-      "noAgentHasSpent": "尚无 agent 产生成本。",
       "noInstructionsSent": "此 run 未发送任何指令。",
       "noRequestsRecorded": "此 run 未发起模型请求。",
       "noRunsInWindow": "此时间窗口内没有 run",
@@ -9735,9 +9740,7 @@
       "openTheRunItCame": "打开其来源的 run",
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
       "othersRanAgents": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
-      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}。",
       "perPersonDisclosure": "除所有者和管理员外，构建者和运维人员也能看到此列表。",
-      "perRun": "每个 run 的成本",
       "perVersionCompleted": "已完成",
       "perVersionCostPerRun": "每个 run",
       "perVersionLatency": "p95",
@@ -9797,7 +9800,6 @@
       "spend": "支出",
       "spendCouldNotBeRead": "无法读取支出",
       "spendFacet": "支出分组依据",
-      "organizationSpendIncludes": "包含索引和工作流的费用。",
       "retainedMonthlySpend": "包含已删除 run 在整月范围内的 {amount}。所选时间段的实际费用可能更低。",
       "spendWindow": "支出",
       "started": "开始时间",
@@ -9823,7 +9825,6 @@
       "surfaceTrigger": "触发器",
       "surfaceWeb": "网页",
       "systemPrompt": "系统 prompt",
-      "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的成本为下限",
       "theMoneyWasStill": "支出依然发生了。这是报表出了问题，不是计量出了问题。",
       "theRunNamedIn": "此链接所指的 run 不在本组织中，或已被删除。",
       "theseRunsHappenedThe": "run 照常发生了。这是列表出了问题，不是记录出了问题。",
@@ -9848,7 +9849,6 @@
       "versionsTitle": "按版本",
       "whatWentIn": "输入内容",
       "whatYourAgentsDid2": "agent 做了什么、花了多少成本，以及哪些在等待人工处理。",
-      "whereTheMoneyWent": "支出去向",
       "whoIsSpendingCouldNotBeRead": "无法读取支出情况。",
       "widenTheWindowAbove": "上方时间窗口内没有任何 run。请放宽窗口，或运行一个 agent。",
       "askAnAgent": "向 agent 提问",
@@ -9998,7 +9998,6 @@
       "inputTokenHint": "所有已记录模型请求的合计。缓存 token 已包含在输入中，不会额外叠加。",
       "systemRoleChannelDecision": "渠道参与决策（系统）",
       "approveNeedsItsAdminPerson": "只有此 run 所代表的人，且以部署管理员身份登录时，才能批准。你可以拒绝。",
-      "spendOverTimeHint": "窗口内每天的成本，按 UTC 日计算。",
       "undeliveredWindowNoTemplate": "未送达：超出 WhatsApp 的 24 小时窗口，且未设置延迟回复模板。",
       "undeliveredWindowTemplateFailed": "未送达：超出 WhatsApp 的 24 小时窗口，且延迟回复模板发送失败。",
       "undeliveredOther": "此答案未送达。",
@@ -10031,7 +10030,12 @@
         "subject": "主题",
         "channel": "频道",
         "body": "消息"
-      }
+      },
+      "averageRun": "平均每次运行 {amount}",
+      "changeBudget": "更改预算",
+      "monthSoFar": "本月 {spent}",
+      "readWhole": "阅读完整消息",
+      "setBudget": "设置预算"
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",
@@ -11368,7 +11372,6 @@
       "off": "关闭",
       "serviceSOwn": "服务自带的",
       "whatAllows": "它允许的内容",
-      "whatNamedAllows": "{name} 允许的内容",
       "e2bCloud": "E2B 云",
       "boxdCloud": "boxd 云"
     },
@@ -11382,7 +11385,6 @@
       "allFiles": "所有文件",
       "bytesStored": "· 已存储 {size}",
       "container": "容器",
-      "conversation": "对话",
       "fileCount": "{count, plural, =0 {} =1 {1 个文件} other {# 个文件}}",
       "files": "文件",
       "folderEmpty": "此文件夹为空。",
@@ -11406,10 +11408,14 @@
       "stored": "已存储",
       "untitledChat": "未命名聊天",
       "whoPutItThere": "谁放在那里的",
-      "openFolder": "打开文件夹",
-      "moreInFolder": "{count, plural, =1 {文件夹中还有 1 个} other {文件夹中还有 # 个}}",
-      "recent": "最近",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "shelf": {
+        "all": "全部",
+        "documents": "文档",
+        "images": "图片",
+        "label": "文件类型",
+        "sheets": "电子表格"
+      }
     }
   },
   "settingsSaveBar": {
@@ -11821,8 +11827,7 @@
           "agent": "Agent",
           "loads": "加载次数",
           "files": "已读文件",
-          "last": "最近使用",
-          "label": "各 agent 的使用情况"
+          "last": "最近使用"
         },
         "never": "尚未",
         "probable": "可能：在 {count, plural, =1 {1 个 run} other {# 个 run}} 中提到了它的文件夹",
@@ -12404,7 +12409,6 @@
     "hideKey": "隐藏密钥",
     "key": "密钥",
     "kind": "类型",
-    "manageAccessTo": "管理对 {name} 的访问",
     "name": "名称",
     "nameCurrentlyEnds": "{name} · 当前结尾为",
     "namingServiceWhatLets": "为服务命名，才能让模型选择器提供它，也让 capability 请求正确的密钥。",
@@ -12489,7 +12493,6 @@
     "dropboxAuthorizedBody": "请命名并保存以保留此授权。取消会放弃它，并请求 Dropbox 撤销。它会保留 15 分钟。",
     "dropboxAuthorizedTitle": "已通过 Dropbox 授权",
     "dropboxAuthorize": "使用 Dropbox 授权",
-    "dropboxAuthorizeAgainNamed": "重新授权 {name}",
     "dropboxAuthorizeHelp": "请先在 Dropbox App Console 中创建应用，在其 Permissions 标签页勾选 files.metadata.read、files.content.read 和 account_info.read，并添加下方显示的重定向 URI。然后在这里输入 App key 和 App secret 并授权。",
     "dropboxAuthorizeNeeds": "请先输入 App key、App secret 和名称。",
     "dropboxPasteInstead": "改为粘贴 refresh token",
@@ -12509,7 +12512,8 @@
     "dropboxUnreachable": "无法连接 Dropbox 以完成授权。请重新开始。",
     "dropboxPreviousKept": "此前的 Dropbox 授权保持有效，因为这里的另一个凭据在使用它。",
     "dropboxPreviousRevoking": "AgenticOS 正在请求 Dropbox 撤销此前的授权。如果 Dropbox 未确认，会通知此组织的管理员到 Dropbox 中结束它。",
-    "secretDeletedDropbox": "密钥已删除。使用它的 agent 下次 run 时会失败。除非这里的另一个凭据在使用，否则 AgenticOS 会请求 Dropbox 撤销此授权。"
+    "secretDeletedDropbox": "密钥已删除。使用它的 agent 下次 run 时会失败。除非这里的另一个凭据在使用，否则 AgenticOS 会请求 Dropbox 撤销此授权。",
+    "authorizeAgain": "重新授权"
   },
   "context": {
     "created": "已创建 {name}",
@@ -13017,7 +13021,14 @@
       "label": "发布到房间",
       "hint": "房间里的每个人都会看到回答。只要您在房间中就会发布。",
       "none": "不发布"
-    }
+    },
+    "changeRoutine": "更改此例程",
+    "everyRun": "所有运行",
+    "keepRunning": "继续运行“{name}”",
+    "lastAnswer": "上次回答",
+    "nextDays": "未来七天",
+    "nothingThatDay": "当天没有运行。",
+    "readWhole": "阅读全文"
   },
   "portals": {
     "backToServices": "返回服务",
@@ -14364,7 +14375,6 @@
     "pickerAppToConnect": "连接",
     "pickerBack": "所有步骤",
     "toolbarAddStep": "添加步骤",
-    "toolbarReady": "没有问题",
     "toolbarProblemsHint": "选择一项以打开对应的步骤。",
     "toolbarTablesChanged": "{count, plural, other {# 个步骤读取的表的列已更改。}}更新会保留所有仍存在的已选列。",
     "toolbarRebindTables": "更新到当前 schema",
@@ -15375,7 +15385,26 @@
     "formSending": "正在提交表单：{values}",
     "formSent": "已提交表单：{values}",
     "formNotSent": "提交失败：{values}",
-    "formClose": "关闭"
+    "formClose": "关闭",
+    "chat": {
+      "close": "关闭聊天",
+      "explain": {
+        "prompt": "用几句话说明应用“{app}”显示了什么。",
+        "title": "说明它显示的内容"
+      },
+      "fix": {
+        "prompt": "检查应用“{app}”是否有错误，在做任何更改之前先告诉我你的发现。",
+        "title": "检查错误"
+      },
+      "label": "与 {agent} 聊天",
+      "lead": "{agent} 制作了此应用，并能看到你打开的页面。新版本会在此处替换它。",
+      "open": "请求更改",
+      "restyle": {
+        "prompt": "让应用“{app}”更易阅读，并发布新版本。",
+        "title": "让它更易阅读"
+      },
+      "title": "要更改什么？"
+    }
   },
   "tables": {
     "cells": {
@@ -16193,7 +16222,6 @@
   "groups": {
     "title": "群组",
     "organizations": "组织",
-    "members": "成员",
     "intro": "群组是一组成员，你可以一步将 agent、skill、集合和 vault 中的密钥共享给他们。群组中的每个人都获得该共享所给予的访问权限，其角色不会有任何变化。目录映射也可以在人们登录时将他们加入群组。",
     "newGroup": "新建群组",
     "editGroup": "编辑群组",
@@ -16212,7 +16240,6 @@
     "groupCount": "{count, plural, =0 {没有群组} =1 {1 个群组} other {# 个群组}}",
     "membersOf": "{name} 的成员",
     "memberCount": "{count, plural, =1 {1 位成员} other {# 位成员}}",
-    "editNamed": "编辑 {name}",
     "emptyTitle": "还没有群组",
     "emptyBody": "创建群组，即可一次共享给多人。",
     "deleteTitle": "删除 {name}？",
@@ -16349,8 +16376,7 @@
     "searchHint": "试试部门名称或其描述中的某个词。",
     "clearSearch": "清除搜索",
     "formDescription": "选择名称和图标。添加简短描述，让大家知道这里属于什么。",
-    "budgetOptions": "budget 上限",
-    "membersHeader": "成员"
+    "budgetOptions": "budget 上限"
   },
   "directory": {
     "searchMappings": "搜索映射…",
@@ -16457,17 +16483,12 @@
     "expiredWhy": "请从引导你来到这里的应用重新发起连接。",
     "connectedTitle": "已连接的应用",
     "connectedWhy": "你用此账户登录过的应用，例如 Claude Code。每个应用都以你的身份操作，范围仅限于你允许的内容。",
-    "application": "应用",
-    "access": "访问权限",
-    "connectedBy": "连接者",
-    "since": "连接时间",
     "scopeCount": "{count, plural, =1 {1 项权限} other {# 项权限}}",
     "disconnect": "断开连接",
     "disconnectTitle": "断开 {client}？",
     "disconnectWhy": "它的访问权限会立即结束，其持有的所有 token 也一并失效。它必须重新申请才能再次连接。",
     "disconnected": "应用已断开连接",
     "couldNotLoad": "无法加载已连接的应用",
-    "emptyTitle": "没有已连接的应用",
     "emptyWhy": "将 AgenticOS 添加到 Claude Code 或其他 MCP 客户端并登录后，它会显示在这里。",
     "deploymentAdminTitle": "管理整个安装",
     "deploymentAdminHint": "允许所选组织之外的部署设置和更新。只有部署管理员才能授予 deployment:admin。组织预设不包含此权限。",
@@ -18592,14 +18613,13 @@
     "registered": "已注册 {name}",
     "refreshed": "已重新读取 {name} 的 card",
     "refresh": "重新读取 card",
-    "refreshNamed": "重新读取 {name} 的 card",
     "remove": "移除",
-    "removeNamed": "移除 {name}",
     "removeTitle": "移除 {name}？",
     "removeDescription": "委托给它的 agent，在不再指名它之前无法再次发布，其已发布的版本在尝试调用时会让 run 失败。",
     "withKey": "发送密钥",
     "answersOn": "在 {host} 上应答",
-    "failedToLoad": "无法加载远程 agent。"
+    "failedToLoad": "无法加载远程 agent。",
+    "onlyWhatYouSend": "它们只能看到你发送的内容。你的文件、表格和聊天留在这里。"
   },
   "projects": {
     "title": "项目",
@@ -18814,7 +18834,6 @@
       "openTracker": "跟踪 agent"
     },
     "initialSetup": "说明和默认值",
-    "newChatIn": "在 {name} 中新建聊天",
     "resources": {
       "title": "资源",
       "search": "搜索资源",
@@ -18872,7 +18891,18 @@
       "inputCleaned": "已清理",
       "answers": "{count, plural, =0 {没有已保存的答案。} other {# 个已保存的答案。}}",
       "results": "结果"
-    }
+    },
+    "addFile": "添加文件",
+    "allChats": "所有聊天",
+    "allTasksDone": "所有任务已完成",
+    "fileCount": "{count, plural, =0 {尚无文件} other {# 个文件}}",
+    "home": "主页",
+    "lastActive": "活跃于 {when}",
+    "newAnswers": "聊天中的新回答",
+    "openBoard": "打开看板",
+    "openFiles": "打开文件",
+    "tasksDone": "已完成 {done}/{total}",
+    "tasksWaiting": "{count, plural, other {# 个任务等待人工处理}}"
   },
   "voiceGlow": {
     "title": "语音光效",
@@ -19171,10 +19201,9 @@
     "filterLabel": "显示",
     "filter": {
       "all": "全部",
-      "urgent": "紧急",
       "watches": "例行任务结果",
-      "suggestions": "建议",
-      "done": "已完成"
+      "done": "已完成",
+      "approvals": "审批"
     },
     "empty": {
       "title": "这里没有待办事项",
@@ -19193,7 +19222,6 @@
       "personal": "个人建议"
     },
     "discuss": "与 agent 讨论",
-    "moreActions": "{title} 的更多操作",
     "chatDraft": {
       "agent": "帮我为这个需求创建一个 agent：{text}",
       "routine": "帮我设置这个例行任务：{text}",
@@ -19222,17 +19250,19 @@
       "source": "{agent} · 过期时间：{expiry}",
       "failed": "无法加载等待中的问题。",
       "retry": "重试",
-      "loadMore": "显示更多问题"
+      "loadMore": "显示更多问题",
+      "answer": "回答"
     },
     "approvals": {
       "title": "审批请求",
-      "open": "打开审批"
+      "more": "{count, plural, other {还有 # 项审批}}"
     },
     "card": {
       "agentWaits": "智能体正在等待您的回复",
       "workflowWaits": "工作流正在等待您的回复",
       "answer": "回答",
-      "discuss": "讨论"
+      "discuss": "讨论",
+      "open": "打开"
     },
     "setup": {
       "label": "设置",
@@ -19248,7 +19278,8 @@
         "task": "开始",
         "connect": "连接",
         "team": "邀请"
-      }
+      },
+      "later": "稍后"
     }
   },
   "datasets": {
@@ -19855,7 +19886,6 @@
     "viewSourceMessages": "查看来源消息",
     "sourceUserMessage": "用户消息",
     "sourceAgentAnswer": "Agent 的答案",
-    "moreSources": "更多添加方式",
     "conversationTitle": "对话",
     "editor": {
       "conversation": "对话",
@@ -19885,7 +19915,6 @@
       "reviewAction": "查看结果"
     },
     "openCase": "打开用例",
-    "caseActions": "用例操作",
     "workspace": {
       "results": "结果",
       "backToCases": "返回用例",
@@ -19904,7 +19933,23 @@
       "source": "来源",
       "version": "v{number}"
     },
-    "skillTestSet": "Skill 的测试问题"
+    "skillTestSet": "Skill 的测试问题",
+    "answer": {
+      "next": "下一个问题",
+      "nothing": "没有给出回答。",
+      "previous": "上一个问题",
+      "right": "正确",
+      "said": "{name} 的回答",
+      "theAgent": "智能体",
+      "undecided": "未判定",
+      "wrong": "错误"
+    },
+    "result": {
+      "correct": "正确",
+      "lastRun": "上次运行 {when}",
+      "runNamed": "在 {name} 上运行评估",
+      "worse": "变差"
+    }
   },
   "knowledgeGaps": {
     "tab": "知识缺口",
@@ -20661,6 +20706,12 @@
       "details": "测试方式 · 标准、成本和 run 详情",
       "answers": "复核回答",
       "answersHint": "打开一个问题，查看回复内容，以及它为何通过或需要关注。"
+    },
+    "card": {
+      "answers": "查看回答",
+      "broke": "{count} 个变差",
+      "fixed": "{count} 个已修复",
+      "open": "{dataset}，{when}"
     }
   },
   "authoring": {
@@ -22001,11 +22052,8 @@
     "prompt": "接下来做什么？",
     "lead": "提问、创作，或把任务交给你的 agent。",
     "active": "进行中",
-    "history": "历史",
-    "stop": "停止",
-    "noHistory": "还没有后台工作",
-    "historyDescription": "已完成的任务及其结果会显示在这里。",
-    "waiting": "{count, plural, other {有 # 件事等待您处理。}}"
+    "waiting": "{count, plural, other {有 # 件事等待您处理。}}",
+    "finished": "已完成"
   },
   "starterIcons": {
     "message": "消息",
@@ -22147,12 +22195,7 @@
       "devin": "Devin",
       "meta": "Meta AI"
     },
-    "localReturnHelp": "此登录会返回到你电脑上的 localhost，而不是 AgenticOS 网站。网站无法读取该标签页，也无法在该本地端口上显示页面。地址栏中仍包含完成连接所需的结果。",
-    "tableProvider": "Provider",
-    "tableStatus": "状态",
-    "tableActions": "操作",
-    "search": "搜索订阅…",
-    "noMatches": "没有符合搜索的订阅。"
+    "localReturnHelp": "此登录会返回到你电脑上的 localhost，而不是 AgenticOS 网站。网站无法读取该标签页，也无法在该本地端口上显示页面。地址栏中仍包含完成连接所需的结果。"
   },
   "mirage": {
     "folders": "文件夹",
@@ -33600,7 +33643,6 @@
     "filterCurrent": "仅当前版本",
     "filterOlder": "仅较旧版本",
     "filterUngrouped": "未分组",
-    "editPatterns": "{count, plural, =1 {1 个名称模式} other {# 个名称模式}}",
     "versionBadge": "v{number}",
     "currentHint": "普通搜索会读取此文件。",
     "older": "较旧版本",

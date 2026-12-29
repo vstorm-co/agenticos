@@ -62,6 +62,7 @@ class CollectionCounts:
     chunks: int
     indexed: int
     file_types: tuple[str, ...] = ()
+    failed: int = 0
 
 
 @dataclass(frozen=True)
@@ -1007,6 +1008,7 @@ async def counts_by_scope(
             func.coalesce(func.sum(RAGDocument.chunk_count), 0).label("chunks"),
             func.count().filter(RAGDocument.status == DocumentStatus.DONE).label("indexed"),
             func.array_agg(func.distinct(func.lower(RAGDocument.filetype))).label("file_types"),
+            func.count().filter(RAGDocument.status == DocumentStatus.ERROR).label("failed"),
         )
         .where(in_collection_scope(scope))
         .having(func.count() > 0)
@@ -1019,8 +1021,9 @@ async def counts_by_scope(
             chunks=int(chunks),
             indexed=int(indexed),
             file_types=tuple(sorted(file_types)),
+            failed=int(failed),
         )
-        for kb_id, documents, chunks, indexed, file_types in result.all()
+        for kb_id, documents, chunks, indexed, file_types, failed in result.all()
     }
 
 

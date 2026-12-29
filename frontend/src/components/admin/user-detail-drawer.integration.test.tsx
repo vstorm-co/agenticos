@@ -159,7 +159,7 @@ describe("account actions", () => {
     expect(screen.getByText(/signed out immediately/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /Suspend/ }));
 
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/signed out immediately/)).toBeVisible();
     expect(update).not.toHaveBeenCalled();
 
@@ -271,7 +271,7 @@ describe("account actions", () => {
     await userEvent.click(screen.getByRole("button", { name: /Reactivate/i }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith("u-1", { is_active: true }));
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
@@ -322,7 +322,7 @@ describe("whether the address is confirmed", () => {
 
     expect(screen.getByText(/^Confirmed /)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Mark address unconfirmed" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Mark ada@example.com unconfirmed?");
     expect(dialog).toHaveTextContent(/first confirmation of the address/);
     expect(emailConfirmation).not.toHaveBeenCalled();

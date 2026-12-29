@@ -320,35 +320,25 @@ export default function OrgMembersPage({ params }: PageProps) {
                 onChange={setMemberQuery}
                 placeholder={t("searchMembers")}
               />
-              <ListFilters
-                compact
-                mobilePopover
-                active={0}
-                desktopInline={{
-                  active: Number(roleFilter !== "all"),
-                  controls: (
-                    <Select value={roleFilter} onValueChange={setRoleFilter}>
-                      <SelectTrigger
-                        className="w-auto min-w-36 capitalize"
-                        aria-label={t("filterRole")}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("allRoles")}</SelectItem>
-                        {Array.from(new Set(members.map(heldRoleKey)))
-                          .sort()
-                          .map((role) => (
-                            <SelectItem key={role} value={role} className="capitalize">
-                              {roleLabel(role)}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  ),
-                }}
-              >
-                {null}
+              <ListFilters active={Number(roleFilter !== "all")}>
+                <Select value={roleFilter} onValueChange={setRoleFilter}>
+                  <SelectTrigger
+                    className="w-auto min-w-36 capitalize"
+                    aria-label={t("filterRole")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("allRoles")}</SelectItem>
+                    {Array.from(new Set(members.map(heldRoleKey)))
+                      .sort()
+                      .map((role) => (
+                        <SelectItem key={role} value={role} className="capitalize">
+                          {roleLabel(role)}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </ListFilters>
             </div>
           }
@@ -411,7 +401,7 @@ export default function OrgMembersPage({ params }: PageProps) {
               skeletonRows={4}
               getRowKey={(m) => m.id}
               empty={t("noMatchingMembers")}
-              className="rounded-none border-0 bg-transparent [&_tbody>tr]:relative"
+              className="[&_tbody>tr]:relative"
             />
           )}
         </ListCard>

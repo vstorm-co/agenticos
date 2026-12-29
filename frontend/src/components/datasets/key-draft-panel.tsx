@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, Sparkles } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -41,7 +42,7 @@ export function KeyDraftPanel({
   if (loading) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
-        <Loader2 className="size-4 animate-spin" />
+        <Spinner className="size-4" />
         {t("loading")}
       </p>
     );
@@ -56,7 +57,7 @@ export function KeyDraftPanel({
   if (draft?.status === "running") {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
-        <Loader2 className="size-4 animate-spin" />
+        <Spinner className="size-4" />
         {t("running")}
       </p>
     );

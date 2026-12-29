@@ -1,9 +1,10 @@
 """Task bindings. Record contents and revisions remain owned by Virtual Tables."""
 
 from collections.abc import Sequence
+from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_trigger import AgentTrigger
@@ -59,6 +60,43 @@ async def for_tables(
         )
     )
     return {board.table_id: board for board in found}
+
+
+class BoardProgress(NamedTuple):
+    """How far a board has come. Cancelled tasks are in none of the counts."""
+
+    total: int
+    done: int
+    waiting: int
+
+
+async def project_progress(
+    db: AsyncSession, *, organization_id: UUID, project_ids: Sequence[UUID]
+) -> dict[UUID, BoardProgress]:
+    """The counts of each project's own board, in one query; a project with no task is left out."""
+    if not project_ids:
+        return {}
+    status = VirtualTableRecord.values[TaskBoard.column_ids["status"].astext].astext
+    option = TaskBoard.status_ids
+    rows = await db.execute(
+        select(
+            TaskBoard.scope_id,
+            func.count(),
+            func.count().filter(status == option["done"].astext),
+            func.count().filter(
+                status.in_([option["waiting_for_user"].astext, option["blocked"].astext])
+            ),
+        )
+        .join(VirtualTableRecord, VirtualTableRecord.table_id == TaskBoard.table_id)
+        .where(
+            TaskBoard.organization_id == organization_id,
+            TaskBoard.scope_kind == "project",
+            TaskBoard.scope_id.in_(project_ids),
+            status.is_distinct_from(option["cancelled"].astext),
+        )
+        .group_by(TaskBoard.scope_id)
+    )
+    return {scope_id: BoardProgress(*counts) for scope_id, *counts in rows.all()}
 
 
 async def add_board(db: AsyncSession, board: TaskBoard) -> TaskBoard:

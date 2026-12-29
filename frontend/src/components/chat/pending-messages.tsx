@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -7,7 +8,6 @@ import {
   ChevronDown,
   GripVertical,
   ListOrdered,
-  Loader2,
   Paperclip,
   RotateCcw,
   Play,
@@ -124,7 +124,7 @@ export function PendingMessages({
               key={steer.id}
               className="text-muted-foreground flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
             >
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
+              <Spinner className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{steer.text}</span>
               <span className="shrink-0 text-xs">{t("sentIntoTask")}</span>
             </div>

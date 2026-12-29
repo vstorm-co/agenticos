@@ -217,7 +217,6 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       controls={
         <div className="flex flex-wrap items-center gap-2">
           <ListFilters
-            compact
             active={
               Number(status !== null) +
               Number(version !== undefined) +

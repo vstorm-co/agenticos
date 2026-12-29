@@ -31,7 +31,7 @@ it("opens cases by question and restricts delete to editors", async () => {
   expect(open).toHaveBeenCalledWith(item);
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   rerender(<CasesTable cases={[item]} onOpen={open} onRemove={remove} />);
-  await userEvent.click(screen.getByRole("button", { name: "Case actions" }));
+  await userEvent.click(screen.getByRole("button", { name: "More actions for Private question" }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(remove).toHaveBeenCalledWith(item);
   expect(open).toHaveBeenCalledTimes(1);
@@ -39,12 +39,12 @@ it("opens cases by question and restricts delete to editors", async () => {
 it("opens a case once from its side-panel control or Edit menu without triggering the row", async () => {
   const open = vi.fn();
   render(<CasesTable cases={[item]} onOpen={open} onRemove={vi.fn()} />);
-  for (const name of ["Open case", "Case actions"]) {
-    expect(screen.getByRole("button", { name })).toHaveClass("touch:size-12");
+  for (const name of ["Open case"]) {
+    expect(screen.getByRole("button", { name })).toHaveClass("md:touch:size-12");
   }
   await userEvent.click(screen.getByRole("button", { name: "Open case" }));
   expect(open).toHaveBeenCalledExactlyOnceWith(item);
-  await userEvent.click(screen.getByRole("button", { name: "Case actions" }));
+  await userEvent.click(screen.getByRole("button", { name: "More actions for Private question" }));
   expect(open).toHaveBeenCalledTimes(1);
   await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
   expect(open).toHaveBeenCalledTimes(2);
@@ -121,4 +121,9 @@ it("keeps the actual columns and responsive visibility while cases load", () => 
     headerClasses,
   );
   expect(screen.getByRole("table")).not.toHaveAttribute("aria-busy");
+});
+
+it("keeps the question and its menu alone beside an open case", () => {
+  render(<CasesTable cases={[item]} onOpen={vi.fn()} compact />);
+  expect(screen.getAllByRole("columnheader")).toHaveLength(3);
 });

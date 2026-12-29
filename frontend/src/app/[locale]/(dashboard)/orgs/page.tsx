@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { ArrowRightLeft, Building2, Check, Plus, User } from "lucide-react";
+import { ArrowRightLeft, Building2, Check, Plus } from "lucide-react";
 
 import { CreateOrgDialog } from "@/components/teams";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -20,8 +20,9 @@ import {
   Skeleton,
   EntityAvatar,
   ResourceCard,
-  ResourceCardHeader,
 } from "@/components/ui";
+import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
+import { seedPastel } from "@/lib/avatar-blob";
 import { useOrganizations, useOrganizationList, usePermissions } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import { ErrorState } from "@/components/states";
@@ -111,19 +112,7 @@ export default function OrgsPage() {
           // that draws a different shape is a layout jump on every load.
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {[0, 1].map((tile) => (
-              <div key={tile} className="border-border rounded-2xl border p-6">
-                <div className="flex items-start gap-3">
-                  <Skeleton className="size-14 shrink-0 rounded-full" />
-                  <div className="min-w-0 flex-1 space-y-2 pt-1">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-3 w-24" />
-                  </div>
-                </div>
-                <div className="mt-6 flex items-center justify-between border-t pt-3">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-8 w-20" />
-                </div>
-              </div>
+              <Skeleton key={tile} className="h-52 rounded-2xl" />
             ))}
           </div>
         ) : orgs.length === 0 ? (
@@ -169,7 +158,7 @@ export default function OrgsPage() {
               );
               const switchAction = (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   className="pointer-events-auto relative shrink-0 max-md:h-11"
                   onClick={() => {
@@ -211,42 +200,21 @@ export default function OrgsPage() {
                       className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
                       aria-label={tc("openNamed", { name: org.name })}
                     />
-                    <ResourceCardHeader className="pointer-events-none">
-                      {/* The face the organization switcher shows for it - its
-                          picture, or its initials in its colour. */}
-                      {avatar}
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <h2 className="text-foreground line-clamp-2 font-semibold break-words">
-                          {org.name}
-                        </h2>
-                        {/* Its address, as an agent card names who may use it. */}
-                        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
-                          {org.is_personal ? (
-                            <User className="size-3 shrink-0" aria-hidden />
-                          ) : (
-                            <Building2 className="size-3 shrink-0" aria-hidden />
-                          )}
-                          <span className="truncate">{org.slug}</span>
+                    <PreviewBand
+                      tint={seedPastel(org.id)}
+                      chip={isActive && <PreviewChip tone="live">{t("current")}</PreviewChip>}
+                    >
+                      <span className="grid h-full place-items-center">{avatar}</span>
+                    </PreviewBand>
+                    <div className="pointer-events-none flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="line-clamp-2 font-semibold break-words">{org.name}</h2>
+                        {/* Its address, and only the parts there are after it. */}
+                        <p className="text-muted-foreground truncate text-sm">
+                          {[org.slug, org.is_personal && t("personal")].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                    </ResourceCardHeader>
-                    <div className="pointer-events-none relative mt-6 flex min-h-9 items-center justify-between gap-2 border-t pt-3">
-                      {/* Only the parts there are: no separator in front of nothing. */}
-                      <span className="text-muted-foreground truncate text-xs">
-                        {org.subscription_tier && (
-                          <span className="capitalize">{org.subscription_tier}</span>
-                        )}
-                        {org.subscription_tier && org.is_personal && <span aria-hidden> · </span>}
-                        {org.is_personal && <span>{t("personal")}</span>}
-                      </span>
-                      {isActive ? (
-                        <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">
-                          <Check className="size-3.5" aria-hidden />
-                          {t("current")}
-                        </span>
-                      ) : (
-                        switchAction
-                      )}
+                      {!isActive && switchAction}
                     </div>
                   </ResourceCard>
                 </li>

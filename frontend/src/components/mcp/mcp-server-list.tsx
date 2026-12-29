@@ -825,14 +825,14 @@ export function McpServerList({
           featured ? undefined : (
             <div
               data-tour="mcp-filter"
-              className="flex w-full min-w-0 flex-wrap items-center gap-2"
+              className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full"
             >
               <div
                 data-phone-search={includeBuiltIn || undefined}
                 className="contents max-md:items-center max-md:gap-1 max-md:data-[phone-search]:flex"
               >
                 <SearchInput
-                  className="min-w-0 flex-1 basis-36 sm:max-w-sm"
+                  className="min-w-0 max-md:flex-1 max-md:basis-36 md:w-56"
                   value={query}
                   onChange={ask}
                   placeholder={
@@ -840,7 +840,6 @@ export function McpServerList({
                   }
                 />
                 <ListFilters
-                  compact
                   active={
                     Number(kind !== "all") +
                     Number(category !== "all") +
@@ -848,7 +847,7 @@ export function McpServerList({
                     Number(state !== "all")
                   }
                 >
-                  <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+                  <div className="grid min-w-0 gap-2">
                     {includeBuiltIn && allowMcpServers && (
                       <Select
                         value={kind}
@@ -931,7 +930,7 @@ export function McpServerList({
               </div>
               <div
                 data-slot="list-count"
-                className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto"
+                className="text-muted-foreground order-1 text-xs tabular-nums max-md:basis-full md:order-first md:mr-1"
               >
                 {loading || loadError || loadingBuiltIn ? (
                   <Skeleton className="h-4 w-24" />

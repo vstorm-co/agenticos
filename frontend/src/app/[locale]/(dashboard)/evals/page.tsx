@@ -6,7 +6,7 @@ import { FlaskConical, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
-import { EvalRunRow } from "@/components/evals/run-row";
+import { EvalRunCard } from "@/components/evals/run-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { ListCard, ListCardEmpty, Pager } from "@/components/ui";
 import { useAgents, usePermissions } from "@/hooks";
@@ -82,6 +82,7 @@ export default function EvalRunsPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {header}
       <ListCard
+        layout="grid"
         fill
         headerTour="evals-all"
         namedByPage
@@ -109,9 +110,11 @@ export default function EvalRunsPage() {
           />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-4">
-            <ul className="divide-border min-h-0 flex-1 divide-y overflow-auto">
+            <ul className="rise-in grid grid-cols-1 gap-3 lg:grid-cols-2">
               {runs.map((run) => (
-                <EvalRunRow key={run.id} run={run} agentName={names.get(run.agent_id)} />
+                <li key={run.id}>
+                  <EvalRunCard run={run} agentName={names.get(run.agent_id)} />
+                </li>
               ))}
             </ul>
             <Pager

@@ -385,6 +385,11 @@ class TestListing:
                 AsyncMock(return_value={mine.id: (3, datetime(2026, 10, 17, tzinfo=UTC))}),
             ),
             patch.object(
+                module.task_repo,
+                "project_progress",
+                AsyncMock(return_value={mine.id: module.task_repo.BoardProgress(8, 5, 1)}),
+            ),
+            patch.object(
                 module,
                 "groups_sharing",
                 AsyncMock(return_value={mine.id: ["Finance"], theirs.id: [], stale.id: []}),
@@ -415,6 +420,8 @@ class TestListing:
         # Runnable, not merely visible: a new chat starts with it.
         assert accessible.await_args_list[2].args[3] is Perm.AGENTS_RUN
         assert first.can_edit_task_board is None
+        assert (first.task_count, first.tasks_done, first.tasks_waiting) == (8, 5, 1)
+        assert (second.task_count, second.tasks_done, second.tasks_waiting) == (0, 0, 0)
         assert first.shared_groups == ["Finance"]
         assert (second.chat_count, second.can_use, second.default_agent_name) == (0, False, None)
 
@@ -429,6 +436,7 @@ class TestListing:
                 AsyncMock(return_value={project.sandbox_connection_id: "Local sandbox"}),
             ),
             patch.object(module.project_repo, "chat_activity", AsyncMock(return_value={})),
+            patch.object(module.task_repo, "project_progress", AsyncMock(return_value={})),
             patch.object(
                 module, "may_edit_board_table", AsyncMock(return_value=True)
             ) as edit_board,
@@ -446,6 +454,22 @@ class TestListing:
         assert read.can_edit_task_board is usable
         assert edit_board.await_count == int(usable)
         assert read.sandbox_connection_name == "Local sandbox"
+
+    async def test_a_key_without_tables_reads_no_task_counts(self) -> None:
+        project = _project()
+        service = _service(None)
+        progress = AsyncMock()
+        with (
+            patch.object(module, "reads_boards", return_value=False),
+            patch.object(module.project_repo, "chat_activity", AsyncMock(return_value={})),
+            patch.object(module.task_repo, "project_progress", progress),
+            patch.object(module, "groups_sharing", AsyncMock(return_value={project.id: []})),
+            patch.object(module, "accessible_ids", AsyncMock(return_value=set())),
+            patch.object(module.agent_repo, "get_many", AsyncMock(return_value={})),
+        ):
+            read = await service.read(_ctx(), project)
+        progress.assert_not_awaited()
+        assert read.task_count == 0
 
 
 class TestARunInAProject:

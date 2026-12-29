@@ -1,19 +1,19 @@
 "use client";
 
+import { RowActions } from "@/components/ui/row-actions";
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
-import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArchiveRestore,
+  ArrowUp,
   CircleAlert,
   Archive,
   Building2,
   Copy,
   Lock,
-  MoreHorizontal,
   Pencil,
   Trash2,
   Users,
@@ -25,6 +25,7 @@ import { AGENT_LABEL, AGENT_RING } from "@/components/agents/status-badge";
 import { SystemAgentBadge } from "@/components/agents/system-agent-badge";
 import {
   Badge,
+  Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -36,11 +37,6 @@ import {
   ResourceCardHeader,
   ResourceCardDescription,
   ResourceCardFooter,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui";
 import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
@@ -51,6 +47,7 @@ import { isSystemAgent } from "@/lib/system-agents";
 import type { Agent } from "@/types/agents";
 import { useLocale, useTranslations } from "next-intl";
 
+import { AccessLabel } from "@/components/sharing/access-label";
 import { groupsLabel } from "@/components/sharing/audience-chip";
 import { attentionParts } from "@/lib/attention";
 import type { AgentAttention } from "@/types/stats";
@@ -101,9 +98,10 @@ export function AgentCard({
   busy,
   footer,
   attention,
+  start,
 }: {
   agent: Agent;
-  canCreate: boolean;
+  canCreate?: boolean;
   /** The card's menu - duplicate, archive, delete. Absent for an agent the platform owns. */
   actions?: AgentCardActions;
   busy?: boolean;
@@ -111,16 +109,23 @@ export function AgentCard({
   footer?: ReactNode;
   /** What makes the agent need a look lately, for a reader who may see runs. */
   attention?: AgentAttention;
+  /**
+   * For somebody who came to use the agent rather than run it: the card opens a
+   * chat with it, and closes with one of its own first messages, ready to send.
+   */
+  start?: { href: string; question?: string; onAsk: (question: string) => void };
 }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
   const locale = useLocale();
   const archived = agent.status === "archived";
-  const editable = agent.can_edit === true;
-  const canDuplicate = canCreate && agent.can_view_configuration === true;
+  const editable = !start && agent.can_edit === true;
+  const canDuplicate = canCreate === true && agent.can_view_configuration === true;
   const labelled = isSystemAgent(agent.kind) || footer !== undefined;
   const tAudience = useTranslations("audience");
   const access = accessSummary(agent, t, tAudience);
+  const href = start?.href ?? ROUTES.AGENT_DETAIL(agent.id);
+  const opens = start ? t("chatWith", { name: agent.name }) : tc("openNamed", { name: agent.name });
   const portrait = (className: string) => (
     <AgentAvatar
       agentId={agent.id}
@@ -135,8 +140,9 @@ export function AgentCard({
     return (
       <PhoneResourceRow
         name={agent.name}
-        href={ROUTES.AGENT_DETAIL(agent.id)}
-        label={tc("openNamed", { name: agent.name })}
+        subtitle={start ? (agent.description ?? undefined) : undefined}
+        href={href}
+        label={opens}
         data-agent-id={agent.id}
         data-tour={editable ? "agent-card-edit" : undefined}
         busy={busy}
@@ -151,6 +157,15 @@ export function AgentCard({
         }
         access={access}
         actions={attention ? <AttentionBadge attention={attention} /> : undefined}
+        trailing={
+          start && (
+            <Button asChild variant="secondary" size="sm" className="h-10 rounded-full px-4">
+              <Link href={start.href} aria-label={t("chatWith", { name: agent.name })}>
+                {t("chatShort")}
+              </Link>
+            </Button>
+          )
+        }
       />
     );
   }
@@ -159,11 +174,11 @@ export function AgentCard({
     <div className="h-full">
       <ResourceCard className={cn(busy && "pointer-events-none opacity-50")}>
         <Link
-          href={ROUTES.AGENT_DETAIL(agent.id)}
+          href={href}
           data-tour={editable ? "agent-card-edit" : undefined}
           data-agent-id={agent.id}
           className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
-          aria-label={tc("openNamed", { name: agent.name })}
+          aria-label={opens}
         />
 
         <PreviewBand
@@ -188,7 +203,7 @@ export function AgentCard({
             </h3>
             {/* Beside who may use it, so a warning changes no card's height. */}
             <div className="flex min-w-0 items-center gap-2">
-              <AccessChip icon={access.icon} label={access.label} />
+              <AccessLabel icon={access.icon} label={access.label} />
               {attention && <AttentionBadge attention={attention} />}
             </div>
           </div>
@@ -214,113 +229,96 @@ export function AgentCard({
           </ResourceCardFooter>
         )}
 
-        <div
-          className={cn(
-            "relative flex items-center justify-between gap-2 pt-2 sm:items-start sm:pt-3",
-            // Without labels above it, this row closes the card itself.
-            !labelled && "mt-auto border-t",
-          )}
-        >
-          <span
-            className="text-muted-foreground pointer-events-none py-2 text-xs"
-            title={`@${agent.slug}`}
+        {start ? (
+          <ReadyQuestion start={start} fallback={t("startChat")} />
+        ) : (
+          <div
+            className={cn(
+              "relative flex items-center justify-between gap-2 pt-2 sm:items-start sm:pt-3",
+              // Without labels above it, this row closes the card itself.
+              !labelled && "mt-auto border-t",
+            )}
           >
-            {agent.updated_at
-              ? t("editedWhen", { when: formatDate(agent.updated_at, locale) })
-              : t("neverEdited")}
-          </span>
+            <span
+              className="text-muted-foreground pointer-events-none py-2 text-xs"
+              title={`@${agent.slug}`}
+            >
+              {agent.updated_at
+                ? t("editedWhen", { when: formatDate(agent.updated_at, locale) })
+                : t("neverEdited")}
+            </span>
 
-          {(editable || canDuplicate) && (
-            <div className="flex items-center gap-1">
-              {editable && (
-                <IconAction
-                  icon={Pencil}
-                  label={tc("editNamed", { name: agent.name })}
-                  href={ROUTES.AGENT_DETAIL(agent.id)}
-                />
-              )}
-              {actions && (
-                <DropdownMenu>
-                  <IconTooltip label={t("moreActionsFor", { name: agent.name })}>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={t("moreActionsFor", { name: agent.name })}
-                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </button>
-                    </DropdownMenuTrigger>
-                  </IconTooltip>
-                  <DropdownMenuContent align="end" className="w-48">
-                    {canDuplicate && (
-                      <DropdownMenuItem onSelect={actions.onDuplicate}>
-                        <Copy className="h-4 w-4" />
-                        {t("duplicate")}
-                      </DropdownMenuItem>
-                    )}
-                    {editable && (
-                      <>
-                        {archived ? (
-                          <DropdownMenuItem onSelect={actions.onRestore}>
-                            <ArchiveRestore className="h-4 w-4" />
-                            {t("restore")}
-                          </DropdownMenuItem>
-                        ) : (
-                          <DropdownMenuItem onSelect={actions.onArchive}>
-                            <Archive className="h-4 w-4" />
-                            {t("archive")}
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive-ink focus:text-destructive-ink"
-                          onSelect={actions.onDelete}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          {t("deletePermanently")}
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-          )}
-        </div>
+            {actions && (
+              <RowActions
+                name={agent.name}
+                actions={[
+                  editable && {
+                    key: "edit",
+                    label: tc("edit"),
+                    icon: Pencil,
+                    href: ROUTES.AGENT_DETAIL(agent.id),
+                  },
+                  canDuplicate && {
+                    key: "duplicate",
+                    label: t("duplicate"),
+                    icon: Copy,
+                    onSelect: actions.onDuplicate,
+                  },
+                  editable &&
+                    (archived
+                      ? {
+                          key: "restore",
+                          label: t("restore"),
+                          icon: ArchiveRestore,
+                          onSelect: actions.onRestore,
+                        }
+                      : {
+                          key: "archive",
+                          label: t("archive"),
+                          icon: Archive,
+                          onSelect: actions.onArchive,
+                        }),
+                  editable && {
+                    key: "delete",
+                    label: t("deletePermanently"),
+                    icon: Trash2,
+                    destructive: true,
+                    onSelect: actions.onDelete,
+                  },
+                ]}
+              />
+            )}
+          </div>
+        )}
       </ResourceCard>
     </div>
   );
 }
 
-function AccessChip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
-  return (
-    <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
-      <Icon className="size-3 shrink-0" aria-hidden />
-      <span className="truncate" title={label}>
-        {label}
-      </span>
-    </span>
-  );
-}
-
-function IconAction({
-  icon: Icon,
-  label,
-  href,
+/** One of the agent's own first messages: it opens the chat with the words already written. */
+function ReadyQuestion({
+  start,
+  fallback,
 }: {
-  icon: LucideIcon;
-  label: string;
-  href: string;
+  start: { href: string; question?: string; onAsk: (question: string) => void };
+  fallback: string;
 }) {
-  return (
-    <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 max-md:hidden"
-    >
-      <Icon className="h-4 w-4" />
+  const { question } = start;
+  const className =
+    "bg-control hover:bg-accent focus-visible:ring-ring relative mt-auto flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors outline-none focus-visible:ring-2";
+  const content = (
+    <>
+      <span className="truncate">{question ?? fallback}</span>
+      <ArrowUp className="text-muted-foreground size-4 shrink-0" aria-hidden />
+    </>
+  );
+  return question ? (
+    <button type="button" className={className} onClick={() => start.onAsk(question)}>
+      {content}
+    </button>
+  ) : (
+    <Link href={start.href} className={className}>
+      {content}
     </Link>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
 import { useTranslations } from "next-intl";
 import { ChartBarBig, Check } from "lucide-react";
 
@@ -94,15 +95,10 @@ export function RoomPollCard({
                   })}
                 </span>
               </span>
-              <span aria-hidden className="bg-control block h-1.5 overflow-hidden rounded-full">
-                <span
-                  className={cn(
-                    "block h-full rounded-full transition-[width]",
-                    mine || won ? "bg-foreground" : "bg-foreground/40",
-                  )}
-                  style={{ width: `${share}%` }}
-                />
-              </span>
+              <Meter
+                fill={mine || won ? "bg-foreground" : "bg-foreground/40"}
+                share={share / 100}
+              />
             </span>
           </button>
         );

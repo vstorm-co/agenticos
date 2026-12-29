@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Loader2, Mic, X } from "lucide-react";
+import { Check, Mic, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 
@@ -178,7 +179,7 @@ export function DictationBar({
           className={ICON_BUTTON}
           aria-label={t("transcribing")}
         >
-          <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+          <Spinner className="h-4 w-4 motion-safe:animate-spin" />
         </Button>
       </div>
     );
@@ -352,7 +353,7 @@ export function DictationPill({
             transition={swap}
             className="flex min-w-0 items-center gap-2 pr-3 text-sm"
           >
-            <Loader2
+            <Spinner
               className="h-3.5 w-3.5 shrink-0 opacity-70 motion-safe:animate-spin"
               aria-hidden
             />

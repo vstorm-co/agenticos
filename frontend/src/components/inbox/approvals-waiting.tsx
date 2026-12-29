@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PendingApproval } from "@/components/runs/approval-cards";
 import { StepApprovalRow } from "@/components/runs/workflow-approvals-card";
+import { Button } from "@/components/ui";
 import { useDecideApproval } from "@/hooks/use-runs";
 import { useDecideWorkflowApproval } from "@/hooks/use-workflow-approvals";
 import { ROUTES } from "@/lib/constants";
@@ -29,6 +29,7 @@ export function ApprovalsWaiting({
 }) {
   const t = useTranslations("inbox.approvals");
   const router = useRouter();
+  const hidden = tools.length + steps.length - SHOWN;
   const decideTool = useDecideApproval();
   const decideStep = useDecideWorkflowApproval();
   const deciding = decideTool.isPending || decideStep.isPending;
@@ -36,26 +37,14 @@ export function ApprovalsWaiting({
   const shownSteps = steps.slice(0, SHOWN);
 
   return (
-    <section aria-labelledby="inbox-approvals" className="border-b last:border-b-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 pb-1 max-sm:px-3">
-        <h2 id="inbox-approvals" className="text-muted-foreground text-xs font-medium">
-          {t("title")}
-        </h2>
-        {(decidesAll || steps.length > 0) && (
-          <Link
-            href={queue}
-            className="text-muted-foreground hover:text-foreground touch:min-h-11 inline-flex min-h-6 items-center gap-1 rounded-sm text-xs focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            {t("open")}
-            <ChevronRight className="size-3.5" aria-hidden />
-          </Link>
-        )}
-      </div>
-      <ul className="list-rows">
+    <section aria-labelledby="inbox-approvals">
+      <h2 id="inbox-approvals" className="sr-only">
+        {t("title")}
+      </h2>
+      <ul className={styles.rows}>
         {shownSteps.map((approval) => (
           <li key={approval.id}>
             <StepApprovalRow
-              className={`${styles.approvalRow} list-row`}
               approval={approval}
               deciding={deciding}
               onDecide={(approved, final, choice, note) =>
@@ -66,9 +55,9 @@ export function ApprovalsWaiting({
         ))}
         {tools.slice(0, SHOWN - shownSteps.length).map((approval) => (
           <PendingApproval
-            className={`${styles.approvalRow} list-row`}
             key={approval.id}
             approval={approval}
+            quoted
             deciding={deciding}
             onDecide={(approved, note) => decideTool.mutate({ id: approval.id, approved, note })}
             onOpenRun={
@@ -79,6 +68,11 @@ export function ApprovalsWaiting({
           />
         ))}
       </ul>
+      {hidden > 0 && (decidesAll || steps.length > 0) && (
+        <Button asChild variant="ghost" size="sm" className="mt-2">
+          <Link href={queue}>{t("more", { count: hidden })}</Link>
+        </Button>
+      )}
     </section>
   );
 }

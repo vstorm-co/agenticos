@@ -138,7 +138,7 @@ describe("WorkflowSummary", () => {
   it("is a column for wide screens only, beside the canvas rather than over it", () => {
     render(<WorkflowSummary workflow={workflow()} catalog={catalog} editing />);
     const panel = screen.getByRole("complementary");
-    expect(panel).toHaveClass("hidden", "xl:flex", "shrink-0", "border-l");
+    expect(panel).toHaveClass("hidden", "xl:flex", "shrink-0");
     expect(panel).not.toHaveClass("absolute");
   });
 

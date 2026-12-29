@@ -106,7 +106,14 @@ function requested(prefix: string): string[] {
   return get.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith(prefix));
 }
 
+/** Opens the page's filters unless they are open already. */
+async function showFilters() {
+  const toggle = screen.getByRole("button", { name: /^Filters/ });
+  if (toggle.getAttribute("aria-expanded") !== "true") await userEvent.click(toggle);
+}
+
 async function arrangeBy(current: string, next: string) {
+  await showFilters();
   await userEvent.click(screen.getByRole("button", { name: current }));
   await userEvent.click(screen.getByRole("menuitemradio", { name: next }));
 }
@@ -126,6 +133,7 @@ describe("arranging the skills page", () => {
     window.history.replaceState({}, "", "/skills");
     render(<SkillsPage />, { wrapper });
     expect(await screen.findByText("lonely")).toBeInTheDocument();
+    await showFilters();
     expect(screen.getByRole("button", { name: "No sections" })).toBeVisible();
     expect(requested("/skills/sections")).toEqual([]);
     expect(requested("/skills?")).toContain("/skills?sort=name&skip=0&limit=50");

@@ -1,5 +1,7 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
+import { DataTable } from "@/components/ui/data-table";
 import { useLocale, useTranslations } from "next-intl";
 
 import { StackedBars, type StackedSeries } from "@/components/dashboard/primitives/stacked-bars";
@@ -130,59 +132,66 @@ export function KindActivityTable({ kinds }: { kinds: KindActivity[] }) {
   }
   const busiest = Math.max(...kinds.map((kind) => kind.finished));
   return (
-    <div className="-mx-1 overflow-x-auto">
-      <table className="w-full min-w-[40rem] text-sm">
-        <thead>
-          <tr className="text-muted-foreground text-left text-xs">
-            <th className="px-1 pb-2 font-medium">{t("kind")}</th>
-            <th className="px-1 pb-2 font-medium">{t("columns.finished")}</th>
-            <th className="px-1 pb-2 text-right font-medium">{t("columns.dead")}</th>
-            <th className="px-1 pb-2 text-right font-medium">{t("columns.run")}</th>
-            <th className="px-1 pb-2 text-right font-medium">{t("columns.wait")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-border divide-y">
-          {kinds.map((kind) => (
-            <tr key={kind.kind}>
-              <td className="px-1 py-3">
-                <p className="truncate font-mono text-xs font-medium">{kind.kind}</p>
-                <p className="text-muted-foreground text-xs">{t(`pools.${kind.pool}`)}</p>
-              </td>
-              <td className="w-1/3 px-1 py-3">
-                <div className="flex items-center gap-2">
-                  <div className="bg-track h-1.5 flex-1 overflow-hidden rounded-full">
-                    <div
-                      className="bg-chart-fill h-full rounded-full"
-                      style={{ width: `${(kind.finished / busiest) * 100}%` }}
-                    />
-                  </div>
-                  <span className="w-12 text-right tabular-nums">
-                    {kind.finished.toLocaleString(locale)}
-                  </span>
-                </div>
-              </td>
-              <td
-                className={cn(
-                  "px-1 py-3 text-right tabular-nums",
-                  kind.dead > 0 ? "text-destructive font-medium" : "text-muted-foreground",
-                )}
-              >
-                {kind.dead.toLocaleString(locale)}
-              </td>
-              <td className="px-1 py-3 text-right tabular-nums">
-                {formatSeconds(kind.run_p50_seconds, locale)}
-                <span className="text-muted-foreground">
-                  {" "}
-                  / {formatSeconds(kind.run_p95_seconds, locale)}
-                </span>
-              </td>
-              <td className="px-1 py-3 text-right tabular-nums">
-                {formatSeconds(kind.wait_p95_seconds, locale)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      dense
+      className="[&_table]:min-w-[40rem]"
+      rows={kinds}
+      getRowKey={(kind) => kind.kind}
+      columns={[
+        {
+          key: "kind",
+          header: t("kind"),
+          cell: (kind) => (
+            <>
+              <p className="truncate font-mono text-xs font-medium">{kind.kind}</p>
+              <p className="text-muted-foreground text-xs">{t(`pools.${kind.pool}`)}</p>
+            </>
+          ),
+        },
+        {
+          key: "finished",
+          header: t("columns.finished"),
+          className: "w-1/3",
+          cell: (kind) => (
+            <div className="flex items-center gap-2">
+              <Meter className="flex-1" fill="bg-chart-fill" share={kind.finished / busiest} />
+              <span className="w-12 text-right">{kind.finished.toLocaleString(locale)}</span>
+            </div>
+          ),
+        },
+        {
+          key: "dead",
+          header: t("columns.dead"),
+          align: "right",
+          cell: (kind) => (
+            <span
+              className={kind.dead > 0 ? "text-destructive font-medium" : "text-muted-foreground"}
+            >
+              {kind.dead.toLocaleString(locale)}
+            </span>
+          ),
+        },
+        {
+          key: "run",
+          header: t("columns.run"),
+          align: "right",
+          cell: (kind) => (
+            <>
+              {formatSeconds(kind.run_p50_seconds, locale)}
+              <span className="text-muted-foreground">
+                {" "}
+                / {formatSeconds(kind.run_p95_seconds, locale)}
+              </span>
+            </>
+          ),
+        },
+        {
+          key: "wait",
+          header: t("columns.wait"),
+          align: "right",
+          cell: (kind) => formatSeconds(kind.wait_p95_seconds, locale),
+        },
+      ]}
+    />
   );
 }

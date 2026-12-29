@@ -43,6 +43,7 @@ import type {
   RecordRead,
   RecordSort,
 } from "@/types/tables";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 const LANE_PAGE_SIZE = 25;
 const NONE = "__none__";
@@ -186,9 +187,7 @@ function KanbanLane({
       <div className="min-h-24 grow space-y-2.5">
         {isLoading && records.length === 0 && <Skeleton className="h-16 w-full" />}
         {!isLoading && !error && records.length === 0 && (
-          <p className="text-muted-foreground border-border/60 flex min-h-24 items-center justify-center rounded-xl border border-dashed px-3 text-xs">
-            {t("empty")}
-          </p>
+          <EmptyNote className="min-h-24">{t("empty")}</EmptyNote>
         )}
         {records.map((record) => (
           <KanbanCard

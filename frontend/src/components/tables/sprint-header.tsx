@@ -1,5 +1,6 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -277,12 +278,7 @@ export function SprintHeader({
                   {share.done}/{share.total}
                 </span>
               </p>
-              <span aria-hidden className="bg-muted mt-1 block h-1 overflow-hidden rounded-full">
-                <span
-                  className="bg-foreground/70 block h-full rounded-full"
-                  style={{ width: `${share.total > 0 ? (share.done / share.total) * 100 : 0}%` }}
-                />
-              </span>
+              <Meter className="mt-1" share={share.total > 0 ? share.done / share.total : 0} />
             </li>
           ))}
         </ul>

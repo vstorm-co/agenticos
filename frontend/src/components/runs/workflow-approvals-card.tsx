@@ -59,10 +59,10 @@ export function WorkflowApprovalsCard() {
     <ListCard
       title={t("stepApprovalsTitle")}
       counted={error ? undefined : t("stepApprovalsCounted", { count: total })}
-      contentClassName="divide-y p-0"
+      contentClassName="space-y-2 pt-0"
     >
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <p role="alert" className="flex min-w-0 items-center gap-2 text-sm">
             <CircleAlert className="text-destructive size-4 shrink-0" aria-hidden />
             {t("queueCouldNotBeRead")}
@@ -141,10 +141,33 @@ export function StepApprovalRow({
   // What goes with an approval: the edit, when there is one, whichever button is pressed.
   const edit = approval.editable && draft !== original ? draft : undefined;
 
-  // In the row the answers stay quiet and the yes comes last, in line with every
-  // other request; in the dialog they are what the person came to press.
+  // The same three places in the row and in the dialog: the yes, the no, the note.
   const actions = (listed: boolean) => (
     <>
+      {approval.choices.length > 0 ? (
+        approval.choices.map((choice) => (
+          <Button
+            key={choice.id}
+            size="sm"
+            disabled={approveDisabled}
+            onClick={() => onDecide(true, edit, choice.id)}
+          >
+            {choice.label}
+          </Button>
+        ))
+      ) : (
+        <Button size="sm" disabled={approveDisabled} onClick={() => onDecide(true, edit)}>
+          {t("approve")}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={deciding || notYours}
+        onClick={() => onDecide(false)}
+      >
+        {t("reject")}
+      </Button>
       {!notYours && (
         <RejectionFeedback
           requests={[{ id: approval.id }]}
@@ -153,36 +176,6 @@ export function StepApprovalRow({
           compact={listed}
         />
       )}
-      <Button
-        size="sm"
-        variant={listed ? "ghost" : "outline"}
-        disabled={deciding || notYours}
-        onClick={() => onDecide(false)}
-      >
-        {t("reject")}
-      </Button>
-      {approval.choices.length > 0 ? (
-        approval.choices.map((choice) => (
-          <Button
-            key={choice.id}
-            size="sm"
-            variant={listed ? "secondary" : "default"}
-            disabled={approveDisabled}
-            onClick={() => onDecide(true, edit, choice.id)}
-          >
-            {choice.label}
-          </Button>
-        ))
-      ) : (
-        <Button
-          size="sm"
-          variant={listed ? "secondary" : "default"}
-          disabled={approveDisabled}
-          onClick={() => onDecide(true, edit)}
-        >
-          {t("approve")}
-        </Button>
-      )}
     </>
   );
   const assignment = notYours && (
@@ -190,7 +183,12 @@ export function StepApprovalRow({
   );
 
   return (
-    <div className={cn("@container/approval flex flex-col gap-3 px-6 py-4", className)}>
+    <div
+      className={cn(
+        "bg-card @container/approval flex flex-col gap-3 rounded-2xl border px-4 py-3.5",
+        className,
+      )}
+    >
       <div className={cn("grid gap-3", styles.body)} data-approval-body>
         <div className="relative min-w-0 space-y-0.5 ps-12">
           <span

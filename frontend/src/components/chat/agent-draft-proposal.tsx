@@ -9,6 +9,7 @@ import { useCapabilityGuide } from "@/hooks/use-capability-guide";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { useOrgStore } from "@/stores";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * The platform MCP tool that drafts an agent, as the run calls it.
@@ -81,8 +82,8 @@ export function AgentDraftProposal({ draft }: { draft: DraftArgs }) {
           </p>
           <ul className="mt-1.5 flex flex-wrap gap-1">
             {draft.capabilities.map((id) => (
-              <li key={id} className="bg-muted rounded-md px-2 py-0.5 text-xs">
-                {guide(id)?.name ?? id}
+              <li key={id}>
+                <Badge variant="secondary">{guide(id)?.name ?? id}</Badge>
               </li>
             ))}
           </ul>

@@ -3,21 +3,10 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Badge,
-  Button,
-} from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import type { PreConfirmationAction, PreConfirmationItem } from "@/lib/pre-confirmation-api";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /** One item set up before the address was confirmed, with what its owner may do to it. */
 export function PreConfirmationRow({
@@ -49,25 +38,19 @@ export function PreConfirmationRow({
             </Button>
           )}
           {item.actions.includes("delete") && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <ConfirmDialog
+              trigger={
                 <Button size="sm" variant="destructive-ghost" disabled={busy}>
                   {t("delete")}
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t("deleteNamed", { name: item.name })}</AlertDialogTitle>
-                  <AlertDialogDescription>{t("deleteHint")}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => onAct("delete")}>
-                    {t("delete")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              title={t("deleteNamed", { name: item.name })}
+              description={t("deleteHint")}
+              cancelLabel={t("cancel")}
+              confirmLabel={t("delete")}
+              destructive
+              onConfirm={() => onAct("delete")}
+            />
           )}
         </span>
       </div>

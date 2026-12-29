@@ -12,6 +12,7 @@ import { assignableRoles } from "@/lib/assignable-roles";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
+import { chooseRowAction } from "@/test-utils/row-actions";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -173,7 +174,7 @@ describe("the directory mappings page", () => {
     await screen.findByText(DN);
 
     expect(screen.queryByRole("button", { name: "Add mapping" })).toBeNull();
-    expect(screen.queryByRole("button", { name: `Remove ${DN}` })).toBeNull();
+    expect(screen.queryByRole("button", { name: `More actions for ${DN}` })).toBeNull();
   });
 
   it("finds a custom role by its label and shows the priorities that put Viewer ahead of Builder", async () => {
@@ -236,6 +237,9 @@ describe("the directory mappings page", () => {
     await userEvent.clear(search);
     await userEvent.type(search, "no-such-group");
     expect(screen.getByText("No mappings match your search")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(search).toHaveValue("");
+    await userEvent.type(search, "no-such-group");
     expect(screen.getByRole("button", { name: "Add mapping" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText("3 mappings")).toBeVisible();
@@ -398,7 +402,7 @@ describe("the directory mappings page", () => {
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove engineering" }));
+    await chooseRowAction("engineering", "Remove");
     expect(screen.getByText(/The people engineering placed here leave/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
@@ -417,7 +421,7 @@ describe("the directory mappings page", () => {
       .mockResolvedValue(undefined);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove auditors" }));
+    await chooseRowAction("auditors", "Remove");
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledOnce());

@@ -219,7 +219,7 @@ it("offers deletion from the editor's resource menu", async () => {
   mount({ onDelete });
   await userEvent.click(screen.getByRole("button", { name: "More actions for glossary" }));
   expect(onDelete).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("menuitem", { name: "Delete glossary" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(onDelete).toHaveBeenCalledOnce();
 });
 

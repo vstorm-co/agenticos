@@ -1,5 +1,5 @@
 ---
-source_sha: "d368c0885f91"
+source_sha: "6cc2f09de6c1"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -19,7 +19,7 @@ und von einem Menschen angenommen. Die letzte Quelle
 ist meist die wertvollste, weil es eine Frage ist, die ein Mensch wirklich
 gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
-**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich, der die Seite füllt. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen, Importieren, Generieren und Aktivität stehen an der Falltabelle. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
+**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich, der die Seite füllt. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen und Generieren stehen über der Falltabelle, Importieren und Hinzufügen aus der Aktivität im Menü **⋯** des Datensatzes. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
 
 Bewertungsmodell und Anweisungen stehen zusammen mit Generierung und Verbesserung unter **Einstellungen**. Gespeicherte Modelle haben einen kompakten durchsuchbaren Selektor; **Modell hinzufügen** öffnet das Formular für Provider, Modell und Schlüssel. Anweisungen verwenden den Markdown-Editor. Helfer sind im Code definiert und benötigen keinen zusätzlich erstellten oder veröffentlichten Agenten. Wartende Aufgaben behalten ihre Startkonfiguration.
 
@@ -35,8 +35,8 @@ Fälle dient der Datenvorbereitung, Ergebnisse zeigt Testläufe und Antworten, E
 4. **Ergebnisse prüfen.** Antworten und erfüllte oder nicht erfüllte Kriterien prüfen. Abgeschlossene Evals bieten einen direkten Weg zur Überprüfung.
 
 Die Falltabelle zeigt Quellen, Erwartungen und Tags als farbige Etiketten. Eine
-Zeile öffnet den Fall; ihr Aktionsmenü enthält Bearbeiten und Löschen. Generierung
-und Import bleiben neben Fall hinzufügen sichtbar; Aktivität steht im Menü für weitere Aktionen.
+Zeile öffnet den Fall; ihr Aktionsmenü enthält Bearbeiten und Löschen.
+Vor jeder Frage steht, ob der letzte abgeschlossene Lauf sie richtig oder falsch beantwortet hat.
 
 ## Was ein Fall enthält { #what-a-case-holds }
 

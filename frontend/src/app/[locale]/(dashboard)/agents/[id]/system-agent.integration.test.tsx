@@ -219,7 +219,10 @@ vi.mock("@/hooks/use-eval-runs", () => ({
   useEvalArmSpec: () => ({ spec: undefined }),
   useRunsADataset: () => false,
 }));
-vi.mock("@/hooks/use-usage-stats", () => ({ useAgentAttention: () => ({ agents: [] }) }));
+vi.mock("@/hooks/use-usage-stats", () => ({
+  useAgentAttention: () => ({ agents: [] }),
+  useUsageStats: () => ({ usage: null, isLoading: false, error: null }),
+}));
 vi.mock("@/components/evals/draft-eval-note", () => ({ DraftEvalNote: () => null }));
 vi.mock("@/components/authoring/assistant-strip", () => ({ AssistantStrip: () => null }));
 vi.mock("@/components/evals/start-eval-dialog", () => ({ StartEvalDialog: () => null }));

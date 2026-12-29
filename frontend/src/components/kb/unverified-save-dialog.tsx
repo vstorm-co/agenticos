@@ -2,16 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /**
  * The explicit way past a test: saving without one is allowed, but only after
@@ -31,27 +22,24 @@ export function UnverifiedSaveDialog({
 }) {
   const t = useTranslations("kb");
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("unverifiedTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("unverifiedBody")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        {affected > 0 && (
-          <p className="text-muted-foreground text-sm">
-            {t("unverifiedAffected", { count: affected })}
-          </p>
-        )}
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            onClick={onConfirm}
-          >
-            {t("unverifiedConfirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("unverifiedTitle")}
+      description={t("unverifiedBody")}
+      cancelLabel={t("cancel")}
+      confirmLabel={t("unverifiedConfirm")}
+      destructive
+      onConfirm={() => {
+        onOpenChange(false);
+        onConfirm();
+      }}
+    >
+      {affected > 0 && (
+        <p className="text-muted-foreground text-sm">
+          {t("unverifiedAffected", { count: affected })}
+        </p>
+      )}
+    </ConfirmDialog>
   );
 }

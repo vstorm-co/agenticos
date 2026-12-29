@@ -57,8 +57,8 @@ interface WorkflowSummaryProps {
  * and description, a checklist of what stands between the draft and a publish, and
  * its details - where it stands, what starts it, its steps and its runs.
  *
- * A column of the editor rather than a layer over the canvas, so the canvas narrows
- * for it and nothing on the canvas - the zoom bar included - goes under it. Wide
+ * A card in a column of the editor rather than a layer over the canvas, so the canvas
+ * narrows for it and nothing on the canvas - the zoom bar included - goes under it. Wide
  * screens only; folded to a rail, it stays folded in this browser.
  */
 export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryProps) {
@@ -71,10 +71,7 @@ export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryP
 
   if (collapsed) {
     return (
-      <aside
-        aria-label={t("summaryLabel")}
-        className="border-border hidden shrink-0 border-l p-2 xl:block"
-      >
+      <aside aria-label={t("summaryLabel")} className="mt-20 mr-4 hidden shrink-0 xl:block">
         <Button
           size="icon"
           variant="ghost"
@@ -92,7 +89,7 @@ export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryP
   return (
     <aside
       aria-label={t("summaryLabel")}
-      className="border-border hidden w-80 shrink-0 flex-col gap-6 overflow-y-auto border-l p-4 text-sm xl:flex"
+      className="bg-card mt-20 mr-4 mb-4 hidden w-80 shrink-0 flex-col gap-6 self-start overflow-y-auto rounded-2xl border p-4 text-sm xl:flex xl:max-h-[calc(100%-6rem)]"
     >
       <header className="space-y-2">
         <div className="flex items-center gap-2">

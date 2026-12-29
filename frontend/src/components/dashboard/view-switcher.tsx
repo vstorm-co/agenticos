@@ -53,16 +53,10 @@ export function ViewSwitcher({
   const strip = useRef<HTMLDivElement>(null);
   useScrollFade(strip);
   useTabIndicator(strip, views.length > 1);
-  if (views.length < 2)
-    return actions ? <div className="mb-4 flex justify-end">{actions}</div> : null;
+  if (views.length < 2) return actions ? <>{actions}</> : null;
 
   return (
-    // Tabs, not a second pill control: which dashboard this is sits a level
-    // above the period it is read over, and two identical pill rows stacked
-    // under one another read as two filters of equal weight.
-    // On a phone the controls take a row under the tabs: beside them, three
-    // icon buttons clipped the last tab to "Deploym".
-    <div className="mb-4 grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:mb-3">
       <div className="min-w-0">
         <div
           ref={strip}
@@ -88,33 +82,31 @@ export function ViewSwitcher({
                   active ? "bg-accent text-foreground" : "text-muted-foreground",
                 )}
               >
-                <Icon className="size-4" aria-hidden />
+                <Icon className="size-4 md:hidden" aria-hidden />
                 {t(`${option}.label`)}
               </button>
             );
           })}
         </div>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:pt-2 sm:min-h-9">
-        {view === "group" && groupId !== null ? (
-          <Select value={groupId} onValueChange={onGroupChange}>
-            <SelectTrigger className="h-8 w-auto max-w-40 sm:min-w-44" aria-label={t("group.pick")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {groups.map((group) => (
-                <SelectItem key={group.id} value={group.id} textValue={group.name}>
-                  <span className="flex items-center gap-2">
-                    <GroupIcon icon={group.icon} className="size-5 rounded-md [&_svg]:size-3" />
-                    {group.name}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
-        {actions}
-      </div>
+      {view === "group" && groupId !== null ? (
+        <Select value={groupId} onValueChange={onGroupChange}>
+          <SelectTrigger className="h-8 w-auto max-w-40 sm:min-w-44" aria-label={t("group.pick")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {groups.map((group) => (
+              <SelectItem key={group.id} value={group.id} textValue={group.name}>
+                <span className="flex items-center gap-2">
+                  <GroupIcon icon={group.icon} className="size-5 rounded-md [&_svg]:size-3" />
+                  {group.name}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : null}
+      {actions}
     </div>
   );
 }

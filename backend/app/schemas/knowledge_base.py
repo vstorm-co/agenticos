@@ -232,6 +232,9 @@ class KnowledgeBaseRead(BaseSchema, TimestampSchema):
         default=0,
         description="How many of those finished. Below `document_count` means parsing or failed.",
     )
+    failed_count: int = Field(
+        default=0, description="How many of them could not be read, and wait to be tried again"
+    )
     chunk_count: int = Field(
         default=0, description="Embedded chunks across this collection's documents"
     )

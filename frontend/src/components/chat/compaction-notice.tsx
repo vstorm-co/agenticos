@@ -1,6 +1,7 @@
 "use client";
 
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { Compaction } from "@/types";
@@ -65,7 +66,7 @@ export function CompactionNotice({ compacting, impossible = null }: CompactionNo
       aria-live="polite"
       aria-atomic="true"
     >
-      <LoaderCircle
+      <Spinner
         className="text-muted-foreground size-5 shrink-0 motion-safe:animate-spin"
         aria-hidden
       />

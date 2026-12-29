@@ -11,6 +11,7 @@ import { useWorkflowRun, useWorkflowRuns } from "@/hooks";
 import { clientUuid } from "@/lib/ids";
 import { isRunTerminal } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface Turn {
   prompt: string;
@@ -104,11 +105,7 @@ export function ChatPanel({
         </Button>
       </div>
       <ol aria-label={t("chatPanelMessages")} className="min-h-0 flex-1 space-y-3 overflow-y-auto">
-        {turns.length === 0 && (
-          <li className="text-muted-foreground rounded-lg border border-dashed px-3 py-6 text-center text-xs">
-            {t("chatPanelEmpty")}
-          </li>
-        )}
+        {turns.length === 0 && <EmptyNote as="li">{t("chatPanelEmpty")}</EmptyNote>}
         {turns.map((turn) => (
           <li key={turn.runId} className="space-y-2">
             <p className="bg-muted ml-8 flex gap-2 rounded-lg px-3 py-2 text-sm">

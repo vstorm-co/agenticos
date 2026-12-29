@@ -3,38 +3,19 @@
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
 
-import { Fragment, useMemo, useState, type ReactNode } from "react";
-import {
-  MoreHorizontal,
-  Pause,
-  Pencil,
-  Play,
-  Trash2,
-  Users,
-  Stethoscope,
-  type LucideIcon,
-} from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Pause, Pencil, Play, Trash2, Users, Stethoscope } from "lucide-react";
 
 import { BotAgentCell } from "./bot-agent-cell";
 import type { PublishAnswer } from "./unbind-slot";
 import { ChannelDiagnosticsDialog } from "./channel-diagnostics-dialog";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
-import {
-  ActionTooltip,
-  Badge,
-  Button,
-  DataTable,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  TooltipProvider,
-  type Column,
-} from "@/components/ui";
+import { Badge, DataTable, type Column } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { BotAgent, ChannelBot, ChannelPlatform } from "@/types/channels";
 import { useTranslations } from "next-intl";
+
+import { RowActions, type RowAction } from "@/components/ui/row-actions";
 
 const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   telegram: "Telegram",
@@ -128,16 +109,6 @@ function paused(bot: ChannelBot): string | false {
  * on it, which is about to shout a cost footer into a busy channel - and cards
  * put those answers in a different place on every row.
  */
-/** A row's action: an icon button beside the row on a wide screen, a menu row on a phone. */
-interface BotAction {
-  key: string;
-  label: string;
-  icon: LucideIcon;
-  onSelect: () => void;
-  tour?: string;
-  destructive?: boolean;
-}
-
 /**
  * On a phone a bot is one compact block - its name with "…" at the end, its
  * delivery and the agent answering under it - instead of four labelled rows
@@ -258,14 +229,14 @@ export function ChannelBotsTable({
         key: "actions",
         header: t("columnActions"),
         align: "right",
-        className: cn("w-40 pr-6", NARROW.actions, NARROW.label),
+        className: cn("w-14 pr-6", NARROW.actions, NARROW.label),
         cell: (bot) => {
-          const actions: BotAction[] = [
+          const actions: RowAction[] = [
             ...(bot.platform === "whatsapp" && onCustomers
               ? [
                   {
                     key: "customers",
-                    label: t("customersOf", { bot: bot.name }),
+                    label: t("customers"),
                     icon: Users,
                     tour: "channels-customers",
                     onSelect: () => onCustomers(bot),
@@ -274,14 +245,14 @@ export function ChannelBotsTable({
               : []),
             {
               key: "diagnostics",
-              label: t("diagnostics.open", { bot: bot.name }),
+              label: t("inspect"),
               icon: Stethoscope,
               tour: "channels-diagnostics",
               onSelect: () => setDiagnosticBot(bot),
             },
             {
               key: "edit",
-              label: t("editBot", { bot: bot.name }),
+              label: tCommon("edit"),
               icon: Pencil,
               onSelect: () => onEdit(bot),
             },
@@ -289,7 +260,7 @@ export function ChannelBotsTable({
               ? [
                   {
                     key: "roles",
-                    label: t("mapDiscordRoles", { bot: bot.name }),
+                    label: t("discordRoles"),
                     icon: Users,
                     tour: "channels-discord-roles",
                     onSelect: () => onMapRoles(bot),
@@ -306,59 +277,19 @@ export function ChannelBotsTable({
             },
             {
               key: "remove",
-              label: t("removeBot", { bot: bot.name }),
+              label: tCommon("remove"),
               icon: Trash2,
               destructive: true,
               onSelect: () => onDelete(bot),
             },
           ];
           return (
-            <>
-              <TooltipProvider>
-                <div className={cn("flex justify-end gap-1 @max-md/table:hidden", paused(bot))}>
-                  {actions.map(({ key, label, icon: Icon, onSelect, tour, destructive }) => (
-                    <ActionTooltip key={key} label={label} disabled={busy}>
-                      <Button
-                        variant={destructive ? "destructive-ghost" : "ghost"}
-                        size="icon"
-                        disabled={busy}
-                        data-tour={tour}
-                        aria-label={label}
-                        onClick={onSelect}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </Button>
-                    </ActionTooltip>
-                  ))}
-                </div>
-              </TooltipProvider>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={busy}
-                    className="hidden @max-md/table:inline-flex"
-                    aria-label={tCommon("resourceActions", { name: bot.name })}
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" data-phone-actions>
-                  {actions.map(({ key, label, icon: Icon, onSelect, destructive }) => (
-                    <Fragment key={key}>
-                      {destructive && <DropdownMenuSeparator />}
-                      <DropdownMenuItem
-                        onSelect={onSelect}
-                        className={destructive ? "text-destructive" : undefined}
-                      >
-                        <Icon className="h-4 w-4" /> {label}
-                      </DropdownMenuItem>
-                    </Fragment>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+            <RowActions
+              name={bot.name}
+              actions={actions}
+              disabled={busy}
+              className={paused(bot) || undefined}
+            />
           );
         },
       },
@@ -408,7 +339,6 @@ export function ChannelBotsTable({
         skeletonRows={3}
         stackOnNarrow
         getRowKey={(bot) => bot.id}
-        className="rounded-none border-0 bg-transparent"
       />
     </>
   );

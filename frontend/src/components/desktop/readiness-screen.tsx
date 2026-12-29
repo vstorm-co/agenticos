@@ -1,6 +1,7 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useTransition } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -29,10 +30,7 @@ export function ReadinessScreen({
   if (!hydrated)
     return (
       <main className="desktop-setup-screen">
-        <LoaderCircle
-          aria-hidden
-          className="my-auto size-6 animate-spin motion-reduce:animate-none"
-        />
+        <Spinner aria-hidden className="my-auto size-6" />
       </main>
     );
   return isDesktopShell(shell) ? (
@@ -86,12 +84,7 @@ function NativeReadinessScreen({
         )}
         <footer className="border-border mt-6 flex items-center justify-end gap-3 border-t pt-6">
           <Button className="min-w-36" disabled={busy} onClick={() => finish.mutate()}>
-            {busy ? (
-              <LoaderCircle
-                aria-hidden
-                className="size-4 animate-spin motion-reduce:animate-none"
-              />
-            ) : null}
+            {busy ? <Spinner aria-hidden className="size-4" /> : null}
             {busy ? t("opening") : connection ? start("openStart") : t("done")}
             {!busy && <ArrowRight aria-hidden className="size-4" />}
           </Button>

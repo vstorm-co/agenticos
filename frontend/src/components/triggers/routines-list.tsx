@@ -7,7 +7,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cadenceText } from "@/lib/trigger-format";
 import { AlertTriangle, Eye, CalendarClock, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
@@ -29,7 +29,18 @@ import { getErrorMessage } from "@/lib/api-error";
 import { setUrlParam } from "@/lib/utils";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
+import { SplitView } from "@/components/ui/side-panel";
+import { RoutinePanel, type OpenedRuns } from "./routine-panel";
+import { RoutineSwitch } from "./routine-switch";
 import { TriggerMark, TriggerRow } from "./trigger-row";
+
+/** What runs soonest first, then what waits for an event, then what is paused. */
+function byNextRun(a: Trigger, b: Trigger): number {
+  if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
+  const at = (trigger: Trigger) =>
+    trigger.next_fire_at ? Date.parse(trigger.next_fire_at) : Number.MAX_SAFE_INTEGER;
+  return at(a) - at(b);
+}
 
 type Routine = { kind: "task"; row: Trigger } | { kind: "monitor"; row: Watch };
 
@@ -58,6 +69,11 @@ function RoutineResults({
   agentId,
 }: RoutinesListProps & { routineId: string | null; agentId: string | null }) {
   const phone = usePhoneLayout();
+  const time = new Intl.DateTimeFormat(useLocale(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
@@ -69,14 +85,18 @@ function RoutineResults({
   const monitoring = useWatches({ enabled: routineId === null });
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
+  const [beside, setBeside] = useState<{ id: string; opened: OpenedRuns } | null>(null);
+  const openedRoutine = tasks.triggers.find((row) => row.id === beside?.id);
   const filtered = routineId !== null || agentId !== null;
   const taskRows = tasks.triggers.filter((row) => routineId === null || row.id === routineId);
   const watchRows =
     routineId === null
       ? monitoring.watches.filter((row) => agentId === null || row.agent_id === agentId)
       : [];
+  // A phone reads the list as what comes next; a desk has the week beside it.
+  const ordered = phone ? [...taskRows].sort(byNextRun) : taskRows;
   const items: Routine[] = [
-    ...taskRows.map((row): Routine => ({ kind: "task", row })),
+    ...ordered.map((row): Routine => ({ kind: "task", row })),
     ...watchRows.map((row): Routine => ({ kind: "monitor", row })),
   ];
   const list = useListControls({
@@ -102,7 +122,19 @@ function RoutineResults({
     }
   };
   return (
-    <>
+    <SplitView
+      panel={
+        beside &&
+        openedRoutine && (
+          <RoutinePanel
+            key={openedRoutine.id}
+            trigger={openedRoutine}
+            opened={beside.opened}
+            onClose={() => setBeside(null)}
+          />
+        )
+      }
+    >
       <ListCard
         fill
         namedByPage
@@ -219,15 +251,23 @@ function RoutineResults({
                       trigger={trigger}
                       showAgent={agentId === null}
                       blockers={blockers}
+                      onOpenRuns={
+                        phone ? undefined : (opened) => setBeside({ id: trigger.id, opened })
+                      }
                       className={phone ? undefined : "list-row py-3"}
                     />
                   );
                   const issue = blockers.find((b) => b.severity === "blocked") ?? blockers[0];
                   return (
-                    <li key={`task:${trigger.id}`} className="list-none">
+                    <li
+                      key={`task:${trigger.id}`}
+                      className="list-none"
+                      data-open={beside?.id === trigger.id || undefined}
+                    >
                       {phone ? (
                         <PhoneResourceDetails
                           name={trigger.name || trigger.agent_name || trigger.prompt}
+                          trailing={<RoutineSwitch trigger={trigger} />}
                           subtitle={
                             !trigger.is_active
                               ? t("paused")
@@ -242,6 +282,13 @@ function RoutineResults({
                             <PhoneResourceIcon>
                               {issue && issue.severity !== "unknown" ? (
                                 <AlertTriangle className="text-warning-ink" />
+                              ) : trigger.is_active && trigger.next_fire_at ? (
+                                <time
+                                  dateTime={trigger.next_fire_at}
+                                  className="text-xs font-semibold tabular-nums"
+                                >
+                                  {time.format(new Date(trigger.next_fire_at))}
+                                </time>
                               ) : (
                                 <TriggerMark trigger={trigger} />
                               )}
@@ -278,6 +325,6 @@ function RoutineResults({
           }}
         />
       )}
-    </>
+    </SplitView>
   );
 }

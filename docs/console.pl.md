@@ -1,5 +1,5 @@
 ---
-source_sha: "834d949bbe0a"
+source_sha: "db6af32b8ec3"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -121,9 +121,9 @@ Organizacje mają wyszukiwanie po nazwie i slugu członkostwa, z liczbą wynikó
 
 Karta AI Architect służy do włączania asystenta w organizacji i nie zawiera osobnego przycisku Agent Builder. Model, instrukcje i wiedzę nadal edytujesz w Agents. Ustawienia osobiste, organizacji i wdrożenia to jedna kolumna kart w ramkach z takim samym nagłówkiem: tytuł, widoczny opis i opcjonalna akcja po prawej, bez kafelka z ikoną. Wiersze mają etykietę po lewej, a kontrolkę po prawej. W wąskiej karcie większy selektor przechodzi do osobnego wiersza wyrównanego do prawej. Główna akcja strony z listą - **Zaproś współpracownika** (Invite teammate), **Nowa grupa** (New group), **Dodaj mapowanie** (Add mapping), **Nowe polecenie** (New command), **Utwórz klucz** (Create key) - jest po prawej stronie jej nagłówka.
 
-Widok Me zaczyna się od karty podsumowania okresu, a następnie zwartego Briefingu z tytułami, źródłami i akcjami. Pełne opisy propozycji pozostają w Inbox.
+Widok Ja otwiera się tym, co czeka na Twoją decyzję, a dalej pokazuje Twój okres, co agenci robią teraz, co skończyli i których agentów używasz najczęściej. Obok stoi Twój dzień: rutyny zaplanowane na dziś i Twoje otwarte zadania na ten tydzień. Część, w której nic nie ma, jest pomijana.
 
-Osobisty dashboard odczytuje onboarding i Briefing razem przed pokazaniem pierwszego wiersza. Jedno zarezerwowane miejsce ładowania zapobiega zmianom układu placeholderów; pozostałe widżety ładują się niezależnie. Błędy odczytu zachowują możliwość ponowienia. Obszar roboczy nie ma przycisku rozszerzania ani na telefonie, ani na komputerze; zmiana rozmiaru okna zachowuje niezapisane pola.
+Części osobistego dashboardu ładują się niezależnie, a nieudany odczyt zachowuje możliwość ponowienia. Obszar roboczy nie ma przycisku rozszerzania ani na telefonie, ani na komputerze; zmiana rozmiaru okna zachowuje niezapisane pola.
 
 Ustawienia kontekstu pokazują zwarte wiersze plików z wyborem sposobu użycia przez agenta. Długie opisy nie rozciągają sąsiednich pozycji, a wyłącznie wstrzykiwany kontekst ma neutralną informację. Dostępność pokazuje logo platformy obok nazwy bota. Udostępnianie aplikacji zaczyna się od adresu i osób z dostępem; wygaśnięcie, przypięcie wersji, osadzanie i hasło są zwinięte w Ustawieniach linku. Aktywne ograniczenia pozostają widoczne jako etykiety, a zwinięcie opcji zachowuje edycję.
 
@@ -334,12 +334,12 @@ możesz otworzyć. Każdy zaczyna od widoku **Ja**:
 
 | Widok           | Odpowiada na                                                                                                                                                                                                                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ja**          | Twój okres, Briefing i wskazówki Discover; ostatnie rozmowy, projekty, Twoi agenci, najczęściej używani agenci i ostatnie wizualizacje. Domyślny widok osobisty pomija karty decyzji, tematów w tle i udostępnionych zasobów.                                            |
+| **Ja**          | Co czeka na Ciebie, Twój okres, praca w toku i skończona, Twoi agenci, a obok Twój dzień: zaplanowane rutyny i zadania. Jest taki sam dla wszystkich i nie da się go układać. |
 | **Organizacja** | Układalna strona opisana niżej                                                                                                                                                                                                                                           |
 | **Grupa**       | Członkowie jednej [grupy](departments.md) - ich runy, wydatki, modele, kiedy pracują i kto korzysta najwięcej. Grupę wybierasz obok przełącznika. Grupa, której członkowie nic nie uruchomili w okresie, mówi to raz, z przejściem do grupy, zamiast strony pustych kart |
 | **Wdrożenie**   | Tylko dla [admina deploymentu](permissions.md) — sumy platformy, kondycja, najbardziej obciążeni najemcy, oceny                                                                                                                                                          |
 
-Briefing wyrównuje tytuły i źródła z akcjami. Discover znajduje się bezpośrednio pod nim. Ostatnie wizualizacje mieszczą obrazy w wyśrodkowanych podglądach. Pytanie przestaje oczekiwać na odpowiedź, gdy serwer rozpoczyna przyjętą kontynuację. Kliknięcie zamykanego toastu usuwa go z krótkim wygaszeniem; komunikaty trwających operacji pozostają widoczne.
+To, co czeka w widoku Ja, jest kartą z odpowiedzią na miejscu, tak jak w Inbox. Dopóki nic nie zostało uruchomione, widok pokazuje zamiast tego **Pierwsze kroki** i Discover. Pytanie przestaje oczekiwać na odpowiedź, gdy serwer rozpoczyna przyjętą kontynuację. Kliknięcie zamykanego toastu usuwa go z krótkim wygaszeniem; komunikaty trwających operacji pozostają widoczne.
 
 Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Dostosuj** (Customize). Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje zgody na narzędzia użytkownika, pytania czekające na odpowiedź w czacie i otwarte propozycje Inbox.
 

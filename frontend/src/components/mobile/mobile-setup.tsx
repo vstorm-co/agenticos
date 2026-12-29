@@ -1,4 +1,5 @@
 "use client";
+import { Meter } from "@/components/ui/meter";
 import { cn } from "@/lib/utils";
 import { qk } from "@/lib/query-keys";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -135,12 +136,7 @@ function Checklist({
   return (
     <div>
       <div className="flex items-center gap-3">
-        <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full" aria-hidden>
-          <div
-            className="bg-foreground h-full rounded-full motion-safe:transition-[width]"
-            style={{ width: `${(100 * ready) / setup.items.length}%` }}
-          />
-        </div>
+        <Meter className="flex-1" fill="bg-foreground" share={ready / setup.items.length} />
         <span className="text-muted-foreground text-xs font-medium tabular-nums">
           {ready} / {setup.items.length} {t("ready")}
         </span>

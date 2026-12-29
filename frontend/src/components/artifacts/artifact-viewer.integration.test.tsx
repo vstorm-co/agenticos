@@ -109,6 +109,15 @@ const sharingPanel = vi.fn();
 
 const useArtifactDisclosureMock = vi.fn();
 const usePublicDataDisclosureMock = vi.fn();
+const maker = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-agents", () => ({ useAgent: (id: string | null) => ({ agent: maker(id) }) }));
+vi.mock("./app-chat", () => ({
+  AppChat: ({ open, onClose }: { open: boolean; onClose: () => void }) => (
+    <button type="button" hidden={!open} onClick={onClose}>
+      Close app chat
+    </button>
+  ),
+}));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks/use-artifacts", () => ({
   useArtifact: (...args: unknown[]) => useArtifactMock(...args),
@@ -382,6 +391,17 @@ describe("ArtifactViewer", () => {
     fireEvent.click(await screen.findByText("Publish draft"));
     expect(hooks.refetch).toHaveBeenCalledOnce();
     expect(screen.queryByText("Close discussion")).toBeNull();
+  });
+  it("asks the app's agent beside the page, and keeps the chat when it is closed", async () => {
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: true })));
+    maker.mockImplementation((id) => id && { id, name: "Maker" });
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const ask = screen.getByRole("button", { name: "Ask for a change" });
+    fireEvent.click(ask);
+    fireEvent.click(await screen.findByRole("button", { name: "Close app chat" }));
+    expect(screen.getByText("Close app chat")).not.toBeVisible();
+    fireEvent.click(ask);
+    expect(screen.getByText("Close app chat")).toBeVisible();
   });
   it("opens the published discussion from the chat shortcut and lets the reader close it", () => {
     useArtifactMock.mockReturnValue(state(detail({ discussion: "comment" })));

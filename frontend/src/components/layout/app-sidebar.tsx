@@ -1,5 +1,7 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { SidebarPins } from "@/components/explore/catalog";
+import { PhoneDestinations } from "@/components/layout/phone-destinations";
 
 /**
  * The primary navigation: a column on the left, present at all times.
@@ -30,9 +32,9 @@ import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, ChevronRight, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Check, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
-import { ProjectRows, ProjectsUnreadDot } from "@/components/layout/project-rows";
+import { NewProjectButton, ProjectRows, ProjectsUnreadDot } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
@@ -110,7 +112,7 @@ function NavLink({
 function NavIcon({ icon: Icon }: { icon: NavItem["icon"] }) {
   const { pending } = useLinkStatus();
   return pending ? (
-    <Loader2 className="size-[18px] shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+    <Spinner className="size-[18px] shrink-0" aria-hidden />
   ) : (
     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
   );
@@ -163,9 +165,10 @@ export function SidebarNav({
   const { can } = usePermissions();
   const t = useTranslations("nav");
 
+  const phone = usePhoneLayout();
   const mounted = useMounted();
   const openGroups = useSidebarStore((state) => state.openGroups);
-  const { navigation, problem, retry } = useConsolePresentation();
+  const { navigation, ownNavigation = false, problem, retry } = useConsolePresentation();
   const experience = useTranslations("consoleExperience.presentation");
   const common = useTranslations("common");
   if (problem)
@@ -201,6 +204,22 @@ export function SidebarNav({
   const onRail = (item: NavItem) => item.rail === true || isActive(pathname, item.href);
   const shown = groups.flatMap((group) => group.items).filter(onRail);
   const rest = groups.flatMap((group) => group.items).filter((item) => !onRail(item));
+  // The full column is short too, until somebody picks their own entries: what a
+  // person opens most days, the page they are on, and the rest under More.
+  const short = !ownNavigation && !chatOnly;
+  const inColumn = (item: NavItem) => item.column === true || onRail(item);
+  const column = short ? shortColumn(groups, inColumn) : groups;
+  const waiting = short
+    ? groups.flatMap((group) => group.items).filter((item) => !inColumn(item))
+    : [];
+
+  // More on a phone: the pages as tiles, since the bar already holds the daily three.
+  if (phone && !collapsed && !chatOnly)
+    return (
+      <nav ref={nav} aria-label={t("primary")} className="px-3 py-3">
+        <PhoneDestinations groups={groups} everything={ownNavigation} onNavigate={onNavigate} />
+      </nav>
+    );
 
   return (
     <nav
@@ -227,7 +246,7 @@ export function SidebarNav({
         </div>
       ) : (
         <>
-          {groups.map((group) => (
+          {column.map((group) => (
             <NavGroupBlock
               key={group.labelKey ?? "main"}
               group={group}
@@ -235,11 +254,27 @@ export function SidebarNav({
               onNavigate={onNavigate}
             />
           ))}
-          {!chatOnly && <SidebarMore onNavigate={onNavigate} />}
+          {!chatOnly && (
+            <SidebarMore onNavigate={onNavigate} waiting={waiting.map((item) => item.labelKey)} />
+          )}
         </>
       )}
     </nav>
   );
+}
+
+/**
+ * The groups with only their everyday entries. What is left of the groups people
+ * visit rarely joins Build, so one entry does not carry a heading of its own.
+ */
+function shortColumn(groups: NavGroup[], inColumn: (item: NavItem) => boolean): NavGroup[] {
+  const own = groups.filter((group) => group.labelKey === null || group.labelKey === "projects");
+  const items = groups.filter((group) => !own.includes(group)).flatMap((group) => group.items);
+  const build = NAV_GROUPS.find((group) => group.labelKey === "build");
+  return [
+    ...own,
+    ...(build ? [{ ...build, collapsible: false, items: items.filter(inColumn) }] : []),
+  ].filter((group) => group.items.length > 0);
 }
 
 function NavGroupBlock({
@@ -278,8 +313,9 @@ function NavGroupBlock({
             />
           </button>
         ) : (
-          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-3 text-xs font-medium">
-            {t(group.labelKey)}
+          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center pr-1 pl-3 text-xs font-medium">
+            <span className="flex-1">{t(group.labelKey)}</span>
+            {key === "projects" && <NewProjectButton onNavigate={onNavigate} />}
           </div>
         ))}
       {key === "projects" && <ProjectRows onNavigate={onNavigate} />}

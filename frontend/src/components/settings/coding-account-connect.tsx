@@ -1,7 +1,5 @@
 "use client";
-import { cn } from "@/lib/utils";
-
-import { NATIVE_CHOICE } from "@/components/ui/control-styles";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { useState, useEffect, useId, type FormEvent } from "react";
 import { BrandIcon } from "@/components/icons/brand-icon";
@@ -152,12 +150,11 @@ export function CodingAccountConnect({
             </FormField>
           )}
           <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={enabled}
               disabled={pending}
-              onChange={(event) => setEnabled(event.target.checked)}
-              className={cn(NATIVE_CHOICE, "mt-1")}
+              onCheckedChange={(on) => setEnabled(on === true)}
+              className="mt-0.5"
             />
             {t("consent")}
           </label>

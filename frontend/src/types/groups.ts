@@ -6,6 +6,7 @@
  * reaches everybody in it.
  */
 
+import type { ChatPerson } from "./conversation";
 import type { MembershipSource } from "./organization";
 import type { GrantLevel } from "./sharing";
 
@@ -36,6 +37,8 @@ export interface Group {
   /** The department's monthly cap, as the decimal string the API sends; null is none. */
   monthly_budget_usd: string | null;
   member_count: number;
+  /** The first few people in it, leads first, for the card's faces; only the listing sends them. */
+  first_members?: ChatPerson[];
   created_at: string;
 }
 

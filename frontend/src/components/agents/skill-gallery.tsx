@@ -17,6 +17,7 @@ import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { SkillSummary } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 export type SkillChoice = Pick<SkillSummary, "id" | "name" | "description" | "shared_groups">;
 
@@ -74,30 +75,27 @@ export function SkillGallery({
 
   if (skills.length === 0) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-6 text-center">
-        <BookOpen className="text-muted-foreground mx-auto h-6 w-6" />
-        <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasWrittenNo")}</p>
-        {onCreate ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={onCreate}
-            disabled={disabled}
-          >
-            <Plus className="size-3.5" aria-hidden />
-            {tCreate("newSkill")}
-          </Button>
-        ) : (
-          <Link
-            href={ROUTES.SKILLS}
-            className="mt-3 inline-flex items-center gap-2 text-sm underline underline-offset-4"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t("writeOne")}
-          </Link>
-        )}
-      </div>
+      <EmptyNote
+        icon={BookOpen}
+        action={
+          onCreate ? (
+            <Button variant="outline" size="sm" onClick={onCreate} disabled={disabled}>
+              <Plus className="size-3.5" aria-hidden />
+              {tCreate("newSkill")}
+            </Button>
+          ) : (
+            <Link
+              href={ROUTES.SKILLS}
+              className="inline-flex items-center gap-2 text-sm underline underline-offset-4"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("writeOne")}
+            </Link>
+          )
+        }
+      >
+        {t("organizationHasWrittenNo")}
+      </EmptyNote>
     );
   }
 

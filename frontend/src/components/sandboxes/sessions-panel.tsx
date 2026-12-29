@@ -402,7 +402,6 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
               onClearFilters={sessions.length > 0 ? () => setQuery("") : undefined}
             />
           }
-          className="rounded-none border-0 bg-transparent"
         />
 
         {/* A dialog rather than a panel under the table. Expanded in place, the log

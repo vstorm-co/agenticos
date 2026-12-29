@@ -1,7 +1,7 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { CurrencyOrganizationSwitch } from "@/components/money/currency-organization-switch";
@@ -157,7 +157,7 @@ function SpendingLimitForm({ org }: { org: Organization }) {
         </FormField>
         {changed && !inBar && (
           <Button className="sm:mt-6" onClick={handleSave} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}
+            {saving ? <Spinner className="h-4 w-4" /> : tc("save")}
           </Button>
         )}
       </div>

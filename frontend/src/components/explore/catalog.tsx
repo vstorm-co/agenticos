@@ -7,22 +7,29 @@ import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Pin, PinOff, UsersRound } from "lucide-react";
+import { Pin, PinOff } from "lucide-react";
 import { AppIcon } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { AgentCard } from "@/components/agents/agent-card";
+import { ArtifactCard } from "@/components/artifacts/artifact-card";
+import { ProjectCard } from "@/components/projects/project-card";
+import { ProjectAvatar } from "@/components/projects/project-avatar";
+import { TableCard } from "@/components/tables/home/recent-tables";
+import { ResourceIcon } from "@/components/ui/resource-icon";
 import { Button, SearchInput } from "@/components/ui";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import { useExplore } from "@/hooks/use-explore";
 import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
-import { choices, matchesSearch, type CatalogItem } from "@/lib/explore";
+import { CATALOG_KINDS, choices, kindOf, matchesSearch, type CatalogItem } from "@/lib/explore";
 import { taskScore } from "@/lib/listed-results";
 import { crossfade } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
-function ResourceIcon({ item, small = false }: { item: CatalogItem; small?: boolean }) {
+function PinIcon({ item }: { item: CatalogItem }) {
   if (item.agent)
     return (
       <AgentAvatar
@@ -30,17 +37,17 @@ function ResourceIcon({ item, small = false }: { item: CatalogItem; small?: bool
         slug={item.agent.slug}
         colorSlot={item.agent.avatar_color}
         hasAvatar={item.agent.has_avatar}
-        size={small ? "sm" : "md"}
+        size="sm"
       />
     );
+  if (item.project) return <ProjectAvatar name={item.project.name} size="sm" />;
   return (
-    <span
-      className={cn(
-        "bg-foreground/5 flex shrink-0 items-center justify-center rounded-lg",
-        small ? "size-6" : "size-9",
+    <span className="bg-foreground/5 flex size-6 shrink-0 items-center justify-center rounded-lg">
+      {item.table ? (
+        <ResourceIcon kind="table" icon={item.table.icon} className="size-6 rounded-lg" />
+      ) : (
+        <AppIcon className="size-4" aria-hidden />
       )}
-    >
-      <AppIcon className={small ? "size-4" : "size-5"} aria-hidden />
     </span>
   );
 }
@@ -116,8 +123,11 @@ export function ExploreCatalog() {
         onChange={(event) => setType(event.target.value)}
       >
         <option value="">{t("types")}</option>
-        <option value="agent">{t("agents")}</option>
-        <option value="app">{t("apps")}</option>
+        {CATALOG_KINDS.filter((kind) => items.some((item) => kindOf(item) === kind)).map((kind) => (
+          <option key={kind} value={kind}>
+            {t(`kinds.${kind}`)}
+          </option>
+        ))}
       </NativeSelect>
       <Filter
         label={t("department")}
@@ -150,7 +160,7 @@ export function ExploreCatalog() {
     </>
   );
   const inView = items.filter((item) => {
-    if (type && (item.agent ? "agent" : "app") !== type) return false;
+    if (type && kindOf(item) !== type) return false;
     if (
       department === ORGANIZATION
         ? !item.organization
@@ -171,56 +181,55 @@ export function ExploreCatalog() {
       ? shortcuts.recent.indexOf(a.key) - shortcuts.recent.indexOf(b.key)
       : score(b) - score(a) ||
         quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) ||
+        CATALOG_KINDS.indexOf(kindOf(a)) - CATALOG_KINDS.indexOf(kindOf(b)) ||
         Number(b.departments.length > 0) - Number(a.departments.length > 0) ||
         a.name.localeCompare(b.name),
   );
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6 max-md:gap-3">
       <PageHeader title={t("title")} description={t("description")} />
-      <div data-tour="explore" className="flex flex-wrap items-center gap-2 max-md:gap-3">
-        <div
-          ref={strip}
-          data-tab-indicator="line"
-          role="group"
-          aria-label={t("title")}
-          className={cn(
-            "flex min-w-0 scrollbar-none gap-1 overflow-x-auto max-md:basis-full [&>*]:shrink-0",
-            SCROLL_FADE,
-          )}
-        >
-          {(["all", "pinned", "recent", "mine"] as const).map((key) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={section === key}
-              onClick={() => crossfade(strip.current, () => setSection(key))}
-              className={cn(
-                TAB_TRIGGER,
-                key === section ? "bg-accent text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {t(key)}
-            </button>
-          ))}
-        </div>
-        {/* One pill of its own on a phone; on a wide screen, the rest of this line. */}
-        <div data-phone-search className="flex items-center gap-2 md:contents">
-          <SearchInput
-            className="min-w-0 flex-1 md:ms-auto md:w-72 md:flex-none max-md:[&_input]:h-11"
-            placeholder={phone ? common("search") : t("search")}
-            label={t("search")}
-            value={query}
-            onChange={search}
-          />
-          <ListFilters
-            compact
-            below
-            active={[type, department, category, tag].filter(Boolean).length}
+      <PageToolbar>
+        <div data-tour="explore" className="flex flex-wrap items-center gap-2 max-md:gap-3">
+          <div
+            ref={strip}
+            data-tab-indicator="line"
+            role="group"
+            aria-label={t("title")}
+            className={cn(
+              "flex min-w-0 scrollbar-none gap-1 overflow-x-auto max-md:basis-full [&>*]:shrink-0",
+              SCROLL_FADE,
+            )}
           >
-            {filters}
-          </ListFilters>
+            {(["all", "pinned", "recent", "mine"] as const).map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={section === key}
+                onClick={() => crossfade(strip.current, () => setSection(key))}
+                className={cn(
+                  TAB_TRIGGER,
+                  key === section ? "bg-accent text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {t(key)}
+              </button>
+            ))}
+          </div>
+          {/* One pill of its own on a phone; on a wide screen, the rest of this line. */}
+          <div data-phone-search className="flex items-center gap-2">
+            <SearchInput
+              className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
+              placeholder={phone ? common("search") : t("search")}
+              label={t("search")}
+              value={query}
+              onChange={search}
+            />
+            <ListFilters active={[type, department, category, tag].filter(Boolean).length}>
+              {filters}
+            </ListFilters>
+          </div>
         </div>
-      </div>
+      </PageToolbar>
       {error && (
         <p role="alert" className="text-sm">
           {t("failed")}{" "}
@@ -244,65 +253,59 @@ export function ExploreCatalog() {
         </div>
       ) : null}
       {!loading && (
-        <div className="grid min-w-0 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid min-w-0 gap-4 max-md:gap-2 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3">
           {visible.map((item) => {
             const pinned = shortcuts.pinned.includes(item.key);
-            const teams = item.departments.length ? item.departments : item.groups;
             return (
-              <article
+              <li
                 key={item.key}
-                className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-2xl border p-4"
+                className="relative min-w-0 max-md:flex max-md:items-center [&_[data-preview-status]]:hidden max-md:[&>:first-child]:min-w-0 max-md:[&>:first-child]:flex-1"
+                onClickCapture={(event) => {
+                  if (event.target instanceof Element && event.target.closest("a"))
+                    shortcuts.visit(item.key);
+                }}
               >
-                <div className="flex items-center gap-3">
-                  <ResourceIcon item={item} />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-semibold" title={item.name}>
-                      {item.name}
-                    </h2>
-                    <p className="text-muted-foreground text-xs">
-                      {t(item.agent ? "agent" : "app")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-pressed={pinned}
-                    title={t(pinned ? "unpin" : "pin", { name: item.name })}
-                    aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
-                    onClick={() => shortcuts.pin(item.key)}
-                    className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
-                  >
-                    <Pin
-                      aria-hidden
-                      className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
-                    />
-                  </button>
-                </div>
-                {item.description && (
-                  <p className="text-muted-foreground line-clamp-2 text-sm">{item.description}</p>
-                )}
-                <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
-                  <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
-                    <UsersRound className="size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate" title={teams.join(", ")}>
-                      {teams.join(", ") || t(item.organization ? "organization" : "direct")}
-                    </span>
-                  </span>
-                  <Link
-                    className="max-md:bg-control inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-full max-md:px-4 max-md:hover:no-underline"
-                    href={item.href}
-                    onClick={() => shortcuts.visit(item.key)}
-                  >
-                    {t(item.agent ? "chat" : "open")}
-                    <ArrowUpRight className="size-4" aria-hidden />
-                  </Link>
-                </div>
-              </article>
+                <ItemCard
+                  item={item}
+                  onAsk={(question) => {
+                    shortcuts.visit(item.key);
+                    ask(question, item.agent?.id);
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-pressed={pinned}
+                  title={t(pinned ? "unpin" : "pin", { name: item.name })}
+                  aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
+                  onClick={() => shortcuts.pin(item.key)}
+                  className="md:bg-card/90 focus-visible:ring-ring flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 max-md:size-11 md:absolute md:end-3 md:top-3"
+                >
+                  <Pin
+                    aria-hidden
+                    className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
+                  />
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );
+}
+
+/** The card the item has on its own page, so one thing looks the same wherever it is found. */
+function ItemCard({ item, onAsk }: { item: CatalogItem; onAsk: (question: string) => void }) {
+  if (item.agent)
+    return (
+      <AgentCard
+        agent={item.agent}
+        start={{ href: item.href, question: item.agent.starters?.[0], onAsk }}
+      />
+    );
+  if (item.app) return <ArtifactCard artifact={item.app} />;
+  if (item.project) return <ProjectCard project={item.project} />;
+  return item.table ? <TableCard table={item.table} /> : null;
 }
 
 export function SidebarPins({ onNavigate }: { onNavigate?: () => void }) {
@@ -335,7 +338,7 @@ function AuthorizedPins({ onNavigate }: { onNavigate?: () => void }) {
               onNavigate?.();
             }}
           >
-            <ResourceIcon item={item} small />
+            <PinIcon item={item} />
             <span className="truncate">{item.name}</span>
           </Link>
           <button

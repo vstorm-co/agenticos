@@ -46,6 +46,7 @@ import type { McpServerRow } from "@/lib/mcp-servers";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { cn } from "@/lib/utils";
 import type { Scope } from "./mcp-server-list-types";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 /**
  * Every account on one server, and what each is for.
@@ -283,9 +284,7 @@ function Owners({
       </div>
 
       {connections.length === 0 ? (
-        <p className="border-border text-muted-foreground rounded-lg border border-dashed px-3 py-3 text-center text-xs">
-          {t("noneHere")}
-        </p>
+        <EmptyNote>{t("noneHere")}</EmptyNote>
       ) : (
         <ul className="space-y-2">
           {connections.map((connection) => (

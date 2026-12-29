@@ -26,6 +26,7 @@ import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ContextFileSummary } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 export type ContextChoice = Pick<
   ContextFileSummary,
@@ -78,30 +79,27 @@ export function ContextGallery({
 
   if (files.length === 0) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-6 text-center">
-        <FileText className="text-muted-foreground mx-auto h-6 w-6" />
-        <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasNoContext")}</p>
-        {onCreate ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={onCreate}
-            disabled={disabled}
-          >
-            <Plus className="size-3.5" aria-hidden />
-            {tCreate("newContext")}
-          </Button>
-        ) : (
-          <Link
-            href={ROUTES.CONTEXT}
-            className="mt-3 inline-flex items-center gap-2 text-sm underline underline-offset-4"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t("addOne")}
-          </Link>
-        )}
-      </div>
+      <EmptyNote
+        icon={FileText}
+        action={
+          onCreate ? (
+            <Button variant="outline" size="sm" onClick={onCreate} disabled={disabled}>
+              <Plus className="size-3.5" aria-hidden />
+              {tCreate("newContext")}
+            </Button>
+          ) : (
+            <Link
+              href={ROUTES.CONTEXT}
+              className="inline-flex items-center gap-2 text-sm underline underline-offset-4"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("addOne")}
+            </Link>
+          )
+        }
+      >
+        {t("organizationHasNoContext")}
+      </EmptyNote>
     );
   }
 

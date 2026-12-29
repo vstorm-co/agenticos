@@ -1,10 +1,11 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { Check, FlaskConical, Loader2 } from "lucide-react";
+import { Check, FlaskConical } from "lucide-react";
 
 import {
   Button,
@@ -600,7 +601,7 @@ export function ServiceConnectionDialog({
                 onClick={runConnectionTest}
               >
                 {testing ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  <Spinner className="size-4" aria-hidden />
                 ) : testResult?.outcome === "ok" ? (
                   <Check className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
                 ) : (

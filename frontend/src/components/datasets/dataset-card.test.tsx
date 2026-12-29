@@ -36,6 +36,8 @@ const DATASET: Dataset = {
   updated_at: null,
 };
 
+vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
+
 describe("DatasetCard", () => {
   it("keeps the skill shortcut separate from the dataset link on phones", ({ onTestFinished }) => {
     const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
@@ -70,10 +72,10 @@ describe("DatasetCard", () => {
     const onDelete = vi.fn();
     render(<DatasetCard dataset={DATASET} onDelete={onDelete} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/datasets/d1");
-    expect(screen.getByText("v3")).toBeInTheDocument();
     expect(screen.getByText("12 cases")).toBeInTheDocument();
+    expect(screen.getByText(/v3$/)).toBeInTheDocument();
     expect(screen.getByText("Questions about returns")).toBeInTheDocument();
-    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Private" })).toBeInTheDocument();
     expect(screen.queryByText(/^edited /)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Delete refunds" }));
     expect(onDelete).toHaveBeenCalled();
@@ -124,4 +126,24 @@ describe("DatasetCard", () => {
       expect(screen.getByText(label)).toBeVisible();
     },
   );
+});
+
+describe("a measured dataset's card", () => {
+  const RESULT = { agentId: "a1", rate: 0.9, trend: [0.5, 0.9], worse: false, at: "2026-12-01" };
+
+  it("leads with the last result and what came before it", () => {
+    const { rerender } = render(
+      <DatasetCard dataset={DATASET} result={RESULT} agentName="Support" onDelete={vi.fn()} />,
+    );
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    expect(screen.queryByText("Got worse")).toBeNull();
+    rerender(
+      <DatasetCard
+        dataset={DATASET}
+        result={{ ...RESULT, trend: [0.9], worse: true }}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(document.querySelector("[data-preview-status]")).toBeInTheDocument();
+  });
 });

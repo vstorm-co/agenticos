@@ -116,9 +116,9 @@ Organizations has a search field for membership names and slugs, with the matchi
 
 The AI Architect card controls organization availability without a separate Agent Builder action. Its model, instructions and knowledge remain editable from Agents. Personal, organization and deployment settings are one column of framed cards with the same header: a title, a visible description and an optional action at the right, without an icon tile. Rows put the label at the left and the control at the right. Narrow cards move larger selectors to a separate right-aligned row. A list page's primary action - **Invite teammate**, **New group**, **Add mapping**, **New command**, **Create key** - sits at the right of its header.
 
-The Me view starts with its period summary in a card, followed by a compact Briefing with titles, sources and actions. Full proposal details remain in Inbox.
+The Me view opens with what waits for your decision, followed by your period, what your agents are doing now, what they finished and the agents you use most. Your day stands beside it: the routines scheduled for today and your open tasks for the week. A part with nothing in it is left out.
 
-The personal dashboard reads onboarding and Briefing together before drawing its opening row. A single reserved loading area avoids alternating placeholder layouts; other widgets load independently. Failed reads retain their retry state. The workspace has no expand control, on phones or on desktop; resizing the window keeps unsaved fields.
+The parts of the personal dashboard load independently, and a failed read keeps its retry. The workspace has no expand control, on phones or on desktop; resizing the window keeps unsaved fields.
 
 Context settings lists files in compact rows with per-agent usage controls. Long descriptions no longer stretch neighbouring files, and injected-only context uses an informational note. Availability shows each chat app’s platform logo beside the bot name. App sharing puts the page link and people with access first; expiration, version pinning, embedding and password settings start collapsed under Link settings. Active restrictions remain visible as badges, and collapsing the options preserves edits.
 
@@ -316,12 +316,12 @@ may open. Everybody opens on **Me**:
 
 | View             | Answers                                                                                                                                                                                                                                                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Me**           | Your period, Briefing and Discover tips; recent conversations, projects, your agents, agents you use most and recent visuals. Decision, background-topic and shared-resource cards are omitted from this default personal view.                                              |
+| **Me**           | What waits for you, your period, work in progress and finished, your agents, and beside them your day: scheduled routines and your tasks. It is the same for everybody and is not arrangeable. |
 | **Organization** | The arrangeable page below                                                                                                                                                                                                                                                   |
 | **Group**        | One [group](departments.md)'s members - their runs, spend, models, when they work and who uses it most. Choose the group beside the switch. A group whose members ran nothing in the period says so once, with a way to the group, rather than showing a page of empty cards |
 | **Deployment**   | Only for a [deployment admin](permissions.md) — platform totals, health, busiest tenants, ratings                                                                                                                                                                            |
 
-The personal Briefing aligns each title and source with its actions. Discover follows it directly. Recent visuals fit their images inside centered previews. Answered questions stop waiting when the server starts their admitted continuation. Clicking a dismissible toast closes it with a short exit; loading notices remain visible.
+A waiting item on the Me view is a card with its answer on it, as in Inbox. Until something has run, the view shows **Get started** and Discover instead. Answered questions stop waiting when the server starts their admitted continuation. Clicking a dismissible toast closes it with a short exit; loading notices remain visible.
 
 Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include the reader’s tool approvals, parked chat questions and open Inbox proposals.
 
@@ -356,7 +356,7 @@ departments, invite a teammate and - for whoever may - put an agent in a chat ap
 Each step is ticked from what exists, wherever it was done, not from a click on the
 card; closing the card hides it in that browser.
 
-Your own view also shows **Discover AgenticOS**, first on the page while you have no runs in the period. An empty card keeps its size and says what will fill it, and the summary draws its trend lines from five runs.
+Until you have a first run, your own view also shows **Discover AgenticOS**.
 
 It starts with personal Claude
 Code, ChatGPT (Codex) and Antigravity subscriptions, a first chat task and using

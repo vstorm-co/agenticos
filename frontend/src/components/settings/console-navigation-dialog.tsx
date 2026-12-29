@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PanelLeft, Settings2 } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -19,14 +19,8 @@ import {
 import { DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { ConsoleNavigationControls, type NavigationPreset } from "./console-navigation-controls";
 
-/** The sidebar and profile share the same membership-scoped navigation editor. */
-export function ConsoleNavigationDialog({
-  compact = false,
-  sidebar = false,
-}: {
-  compact?: boolean;
-  sidebar?: boolean;
-}) {
+/** The membership-scoped navigation editor, opened from the profile settings. */
+export function ConsoleNavigationDialog() {
   const t = useTranslations("consoleExperience.presentation");
   const experience = useConsoleExperience();
   const { can } = usePermissions();
@@ -82,24 +76,12 @@ export function ConsoleNavigationDialog({
         type="button"
         variant="ghost"
         size="sm"
-        className={
-          sidebar
-            ? compact
-              ? "text-muted-foreground hover:text-foreground size-9 shrink-0 rounded-lg p-0"
-              : "text-muted-foreground mx-3 mb-1 justify-start gap-2"
-            : "gap-2"
-        }
-        aria-label={t("customizeNavigation")}
-        title={compact ? t("customizeNavigation") : undefined}
-        data-tour={sidebar ? "sidebar-navigation-customize" : "personal-console-navigation-open"}
+        className="gap-2"
+        data-tour="personal-console-navigation-open"
         onClick={() => setOpen(true)}
       >
-        {sidebar ? (
-          <Settings2 className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-        ) : (
-          <PanelLeft className="size-4 shrink-0" aria-hidden />
-        )}
-        {!compact && t("customizeNavigation")}
+        <PanelLeft className="size-4 shrink-0" aria-hidden />
+        {t("customizeNavigation")}
       </Button>
       <Dialog
         open={open}

@@ -227,29 +227,19 @@ export default function AdminOrganizationsPage() {
               placeholder={t("searchOrganizations")}
               className="min-w-0 max-sm:flex-1"
             />
-            <ListFilters
-              compact
-              mobilePopover
-              active={0}
-              desktopInline={{
-                active: kind === "all" ? 0 : 1,
-                controls: (
-                  <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
-                    <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {KINDS.map((entry) => (
-                        <SelectItem key={entry.value} value={entry.value}>
-                          {t(entry.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ),
-              }}
-            >
-              {null}
+            <ListFilters active={kind === "all" ? 0 : 1}>
+              <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
+                <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KINDS.map((entry) => (
+                    <SelectItem key={entry.value} value={entry.value}>
+                      {t(entry.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </ListFilters>
           </div>
         }
@@ -303,7 +293,7 @@ export default function AdminOrganizationsPage() {
               t("noOrganizationsYet")
             )
           }
-          className="rounded-none border-0 bg-transparent [&_table]:min-w-[36rem]"
+          className="[&_table]:min-w-[36rem]"
         />
 
         {!error && (

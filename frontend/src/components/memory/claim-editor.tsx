@@ -1,4 +1,5 @@
 "use client";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, FormField, Input, Textarea } from "@/components/ui";
@@ -58,11 +59,10 @@ export function ClaimEditor({
       </FormField>
       {typeof claim.value === "boolean" ? (
         <label className="flex items-center gap-2 text-sm" htmlFor={`${id}-value`}>
-          <input
+          <Checkbox
             id={`${id}-value`}
-            type="checkbox"
             checked={value === "true"}
-            onChange={(event) => setValue(String(event.target.checked))}
+            onCheckedChange={(on) => setValue(String(on === true))}
           />
           {t("typedValue")}
         </label>

@@ -20,6 +20,7 @@ import {
   MoreHorizontal,
   Pencil,
   ShieldOff,
+  Sparkles,
   UserRoundCog,
   GitPullRequest,
   Trash2,
@@ -93,6 +94,8 @@ interface ArtifactViewerBarProps {
   onShare?: () => void;
   onEdit?: () => void;
   onComments?: () => void;
+  /** Opens the conversation with the agent that made it, beside the page. */
+  onAsk?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
   /** Turns the caller's notifications about this page on or off. */
@@ -125,6 +128,7 @@ export function ArtifactViewerBar({
   onShare,
   onEdit,
   onComments,
+  onAsk,
   onArchive,
   onDelete,
   onFollow,
@@ -224,6 +228,12 @@ export function ArtifactViewerBar({
     );
   const sharing = artifact && (
     <>
+      {onAsk && (
+        <Button size="sm" variant="ghost" onClick={command(onAsk)}>
+          <Sparkles aria-hidden />
+          {t("chat.open")}
+        </Button>
+      )}
       {onComments && (
         <Button size="sm" variant="ghost" onClick={command(onComments)}>
           <MessageSquare aria-hidden />

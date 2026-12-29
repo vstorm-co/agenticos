@@ -6,6 +6,7 @@ import { FileIcon } from "@/components/files";
 import { Button } from "@/components/ui";
 import type { WikiGraph, WikiPage } from "@/lib/wiki-graph";
 import { Connections } from "./wiki-connections";
+import { Badge } from "@/components/ui/badge";
 
 export function WikiInspector({
   page,
@@ -59,9 +60,9 @@ export function WikiInspector({
         {page.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {page.tags.map((tag) => (
-              <span key={tag} className="bg-muted rounded-full px-2 py-1 text-xs">
+              <Badge key={tag} variant="secondary">
                 #{tag}
-              </span>
+              </Badge>
             ))}
           </div>
         )}

@@ -1,6 +1,7 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { useRef, useState, type ReactNode } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { AvatarColorPicker, Button, Input } from "@/components/ui";
@@ -156,7 +157,7 @@ export function OrganizationProfileSettings({
         {canManage && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             {avatarUploading ? (
-              <Loader2 className="h-5 w-5 animate-spin text-white" />
+              <Spinner className="h-5 w-5 text-white" />
             ) : (
               <Camera className="h-5 w-5 text-white" />
             )}
@@ -205,7 +206,7 @@ export function OrganizationProfileSettings({
           />
           {!onContinue && canManage && name.trim() !== org.name && name.trim() !== "" && (
             <Button onClick={handleSaveName} disabled={savingName}>
-              {savingName ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}
+              {savingName ? <Spinner className="h-4 w-4" /> : tc("save")}
             </Button>
           )}
         </div>

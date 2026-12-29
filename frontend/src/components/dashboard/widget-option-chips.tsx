@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useAgents, useMembers } from "@/hooks";
 import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { useOrgStore } from "@/stores";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * What a card overrides, said in its own header.
@@ -34,9 +35,9 @@ export function WidgetOptionChips({ options }: { options?: WidgetOptions }) {
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="bg-muted text-muted-foreground max-w-32 truncate rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap">
+    <Badge variant="secondary" className="block max-w-32 truncate">
       {children}
-    </span>
+    </Badge>
   );
 }
 

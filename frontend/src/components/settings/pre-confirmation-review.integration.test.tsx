@@ -130,7 +130,7 @@ describe("the pre-confirmation review", () => {
     await screen.findByText("Mailbox");
     await userEvent.click(within(row("Mailbox")).getByRole("button", { name: "Delete" }));
 
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Delete Mailbox?");
     expect(apiClient.post).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));

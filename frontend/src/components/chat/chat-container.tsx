@@ -93,6 +93,7 @@ import type { Browse } from "@/lib/browse";
 import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
 import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
 import { ConversationVisualsProvider } from "./visual-panel";
+import { ChatNotes } from "./chat-notes";
 import { ChatWorkspaceProvider, VisualWorkspaceSlot } from "./chat-workspace-context";
 import { BrowserPanel } from "./browser-panel";
 import { ConversationEnvironments } from "./conversation-environments";
@@ -2042,6 +2043,7 @@ function ChatUIContent({
     total: conversationCost,
     contextWindow,
   });
+  const answeredBy = messages.findLast((message) => message.agentId)?.agentId;
   const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
   // On a phone the title opens the chat menu, and the workspace is a
   // row in it: the folder button stays mounted, hidden, as the one that opens it.
@@ -2999,6 +3001,13 @@ function ChatUIContent({
           onComment={commentOnPage}
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
+        {mainChat && !phoneLayout && !inRoom && (
+          <ChatNotes
+            messages={messages}
+            agent={knownAgents.find((agent) => agent.id === answeredBy)}
+            cost={<UsageSummary readings={usageReadings} />}
+          />
+        )}
         <ChatAppPanel agents={agentNames} contained={compact} autoOpen={showRail} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}

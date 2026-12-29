@@ -64,6 +64,7 @@ import { SavePresetDialog } from "./save-preset-dialog";
 import { SectionDividerCard } from "./section-divider-card";
 import { useFlip } from "./use-flip";
 import { WidgetEditCard } from "./widget-edit-card";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface DashboardEditorProps {
   /** The layout to start arranging from - already gated and flattened. */
@@ -497,9 +498,7 @@ export function DashboardEditor({
       </div>
 
       {sections.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">
-          {t("edit.emptyDraft")}
-        </p>
+        <EmptyNote className="py-8">{t("edit.emptyDraft")}</EmptyNote>
       ) : (
         // overflow-anchor:none: a live resize changes a card's height on every
         // pointer move, and the scrolling <main> would otherwise keep re-anchoring
@@ -577,9 +576,7 @@ export function DashboardEditor({
                       </div>
                     ))}
                     {section.widgets.length === 0 ? (
-                      <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-xs lg:col-span-12">
-                        {t("edit.emptySection")}
-                      </p>
+                      <EmptyNote className="lg:col-span-12">{t("edit.emptySection")}</EmptyNote>
                     ) : null}
                   </div>
                 )}

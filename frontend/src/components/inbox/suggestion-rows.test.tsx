@@ -71,7 +71,7 @@ describe("SuggestionRows", () => {
   it("links a card to a new discussion without accepting or dismissing it", () => {
     const id = "f3333ec4-01dd-42d5-a543-af449cc44eda";
     render(<SuggestionRows items={[item(id)]} />);
-    expect(screen.getByRole("link", { name: "Discuss with agent" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Discuss" })).toHaveAttribute(
       "href",
       `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`,
     );
@@ -121,9 +121,7 @@ describe("SuggestionRows", () => {
     await userEvent.click(detail);
     expect(detail).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(detail);
-    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Title selected" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Done" }));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(state.accept).toHaveBeenCalledWith("selected");
   });
   it("keeps compact briefing actions while leaving details to the inbox", async () => {
@@ -145,8 +143,8 @@ describe("SuggestionRows", () => {
       <SuggestionRows items={[item("ack", { kind: "finding", outcome_status: "acknowledged" })]} />,
     );
     expect(screen.getByText("Acknowledged")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Title ack" }));
-    expect(screen.getByRole("menuitem", { name: "Done" })).not.toHaveAttribute("data-disabled");
     await userEvent.click(screen.getByRole("menuitem", { name: "Not now" }));
     expect(state.dismiss).toHaveBeenCalledWith("ack");
   });
@@ -244,11 +242,7 @@ it("opens the working chat without marking its draft as completed", async () => 
       items={[item("draft", { kind: "finding", payload: { conversation_id: chat } })]}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "More actions for Title draft" }));
-  expect(screen.getByRole("menuitem", { name: "Open conversation" })).toHaveAttribute(
-    "href",
-    `/chat?id=${chat}`,
-  );
+  expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", `/chat?id=${chat}`);
   expect(state.accept).not.toHaveBeenCalled();
 });
 
@@ -276,7 +270,7 @@ it("does not turn a malformed working chat reference into a navigation link", as
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "More actions for Title bad" }));
-  expect(screen.queryByRole("menuitem", { name: "Open conversation" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Open" })).toBeNull();
 });
 
 it("links task titles to their table without a separate Open table action", () => {

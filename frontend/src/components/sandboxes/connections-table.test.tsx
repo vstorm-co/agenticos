@@ -1,3 +1,4 @@
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -52,8 +53,11 @@ describe("ConnectionsTable", () => {
     const details = within(screen.getByRole("dialog", { name: /Local Docker/ }));
     expect(details.getByText("In the vault")).toBeVisible();
     expect(details.queryByText("s-1")).toBeNull();
-    expect(details.queryByRole("button", { name: /Edit|Delete/ })).toBeNull();
-    await userEvent.click(details.getByRole("button", { name: "What Local Docker allows" }));
+    const menu = await openRowActions("Local Docker");
+    expect(menu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "What it allows",
+    ]);
+    await userEvent.click(menu.getByRole("menuitem", { name: "What it allows" }));
     expect(inspect).toHaveBeenCalledWith(host);
   });
 
@@ -124,11 +128,15 @@ describe("ConnectionsTable", () => {
     expect(screen.getByText("the service's own")).toBeVisible();
   });
 
-  it("offers the policy only where there is a service to ask", () => {
+  it("offers the policy only where there is a service to ask", async () => {
     // Daytona publishes none: what it allows is an account setting on their side.
     mount([connection(), connection({ id: "c-2", name: "Daytona", kind: "daytona" })]);
 
-    expect(screen.getAllByRole("button", { name: /What .* allows/ })).toHaveLength(1);
+    const docker = await openRowActions("Local Docker");
+    expect(docker.getByRole("menuitem", { name: "What it allows" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    const daytona = await openRowActions("Daytona");
+    expect(daytona.queryByRole("menuitem", { name: "What it allows" })).toBeNull();
   });
 
   it("sorts by name when its header is pressed, since the caller holds every row", async () => {
@@ -150,9 +158,9 @@ describe("ConnectionsTable", () => {
   it("hands each action the row it was pressed on", async () => {
     const handlers = mount([connection()]);
 
-    await userEvent.click(screen.getByRole("button", { name: "What Local Docker allows" }));
-    await userEvent.click(screen.getByRole("button", { name: "Edit Local Docker" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete Local Docker" }));
+    await chooseRowAction("Local Docker", "What it allows");
+    await chooseRowAction("Local Docker", "Edit");
+    await chooseRowAction("Local Docker", "Delete");
 
     expect(handlers.onInspect).toHaveBeenCalledWith(expect.objectContaining({ id: "c-1" }));
     expect(handlers.onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: "c-1" }));
@@ -196,6 +204,6 @@ it("pages all held connections and preserves row actions on later pages", async 
   expect(screen.queryByText("Host 50")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Next page" }));
   expect(screen.getByText("Host 50")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /Edit/ }));
+  await chooseRowAction("Host 50", "Edit");
   expect(handlers.onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: "host-50" }));
 });

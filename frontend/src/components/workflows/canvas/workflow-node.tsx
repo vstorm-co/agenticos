@@ -23,8 +23,6 @@ import { useTranslations } from "next-intl";
 
 import { WorkflowAppIcon } from "@/components/workflows/workflow-app-icon";
 import {
-  FAMILY_ICON,
-  familyBorderClass,
   familyHeaderClass,
   familyLabelClass,
   nodeFamily,
@@ -292,7 +290,7 @@ const NAME_LINES = { 1: "truncate", 2: "line-clamp-2 break-words", 3: "line-clam
 const SUMMARY_LINES = { 1: "truncate", 2: "line-clamp-2 break-words" };
 
 /** An agent's face, where it stands in for the step's icon in the body's first row. */
-const FACE = "size-6";
+const FACE = "size-9";
 
 /** A pill in the header, after the label: a count, a state, a version's change. */
 const PILL = "shrink-0 rounded-md border px-2 text-xs leading-5 font-medium";
@@ -424,9 +422,19 @@ function WorkflowCard({
       iconClassName="size-4"
     />
   ) : (
-    <StepIcon aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
+    <StepIcon
+      aria-hidden="true"
+      className={cn("size-4.5 shrink-0", familyLabelClass(family, style))}
+    />
   );
-  const FamilyIcon = FAMILY_ICON[family];
+  const tile = (
+    <span
+      data-slot="node-tile"
+      className={cn("grid size-9 place-items-center rounded-lg", familyHeaderClass(family, style))}
+    >
+      {icon}
+    </span>
+  );
   const rules = conditionRules(instance);
   // The header's "Family · Kind": what sort of step it is, whatever it is called.
   // A step still called by its kind's own name would say the kind twice: family alone.
@@ -528,10 +536,10 @@ function WorkflowCard({
       data-node-kind={kind}
       data-node-family={family}
       className={cn(
-        // One silhouette for every family: a card with a header tinted in its family's
-        // colour over a plain body, the whole card bordered in the family's line.
+        // One silhouette for every family: a plain card whose icon alone wears the
+        // family's colour.
         "group bg-card text-card-foreground relative flex flex-col rounded-xl border shadow-sm transition-shadow",
-        familyBorderClass(family, style),
+        "border-border",
         sizedWidth == null ? "w-[300px]" : "w-full",
         // A quick log's strip is docked to the right side: the card's corners there give way to it.
         logged !== null && "rounded-r-none",
@@ -637,21 +645,13 @@ function WorkflowCard({
       <div
         data-slot="node-header"
         className={cn(
-          "flex h-8 min-w-0 items-center gap-1.5 rounded-t-[11px] border-b px-3",
-          familyHeaderClass(family, style),
-          logged !== null && "rounded-tr-none",
+          // The rule stays, transparent: it is one of the pixels `node-size` counts.
+          "flex h-8 min-w-0 items-end gap-1.5 border-b border-transparent pr-3 pl-15",
         )}
       >
-        <FamilyIcon
-          aria-hidden="true"
-          className={cn("mr-0.5 size-3.5 shrink-0", familyLabelClass(family, style))}
-        />
         <span
           title={definition?.description}
-          className={cn(
-            "min-w-0 flex-1 truncate text-xs leading-4 font-semibold tracking-[0.04em] uppercase",
-            familyLabelClass(family, style),
-          )}
+          className="text-muted-foreground min-w-0 flex-1 truncate text-xs leading-4"
         >
           {cardLabel}
         </span>
@@ -693,14 +693,16 @@ function WorkflowCard({
       </div>
 
       <div data-slot="node-body" className="flex flex-1 flex-col">
-        <div className="flex items-center gap-3 px-3 py-3">
-          {pin?.kind === "agent" ? (
-            <AgentTile agentId={pin.id} fallback={icon} className={FACE} />
-          ) : pin?.kind === "inline_agent" ? (
-            <InlineAgentTile name={pin.name} className={FACE} />
-          ) : (
-            icon
-          )}
+        <div className="flex items-center pt-1 pr-3 pb-5 pl-15">
+          <span className="absolute top-3 left-3">
+            {pin?.kind === "agent" ? (
+              <AgentTile agentId={pin.id} fallback={tile} className={FACE} />
+            ) : pin?.kind === "inline_agent" ? (
+              <InlineAgentTile name={pin.name} className={FACE} />
+            ) : (
+              tile
+            )}
+          </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
               <span
@@ -811,6 +813,14 @@ function WorkflowCard({
             {run.runs > 1
               ? t("runIterations", { done: run.succeeded, count: run.runs })
               : t("runAttempts", { count: run.attempts })}
+          </p>
+        )}
+
+        {run?.said && !crashed && (
+          <p
+            className={cn(ROW, "text-muted-foreground line-clamp-2 px-3 py-2 text-xs break-words")}
+          >
+            {run.said}
           </p>
         )}
 

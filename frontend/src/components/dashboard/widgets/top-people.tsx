@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useLocale, useTranslations } from "next-intl";
@@ -61,56 +62,53 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
         />
       ) : (
         <div className="flex h-full flex-col gap-3">
-          <div className="-mx-1 overflow-x-auto px-1">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-foreground/8 border-b text-xs">
-                  <th className="py-1.5 text-left font-medium">{t("columns.person")}</th>
-                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.runs")}</th>
-                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.cost")}</th>
-                  {/* Not on a phone, where four columns cut the name to "ow…". */}
-                  <th className="py-1.5 pl-3 text-right font-medium max-sm:hidden">
-                    {t("columns.lastRun")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {byUser.map((person) => (
-                  <tr key={person.user_id} className="border-foreground/8 border-b last:border-0">
-                    {/* The same row the members table and the admin lists draw:
-                        a face, the name, and the address under it when there is
-                        one. A bare name cannot tell two colleagues apart, which
-                        is the one thing a card of names owes its reader. */}
-                    {/* The width left over goes to the name, which truncates last. */}
-                    <td className="w-full max-w-0 py-1.5 pr-2">
-                      {/* The runs behind the count beside it. Every row on this
-                          page can reach its own slice now that Activity's
-                          facets travel in the URL (#768). */}
-                      <Link
-                        href={runsHref({
-                          period,
-                          filters: { userId: person.user_id },
-                          ...(options?.agentId ? { agentId: options.agentId } : {}),
-                        })}
-                        className="rounded-sm hover:underline"
-                      >
-                        <MemberIdentity member={person} />
-                      </Link>
-                    </td>
-                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
-                      {person.runs}
-                    </td>
-                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
-                      {formatMoney(Number(person.cost_usd), locale)}
-                    </td>
-                    <td className="text-muted-foreground py-1.5 pl-3 text-right max-sm:hidden">
-                      {timeAgo(person.last_run_at, tTime, locale)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            dense
+            rows={byUser}
+            getRowKey={(person) => person.user_id}
+            columns={[
+              {
+                key: "person",
+                header: t("columns.person"),
+                // The width left over goes to the name, which truncates last.
+                className: "w-full max-w-0",
+                // The runs behind the count beside it (#768).
+                cell: (person) => (
+                  <Link
+                    href={runsHref({
+                      period,
+                      filters: { userId: person.user_id },
+                      ...(options?.agentId ? { agentId: options.agentId } : {}),
+                    })}
+                    className="rounded-sm hover:underline"
+                  >
+                    <MemberIdentity member={person} />
+                  </Link>
+                ),
+              },
+              {
+                key: "runs",
+                header: t("columns.runs"),
+                align: "right",
+                cell: (person) => person.runs,
+              },
+              {
+                key: "cost",
+                header: t("columns.cost"),
+                align: "right",
+                cell: (person) => formatMoney(Number(person.cost_usd), locale),
+              },
+              {
+                key: "lastRun",
+                header: t("columns.lastRun"),
+                align: "right",
+                // Not on a phone, where four columns cut the name to "ow…".
+                hideBelow: "sm",
+                className: "text-muted-foreground whitespace-nowrap",
+                cell: (person) => timeAgo(person.last_run_at, tTime, locale),
+              },
+            ]}
+          />
           {others > 0 ? (
             <p className="text-muted-foreground text-xs">{t("others", { count: others })}</p>
           ) : null}

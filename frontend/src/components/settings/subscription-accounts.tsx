@@ -3,10 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import styles from "./settings-tables.module.css";
-import { Check, Copy, ExternalLink, MoreHorizontal } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -17,28 +15,18 @@ import {
   FormField,
   IconButton,
   Input,
-  DataTable,
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  type Column,
+  Skeleton,
 } from "@/components/ui";
 import { EmptyState, ErrorState } from "@/components/states";
-import { SubscriptionAccountUsage } from "@/components/agents/subscription-account-usage";
-import { SectionCard } from "@/components/settings/settings-section";
-import { ProviderRow } from "@/components/vault/provider-row";
-import { SearchInput } from "@/components/ui/list-controls";
+import { SubscriptionCard } from "./subscription-card";
 import { ContextHelp } from "@/components/ui/context-help";
 import {
   useSubscriptionAccounts,
   useSubscriptionSignInStatus,
 } from "@/hooks/use-subscription-accounts";
 import { getErrorMessage } from "@/lib/api-error";
-import { cn } from "@/lib/utils";
 import {
   SUBSCRIPTION_PROVIDERS,
-  SUBSCRIPTION_MARK,
   subscriptionBelongsTo,
   type SubscriptionProvider,
   type SubscriptionSignIn,
@@ -52,14 +40,13 @@ interface SubscriptionRow {
   name: string;
 }
 
-/** One account per row, using the same table and pagination as the vault. */
+/** One card per account, the connected ones first. */
 export function SubscriptionAccounts() {
   const t = useTranslations("subscriptionAccounts");
   const models = useTranslations("modelSources");
   const errors = useTranslations("errors");
   const actions = useSubscriptionAccounts();
   const [connecting, setConnecting] = useState<SubscriptionProvider | null>(null);
-  const [query, setQuery] = useState("");
   const listed = actions.accounts.data;
   const disabled = listed?.enabled === false && !actions.accounts.error;
   const own = listed?.items ?? [];
@@ -79,156 +66,56 @@ export function SubscriptionAccounts() {
         }))
       : [{ id: `provider:${provider}`, provider, account: null, name: "" }];
   });
-  const needle = query.trim().toLocaleLowerCase();
-  const filtered = rows.filter((row) =>
-    `${t(`providers.${row.provider}`)} ${row.name}`.toLocaleLowerCase().includes(needle),
-  );
   const failure = (error: unknown) => toast.error(getErrorMessage(error, errors));
-  const columns: Column<SubscriptionRow>[] = [
-    {
-      key: "provider",
-      header: t("tableProvider"),
-      sortable: true,
-      sortValue: (row) => t(`providers.${row.provider}`),
-      className: "w-[22%] min-w-40",
-      cell: (row) => (
-        <ProviderRow
-          wrap
-          provider={SUBSCRIPTION_MARK[row.provider]}
-          name={t(`providers.${row.provider}`)}
-        />
-      ),
-    },
-    {
-      key: "account",
-      header: models("account"),
-      sortable: true,
-      sortValue: (row) => row.name,
-      className: "w-[22%] max-w-64 @max-md/table:w-full @max-md/table:max-w-none",
-      cell: (row) => (
-        <span
-          className={cn(
-            "block text-xs [overflow-wrap:anywhere]",
-            !row.account && "text-muted-foreground",
-          )}
-          data-no-account={!row.account || undefined}
-          title={row.name}
-        >
-          {row.account ? row.name : t("notConnected")}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: t("tableStatus"),
-      className: "w-28",
-      // A row without an account already says so in the account column.
-      cell: (row) =>
-        row.account && (
-          <Badge
-            variant={!row.account.disabled && !row.account.unavailable ? "success" : "outline"}
-          >
-            {row.account.disabled || row.account.unavailable
-              ? t("unavailable")
-              : models("connected")}
-          </Badge>
-        ),
-    },
-    {
-      key: "usage",
-      header: models("usageAndLimits"),
-      className: "min-w-64",
-      cell: (row) =>
-        row.account ? (
-          <SubscriptionAccountUsage account={row.account} compact />
-        ) : (
-          <span className="text-muted-foreground text-xs">—</span>
-        ),
-    },
-    {
-      key: "actions",
-      header: t("tableActions"),
-      align: "right",
-      className: "w-36",
-      cell: (row) => (
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            type="button"
-            size="sm"
-            variant={row.account ? "ghost" : "outline"}
-            disabled={!actions.ready || actions.accounts.isLoading}
-            onClick={() => setConnecting(row.provider)}
-          >
-            {row.account ? t("connectAnother") : t("connect")}
-          </Button>
-          {row.account && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" size="icon-sm" variant="ghost" aria-label={t("tableActions")}>
-                  <MoreHorizontal aria-hidden className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={actions.disconnect.isPending}
-                  onSelect={() => {
-                    if (row.account)
-                      void actions.disconnect.mutateAsync(row.account.name).catch(failure);
-                  }}
-                >
-                  {t("disconnect")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      ),
-    },
-  ];
   return (
-    <SectionCard
-      framed
-      title={t("title")}
-      description={t("description")}
-      status={<ContextHelp>{t("risk")}</ContextHelp>}
-      tour="personal-subscription-accounts"
-      className="flex min-h-0 flex-1 flex-col"
-      contentClassName="flex min-h-0 flex-1 flex-col gap-3"
+    <section
+      aria-labelledby="subscription-accounts-title"
+      data-tour="personal-subscription-accounts"
+      className="space-y-4"
     >
+      <div>
+        <div className="flex items-center gap-1">
+          <h2 id="subscription-accounts-title" className="text-base font-semibold">
+            {t("title")}
+          </h2>
+          <ContextHelp>{t("risk")}</ContextHelp>
+        </div>
+        <p className="text-muted-foreground mt-1 text-sm">{t("description")}</p>
+      </div>
       {disabled ? (
         <EmptyState
-          fill
           title={t("disabledTitle")}
           description={t("disabledDescription")}
           cta={{ label: t("retry"), onClick: () => void actions.accounts.refetch() }}
-          className="flex-1 border-0 bg-transparent"
+        />
+      ) : actions.accounts.error ? (
+        <ErrorState
+          title={t("loadFailed")}
+          cta={{ label: t("retry"), onClick: () => void actions.accounts.refetch() }}
         />
       ) : (
-        <>
-          <SearchInput value={query} onChange={setQuery} placeholder={t("search")} />
-          <DataTable
-            key={query}
-            clientPagination
-            pageSize={10}
-            fillHeight
-            stackOnNarrow
-            columns={columns}
-            rows={actions.accounts.error ? [] : filtered}
-            getRowKey={(row) => row.id}
-            loading={actions.accounts.isLoading}
-            error={
-              actions.accounts.error ? (
-                <ErrorState
-                  className="border-0 bg-transparent"
-                  title={t("loadFailed")}
-                  cta={{ label: t("retry"), onClick: () => void actions.accounts.refetch() }}
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {actions.accounts.isLoading
+            ? [0, 1, 2].map((card) => (
+                <li key={card}>
+                  <Skeleton className="h-56 rounded-2xl" />
+                </li>
+              ))
+            : rows.map(({ id, provider, account, name }) => (
+                <SubscriptionCard
+                  key={id}
+                  provider={provider}
+                  account={account}
+                  name={name}
+                  ready={actions.ready}
+                  disconnecting={actions.disconnect.isPending}
+                  onConnect={() => setConnecting(provider)}
+                  onDisconnect={() => {
+                    if (account) void actions.disconnect.mutateAsync(account.name).catch(failure);
+                  }}
                 />
-              ) : undefined
-            }
-            empty={<p className="text-muted-foreground p-6 text-sm">{t("noMatches")}</p>}
-            className={`${styles.subscriptions} rounded-none border-0 bg-transparent`}
-          />
-        </>
+              ))}
+        </ul>
       )}
       {connecting && (
         <SubscriptionSignInDialog
@@ -238,7 +125,7 @@ export function SubscriptionAccounts() {
           onClose={() => setConnecting(null)}
         />
       )}
-    </SectionCard>
+    </section>
   );
 }
 

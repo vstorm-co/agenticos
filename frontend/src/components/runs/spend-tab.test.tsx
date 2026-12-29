@@ -32,6 +32,13 @@ vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => holdsRunsView.value, isLoading: false }),
 }));
 
+const org = vi.hoisted(() => ({
+  value: { id: "o1", name: "Acme", monthly_budget_usd: null as string | null },
+}));
+vi.mock("@/hooks/use-organizations", () => ({
+  useOrganizations: () => ({ orgs: [org.value], activeOrgId: "o1" }),
+}));
+
 const PERIOD: Period = { preset: "30d", from: "2026-07-16", to: "2026-08-14" };
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -55,13 +62,11 @@ function serve(spend: Partial<CostSummary>) {
   });
 }
 
-/** The table row holding `label`, so a figure is read against its own subject. */
+/** The table row or card holding `label`, so a figure is read against its own subject. */
 function row(label: string): HTMLElement {
-  // `getAllByText`, because the Spending-the-most card names an agent too: the
-  // one inside a `tr` is the breakdown's own row.
   const found = screen
     .getAllByText(label)
-    .map((node) => node.closest<HTMLElement>("tr"))
+    .map((node) => node.closest<HTMLElement>("tr, li"))
     .find((node) => node !== null);
   if (found === undefined || found === null) throw new Error(`no spend row for ${label}`);
   return found;
@@ -239,7 +244,7 @@ describe("the unpriced-runs caveat over the whole window", () => {
 
     render(<SpendTab period={PERIOD} />, { wrapper });
 
-    expect(await screen.findByText("Where the money went")).toBeVisible();
+    expect(await screen.findByText("Nothing spent yet.")).toBeVisible();
     expect(screen.queryByText(/could not be priced/)).toBeNull();
   });
 });
@@ -354,7 +359,7 @@ describe("the window these figures cover", () => {
     serve({ window_cost_usd: "9.80", by_agent: [agentRow()] });
     render(<SpendTab period={PERIOD} />, { wrapper });
     expect(await screen.findByText("$9.80")).toBeVisible();
-    expect(screen.getByText("$0.25")).toBeVisible();
+    expect(screen.getByText("$0.25 per run on average")).toBeVisible();
   });
 
   it("names an explicit range rather than the default number of days", async () => {
@@ -424,24 +429,37 @@ describe("the export beside the facets", () => {
   });
 });
 
-it("loads the summary card, the spend chart and the breakdown in their own frames", () => {
+it("says it is loading while the figures are on their way", () => {
   vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
-  const { container } = render(<SpendTab period={PERIOD} />, { wrapper });
-  for (const title of ["Spend over time", "Where the money went"]) {
-    expect(screen.getByText(title)).toBeInTheDocument();
-  }
-  expect(container.querySelector(".lg\\:grid-cols-4")?.children).toHaveLength(4);
-  // One summary card holding the four figures, not four boxes of one number.
-  expect(container.querySelectorAll(".bg-card")).toHaveLength(3);
+  render(<SpendTab period={PERIOD} />, { wrapper });
+  expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
 });
 
-it("puts the window in the summary card's toolbar, not among the breakdown's facets", async () => {
+describe("the month against its budget", () => {
+  it("offers to set a budget where there is none, and draws no meter", async () => {
+    serve({ month_to_date_usd: "31.20" });
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    expect(await screen.findByText("$31.20 this month")).toBeVisible();
+    expect(screen.queryByRole("meter")).toBeNull();
+    expect(screen.getByRole("link", { name: "Set a budget" })).toBeVisible();
+  });
+
+  it("measures the month against the budget it has", async () => {
+    org.value = { ...org.value, monthly_budget_usd: "100.00" };
+    serve({ month_to_date_usd: "31.20" });
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    const meter = await screen.findByRole("meter", { name: "$31.20 of $100.00 this month" });
+    expect(meter).toHaveAttribute("aria-valuenow", "31");
+    org.value = { ...org.value, monthly_budget_usd: null };
+  });
+});
+
+it("puts the window above the figures, beside the export", async () => {
   serve({});
   render(<SpendTab period={PERIOD} periodControl={<button type="button">Window</button>} />, {
     wrapper,
   });
-  const window = await screen.findByRole("button", { name: "Window" });
-  const summary = window.closest<HTMLElement>(".bg-card");
-  expect(summary).toHaveTextContent("Month to date");
-  expect(summary).not.toHaveTextContent("Where the money went");
+  const period = await screen.findByRole("button", { name: "Window" });
+  expect(screen.getByRole("region", { name: "Spend" })).not.toContainElement(period);
+  expect(period.parentElement).toContainElement(screen.getByRole("button", { name: "Export CSV" }));
 });

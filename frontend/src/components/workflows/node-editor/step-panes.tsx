@@ -51,6 +51,7 @@ import { ApprovalVerdict } from "./approval-verdict";
 import { DataView, DeclaredOutput, fieldDrag } from "./data-view";
 import { StepTestRun } from "./step-test-run";
 import { WebhookListener } from "./webhook-listener";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 function Pane({
   title,
@@ -80,14 +81,6 @@ function Pane({
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">{children}</div>
     </section>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="border-border text-muted-foreground rounded-lg border border-dashed px-3 py-6 text-center text-xs">
-      {children}
-    </p>
   );
 }
 
@@ -161,11 +154,9 @@ export function InputPane({
   if (source === undefined) {
     return (
       <Pane title={t("stepInput")}>
-        <div className="border-border flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center">
-          <Unplug aria-hidden="true" className="text-muted-foreground size-5" />
-          <p className="text-sm font-medium">{t("stepInputUnconnected")}</p>
-          <p className="text-muted-foreground text-xs">{t("stepInputUnconnectedHint")}</p>
-        </div>
+        <EmptyNote icon={Unplug} title={t("stepInputUnconnected")} className="py-8">
+          {t("stepInputUnconnectedHint")}
+        </EmptyNote>
       </Pane>
     );
   }
@@ -206,7 +197,7 @@ export function InputPane({
             source={source}
             names={names}
             intro={t("dataDeclared")}
-            fallback={<Empty>{t("stepNoDataYet")}</Empty>}
+            fallback={<EmptyNote>{t("stepNoDataYet")}</EmptyNote>}
           />
         ) : (
           <StepDataView node={instance} value={output} source={source} names={names} />
@@ -493,7 +484,7 @@ export function OutputPane({
                   source={node.id}
                   names={names}
                   intro={t("stepOutputDeclared")}
-                  fallback={<Empty>{t("stepOutputNone")}</Empty>}
+                  fallback={<EmptyNote>{t("stepOutputNone")}</EmptyNote>}
                 />
               </MoreOptions>
             )

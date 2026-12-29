@@ -26,7 +26,7 @@ export function SourceSubscribers({ source }: { source: EventSource }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="ghost" size="sm">
           {t("subscribers")}
         </Button>
       </DialogTrigger>

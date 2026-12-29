@@ -20,6 +20,7 @@ import { cn, isAppAdmin } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import { AccountPreferences } from "@/components/layout/account-preferences";
 import { CustomStatusDialog } from "@/components/layout/custom-status-dialog";
+import { DesktopOfferMenuItem } from "@/components/layout/sidebar-promotions";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { usePresence } from "@/hooks/use-presence";
 import { ConsoleVersionLine } from "@/components/layout/console-version";
@@ -142,6 +143,7 @@ export function SidebarUser({
             </DropdownMenuItem>
           )}
           <DesktopSetupMenuItem />
+          <DesktopOfferMenuItem />
           <ServerSwitch />
           <DropdownMenuSeparator />
           <DropdownMenuItem

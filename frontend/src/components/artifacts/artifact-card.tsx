@@ -1,26 +1,18 @@
 "use client";
 
+import { RowActions } from "@/components/ui/row-actions";
 import { PhoneResourceRow, PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
-import { IconTooltip } from "@/components/ui/tooltip";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Archive, ArchiveRestore, AppWindow, Globe, MoreHorizontal, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, AppWindow, Globe, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ArtifactThumbnail, PageSketch } from "@/components/artifacts/artifact-thumbnail";
 import { StatusDot } from "@/components/agents/status-badge";
 import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
-import {
-  ResourceCard,
-  ResourceCardHeader,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui";
+import { ResourceCard, ResourceCardHeader } from "@/components/ui";
 import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
 import { seedPastel } from "@/lib/avatar-blob";
@@ -70,40 +62,27 @@ export function ArtifactCard({
       : ({ tone: "draft", label: edit("draft") } as const);
   const access = useAudienceAccess(artifact.visibility, groups);
   const menu = actions && (
-    <DropdownMenu>
-      <IconTooltip label={ta("moreActionsFor", { name: artifact.title })}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={ta("moreActionsFor", { name: artifact.title })}
-            className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-        </DropdownMenuTrigger>
-      </IconTooltip>
-      <DropdownMenuContent align="end">
-        {archived ? (
-          <DropdownMenuItem onSelect={actions.onRestore}>
-            <ArchiveRestore className="h-4 w-4" />
-            {t("unarchive")}
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem onSelect={actions.onArchive}>
-            <Archive className="h-4 w-4" />
-            {t("archive")}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="text-destructive focus:text-destructive"
-          onSelect={actions.onDelete}
-        >
-          <Trash2 className="h-4 w-4" />
-          {ta("deletePermanently")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowActions
+      name={artifact.title}
+      className="pointer-events-auto -my-1.5"
+      actions={[
+        archived
+          ? {
+              key: "restore",
+              label: t("unarchive"),
+              icon: ArchiveRestore,
+              onSelect: actions.onRestore,
+            }
+          : { key: "archive", label: t("archive"), icon: Archive, onSelect: actions.onArchive },
+        {
+          key: "delete",
+          label: ta("deletePermanently"),
+          icon: Trash2,
+          destructive: true,
+          onSelect: actions.onDelete,
+        },
+      ]}
+    />
   );
   if (usePhoneLayout()) {
     return (
@@ -133,6 +112,7 @@ export function ArtifactCard({
       />
       <PreviewBand
         tint={seedPastel(artifact.id)}
+        className="h-48"
         chip={<PreviewChip tone={state.tone}>{state.label}</PreviewChip>}
       >
         <PageStack earlier={version - 1}>

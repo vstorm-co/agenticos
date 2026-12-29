@@ -1,11 +1,11 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
 import { createElement, type ReactNode } from "react";
-import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toolIcon } from "@/lib/step-icons";
@@ -50,7 +50,7 @@ export function ToolGroup({
       <summary className="text-muted-foreground hover:text-foreground flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2">
         <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
           {running ? (
-            <LoaderCircle className="text-foreground size-3.5 motion-safe:animate-spin" />
+            <Spinner className="text-foreground size-3.5 motion-safe:animate-spin" />
           ) : (
             createElement(Icon, { className: "size-3.5" })
           )}

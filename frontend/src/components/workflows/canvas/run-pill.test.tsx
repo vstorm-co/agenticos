@@ -10,6 +10,7 @@ const running = (startedAt: string | null): NodeRunSummary => ({
   succeeded: 0,
   attempts: 1,
   problem: null,
+  said: null,
   items: null,
   durationMs: null,
   startedAt,

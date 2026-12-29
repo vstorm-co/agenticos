@@ -20,7 +20,7 @@ import {
   SearchInput,
   useDebounced,
 } from "@/components/ui";
-import { usePermissions } from "@/hooks";
+import { usePermissions, useUrlState } from "@/hooks";
 import { useProjects } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -43,7 +43,10 @@ export default function ProjectsPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const search = useDebounced(query);
-  const [createOpen, setCreateOpen] = useState(false);
+  // In the address, so the sidebar's "+" opens the form from any page.
+  const [asked, setAsked] = useUrlState("new");
+  const createOpen = asked !== null;
+  const setCreateOpen = (open: boolean) => setAsked(open ? "1" : null);
   const { projects, total, isLoading, error, refetch } = useProjects({
     search,
     skip: page * PAGE_SIZE,
@@ -157,7 +160,7 @@ export default function ProjectsPage() {
       </ListCard>
 
       <CreateProjectDialog
-        open={createOpen}
+        open={createOpen && canCreate}
         onOpenChange={setCreateOpen}
         onCreated={(project) => {
           setCreateOpen(false);

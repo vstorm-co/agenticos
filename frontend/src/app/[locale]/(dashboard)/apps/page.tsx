@@ -136,8 +136,6 @@ export default function ArtifactsPage() {
             {/* Group, agent and archived behind one control, as on the other
                 catalogs: three selects in a row wrapped to three lines on a phone. */}
             <ListFilters
-              compact={isFiltering || total > 0}
-              mobilePopover
               active={Number(groupId !== null) + Number(agentId !== null) + Number(shown === "all")}
             >
               {(isFiltering || total > 0) && (

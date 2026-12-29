@@ -14,6 +14,8 @@ type RowProps = {
   access?: PageAccess;
   label?: string;
   actions?: ReactNode;
+  /** One control always in reach at the row's end, outside its target. */
+  trailing?: ReactNode;
   archived?: string;
   busy?: boolean;
   "aria-haspopup"?: "dialog";
@@ -42,6 +44,7 @@ export function PhoneResourceRow({
   href,
   onOpen,
   actions,
+  trailing,
   busy,
   archived,
   ...data
@@ -81,13 +84,21 @@ export function PhoneResourceRow({
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <span className="text-foreground line-clamp-2 text-base leading-5 font-[550]">{name}</span>
         {subtitle && (
-          <span id={subtitleId} className="text-muted-foreground mt-0.5 block text-xs leading-4">
+          <span
+            id={subtitleId}
+            className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-4"
+          >
             {subtitle}
           </span>
         )}
       </span>
       {archived && <span className="text-muted-foreground text-xs">{archived}</span>}
-      <ChevronRight className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" aria-hidden />
+      {!trailing && (
+        <ChevronRight
+          className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+          aria-hidden
+        />
+      )}
     </>
   );
   const row =
@@ -99,6 +110,13 @@ export function PhoneResourceRow({
       <button type="button" onClick={onOpen} {...target}>
         {content}
       </button>
+    );
+  if (trailing)
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="min-w-0 flex-1">{row}</div>
+        <div className="flex shrink-0 items-center">{trailing}</div>
+      </div>
     );
   return actions ? (
     <div

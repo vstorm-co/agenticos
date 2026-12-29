@@ -594,7 +594,6 @@
     "modelIdProviderHint": "Zoals de provider het noemt. Vrije tekst, omdat ze sneller nieuwe uitbrengen dan een lijst hier kan worden bijgewerkt.",
     "modelsCouldNotBeListed": "Modellen konden niet worden opgesomd",
     "modelsCouldNotBeListedHint": "Dit paneel is leeg omdat het verzoek naar de modellen van deze organisatie niet werd beantwoord, niet omdat ze er geen heeft.",
-    "moreActionsFor": "Meer acties voor {name}",
     "name": "Naam",
     "name2": "Naam",
     "name4": "Naam",
@@ -1493,7 +1492,10 @@
       "checkHint": "Een paar vragen nu, te vergelijken met latere versies",
       "chat": "Openen in chat",
       "close": "Sluiten"
-    }
+    },
+    "startChat": "Start een chat",
+    "chatWith": "Start een chat met {name}",
+    "chatShort": "Chat"
   },
   "auth": {
     "mfa": {
@@ -3832,6 +3834,12 @@
         "where": "Tabel {table}. Je kunt het terugdraaien in de geschiedenis van het record.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} wijzigen van “{from}” naar “{to}”?} other {{record}: {column} leegmaken, nu “{from}”?}}} other {{record}: {column} instellen op “{to}”?}}"
       }
+    },
+    "notes": {
+      "label": "Over deze chat",
+      "read": "Gelezen bestanden",
+      "made": "Gemaakt in deze chat",
+      "all": "Alle {count} bronnen"
     }
   },
   "approvalFeedback": {
@@ -3892,7 +3900,8 @@
     "moreInformation": "Meer informatie",
     "details": "Details",
     "resourceActions": "Meer acties voor {name}",
-    "copyFailed": "Kopiëren mislukt"
+    "copyFailed": "Kopiëren mislukt",
+    "remove": "Verwijderen"
   },
   "dashboard": {
     "actions": {
@@ -5094,29 +5103,24 @@
     "appSession": "AgenticOS voor {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "Dit apparaat ontvangt pushmeldingen",
-    "finishSetup": {
-      "title": "Instellingen om na te lopen",
-      "hide": "Lijst verbergen",
-      "items": {
-        "ai": "AI koppelen",
-        "aiHint": "Agents antwoorden zodra er een model is gekoppeld",
-        "team": "Je team uitnodigen",
-        "teamHint": "Collega's worden lid van deze organisatie via een uitnodiging",
-        "access": "Bepalen wie lid kan worden",
-        "accessHint": "Nu: alleen op uitnodiging",
-        "mfa": "Tweestapsverificatie verplichten",
-        "mfaHint": "Voor iedereen in deze organisatie",
-        "budget": "Het maandbudget instellen",
-        "budgetHint": "Een limiet op wat agents mogen uitgeven",
-        "branding": "Je huisstijl toevoegen",
-        "brandingHint": "Naam, logo en kleuren van deze installatie"
-      },
-      "progress": "{done} van {total} klaar"
-    },
     "moreActions": "Meer acties",
     "finishedFigure": {
       "ofRuns": "{total, plural, =1 {van 1 run} other {van # runs}}",
       "ofRunsFailed": "{total, plural, =1 {van 1 run} other {van # runs}} · <link>{failed} mislukt</link>"
+    },
+    "myDay": {
+      "waiting": "Wacht op jou",
+      "openInbox": "Inbox openen",
+      "working": "Nu bezig",
+      "finished": "Klaar",
+      "all": "Alles bekijken",
+      "agents": "Je agents",
+      "runsByDay": "Runs per dag",
+      "runs": "{count, plural, =0 {Geen runs} one {# run} other {# runs}}",
+      "day": "Je dag",
+      "today": "Vandaag",
+      "tasks": "Je taken",
+      "dueToday": "Vandaag"
     }
   },
   "errors": {
@@ -5815,10 +5819,7 @@
     "sessionUnavailableHint": "De server is tijdelijk niet beschikbaar. Je opgeslagen sessie is bewaard. Probeer het opnieuw als de verbinding terug is.",
     "retrySession": "Opnieuw proberen",
     "desktopInstall": {
-      "title": "AgenticOS op je desktop",
-      "description": "Quick Ask, spraak en je lokale tools, één sneltoets verwijderd.",
-      "download": "De desktop-app downloaden",
-      "dismiss": "Herinner me over 14 dagen"
+      "download": "De desktop-app downloaden"
     },
     "signInAgain": "Opnieuw inloggen"
   },
@@ -6184,32 +6185,31 @@
   },
   "explore": {
     "title": "Ontdekken",
-    "description": "Vind beschikbare agents en apps.",
+    "description": "Agents, apps, projecten en tabellen die je kunt openen.",
     "all": "Alles",
     "pinned": "Vastgemaakt",
     "recent": "Recent gebruikt",
     "mine": "Mijn afdelingen",
     "organization": "Hele organisatie",
-    "search": "Agents en apps zoeken",
+    "search": "Alles doorzoeken",
     "types": "Alle typen",
-    "agents": "Agents",
-    "apps": "Apps",
     "department": "Alle afdelingen",
     "category": "Alle categorieën",
     "tag": "Alle tags",
     "clear": "Filters wissen",
     "failed": "Catalogus laden mislukt.",
-    "noPins": "Maak een agent of app vast voor snelle toegang via de zijbalk.",
+    "noPins": "Zet iets vast om het hier en in de zijbalk te zien.",
     "empty": "Geen resultaten",
-    "agent": "Agent",
-    "app": "App",
     "pin": "{name} vastmaken",
     "unpin": "{name} losmaken",
-    "chat": "Chat starten",
-    "open": "Openen",
-    "direct": "Persoonlijke toegang",
     "searchAgents": "Agents zoeken",
-    "askAgenticOS": "Vraag AgenticOS"
+    "askAgenticOS": "Vraag AgenticOS",
+    "kinds": {
+      "agent": "Agents",
+      "app": "Apps",
+      "project": "Projecten",
+      "table": "Tabellen"
+    }
   },
   "nav": {
     "rooms": "Ruimtes",
@@ -7994,7 +7994,6 @@
         "published": "Gepubliceerd",
         "archived": "Gearchiveerd"
       },
-      "duplicateWorkflow": "{name} dupliceren",
       "copyOfName": "{name} (kopie)",
       "createDialogTitle": "Nieuwe workflow",
       "useTemplate": "Gebruiken",
@@ -8035,7 +8034,6 @@
       },
       "neverPublished": "Niet gepubliceerd",
       "editedWhen": "bewerkt {when}",
-      "runsFor": "Runs van {name}",
       "runStarted": "Run gestart",
       "runCancelled": "Run geannuleerd",
       "runStatus": {
@@ -8269,7 +8267,6 @@
       "archivedToast": "Workflow gearchiveerd. De trigger is gepauzeerd.",
       "restoredToast": "Workflow hersteld.",
       "deletedToast": "Workflow verwijderd.",
-      "moreFor": "Meer voor {name}",
       "archive": "Archiveren",
       "restore": "Herstellen",
       "delete": "Verwijderen",
@@ -8905,7 +8902,6 @@
       "noUsersYet": "Nog geen gebruikers.",
       "organizations": "Organisaties",
       "organizations2": "Organisaties",
-      "overallStatus": "Algemene status",
       "personal": "Persoonlijk",
       "resultCount": "{count, plural, =1 {1 resultaat} other {# resultaten}}",
       "searchByEmailName": "Zoeken op e-mail of naam…",
@@ -9042,7 +9038,9 @@
       "limitsSingleHint": "Vul 1–100 MiB in of laat leeg. De server staat {upload} MiB per bestand toe voor projecten en kennisbanken en {chat} MiB voor chats. Bestanden boven 100 MiB gaan rechtstreeks naar de verbonden sandboxd-container en tellen mee voor het project- of chatquotum.",
       "limitsStorage": "Bestanden bewaart maximaal {size} MiB gecodeerde gegevens per werkruimte. Kies voor grote mappen een container. Shellopdrachten vallen onder de schijfquota van de host.",
       "limitsLinked": "Projectlimiet gebruiken",
-      "defaultOrganizationCustomRole": "Een eigen rol"
+      "defaultOrganizationCustomRole": "Een eigen rol",
+      "signInPreview": "Wat mensen zien bij het inloggen",
+      "checkAgain": "Opnieuw controleren"
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"
@@ -9058,7 +9056,6 @@
         "published": "Gepubliceerd"
       },
       "agentAposSBehaviour": "Het gedrag van de agent staat hier, niet in code. Wees specifiek over wat hij moet doen, wat hij moet weigeren, en hoe hij moet citeren. Markdown, en het model leest de structuur - koppen en lijsten maken een lange prompt te volgen, dus ze gerenderd kunnen zien is precies het nut van het voorbeeld.",
-      "agentAposSOwn": "Het maandelijkse bestedingslimiet van deze agent. Het limiet van de organisatie geldt daarbovenop.",
       "agentCannotBePublished": "Deze agent kan nog niet worden gepubliceerd",
       "fixUseStateWorkspace": "De workspace overschakelen naar Bestanden",
       "fixStopSharingUnbound": "Stoppen met delen wat deze agent niet kan delen",
@@ -9158,7 +9155,6 @@
       "replaceAvatar": "Avatar vervangen",
       "replaceAvatar2": "Avatar vervangen",
       "restore": "Herstellen",
-      "runLimits": "Runlimieten",
       "saving": "Opslaan…",
       "searchAgents2": "Agents zoeken",
       "shownOfTotal": "{visible} van {total} getoond",
@@ -9219,7 +9215,12 @@
       "discardVersionChanged": "Er is een nieuwere versie gepubliceerd. Bekijk die voordat je het concept verwerpt.",
       "speechUseOrganizationDefaults": "Standaarden van de organisatie gebruiken",
       "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen.",
-      "background": "Achtergrond"
+      "background": "Achtergrond",
+      "monthlySpend": "Uitgaven deze maand",
+      "spentThisMonth": "deze maand",
+      "spentOfThisMonth": "van {cap} deze maand",
+      "spendByDay": "Uitgaven per dag",
+      "sections": "Onderdelen"
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -9302,7 +9303,6 @@
       "connectionDown": "Niet verbonden",
       "credentialStored": "Opgeslagen. Laat leeg om het te behouden.",
       "credentialUnset": "Niet ingesteld.",
-      "editBot": "{bot} bewerken",
       "editChannel": "Kanaal bewerken",
       "editChannelDescription": "Wijzig hoe deze bot heet, of vervang een van zijn inloggegevens. Inloggegevens worden nooit teruggelezen, dus een leeg gelaten veld behoudt de al opgeslagen waarde.",
       "mattermostServerUrl": "Server-URL",
@@ -9397,13 +9397,11 @@
       "googleChatServiceAccountKey": "Serviceaccountsleutel (JSON)",
       "googleChatEndpoint": "HTTP-endpoint-URL",
       "googleChatEndpointHint": "Kies in de configuratie van de Google Chat API ‘HTTP endpoint URL’ als verbinding, plak dit adres en zet ‘Authentication Audience’ op ‘HTTP endpoint URL’. Voeg de app daarna toe aan een ruimte of stuur hem rechtstreeks een bericht.",
-      "mapDiscordRoles": "Discord-rollen voor {bot}",
       "discordGuilds": "Goedgekeurde Discord-server-ID's",
       "discordGuildsHint": "Schakel Developer Mode in Discord in en kopieer de ID van elke goedgekeurde server. Scheid ID's met komma's of spaties. Een lege lijst staat alleen directe berichten toe; serverberichten blijven geblokkeerd.",
       "discordGuildsInvalid": "Vul decimale server-ID's in, gescheiden door komma's of spaties (tot 2.500 servers).",
       "emailAddress": "E-mailadres",
       "diagnostics": {
-        "open": "{bot} inspecteren",
         "title": "Gereedheid: {bot}",
         "description": "Persoonlijke controles gelden voor je ingelogde account. Opgeslagen koppelingen worden niet getest bij hun providers.",
         "loading": "Configuratie controleren…",
@@ -9461,7 +9459,6 @@
       "customerUnverifiedName": "{name} (niet geverifieerd)",
       "customersLoadMore": "Meer laden",
       "customersNone": "Nog geen klanten",
-      "customersOf": "Klanten van {bot}",
       "customersTitle": "Klanten van {bot}",
       "customersTotal": "{shown} van {total} klanten",
       "decline": "Afwijzen",
@@ -9578,7 +9575,10 @@
       "whatsappStepSubscribe": "Abonneer je op het veld messages.",
       "whatsappStepToken": "Gebruik een permanent toegangstoken voor een System User.",
       "whatsappVerifyToken": "Verificatietoken",
-      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond."
+      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
+      "customers": "Klanten",
+      "inspect": "Inspecteren",
+      "discordRoles": "Discord-rollen"
     },
     "invitations": {
       "acceptInvitation": "Uitnodiging accepteren",
@@ -9689,7 +9689,16 @@
       "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
       "credentialRefused": "De inloggegevens ··{hint} zijn op {date} geweigerd. Herstel dit in de Vault.",
       "credentialRefusedNoHint": "De inloggegevens zijn op {date} geweigerd. Herstel dit in de Vault.",
-      "credentialRefusedVault": "Open de Vault"
+      "credentialRefusedVault": "Open de Vault",
+      "filesFailed": "{count, plural, one {# bestand mislukt} other {# bestanden mislukt}}",
+      "filesReading": "{count, plural, one {# bestand wordt gelezen} other {# bestanden worden gelezen}}",
+      "filesReady": "Bijgewerkt",
+      "fileFailedNamed": "{name} kon niet worden gelezen, dus agents antwoorden zonder dit bestand.",
+      "filesFailedWhy": "{count, plural, one {# bestand kon niet worden gelezen, dus agents antwoorden zonder.} other {# bestanden konden niet worden gelezen, dus agents antwoorden zonder.}}",
+      "showFailed": "Tonen",
+      "fullView": "Volledige weergave",
+      "keepInSync": "Bestanden synchroon houden",
+      "keepInSyncWhy": "Koppel Drive, SharePoint of een website en nieuwe bestanden komen vanzelf binnen."
     },
     "mcp-servers": {
       "integrations": "Integraties",
@@ -9942,7 +9951,6 @@
       "aParkedRunIsStill": "Een run die in de wacht staat, staat nog steeds in de wacht. Er is niets beslist en niets verlopen.",
       "activity": "Activiteit",
       "activity2": "Activiteit",
-      "agentColumn": "Agent",
       "agentOrTask": "Agent of taak",
       "agentFilter": "Filteren op agent",
       "agentsAreRunningWithout": "Verzoeken die jouw beslissing nodig hebben, verschijnen hier.",
@@ -9973,7 +9981,6 @@
       "contextCarriedHint": "Tokens die de met deze beurt meegestuurde geschiedenis innam, na eventueel samenvatten",
       "cost": "Kosten",
       "currentVersion": "Huidig",
-      "dearestAgent": "Geeft het meest uit",
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
       "decidedByPlan": "goedgekeurd met het plan",
       "decidedByReviewer": "goedgekeurd door de beoordelaar {name}",
@@ -10011,11 +10018,9 @@
       "toolArgsRepaired": "{count, plural, =1 {De ongeldige argumenten van één toolaanroep hersteld in plaats van hem opnieuw te proberen} other {De ongeldige argumenten van # toolaanroepen hersteld in plaats van ze opnieuw te proberen}}",
       "cacheSplit": "Van de invoer werden {read, number} uit de cache van de provider gelezen en {write, number} erin geschreven - met een eigen prijs, los van de rest",
       "modelSettings": "Modelinstellingen",
-      "monthToDate": "Maand tot nu toe",
       "narrowedToOneAgent": "Beperkt tot één agent, inclusief wat hij deed als iemands gedelegeerde.",
       "nextRun": "Volgende run",
       "noAccessToRuns": "Geen toegang tot runactiviteit",
-      "noAgentHasSpent": "Nog geen agent heeft iets gekost.",
       "noInstructionsSent": "Er zijn geen instructies met deze run meegestuurd.",
       "noRequestsRecorded": "Deze run deed geen modelverzoek.",
       "noRunsInWindow": "Geen runs in deze periode",
@@ -10036,9 +10041,7 @@
       "openTheRunItCame": "De run openen waaruit het kwam",
       "openTheTraceInLogfire": "De trace openen in Logfire",
       "othersRanAgents": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
-      "overRunsInWindow": "Op basis van {count, plural, =0 {geen runs} =1 {1 run} other {# runs}} in deze periode.",
       "perPersonDisclosure": "Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders.",
-      "perRun": "Kosten per run",
       "perVersionCompleted": "voltooid",
       "perVersionCostPerRun": "per run",
       "perVersionLatency": "p95",
@@ -10098,7 +10101,6 @@
       "spend": "Uitgaven",
       "spendCouldNotBeRead": "Uitgaven konden niet worden gelezen",
       "spendFacet": "Uitgaven opdelen per",
-      "organizationSpendIncludes": "Inclusief kosten voor indexering en workflows.",
       "retainedMonthlySpend": "Inclusief {amount} voor verwijderde runs over hele maanden. De gekozen periode kan minder kosten.",
       "spendWindow": "Uitgaven",
       "started": "Gestart",
@@ -10124,7 +10126,6 @@
       "surfaceTrigger": "Trigger",
       "surfaceWeb": "Web",
       "systemPrompt": "Systeemprompt",
-      "theCostIsAFloor": "Voor een model in deze runs is geen prijs bekend, dus de kosten van deze agent zijn een ondergrens",
       "theMoneyWasStill": "Het geld is nog steeds uitgegeven. Het rapport faalt hier, niet de meter.",
       "theRunNamedIn": "De run die in deze link wordt genoemd, zit niet in deze organisatie, of is verwijderd.",
       "theseRunsHappenedThe": "De runs zijn hoe dan ook gebeurd. De lijst faalt hier, niet het verslag.",
@@ -10149,7 +10150,6 @@
       "versionsTitle": "Per versie",
       "whatWentIn": "Wat erin ging",
       "whatYourAgentsDid2": "Wat je agents deden, wat het kostte, en wat op een persoon wacht.",
-      "whereTheMoneyWent": "Waar het geld naartoe ging",
       "whoIsSpendingCouldNotBeRead": "Wie uitgeeft, kon niet worden gelezen.",
       "widenTheWindowAbove": "Er draaide niets in de periode hierboven. Kies een langere periode, of voer een agent uit.",
       "askAnAgent": "Een agent vragen",
@@ -10299,7 +10299,6 @@
       "inputTokenHint": "Totalen over de vastgelegde modelverzoeken. Cachetokens zitten in de invoer, ze worden er niet bij opgeteld.",
       "systemRoleChannelDecision": "Beslissing over deelname aan een kanaal (systeem)",
       "approveNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als installatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen.",
-      "spendOverTimeHint": "Wat elke dag van de periode kostte, in UTC-dagen.",
       "surfaceWhatsapp": "WhatsApp",
       "undeliveredOther": "Dit antwoord is niet afgeleverd.",
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
@@ -10330,7 +10329,12 @@
         "subject": "Onderwerp",
         "channel": "Kanaal",
         "body": "Bericht"
-      }
+      },
+      "readWhole": "Lees het hele bericht",
+      "monthSoFar": "{spent} deze maand",
+      "changeBudget": "Budget wijzigen",
+      "setBudget": "Budget instellen",
+      "averageRun": "Gemiddeld {amount} per run"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -11667,7 +11671,6 @@
       "off": "Uit",
       "serviceSOwn": "die van de service zelf",
       "whatAllows": "Wat hij toestaat",
-      "whatNamedAllows": "Wat {name} toestaat",
       "e2bCloud": "E2B-cloud",
       "boxdCloud": "boxd-cloud"
     },
@@ -11681,7 +11684,6 @@
       "allFiles": "Alle bestanden",
       "bytesStored": "· {size} opgeslagen",
       "container": "container",
-      "conversation": "Gesprek",
       "fileCount": "{count, plural, =0 {} =1 {1 bestand} other {# bestanden}}",
       "files": "Bestanden",
       "folderEmpty": "Deze map is leeg.",
@@ -11705,10 +11707,14 @@
       "stored": "opgeslagen",
       "untitledChat": "Chat zonder titel",
       "whoPutItThere": "Wie het er heeft gezet",
-      "openFolder": "Map openen",
-      "moreInFolder": "{count, plural, =1 {Nog 1 in de map} other {Nog # in de map}}",
-      "recent": "Recent",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "shelf": {
+        "label": "Soort bestand",
+        "all": "Alle",
+        "documents": "Documenten",
+        "sheets": "Spreadsheets",
+        "images": "Afbeeldingen"
+      }
     }
   },
   "settingsSaveBar": {
@@ -12120,8 +12126,7 @@
           "agent": "Agent",
           "loads": "Geladen",
           "files": "Gelezen bestanden",
-          "last": "Laatst gebruikt",
-          "label": "Gebruik per agent"
+          "last": "Laatst gebruikt"
         },
         "never": "Nog niet",
         "probable": "Waarschijnlijk: noemde de map ervan in {count, plural, =1 {1 run} other {# runs}}",
@@ -12716,7 +12721,6 @@
     "hideKey": "Sleutel verbergen",
     "key": "Sleutel",
     "kind": "Soort",
-    "manageAccessTo": "Toegang tot {name} beheren",
     "name": "Naam",
     "nameCurrentlyEnds": "{name} · eindigt nu op",
     "namingServiceWhatLets": "Door de service te noemen, kan een modelkeuzelijst hem aanbieden en kan een capability om de juiste sleutel vragen.",
@@ -12801,7 +12805,6 @@
     "dropboxAuthorizedBody": "Geef het een naam en sla op om deze autorisatie te bewaren. Annuleren gooit haar weg en vraagt Dropbox haar in te trekken. Ze blijft 15 minuten beschikbaar.",
     "dropboxAuthorizedTitle": "Geautoriseerd met Dropbox",
     "dropboxAuthorize": "Autoriseren met Dropbox",
-    "dropboxAuthorizeAgainNamed": "{name} opnieuw autoriseren",
     "dropboxAuthorizeHelp": "Maak eerst de app aan in de Dropbox App Console, vink op het tabblad Permissions files.metadata.read, files.content.read en account_info.read aan en voeg de hieronder getoonde redirect-URI toe. Vul daarna hier de app key en het app secret in en autoriseer.",
     "dropboxAuthorizeNeeds": "Vul eerst de app key, het app secret en een naam in.",
     "dropboxPasteInstead": "Plak in plaats daarvan een refresh token",
@@ -12821,7 +12824,8 @@
     "dropboxUnreachable": "Dropbox was niet bereikbaar om de autorisatie af te ronden. Begin opnieuw.",
     "dropboxPreviousKept": "De eerdere Dropbox-autorisatie is geldig gelaten omdat een andere inloggegevens hier haar gebruiken.",
     "dropboxPreviousRevoking": "AgenticOS vraagt Dropbox de eerdere autorisatie in te trekken. Bevestigt Dropbox dit niet, dan krijgen de beheerders van deze organisatie bericht om haar in Dropbox te beëindigen.",
-    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken."
+    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken.",
+    "authorizeAgain": "Opnieuw autoriseren"
   },
   "context": {
     "created": "{name} aangemaakt",
@@ -13329,7 +13333,14 @@
       "label": "In een ruimte plaatsen",
       "hint": "Iedereen in de ruimte leest het antwoord. Het wordt geplaatst zolang jij in de ruimte bent.",
       "none": "Geen ruimte"
-    }
+    },
+    "changeRoutine": "Routine wijzigen",
+    "everyRun": "Alle uitvoeringen",
+    "lastAnswer": "Laatste antwoord",
+    "readWhole": "Alles lezen",
+    "keepRunning": "‘{name}’ laten draaien",
+    "nextDays": "De komende zeven dagen",
+    "nothingThatDay": "Die dag draait er niets."
   },
   "portals": {
     "backToServices": "Terug naar services",
@@ -14677,7 +14688,6 @@
     "pickerAppToConnect": "Koppelen",
     "pickerBack": "Alle stappen",
     "toolbarAddStep": "Stap toevoegen",
-    "toolbarReady": "Geen problemen",
     "toolbarProblemsHint": "Kies er een om de stap te openen waarover het gaat.",
     "toolbarTablesChanged": "{count, plural, one {# stap leest een tabel waarvan de kolommen zijn veranderd.} other {# stappen lezen tabellen waarvan de kolommen zijn veranderd.}} Bijwerken behoudt elke gekozen kolom die nog bestaat.",
     "toolbarRebindTables": "Bijwerken naar het huidige schema",
@@ -15688,6 +15698,25 @@
       "download": "Downloaden",
       "downloadNamed": "{name} downloaden",
       "downloadFailed": "Het bestand kon niet worden gedownload."
+    },
+    "chat": {
+      "open": "Vraag een wijziging",
+      "label": "Chat met {agent}",
+      "close": "Chat sluiten",
+      "title": "Wat moet er anders?",
+      "lead": "{agent} heeft deze app gemaakt en weet welke pagina je open hebt. Een nieuwe versie verschijnt hier.",
+      "explain": {
+        "title": "Leg uit wat hij toont",
+        "prompt": "Leg in een paar zinnen uit wat de app ‘{app}’ toont."
+      },
+      "restyle": {
+        "title": "Maak hem leesbaarder",
+        "prompt": "Maak de app ‘{app}’ leesbaarder en publiceer een nieuwe versie."
+      },
+      "fix": {
+        "title": "Controleer op fouten",
+        "prompt": "Controleer de app ‘{app}’ op fouten en vertel me wat je vindt voordat je iets wijzigt."
+      }
     }
   },
   "tables": {
@@ -16506,7 +16535,6 @@
   "groups": {
     "title": "Groepen",
     "organizations": "Organisaties",
-    "members": "Leden",
     "intro": "Een groep is een set leden waarmee je in één stap agents, skills, collecties en vault-geheimen kunt delen. Iedereen erin krijgt de toegang die de deling geeft, en er verandert niets aan hun rol. Directorykoppelingen kunnen mensen ook in een groep plaatsen wanneer ze inloggen.",
     "newGroup": "Nieuwe groep",
     "editGroup": "Groep bewerken",
@@ -16525,7 +16553,6 @@
     "groupCount": "{count, plural, =0 {Geen groepen} =1 {1 groep} other {# groepen}}",
     "membersOf": "Leden van {name}",
     "memberCount": "{count, plural, =1 {1 lid} other {# leden}}",
-    "editNamed": "{name} bewerken",
     "emptyTitle": "Nog geen groepen",
     "emptyBody": "Maak een groep aan om in één keer met meerdere mensen te delen.",
     "deleteTitle": "{name} verwijderen?",
@@ -16662,8 +16689,7 @@
     "searchHint": "Probeer de naam van een afdeling of een woord uit de beschrijving.",
     "clearSearch": "Zoekopdracht wissen",
     "formDescription": "Kies een naam en een pictogram. Voeg een korte beschrijving toe zodat mensen weten wat hier hoort.",
-    "budgetOptions": "Budgetlimiet",
-    "membersHeader": "Leden"
+    "budgetOptions": "Budgetlimiet"
   },
   "directory": {
     "searchMappings": "Toewijzingen zoeken…",
@@ -16770,17 +16796,12 @@
     "expiredWhy": "Start de koppeling opnieuw vanuit de applicatie die je hierheen stuurde.",
     "connectedTitle": "Gekoppelde applicaties",
     "connectedWhy": "Applicaties waarbij je met dit account bent ingelogd, zoals Claude Code. Elke applicatie handelt namens jou, binnen wat je toestond.",
-    "application": "Applicatie",
-    "access": "Toegang",
-    "connectedBy": "Gekoppeld door",
-    "since": "Gekoppeld",
     "scopeCount": "{count, plural, =1 {1 recht} other {# rechten}}",
     "disconnect": "Ontkoppelen",
     "disconnectTitle": "{client} ontkoppelen?",
     "disconnectWhy": "De toegang eindigt nu, samen met elk token dat de applicatie heeft. Om opnieuw te koppelen, moet ze het opnieuw vragen.",
     "disconnected": "Applicatie ontkoppeld",
     "couldNotLoad": "Kon de gekoppelde applicaties niet laden",
-    "emptyTitle": "Geen gekoppelde applicaties",
     "emptyWhy": "Voeg AgenticOS toe aan Claude Code of een andere MCP-client en log in. De applicatie verschijnt dan hier.",
     "deploymentAdminTitle": "De hele installatie beheren",
     "deploymentAdminHint": "Geeft toegang tot installatie-instellingen en updates buiten de gekozen organisatie. Alleen een installatiebeheerder kan deployment:admin toekennen; het zit nooit in een voorinstelling van een organisatie.",
@@ -18905,14 +18926,13 @@
     "registered": "{name} geregistreerd",
     "refreshed": "De card van {name} opnieuw gelezen",
     "refresh": "De card opnieuw lezen",
-    "refreshNamed": "De card van {name} opnieuw lezen",
     "remove": "Verwijderen",
-    "removeNamed": "{name} verwijderen",
     "removeTitle": "{name} verwijderen?",
     "removeDescription": "Agents die naar deze externe agent verwijzen, kun je pas opnieuw publiceren nadat je die verwijzing hebt verwijderd. In al gepubliceerde versies mislukt de run zodra ze werk aan deze externe agent proberen te delegeren.",
     "withKey": "Stuurt een sleutel mee",
     "answersOn": "Antwoordt op {host}",
-    "failedToLoad": "De externe agents konden niet worden geladen."
+    "failedToLoad": "De externe agents konden niet worden geladen.",
+    "onlyWhatYouSend": "Ze zien alleen wat je ze stuurt. Je bestanden, tabellen en chats blijven hier."
   },
   "projects": {
     "title": "Projecten",
@@ -19127,7 +19147,6 @@
       "openTracker": "Trackeragent"
     },
     "initialSetup": "Instructies en standaarden",
-    "newChatIn": "Nieuwe chat in {name}",
     "resources": {
       "title": "Bronnen",
       "search": "Bronnen zoeken",
@@ -19185,7 +19204,18 @@
       "inputCleaned": "opgeruimd",
       "answers": "{count, plural, =0 {Geen opgeslagen antwoorden.} one {# opgeslagen antwoord.} other {# opgeslagen antwoorden.}}",
       "results": "Resultaten"
-    }
+    },
+    "home": "Start",
+    "tasksDone": "{done} van {total} klaar",
+    "tasksWaiting": "{count, plural, one {# taak wacht op iemand} other {# taken wachten op iemand}}",
+    "newAnswers": "Nieuwe antwoorden in chats",
+    "lastActive": "Actief {when}",
+    "openBoard": "Bord openen",
+    "allChats": "Alle chats",
+    "allTasksDone": "Alle taken zijn klaar",
+    "fileCount": "{count, plural, =0 {Nog geen bestanden} one {# bestand} other {# bestanden}}",
+    "addFile": "Bestand toevoegen",
+    "openFiles": "Bestanden openen"
   },
   "voiceGlow": {
     "title": "Spraakgloed",
@@ -19484,9 +19514,8 @@
     "filterLabel": "Tonen",
     "filter": {
       "all": "Alle",
-      "urgent": "Dringend",
-      "watches": "Resultaten van routines",
-      "suggestions": "Suggesties",
+      "approvals": "Goedkeuringen",
+      "watches": "Resultaten",
       "done": "Klaar"
     },
     "empty": {
@@ -19506,7 +19535,6 @@
       "personal": "Persoonlijke suggestie"
     },
     "discuss": "Bespreken met agent",
-    "moreActions": "Meer acties voor {title}",
     "chatDraft": {
       "agent": "Help me een agent te maken voor dit verzoek: {text}",
       "routine": "Help me deze routine in te stellen: {text}",
@@ -19535,17 +19563,19 @@
       "source": "{agent} · Verloopt {expiry}",
       "failed": "Kon de wachtende vragen niet laden.",
       "retry": "Opnieuw proberen",
-      "loadMore": "Meer vragen tonen"
+      "loadMore": "Meer vragen tonen",
+      "answer": "Beantwoorden"
     },
     "approvals": {
       "title": "Goedkeuringsverzoeken",
-      "open": "Goedkeuringen openen"
+      "more": "{count, plural, one {Nog # goedkeuring} other {Nog # goedkeuringen}}"
     },
     "card": {
       "agentWaits": "De agent wacht op je antwoord",
       "workflowWaits": "De workflow wacht op je antwoord",
       "answer": "Beantwoorden",
-      "discuss": "Bespreken"
+      "discuss": "Bespreken",
+      "open": "Openen"
     },
     "setup": {
       "label": "Installatie",
@@ -19561,7 +19591,8 @@
         "task": "Starten",
         "connect": "Koppelen",
         "team": "Uitnodigen"
-      }
+      },
+      "later": "Later"
     }
   },
   "datasets": {
@@ -20168,7 +20199,6 @@
     "viewSourceMessages": "Bronberichten bekijken",
     "sourceUserMessage": "Bericht van de gebruiker",
     "sourceAgentAnswer": "Antwoord van de agent",
-    "moreSources": "Meer manieren om toe te voegen",
     "conversationTitle": "Gesprek",
     "editor": {
       "conversation": "Gesprek",
@@ -20198,7 +20228,6 @@
       "reviewAction": "Resultaten reviewen"
     },
     "openCase": "Testgeval openen",
-    "caseActions": "Acties voor testgeval",
     "workspace": {
       "results": "Resultaten",
       "backToCases": "Terug naar testgevallen",
@@ -20217,7 +20246,23 @@
       "source": "Bron",
       "version": "v{number}"
     },
-    "skillTestSet": "Testvragen van de skill"
+    "skillTestSet": "Testvragen van de skill",
+    "result": {
+      "correct": "goed",
+      "worse": "Slechter",
+      "lastRun": "laatste run {when}",
+      "runNamed": "Evals op {name} uitvoeren"
+    },
+    "answer": {
+      "said": "Wat {name} antwoordde",
+      "right": "Goed",
+      "wrong": "Fout",
+      "undecided": "Niet beslist",
+      "nothing": "Er is geen antwoord gegeven.",
+      "previous": "Vorige vraag",
+      "next": "Volgende vraag",
+      "theAgent": "de agent"
+    }
   },
   "knowledgeGaps": {
     "tab": "Kennislacunes",
@@ -20974,6 +21019,12 @@
       "details": "Hoe dit werd getest · criteria, kosten en rundetails",
       "answers": "De antwoorden reviewen",
       "answersHint": "Open een vraag om het antwoord te lezen en te zien waarom het slaagde of aandacht vraagt."
+    },
+    "card": {
+      "open": "{dataset}, {when}",
+      "fixed": "{count} opgelost",
+      "broke": "{count} verslechterd",
+      "answers": "Antwoorden bekijken"
     }
   },
   "authoring": {
@@ -22314,11 +22365,8 @@
     "prompt": "Waar werken we aan?",
     "lead": "Vraag iets, maak iets of geef je agents een taak.",
     "active": "Bezig",
-    "history": "Geschiedenis",
-    "stop": "Stoppen",
-    "noHistory": "Nog geen werk op de achtergrond",
-    "historyDescription": "Afgeronde taken en hun resultaten verschijnen hier.",
-    "waiting": "{count, plural, one {Er wacht één ding op je.} other {Er wachten # dingen op je.}}"
+    "waiting": "{count, plural, one {Er wacht één ding op je.} other {Er wachten # dingen op je.}}",
+    "finished": "Klaar"
   },
   "starterIcons": {
     "message": "Bericht",
@@ -22460,12 +22508,7 @@
       "devin": "Devin",
       "meta": "Meta AI"
     },
-    "localReturnHelp": "Deze login keert terug naar localhost op je computer, niet naar de website van AgenticOS. Een website kan dat tabblad niet lezen en geen pagina op die lokale poort tonen. De adresbalk bevat nog steeds het resultaat dat nodig is om het koppelen af te ronden.",
-    "tableProvider": "Provider",
-    "tableStatus": "Status",
-    "tableActions": "Acties",
-    "search": "Abonnementen zoeken...",
-    "noMatches": "Geen abonnementen gevonden."
+    "localReturnHelp": "Deze login keert terug naar localhost op je computer, niet naar de website van AgenticOS. Een website kan dat tabblad niet lezen en geen pagina op die lokale poort tonen. De adresbalk bevat nog steeds het resultaat dat nodig is om het koppelen af te ronden."
   },
   "mirage": {
     "folders": "Mappen",
@@ -33399,7 +33442,6 @@
     "filterCurrent": "Alleen huidige versies",
     "filterOlder": "Alleen oudere versies",
     "filterUngrouped": "Niet gegroepeerd",
-    "editPatterns": "{count, plural, =1 {1 naampatroon} other {# naampatronen}}",
     "versionBadge": "v{number}",
     "currentHint": "Een gewone zoekopdracht leest dit bestand.",
     "older": "Oudere versie",

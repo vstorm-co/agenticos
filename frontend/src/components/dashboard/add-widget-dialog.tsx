@@ -1,5 +1,6 @@
 "use client";
 
+import { CountPill } from "@/components/ui/count-pill";
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -127,11 +128,7 @@ export function AddWidgetDialog({
                   greyscale screen and a reader who cannot separate the two
                   surfaces. The count is part of it because the answer to "is
                   this already there" is sometimes "twice". */}
-              {count > 0 ? (
-                <span className="bg-foreground/8 text-muted-foreground rounded-full px-2 py-0.5 text-xs font-normal">
-                  {t("edit.alreadyPlaced", { count })}
-                </span>
-              ) : null}
+              {count > 0 ? <CountPill>{t("edit.alreadyPlaced", { count })}</CountPill> : null}
             </span>
             <span className="text-muted-foreground mt-0.5 block text-xs">
               {t(`widgets.${def.id}.description`)}

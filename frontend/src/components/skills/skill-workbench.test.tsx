@@ -425,7 +425,7 @@ it("offers deletion from the editor's resource menu", async () => {
   renderWorkbench({ onDelete });
   await userEvent.click(screen.getByRole("button", { name: "More actions for refund-policy" }));
   expect(onDelete).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("menuitem", { name: "Delete refund-policy" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(onDelete).toHaveBeenCalledOnce();
 });
 
@@ -523,15 +523,12 @@ it("offers deletion in the phone menu only while the editor may delete", async (
   const menu = () => screen.getByRole("button", { name: "More actions for refund-policy" });
   await user.click(menu());
   expect(screen.queryByRole("menuitem", { name: "Open full view" })).toBeNull();
-  await user.click(screen.getByRole("menuitem", { name: "Delete refund-policy" }));
+  await user.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(onDelete).toHaveBeenCalledOnce();
 
   update({ isSaving: true });
   await user.click(menu());
-  expect(screen.getByRole("menuitem", { name: "Delete refund-policy" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveAttribute("aria-disabled", "true");
   await user.keyboard("{Escape}");
   update({ canEdit: false, isSaving: false });
   expect(screen.queryByRole("button", { name: "More actions for refund-policy" })).toBeNull();

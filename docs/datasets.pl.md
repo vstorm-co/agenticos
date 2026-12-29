@@ -1,5 +1,5 @@
 ---
-source_sha: "d368c0885f91"
+source_sha: "6cc2f09de6c1"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -19,7 +19,7 @@ przypadków i akceptowane przez człowieka. To ostatnie źródło jest zwykle na
 bo to pytanie, które ktoś naprawdę zadał, i odpowiedź, która go naprawdę
 zawiodła.
 
-**Przypadki**, **Wyniki** i **Ustawienia** współdzielą obszar, który wypełnia stronę. Przypadki zawierają dane wpisane i wygenerowane, Wyniki łączą testy agentów z przeglądem odpowiedzi, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie przypadku, import, generowanie i przejście do Aktywności znajdują się przy tabeli przypadków. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
+**Przypadki**, **Wyniki** i **Ustawienia** współdzielą obszar, który wypełnia stronę. Przypadki zawierają dane wpisane i wygenerowane, Wyniki łączą testy agentów z przeglądem odpowiedzi, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie i generowanie przypadków jest nad ich tabelą, a import i dodanie z Aktywności w menu **⋯** zbioru. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
 
 Model i instrukcje oceniającego, generowania i ulepszania wybiera się w **Ustawieniach**. Zapisane modele mają kompaktowy selektor z wyszukiwaniem; **Dodaj model** otwiera formularz providera, modelu i klucza. Instrukcje korzystają z edytora Markdown. Pomocnicy są zdefiniowani w kodzie i nie wymagają tworzenia ani publikowania agenta. Zadanie w kolejce zachowuje konfigurację z chwili startu.
 
@@ -35,8 +35,8 @@ Przypadki służą do przygotowania danych, Wyniki do przeglądania testów i od
 4. **Przejrzyj wyniki.** Sprawdź odpowiedzi i spełnione lub niespełnione kryteria. Zakończone ewaluacje oferują skrót do Przeglądu.
 
 Tabela przypadków oznacza źródła, oczekiwania i tagi kolorowymi etykietami. Kliknij
-wiersz, aby go otworzyć; menu wiersza zawiera Edytuj i Usuń. Generowanie i import
-są widoczne obok Dodaj przypadek, a Aktywność jest w menu dodatkowych akcji.
+wiersz, aby go otworzyć; menu wiersza zawiera Edytuj i Usuń.
+Przed każdym pytaniem widać, czy ostatni ukończony test odpowiedział na nie dobrze, czy źle.
 
 ## Co zawiera przypadek { #what-a-case-holds }
 

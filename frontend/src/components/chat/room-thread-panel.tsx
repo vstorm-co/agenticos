@@ -12,6 +12,7 @@ import { Maximize2, MessagesSquare, Minimize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useFollowContent } from "@/hooks/use-follow-content";
+import { useRoomActivity } from "@/hooks/use-room-activity";
 import { useReaderScrolledUp } from "@/hooks/use-reader-scrolled-up";
 import { cn } from "@/lib/utils";
 import { useChatReadingStore } from "@/stores/chat-reading-store";
@@ -21,7 +22,7 @@ import { TypingIndicator } from "./typing-indicator";
 
 import { ChatInput } from "./chat-input";
 import { ChatPanelHeader, ChatSidePanel } from "./chat-side-panel";
-import { useChatWorkspace } from "./chat-workspace-context";
+import { useChatWorkspace, type WorkspacePanel } from "./chat-workspace-context";
 import { MessageList } from "./message-list";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 
@@ -162,6 +163,9 @@ export function RoomThreadPanel({
             )
           }
         />
+        {roomAccess?.roomId && workspace?.room && (
+          <ThreadTabs roomId={roomAccess.roomId} open={workspace.openPanel} />
+        )}
         <div
           ref={scroller}
           data-thread-scroller
@@ -191,5 +195,40 @@ export function RoomThreadPanel({
         </div>
       </div>
     </ChatSidePanel>
+  );
+}
+
+/** The thread and what else the room keeps, one row: each opens where the thread stands. */
+function ThreadTabs({
+  roomId,
+  open,
+}: {
+  roomId: string;
+  open: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
+}) {
+  const t = useTranslations("chat");
+  const keeps = useTranslations("rooms.keeps.tab");
+  const { tasks } = useRoomActivity(roomId);
+  const others = [
+    { panel: "tasks", label: keeps("tasks"), count: tasks.length },
+    { panel: "files", label: t("workspace.files"), count: 0 },
+  ] as const;
+  return (
+    <div className="flex shrink-0 items-center gap-1 px-3 pb-2 text-sm">
+      <span className="bg-foreground/8 rounded-lg px-2.5 py-1 font-medium">
+        {t("thread.title")}
+      </span>
+      {others.map(({ panel, label, count }) => (
+        <button
+          key={panel}
+          type="button"
+          onClick={(event) => open(panel, event.currentTarget)}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-lg px-2.5 py-1 outline-none focus-visible:ring-2"
+        >
+          {label}
+          {count > 0 && <span className="ms-1.5 text-xs tabular-nums">{count}</span>}
+        </button>
+      ))}
+    </div>
   );
 }

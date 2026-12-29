@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Fragment, useMemo, useState } from "react";
-import { ArrowRight, Loader2, TriangleAlert } from "lucide-react";
+import { ArrowRight, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -291,7 +292,7 @@ function VoiceForm({ org, collapsible }: { org: Organization; collapsible: boole
               disabled={!form.dirty || form.saving}
               onClick={() => void form.save()}
             >
-              {form.saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {form.saving && <Spinner className="h-4 w-4" aria-hidden />}
               {t("voice.save")}
             </Button>
           </div>

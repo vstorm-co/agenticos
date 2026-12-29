@@ -94,12 +94,5 @@ export function ReviewResultsTable({
         ),
     },
   ];
-  return (
-    <DataTable
-      columns={columns}
-      rows={scores}
-      getRowKey={(score) => score.id}
-      className="rounded-none border-0 bg-transparent"
-    />
-  );
+  return <DataTable columns={columns} rows={scores} getRowKey={(score) => score.id} />;
 }

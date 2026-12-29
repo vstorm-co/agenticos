@@ -16,6 +16,7 @@ import { BY_HAND_TRIGGERS, WORKFLOW_CALL_TRIGGER } from "@/lib/workflows/trigger
 import type { WorkflowRead } from "@/lib/workflows/types";
 import { Perm } from "@/types/permissions";
 import type { CapabilityBindingSpec, CapabilityCatalogEntry, JsonSchema } from "@/types/agents";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 /** The workflow ids stored on the binding, keeping only what reads as one. */
 export function workflowIdsOf(config: Record<string, unknown>): string[] {
@@ -97,9 +98,7 @@ export function WorkflowsSection({
           <Skeleton className="h-12 w-full" />
         </div>
       ) : live.length === 0 ? (
-        <div className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
-          {t("workflowsNone")}
-        </div>
+        <EmptyNote>{t("workflowsNone")}</EmptyNote>
       ) : (
         <ul className="divide-border border-border divide-y rounded-lg border">
           {live.map((workflow) => {

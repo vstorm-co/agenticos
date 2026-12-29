@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -112,12 +113,12 @@ export function GroupingActions({
         </Button>
         {onCheck ? (
           <Button type="button" disabled={working || checkDisabled} onClick={onCheck}>
-            {working && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {working && <Spinner className="size-4" aria-hidden />}
             {t("preview")}
           </Button>
         ) : (
           <Button type="button" disabled={working || !current} onClick={onSave}>
-            {working && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {working && <Spinner className="size-4" aria-hidden />}
             {tc("save")}
           </Button>
         )}
@@ -179,7 +180,7 @@ export function NamePicker({
           disabled={disabled || text.trim() === ""}
         >
           {isLoading ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
           ) : (
             <Search className="size-4" aria-hidden />
           )}

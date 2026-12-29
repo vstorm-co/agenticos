@@ -3,21 +3,11 @@
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-} from "@/components/ui";
+import { Button } from "@/components/ui";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useActingCredentials, useRevokeActingCredentials } from "@/hooks/use-acting-credentials";
 import type { ActingCredential } from "@/types/credentials";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /** Each thing that acts as the person, with where it lives - what revoking would end. */
 export function ActingCredentialSummary({ items }: { items: ActingCredential[] }) {
@@ -73,26 +63,21 @@ export function ActingCredentialsSection() {
       description={t("description")}
       action={
         items.length > 0 && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <ConfirmDialog
+            trigger={
               <Button variant="outline" size="sm" loading={revoke.isPending}>
                 {t("revokeAll")}
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("confirmDescription")}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <ActingCredentialSummary items={items} />
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => void revokeAll()}>
-                  {t("revokeAll")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+            title={t("confirmTitle")}
+            description={t("confirmDescription")}
+            cancelLabel={t("cancel")}
+            confirmLabel={t("revokeAll")}
+            destructive
+            onConfirm={() => void revokeAll()}
+          >
+            <ActingCredentialSummary items={items} />
+          </ConfirmDialog>
         )
       }
     >

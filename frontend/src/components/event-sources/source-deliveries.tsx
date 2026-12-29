@@ -36,13 +36,7 @@ export function SourceDeliveries({ source }: { source: EventSource }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={title}
-          className="h-auto min-h-8 max-w-full wrap-anywhere whitespace-normal"
-          data-tour="event-sources-deliveries"
-        >
+        <Button variant="ghost" size="sm" aria-label={title} data-tour="event-sources-deliveries">
           {t("title")}
         </Button>
       </DialogTrigger>

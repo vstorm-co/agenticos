@@ -5,6 +5,7 @@ import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-r
 import { useState } from "react";
 import { Network, Plus, Search, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
 
 import { ErrorState } from "@/components/states";
 import {
@@ -106,14 +107,18 @@ export function DirectoryMappingList({
       className:
         "w-0 pe-6 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
       cell: (mapping) => (
-        <Button
-          variant="destructive-ghost"
-          size="sm"
-          onClick={() => onDelete(mapping)}
-          aria-label={tc("removeNamed", { name: mapping.external_group })}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden />
-        </Button>
+        <RowActions
+          name={mapping.external_group}
+          actions={[
+            {
+              key: "remove",
+              label: tc("remove"),
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => onDelete(mapping),
+            },
+          ]}
+        />
       ),
     });
   }
@@ -214,7 +219,7 @@ export function DirectoryMappingList({
           fillHeight
           stackOnNarrow
           getRowKey={(mapping) => mapping.id}
-          className="rounded-none border-0 bg-transparent [&_tbody>tr]:relative"
+          className="[&_tbody>tr]:relative"
         />
       )}
     </ListCard>

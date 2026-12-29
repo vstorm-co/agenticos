@@ -1,5 +1,6 @@
 "use client";
 
+import { CountPill } from "@/components/ui/count-pill";
 import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import {
   useApprovals,
   usePermissions,
@@ -53,23 +55,6 @@ import { useMoney } from "@/components/providers/currency-provider";
  * loading flag and one empty state to spend across four concerns, and the
  * reassuring reading is the one that wins by default.
  */
-/**
- * A figure on a tab: how many runs, how much spent, how many are waiting.
- *
- * Its own pill rather than a bare number, because a bare one reads as part of
- * the tab's label - "Runs 189" is a tab called Runs 189 - and its own ground
- * rather than `bg-secondary`, which is the *active* tab's background too and so
- * disappeared on whichever tab was open. Tabular figures so switching windows
- * does not shuffle the strip sideways.
- */
-function TabCount({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="bg-foreground/10 text-foreground/80 ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
-      {children}
-    </span>
-  );
-}
-
 export default function RunsPage() {
   const t = useTranslations("pages.runs");
   const common = useTranslations("common");
@@ -254,37 +239,41 @@ export default function RunsPage() {
               runView.replace(null);
             }}
           >
-            <TabsList className="shrink-0" data-tour="activity-overview">
-              {/* Runs first: the page's main question is what ran. The queue
+            <PageToolbar>
+              <TabsList className="shrink-0" data-tour="activity-overview">
+                {/* Runs first: the page's main question is what ran. The queue
                   keeps its count badge, so what is waiting is visible from the
                   strip without opening it. */}
-              <TabsTrigger value="runs" data-tour="activity-tab-runs">
-                <Activity className="size-4 shrink-0" aria-hidden />
-                {t("runs2")}
-                {activityCount > 0 && <TabCount>{activityCount.toLocaleString(locale)}</TabCount>}
-              </TabsTrigger>
-              {canOpenApprovals && (
-                <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
-                  <ShieldCheck className="size-4 shrink-0" aria-hidden />
-                  {t("approvals")}
-                  {waiting > 0 && <TabCount>{waiting}</TabCount>}
+                <TabsTrigger value="runs" data-tour="activity-tab-runs">
+                  <Activity className="size-4 shrink-0" aria-hidden />
+                  {t("runs2")}
+                  {activityCount > 0 && (
+                    <CountPill className="ms-2">{activityCount.toLocaleString(locale)}</CountPill>
+                  )}
                 </TabsTrigger>
-              )}
-              <TabsTrigger value="spend" data-tour="activity-tab-spend">
-                <Wallet className="size-4 shrink-0" aria-hidden />
-                {t("spend")}
-                {spent > 0 && (
-                  <TabCount>
-                    {spend && hasPartialMonthSpend(spend) ? "≈ " : ""}
-                    {money.format(spent, locale)}
-                  </TabCount>
+                {canOpenApprovals && (
+                  <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
+                    <ShieldCheck className="size-4 shrink-0" aria-hidden />
+                    {t("approvals")}
+                    {waiting > 0 && <CountPill className="ms-2">{waiting}</CountPill>}
+                  </TabsTrigger>
                 )}
-              </TabsTrigger>
-            </TabsList>
+                <TabsTrigger value="spend" data-tour="activity-tab-spend">
+                  <Wallet className="size-4 shrink-0" aria-hidden />
+                  {t("spend")}
+                  {spent > 0 && (
+                    <CountPill className="ms-2">
+                      {spend && hasPartialMonthSpend(spend) ? "≈ " : ""}
+                      {money.format(spent, locale)}
+                    </CountPill>
+                  )}
+                </TabsTrigger>
+              </TabsList>
+            </PageToolbar>
 
             {/* Both panes fill the available viewport. Rows keep their natural
                 height while the table's scroll region absorbs spare space. */}
-            <div className="mt-2 flex min-h-0 flex-1 items-stretch gap-4">
+            <div className="flex min-h-0 flex-1 items-stretch gap-4 max-md:mt-2">
               <div
                 className={cn(
                   "flex min-h-0 min-w-0 flex-1 scrollbar-thin flex-col overflow-auto",

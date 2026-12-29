@@ -4,24 +4,12 @@ import { KeyRound, Mail, Trash2, UserX } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-  DetailAction,
-  DetailActions,
-} from "@/components/ui";
+import { Button, DetailAction, DetailActions } from "@/components/ui";
 import type { AdminUser } from "@/types";
 
 import { DeploymentAdminAccess } from "./deployment-admin-access";
 import { UserPasswordReset } from "./user-password-reset";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function UserAccountActions({
   subject,
@@ -112,32 +100,23 @@ export function UserAccountActions({
       )}
 
       <DetailAction description={t("permanentlyRemovesUserTheir")}>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
+        <ConfirmDialog
+          trigger={
             <Button variant="destructive-ghost" size="sm">
               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
               {t("deleteUser")}
             </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("deleteUserNamed", { email: subject.email })}</AlertDialogTitle>
-              <AlertDialogDescription>{t("permanentlyRemovesUserTheir")}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  onDelete(subject.id);
-                  onClose();
-                }}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {t("deleteUser")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          }
+          title={t("deleteUserNamed", { email: subject.email })}
+          description={t("permanentlyRemovesUserTheir")}
+          cancelLabel={t("cancel")}
+          confirmLabel={t("deleteUser")}
+          destructive
+          onConfirm={() => {
+            onDelete(subject.id);
+            onClose();
+          }}
+        />
       </DetailAction>
     </DetailActions>
   );
@@ -158,18 +137,14 @@ function Confirm({
 }) {
   const t = useTranslations("admin");
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      trigger={children}
+      title={title}
+      description={description}
+      cancelLabel={t("cancel")}
+      confirmLabel={confirmLabel}
+      destructive
+      onConfirm={onConfirm}
+    />
   );
 }

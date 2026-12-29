@@ -64,7 +64,6 @@ export function ProjectChats({ project }: { project: Project }) {
           {/* Drawn as the console's other page lists are (users, organizations). */}
           <DataTable<ProjectChat>
             fillHeight
-            className="rounded-none border-0 bg-transparent"
             columns={columns}
             rows={chats}
             getRowKey={(chat) => chat.id}

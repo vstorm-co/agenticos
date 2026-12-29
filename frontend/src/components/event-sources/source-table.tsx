@@ -1,24 +1,26 @@
 "use client";
 
+import { RowActions } from "@/components/ui/row-actions";
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
 
 import {
   Building2,
   Lock,
-  Ellipsis,
   KeyRound,
   Pause,
   Pencil,
   Play,
   Radio,
   Trash2,
+  UserPlus,
   Webhook,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { CopyButton } from "@/components/chat/copy-button";
-import { ShareResourceButton } from "@/components/sharing/share-resource-button";
+import { AccessLabel } from "@/components/sharing/access-label";
+import { ShareResourceDialog } from "@/components/sharing/share-resource-button";
 import {
   Badge,
   Button,
@@ -30,12 +32,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
   type Column,
 } from "@/components/ui";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -99,9 +97,10 @@ export function SourceTable({
       header: t("visibility"),
       className: "@md/table:w-[14%]",
       cell: (source) => (
-        <Badge variant={source.visibility === "private" ? "outline" : "secondary"}>
-          {t(source.visibility === "private" ? "private" : "organization")}
-        </Badge>
+        <AccessLabel
+          icon={source.visibility === "private" ? Lock : Building2}
+          label={t(source.visibility === "private" ? "private" : "organization")}
+        />
       ),
     },
     {
@@ -129,7 +128,7 @@ export function SourceTable({
       header: t("activity"),
       className: "@max-md/table:w-full",
       cell: (source) => (
-        <div className="flex flex-wrap gap-2">
+        <div className="-ms-2 flex items-center gap-1">
           <SourceDeliveries source={source} />
           <SourceSubscribers source={source} />
         </div>
@@ -140,34 +139,7 @@ export function SourceTable({
       header: <span className="sr-only">{t("actions")}</span>,
       align: "right",
       className: "px-2 sm:px-2 @md/table:w-40 @max-md/table:w-full",
-      cell: (source) => (
-        <div className="flex items-center justify-end gap-1">
-          {source.can_use && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="touch:size-11"
-                  aria-label={t("listenTo", { name: source.name })}
-                  title={t("listen")}
-                >
-                  <Radio className="size-4" aria-hidden />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className={cn(DIALOG_FORM, DIALOG_COLUMN)}>
-                <DialogHeader>
-                  <DialogTitle>{t("listenTo", { name: source.name })}</DialogTitle>
-                </DialogHeader>
-                <div className={DIALOG_BODY}>
-                  <LiveSample sourceId={source.id} />
-                </div>
-              </DialogContent>
-            </Dialog>
-          )}
-          {source.can_edit && <SourceActions source={source} onEdit={() => onEdit(source)} />}
-        </div>
-      ),
+      cell: (source) => <SourceActions source={source} onEdit={() => onEdit(source)} />,
     },
   ];
   return (
@@ -200,7 +172,7 @@ export function SourceTable({
       getRowKey={(source) => source.id}
       empty={empty}
       error={error}
-      className="rounded-none border-0 bg-transparent @md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
+      className="@md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
       stackOnNarrow
       fillHeight
     />
@@ -211,64 +183,77 @@ function SourceActions({ source, onEdit }: { source: EventSource; onEdit: () => 
   const t = useTranslations("eventSources");
   const common = useTranslations("common");
   const writes = useEventSourceWrites();
-  const [replacing, setReplacing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const sharing = useTranslations("sharing");
+  const [dialog, setDialog] = useState<"listen" | "share" | "replace" | "delete" | null>(null);
+  const close = () => setDialog(null);
 
   return (
-    <div className="flex items-center justify-end gap-1">
-      <ShareResourceButton
+    <>
+      <RowActions
+        name={source.name}
+        actions={[
+          source.can_use && {
+            key: "listen",
+            label: t("listen"),
+            icon: Radio,
+            onSelect: () => setDialog("listen"),
+          },
+          source.can_edit && {
+            key: "share",
+            label: sharing("share"),
+            icon: UserPlus,
+            onSelect: () => setDialog("share"),
+          },
+          source.can_edit && {
+            key: "edit",
+            label: common("edit"),
+            icon: Pencil,
+            onSelect: onEdit,
+          },
+        ]}
+      >
+        {source.can_edit && (
+          <SourceActionItems
+            source={source}
+            writes={writes}
+            onReplace={() => setDialog("replace")}
+            onDelete={() => setDialog("delete")}
+          />
+        )}
+      </RowActions>
+      <ShareResourceDialog
+        open={dialog === "share"}
+        onOpenChange={(open) => !open && close()}
         resourceType="event_source"
         resourceId={source.id}
         name={source.name}
         canManage
-        compact
-        className="touch:size-11 size-8 border-transparent bg-transparent p-0 [&>span]:sr-only"
       />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="touch:size-11"
-        aria-label={common("editNamed", { name: source.name })}
-        title={t("edit")}
-        onClick={onEdit}
-      >
-        <Pencil className="size-4" aria-hidden />
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="touch:size-11"
-            aria-label={common("resourceActions", { name: source.name })}
-          >
-            <Ellipsis className="size-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" data-phone-actions>
-          <SourceActionItems
-            source={source}
-            writes={writes}
-            onReplace={() => setReplacing(true)}
-            onDelete={() => setDeleting(true)}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {replacing && (
-        <ReplaceCredentialsDialog source={source} onClose={() => setReplacing(false)} />
+      {dialog === "listen" && (
+        <Dialog open onOpenChange={(open) => !open && close()}>
+          <DialogContent className={cn(DIALOG_FORM, DIALOG_COLUMN)}>
+            <DialogHeader>
+              <DialogTitle>{t("listenTo", { name: source.name })}</DialogTitle>
+            </DialogHeader>
+            <div className={DIALOG_BODY}>
+              <LiveSample sourceId={source.id} />
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
-      {deleting && (
+      {dialog === "replace" && <ReplaceCredentialsDialog source={source} onClose={close} />}
+      {dialog === "delete" && (
         <ConfirmDialog
           open
-          onOpenChange={setDeleting}
+          onOpenChange={(open) => !open && close()}
           title={common("deleteNamedConfirm", { name: source.name })}
           confirmLabel={t("confirmDelete")}
           destructive
           loading={writes.remove.isPending}
-          onConfirm={() => writes.remove.mutate(source.id, { onSuccess: () => setDeleting(false) })}
+          onConfirm={() => writes.remove.mutate(source.id, { onSuccess: close })}
         />
       )}
-    </div>
+    </>
   );
 }
 

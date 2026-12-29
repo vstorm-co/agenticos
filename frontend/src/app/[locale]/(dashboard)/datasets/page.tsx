@@ -19,11 +19,16 @@ import {
   SearchInput,
   useDebounced,
 } from "@/components/ui";
-import { usePermissions } from "@/hooks";
+import { useAgents, usePermissions } from "@/hooks";
 import { useDatasets } from "@/hooks/use-datasets";
+import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
+import { datasetResults } from "@/lib/dataset-results";
 import type { Dataset } from "@/types/datasets";
 import { Perm } from "@/types/permissions";
+
+/** How many of the newest runs the cards read their results from: the API's ceiling. */
+const RESULT_RUNS = 50;
 
 export default function DatasetsPage() {
   const t = useTranslations("datasets");
@@ -42,6 +47,12 @@ export default function DatasetsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Dataset | null>(null);
   const canCreate = can(Perm.datasetsCreate);
+  // Results are the reader's to see only with `runs:view`; without it a card says
+  // how far the dataset is from a run, as it does before the first one.
+  const { runs } = useRecentEvalRuns(RESULT_RUNS, { enabled: can(Perm.runsView) });
+  const results = datasetResults(runs);
+  const { agents } = useAgents({ enabled: can(Perm.agentsView) });
+  const agentNames = new Map(agents.map((agent) => [agent.id, agent.name]));
   const isFiltering = search.trim() !== "";
 
   const header = (
@@ -133,6 +144,8 @@ export default function DatasetsPage() {
                 <DatasetCard
                   key={dataset.id}
                   dataset={dataset}
+                  result={results.get(dataset.id)}
+                  agentName={agentNames.get(results.get(dataset.id)?.agentId ?? "")}
                   onDelete={() => setPendingDelete(dataset)}
                 />
               ))}

@@ -75,7 +75,7 @@ function Request({ id, runId, onClose }: LinkedApprovalProps & { runId: string }
     <ul>
       <PendingApproval
         review
-        className="px-0"
+        className="rounded-none border-0 bg-transparent px-0"
         approval={approval}
         deciding={decide.isPending}
         onDecide={(approved, note) =>

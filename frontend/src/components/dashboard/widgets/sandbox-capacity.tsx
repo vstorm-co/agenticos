@@ -1,12 +1,12 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
 import { useTranslations } from "next-intl";
 
 import { useSandboxConnections, useSandboxSessions } from "@/hooks";
 import { holdsSessions, tenantShare, watchableConnections } from "@/lib/dashboard/sandbox";
 import type { SandboxConnectionRecord } from "@/lib/sandbox-connections-api";
-import { MARK_CLASS, QUIET_SURFACE } from "@/lib/dashboard/system";
-import { cn } from "@/lib/utils";
+import { MARK_CLASS } from "@/lib/dashboard/system";
 import { WidgetFrame } from "../widget-frame";
 import { Boxes } from "lucide-react";
 
@@ -108,14 +108,9 @@ function HostCapacity({ connection }: { connection: SandboxConnectionRecord }) {
  */
 function CapacityTrack({ percent }: { percent: number }) {
   return (
-    <div className={cn("h-1.5 overflow-hidden rounded-r-sm", QUIET_SURFACE)}>
-      <div
-        className={cn(
-          "h-full rounded-r-sm",
-          percent >= 90 ? "bg-destructive" : percent >= 70 ? "bg-warning" : MARK_CLASS,
-        )}
-        style={{ width: `${percent}%` }}
-      />
-    </div>
+    <Meter
+      fill={percent >= 90 ? "bg-destructive" : percent >= 70 ? "bg-warning" : MARK_CLASS}
+      share={percent / 100}
+    />
   );
 }

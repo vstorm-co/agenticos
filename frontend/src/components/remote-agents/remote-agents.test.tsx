@@ -43,6 +43,11 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+async function choose(action: string) {
+  await userEvent.click(screen.getByRole("button", { name: "More actions for Contract Reviewer" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: action }));
+}
+
 describe("RemoteAgentList", () => {
   it("shows what the card said, where the agent answers, and that it sends a key", () => {
     render(<RemoteAgentList agents={[agent()]} onRefresh={vi.fn()} onRemove={vi.fn()} />);
@@ -58,10 +63,9 @@ describe("RemoteAgentList", () => {
     const onRefresh = vi.fn().mockResolvedValueOnce(agent()).mockRejectedValueOnce(new Error("x"));
     render(<RemoteAgentList agents={[agent()]} onRefresh={onRefresh} onRemove={vi.fn()} />);
 
-    const button = screen.getByRole("button", { name: "Read Contract Reviewer's card again" });
-    await userEvent.click(button);
+    await choose("Read the card again");
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    await userEvent.click(button);
+    await choose("Read the card again");
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
@@ -78,7 +82,7 @@ describe("RemoteAgentList", () => {
     );
 
     expect(screen.getByText("Answers on not a url")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Remove Contract Reviewer" }));
+    await choose("Remove");
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     expect(onRemove).toHaveBeenCalledWith("ea-1");
@@ -90,7 +94,7 @@ describe("RemoteAgentList", () => {
     const onRemove = vi.fn();
     render(<RemoteAgentList agents={[agent()]} onRefresh={vi.fn()} onRemove={onRemove} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove Contract Reviewer" }));
+    await choose("Remove");
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(onRemove).not.toHaveBeenCalled();
@@ -101,7 +105,7 @@ describe("RemoteAgentList", () => {
     const removal = Promise.withResolvers<void>();
     const onRemove = vi.fn().mockReturnValue(removal.promise);
     render(<RemoteAgentList agents={[agent()]} onRefresh={vi.fn()} onRemove={onRemove} />);
-    await userEvent.click(screen.getByRole("button", { name: "Remove Contract Reviewer" }));
+    await choose("Remove");
     await userEvent.click(screen.getByRole("button", { name: /^Remove$/ }));
     expect(onRemove).toHaveBeenCalledWith("ea-1");
     expect(screen.getByRole("dialog")).toBeVisible();

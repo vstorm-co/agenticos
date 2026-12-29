@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { MessageCircleQuestionMark, Workflow } from "lucide-react";
+import { Clock, MessageCircleQuestionMark, Workflow } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval-dialog";
+import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
 import { StepApprovalRow } from "@/components/runs/workflow-approvals-card";
 import { SuggestionPriority } from "@/components/chat/suggestion-priority";
 import {
@@ -20,11 +21,12 @@ import { suggestionChatUrl } from "@/components/inbox/suggestion-rows";
 import { Button } from "@/components/ui";
 import { useDecideApproval } from "@/hooks/use-runs";
 import { useDecideWorkflowApproval } from "@/hooks/use-workflow-approvals";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { requestOf } from "@/lib/approval-card";
 import { ROUTES } from "@/lib/constants";
 import type { WaitingChatQuestion } from "@/lib/chat-questions-api";
 import type { Suggestion } from "@/lib/suggestions-api";
-import { timeAgo } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 import type { ToolApproval } from "@/types/runs";
 import styles from "./inbox-cards.module.css";
@@ -44,40 +46,53 @@ export interface InboxQueues {
  *
  * What a run is stopped on leads, then what cannot wait, then the rest.
  */
-export function InboxCards({ inbox }: { inbox: InboxQueues }) {
+export function InboxCards({
+  inbox,
+  limit,
+  grid = false,
+}: {
+  inbox: InboxQueues;
+  /** Only the first few, where another page leads to the rest. */
+  limit?: number;
+  /** Side by side where there is room: the Overview's row of decisions. */
+  grid?: boolean;
+}) {
   const t = useTranslations("inbox");
+  const cards = [
+    ...inbox.questions.map((question) => (
+      <li key={`question-${question.run_id}`}>
+        <QuestionCard question={question} />
+      </li>
+    )),
+    ...inbox.workflowQuestions.map((question) => (
+      <li key={`workflow-question-${question.id}`}>
+        <WorkflowQuestionCard question={question} />
+      </li>
+    )),
+    ...inbox.steps.map((step) => (
+      <li key={`step-${step.id}`}>
+        <StepCard step={step} />
+      </li>
+    )),
+    ...inbox.tools.map((approval) => (
+      <li key={`tool-${approval.id}`}>
+        <ToolCard approval={approval} />
+      </li>
+    )),
+    ...urgentFirst(inbox.suggestions).map((suggestion) => (
+      <li key={`suggestion-${suggestion.id}`}>
+        <SuggestionCard suggestion={suggestion} />
+      </li>
+    )),
+    ...inbox.setup.map((step) => (
+      <li key={`setup-${step.id}`}>
+        <SetupCard step={step} />
+      </li>
+    )),
+  ];
   return (
-    <ul aria-label={t("title")} className={styles.cards}>
-      {inbox.questions.map((question) => (
-        <li key={`question-${question.run_id}`}>
-          <QuestionCard question={question} />
-        </li>
-      ))}
-      {inbox.workflowQuestions.map((question) => (
-        <li key={`workflow-question-${question.id}`}>
-          <WorkflowQuestionCard question={question} />
-        </li>
-      ))}
-      {inbox.steps.map((step) => (
-        <li key={`step-${step.id}`}>
-          <StepCard step={step} />
-        </li>
-      ))}
-      {inbox.tools.map((approval) => (
-        <li key={`tool-${approval.id}`}>
-          <ToolCard approval={approval} />
-        </li>
-      ))}
-      {urgentFirst(inbox.suggestions).map((suggestion) => (
-        <li key={`suggestion-${suggestion.id}`}>
-          <SuggestionCard suggestion={suggestion} />
-        </li>
-      ))}
-      {inbox.setup.map((step) => (
-        <li key={`setup-${step.id}`}>
-          <SetupCard step={step} />
-        </li>
-      ))}
+    <ul aria-label={t("title")} className={cn(styles.cards, grid && styles.grid)}>
+      {cards.slice(0, limit)}
     </ul>
   );
 }
@@ -153,7 +168,7 @@ function StepCard({ step }: { step: WorkflowApprovalRead }) {
   const decide = useDecideWorkflowApproval();
   return (
     <StepApprovalRow
-      className={styles.step}
+      className={cn("rounded-none border-0 bg-transparent p-0", styles.step)}
       approval={step}
       deciding={decide.isPending}
       onDecide={(approved, final, choice, note) =>
@@ -173,6 +188,9 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
   const hidden = Boolean(approval.always_asks && approval.content_hidden);
   const mayApprove = approval.may_approve ?? !hidden;
   const actor = approval.subagent_name ?? approval.agent_name ?? runs("anAgent");
+  const [whole, setWhole] = useState(false);
+  const quote = quoteOf(approval);
+  const phrase = useActionPhrase();
   const answer = (approved: boolean) => decide.mutate({ id: approval.id, approved });
   return (
     <>
@@ -182,11 +200,17 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
           approval.created_at ? `${actor}, ${timeAgo(approval.created_at, tTime, locale)}` : actor
         }
       />
-      {words.ask && <h2 className={styles.title}>{words.ask}</h2>}
+      {(words.ask || quote !== null) && (
+        <h2 className={styles.title}>{words.ask ?? phrase(approval.tool_id)}</h2>
+      )}
       {approval.content_hidden && (
         <p className="text-muted-foreground text-sm">{runs("contentHidden")}</p>
       )}
-      <RequestSubject action={request} />
+      {quote !== null && !whole ? (
+        <RequestQuote text={quote} onOpen={() => setWhole(true)} className={styles.quote} />
+      ) : (
+        <RequestSubject action={request} />
+      )}
       {!mayApprove && (
         <p className="text-muted-foreground text-sm">
           {runs(hidden ? "approveNeedsTheRun" : "approveNeedsItsPerson")}
@@ -228,15 +252,21 @@ function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
       />
       <h2 className={styles.title}>{suggestion.title}</h2>
       {suggestion.detail && <p className={styles.detail}>{suggestion.detail}</p>}
-      <Button size="lg" className={styles.primary} onClick={() => void take(suggestion)}>
-        {words(`take.${suggestion.kind}`)}
-      </Button>
       <div className={styles.answers}>
-        <Button asChild variant="secondary" size="lg">
+        <Button asChild size="lg">
           <Link href={suggestionChatUrl(suggestion.id)}>{t("card.discuss")}</Link>
         </Button>
-        <Button variant="secondary" size="lg" onClick={() => void notNow(suggestion)}>
-          {words("notNow")}
+        <Button variant="secondary" size="lg" onClick={() => void take(suggestion)}>
+          {words(`take.${suggestion.kind}`)}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={words("notNow")}
+          aria-label={words("notNow")}
+          onClick={() => void notNow(suggestion)}
+        >
+          <Clock aria-hidden />
         </Button>
       </div>
       {dialog}

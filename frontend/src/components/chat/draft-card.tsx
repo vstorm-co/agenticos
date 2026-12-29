@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useId, useState, type KeyboardEvent } from "react";
 import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import { useTranslations } from "next-intl";
@@ -137,25 +138,18 @@ export function DraftCardView({
             className="flex max-w-full flex-wrap gap-1"
           >
             {card.versions.map((one, index) => (
-              <button
+              <FilterChip
                 key={index}
-                type="button"
                 role="tab"
                 onKeyDown={onKeyDown}
                 id={`${id}-tab-${index}`}
-                aria-selected={index === selected}
+                active={index === selected}
                 aria-controls={`${id}-panel`}
                 tabIndex={index === selected ? 0 : -1}
                 onClick={() => setOpen(index)}
-                className={cn(
-                  "focus-visible:ring-ring touch:min-h-9 h-7 rounded-full border px-3 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                  index === selected
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
               >
                 {one.label ?? index + 1}
-              </button>
+              </FilterChip>
             ))}
           </div>
         )}

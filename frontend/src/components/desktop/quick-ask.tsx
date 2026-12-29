@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import {
   useCallback,
   useEffect,
@@ -17,7 +18,6 @@ import {
   Plus,
   X,
   Clipboard,
-  Loader2,
   Mic,
   Quote,
   ShieldCheck,
@@ -738,7 +738,7 @@ export function QuickAsk({
         {isProcessing &&
           !messages.some((message) => message.role === "assistant" && message.isStreaming) && (
             <p role="status" className="text-muted-foreground flex items-center gap-2 px-1 py-2">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              <Spinner className="size-3.5" aria-hidden />
               {t("thinking")}
             </p>
           )}
@@ -890,7 +890,7 @@ export function QuickAsk({
             className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-lg p-2 disabled:opacity-50"
           >
             {isStopping ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
+              <Spinner className="size-4" aria-hidden />
             ) : (
               <Square className="size-4" aria-hidden />
             )}

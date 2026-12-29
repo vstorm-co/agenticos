@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CheckCircle, XCircle, Loader2, Clock } from "lucide-react";
+import { ChevronDown, ChevronRight, CheckCircle, XCircle, Clock } from "lucide-react";
 import { Spinner } from "@/components/ui";
 import type { RAGSyncLog, RAGSyncLogList } from "@/lib/rag-api";
 import { apiClient } from "@/lib/api-client";
@@ -19,7 +19,7 @@ interface SyncSourceLogsProps {
 const STATUS_ICON = {
   done: <CheckCircle className="text-success h-3.5 w-3.5" />,
   error: <XCircle className="text-destructive h-3.5 w-3.5" />,
-  running: <Loader2 className="text-brand h-3.5 w-3.5 animate-spin" />,
+  running: <Spinner className="text-brand h-3.5 w-3.5" />,
   pending: <Clock className="text-muted-foreground h-3.5 w-3.5" />,
 } as const;
 

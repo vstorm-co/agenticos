@@ -409,6 +409,7 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(lastOptions()).toMatchObject({ skip: 50 });
 
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
     await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
     await userEvent.click(screen.getByRole("option", { name: "Failed" }));
 
@@ -425,6 +426,27 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByText("gpt-5"));
 
     expect(onFocusRun).toHaveBeenCalledWith("run-1");
+  });
+
+  it("widens from one agent back to every agent", async () => {
+    const onAgentChange = vi.fn();
+    renderTab({ agentId: "agent-1", onAgentChange });
+    await userEvent.click(screen.getByRole("button", { name: "Show every agent" }));
+    expect(onAgentChange).toHaveBeenCalledWith(null);
+  });
+
+  it("asks again when the history could not be read", async () => {
+    const refetch = vi.fn();
+    listing.mockReturnValue({
+      runs: [],
+      total: 0,
+      isLoading: false,
+      error: new Error("down"),
+      refetch,
+    });
+    renderTab();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("drops the version narrowing when the agent changes under it", async () => {

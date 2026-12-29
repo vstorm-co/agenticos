@@ -1,3 +1,4 @@
+import { openRowActions } from "@/test-utils/row-actions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -108,9 +109,8 @@ it.each(["context", "skill", "secret"] as const)(
       );
       expect(await screen.findByRole("menuitem", { name: /Delete/ })).toBeInTheDocument();
     } else {
-      expect(
-        await screen.findByRole("button", { name: "Delete Granted resource" }),
-      ).toBeInTheDocument();
+      const menu = await openRowActions("Granted resource");
+      expect(menu.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
     }
   },
 );
@@ -151,7 +151,9 @@ it.each(["context", "skill", "secret"] as const)(
     });
     await renderPage(kind);
     expect((await screen.findAllByText("Read-only resource")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Delete Read-only resource" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "More actions for Read-only resource" }),
+    ).toBeNull();
     if (kind !== "secret") {
       await userEvent.click(
         kind === "skill"

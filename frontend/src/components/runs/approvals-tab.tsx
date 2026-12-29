@@ -129,7 +129,6 @@ export function ApprovalsTab({
   return (
     <ListCard
       namedByPage
-      framed
       fill
       title={t("approvalsTitle")}
       // An empty queue with no record says so once, in the body; a count of
@@ -160,7 +159,7 @@ export function ApprovalsTab({
           range={range}
         />
       }
-      contentClassName="p-0"
+      contentClassName="p-0 max-md:pt-3"
     >
       {error ? (
         <ErrorState
@@ -193,7 +192,7 @@ export function ApprovalsTab({
             )
           ) : (
             <section aria-label={t("waitingSection")}>
-              <ul className="divide-y">
+              <ul className="space-y-2">
                 {approvals.map((approval) => (
                   <PendingApproval
                     key={approval.id}
@@ -209,8 +208,8 @@ export function ApprovalsTab({
             </section>
           )}
           {decided.length > 0 && (
-            <section aria-label={t("decidedSection")} className="border-t">
-              <h3 className="text-muted-foreground px-6 pt-4 pb-1 text-xs font-medium">
+            <section aria-label={t("decidedSection")}>
+              <h3 className="text-muted-foreground pt-6 pb-1 text-xs font-medium">
                 {t("decidedSection")}
               </h3>
               <ul className="divide-y">

@@ -417,7 +417,8 @@
     "moreInformation": "Daha fazla bilgi",
     "details": "Ayrıntılar",
     "resourceActions": "{name} için diğer işlemler",
-    "copyFailed": "Kopyalanamadı"
+    "copyFailed": "Kopyalanamadı",
+    "remove": "Kaldır"
   },
   "navigation": {
     "dashboard": "Kontrol paneli",
@@ -2024,7 +2025,6 @@
     "pickerAppToConnect": "Bağlan",
     "pickerBack": "Tüm adımlar",
     "toolbarAddStep": "Adım ekle",
-    "toolbarReady": "Sorun yok",
     "toolbarProblemsHint": "İlgili adımı açmak için bir sorun seçin.",
     "toolbarTablesChanged": "{count, plural, one {# adım sütunları değişen bir tabloyu okuyor.} other {# adım sütunları değişen tabloları okuyor.}} Güncelleme, hâlâ var olan tüm seçili sütunları korur.",
     "toolbarRebindTables": "Geçerli şemaya güncelle",
@@ -3546,17 +3546,12 @@
     "expiredWhy": "Bağlantıyı, sizi buraya gönderen uygulamadan yeniden başlatın.",
     "connectedTitle": "Bağlı uygulamalar",
     "connectedWhy": "Claude Code gibi bu hesapla oturum açtığınız uygulamalar. Her biri sizin adınıza, verdiğiniz izinler dahilinde işlem yapar.",
-    "application": "Uygulama",
-    "access": "Erişim",
-    "connectedBy": "Bağlayan",
-    "since": "Bağlantı tarihi",
     "scopeCount": "{count, plural, =1 {1 izin} other {# izin}}",
     "disconnect": "Bağlantıyı kes",
     "disconnectTitle": "{client} bağlantısı kesilsin mi?",
     "disconnectWhy": "Elindeki tüm token'larla birlikte erişimi hemen sona erer. Yeniden bağlanmak için tekrar izin istemesi gerekir.",
     "disconnected": "Uygulamanın bağlantısı kesildi",
     "couldNotLoad": "Bağlı uygulamalar yüklenemedi",
-    "emptyTitle": "Bağlı uygulama yok",
     "emptyWhy": "AgenticOS'u Claude Code'a veya başka bir MCP client'a ekleyip oturum açın; burada görünür.",
     "deploymentAdminTitle": "Tüm kurulumu yönet",
     "deploymentAdminHint": "Seçilen kuruluşun ötesindeki kurulum ayarlarına ve güncellemelere izin verir. deployment:admin kapsamını yalnızca dağıtım yöneticisi verebilir; kuruluş profillerine dahil edilmez.",
@@ -4345,7 +4340,6 @@
       "noUsersYet": "Henüz kullanıcı yok.",
       "organizations": "Kuruluşlar",
       "organizations2": "Kuruluşlar",
-      "overallStatus": "Genel durum",
       "personal": "Kişisel",
       "resultCount": "{count, plural, =1 {1 sonuç} other {# sonuç}}",
       "searchByEmailName": "E-posta veya ada göre ara…",
@@ -4564,7 +4558,6 @@
       "connectionDown": "Bağlı değil",
       "credentialStored": "Kaydedildi. Korumak için boş bırakın.",
       "credentialUnset": "Ayarlanmadı.",
-      "editBot": "{bot} düzenle",
       "editChannel": "Kanalı düzenle",
       "editChannelDescription": "Botun adını değiştirin veya kimlik bilgilerinden birini yenileyin. Kimlik bilgileri tekrar görüntülenemez; alanı boş bırakırsanız kayıtlı değer korunur.",
       "mattermostServerUrl": "Sunucu URL’si",
@@ -4644,7 +4637,6 @@
       "discordGuildsHint": "Discord’da Developer Mode’u açın ve izin verilen her sunucu ID’sini kopyalayın. ID’leri virgül veya boşlukla ayırın. Liste boşsa yalnızca DM’lere izin verilir; sunucu mesajları engellenir.",
       "discordGuildsInvalid": "Virgül veya boşlukla ayrılmış ondalık sunucu ID’leri girin (en fazla 2.500 sunucu).",
       "diagnostics": {
-        "open": "{bot} denetle",
         "title": "Hazırlık: {bot}",
         "description": "Kişisel kontroller oturum açtığınız hesaba uygulanır. Kayıtlı bağlantılar sağlayıcılarda test edilmez.",
         "loading": "Yapılandırma denetleniyor…",
@@ -4690,7 +4682,10 @@
       "mattermostPluginOrganization": "Kuruluş kimliği: <code>{id}</code>",
       "mattermostPluginInstructions": "Eklenti ve kurulum talimatları",
       "mattermostPluginFinishHint": "Mattermost bağlantısından sonra buradaki kanalları yenileyin. Sohbetten önce herkes kendi AgenticOS hesabını bağlamalıdır.",
-      "mattermostPluginRefresh": "Kanalları yenile"
+      "mattermostPluginRefresh": "Kanalları yenile",
+      "customers": "Müşteriler",
+      "inspect": "İncele",
+      "discordRoles": "Discord rolleri"
     },
     "agents": {
       "shippedUpdate": {
@@ -5688,7 +5683,6 @@
         "published": "Yayımlandı",
         "archived": "Arşivlendi"
       },
-      "duplicateWorkflow": "{name} workflowunu çoğalt",
       "copyOfName": "{name} (kopya)",
       "createDialogTitle": "Yeni workflow",
       "useTemplate": "Kullan",
@@ -5725,7 +5719,6 @@
       },
       "neverPublished": "Yayımlanmadı",
       "editedWhen": "düzenlendi {when}",
-      "runsFor": "{name} runları",
       "runStarted": "Run başladı",
       "runCancelled": "Run iptal edildi",
       "runStatus": {
@@ -5973,7 +5966,6 @@
       "archivedToast": "Workflow arşivlendi. Tetikleyicisi duraklatıldı.",
       "restoredToast": "Workflow geri yüklendi.",
       "deletedToast": "Workflow silindi.",
-      "moreFor": "{name} için diğer işlemler",
       "archive": "Arşivle",
       "restore": "Geri yükle",
       "delete": "Sil",
@@ -6294,7 +6286,6 @@
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
       "activity": "Etkinlik",
       "activity2": "Etkinlik",
-      "agentColumn": "Agent",
       "agentOrTask": "Ajan veya görev",
       "agentFilter": "Agenta göre filtrele",
       "agentsAreRunningWithout": "Kararınızı gerektiren istekler burada görünür.",
@@ -7028,7 +7019,6 @@
       "off": "Kapalı",
       "serviceSOwn": "service'in kendi",
       "whatAllows": "Neler yapabilir",
-      "whatNamedAllows": "{name} neler yapabilir",
       "e2bCloud": "E2B cloud",
       "boxdCloud": "boxd cloud"
     },
@@ -7042,7 +7032,6 @@
       "allFiles": "Tüm dosyalar",
       "bytesStored": "· {size} saklanıyor",
       "container": "container",
-      "conversation": "Konuşma",
       "fileCount": "{count, plural, =0 {} =1 {1 dosya} other {# dosya}}",
       "files": "Dosyalar",
       "folderEmpty": "Bu klasör boş.",
@@ -7066,9 +7055,6 @@
       "stored": "saklanıyor",
       "untitledChat": "Başlıksız chat",
       "whoPutItThere": "Ekleyen",
-      "openFolder": "Klasörü aç",
-      "moreInFolder": "{count, plural, =1 {Klasörde 1 öğe daha} other {Klasörde # öğe daha}}",
-      "recent": "Son kullanılanlar",
       "workspace": "Workspace"
     }
   },
@@ -9107,7 +9093,6 @@
     "modelIdProviderHint": "Provider'ın adlandırdığı biçimde yazın. Listeyi güncellemekten daha hızlı yeni modeller sundukları için serbest metindir.",
     "modelsCouldNotBeListed": "Modeller listelenemedi",
     "modelsCouldNotBeListedHint": "Bu panel, kuruluşta model olmadığı için değil, kuruluşun model isteği yanıt vermediği için boş.",
-    "moreActionsFor": "{name} için diğer işlemler",
     "name": "Ad",
     "name2": "Ad",
     "name4": "Ad",
@@ -10927,9 +10912,6 @@
     "appSession": "{platform} {version} için AgenticOS",
     "pushOn": "Push",
     "pushOnHint": "Bu cihaz push bildirimleri alır",
-    "finishSetup": {
-      "progress": "{total} adımdan {done} tamamlandı"
-    },
     "moreActions": "Diğer işlemler",
     "finishedFigure": {
       "ofRuns": "{total, plural, =1 {1 run içinden} other {# run içinden}}",
@@ -15531,7 +15513,6 @@
   "groups": {
     "title": "Gruplar",
     "organizations": "Kuruluşlar",
-    "members": "Üyeler",
     "intro": "Grup, tek adımda agent’ları, skill’leri, koleksiyonları ve vault secret’larını paylaşabileceğiniz bir üye kümesidir. Gruptaki herkes paylaşımın verdiği erişimi alır; rollerinde değişiklik olmaz. Dizin eşlemeleri de oturum açan kişileri gruba ekleyebilir.",
     "newGroup": "Yeni grup",
     "editGroup": "Grubu düzenle",
@@ -15550,7 +15531,6 @@
     "groupCount": "{count, plural, =0 {Grup yok} =1 {1 grup} other {# grup}}",
     "membersOf": "{name} grubunun üyeleri",
     "memberCount": "{count, plural, =1 {1 üye} other {# üye}}",
-    "editNamed": "{name} grubunu düzenle",
     "emptyTitle": "Henüz grup yok",
     "emptyBody": "Aynı anda birkaç kişiyle paylaşım yapmak için grup oluşturun.",
     "deleteTitle": "{name} silinsin mi?",
@@ -15686,8 +15666,7 @@
     "searchHint": "Bölüm adı veya açıklamasındaki bir sözcükle arayın.",
     "clearSearch": "Aramayı temizle",
     "formDescription": "Bir ad ve simge seçin. Bölümün amacını anlatan kısa bir açıklama ekleyin.",
-    "budgetOptions": "Bütçe sınırı",
-    "membersHeader": "Üyeler"
+    "budgetOptions": "Bütçe sınırı"
   },
   "legal": {
     "acceptAll": "Tümünü kabul et",
@@ -16677,7 +16656,6 @@
     "hideKey": "Key’i gizle",
     "key": "Key",
     "kind": "Tür",
-    "manageAccessTo": "{name} için erişimi yönet",
     "name": "Ad",
     "nameCurrentlyEnds": "{name} · şu an şu değerle bitiyor",
     "namingServiceWhatLets": "Servisin adını belirtmek, model seçicinin onu sunmasını ve capability’nin doğru key’i istemesini sağlar.",
@@ -16762,7 +16740,6 @@
     "dropboxAuthorizedBody": "Bu yetkilendirmeyi korumak için ad verip kaydedin. İptal etmek onu atar ve Dropbox’tan iptal etmesini ister. 15 dakika boyunca kullanılabilir kalır.",
     "dropboxAuthorizedTitle": "Dropbox ile yetkilendirildi",
     "dropboxAuthorize": "Dropbox ile yetkilendir",
-    "dropboxAuthorizeAgainNamed": "{name} öğesini yeniden yetkilendir",
     "dropboxAuthorizeHelp": "Önce uygulamayı Dropbox App Console’da oluşturun, Permissions sekmesinde files.metadata.read, files.content.read ve account_info.read izinlerini işaretleyin ve aşağıda gösterilen yönlendirme URI’sini ekleyin. Ardından app key ve app secret değerlerini buraya girip yetkilendirin.",
     "dropboxAuthorizeNeeds": "Önce app key, app secret ve bir ad girin.",
     "dropboxPasteInstead": "Bunun yerine refresh token yapıştır",
@@ -16782,7 +16759,8 @@
     "dropboxUnreachable": "Yetkilendirmeyi tamamlamak için Dropbox’a ulaşılamadı. Baştan başlayın.",
     "dropboxPreviousKept": "Önceki Dropbox yetkilendirmesi geçerli bırakıldı, çünkü buradaki başka bir kimlik bilgisi onu kullanıyor.",
     "dropboxPreviousRevoking": "AgenticOS, Dropbox’tan önceki yetkilendirmeyi iptal etmesini istiyor. Dropbox bunu onaylamazsa bu kuruluşun yöneticilerine, yetkilendirmeyi Dropbox’ta sonlandırmaları bildirilir.",
-    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister."
+    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister.",
+    "authorizeAgain": "Yeniden yetkilendir"
   },
   "portals": {
     "backToServices": "Hizmetlere dön",
@@ -17557,7 +17535,6 @@
       "personal": "Kişisel öneri"
     },
     "discuss": "Ajanla konuş",
-    "moreActions": "{title} için diğer işlemler",
     "chatDraft": {
       "agent": "Bu istek için bir ajan oluşturmama yardım et: {text}",
       "routine": "Bu rutini yapılandırmama yardım et: {text}",
@@ -17848,9 +17825,7 @@
     "registered": "{name} kaydedildi",
     "refreshed": "{name} adlı Agent'ın card'ı yeniden okundu",
     "refresh": "Card'ı yeniden oku",
-    "refreshNamed": "{name} adlı Agent'ın card'ını yeniden oku",
     "remove": "Kaldır",
-    "removeNamed": "{name} öğesini kaldır",
     "removeTitle": "{name} kaldırılsın mı?",
     "removeDescription": "Ona delegation yapan Agent'lar, adını kullanmayı bırakana kadar yeniden yayınlanamaz. Yayınlanmış sürümleri ise denediklerinde run'ı başarısız olur.",
     "withKey": "Key gönderir",
@@ -29495,6 +29470,12 @@
       "details": "Test yöntemi · ölçütler, maliyet ve ayrıntılar",
       "answers": "Yanıtları inceleyin",
       "answersHint": "Yanıtı ve değerlendirmesini görmek için bir soru açın."
+    },
+    "card": {
+      "answers": "Yanıtları gör",
+      "broke": "{count} bozuldu",
+      "fixed": "{count} düzeldi",
+      "open": "{dataset}, {when}"
     }
   },
   "knowledgeGaps": {
@@ -30316,7 +30297,6 @@
     "filterCurrent": "Yalnızca güncel sürümler",
     "filterOlder": "Yalnızca eski sürümler",
     "filterUngrouped": "Gruplanmamış",
-    "editPatterns": "{count, plural, =1 {1 ad kalıbı} other {# ad kalıbı}}",
     "versionBadge": "v{number}",
     "currentHint": "Normal bir arama bu dosyayı okur.",
     "older": "Eski sürüm",

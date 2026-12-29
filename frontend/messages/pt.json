@@ -594,7 +594,6 @@
     "modelIdProviderHint": "Como o provedor o nomeia. Texto livre, porque eles lançam novos modelos mais rápido do que qualquer lista aqui poderia ser atualizada.",
     "modelsCouldNotBeListed": "Não foi possível listar os modelos",
     "modelsCouldNotBeListedHint": "Este painel está vazio porque a requisição pelos modelos desta organização não obteve resposta, e não porque não há nenhum.",
-    "moreActionsFor": "Mais ações para {name}",
     "name": "Nome",
     "name2": "Nome",
     "name4": "Nome",
@@ -1493,7 +1492,10 @@
       "checkHint": "Algumas perguntas agora, para comparar com as versões seguintes",
       "chat": "Abrir no chat",
       "close": "Fechar"
-    }
+    },
+    "startChat": "Iniciar conversa",
+    "chatWith": "Iniciar conversa com {name}",
+    "chatShort": "Conversar"
   },
   "auth": {
     "mfa": {
@@ -3832,6 +3834,12 @@
         "where": "Tabela {table}. Pode desfazer no histórico do registo.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: alterar {column} de “{from}” para “{to}”?} other {{record}: limpar {column}, agora “{from}”?}}} other {{record}: definir {column} como “{to}”?}}"
       }
+    },
+    "notes": {
+      "label": "Sobre esta conversa",
+      "read": "Arquivos lidos",
+      "made": "Criado nesta conversa",
+      "all": "Todas as {count} fontes"
     }
   },
   "approvalFeedback": {
@@ -3892,7 +3900,8 @@
     "moreInformation": "Mais informações",
     "details": "Detalhes",
     "resourceActions": "Mais ações para {name}",
-    "copyFailed": "Falha ao copiar"
+    "copyFailed": "Falha ao copiar",
+    "remove": "Remover"
   },
   "dashboard": {
     "actions": {
@@ -5094,29 +5103,24 @@
     "appSession": "AgenticOS para {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "Este dispositivo recebe notificações push",
-    "finishSetup": {
-      "title": "Configurações para revisar",
-      "hide": "Ocultar a lista",
-      "items": {
-        "ai": "Conectar IA",
-        "aiHint": "Os agentes respondem assim que um modelo é conectado",
-        "team": "Convide sua equipe",
-        "teamHint": "Colegas entram nesta organização por convite",
-        "access": "Decida quem pode entrar",
-        "accessHint": "Agora: somente por convite",
-        "mfa": "Exigir verificação em duas etapas",
-        "mfaHint": "Para todos nesta organização",
-        "budget": "Definir o orçamento mensal",
-        "budgetHint": "Um limite para o que os agentes podem gastar",
-        "branding": "Adicionar sua identidade visual",
-        "brandingHint": "Nome, logotipo e cores desta implantação"
-      },
-      "progress": "{done} de {total} concluídos"
-    },
     "moreActions": "Mais ações",
     "finishedFigure": {
       "ofRuns": "{total, plural, =1 {de 1 run} other {de # runs}}",
       "ofRunsFailed": "{total, plural, =1 {de 1 run} other {de # runs}} · <link>{failed} com falha</link>"
+    },
+    "myDay": {
+      "waiting": "À sua espera",
+      "openInbox": "Abrir Inbox",
+      "working": "A trabalhar agora",
+      "finished": "Concluído",
+      "all": "Ver tudo",
+      "agents": "Os seus agentes",
+      "runsByDay": "Execuções por dia",
+      "runs": "{count, plural, =0 {Nenhuma execução} one {# execução} other {# execuções}}",
+      "day": "O seu dia",
+      "today": "Hoje",
+      "tasks": "As suas tarefas",
+      "dueToday": "Hoje"
     }
   },
   "errors": {
@@ -5815,10 +5819,7 @@
     "sessionUnavailableHint": "O servidor está temporariamente indisponível. Sua sessão salva foi mantida. Tente novamente quando a conexão voltar.",
     "retrySession": "Tentar novamente",
     "desktopInstall": {
-      "title": "AgenticOS no seu desktop",
-      "description": "Consulta rápida, voz e suas ferramentas locais, a um atalho de distância.",
-      "download": "Baixar o aplicativo de desktop",
-      "dismiss": "Lembrar em 14 dias"
+      "download": "Baixar o aplicativo de desktop"
     },
     "signInAgain": "Entrar novamente"
   },
@@ -6184,32 +6185,31 @@
   },
   "explore": {
     "title": "Explorar",
-    "description": "Encontre agentes e aplicativos disponíveis.",
+    "description": "Agentes, apps, projetos e tabelas que pode abrir.",
     "all": "Todos",
     "pinned": "Fixados",
     "recent": "Recentes",
     "mine": "Meus departamentos",
     "organization": "Toda a organização",
-    "search": "Buscar agentes e aplicativos",
+    "search": "Pesquisar tudo",
     "types": "Todos os tipos",
-    "agents": "Agentes",
-    "apps": "Aplicativos",
     "department": "Todos os departamentos",
     "category": "Todas as categorias",
     "tag": "Todas as tags",
     "clear": "Limpar filtros",
     "failed": "Erro ao carregar o catálogo.",
-    "noPins": "Fixe um agente ou aplicativo para vê-lo aqui e na barra lateral.",
+    "noPins": "Fixe algo para o ver aqui e na barra lateral.",
     "empty": "Nenhum resultado",
-    "agent": "Agente",
-    "app": "Aplicativo",
     "pin": "Fixar {name}",
     "unpin": "Desafixar {name}",
-    "chat": "Iniciar conversa",
-    "open": "Abrir",
-    "direct": "Acesso pessoal",
     "searchAgents": "Buscar agentes",
-    "askAgenticOS": "Perguntar ao AgenticOS"
+    "askAgenticOS": "Perguntar ao AgenticOS",
+    "kinds": {
+      "agent": "Agentes",
+      "app": "Apps",
+      "project": "Projetos",
+      "table": "Tabelas"
+    }
   },
   "nav": {
     "rooms": "Salas",
@@ -7994,7 +7994,6 @@
         "published": "Publicado",
         "archived": "Arquivado"
       },
-      "duplicateWorkflow": "Duplicar {name}",
       "copyOfName": "{name} (cópia)",
       "createDialogTitle": "Novo workflow",
       "useTemplate": "Usar",
@@ -8035,7 +8034,6 @@
       },
       "neverPublished": "Não publicado",
       "editedWhen": "editado {when}",
-      "runsFor": "Execuções de {name}",
       "runStarted": "Execução iniciada",
       "runCancelled": "Execução cancelada",
       "runStatus": {
@@ -8269,7 +8267,6 @@
       "archivedToast": "Workflow arquivado. O gatilho foi pausado.",
       "restoredToast": "Workflow restaurado.",
       "deletedToast": "Workflow excluído.",
-      "moreFor": "Mais opções para {name}",
       "archive": "Arquivar",
       "restore": "Restaurar",
       "delete": "Excluir",
@@ -8905,7 +8902,6 @@
       "noUsersYet": "Ainda não há usuários.",
       "organizations": "Organizações",
       "organizations2": "Organizações",
-      "overallStatus": "Estado geral",
       "personal": "Pessoal",
       "resultCount": "{count, plural, =1 {1 resultado} other {# resultados}}",
       "searchByEmailName": "Pesquisar por e-mail ou nome…",
@@ -9042,7 +9038,9 @@
       "limitsSingleHint": "Digite de 1 a 100 MiB ou deixe vazio. O servidor permite {upload} MiB por arquivo em projetos e bases de conhecimento e {chat} MiB em chats. Arquivos acima de 100 MiB vão diretamente para o contêiner sandboxd conectado e contam para a cota do projeto ou da conversa.",
       "limitsStorage": "Arquivos armazena até {size} MiB de dados codificados por espaço. Use um contêiner para pastas grandes. Gravações pelo shell dependem das cotas de disco do host.",
       "limitsLinked": "Usar o limite do projeto",
-      "defaultOrganizationCustomRole": "Uma função personalizada"
+      "defaultOrganizationCustomRole": "Uma função personalizada",
+      "signInPreview": "O que as pessoas veem ao entrar",
+      "checkAgain": "Verificar novamente"
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -9058,7 +9056,6 @@
         "published": "Publicado"
       },
       "agentAposSBehaviour": "O comportamento do agente é definido aqui, não no código. Seja específico sobre o que ele deve fazer, o que deve recusar e como deve citar fontes. Markdown: o modelo lê a estrutura, e cabeçalhos e listas são o que tornam um prompt longo fácil de seguir, por isso ver a prévia renderizada é o objetivo.",
-      "agentAposSOwn": "O limite de gastos mensal deste agente. O limite da organização continua valendo.",
       "agentCannotBePublished": "Este agente ainda não pode ser publicado",
       "fixUseStateWorkspace": "Mudar o espaço de trabalho para Arquivos",
       "fixStopSharingUnbound": "Parar de compartilhar o que este agente não pode compartilhar",
@@ -9158,7 +9155,6 @@
       "replaceAvatar": "Substituir avatar",
       "replaceAvatar2": "Substituir avatar",
       "restore": "Restaurar",
-      "runLimits": "Limites de execução",
       "saving": "Salvando…",
       "searchAgents2": "Pesquisar agentes",
       "shownOfTotal": "{visible} de {total} exibidos",
@@ -9219,7 +9215,12 @@
       "discardVersionChanged": "Uma versão mais nova foi publicada. Revise-a antes de descartar o rascunho.",
       "speechUseOrganizationDefaults": "Usar padrões da organização",
       "speechOrganizationDefaultsHint": "Herdar o provedor, o modelo, a voz e a chave da organização em conjunto. Desative para configurar a voz própria deste agente.",
-      "background": "Segundo plano"
+      "background": "Segundo plano",
+      "monthlySpend": "Gastos neste mês",
+      "spentThisMonth": "neste mês",
+      "spentOfThisMonth": "de {cap} neste mês",
+      "spendByDay": "Gastos por dia",
+      "sections": "Seções"
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -9302,7 +9303,6 @@
       "connectionDown": "Não conectado",
       "credentialStored": "Armazenada. Deixe em branco para mantê-la.",
       "credentialUnset": "Não definida.",
-      "editBot": "Editar {bot}",
       "editChannel": "Editar canal",
       "editChannelDescription": "Altere o nome deste bot ou substitua uma de suas credenciais. Uma credencial nunca é exibida novamente, então um campo deixado em branco mantém o valor já armazenado.",
       "mattermostServerUrl": "URL do servidor",
@@ -9397,13 +9397,11 @@
       "googleChatServiceAccountKey": "Chave da conta de serviço (JSON)",
       "googleChatEndpoint": "URL do endpoint HTTP",
       "googleChatEndpointHint": "Na configuração da Google Chat API, escolha «HTTP endpoint URL» como ligação, cole este endereço e defina «Authentication Audience» como «HTTP endpoint URL». Depois, adicione a aplicação a um espaço ou envie-lhe uma mensagem direta.",
-      "mapDiscordRoles": "Cargos do Discord para {bot}",
       "discordGuilds": "IDs de servidores Discord aprovados",
       "discordGuildsHint": "Ative o Modo Desenvolvedor no Discord e copie o ID de cada servidor aprovado. Separe os IDs com vírgulas ou espaços. Uma lista vazia permite apenas DMs; mensagens de servidores continuam bloqueadas.",
       "discordGuildsInvalid": "Digite IDs decimais de servidores, separados por vírgulas ou espaços (até 2.500 servidores).",
       "emailAddress": "Endereço de e-mail",
       "diagnostics": {
-        "open": "Verificar {bot}",
         "title": "Prontidão: {bot}",
         "description": "As verificações pessoais se aplicam à sua conta conectada. As conexões salvas não são testadas com seus provedores.",
         "loading": "Verificando configuração…",
@@ -9461,7 +9459,6 @@
       "customerUnverifiedName": "{name} (não verificado)",
       "customersLoadMore": "Carregar mais",
       "customersNone": "Nenhum cliente ainda",
-      "customersOf": "Clientes de {bot}",
       "customersTitle": "Clientes de {bot}",
       "customersTotal": "{shown} de {total} clientes",
       "decline": "Recusar",
@@ -9578,7 +9575,10 @@
       "whatsappStepSubscribe": "Assine o campo messages.",
       "whatsappStepToken": "Use um token de acesso permanente de usuário do sistema.",
       "whatsappVerifyToken": "Token de verificação",
-      "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido."
+      "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido.",
+      "customers": "Clientes",
+      "inspect": "Inspecionar",
+      "discordRoles": "Funções do Discord"
     },
     "invitations": {
       "acceptInvitation": "Aceitar convite",
@@ -9689,7 +9689,16 @@
       "retryDocumentHint": "Tenta novamente com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor.",
       "credentialRefused": "A credencial ··{hint} foi recusada em {date}. Corrija-a no cofre.",
       "credentialRefusedNoHint": "A credencial foi recusada em {date}. Corrija-a no cofre.",
-      "credentialRefusedVault": "Abrir o cofre"
+      "credentialRefusedVault": "Abrir o cofre",
+      "filesFailed": "{count, plural, one {# arquivo falhou} other {# arquivos falharam}}",
+      "filesReading": "{count, plural, one {Lendo # arquivo} other {Lendo # arquivos}}",
+      "filesReady": "Atualizada",
+      "fileFailedNamed": "Não foi possível ler {name}, então os agentes respondem sem ele.",
+      "filesFailedWhy": "{count, plural, one {Não foi possível ler # arquivo, então os agentes respondem sem ele.} other {Não foi possível ler # arquivos, então os agentes respondem sem eles.}}",
+      "showFailed": "Mostrar",
+      "fullView": "Visão completa",
+      "keepInSync": "Manter arquivos sincronizados",
+      "keepInSyncWhy": "Conecte o Drive, o SharePoint ou um site e os novos arquivos chegam sozinhos."
     },
     "mcp-servers": {
       "integrations": "Integrações",
@@ -9942,7 +9951,6 @@
       "aParkedRunIsStill": "Uma execução pausada continua pausada. Nada foi decidido e nada expirou.",
       "activity": "Atividade",
       "activity2": "Atividade",
-      "agentColumn": "Agente",
       "agentOrTask": "Agente ou tarefa",
       "agentFilter": "Filtrar por agente",
       "agentsAreRunningWithout": "Solicitações que exigem sua decisão aparecerão aqui.",
@@ -9973,7 +9981,6 @@
       "contextCarriedHint": "Tokens que o histórico enviou nesta interação, após qualquer compactação",
       "cost": "Custo",
       "currentVersion": "Atual",
-      "dearestAgent": "Gastando mais",
       "decidedByStandingConsent": "dispensada antecipadamente para a conversa",
       "decidedByPlan": "aprovado com o plano",
       "decidedByReviewer": "aprovado pelo revisor {name}",
@@ -10011,11 +10018,9 @@
       "toolArgsRepaired": "{count, plural, =1 {Corrigiu os argumentos malformados de uma chamada de ferramenta em vez de tentar novamente} other {Corrigiu os argumentos malformados de # chamadas de ferramenta em vez de tentar novamente}}",
       "cacheSplit": "Do input, {read, number} foram lidos do cache do provedor e {write, number} foram gravados nele - cobrados separadamente do restante",
       "modelSettings": "Configurações do modelo",
-      "monthToDate": "Mês até a data",
       "narrowedToOneAgent": "Filtrado para um agente, incluindo o que ele fez como delegado de outro.",
       "nextRun": "Próxima execução",
       "noAccessToRuns": "Sem acesso à atividade de execuções",
-      "noAgentHasSpent": "Nenhum agente gastou nada ainda.",
       "noInstructionsSent": "Nenhuma instrução foi enviada com esta execução.",
       "noRequestsRecorded": "Esta execução não fez nenhuma requisição ao modelo.",
       "noRunsInWindow": "Nenhuma execução neste período",
@@ -10036,9 +10041,7 @@
       "openTheRunItCame": "Abrir a execução de origem",
       "openTheTraceInLogfire": "Abrir o trace no Logfire",
       "othersRanAgents": "{count, plural, =1 {Mais 1 pessoa executou pelo menos um agente} other {Mais # pessoas executaram pelo menos um agente}}",
-      "overRunsInWindow": "Mais de {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período.",
       "perPersonDisclosure": "Criadores e operadores também veem esta lista, não só proprietários e administradores.",
-      "perRun": "Custo por execução",
       "perVersionCompleted": "concluídas",
       "perVersionCostPerRun": "por execução",
       "perVersionLatency": "p95",
@@ -10098,7 +10101,6 @@
       "spend": "Gastos",
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
-      "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
       "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
       "started": "Iniciada",
@@ -10124,7 +10126,6 @@
       "surfaceTrigger": "Gatilho",
       "surfaceWeb": "Web",
       "systemPrompt": "Prompt de sistema",
-      "theCostIsAFloor": "Um modelo nestas execuções não tinha preço, então o custo deste agente é um piso mínimo",
       "theMoneyWasStill": "O dinheiro foi gasto mesmo assim. Isto é uma falha no relatório, não no medidor.",
       "theRunNamedIn": "A execução mencionada neste link não está nesta organização ou foi excluída.",
       "theseRunsHappenedThe": "As execuções aconteceram de qualquer forma. Isto é uma falha na lista, não no registro.",
@@ -10149,7 +10150,6 @@
       "versionsTitle": "Por versão",
       "whatWentIn": "O que foi enviado",
       "whatYourAgentsDid2": "O que seus agentes fizeram, quanto custou e o que está aguardando uma pessoa.",
-      "whereTheMoneyWent": "Para onde foi o dinheiro",
       "whoIsSpendingCouldNotBeRead": "Não foi possível ler quem está gastando.",
       "widenTheWindowAbove": "Nada foi executado no período acima. Amplie-o ou execute um agente.",
       "askAnAgent": "Pergunte a um agente",
@@ -10299,7 +10299,6 @@
       "inputTokenHint": "Totais das requisições de modelo registradas. Os tokens de cache estão incluídos na entrada, não somados a ela.",
       "systemRoleChannelDecision": "Decisão de participação no canal (sistema)",
       "approveNeedsItsAdminPerson": "Somente a pessoa em nome de quem esta execução atua, conectada como administradora da implantação, pode aprovar. Você pode rejeitar.",
-      "spendOverTimeHint": "Quanto custou cada dia do período, em dias UTC.",
       "surfaceWhatsapp": "WhatsApp",
       "undeliveredOther": "Esta resposta não foi entregue.",
       "undeliveredWindowNoTemplate": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não há um modelo de resposta tardia configurado.",
@@ -10330,7 +10329,12 @@
         "subject": "Assunto",
         "channel": "Canal",
         "body": "Mensagem"
-      }
+      },
+      "readWhole": "Ler a mensagem completa",
+      "monthSoFar": "{spent} neste mês",
+      "changeBudget": "Alterar orçamento",
+      "setBudget": "Definir orçamento",
+      "averageRun": "Média de {amount} por execução"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -11667,7 +11671,6 @@
       "off": "Desligado",
       "serviceSOwn": "o próprio do serviço",
       "whatAllows": "O que permite",
-      "whatNamedAllows": "O que {name} permite",
       "e2bCloud": "Nuvem E2B",
       "boxdCloud": "Nuvem boxd"
     },
@@ -11681,7 +11684,6 @@
       "allFiles": "Todos os arquivos",
       "bytesStored": "· {size} armazenados",
       "container": "contêiner",
-      "conversation": "Conversa",
       "fileCount": "{count, plural, =0 {} =1 {1 arquivo} other {# arquivos}}",
       "files": "Arquivos",
       "folderEmpty": "Esta pasta está vazia.",
@@ -11705,10 +11707,14 @@
       "stored": "armazenado",
       "untitledChat": "Chat sem título",
       "whoPutItThere": "Quem adicionou",
-      "openFolder": "Abrir pasta",
-      "moreInFolder": "{count, plural, =1 {1 a mais na pasta} other {# a mais na pasta}}",
-      "recent": "Recentes",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "shelf": {
+        "label": "Tipo de arquivo",
+        "all": "Todos",
+        "documents": "Documentos",
+        "sheets": "Planilhas",
+        "images": "Imagens"
+      }
     }
   },
   "settingsSaveBar": {
@@ -12120,8 +12126,7 @@
           "agent": "Agente",
           "loads": "Carregamentos",
           "files": "Arquivos lidos",
-          "last": "Último uso",
-          "label": "Uso por agente"
+          "last": "Último uso"
         },
         "never": "Ainda não",
         "probable": "Provavelmente: citou a pasta dela em {count, plural, =1 {1 execução} other {# execuções}}",
@@ -12716,7 +12721,6 @@
     "hideKey": "Ocultar chave",
     "key": "Chave",
     "kind": "Tipo",
-    "manageAccessTo": "Gerenciar acesso a {name}",
     "name": "Nome",
     "nameCurrentlyEnds": "{name} · atualmente termina em",
     "namingServiceWhatLets": "Dar nome ao serviço é o que permite que o seletor de modelos o ofereça e que uma capacidade peça a chave certa.",
@@ -12801,7 +12805,6 @@
     "dropboxAuthorizedBody": "Dê um nome e salve para manter esta autorização. Cancelar a descarta e pede ao Dropbox que a revogue. Ela fica disponível por 15 minutos.",
     "dropboxAuthorizedTitle": "Autorizado com o Dropbox",
     "dropboxAuthorize": "Autorizar com o Dropbox",
-    "dropboxAuthorizeAgainNamed": "Autorizar {name} novamente",
     "dropboxAuthorizeHelp": "Primeiro crie o app no Dropbox App Console, marque files.metadata.read, files.content.read e account_info.read na aba Permissions e adicione o URI de redirecionamento mostrado abaixo. Depois informe aqui o app key e o app secret e autorize.",
     "dropboxAuthorizeNeeds": "Informe primeiro a app key, o app secret e um nome.",
     "dropboxPasteInstead": "Colar um refresh token em vez disso",
@@ -12821,7 +12824,8 @@
     "dropboxUnreachable": "Não foi possível alcançar o Dropbox para concluir a autorização. Comece de novo.",
     "dropboxPreviousKept": "A autorização anterior do Dropbox foi mantida válida porque outra credencial aqui a usa.",
     "dropboxPreviousRevoking": "O AgenticOS está pedindo ao Dropbox que revogue a autorização anterior. Se o Dropbox não confirmar, os administradores desta organização serão avisados para encerrá-la no Dropbox.",
-    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use."
+    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use.",
+    "authorizeAgain": "Autorizar novamente"
   },
   "context": {
     "created": "{name} criado",
@@ -13329,7 +13333,14 @@
       "label": "Publicar numa sala",
       "hint": "Todos na sala leem a resposta. É publicada enquanto estiver na sala.",
       "none": "Nenhuma sala"
-    }
+    },
+    "changeRoutine": "Alterar a rotina",
+    "everyRun": "Todas as execuções",
+    "lastAnswer": "Última resposta",
+    "readWhole": "Ler tudo",
+    "keepRunning": "Manter “{name}” em execução",
+    "nextDays": "Os próximos sete dias",
+    "nothingThatDay": "Nada é executado nesse dia."
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -14677,7 +14688,6 @@
     "pickerAppToConnect": "Conectar",
     "pickerBack": "Todas as etapas",
     "toolbarAddStep": "Adicionar etapa",
-    "toolbarReady": "Nenhum problema",
     "toolbarProblemsHint": "Escolha um para abrir a etapa a que ele se refere.",
     "toolbarTablesChanged": "{count, plural, one {# etapa lê uma tabela cujas colunas mudaram.} other {# etapas leem tabelas cujas colunas mudaram.}} Ao atualizar, todas as colunas escolhidas que ainda existem são mantidas.",
     "toolbarRebindTables": "Atualizar para o esquema atual",
@@ -15688,6 +15698,25 @@
       "download": "Baixar",
       "downloadNamed": "Baixar {name}",
       "downloadFailed": "Não foi possível baixar o arquivo."
+    },
+    "chat": {
+      "open": "Pedir uma mudança",
+      "label": "Conversa com {agent}",
+      "close": "Fechar a conversa",
+      "title": "O que deve mudar?",
+      "lead": "{agent} criou este app e sabe qual página está aberta. Uma nova versão aparece aqui.",
+      "explain": {
+        "title": "Explicar o que ele mostra",
+        "prompt": "Explique em poucas frases o que o app “{app}” mostra."
+      },
+      "restyle": {
+        "title": "Deixar mais fácil de ler",
+        "prompt": "Deixe o app “{app}” mais fácil de ler e publique uma nova versão."
+      },
+      "fix": {
+        "title": "Procurar erros",
+        "prompt": "Procure erros no app “{app}” e me diga o que encontrou antes de mudar qualquer coisa."
+      }
     }
   },
   "tables": {
@@ -16506,7 +16535,6 @@
   "groups": {
     "title": "Grupos",
     "organizations": "Organizações",
-    "members": "Membros",
     "intro": "Um grupo é um conjunto de membros com quem você pode compartilhar agentes, skills, bases de conhecimento e segredos do vault em uma única etapa. Todos os integrantes recebem o acesso que o compartilhamento concede, e a função de ninguém muda. Os mapeamentos do diretório também podem colocar pessoas em um grupo quando elas entram.",
     "newGroup": "Novo grupo",
     "editGroup": "Editar grupo",
@@ -16525,7 +16553,6 @@
     "groupCount": "{count, plural, =0 {Nenhum grupo} =1 {1 grupo} other {# grupos}}",
     "membersOf": "Membros de {name}",
     "memberCount": "{count, plural, =1 {1 membro} other {# membros}}",
-    "editNamed": "Editar {name}",
     "emptyTitle": "Nenhum grupo ainda",
     "emptyBody": "Crie um grupo para compartilhar com várias pessoas de uma vez.",
     "deleteTitle": "Excluir {name}?",
@@ -16662,8 +16689,7 @@
     "searchHint": "Tente o nome de um departamento ou uma palavra da descrição.",
     "clearSearch": "Limpar busca",
     "formDescription": "Escolha um nome e um ícone. Adicione uma descrição curta para que as pessoas saibam o que pertence aqui.",
-    "budgetOptions": "Limite de orçamento",
-    "membersHeader": "Membros"
+    "budgetOptions": "Limite de orçamento"
   },
   "directory": {
     "searchMappings": "Buscar mapeamentos…",
@@ -16770,17 +16796,12 @@
     "expiredWhy": "Inicie a conexão novamente pelo aplicativo que enviou você até aqui.",
     "connectedTitle": "Aplicativos conectados",
     "connectedWhy": "Aplicativos em que você entrou com esta conta, como o Claude Code. Cada um age em seu nome, dentro do que você permitiu.",
-    "application": "Aplicativo",
-    "access": "Acesso",
-    "connectedBy": "Conectado por",
-    "since": "Conectado",
     "scopeCount": "{count, plural, =1 {1 permissão} other {# permissões}}",
     "disconnect": "Desconectar",
     "disconnectTitle": "Desconectar {client}?",
     "disconnectWhy": "O acesso dele termina agora, com todos os tokens que ele possui. Para reconectar, ele precisará pedir autorização novamente.",
     "disconnected": "Aplicativo desconectado",
     "couldNotLoad": "Não foi possível carregar os aplicativos conectados",
-    "emptyTitle": "Nenhum aplicativo conectado",
     "emptyWhy": "Adicione o AgenticOS ao Claude Code ou a outro cliente MCP e entre; ele aparecerá aqui.",
     "deploymentAdminTitle": "Administrar toda a instalação",
     "deploymentAdminHint": "Permite alterar configurações de implantação e atualizações além da organização selecionada. Somente um administrador da implantação pode conceder deployment:admin; essa permissão nunca é incluída em um predefinido de organização.",
@@ -18905,14 +18926,13 @@
     "registered": "{name} registrado",
     "refreshed": "Cartão de {name} lido novamente",
     "refresh": "Ler o cartão novamente",
-    "refreshNamed": "Ler o cartão de {name} novamente",
     "remove": "Remover",
-    "removeNamed": "Remover {name}",
     "removeTitle": "Remover {name}?",
     "removeDescription": "Agentes que delegam a ele não podem ser publicados novamente até deixarem de citá-lo, e suas versões publicadas falham na execução quando tentarem usá-lo.",
     "withKey": "Envia uma chave",
     "answersOn": "Responde em {host}",
-    "failedToLoad": "Não foi possível carregar os agentes remotos."
+    "failedToLoad": "Não foi possível carregar os agentes remotos.",
+    "onlyWhatYouSend": "Eles só veem o que você envia. Seus arquivos, planilhas e conversas ficam aqui."
   },
   "projects": {
     "title": "Projetos",
@@ -19127,7 +19147,6 @@
       "openTracker": "Agente de acompanhamento"
     },
     "initialSetup": "Instruções e padrões",
-    "newChatIn": "Novo chat em {name}",
     "resources": {
       "title": "Recursos",
       "search": "Pesquisar recursos",
@@ -19185,7 +19204,18 @@
       "inputCleaned": "limpo",
       "answers": "{count, plural, =0 {Nenhuma resposta salva.} one {# resposta salva.} other {# respostas salvas.}}",
       "results": "Resultados"
-    }
+    },
+    "home": "Início",
+    "tasksDone": "{done} de {total} concluídas",
+    "tasksWaiting": "{count, plural, one {# tarefa espera por uma pessoa} other {# tarefas esperam por uma pessoa}}",
+    "newAnswers": "Novas respostas nos chats",
+    "lastActive": "Ativo {when}",
+    "openBoard": "Abrir quadro",
+    "allChats": "Todos os chats",
+    "allTasksDone": "Todas as tarefas concluídas",
+    "fileCount": "{count, plural, =0 {Sem ficheiros} one {# ficheiro} other {# ficheiros}}",
+    "addFile": "Adicionar ficheiro",
+    "openFiles": "Abrir ficheiros"
   },
   "voiceGlow": {
     "title": "Brilho de voz",
@@ -19484,9 +19514,8 @@
     "filterLabel": "Mostrar",
     "filter": {
       "all": "Todos",
-      "urgent": "Urgentes",
-      "watches": "Resultados de rotinas",
-      "suggestions": "Sugestões",
+      "approvals": "Aprovações",
+      "watches": "Resultados",
       "done": "Concluídos"
     },
     "empty": {
@@ -19506,7 +19535,6 @@
       "personal": "Sugestão pessoal"
     },
     "discuss": "Discutir com o agente",
-    "moreActions": "Mais ações para {title}",
     "chatDraft": {
       "agent": "Me ajude a criar um agente para este pedido: {text}",
       "routine": "Me ajude a configurar esta rotina: {text}",
@@ -19535,17 +19563,19 @@
       "source": "{agent} · Expira em {expiry}",
       "failed": "Não foi possível carregar as perguntas pendentes.",
       "retry": "Tentar novamente",
-      "loadMore": "Mostrar mais perguntas"
+      "loadMore": "Mostrar mais perguntas",
+      "answer": "Responder"
     },
     "approvals": {
       "title": "Solicitações de aprovação",
-      "open": "Abrir aprovações"
+      "more": "{count, plural, one {Mais # aprovação} other {Mais # aprovações}}"
     },
     "card": {
       "agentWaits": "O agente aguarda a sua resposta",
       "workflowWaits": "O workflow aguarda a sua resposta",
       "answer": "Responder",
-      "discuss": "Conversar"
+      "discuss": "Conversar",
+      "open": "Abrir"
     },
     "setup": {
       "label": "Configuração",
@@ -19561,7 +19591,8 @@
         "task": "Começar",
         "connect": "Conectar",
         "team": "Convidar"
-      }
+      },
+      "later": "Mais tarde"
     }
   },
   "datasets": {
@@ -20168,7 +20199,6 @@
     "viewSourceMessages": "Ver mensagens de origem",
     "sourceUserMessage": "Mensagem do usuário",
     "sourceAgentAnswer": "Resposta do agente",
-    "moreSources": "Mais formas de adicionar",
     "conversationTitle": "Conversa",
     "editor": {
       "conversation": "Conversa",
@@ -20198,7 +20228,6 @@
       "reviewAction": "Revisar resultados"
     },
     "openCase": "Abrir caso",
-    "caseActions": "Ações do caso",
     "workspace": {
       "results": "Resultados",
       "backToCases": "Voltar aos casos",
@@ -20217,7 +20246,23 @@
       "source": "Origem",
       "version": "v{number}"
     },
-    "skillTestSet": "Perguntas de teste da skill"
+    "skillTestSet": "Perguntas de teste da skill",
+    "result": {
+      "correct": "corretas",
+      "worse": "Pior",
+      "lastRun": "última execução {when}",
+      "runNamed": "Executar avaliações em {name}"
+    },
+    "answer": {
+      "said": "O que {name} respondeu",
+      "right": "Certo",
+      "wrong": "Errado",
+      "undecided": "Não decidido",
+      "nothing": "Nenhuma resposta foi dada.",
+      "previous": "Pergunta anterior",
+      "next": "Próxima pergunta",
+      "theAgent": "o agente"
+    }
   },
   "knowledgeGaps": {
     "tab": "Lacunas de conhecimento",
@@ -20974,6 +21019,12 @@
       "details": "Como isto foi testado · critérios, custo e detalhes da execução",
       "answers": "Revise as respostas",
       "answersHint": "Abra uma pergunta para ler a resposta e ver por que ela passou ou precisa de atenção."
+    },
+    "card": {
+      "open": "{dataset}, {when}",
+      "fixed": "Corrigidas: {count}",
+      "broke": "Pioraram: {count}",
+      "answers": "Ver respostas"
     }
   },
   "authoring": {
@@ -22314,11 +22365,8 @@
     "prompt": "No que vamos trabalhar?",
     "lead": "Pergunte, crie ou delegue uma tarefa aos seus agentes.",
     "active": "Em andamento",
-    "history": "Histórico",
-    "stop": "Parar",
-    "noHistory": "Nenhum trabalho em segundo plano ainda",
-    "historyDescription": "Tarefas concluídas e seus resultados aparecerão aqui.",
-    "waiting": "{count, plural, one {Há um assunto à sua espera.} other {Há # assuntos à sua espera.}}"
+    "waiting": "{count, plural, one {Há um assunto à sua espera.} other {Há # assuntos à sua espera.}}",
+    "finished": "Concluído"
   },
   "starterIcons": {
     "message": "Mensagem",
@@ -22460,12 +22508,7 @@
       "devin": "Devin",
       "meta": "Meta AI"
     },
-    "localReturnHelp": "Este login retorna ao localhost no seu computador, não ao site do AgenticOS. Um site não consegue ler essa aba nem exibir uma página nessa porta local. A barra de endereços ainda contém o resultado necessário para concluir a conexão.",
-    "tableProvider": "Provedor",
-    "tableStatus": "Status",
-    "tableActions": "Ações",
-    "search": "Pesquisar assinaturas...",
-    "noMatches": "Nenhuma assinatura corresponde à sua pesquisa."
+    "localReturnHelp": "Este login retorna ao localhost no seu computador, não ao site do AgenticOS. Um site não consegue ler essa aba nem exibir uma página nessa porta local. A barra de endereços ainda contém o resultado necessário para concluir a conexão."
   },
   "mirage": {
     "folders": "Pastas",
@@ -33399,7 +33442,6 @@
     "filterCurrent": "Apenas versões atuais",
     "filterOlder": "Apenas versões anteriores",
     "filterUngrouped": "Não agrupados",
-    "editPatterns": "{count, plural, =1 {1 padrão de nome} other {# padrões de nome}}",
     "versionBadge": "v{number}",
     "currentHint": "Uma pesquisa normal lê este ficheiro.",
     "older": "Versão anterior",

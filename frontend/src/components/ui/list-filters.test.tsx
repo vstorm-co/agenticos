@@ -7,10 +7,10 @@ import messages from "../../../messages/en.json";
 import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { ListFilters } from "./list-filters";
 
-function mount(active: number, compact = false) {
+function mount(active: number) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <ListFilters active={active} compact={compact}>
+      <ListFilters active={active}>
         <select aria-label="Status" />
       </ListFilters>
     </NextIntlClientProvider>,
@@ -18,42 +18,18 @@ function mount(active: number, compact = false) {
 }
 
 describe("ListFilters", () => {
-  it("keeps the compact catalog button named and linked to its fields", () => {
-    mount(1, true);
-    const button = screen.getByRole("button", { name: "Filters 1" });
-    const id = button.getAttribute("aria-controls");
-    expect(id).toBeTruthy();
-    expect(document.getElementById(id!)).toContainElement(
-      screen.getByRole("combobox", { hidden: true }),
-    );
-  });
-
-  it("keeps the filters folded on every screen until its button opens them", () => {
+  it("keeps the filters behind one named icon until somebody opens them", () => {
     mount(0);
-    const button = screen.getByRole("button", { name: /Filters/ });
-    const holder = screen.getByLabelText("Status").parentElement!;
-    expect(holder).toHaveAttribute("hidden");
+    const button = screen.getByRole("button", { name: "Filters" });
+    expect(screen.queryByLabelText("Status")).toBeNull();
     expect(button).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(button);
 
-    expect(holder).not.toHaveAttribute("hidden");
+    expect(
+      within(screen.getByRole("dialog", { name: "Filters" })).getByLabelText("Status"),
+    ).toBeVisible();
     expect(button).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("opens its fields on a line of their own when asked to", () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <ListFilters active={0} below>
-          <select aria-label="Status" />
-        </ListFilters>
-      </NextIntlClientProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
-
-    const holder = screen.getByLabelText("Status").parentElement!;
-    expect(holder).toHaveClass("basis-full");
-    expect(holder).not.toHaveClass("contents");
   });
 
   it("reveals a refused field when controlled by its parent", () => {
@@ -69,7 +45,7 @@ describe("ListFilters", () => {
     expect(screen.queryByRole("textbox", { name: "Run" })).not.toBeInTheDocument();
     rerender(view(true));
     expect(screen.getByRole("textbox", { name: "Run" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Filters 1" }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Run" }), { key: "Escape" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -82,7 +58,7 @@ describe("ListFilters", () => {
     expect(screen.getByRole("button", { name: "Filters 3" })).toBeInTheDocument();
   });
 
-  it("collects desktop filters and their count in the phone sheet", async () => {
+  it("opens the same filters in a sheet on a phone", async () => {
     const matchMedia = window.matchMedia.bind(window);
     vi.stubGlobal("matchMedia", (query: string) => ({
       ...matchMedia(query),
@@ -94,12 +70,8 @@ describe("ListFilters", () => {
         <NextIntlClientProvider locale="en" messages={messages}>
           <div data-phone-search>
             <input aria-label="Search" data-search-input />
-            <ListFilters
-              active={1}
-              compact
-              mobilePopover
-              desktopInline={{ active: 1, controls: <button>Projects</button> }}
-            >
+            <ListFilters active={2}>
+              <button>Projects</button>
               <select aria-label="Status" />
             </ListFilters>
           </div>

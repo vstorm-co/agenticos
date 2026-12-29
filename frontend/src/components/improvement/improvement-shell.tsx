@@ -1,12 +1,13 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, CircleDot, Loader2, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleDot, MoreHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useFailureWords } from "@/components/authoring/failure-words";
@@ -395,7 +396,7 @@ function SessionLine({ session, working }: { session: Improvement; working: bool
     >
       <span role="status" className="text-foreground inline-flex items-center gap-2">
         {working ? (
-          <Loader2 className="text-chart size-3.5 animate-spin" aria-hidden />
+          <Spinner className="text-chart size-3.5" aria-hidden />
         ) : (
           <CircleDot className="size-3.5" aria-hidden />
         )}
@@ -437,7 +438,7 @@ export function WorkingNote({ children }: { children: ReactNode }) {
       role="status"
       className="text-muted-foreground flex items-center gap-2 rounded-xl border p-6 text-sm"
     >
-      <Loader2 className="text-chart size-4 shrink-0 animate-spin" aria-hidden />
+      <Spinner className="text-chart size-4 shrink-0" aria-hidden />
       {children}
     </p>
   );

@@ -9,9 +9,10 @@ import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
 import { useActionPhrase } from "@/hooks/use-approval-action";
+import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
-import { Button, SwipeToDecide } from "@/components/ui";
+import { Badge, Button, SwipeToDecide } from "@/components/ui";
 import { useAuthStore } from "@/stores/auth-store";
 import { visibleHandle } from "@/lib/asked-in-chat";
 import { approvalSummary } from "@/lib/agent-step-captions";
@@ -93,6 +94,7 @@ export function PendingApproval({
   onDecide,
   onOpenRun,
   review = false,
+  quoted = false,
   className,
 }: {
   className?: string;
@@ -100,6 +102,8 @@ export function PendingApproval({
   deciding: boolean;
   /** A direct link opens the arguments and requires a button press to decide. */
   review?: boolean;
+  /** A message going out reads as its first lines until somebody opens it. */
+  quoted?: boolean;
   onDecide: (approved: boolean, note?: string) => void;
   /** Absent where the reader may not open the run's page. */
   onOpenRun?: () => void;
@@ -128,6 +132,8 @@ export function PendingApproval({
   const [unfolded, setUnfolded] = useState(review);
   const call = requestOf(approval);
   const words = useRequestWords(call);
+  const message = quoted ? quoteOf(approval) : null;
+  const folded = message !== null && !unfolded;
   // A call the chat asks about in its own words is asked the same way here, with
   // everything it carries in view, so there is nothing left to unfold.
   const spoken =
@@ -168,7 +174,7 @@ export function PendingApproval({
         rejectLabel={t("reject")}
         disabled={deciding || review}
         rejectOnly={!mayApprove}
-        className={cn("flex items-start gap-3 px-6 py-4", className)}
+        className={cn("bg-card flex items-start gap-3 rounded-2xl border px-4 py-3.5", className)}
       >
         <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
         <div className={cn("grid min-w-0 flex-1 gap-3", styles.body)} data-approval-body>
@@ -201,13 +207,14 @@ export function PendingApproval({
               )}
               {!(asksInWords && words.ask === null) && meta}
             </div>
-            {summary !== null && !asksInWords && (
+            {folded && <RequestQuote text={message} onOpen={() => setUnfolded(true)} />}
+            {summary !== null && !asksInWords && !folded && (
               <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
                 {summary}
               </p>
             )}
             <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
-            {spoken ? (
+            {folded ? null : spoken ? (
               words.ask !== null && <RequestSubject action={call} row />
             ) : plan !== null ? (
               <OperatorPlanProposal plan={plan} />
@@ -229,23 +236,8 @@ export function PendingApproval({
             )}
           </div>
           <div data-approval-actions className={cn("touch:[&>button]:min-h-11!", styles.actions)}>
-            {/* The answer somebody came for is last, so it is in one place down the list. */}
-            <RejectionFeedback
-              requests={[{ id: approval.id }]}
-              disabled={deciding}
-              onReject={([note]) => onDecide(false, note)}
-              compact
-            />
-            <Button size="sm" variant="ghost" disabled={deciding} onClick={() => onDecide(false)}>
-              {asksInWords ? words.reject : t("reject")}
-            </Button>
             {mayApprove ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={deciding}
-                onClick={() => onDecide(true)}
-              >
+              <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
                 {asksInWords ? words.approve : t("approve")}
               </Button>
             ) : (
@@ -257,6 +249,20 @@ export function PendingApproval({
                     : t("approveNeedsItsPerson")}
               </p>
             )}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={deciding}
+              onClick={() => onDecide(false)}
+            >
+              {asksInWords ? words.reject : t("reject")}
+            </Button>
+            <RejectionFeedback
+              requests={[{ id: approval.id }]}
+              disabled={deciding}
+              onReject={([note]) => onDecide(false, note)}
+              compact
+            />
           </div>
         </div>
       </SwipeToDecide>
@@ -264,9 +270,9 @@ export function PendingApproval({
   );
 }
 
-const DECISION_TONE: Record<string, string> = {
-  approved: "bg-success/10 text-success",
-  rejected: "bg-destructive/10 text-destructive",
+const DECISION_TONE: Record<string, "success" | "destructive"> = {
+  approved: "success",
+  rejected: "destructive",
 };
 
 const DECISION_LABEL: Record<string, string> = {
@@ -297,7 +303,7 @@ export function DecidedApproval({
   const askedLine = useAskedLine(approval);
 
   return (
-    <li className="px-6 py-3">
+    <li className="py-3">
       <div className="flex items-center gap-3">
         <AgentFace agentId={approval.agent_id} className="size-7 shrink-0" />
         <button
@@ -309,14 +315,9 @@ export function DecidedApproval({
           <span className="text-muted-foreground"> · </span>
           {phrase(approval.tool_id)}
         </button>
-        <span
-          className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-            DECISION_TONE[approval.status] ?? "bg-muted text-muted-foreground",
-          )}
-        >
+        <Badge variant={DECISION_TONE[approval.status] ?? "secondary"} className="shrink-0">
           {labelKey ? t(labelKey) : approval.status}
-        </span>
+        </Badge>
       </div>
       {summary !== null && (
         <p className="text-foreground/80 mt-1 truncate pl-10 text-sm" title={summary}>

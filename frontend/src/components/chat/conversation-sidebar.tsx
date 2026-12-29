@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { createPortal } from "react-dom";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -77,7 +78,6 @@ import {
   GitBranch,
   LogOut,
   Users,
-  Loader2,
   MoreVertical,
   Pencil,
   Search,
@@ -625,7 +625,7 @@ export function RunningFor({ since }: { since: string | undefined }) {
   const elapsed = useTurnElapsed(started, true);
   return (
     <span className="text-foreground/80 inline-flex items-center gap-1">
-      <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+      <Spinner className="h-3 w-3" aria-hidden />
       {elapsed === null ? t("working") : t("workingFor", { duration: formatElapsed(elapsed, t) })}
     </span>
   );
@@ -1788,7 +1788,7 @@ function RailFace({
               aria-label={ts("railWorking")}
               className="bg-sidebar absolute -right-1 -bottom-1 grid size-3.5 place-items-center rounded-full"
             >
-              <Loader2 className="text-muted-foreground size-3 animate-spin" aria-hidden />
+              <Spinner className="text-muted-foreground size-3" aria-hidden />
             </span>
           ) : null}
         </span>

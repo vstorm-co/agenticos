@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import WorkflowsPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import type { WorkflowRead } from "@/lib/workflows/types";
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 
 /**
  * The workflows list: its status filter, and the permission that hides both
@@ -145,7 +146,8 @@ describe("the workflows list", () => {
     await screen.findByRole("link", { name: "Open Live" });
 
     expect(screen.getByRole("button", { name: "New workflow" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Duplicate / })).toHaveLength(WORKFLOWS.length);
+    const menu = await openRowActions("Live");
+    expect(menu.getByRole("menuitem", { name: "Duplicate" })).toBeInTheDocument();
   });
 
   it("loads the list and opens Import on plain HTTP without randomUUID", async () => {
@@ -360,30 +362,28 @@ describe("the workflows list past one page", () => {
       render(<WorkflowsPage />, { wrapper });
       await screen.findByRole("link", { name: "Open Live" });
 
-      await userEvent.click(screen.getByRole("button", { name: "More for Live" }));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+      await chooseRowAction("Live", "Archive");
       await waitFor(() =>
         expect(apiClient.post).toHaveBeenCalledWith("/workflows/Live-id/archive"),
       );
 
-      await userEvent.click(screen.getByRole("button", { name: "More for Old" }));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Restore" }));
+      await chooseRowAction("Old", "Restore");
       await waitFor(() =>
         expect(apiClient.post).toHaveBeenCalledWith("/workflows/Old-id/unarchive"),
       );
 
-      await userEvent.click(screen.getByRole("button", { name: "More for Old" }));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+      await chooseRowAction("Old", "Delete");
       await userEvent.click(screen.getByRole("button", { name: "Delete" }));
       await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/workflows/Old-id"));
     });
 
-    it("hides the menu from a member whose role does not edit workflows", async () => {
+    it("keeps archiving and deleting from a member whose role does not edit workflows", async () => {
       serve(WORKFLOWS);
       perms.can = (permission) => permission !== "workflows:edit";
       render(<WorkflowsPage />, { wrapper });
       await screen.findByRole("link", { name: "Open Live" });
-      expect(screen.queryByRole("button", { name: "More for Live" })).toBeNull();
+      const menu = await openRowActions("Live");
+      expect(menu.queryByRole("menuitem", { name: /Archive|Restore|Delete/ })).toBeNull();
     });
   });
 });

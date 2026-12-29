@@ -29,6 +29,11 @@ const state = vi.hoisted(() => ({
   agentsRun: true,
   findTwin: vi.fn(),
 }));
+vi.mock("@/hooks/use-agents", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-agents")>()),
+  useAgents: () => ({ agents: [], isLoading: false, error: null }),
+  useCapabilityCatalog: () => ({ capabilities: [] }),
+}));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: state.push }),
@@ -40,6 +45,7 @@ vi.mock("next/navigation", async (original) => ({
     }),
   usePathname: () => "/datasets/d1",
 }));
+vi.mock("@/hooks/use-latest-answers", () => ({ useLatestAnswers: () => new Map() }));
 vi.mock("@/hooks/use-datasets", () => ({
   useDataset: () => ({
     dataset: state.metadataLoading
@@ -97,7 +103,6 @@ vi.mock("@/components/evals/dataset-evals-panel", () => ({
   DatasetEvalsPanel: ({ datasetId }: { datasetId: string }) => <p>evals of {datasetId}</p>,
   DatasetRunEvalsButton: () => <button>run evals</button>,
 }));
-vi.mock("@/hooks/use-agents", () => ({ useCapabilityCatalog: () => ({ capabilities: [] }) }));
 vi.mock("@/components/datasets/grading-panel", () => ({
   GradingPanel: ({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) => (
     <button type="button" onClick={() => onDirtyChange(true)}>
@@ -327,8 +332,8 @@ describe("the dataset page", () => {
     const refresh = await mount();
     const length = window.history.length;
 
-    await userEvent.click(screen.getByRole("button", { name: /How long is the return window/ }));
-    expect(screen.getByRole("dialog", { name: "Case" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^How long is the return window/ }));
+    expect(screen.getByRole("heading", { name: "Case" })).toBeInTheDocument();
     expect(window.history.length).toBe(length + 1);
     expect(new URL(window.location.href).searchParams.get("case")).toBe("c1");
 
@@ -337,7 +342,7 @@ describe("the dataset page", () => {
     refresh();
     state.linked = null;
     refresh();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Case" })).toBeNull();
   });
 
   it("opens the case a link names, once, and edits it from there", async () => {

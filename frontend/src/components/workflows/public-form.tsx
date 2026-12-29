@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { CheckCircle2, Loader2, ArrowRight, ClipboardList } from "lucide-react";
+import { CheckCircle2, ArrowRight, ClipboardList } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -206,7 +207,7 @@ export function PublicForm({
         disabled={sending || preview}
         style={formButtonStyle(page.appearance?.accent)}
       >
-        {sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {sending && <Spinner className="h-4 w-4" aria-hidden="true" />}
         {page.submit_label}
         {!sending && <ArrowRight className="size-4" aria-hidden />}
       </Button>

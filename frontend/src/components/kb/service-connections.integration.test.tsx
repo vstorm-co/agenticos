@@ -1,3 +1,4 @@
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -104,7 +105,7 @@ describe("ServiceConnections", () => {
     serve({ manage: true, services: [service({ is_active: active })] });
     vi.mocked(apiClient.patch).mockResolvedValue(service({ is_active: !active }));
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await chooseRowAction("GPU box", "Edit");
     expect(screen.getByRole("switch", { name: "Active" })).toHaveAttribute(
       "aria-checked",
       String(active),
@@ -123,7 +124,7 @@ describe("ServiceConnections", () => {
     serve({ manage: true, services: [service({ is_active: false })] });
     vi.mocked(apiClient.patch).mockResolvedValue(service({ name: "Renamed", is_active: false }));
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await chooseRowAction("GPU box", "Edit");
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Renamed");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -234,7 +235,7 @@ describe("ServiceConnections", () => {
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await screen.findByText("GPU box");
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove GPU box" }));
+    await chooseRowAction("GPU box", "Remove");
     await userEvent.click(screen.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/service-connections/ls-1"));
@@ -247,7 +248,7 @@ describe("ServiceConnections", () => {
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await screen.findByText("GPU box");
 
-    expect(screen.queryByRole("button", { name: "Remove Shared OCR" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions for Shared OCR" })).toBeNull();
   });
 
   it("offers the app admin the deployment's row to remove", async () => {
@@ -255,7 +256,8 @@ describe("ServiceConnections", () => {
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await screen.findByText("GPU box");
 
-    expect(screen.getByRole("button", { name: "Remove Shared OCR" })).toBeInTheDocument();
+    const menu = await openRowActions("Shared OCR");
+    expect(menu.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
   });
 
   it("says when the list could not be read, rather than showing an empty list", async () => {
@@ -384,7 +386,7 @@ describe("ServiceConnections", () => {
     serve({ manage: true, manageBudgets: true, services: [gateway] });
     vi.mocked(apiClient.patch).mockResolvedValue(gateway);
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await chooseRowAction("GPU box", "Edit");
     const price = screen.getByLabelText("Price (USD per 1M tokens)");
     expect(price).toHaveValue(0.5);
     // The stored "0.500000" read back as 0.5 is no change.
@@ -412,7 +414,7 @@ describe("ServiceConnections", () => {
     serve({ manage: true, manageBudgets: true, services: [gateway] });
     vi.mocked(apiClient.patch).mockResolvedValue(gateway);
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await chooseRowAction("GPU box", "Edit");
     await userEvent.type(screen.getByLabelText("Price (USD per 1M tokens)"), "0");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -427,7 +429,7 @@ describe("ServiceConnections", () => {
     const gateway = service({ provider: "openai_compatible", requires_key: true, secret_id: null });
     serve({ manage: true, manageBudgets: true, services: [gateway] });
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await chooseRowAction("GPU box", "Edit");
     expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
     await userEvent.click(screen.getByLabelText("Vault key"));
     await userEvent.click(await screen.findByRole("option", { name: /Gateway key/ }));
@@ -445,7 +447,7 @@ describe("ServiceConnections", () => {
     serve({ manage: true, services: [gateway] });
     vi.mocked(apiClient.patch).mockResolvedValue(gateway);
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await chooseRowAction("GPU box", "Edit");
     expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
     expect(screen.getByLabelText("Address")).toBeDisabled();
     expect(screen.getByLabelText("Vault key")).toBeDisabled();
@@ -729,7 +731,7 @@ describe("ServiceConnections", () => {
       serve({ manage: true });
       render(<KnowledgeIntegrations targets={[]} />, { wrapper });
       await screen.findByText("GPU box");
-      await userEvent.click(screen.getByRole("button", { name: "Edit GPU box" }));
+      await chooseRowAction("GPU box", "Edit");
       return screen.getByRole("dialog");
     }
 
@@ -816,7 +818,7 @@ describe("ServiceConnections", () => {
       serve({ manage: true, estimate: "pending" });
       render(<KnowledgeIntegrations targets={[]} />, { wrapper });
       await screen.findByText("GPU box");
-      await userEvent.click(screen.getByRole("button", { name: "Edit GPU box" }));
+      await chooseRowAction("GPU box", "Edit");
       await userEvent.clear(screen.getByLabelText("Address"));
       await userEvent.type(screen.getByLabelText("Address"), "http://ollama-2:11434/v1");
 
@@ -830,7 +832,7 @@ describe("ServiceConnections", () => {
       serve({ manage: true, estimate: "error" });
       render(<KnowledgeIntegrations targets={[]} />, { wrapper });
       await screen.findByText("GPU box");
-      await userEvent.click(screen.getByRole("button", { name: "Edit GPU box" }));
+      await chooseRowAction("GPU box", "Edit");
       await userEvent.clear(screen.getByLabelText("Address"));
       await userEvent.type(screen.getByLabelText("Address"), "http://ollama-2:11434/v1");
 
@@ -877,7 +879,7 @@ describe("ServiceConnections", () => {
       vi.mocked(apiClient.post).mockResolvedValue(passed);
       render(<KnowledgeIntegrations targets={[]} />, { wrapper });
       await screen.findByText("Gateway");
-      await userEvent.click(screen.getByRole("button", { name: "Edit Gateway" }));
+      await chooseRowAction("Gateway", "Edit");
       await userEvent.click(screen.getByLabelText("Vault key"));
       await userEvent.click(await screen.findByRole("option", { name: /Gateway key/ }));
       await userEvent.click(screen.getByRole("button", { name: "Test" }));
@@ -916,13 +918,13 @@ describe("who may edit which row", () => {
     serve({ manage: true });
     const { unmount } = render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await screen.findByText("GPU box");
-    expect(screen.getByRole("button", { name: "Edit GPU box" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Edit Shared OCR" })).toBeNull();
+    expect(screen.getByRole("button", { name: "More actions for GPU box" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "More actions for Shared OCR" })).toBeNull();
     unmount();
 
     serve({ manage: true, appAdmin: true });
     render(<KnowledgeIntegrations targets={[]} />, { wrapper });
     await screen.findByText("GPU box");
-    expect(screen.getByRole("button", { name: "Edit Shared OCR" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "More actions for Shared OCR" })).toBeVisible();
   });
 });

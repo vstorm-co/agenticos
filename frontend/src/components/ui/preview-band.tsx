@@ -26,11 +26,14 @@ const BAND =
 export function PreviewBand({
   tint,
   chip,
+  className,
   children,
 }: {
   /** A CSS colour; the band mixes it into the card's own surface in both themes. */
   tint: string;
   chip?: ReactNode;
+  /** For a card with its own padding, or content that needs a taller band. */
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -40,6 +43,7 @@ export function PreviewBand({
       className={cn(
         BAND,
         "bg-[color-mix(in_oklab,var(--tint)_50%,var(--color-card))] dark:bg-[color-mix(in_oklab,var(--tint)_26%,var(--color-card))]",
+        className,
       )}
     >
       <div aria-hidden className="absolute inset-0">

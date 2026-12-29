@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Globe, Loader2, Lock, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, Globe, Lock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -264,7 +265,7 @@ export function ShareDialog({
             disabled={isLoading || isSharing || chosen === undefined}
             className="shrink-0"
           >
-            {isSharing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {isSharing && <Spinner className="h-4 w-4" aria-hidden />}
             {tSharing("share")}
           </Button>
         </div>
@@ -293,7 +294,7 @@ export function ShareDialog({
         <h3 className="text-sm font-medium">{tSharing("peopleWithAccess")}</h3>
         {isLoading && people.length === 0 ? (
           <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
             {tc("loading")}
           </p>
         ) : error != null && people.length === 0 ? null : people.length === 0 ? (
@@ -332,7 +333,7 @@ export function ShareDialog({
                   className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
                   aria-label={t("revokeAccess")}
                 >
-                  {revokingId === share.id ? <Loader2 className="animate-spin" /> : <X />}
+                  {revokingId === share.id ? <Spinner /> : <X />}
                 </IconButton>
               </li>
             ))}

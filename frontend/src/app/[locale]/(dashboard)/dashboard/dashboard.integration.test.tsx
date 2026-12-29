@@ -359,6 +359,8 @@ function respond(path: string, options?: { params?: Record<string, string> }): u
       return [];
     case "/workflows/summary":
       return { runs: 0, succeeded: 0, failed: 0, cost_usd: 0, needs_you: 0, workflows: [] };
+    case "/me/agenda":
+      return { tasks: { items: [] }, runs: { items: [] } };
     default:
       return { items: [], total: 0 };
   }
@@ -727,13 +729,14 @@ describe("the viewer's dashboard", () => {
       expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull(),
     );
 
-    // The my-agents card under its overridden title.
-    expect(screen.getByText("dashboard.widgets.my-agents.sharedTitle")).toBeInTheDocument();
+    // The agents they may read; nothing about runs they cannot start.
+    expect(
+      await screen.findByRole("region", { name: "dashboard.myDay.agents" }),
+    ).toBeInTheDocument();
     await waitFor(() => expect(callsTo("/agents").length).toBeGreaterThan(0));
 
     // Not merely unrendered - never fetched.
     expect(callsTo("/stats/usage")).toHaveLength(0);
-    expect(callsTo("/approvals")).toHaveLength(0);
     expect(callsTo("/spend")).toHaveLength(0);
     expect(callsTo("/orgs/org1/members")).toHaveLength(0);
     expect(callsTo("/admin/stats")).toHaveLength(0);
@@ -755,14 +758,13 @@ describe("the member's dashboard", () => {
       expect((options as { params: Record<string, string> }).params.scope).toBe("own");
     }
     expect(callsTo("/ratings/summary")).toHaveLength(0);
-    expect(callsTo("/approvals")).toHaveLength(0);
     expect(callsTo("/orgs/org1/members")).toHaveLength(0);
   });
 
   it.each([
-    ["before", 0],
-    ["after", 40],
-  ])("puts Discover %s the summary when %i runs are on record", async (place, runs) => {
+    [true, 0],
+    [false, 40],
+  ])("shows Discover (%s) with %i runs on record", async (shown, runs) => {
     auth.role = "member";
     auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
     vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) =>
@@ -774,43 +776,10 @@ describe("the member's dashboard", () => {
     );
 
     render(<DashboardPage />, { wrapper });
-    const discover = await screen.findByText("dashboard.discover.title");
-    const summary = await screen.findByText("dashboard.widgets.my-summary.title");
-    const follows = discover.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(Boolean(follows)).toBe(place === "before");
-  });
-
-  it("leaves Recent visuals out until something has been drawn", async () => {
-    auth.role = "member";
-    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
-    let items: unknown[] = [];
-    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) =>
-      Promise.resolve(
-        path.startsWith("/visuals?")
-          ? { items }
-          : respond(path, options as { params?: Record<string, string> }),
-      ),
+    await screen.findByRole("region", { name: "dashboard.widgets.my-summary.title" });
+    await waitFor(() =>
+      expect(screen.queryByText("dashboard.discover.title") !== null).toBe(shown),
     );
-
-    const { unmount } = render(<DashboardPage />, { wrapper });
-    await screen.findByText("dashboard.widgets.my-summary.title");
-    await waitFor(() => expect(callsTo("/visuals?limit=6").length).toBeGreaterThan(0));
-    expect(screen.queryByText("dashboard.widgets.recent-visuals.title")).toBeNull();
-    unmount();
-
-    items = [
-      {
-        id: "v1",
-        kind: "svg",
-        title: "Org chart",
-        conversation_id: "c1",
-        created_at: "2026-08-01T10:00:00Z",
-        has_thumbnail: true,
-        artifact_id: null,
-      },
-    ];
-    render(<DashboardPage />, { wrapper });
-    expect(await screen.findByText("dashboard.widgets.recent-visuals.title")).toBeInTheDocument();
   });
 
   it("never asks who else is using it", async () => {
@@ -1229,54 +1198,16 @@ it("waits for a saved arrangement before mounting and fetching default widgets",
   view.unmount();
 });
 
-it("keeps one loading state until onboarding and briefing can mount in their final shape", async () => {
-  const pending = Promise.withResolvers<unknown>();
-  const org = "00000000-0000-4000-8000-000000000001";
-  useOrgStore.setState({ activeOrgId: org });
-  const previous = vi.mocked(apiClient.get).getMockImplementation()!;
-  vi.mocked(apiClient.get).mockImplementation((path, options) =>
-    path === "/me/onboarding" ? pending.promise : previous(path, options),
-  );
+it("shows the person's own figures once, under the greeting", async () => {
   render(<DashboardPage />, { wrapper });
-  await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/me/onboarding"));
-  expect(document.querySelectorAll('[role="status"][aria-busy="true"]')).toHaveLength(1);
-  expect(screen.queryByRole("heading", { name: "dashboard.widgets.suggestions.title" })).toBeNull();
-  pending.resolve({
-    organization_id: org,
-    organization_name: "Demo",
-    goal: null,
-    dismissed: true,
-    completed: true,
-    can_prepare: true,
-    can_configure_model: true,
-    support_email: null,
-    agents: [],
-    latest_conversation_id: null,
-    latest_completed_at: null,
-    has_result: true,
-    has_activity: true,
-  });
   expect(
-    await screen.findByRole("heading", { name: "dashboard.widgets.suggestions.title" }),
-  ).toBeInTheDocument();
-  expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull();
-});
-
-it("shows personal metrics once, before the briefing", async () => {
-  render(<DashboardPage />, { wrapper });
-  const briefing = await screen.findByRole("heading", {
-    name: "dashboard.widgets.suggestions.title",
-  });
-  const summary = screen.getByRole("heading", { name: "dashboard.widgets.my-summary.title" });
-  expect(
-    screen.getAllByRole("heading", { name: "dashboard.widgets.my-summary.title" }),
+    await screen.findAllByRole("region", { name: "dashboard.widgets.my-summary.title" }),
   ).toHaveLength(1);
-  expect(summary.compareDocumentPosition(briefing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("keeps Me free of quality-management cards and their requests", async () => {
   render(<DashboardPage />, { wrapper });
-  await screen.findByRole("heading", { name: "dashboard.widgets.suggestions.title" });
+  await screen.findByRole("region", { name: "dashboard.widgets.my-summary.title" });
   for (const widget of [
     "eval-runs",
     "eval-suites",

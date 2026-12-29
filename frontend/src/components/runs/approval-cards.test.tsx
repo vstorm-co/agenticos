@@ -785,3 +785,21 @@ it("explains the application administration requirement for deployment changes",
     ),
   ).toBeInTheDocument();
 });
+
+it("reads a message going out as its first lines until somebody opens it", async () => {
+  inIntl(
+    <QueryClientProvider client={new QueryClient()}>
+      <PendingApproval
+        quoted
+        deciding={false}
+        onDecide={vi.fn()}
+        approval={approval({
+          tool_id: "gmail_send_message",
+          tool_args: { to: "a@example.com", subject: "Offer", body: "Hello\nAnna" },
+        })}
+      />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Hello Anna" }));
+  expect(screen.queryByRole("button", { name: "Hello Anna" })).toBeNull();
+});

@@ -5,12 +5,12 @@ import { Eye, PencilLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Button,
   ChoiceGroup,
 } from "@/components/ui";
@@ -43,19 +43,17 @@ export function MentionShareDialog({
   const shareable = people?.filter((one) => one.canShare) ?? [];
   const closed = people?.filter((one) => !one.canShare) ?? [];
   return (
-    <AlertDialog
+    <Dialog
       open={people !== null}
       onOpenChange={(open) => {
         if (!open) onAnswer("cancel");
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("title", { count: people?.length ?? 0 })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {shareable.length > 0 ? t("ask") : t("cannot")}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("title", { count: people?.length ?? 0 })}</DialogTitle>
+          <DialogDescription>{shareable.length > 0 ? t("ask") : t("cannot")}</DialogDescription>
+        </DialogHeader>
         <ul className="space-y-2" aria-label={t("people")}>
           {people?.map(({ person, canShare }) => (
             <li key={person.id} className="flex min-w-0 items-center gap-2 text-sm">
@@ -90,7 +88,7 @@ export function MentionShareDialog({
         {shareable.length > 0 && closed.length > 0 && (
           <p className="text-muted-foreground text-xs">{t("someNotTold")}</p>
         )}
-        <AlertDialogFooter>
+        <DialogFooter>
           <Button variant="ghost" onClick={() => onAnswer("cancel")}>
             {t("cancel")}
           </Button>
@@ -100,8 +98,8 @@ export function MentionShareDialog({
           {shareable.length > 0 && (
             <Button onClick={() => onAnswer({ share: level })}>{t("shareAndSend")}</Button>
           )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -7,13 +7,12 @@ import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Database, Plus, Sparkles, Plug } from "lucide-react";
+import { Database, Plus, RefreshCw, Sparkles, Plug } from "lucide-react";
 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/states";
 import {
-  Badge,
   ResourceCard,
   ResourceCardHeader,
   ResourceCardDescription,
@@ -208,6 +207,7 @@ export default function RAGPage() {
                 {shown.map((kb) => (
                   <KBCard key={kb.id} kb={kb} />
                 ))}
+                {mayEdit && groupId === null && <SyncCard onOpen={() => setTab("integrations")} />}
               </div>
             )}
           </ListCard>
@@ -250,12 +250,8 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
     );
   }
 
-  // The class list below is a class list, not a message. It was in
-  // `messages/en.json` as `groupBorderBorderBg2`, read through
-  // `useTranslations` and handed to `cn()` - a translator opening `pl.json` was
-  // being asked to translate Tailwind. Its leading `group` is gone with it: the
-  // only `group-hover` in this file was on the delete button #303 removed, so
-  // it named a relationship nothing was on the other end of.
+  const failed = kb.failed_count ?? 0;
+  const reading = kb.document_count - (kb.indexed_count ?? 0) - failed;
   return (
     <ResourceCard>
       {/* The card is a link and nothing else, so the layering is a link over
@@ -270,57 +266,70 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
 
       <PreviewBand
         tint={seedPastel(kb.id)}
-        chip={<PreviewChip>{t("documentCount", { count: kb.document_count })}</PreviewChip>}
+        chip={
+          failed > 0 ? (
+            <PreviewChip tone="draft">{t("filesFailed", { count: failed })}</PreviewChip>
+          ) : kb.document_count === 0 ? null : reading > 0 ? (
+            <PreviewChip tone="off">{t("filesReading", { count: reading })}</PreviewChip>
+          ) : (
+            <PreviewChip tone="live">{t("filesReady")}</PreviewChip>
+          )
+        }
       >
         <FilePreview types={kb.file_types ?? []} />
       </PreviewBand>
-      <ResourceCardHeader className="pointer-events-none">
-        <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
-          <Database className="size-5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1 space-y-2">
-          <h3 className="text-foreground line-clamp-2 text-base font-semibold break-words">
-            {kb.name}
-          </h3>
-          <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
-        </div>
-      </ResourceCardHeader>
+      <div className="pointer-events-none min-w-0 space-y-1">
+        <h3 className="text-foreground line-clamp-2 text-base font-semibold break-words">
+          {kb.name}
+        </h3>
+        <p className="text-muted-foreground text-sm">
+          {[
+            t("documentCount", { count: kb.document_count }),
+            kb.is_default && t("default"),
+            kb.scope === "app" && t("scopeApp"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
       {kb.description && (
-        <ResourceCardDescription className="pointer-events-none my-3 line-clamp-2 sm:my-4">
+        <ResourceCardDescription className="pointer-events-none mt-3 line-clamp-2">
           {kb.description}
         </ResourceCardDescription>
       )}
-      <div className="pointer-events-none relative mt-auto">
-        {(kb.used_by?.length ?? 0) > 0 && <UsedBy agents={kb.used_by} className="mt-2" />}
-
-        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-2">
-          {kb.is_default && (
-            <Badge variant="outline" className="font-normal">
-              {t("default")}
-            </Badge>
-          )}
-          {/* The audience chip above already says personal or organization; only
-              a deployment-wide collection has something to add. */}
-          {kb.scope === "app" && (
-            <span className="inline-flex items-center gap-2 truncate">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{t("scopeApp")}</span>
-            </span>
-          )}
-          {/* Above the card's link, and in the arrow's place for whoever may give
-              it to an agent - the next step after filling a base (#2075). */}
-          {canAdd ? (
-            <AddToAgent
-              resource={{ kind: "collection", id: kb.id }}
-              name={kb.name}
-              variant="ghost"
-              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto -me-2 h-8 text-sm"
-            />
-          ) : (
-            <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />
-          )}
-        </ResourceCardFooter>
+      <div className="pointer-events-none relative mt-auto flex min-h-8 items-center gap-3 pt-4">
+        {(kb.used_by?.length ?? 0) > 0 ? (
+          <UsedBy agents={kb.used_by} className="flex-1" />
+        ) : (
+          <span className="flex-1" />
+        )}
+        <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
+        {/* Above the card's link: the next step after filling a base (#2075). */}
+        {canAdd && (
+          <AddToAgent
+            resource={{ kind: "collection", id: kb.id }}
+            name={kb.name}
+            variant="ghost"
+            className="touch:min-h-11 pointer-events-auto relative z-10 -me-2 h-8 text-sm"
+          />
+        )}
       </div>
     </ResourceCard>
+  );
+}
+
+/** The way to fill a base without uploading by hand, where somebody would look for it. */
+function SyncCard({ onOpen }: { onOpen: () => void }) {
+  const t = useTranslations("pages.kb");
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="text-muted-foreground hover:text-foreground hover:border-foreground/25 focus-visible:ring-ring flex min-h-52 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-6 text-center transition-colors outline-none focus-visible:ring-2 max-md:hidden"
+    >
+      <RefreshCw className="size-5" aria-hidden />
+      <span className="text-foreground font-semibold">{t("keepInSync")}</span>
+      <span className="max-w-60 text-sm">{t("keepInSyncWhy")}</span>
+    </button>
   );
 }

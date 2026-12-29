@@ -104,6 +104,7 @@ export interface CaseQuery {
   limit?: number;
   /** Whether the run is still answering, so the table is read again while it is. */
   live?: boolean;
+  enabled?: boolean;
 }
 
 /** A page of a run's cases, each with every attempt every arm made at it. */
@@ -117,6 +118,7 @@ export function useEvalCases(
     skip = 0,
     limit = 50,
     live = false,
+    enabled = true,
   }: CaseQuery = {},
 ) {
   const query = useQuery({
@@ -129,6 +131,7 @@ export function useEvalCases(
       for (const id of caseIds ?? []) params.append("case_id", id);
       return apiClient.get<EvalCaseList>(`/eval-runs/${runId}/cases?${params}`);
     },
+    enabled,
     placeholderData: (previous) => previous,
     ...livePolling<EvalCaseList>(LIVE_POLL_MS, () => live),
   });

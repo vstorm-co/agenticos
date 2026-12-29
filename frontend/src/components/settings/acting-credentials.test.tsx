@@ -69,7 +69,7 @@ describe("ActingCredentialsSection", () => {
     render(<ActingCredentialsSection />);
 
     await userEvent.click(screen.getByRole("button", { name: "Revoke all" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("deploy script")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Revoke all" }));
 
@@ -84,7 +84,7 @@ describe("ActingCredentialsSection", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Revoke all" }));
     await userEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revoke all" }),
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Revoke all" }),
     );
 
     expect(failure).toHaveBeenCalledWith("Couldn't revoke them. Try again.");

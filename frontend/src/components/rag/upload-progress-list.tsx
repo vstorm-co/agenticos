@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { useTranslations } from "next-intl";
 
 import { Progress } from "@/components/ui";
@@ -34,7 +34,7 @@ export function UploadProgressList({
         <div key={up.uploadId}>
           <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
             <span className="text-foreground flex min-w-0 items-center gap-2 font-medium">
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              <Spinner className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate" title={up.filename}>
                 {up.filename}
               </span>

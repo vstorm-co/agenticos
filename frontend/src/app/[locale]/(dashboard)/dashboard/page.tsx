@@ -8,23 +8,19 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/ui/spinner";
-import { useStart } from "@/hooks/use-start";
-import { useSuggestions } from "@/hooks/use-suggestions";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardPresetMenu } from "@/components/dashboard/dashboard-preset-menu";
 import { PeriodControl } from "@/components/dashboard/period-control";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DashboardHeader, MeHeader } from "@/components/dashboard/me-header";
-import { MeOpening } from "@/components/dashboard/me-opening";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { MyDay } from "@/components/dashboard/my-day/my-day";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { DiscoverTips } from "@/components/dashboard/discover-tips";
 import { QuietGroup } from "@/components/dashboard/quiet-group";
 import { StartChecklist } from "@/components/dashboard/start-checklist";
 import { ViewSwitcher } from "@/components/dashboard/view-switcher";
 import { WIDGET_COMPONENTS } from "@/components/dashboard/widgets";
-import { MySummaryWidget } from "@/components/dashboard/widgets/my-summary";
-import { RECENT_VISUALS_SHOWN } from "@/components/dashboard/widgets/recent-visuals";
-import { useRecentVisuals } from "@/hooks/use-recent-visuals";
 import { Button } from "@/components/ui";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { ErrorState, EmptyState } from "@/components/states";
@@ -140,22 +136,13 @@ export default function DashboardPage() {
   const { presets, savePreset, removePreset } = useDashboardPresets(viewParam === "org");
   const groupParam = searchParams.get("group");
   const personal = (viewParam === null && !configuredHome) || viewParam === "me";
-  const start = useStart(personal);
-  const briefing = useSuggestions(personal && can(Perm.agentsRun));
-  // The same question the summary card asks, so it is one request: a person
-  // with nothing run yet sees what the product does before empty figures.
+  // The same question the summary asks, so it is one request: a person with
+  // nothing run yet sees what the product does before empty figures.
   const own = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own", enabled: personal && can(Perm.agentsRun) },
   );
   const nothingRunYet = own.usage !== null && own.usage.total_runs === 0;
-  // The same question the Recent visuals card asks. Until something has been
-  // drawn the card is left out: empty, it was 600px saying so at the foot of Me.
-  const visuals = useRecentVisuals(RECENT_VISUALS_SHOWN, personal);
-  const noVisuals = !visuals.error && visuals.visuals.length === 0;
-  const openingLoading =
-    personal &&
-    ((activeOrgId !== null && start.isLoading) || (can(Perm.agentsRun) && briefing.isLoading));
 
   // can() answers false while permissions load; resolving the audience from
   // that would flash a viewer-shaped page at a steward. Wait for the saved
@@ -370,32 +357,9 @@ export default function DashboardPage() {
     </div>
   );
 
-  const sections = visible;
-
-  const personalSummary =
-    view === "me"
-      ? sections
-          .flatMap((section) => section.entries)
-          .find((entry) => entry.widget === "my-summary")
-      : undefined;
-
-  const bandSections =
-    view === "me"
-      ? sections
-          .map((section) => ({
-            ...section,
-            entries: section.entries.filter(
-              (entry) =>
-                !(personalSummary && entry.widget === "my-summary") &&
-                !(noVisuals && entry.widget === "recent-visuals"),
-            ),
-          }))
-          .filter((section) => section.entries.length > 0)
-      : sections;
-
   const bands = (
     <div className={cn(BAND_GAP, "mt-6")}>
-      {bandSections.map((section) => {
+      {visible.map((section) => {
         // A custom divider carries the person's own caption (`title`) and an
         // accent; the curated defaults carry a translated `titleKey` and no
         // colour. Neutral is the absence of an accent — rendered plain, like a
@@ -500,24 +464,27 @@ export default function DashboardPage() {
       ) : (
         <DashboardHeader description={t(`views.${view}.description`)} actions={headerActions} />
       )}
-      <ViewSwitcher
-        views={available}
-        view={view}
-        onViewChange={changeView}
-        groups={groups}
-        groupId={group?.id ?? null}
-        onGroupChange={changeGroup}
-        actions={
-          !phone && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div data-tour="dashboard-filters">
-                <PeriodControl period={period} onChange={changePeriod} variant="menu" />
-              </div>
-              {arrangeActions}
-            </div>
-          )
-        }
-      />
+      <PageToolbar>
+        <ViewSwitcher
+          views={available}
+          view={view}
+          onViewChange={changeView}
+          groups={groups}
+          groupId={group?.id ?? null}
+          onGroupChange={changeGroup}
+          actions={
+            !phone &&
+            view !== "me" && (
+              <>
+                <div data-tour="dashboard-filters">
+                  <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+                </div>
+                {arrangeActions}
+              </>
+            )
+          }
+        />
+      </PageToolbar>
       <div
         key={panelKey}
         className={cn(styles.panel, "flex flex-1 flex-col gap-6 [&>*]:mt-0")}
@@ -530,7 +497,13 @@ export default function DashboardPage() {
           if (event.target === event.currentTarget) setAnimatedPanel(null);
         }}
       >
-        {visible.length === 0 ? (
+        {view === "me" ? (
+          <>
+            {nothingRunYet && activeOrgId && <StartChecklist orgId={activeOrgId} />}
+            {nothingRunYet && <DiscoverTips />}
+            <MyDay period={period} onPeriodChange={changePeriod} />
+          </>
+        ) : visible.length === 0 ? (
           <EmptyState
             icon={LayoutGrid}
             title={t("edit.emptyTitle")}
@@ -546,26 +519,6 @@ export default function DashboardPage() {
           own view or the organization's - not beside a group's or the host's
           numbers. */}
             {activeOrgId && view === "org" && <StartChecklist orgId={activeOrgId} />}
-            {view === "me" && nothingRunYet && <DiscoverTips />}
-            {personalSummary && (
-              <div className="min-h-40">
-                <MySummaryWidget
-                  title={t(personalSummary.titleKey ?? "widgets.my-summary.title")}
-                  hint={t("widgets.my-summary.description")}
-                  period={
-                    personalSummary.options?.period
-                      ? resolvePreset(personalSummary.options.period)
-                      : period
-                  }
-                  options={personalSummary.options}
-                  seeAll={WIDGETS["my-summary"].seeAll}
-                />
-              </div>
-            )}
-            {view === "me" && (
-              <MeOpening orgId={activeOrgId} period={period} pending={openingLoading} />
-            )}
-            {view === "me" && !nothingRunYet && <DiscoverTips />}
             {/* The bands own a rhythm of their own, four times the gap between two
           cards, which is what makes a band read as a band. The header and the
           control strip stays 16px above the first surface; the panel owns

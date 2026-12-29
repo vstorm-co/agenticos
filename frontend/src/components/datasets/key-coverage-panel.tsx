@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useId, useState } from "react";
-import { Loader2, SearchCheck } from "lucide-react";
+import { SearchCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
@@ -80,7 +81,7 @@ function AgentCoverage({ datasetId, agent }: { datasetId: string; agent: Agent }
       {agent.can_edit && (
         <Button size="sm" onClick={start} disabled={starting || running}>
           {starting || running ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
           ) : (
             <SearchCheck className="size-4" aria-hidden />
           )}
@@ -103,7 +104,7 @@ function Report({ report }: { report: KeyCoverageReport }) {
   if (report.status === "running") {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <Spinner className="size-4" aria-hidden />
         {t("running")}
       </p>
     );

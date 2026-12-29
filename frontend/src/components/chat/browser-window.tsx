@@ -1,6 +1,6 @@
 "use client";
 
-import { NATIVE_CHOICE } from "@/components/ui/control-styles";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
@@ -482,12 +482,7 @@ export function BrowserWindow({
           only to the person the run acts for - the server says who that is. */}
       {hold.holding && control?.canRemember && host && (
         <label className="border-border flex cursor-pointer items-center gap-2 border-b px-3 py-2 text-sm">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(event) => setRemember(event.target.checked)}
-            className={cn(NATIVE_CHOICE, "size-4")}
-          />
+          <Checkbox checked={remember} onCheckedChange={(on) => setRemember(on === true)} />
           <span>{tb("rememberSignIn", { site: host })}</span>
         </label>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { clientUuid } from "@/lib/ids";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useLayoutEffect, useRef, useEffect } from "react";
@@ -133,9 +134,8 @@ export function HtmlEditor({
           {!previewing && active && (
             <label className="block space-y-1 text-xs font-medium">
               {t("visual")}
-              <select
+              <NativeSelect
                 aria-label={t("visual")}
-                className="border-input bg-background block h-9 w-full rounded-lg border px-2 text-sm"
                 value={active.start.startOffset}
                 onChange={(event) => {
                   setOffset(Number(event.currentTarget.value));
@@ -147,7 +147,7 @@ export function HtmlEditor({
                     {`${index + 1}. <${block.tag}> ${block.text.slice(0, 64)}`}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           )}
           {!previewing && active?.file && (

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -167,6 +167,16 @@ describe("SkillHistory", () => {
 
     expect(toast.error).toHaveBeenCalledWith("The line moved");
     expect(screen.queryByText(/comes back as the newest version/)).toBeNull();
+  });
+
+  it("says which version a restore made", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "m3", number: 3 });
+    mount();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Restore v1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("v3")));
   });
 
   it("drops the question when the person cancels", async () => {

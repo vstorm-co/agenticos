@@ -6,6 +6,7 @@ import { ChevronRight, Shield, Search } from "lucide-react";
 
 import { UserDetailDrawer } from "@/components/admin/user-detail-drawer";
 import { ErrorState } from "@/components/states";
+import { SplitView } from "@/components/ui/side-panel";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
   Badge,
@@ -226,7 +227,20 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <SplitView
+      panel={
+        <UserDetailDrawer
+          user={drawerUser}
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          onUpdate={updateUser}
+          onAccessChanged={() => load(page, search, sort.by, sort.dir)}
+          onDelete={deleteUser}
+          onImpersonate={impersonateUser}
+          onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
+        />
+      }
+    >
       <ListCard
         fill
         namedByPage
@@ -292,7 +306,6 @@ export default function AdminUsersPage() {
               t("noUsersYet")
             )
           }
-          className="rounded-none border-0 bg-transparent"
         />
 
         {!error && (
@@ -307,17 +320,6 @@ export default function AdminUsersPage() {
           </ListCardFootRow>
         )}
       </ListCard>
-
-      <UserDetailDrawer
-        user={drawerUser}
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        onUpdate={updateUser}
-        onAccessChanged={() => load(page, search, sort.by, sort.dir)}
-        onDelete={deleteUser}
-        onImpersonate={impersonateUser}
-        onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
-      />
-    </div>
+    </SplitView>
   );
 }

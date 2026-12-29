@@ -16,6 +16,7 @@ import { useAllAgentVersions } from "@/hooks";
 import { duplicateDelegateIds, pinStatus, type PinStatus } from "@/lib/agent-spec";
 import type { Agent, DelegationMode, SubagentRef } from "@/types/agents";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface DelegateListProps {
   /** The organization's agents, as the caller may see them. */
@@ -92,9 +93,9 @@ export function DelegateList({
       </div>
 
       {subagents.length === 0 ? (
-        <p className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-4 text-xs">
+        <EmptyNote>
           {canDelegate ? t("noDelegatesYet") : t("delegatingNeedsRunPermission")}
-        </p>
+        </EmptyNote>
       ) : (
         <ul className="divide-y rounded-lg border">
           {subagents.map((ref, index) => (

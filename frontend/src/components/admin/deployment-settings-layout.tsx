@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState, type ReactNode } from "react";
 import { useUrlState } from "@/hooks/use-url-state";
-import { Bell, Files, Loader2, Palette, Save, Server, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Files, Palette, Save, Server, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,7 @@ export function DeploymentSettingsLayout({
               onClick={dirty ? onSave : onContinue}
               disabled={pending || invalid || (!dirty && !onContinue)}
             >
-              {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              {pending ? <Spinner className="size-4" /> : <Save className="size-4" />}
               {onContinue ? tStart("saveContinue") : tc("save")}
             </Button>
           </div>

@@ -71,7 +71,7 @@ export function WorkflowRunApprovals({
       >
         {t("runApprovalsTitle")}
       </h2>
-      <ul className="bg-card divide-y rounded-xl border">
+      <ul className="space-y-2">
         {stepApprovals.map((approval) => (
           <li key={approval.id}>
             <StepApprovalRow

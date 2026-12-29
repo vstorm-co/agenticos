@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "./dialog";
 import { Input } from "./input";
 import { Label } from "./label";
@@ -18,8 +19,11 @@ import { useTranslations } from "next-intl";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 
 export interface ConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** With a `trigger` the dialog keeps its own state; both are for a caller that opens it itself. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The button that asks. Confirming closes the dialog. */
+  trigger?: React.ReactNode;
   title: string;
   description?: React.ReactNode;
   /** Shown between the description and the buttons, e.g. why a confirm was refused. */
@@ -44,8 +48,9 @@ export interface ConfirmDialogProps {
  * deletes across KB / orgs / collections / account.
  */
 export function ConfirmDialog({
-  open,
+  open: openedByCaller,
   onOpenChange,
+  trigger,
   title,
   description,
   children,
@@ -57,10 +62,14 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   const t = useTranslations("ui");
+  const tCommon = useTranslations("common");
   // Resolved in the body, not as a default parameter: the translator is declared here,
   // and a default cannot reach a value that does not exist yet.
-  const confirmWords = confirmLabel ?? t("confirm");
+  const confirmWords = confirmLabel ?? tCommon("confirm");
   const cancelWords = cancelLabel ?? t("cancel");
+  const [ownOpen, setOwnOpen] = React.useState(false);
+  const open = openedByCaller ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [typed, setTyped] = React.useState("");
 
   // Cleared as the dialog closes, during render rather than in an effect: an
@@ -70,7 +79,8 @@ export function ConfirmDialog({
   const canConfirm = !loading && (!confirmText || typed.trim() === confirmText);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent dismissible={!loading} className={DIALOG_CONFIRM}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -105,14 +115,17 @@ export function ConfirmDialog({
         )}
 
         <DialogFooter className={confirmText ? "max-md:flex-col" : undefined}>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={loading}>
             {cancelWords}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
             loading={loading}
             disabled={!canConfirm}
-            onClick={() => void onConfirm()}
+            onClick={() => {
+              if (trigger) setOpen(false);
+              void onConfirm();
+            }}
           >
             {confirmWords}
           </Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { BookOpen } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -58,10 +59,10 @@ export function useChartSources(spec: ChartSpec) {
       <div className="mt-3 border-t pt-2 text-sm">
         <label className="text-muted-foreground flex min-h-9 items-center gap-2 text-xs">
           <BookOpen className="size-4 shrink-0" aria-hidden />
-          <select
+          <NativeSelect
             aria-label={t("sources")}
             value={selected ? id : ""}
-            className="bg-card focus-visible:ring-ring min-h-9 min-w-0 cursor-pointer rounded-lg py-1 pe-1 focus-visible:ring-2"
+            className="h-9 w-auto min-w-0"
             onChange={(event) => select(event.currentTarget.value)}
           >
             <option value="">{t("sources")}</option>
@@ -70,7 +71,7 @@ export function useChartSources(spec: ChartSpec) {
                 {point.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <div aria-live="polite" className="space-y-2 break-words">
           {selected?.values.map(({ series, value, source }, i) => (

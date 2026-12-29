@@ -68,6 +68,24 @@ function renderNav() {
   return render(<SidebarNav />);
 }
 
+/** The column of a person who picked their own entries: every group, as it was picked. */
+const ownColumn = () => (
+  <ConsolePresentationContext.Provider
+    value={{
+      navigation: null,
+      ownNavigation: true,
+      dashboardDefault: null,
+      pending: false,
+      desktopInstallPrompt: false,
+      productNotices: false,
+      problem: false,
+    }}
+  >
+    <SidebarNav />
+  </ConsolePresentationContext.Provider>
+);
+const renderOwn = () => render(ownColumn());
+
 describe("isActive", () => {
   it("lights the entry for the page you are on", () => {
     expect(isActive("/agents", "/agents")).toBe(true);
@@ -150,11 +168,38 @@ describe("SidebarNav", () => {
     can.mockReturnValue(true);
     sidebar.openGroups = ["knowledge", "monitoring"];
 
-    renderNav();
+    renderOwn();
 
     for (const label of ["dashboard", "chat", "agents", "skills", "activity", "routines"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
+  });
+
+  it("keeps the column to everyday pages and the open one, with the rest under More", async () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/vault");
+    renderNav();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "dashboard",
+      "chat",
+      "rooms",
+      "explore",
+      "inbox",
+      "",
+      "allProjects",
+      "agents",
+      "workflows",
+      "routines",
+      "artifacts",
+      "knowledgeBases",
+      "vault",
+    ]);
+    expect(screen.queryByRole("button", { name: "connections" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    for (const name of ["datasets", "tables", "activity", "mcpServers"])
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "vault" })).toBeNull();
+    currentPath.mockReturnValue("/dashboard");
   });
 
   it("hides what the caller's role does not allow", () => {
@@ -164,7 +209,7 @@ describe("SidebarNav", () => {
       (permission) => permission !== "skills:view" && permission !== "event_sources:view",
     );
 
-    renderNav();
+    renderOwn();
 
     expect(screen.queryByRole("link", { name: "skills" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "eventSources" })).not.toBeInTheDocument();
@@ -178,7 +223,7 @@ describe("SidebarNav", () => {
     can.mockImplementation((permission) => permission === "secrets:view");
     sidebar.openGroups = ["connections"];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.getByRole("link", { name: "vault" })).toBeInTheDocument();
   });
@@ -187,7 +232,7 @@ describe("SidebarNav", () => {
     can.mockImplementation((permission) => permission === "connections:manage");
     sidebar.openGroups = ["connections"];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.queryByRole("link", { name: "vault" })).not.toBeInTheDocument();
   });
@@ -240,7 +285,7 @@ describe("SidebarNav", () => {
     currentPath.mockReturnValue("/dashboard");
     sidebar.openGroups = [];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
@@ -257,7 +302,7 @@ describe("SidebarNav", () => {
     currentPath.mockReturnValue("/channels");
     sidebar.openGroups = [];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.getByRole("link", { name: "channels" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "connections" })).toBeDisabled();
@@ -501,27 +546,20 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 10)).toEqual([
+    expect(hrefs.slice(0, 11)).toEqual([
       "/dashboard",
       "/chat",
       "/room",
       "/explore",
       "/inbox",
+      "/projects?new=1",
       "/projects",
       "/agents",
       "/workflows",
       "/routines",
-      "/event-sources",
+      "/apps",
     ]);
     expect(screen.queryByRole("link", { name: "backgroundWork" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "monitoring" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
     expect(screen.queryByRole("button", { name: "build" })).not.toBeInTheDocument();
   });
 
@@ -529,7 +567,7 @@ describe("daily-work navigation", () => {
     can.mockReturnValue(true);
     currentPath.mockReturnValue("/chat");
     sidebar.openGroups = [];
-    const { rerender } = renderNav();
+    const { rerender } = renderOwn();
     expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -538,12 +576,12 @@ describe("daily-work navigation", () => {
     const hiddenLink = screen.getByRole("link", { name: "skills", hidden: true });
     expect(hiddenLink.closest("[inert]")).toHaveAttribute("aria-hidden", "true");
     sidebar.openGroups = ["knowledge"];
-    rerender(<SidebarNav />);
+    rerender(ownColumn());
     expect(screen.getByRole("link", { name: "skills" })).toBe(hiddenLink);
     expect(hiddenLink.closest("[inert]")).toBeNull();
     sidebar.openGroups = [];
     currentPath.mockReturnValue("/skills");
-    rerender(<SidebarNav />);
+    rerender(ownColumn());
     expect(screen.getByRole("link", { name: "skills" })).toBe(hiddenLink);
     expect(screen.getByRole("button", { name: "knowledge" })).toBeDisabled();
   });

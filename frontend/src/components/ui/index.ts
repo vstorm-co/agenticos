@@ -38,17 +38,6 @@ export {
   DialogClose,
 } from "./dialog";
 export { Alert, AlertTitle, AlertDescription } from "./alert";
-export {
-  AlertDialog,
-  AlertDialogTrigger,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogAction,
-  AlertDialogCancel,
-} from "./alert-dialog";
 export { Avatar, AvatarImage, AvatarFallback } from "./avatar";
 export { AvatarFace, type AvatarFaceProps } from "./avatar-face";
 export { Beam, type BeamProps } from "./beam";
@@ -149,3 +138,15 @@ export {
   ResourceCardDescription,
   ResourceCardFooter,
 } from "./resource-card";
+export { StepBars, type StepBar } from "./step-bars";
+export {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "./alert-dialog";

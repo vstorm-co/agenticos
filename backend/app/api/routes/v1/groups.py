@@ -23,6 +23,7 @@ from app.api.public_api import PUBLIC
 from app.api.responses import csv_response
 from app.core.permissions import Perm
 from app.db.models.resource_grant import GrantLevel
+from app.schemas.conversation import ChatPerson
 from app.schemas.group import (
     GroupCreate,
     GroupLeadUpdate,
@@ -52,6 +53,7 @@ _DIRECTORY = Depends(require_in_path_org(Perm.MEMBERS_VIEW))
 async def list_groups(org_id: UUID, service: GroupSvc, ctx: PathOrgAuth) -> Any:
     """Every group in the organization, with its member count. Requires `members:view`."""
     rows = await service.list_groups(ctx)
+    people = await service.first_members(ctx, [group.id for group, _ in rows])
     items = [
         GroupRead(
             id=group.id,
@@ -62,6 +64,7 @@ async def list_groups(org_id: UUID, service: GroupSvc, ctx: PathOrgAuth) -> Any:
             monthly_budget_usd=group.monthly_budget_usd,
             monetary_terms=group.monetary_terms or {},
             member_count=count,
+            first_members=[ChatPerson.of(user) for user in people.get(group.id, [])],
             created_at=group.created_at,
         )
         for group, count in rows

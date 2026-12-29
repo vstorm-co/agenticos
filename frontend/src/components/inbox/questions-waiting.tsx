@@ -5,6 +5,7 @@ import { MessageCircleQuestionMark } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { Answer } from "./inbox-answer";
 import type { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
 import { ROUTES } from "@/lib/constants";
 import styles from "./inbox-row.module.css";
@@ -18,12 +19,8 @@ export function QuestionsWaiting({
   const format = useFormatter();
   const rows = new Map(questions.items.map((item) => [item.run_id, item]));
   return (
-    <section aria-labelledby="inbox-questions" className="border-b last:border-b-0">
-      <h2
-        id="inbox-questions"
-        data-tour="inbox-questions"
-        className="text-muted-foreground pt-4 pb-2 text-xs font-medium max-sm:px-3"
-      >
+    <section aria-labelledby="inbox-questions">
+      <h2 id="inbox-questions" data-tour="inbox-questions" className="sr-only">
         {t("title")}
       </h2>
       {questions.error && (
@@ -39,7 +36,7 @@ export function QuestionsWaiting({
           </Button>
         </div>
       )}
-      <ul className="list-rows pb-2">
+      <ul className={styles.rows}>
         {Array.from(rows.values(), (question) => (
           <li key={question.run_id}>
             <Link
@@ -51,7 +48,7 @@ export function QuestionsWaiting({
                 conversation: question.conversation_title ?? t("untitled"),
                 agent: question.agent_name,
               })}
-              className={`${styles.row} list-row focus-visible:bg-muted/40 outline-offset-[-2px]`}
+              className={`${styles.row} focus-visible:ring-ring outline-none focus-visible:ring-2`}
             >
               <span
                 className={`${styles.mark} bg-muted/50 flex shrink-0 items-center justify-center rounded-lg`}
@@ -70,6 +67,7 @@ export function QuestionsWaiting({
                   })}
                 </span>
               </span>
+              <Answer label={t("answer")} />
             </Link>
           </li>
         ))}

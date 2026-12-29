@@ -10,16 +10,13 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { getErrorMessage } from "@/lib/api-error";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
 import { RunTable, type RunSort, type RunDetailColumn } from "@/components/runs/run-table";
 import { VersionStrip } from "@/components/runs/version-strip";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   ListCardEmpty,
   ListCardFootRow,
   PaginationBar,
@@ -257,18 +254,17 @@ export function RunHistoryTab({
           is. Its completed share is the shared `completedShare`, so it reads as
           the same figure the dashboard's Outcomes donut shows (§8a.4). */}
       {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
-      <Card className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-(--card-pad) py-3">
-          <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
+      <section
+        aria-label={t("runHistory2")}
+        data-list-frame="page"
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <PageToolbar>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 max-md:border-b max-md:py-3">
             {canView && (
               <>
                 {periodControl}
-                <ListFilters
-                  compact
-                  mobilePopover
-                  active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
-                >
+                <ListFilters active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}>
                   <RunFilterBar
                     filters={filters}
                     period={period}
@@ -315,7 +311,7 @@ export function RunHistoryTab({
                 </DropdownMenu>
               </>
             )}
-            <div className="ml-auto">
+            <div className="max-md:ml-auto">
               {canView && (
                 <ExportMenu
                   permission={Perm.runsView}
@@ -327,22 +323,22 @@ export function RunHistoryTab({
               )}
             </div>
           </div>
-          {agentId !== null && (
-            <div className="min-w-0">
-              <p className="text-muted-foreground text-xs">
-                {t("narrowedToOneAgent")}{" "}
-                <button
-                  type="button"
-                  onClick={() => changeAgent(null)}
-                  className="underline underline-offset-4"
-                >
-                  {t("showEveryAgent")}
-                </button>
-              </p>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+        </PageToolbar>
+        {agentId !== null && (
+          <div className="min-w-0 shrink-0 py-2.5">
+            <p className="text-muted-foreground text-xs">
+              {t("narrowedToOneAgent")}{" "}
+              <button
+                type="button"
+                onClick={() => changeAgent(null)}
+                className="underline underline-offset-4"
+              >
+                {t("showEveryAgent")}
+              </button>
+            </p>
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col">
           {
             <>
               {!canView ? (
@@ -421,8 +417,8 @@ export function RunHistoryTab({
               )}
             </>
           }
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

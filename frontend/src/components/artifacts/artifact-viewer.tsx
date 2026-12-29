@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useAgent } from "@/hooks/use-agents";
 import { useQuickAccess } from "@/hooks/use-quick-access";
 import { useEffect, useEffectEvent, useState } from "react";
 import { FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
@@ -52,6 +53,7 @@ import type { ArtifactShareRequest } from "@/types/artifact";
  */
 const AppWorkspace = dynamic(() => import("./app-workspace").then((m) => m.AppWorkspace));
 const AppReview = dynamic(() => import("./app-review").then((m) => m.AppReview));
+const AppChat = dynamic(() => import("./app-chat").then((m) => m.AppChat));
 const VIEWER = "flex min-h-0 flex-1 flex-col";
 
 interface ArtifactViewerProps {
@@ -128,6 +130,11 @@ export function ArtifactViewer({
     changeOwner,
     rename,
   } = useArtifact(artifactId);
+  // Changing the app by asking is offered to whoever may change it and may reach its agent.
+  const { agent } = useAgent(
+    artifact?.can_edit && artifact.archived_at === null ? artifact.agent_id : null,
+  );
+  const [chat, setChat] = useState<"never" | "open" | "closed">("never");
   const shortcuts = useQuickAccess();
   const markVisited = useEffectEvent((id: string) => shortcuts.visit(`app:${id}`));
   useEffect(() => {
@@ -354,7 +361,18 @@ export function ArtifactViewer({
         onEdit={artifact.discussion === "edit" && current ? () => setEditing(true) : undefined}
         onComments={
           mayDiscuss && (current || artifact.can_edit)
-            ? () => setReview((open) => !open)
+            ? () => {
+                setChat((was) => (was === "open" ? "closed" : was));
+                setReview((open) => !open);
+              }
+            : undefined
+        }
+        onAsk={
+          agent && current
+            ? () => {
+                setReview(false);
+                setChat((was) => (was === "open" ? "closed" : "open"));
+              }
             : undefined
         }
         onShare={() => setSharing(true)}
@@ -523,6 +541,15 @@ export function ArtifactViewer({
             threadId={activeThread}
             compose={compose}
             edit={artifact.can_edit && current ? () => setEditing(true) : undefined}
+          />
+        )}
+        {agent && chat !== "never" && (
+          <AppChat
+            key={artifact.id}
+            artifact={artifact}
+            agent={agent}
+            open={chat === "open" && !review}
+            onClose={() => setChat("closed")}
           />
         )}
       </div>

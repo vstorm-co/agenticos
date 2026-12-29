@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import {
   createContext,
   useContext,
@@ -17,7 +18,6 @@ import {
   FileText,
   ArrowUpRight,
   Trash2,
-  Loader2,
   Download,
   UploadCloud,
   TriangleAlert,
@@ -206,7 +206,7 @@ function FileDialog({ app, onInsert, disabled }: InsertProps & { app: string }) 
           <Display value={display} onChange={setDisplay} disabled={upload.isPending} />
           {upload.isPending && (
             <div role="status" className="flex items-center gap-2 text-sm">
-              <Loader2 className="size-4 animate-spin" />
+              <Spinner className="size-4" />
               <span>{progress === 1 ? t("processing") : Math.round(progress * 100) + "%"}</span>
               <progress
                 aria-label={t("insert")}
@@ -413,7 +413,7 @@ export function FilePreview({
   const caption = (
     <span className="flex min-w-0 items-center gap-2 text-sm">
       {busy ? (
-        <Loader2 className="size-4 animate-spin" />
+        <Spinner className="size-4" />
       ) : fail ? (
         <TriangleAlert className="size-4" />
       ) : (

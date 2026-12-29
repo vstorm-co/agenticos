@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { FileText, Lock, Plus, Trash2 } from "lucide-react";
@@ -55,33 +56,6 @@ import { Perm } from "@/types/permissions";
 import type { ContextFileSummary } from "@/types/providers";
 import { useTranslations } from "next-intl";
 import { DIALOG_BROAD, DIALOG_FILL } from "@/lib/dialog-sizes";
-
-/** One pressed-or-not sort control. */
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "touch:min-h-10 touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        active
-          ? "bg-primary text-primary-foreground border-transparent"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 /**
  * A dropped file bigger than this is not a context file.
@@ -331,12 +305,8 @@ export default function ContextPage() {
           placeholder={t("searchContext")}
           className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
         />
-        <ListFilters
-          compact
-          mobilePopover
-          active={Number(groupId !== null) + Number(sort !== "name")}
-        >
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <ListFilters active={Number(groupId !== null) + Number(sort !== "name")}>
+          <div className="flex flex-col gap-3">
             <GroupFilter
               value={groupId}
               onChange={(next) => {
@@ -344,9 +314,9 @@ export default function ContextPage() {
                 setPage(0);
               }}
             />
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground text-xs">{t("sort")}</span>
-              <Chip
+              <FilterChip
                 active={sort === "name"}
                 onClick={() => {
                   setSort("name");
@@ -354,8 +324,8 @@ export default function ContextPage() {
                 }}
               >
                 {t("name")}
-              </Chip>
-              <Chip
+              </FilterChip>
+              <FilterChip
                 active={sort === "updated"}
                 onClick={() => {
                   setSort("updated");
@@ -363,7 +333,7 @@ export default function ContextPage() {
                 }}
               >
                 {t("recentlyUpdated")}
-              </Chip>
+              </FilterChip>
             </div>
           </div>
         </ListFilters>

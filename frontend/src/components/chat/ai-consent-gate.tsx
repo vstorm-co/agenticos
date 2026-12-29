@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useCallback, type ReactNode } from "react";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -34,7 +35,7 @@ export function AiConsentGate({
   if (processing.isPending)
     return (
       <div className="text-muted-foreground flex items-center justify-center gap-2 p-4 text-sm">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <Spinner className="size-4" aria-hidden />
         {t("checking")}
       </div>
     );
@@ -110,7 +111,7 @@ function ConsentCard({ providers }: { providers: { name: string; models: string[
       )}
       <p className="text-muted-foreground">{t("notSold")}</p>
       <Button type="button" size="lg" onClick={() => void agree()} disabled={consent.isPending}>
-        {consent.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        {consent.isPending && <Spinner aria-hidden />}
         {t("agree")}
       </Button>
     </div>

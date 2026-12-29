@@ -61,6 +61,8 @@ export type NavItem = {
   exact?: boolean;
   /** Stays on the collapsed rail, where every other destination waits under More. */
   rail?: boolean;
+  /** Joins the rail's entries in the full column; the others wait under More there too. */
+  column?: boolean;
   /** A count beside the label: what waits in the inbox, or is unread in chats and rooms. */
   count?: "inbox" | "chat" | "rooms";
 };
@@ -137,12 +139,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Workflow,
         permission: Perm.workflowsView,
         dataTour: "nav-workflows",
+        column: true,
       },
       {
         labelKey: "routines",
         href: ROUTES.ROUTINES,
         icon: TimerReset,
         permission: Perm.agentsView,
+        column: true,
       },
       {
         labelKey: "eventSources",
@@ -161,6 +165,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ROUTES.ARTIFACTS,
         icon: PanelsTopLeft,
         permission: Perm.artifactsView,
+        column: true,
       },
     ],
   },
@@ -174,6 +179,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ROUTES.RAG,
         icon: LibraryBig,
         permission: Perm.collectionsView,
+        column: true,
       },
       {
         labelKey: "tables",

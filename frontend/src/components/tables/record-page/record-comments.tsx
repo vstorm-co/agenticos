@@ -1,8 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { MentionPalette } from "@/components/chat/mention-palette";
 import { Button, ConfirmDialog, ListCard, ListCardEmpty, Textarea } from "@/components/ui";
@@ -337,7 +337,7 @@ function AgentAnswer({
   if (request.status === "queued" || request.status === "running")
     return (
       <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        <Spinner className="size-3.5" aria-hidden />
         {t("answering", { agent })}
       </p>
     );

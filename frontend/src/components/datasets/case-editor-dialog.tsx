@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   CheckCheck,
+  ChevronDown,
+  ChevronUp,
   Code2,
   GitCompareArrows,
   History,
@@ -29,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
+  IconButton,
   Input,
   Select,
   SelectContent,
@@ -42,6 +45,7 @@ import {
   SheetClose,
   Textarea,
 } from "@/components/ui";
+import { SidePanel } from "@/components/ui/side-panel";
 import { ErrorState } from "@/components/states";
 import { RemoteChangeBanner } from "@/components/live-updates/remote-change-banner";
 import { CodeArea } from "@/components/ui/code-area";
@@ -81,6 +85,8 @@ interface CaseEditorDialogProps {
   onSave?: (content: DatasetCaseContent) => Promise<unknown>;
   /** A stored case, opened to be read first; absent for a new case, opened to be written. */
   viewing?: DatasetCaseContent;
+  /** Read beside the list it was opened from, with what the agent answered and its neighbours. */
+  beside?: { answer?: ReactNode; onPrevious?: () => void; onNext?: () => void };
   title: string;
   /** What saving does, when it is not "a new version of the dataset". */
   description?: string;
@@ -231,6 +237,7 @@ export function CaseEditorDialog({
   initial,
   onSave,
   viewing,
+  beside,
   title,
   description,
   saveLabel,
@@ -391,6 +398,50 @@ export function CaseEditorDialog({
     }
   }
 
+  if (!editing && viewing !== undefined && beside !== undefined) {
+    return (
+      <SidePanel
+        title={title}
+        subtitle={onSave === undefined ? t("caseReadOnly") : undefined}
+        onClose={close}
+        actions={
+          <>
+            <IconButton
+              aria-label={t("answer.previous")}
+              disabled={beside.onPrevious === undefined}
+              onClick={beside.onPrevious}
+            >
+              <ChevronUp />
+            </IconButton>
+            <IconButton
+              aria-label={t("answer.next")}
+              disabled={beside.onNext === undefined}
+              onClick={beside.onNext}
+            >
+              <ChevronDown />
+            </IconButton>
+          </>
+        }
+        footer={
+          onSave !== undefined && (
+            <Button
+              size="sm"
+              variant="outline"
+              data-tour="case-edit"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil className="size-3.5" />
+              {t("editCase")}
+            </Button>
+          )
+        }
+      >
+        {remoteFailure}
+        <CaseView content={{ ...viewing, ...(contentOf(draft).content ?? {}) }} />
+        {beside.answer}
+      </SidePanel>
+    );
+  }
   if (!editing && viewing !== undefined) {
     return (
       <Sheet

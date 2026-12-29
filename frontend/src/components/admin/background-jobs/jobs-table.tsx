@@ -173,7 +173,7 @@ export function JobsTable({
           jobs.error ? <ErrorState description={t("jobsCouldNotBeRead")} className="m-6" /> : null
         }
         empty={t("noJobs")}
-        className="rounded-none border-0 bg-transparent [&_table]:min-w-0 sm:[&_table]:min-w-[40rem]"
+        className="[&_table]:min-w-0 sm:[&_table]:min-w-[40rem]"
       />
       {!jobs.error && (
         <ListCardFootRow>

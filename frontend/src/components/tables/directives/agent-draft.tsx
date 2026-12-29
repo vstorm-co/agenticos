@@ -1,9 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { createContext, useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import {
   Button,
@@ -142,7 +142,7 @@ export function AgentDraftDialog({
           </section>
         ) : pending ? (
           <p role="status" className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
             {t("writing", { agent: chosen?.name ?? "" })}
           </p>
         ) : readFailed ? (

@@ -504,57 +504,41 @@ describe("a node card by family", () => {
     });
   });
 
-  // The header's glyph, and the step's own icon at the start of the body's first row.
-  const glyph = (container: HTMLElement, id: string) =>
-    family(container, id)?.querySelector('[data-slot="node-header"] svg');
-  const stepIcon = (container: HTMLElement, id: string) =>
-    family(container, id)?.querySelector('[data-slot="node-body"] > div svg');
-
-  it("draws each family's glyph and label in its ink, and every step's own icon muted", () => {
+  const tile = (container: HTMLElement, id: string) =>
+    family(container, id)?.querySelector('[data-slot="node-tile"]') as HTMLElement;
+  const seedFamilies = () =>
     seed(
       FAMILIES.map(([definitionId], index) =>
         instance(`n${index}`, definitionId, { label: `Step ${index}` }),
       ),
     );
+
+  it("wears the family's colour on the step's icon alone", () => {
+    seedFamilies();
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    expect(glyph(container, "n1")?.getAttribute("class")).toContain("--family-ai-ink");
-    expect(glyph(container, "n4")?.getAttribute("class")).toContain("--family-data-ink");
-    expect(glyph(container, "n3")?.getAttribute("class")).toContain("text-muted-foreground");
-    expect(screen.getByText("AI · Agent").className).toContain("--family-ai-ink");
-    // Not the shared destructive token: its 3.05:1 on the dark card is too faint for small text.
-    expect(screen.getByText("Error · Raise").className).toContain("--family-error-ink");
-    expect(screen.getByText("Flow · Approval")).toHaveClass("text-muted-foreground");
-    FAMILIES.forEach((_, index) => {
-      // Small and muted in every family: the header carries the family's colour.
-      expect(stepIcon(container, `n${index}`)).toHaveClass("size-4", "text-muted-foreground");
+    const ink = (id: string) => tile(container, id).querySelector("svg")?.getAttribute("class");
+    expect(ink("n1")).toContain("--family-ai-ink");
+    expect(ink("n4")).toContain("--family-data-ink");
+    expect(ink("n3")).toContain("text-muted-foreground");
+    FAMILIES.forEach(([, , label], index) => {
+      const name = family(container, `n${index}`)?.getAttribute("data-node-family");
+      expect(tile(container, `n${index}`)).toHaveClass(`bg-[var(--family-${name}-subtle)]`);
+      expect(screen.getByText(label)).toHaveClass("text-muted-foreground");
     });
-    // No coloured tile in the card any more: that is the picker's and the dialog's.
-    expect(container.querySelector("[data-node-id] span[data-node-family]")).toBeNull();
   });
 
-  it("draws a grey glyph and label in Simple, in the same silhouette", () => {
+  it("draws a grey icon in Simple", () => {
     useWorkflowNodeStyleStore.setState({ style: "simple" });
-    seed(
-      FAMILIES.map(([definitionId], index) =>
-        instance(`n${index}`, definitionId, { label: `Step ${index}` }),
-      ),
-    );
+    seedFamilies();
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    expect(glyph(container, "n1")?.getAttribute("class")).toContain("text-muted-foreground");
-    expect(glyph(container, "n1")?.getAttribute("class")).not.toContain("--family");
-    expect(screen.getByText("AI · Agent")).toHaveClass("text-muted-foreground");
-    expect(screen.getByText("Data · Map")).toHaveClass("text-muted-foreground");
-    expect(family(container, "n0")?.className).toBe(family(container, "n1")?.className);
+    expect(tile(container, "n1")).toHaveClass("bg-muted");
+    expect(tile(container, "n1").innerHTML).not.toContain("--family");
   });
 
-  it("draws every family in one shape: a header tinted in its colour over a plain body", () => {
-    seed(
-      FAMILIES.map(([definitionId], index) =>
-        instance(`n${index}`, definitionId, { label: `Step ${index}` }),
-      ),
-    );
+  it("draws every family in one shape: a plain card, its kind over its name", () => {
+    seedFamilies();
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
     const parts = (id: string) => {
       const card = family(container, id) as HTMLElement;
@@ -562,49 +546,22 @@ describe("a node card by family", () => {
       const body = card.querySelector(':scope > [data-slot="node-body"]') as HTMLElement;
       return { card, header, body };
     };
-    // The family's own tint and line, taken out: what is left is the shape.
-    const shape = (element: HTMLElement) =>
-      element.className.replace(/(?:bg|border)-\[var\(--family-[a-z]+-(?:subtle|line)\)\]/g, "");
 
     const first = parts("n0");
-    expect(first.card).toHaveClass("bg-card", "rounded-xl", "border");
-    expect(first.card.className).not.toContain("rounded-l-");
+    expect(first.card).toHaveClass("bg-card", "rounded-xl", "border", "border-border");
     // One card, not a shell around a second one.
     expect(first.body.className).not.toMatch(/\b(bg-card|border|rounded-xl)\b/);
-    // The header comes before the body, and the step's name lives in the body.
     expect(first.header.compareDocumentPosition(first.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     FAMILIES.forEach(([, , label], index) => {
       const { card, header, body } = parts(`n${index}`);
-      const name = card.dataset.nodeFamily;
       expect(header).toHaveTextContent(label);
       expect(within(body).getByText(`Step ${index}`)).toBeInTheDocument();
-      // The header is tinted, and the card bordered, in the family's own colour.
-      expect(header).toHaveClass(`bg-[var(--family-${name}-subtle)]`);
-      expect(card).toHaveClass(`border-[var(--family-${name}-line)]`);
-      // Otherwise no family shapes its card.
-      expect(shape(card)).toBe(shape(first.card));
-      expect(shape(header)).toBe(shape(first.header));
+      expect(card.className).toBe(first.card.className);
+      expect(header.className).toBe(first.header.className);
       expect(body.className).toBe(first.body.className);
+      // A ring is the selection's or a run's, never a family's.
+      expect(card.className).not.toMatch(/(^|\s)ring-/);
     });
-  });
-
-  it("never lets a family draw a ring round its card", () => {
-    seed(
-      FAMILIES.map(([definitionId], index) =>
-        instance(`n${index}`, definitionId, { label: `Step ${index}` }),
-      ),
-    );
-    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-
-    for (let index = 0; index < FAMILIES.length; index += 1) {
-      const card = family(container, `n${index}`) as HTMLElement;
-      const classes = card.className.split(/\s+/);
-      // A ring is the selection's or a run's; a family has only its line.
-      expect(classes.filter((name) => /^ring-/.test(name))).toEqual([]);
-      expect(classes.filter((name) => /^border-/.test(name))).toEqual([
-        `border-[var(--family-${card.dataset.nodeFamily}-line)]`,
-      ]);
-    }
   });
 
   it("keeps the run state's border on a family's card", () => {

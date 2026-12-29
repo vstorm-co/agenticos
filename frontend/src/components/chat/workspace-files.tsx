@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -667,20 +668,9 @@ function WorkspaceTiles({
           className="flex flex-wrap gap-2"
         >
           {[null, ...folders].map((one) => (
-            <button
-              key={one ?? ""}
-              type="button"
-              aria-pressed={folder === one}
-              onClick={() => setFolder(one)}
-              className={cn(
-                "focus-visible:ring-ring h-7 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                folder === one
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground border",
-              )}
-            >
+            <FilterChip key={one ?? ""} active={folder === one} onClick={() => setFolder(one)}>
               {one ?? t("allFolders")}
-            </button>
+            </FilterChip>
           ))}
         </div>
       )}

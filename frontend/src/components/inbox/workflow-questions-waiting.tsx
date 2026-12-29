@@ -5,6 +5,7 @@ import { Workflow } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { Answer } from "./inbox-answer";
 import { shortRunId } from "@/components/workflows/runs/run-reference";
 import type { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { ROUTES } from "@/lib/constants";
@@ -46,12 +47,8 @@ export function WorkflowQuestionsWaiting({
   const rows = useStackedWorkflowQuestions(questions.items);
 
   return (
-    <section aria-labelledby="inbox-workflow-questions" className="border-b last:border-b-0">
-      <h2
-        id="inbox-workflow-questions"
-        data-tour="inbox-workflow-questions"
-        className="text-muted-foreground pt-4 pb-2 text-xs font-medium max-sm:px-3"
-      >
+    <section aria-labelledby="inbox-workflow-questions">
+      <h2 id="inbox-workflow-questions" data-tour="inbox-workflow-questions" className="sr-only">
         {t("title")}
       </h2>
       {questions.error && (
@@ -67,14 +64,14 @@ export function WorkflowQuestionsWaiting({
           </Button>
         </div>
       )}
-      <ul className="list-rows pb-2">
+      <ul className={styles.rows}>
         {rows.map((question) => (
           <li key={question.id}>
             <Link
               href={question.href}
               prefetch={false}
               aria-label={t("open", { workflow: question.title, source: question.source })}
-              className={`${styles.row} list-row focus-visible:bg-muted/40 outline-offset-[-2px]`}
+              className={`${styles.row} focus-visible:ring-ring outline-none focus-visible:ring-2`}
             >
               <span
                 className={`${styles.mark} bg-muted/50 flex shrink-0 items-center justify-center rounded-lg`}
@@ -85,7 +82,7 @@ export function WorkflowQuestionsWaiting({
                 <span className={styles.title}>{question.title}</span>
                 <span className={styles.metadata}>{question.source}</span>
               </span>
-              <span className={`${styles.actions} text-sm font-medium`}>{t("answer")}</span>
+              <Answer label={t("answer")} />
             </Link>
           </li>
         ))}

@@ -208,19 +208,16 @@ beforeEach(() => {
 });
 
 describe("ProjectCard", () => {
-  it("names the departments on a phone link without repeating the chat count", ({
-    onTestFinished,
-  }) => {
+  it("names the departments on a phone link", ({ onTestFinished }) => {
     const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
     onTestFinished(() => phone.mockRestore());
     wrap(<ProjectCard project={aProject({ shared_groups: ["HR", "Sales", "Finance"] })} />);
-    const row = screen.getByRole("link", { name: "Launch" });
+    const row = screen.getByRole("link", { name: /Launch/ });
     expect(row).toHaveAttribute("href", "/projects/p-1");
-    expect(row).toHaveAccessibleDescription(/HR, Sales \+1/);
-    expect(screen.queryByText("2 chats")).toBeNull();
+    expect(row).toHaveTextContent(/HR, Sales \+1/);
   });
 
-  it("names the project, its chats, the agent it starts with and who it reaches", () => {
+  it("names the project and counts its chats", () => {
     wrap(
       <ProjectCard
         project={aProject({
@@ -232,8 +229,7 @@ describe("ProjectCard", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/projects/p-1");
     expect(screen.getByText("L").closest("[aria-hidden]")).not.toBeNull();
     expect(screen.getByText("2 chats")).toBeInTheDocument();
-    expect(screen.getByText("Starts with Writer")).toBeInTheDocument();
-    expect(screen.queryByText(/Active/)).toBeNull();
+    expect(screen.getByText(/^Active/)).toBeInTheDocument();
   });
 
   it("leaves out what a bare project does not have", () => {

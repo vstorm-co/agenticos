@@ -26,6 +26,7 @@ import { EmptyState } from "@/components/states";
 import { BUILTIN_COMMAND_LIST, isBuiltinEnabled, useSlashCommands } from "@/hooks";
 import type { UserSlashCommandRecord } from "@/lib/slash-commands-api";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -236,28 +237,25 @@ export function SlashCommandsManager() {
       align: "right",
       cell: (row) =>
         row.record && (
-          <div className="flex justify-end gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={pendingToggles.has(row.name)}
-              onClick={() => row.record && openEdit(row.record)}
-              aria-label={tc("editNamed", { name: `/${row.name}` })}
-            >
-              <Pencil aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive-ghost"
-              size="icon-sm"
-              disabled={pendingToggles.has(row.name)}
-              onClick={() => setRemoving(row.record)}
-              aria-label={tc("deleteNamed", { name: `/${row.name}` })}
-            >
-              <Trash2 aria-hidden />
-            </Button>
-          </div>
+          <RowActions
+            name={`/${row.name}`}
+            disabled={pendingToggles.has(row.name)}
+            actions={[
+              {
+                key: "edit",
+                label: tc("edit"),
+                icon: Pencil,
+                onSelect: () => row.record && openEdit(row.record),
+              },
+              {
+                key: "delete",
+                label: tc("delete"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => setRemoving(row.record),
+              },
+            ]}
+          />
         ),
     },
   ];
@@ -290,7 +288,7 @@ export function SlashCommandsManager() {
           clientPagination
           fillHeight
           columns={columns}
-          className={`${styles.commands} rounded-none border-0 bg-transparent`}
+          className={styles.commands}
           rows={rows}
           getRowKey={(row) => row.name}
           loading={isLoading}

@@ -749,9 +749,9 @@ export function TableGridView({
         // column here, across a row too wide to hold in the eye.
         className={
           cards
-            ? "rounded-none border-0 bg-transparent [&_table]:table-fixed [&_tbody_td]:py-[4px] [&_tbody_tr]:border-0 [&_tbody_tr]:bg-transparent [&_thead_th]:py-0 [&_thead_th]:whitespace-normal"
+            ? "[&_table]:table-fixed [&_tbody_td]:py-[4px] [&_tbody_tr]:border-0 [&_tbody_tr]:bg-transparent [&_thead_th]:py-0 [&_thead_th]:whitespace-normal"
             : cn(
-                "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 rounded-none border-0 bg-transparent [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
+                "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
                 preferences.wrap_text && "[&_tbody_td]:whitespace-normal",
               )
         }

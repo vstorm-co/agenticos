@@ -55,3 +55,30 @@ it("keeps the group label when its name is unavailable", () => {
     "/tables/orders",
   );
 });
+
+it("says which views a table has and what changed it last", () => {
+  const { rerender } = render(
+    <RecentTables
+      tables={[
+        {
+          ...orders,
+          view_kinds: ["table", "kanban", "table"],
+          last_change: { source: "api", at: "2026-12-01T00:00:00Z" } as never,
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Table" })).toBeInTheDocument();
+  expect(screen.getByText(/^· /)).toBeInTheDocument();
+  rerender(<RecentTables tables={[{ ...orders, view_kinds: [] }]} />);
+  expect(screen.queryByRole("img", { name: "Table" })).toBeNull();
+});
+
+it("holds the shape of the list while it loads", ({ onTestFinished }) => {
+  const { rerender } = render(<RecentTables tables={[]} loading />);
+  expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
+  const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+  onTestFinished(() => phone.mockRestore());
+  rerender(<RecentTables tables={[]} loading />);
+  expect(screen.getByRole("list").children).toHaveLength(3);
+});

@@ -15,6 +15,7 @@ import {
 import { ROUTES } from "@/lib/constants";
 import type { DelegationMode, ExternalAgentRef } from "@/types/agents";
 import type { ExternalAgent } from "@/types/external-agents";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface RemoteDelegateListProps {
   /** The organization's registered remote agents. */
@@ -77,7 +78,7 @@ export function RemoteDelegateList({
       </div>
 
       {references.length === 0 ? (
-        <p className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-4 text-xs">
+        <EmptyNote>
           {registered.length === 0
             ? t.rich("noRemoteAgentsRegistered", {
                 link: (chunks) => (
@@ -87,7 +88,7 @@ export function RemoteDelegateList({
                 ),
               })
             : t("noRemoteDelegatesYet")}
-        </p>
+        </EmptyNote>
       ) : (
         <ul className="divide-y rounded-lg border">
           {references.map((reference, index) => {

@@ -59,7 +59,7 @@ it("asks before unlinking, says what it clears, and changes nothing when cancell
   render(<DeviceSettings />);
 
   await userEvent.click(screen.getByRole("button", { name: "Unlink" }));
-  const dialog = screen.getByRole("alertdialog");
+  const dialog = screen.getByRole("dialog");
   expect(dialog).toHaveTextContent("Unlink this computer?");
   expect(dialog).toHaveClass("sm:max-w-lg", "overflow-y-auto");
   for (const cleared of [
@@ -73,7 +73,7 @@ it("asks before unlinking, says what it clears, and changes nothing when cancell
   expect(env.unlink).not.toHaveBeenCalled();
 
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(env.unlink).not.toHaveBeenCalled();
 });
 it("unlinks once the person confirms", async () => {

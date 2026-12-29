@@ -1,17 +1,27 @@
 "use client";
 
-import type { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
-import { DesktopInstallButton } from "./desktop-install-prompt";
+import { MonitorDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-type Promotions = ReturnType<typeof useSidebarPromotions>;
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 
-/** The desktop app, as one icon in the footer row while the server offers it. */
-export function SidebarDesktopOffer({ promotions }: { promotions: Promotions }) {
-  if (!promotions.data?.items.some((entry) => entry.kind === "desktop")) return null;
+const RELEASES = "https://github.com/vstorm-co/agenticos/releases/latest";
+
+/**
+ * The desktop app, one row of the account menu while the server offers it.
+ * Following it rests the offer for the server's fourteen days.
+ */
+export function DesktopOfferMenuItem() {
+  const t = useTranslations("layout.desktopInstall");
+  const { data, dismissDesktop } = useSidebarPromotions();
+  if (!data?.items.some((entry) => entry.kind === "desktop")) return null;
   return (
-    <DesktopInstallButton
-      dismiss={promotions.dismissDesktop}
-      dismissing={promotions.dismissingDesktop}
-    />
+    <DropdownMenuItem asChild onSelect={dismissDesktop}>
+      <a href={RELEASES} target="_blank" rel="noopener noreferrer">
+        <MonitorDown className="h-4 w-4" aria-hidden />
+        {t("download")}
+      </a>
+    </DropdownMenuItem>
   );
 }

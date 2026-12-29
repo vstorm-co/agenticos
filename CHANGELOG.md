@@ -70,9 +70,26 @@ Two things are versioned separately from this file and worth knowing about:
 - `GET /tables?previews=true` returns each table's first columns and newest
   records. Knowledge bases list their `file_types`, and workflows their
   `first_steps`.
+- **Overview** opens on your day: what waits for your decision, what your agents are
+  doing and finished, the agents you use most, and beside them today's routines and
+  your tasks.
+- Opening a row in **Inbox**, a document, a routine, an eval case or a table record
+  shows it beside the list, so the next one is a click away. On a narrow window and
+  on phones it opens over the list.
+- A project opens on **Home**, with its board's progress, its latest chats and files.
+  Projects, groups, datasets, evals, remote agents and subscriptions have cards that
+  say how they stand.
+- A dataset shows how the last run answered each question, and the answer itself
+  under the question. An app has a chat with the agent that made it beside the page.
+- On phones, **Routines** has the next seven days across its top, the menu's everyday
+  pages are tiles, and an agent's settings are a list saying what each is set to.
 
 ### Changed
 
+- Tables, menus, filters, dialogs, badges, meters and empty places are the same parts
+  on every page. What can be done to a row or card is always behind the **⋯** at its
+  end, deleting last and in red, and every question before a deletion looks alike.
+- A page's title, search, filters and actions share one line.
 - An agent's **Background** tab lays out its routines, watches and latest runs as
   three matching cards, with the buttons that start one in the card's header.
 - The collapsed sidebar keeps the everyday pages and the page you are on, and one

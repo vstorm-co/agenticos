@@ -92,7 +92,6 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
           rows={[...rows]}
           getRowKey={(row) => `${row.agent_id}:${row.model_label ?? ""}`}
           empty=""
-          className="rounded-none border-0 bg-transparent"
         />
       </CardContent>
     </Card>

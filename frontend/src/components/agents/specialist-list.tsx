@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { CapabilityBindingSpec, CapabilityCatalogEntry, SpecialistSpec } from "@/types/agents";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface SpecialistListProps {
   specialists: SpecialistSpec[];
@@ -101,9 +102,7 @@ export function SpecialistList({
       </div>
 
       {specialist === undefined ? (
-        <p className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-4 text-xs">
-          {t("noSpecialistsYet")}
-        </p>
+        <EmptyNote>{t("noSpecialistsYet")}</EmptyNote>
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">

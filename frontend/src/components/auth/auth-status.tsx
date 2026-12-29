@@ -1,4 +1,5 @@
-import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
@@ -7,7 +8,7 @@ import { ApiError } from "@/lib/api-client";
 export type AuthStatusTone = "working" | "done" | "failed";
 
 const ICON: Record<AuthStatusTone, ReactNode> = {
-  working: <Loader2 className="text-muted-foreground mx-auto size-8 animate-spin" aria-hidden />,
+  working: <Spinner className="text-muted-foreground mx-auto size-8" aria-hidden />,
   done: <CheckCircle2 className="text-success mx-auto size-8" aria-hidden />,
   failed: <CircleAlert className="text-destructive-ink mx-auto size-8" aria-hidden />,
 };

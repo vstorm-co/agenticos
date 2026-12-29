@@ -1,9 +1,9 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { FILTER_CONTROL } from "@/components/ui/control-styles";
 
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { BookOpen, ChevronDown, Library, ListFilter, Lock, Plus } from "lucide-react";
 
 import { ListFilters } from "@/components/ui/list-filters";
@@ -41,44 +41,8 @@ import { usePermissions, useSkillSections, useSkills, useUrlState } from "@/hook
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import type { SkillSort } from "@/hooks/use-skills";
 import { getErrorMessage } from "@/lib/api-error";
-import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
-
-/**
- * One pressed-or-not control, used for the sort.
- *
- * The category filter used to share this shape, but it grew into a
- * multi-select menu; the sort stays a two-chip row because "pick one of two"
- * is exactly what a chip says.
- */
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "touch:min-h-10 touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        // Ink for the chosen chip, same register as the primary button - the
-        // accent stays out of filter chrome.
-        active
-          ? "bg-primary text-primary-foreground border-transparent"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function SkillsPage() {
   const [selectedSkill, skillView] = useUrlOverlay("skill");
@@ -207,35 +171,33 @@ export default function SkillsPage() {
         className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
       <ListFilters
-        compact
-        mobilePopover
-        active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
-        desktopInline={{
-          active: Number(arrange !== "none"),
-          controls: (
-            <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
-              <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
-                {t("arrangeBy")}
-              </span>
-              <ArrangeMenu
-                fullLabel
-                value={arrange}
-                onChange={(next) => {
-                  setArrangeParam(next === "none" ? null : next);
-                  setPage(0);
-                }}
-              />
-            </div>
-          ),
-        }}
+        active={
+          selectedCategories.length +
+          Number(groupId !== null) +
+          Number(sort !== "name") +
+          Number(arrange !== "none")
+        }
       >
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <span className="text-muted-foreground text-xs" aria-hidden>
+            {t("arrangeBy")}
+          </span>
+          <ArrangeMenu
+            fullLabel
+            value={arrange}
+            onChange={(next) => {
+              setArrangeParam(next === "none" ? null : next);
+              setPage(0);
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-3">
           {/* A menu of checkboxes rather than a chip row: shelves are
                   additive - "devops or data" is a sensible question - and a
                   row of twenty chips is a wall where a count is a summary.
                   It appears only once somebody has categorized something -
                   a filter over one shelf filters nothing. */}
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
+          <div className="grid grid-cols-1 gap-2">
             {categories.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -294,7 +256,7 @@ export default function SkillsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground text-xs">{t("sort")}</span>
-            <Chip
+            <FilterChip
               active={sort === "name"}
               onClick={() => {
                 setSort("name");
@@ -302,8 +264,8 @@ export default function SkillsPage() {
               }}
             >
               {t("name")}
-            </Chip>
-            <Chip
+            </FilterChip>
+            <FilterChip
               active={sort === "updated"}
               onClick={() => {
                 setSort("updated");
@@ -311,7 +273,7 @@ export default function SkillsPage() {
               }}
             >
               {t("recentlyUpdated")}
-            </Chip>
+            </FilterChip>
           </div>
         </div>
       </ListFilters>

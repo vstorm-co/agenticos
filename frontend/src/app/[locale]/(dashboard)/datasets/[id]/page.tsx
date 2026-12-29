@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { CaseEditorDialog, type CaseCopy } from "@/components/datasets/case-editor-dialog";
 import { draftOf, EMPTY_DRAFT, type CaseDraft } from "@/components/datasets/case-form";
+import { CaseAnswer } from "@/components/datasets/case-answer";
 import { CasesTable } from "@/components/datasets/cases-table";
 import { CasesToolbar } from "@/components/datasets/cases-toolbar";
 import { DatasetHeader } from "@/components/datasets/dataset-header";
@@ -33,6 +34,7 @@ import { VersionSelect } from "@/components/datasets/version-select";
 import { DatasetEvalsPanel, DatasetRunEvalsButton } from "@/components/evals/dataset-evals-panel";
 import { DatasetLoading } from "@/components/datasets/dataset-loading";
 import { ErrorState } from "@/components/states";
+import { SplitView } from "@/components/ui/side-panel";
 import {
   Button,
   ConfirmDialog,
@@ -50,6 +52,8 @@ import {
   useDatasetCases,
   useDatasetVersions,
 } from "@/hooks/use-datasets";
+import { useAgents } from "@/hooks/use-agents";
+import { useLatestAnswers } from "@/hooks/use-latest-answers";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUrlOverlay, useUrlState } from "@/hooks/use-url-state";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
@@ -168,6 +172,13 @@ export default function DatasetPage({ params }: PageProps) {
     setCopies(dataset.can_edit ? readCopies(organization, id) : []);
   }
   const cases = useDatasetCases(id, { version, skip: page * PAGE_SIZE, limit: PAGE_SIZE });
+  const answers = useLatestAnswers(
+    id,
+    cases.cases.map((item) => item.case_id),
+    { enabled: canViewRuns },
+  );
+  const { agents } = useAgents();
+  const agentNames = new Map(agents.map((agent) => [agent.id, agent.name]));
   const editedCase = useDatasetCase(id, version === null ? (editing?.item?.case_id ?? null) : null);
   const pageCount = Math.max(1, Math.ceil(cases.total / PAGE_SIZE));
   // Removing the last case of the last page leaves that page empty; step back to
@@ -225,6 +236,87 @@ export default function DatasetPage({ params }: PageProps) {
     editing?.item
       ? cases.update.mutateAsync({ caseId: editing.item.case_id, content })
       : cases.add.mutateAsync(content);
+
+  const place = cases.cases.findIndex((item) => item.case_id === editing?.item?.case_id);
+  const neighbour = (step: number) => {
+    const item = place < 0 ? undefined : cases.cases[place + step];
+    return item && (() => openCase(item));
+  };
+  // A case opened from the list is read beside it; anything else is a window of its own.
+  const besideList =
+    editing?.item != null &&
+    primaryTab === "cases" &&
+    shown !== "generated" &&
+    !cases.isLoading &&
+    !cases.error &&
+    cases.cases.length > 0;
+  const answered = editing?.item ? answers.get(editing.item.case_id) : undefined;
+  const caseEditor = editing !== null && (
+    <CaseEditorDialog
+      key={editing.item?.id ?? "new"}
+      open
+      onOpenChange={(open) => {
+        if (open) return;
+        if (editing.item && linked !== null) caseView.close();
+        setEditing(null);
+      }}
+      initial={editing.draft}
+      viewing={editing.item ?? undefined}
+      beside={
+        besideList
+          ? {
+              answer: answered && (
+                <CaseAnswer
+                  answer={answered}
+                  agentName={agentNames.get(answered.agentId) ?? t("answer.theAgent")}
+                />
+              ),
+              onPrevious: neighbour(-1),
+              onNext: neighbour(1),
+            }
+          : undefined
+      }
+      title={editing.item === null ? t("addCase") : t("case")}
+      nextVersion={dataset.latest_version + 1}
+      scoring={dataset.scoring}
+      knownTools={[
+        ...new Set(cases.cases.flatMap((item) => item.expected_tool_calls.map((c) => c.tool))),
+      ]}
+      onSave={editable && !editing.item?.masked ? save : undefined}
+      keyDraft={
+        editable && canRunAgents && editing.item && !editing.item.masked
+          ? { datasetId: id, caseId: editing.item.case_id }
+          : undefined
+      }
+      startFrom={editing.startFrom}
+      remote={
+        editing.item && version === null
+          ? {
+              datasetId: id,
+              stored: editedCase.kase && draftOf(editedCase.kase),
+              fetchedAt: editedCase.fetchedAt,
+              error: editedCase.error,
+              retry: () => {
+                void editedCase.refetch();
+              },
+            }
+          : undefined
+      }
+      localCopy={
+        editable && !editing.item?.masked
+          ? keep(editing.item === null ? "case:new" : `case:${editing.item.case_id}`)
+          : undefined
+      }
+      twins={
+        editing.item === null
+          ? {
+              find: cases.findTwin,
+              open: openCase,
+            }
+          : undefined
+      }
+    />
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -302,10 +394,11 @@ export default function DatasetPage({ params }: PageProps) {
                 namedByPage
                 contentClassName="p-0"
                 title={t("cases")}
-                counted={t("caseCount", { count: cases.total })}
+                // The header already counts the newest version's cases, by their split.
+                counted={version === null ? undefined : t("caseCount", { count: cases.total })}
                 controls={
                   <div data-case-controls className="flex min-w-0 flex-wrap items-center gap-2">
-                    {versions.length > 0 && (
+                    {versions.length > 1 && (
                       <VersionSelect
                         versions={versions}
                         latest={dataset.latest_version}
@@ -327,11 +420,8 @@ export default function DatasetPage({ params }: PageProps) {
                     {dataset.can_edit &&
                       (cases.cases.length > 0 || cases.isLoading || version !== null) && (
                         <CasesToolbar
-                          datasetId={id}
                           disabled={!editable}
-                          importMaxBytes={dataset.import_max_bytes}
                           onAdd={() => setEditing({ draft: EMPTY_DRAFT, item: null })}
-                          onImport={(file) => cases.importFile.mutateAsync(file)}
                           onGenerate={() => setGenerating(true)}
                         />
                       )}
@@ -373,13 +463,19 @@ export default function DatasetPage({ params }: PageProps) {
                   />
                 ) : (
                   <div className="flex min-h-0 flex-1 flex-col gap-4">
-                    <CasesTable
-                      cases={cases.cases}
-                      offset={page * PAGE_SIZE}
-                      activeCaseId={editing?.item?.case_id}
-                      onOpen={openCase}
-                      onRemove={editable ? (item) => cases.remove.mutate(item.case_id) : undefined}
-                    />
+                    <SplitView panel={besideList && caseEditor}>
+                      <CasesTable
+                        cases={cases.cases}
+                        offset={page * PAGE_SIZE}
+                        activeCaseId={editing?.item?.case_id}
+                        onOpen={openCase}
+                        onRemove={
+                          editable ? (item) => cases.remove.mutate(item.case_id) : undefined
+                        }
+                        answers={answers}
+                        compact={editing?.item != null}
+                      />
+                    </SplitView>
                     <Pager
                       page={page}
                       pageCount={pageCount}
@@ -498,58 +594,7 @@ export default function DatasetPage({ params }: PageProps) {
         />
       )}
 
-      {editing !== null && (
-        <CaseEditorDialog
-          key={editing.item?.id ?? "new"}
-          open
-          onOpenChange={(open) => {
-            if (open) return;
-            if (editing.item && linked !== null) caseView.close();
-            setEditing(null);
-          }}
-          initial={editing.draft}
-          viewing={editing.item ?? undefined}
-          title={editing.item === null ? t("addCase") : t("case")}
-          nextVersion={dataset.latest_version + 1}
-          scoring={dataset.scoring}
-          knownTools={[
-            ...new Set(cases.cases.flatMap((item) => item.expected_tool_calls.map((c) => c.tool))),
-          ]}
-          onSave={editable && !editing.item?.masked ? save : undefined}
-          keyDraft={
-            editable && canRunAgents && editing.item && !editing.item.masked
-              ? { datasetId: id, caseId: editing.item.case_id }
-              : undefined
-          }
-          startFrom={editing.startFrom}
-          remote={
-            editing.item && version === null
-              ? {
-                  datasetId: id,
-                  stored: editedCase.kase && draftOf(editedCase.kase),
-                  fetchedAt: editedCase.fetchedAt,
-                  error: editedCase.error,
-                  retry: () => {
-                    void editedCase.refetch();
-                  },
-                }
-              : undefined
-          }
-          localCopy={
-            editable && !editing.item?.masked
-              ? keep(editing.item === null ? "case:new" : `case:${editing.item.case_id}`)
-              : undefined
-          }
-          twins={
-            editing.item === null
-              ? {
-                  find: cases.findTwin,
-                  open: openCase,
-                }
-              : undefined
-          }
-        />
-      )}
+      {!besideList && caseEditor}
     </div>
   );
 }

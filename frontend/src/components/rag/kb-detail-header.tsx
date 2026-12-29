@@ -1,9 +1,10 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import {
   Database,
+  Layers,
   ChevronDown,
-  Loader2,
   Pencil,
   RefreshCw,
   SlidersHorizontal,
@@ -45,6 +46,7 @@ export function KBDetailHeader({
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
+  onGroupByName,
 }: {
   kb: KnowledgeBase;
   mayEdit: boolean;
@@ -58,10 +60,13 @@ export function KBDetailHeader({
   onChooseFiles: () => void;
   /** Asks for the deletion; the page owns the confirmation and the call. */
   onDelete: () => void;
+  /** Opens the rules that file documents together by name; absent where versions are off. */
+  onGroupByName?: () => void;
 }) {
   const t = useTranslations("pages.kb");
   const phone = usePhoneLayout();
   const tCommon = useTranslations("common");
+  const tEditions = useTranslations("editions");
   const access = useAudienceAccess(kb.visibility ?? "private", kb.shared_groups);
   const upload = (
     <Button
@@ -69,7 +74,7 @@ export function KBDetailHeader({
       disabled={isUploading}
       className={phone ? "size-11" : "rounded-r-none"}
     >
-      {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+      {isUploading ? <Spinner className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
       <span className="max-md:sr-only">{isUploading ? t("uploading") : t("upload")}</span>
     </Button>
   );
@@ -109,6 +114,13 @@ export function KBDetailHeader({
             icon: SlidersHorizontal,
             onSelect: onUploadWithSettings,
             disabled: isUploading,
+          },
+        mayEdit &&
+          onGroupByName !== undefined && {
+            kind: "item",
+            label: tEditions("groupByName"),
+            icon: Layers,
+            onSelect: onGroupByName,
           },
         {
           kind: "item",

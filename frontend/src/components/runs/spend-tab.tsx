@@ -1,5 +1,7 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import type { ReactNode } from "react";
@@ -7,42 +9,39 @@ import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Activity, KeyRound } from "lucide-react";
+import Link from "next/link";
+import { Activity, Coins, KeyRound } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
-import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ErrorState } from "@/components/states";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  Button,
   ChoiceGroup,
   DataTable,
-  Figure,
   ListCard,
-  ListCardControlsRow,
   ListCardEmpty,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StepBars,
   type Column,
 } from "@/components/ui";
+import { AgentSpendCards } from "@/components/runs/agent-spend-cards";
+import { CapMeter } from "@/components/runs/cap-meter";
 import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { ProviderIcon } from "@/components/vault/provider-icon";
-import { usePermissions, useSpend } from "@/hooks";
+import { useOrganizations, usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { cn, formatDate } from "@/lib/utils";
+import { ROUTES } from "@/lib/constants";
+import { formatDate } from "@/lib/utils";
 import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
-import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
-import type { CostByAgent, CostByKey, CostByProvider, CostSummary } from "@/types/runs";
+import type { CostByKey, CostByProvider, CostSummary } from "@/types/runs";
 
 /** The four ways the same money is sliced, as one switch. */
 const FACETS = [
@@ -77,20 +76,11 @@ function windowLabel(
     : t("fromDateToDate", { from, to: formatDate(spend.to_date, locale) });
 }
 
-/** A right-aligned money cell; `partial` marks a floor the way the run table does. */
-function CostCell({ cost, partial, title }: { cost: string; partial?: boolean; title: string }) {
+/** A right-aligned money cell. */
+function CostCell({ cost }: { cost: string }) {
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
-  return (
-    <span className="font-mono text-xs tabular-nums">
-      {formatMoney(cost, locale)}
-      {partial && (
-        <span className="text-muted-foreground" title={title}>
-          {" +"}
-        </span>
-      )}
-    </span>
-  );
+  return <span className="font-mono text-xs tabular-nums">{formatMoney(cost, locale)}</span>;
 }
 
 /**
@@ -123,15 +113,10 @@ function CostCell({ cost, partial, title }: { cost: string; partial?: boolean; t
  * without the picture.
  */
 function ShareCell({ cost, total }: { cost: string; total: number }) {
-  const share = total > 0 ? (Number(cost) / total) * 100 : 0;
+  const share = total > 0 ? Number(cost) / total : 0;
   return (
     <span className="flex items-center justify-end gap-2">
-      <span className="bg-muted hidden h-1.5 w-20 overflow-hidden rounded-full sm:block">
-        <span
-          className="bg-foreground/60 block h-full rounded-full"
-          style={{ width: `${Math.min(100, share)}%` }}
-        />
-      </span>
+      <Meter className="w-20 max-sm:hidden" share={share} />
       <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
         {Math.round(share)}%
       </span>
@@ -174,6 +159,8 @@ export function SpendTab({
   // is not asked for - the 403 would be drawn as a failure on a tab that never
   // had anything to show them.
   const canView = can(Perm.runsView);
+  const { orgs, activeOrgId } = useOrganizations();
+  const org = orgs.find((entry) => entry.id === activeOrgId);
   const [facet, setFacet] = useState<SpendFacet>("agent");
   const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
@@ -203,66 +190,6 @@ export function SpendTab({
       />
     );
 
-  const agentColumns: Column<CostByAgent>[] = [
-    {
-      key: "agent",
-      header: t("agentColumn"),
-      className: "pl-6",
-      cell: (row) => (
-        <span className="flex items-center gap-2">
-          <span aria-hidden>
-            <AgentAvatar
-              agentId={row.agent_id}
-              slug={row.agent_slug}
-              size="sm"
-              className="h-5 w-5"
-            />
-          </span>
-          <span className="min-w-0">
-            <span
-              className={cn("block", row.agent_name === null && "text-muted-foreground italic")}
-            >
-              {row.agent_name ?? t("deletedAgent")}
-            </span>
-            {/* Against the calendar month, the period a cap is a cap on - not
-                the window on screen. */}
-            {row.monthly_cap_usd !== null && (
-              <span className="text-muted-foreground block text-xs">
-                {t("monthAgainstCap", {
-                  spent: formatMoney(row.month_to_date_usd, locale),
-                  cap: formatMoney(row.monthly_cap_usd, locale),
-                })}
-              </span>
-            )}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "runs",
-      hideBelow: "sm",
-      header: t("runs2"),
-      align: "right",
-      cell: (row) => <span className="font-mono text-xs tabular-nums">{row.run_count}</span>,
-    },
-    shareColumn<CostByAgent>(t("share"), spend.by_agent),
-    {
-      key: "cost",
-      header: t("cost"),
-      align: "right",
-      className: "pr-6",
-      cell: (row) => (
-        <CostCell
-          cost={row.cost_usd}
-          partial={row.partial_run_count > 0}
-          // The count, not just a marker: "3 unpriced" is actionable where a
-          // bare figure a reader has to take on trust is not.
-          title={t("unpricedRuns", { count: row.partial_run_count })}
-        />
-      ),
-    },
-  ];
-
   const providerColumns: Column<CostByProvider>[] = [
     {
       key: "provider",
@@ -291,7 +218,7 @@ export function SpendTab({
       header: t("cost"),
       align: "right",
       className: "pr-6",
-      cell: (row) => <CostCell cost={row.cost_usd} title={t("theCostIsAFloor")} />,
+      cell: (row) => <CostCell cost={row.cost_usd} />,
     },
   ];
 
@@ -323,101 +250,25 @@ export function SpendTab({
       header: t("cost"),
       align: "right",
       className: "pr-6",
-      cell: (row) => <CostCell cost={row.cost_usd} title={t("theCostIsAFloor")} />,
+      cell: (row) => <CostCell cost={row.cost_usd} />,
     },
   ];
 
   const approximate = hasPartialMonthSpend(spend);
   const agentTotal = spend.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0);
   const runCount = spend.by_agent.reduce((sum, row) => sum + row.run_count, 0);
-  // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
-  const dearest = spend.by_agent
-    .filter((row) => Number(row.cost_usd) > 0)
-    .sort((left, right) => Number(right.cost_usd) - Number(left.cost_usd))[0];
+  const cap = org?.monthly_budget_usd == null ? null : Number(org.monthly_budget_usd);
+  const month = formatMoney(spend.month_to_date_usd, locale);
+  const monthLine =
+    cap === null
+      ? t("monthSoFar", { spent: month })
+      : t("monthAgainstCap", { spent: month, cap: formatMoney(cap, locale) });
 
   return (
     <div className="space-y-4">
-      {/* The figures the tab was making a reader compute from its own table: what
-          the window cost, what the month has cost so far, what one run costs on
-          average, and which agent is spending the most. One card, as the
-          dashboard draws its summary, and the window that drives the whole tab
-          in its toolbar - where Runs keeps it - rather than in the third card. */}
-      <Card>
-        {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
-        <CardContent className="grid grid-cols-2 gap-6 p-6 lg:grid-cols-4">
-          <Figure
-            size="lg"
-            label={t("spendWindow")}
-            value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
-            caption={
-              approximate && spend.window_retained_usd
-                ? t("retainedMonthlySpend", {
-                    amount: formatMoney(spend.window_retained_usd, locale),
-                  })
-                : spend.window_cost_usd !== undefined
-                  ? t("organizationSpendIncludes")
-                  : undefined
-            }
-          />
-          <Figure label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
-          <Figure
-            label={t("perRun")}
-            caption={t("overRunsInWindow", { count: runCount })}
-            value={runCount === 0 ? "\u2014" : formatMoney(agentTotal / runCount, locale)}
-          />
-          <Figure
-            label={t("dearestAgent")}
-            caption={
-              dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.cost_usd, locale)
-            }
-            value={dearest?.agent_name ?? "\u2014"}
-          />
-        </CardContent>
-      </Card>
-
-      {/* The bill's shape over the window, a bar a day: when the money went,
-          which the totals above cannot say - a spike on one afternoon and a
-          steady drip read the same as a sum. */}
-      <Card>
-        <CardHeader className="space-y-1 px-6 pt-4 pb-2">
-          <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-4">
-          <TrendChart
-            variant="bars"
-            money
-            className="h-44"
-            data={dailySpend(spend.by_day, spend.from_date, spend.to_date, new Date(), (day) =>
-              day.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
-            )}
-          />
-        </CardContent>
-      </Card>
-
-      {/* The one caveat that governs every figure below: how many of the
-          window's run trees could not be fully priced. Saying it once at
-          the top is what stops a reader treating the totals as exact. It marks
-          the provider and key facets without measuring them, and measures the
-          agent facet - see `CostSummary.partial_run_count` for which is which. */}
-      {spend.partial_run_count > 0 && (
-        <p className="text-muted-foreground text-sm" role="note">
-          {t("someRunsCouldNotBePriced", { count: spend.partial_run_count })}
-        </p>
-      )}
-
-      <Card>
-        {/* The same header grammar as the history tab's: what the card is on
-            the left, its export on the right, carrying the page's window. */}
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-(--card-pad) py-4">
-          <div className="min-w-0 flex-1 space-y-1">
-            <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
-            {/* The window the server chose, said the way it was chosen. There is no
-                `?? 30` here on purpose: `period_days` is null the moment `from` is
-                sent - `runs.py` refuses to answer "30 days" and a range at once -
-                and a default in its place renders "Last 30 days" over a range that
-                is nothing of the sort. Silently, which is what a fallback buys. */}
-            <CardDescription className="text-xs">{windowLabel(spend, t, locale)}</CardDescription>
-          </div>
+      <PageToolbar>
+        <div className="flex items-center gap-2 max-md:px-(--card-pad) max-md:py-3">
+          {periodControl}
           <ExportMenu
             permission={Perm.runsView}
             endpoint="/spend/export"
@@ -425,76 +276,126 @@ export function SpendTab({
             rangeParams={{ from: "from", to: "to" }}
             range={range}
           />
-        </CardHeader>
-        <CardContent className="p-0">
-          {/* The facet switch lives inside the container it slices, like every
-              list card's filters. One table below, four subjects. */}
-          <ListCardControlsRow>
-            <span id={facetLabelId} className="sr-only">
-              {t("spendFacet")}
-            </span>
-            {/* One choice of four, so one segmented control rather than four
-                buttons of equal weight beside the window. On a phone the four
-                wrapped onto a second line, so there it is a select. */}
-            <div data-view-switch className="max-sm:hidden">
-              <ChoiceGroup
-                labelledBy={facetLabelId}
-                value={facet}
-                options={FACETS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }))}
-                onChange={setFacet}
-              />
-            </div>
-            <div className="min-w-0 flex-1 sm:hidden">
-              <Select
-                value={facet}
-                onValueChange={(value) => {
-                  const next = FACETS.find((entry) => entry.id === value);
-                  if (next) setFacet(next.id);
-                }}
-              >
-                <SelectTrigger aria-labelledby={facetLabelId} className="h-(--field-height) w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FACETS.map((entry) => (
-                    <SelectItem key={entry.id} value={entry.id}>
-                      {t(entry.labelKey)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </ListCardControlsRow>
-          {facet === "agent" && (
-            <DataTable<CostByAgent>
-              columns={agentColumns}
-              rows={spend.by_agent}
-              getRowKey={(row) => row.agent_id}
-              empty={t("nothingSpentYet")}
-              className="rounded-none border-0 bg-transparent"
-            />
+        </div>
+      </PageToolbar>
+
+      {/* What the window cost, what the month has cost of what it may, and when the
+          money went: a spike on one afternoon and a steady drip add up to the same sum. */}
+      <section aria-label={t("spendWindow")} className="bg-card rounded-2xl border p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              {`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
+            </p>
+            <p className="text-muted-foreground mt-1 text-sm">{windowLabel(spend, t, locale)}</p>
+          </div>
+          {org && can(Perm.orgSettings) && (
+            <Button asChild variant="secondary">
+              <Link href={ROUTES.ORG_SETTINGS(org.id)}>
+                {t(cap === null ? "setBudget" : "changeBudget")}
+              </Link>
+            </Button>
           )}
-          {facet === "provider" && (
-            <DataTable<CostByProvider>
-              columns={providerColumns}
-              rows={spend.by_provider}
-              getRowKey={(row) => row.provider ?? "unrecorded"}
-              empty={t("nothingSpentYet")}
-              className="rounded-none border-0 bg-transparent"
-            />
+        </div>
+        <StepBars
+          className="mt-5 h-32"
+          label={t("spendOverTime")}
+          bars={dailySpend(spend.by_day, spend.from_date, spend.to_date, new Date(), (day) =>
+            day.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
+          ).map((day) => ({
+            key: day.label,
+            value: day.value,
+            said: `${day.label}: ${formatMoney(day.value, locale)}`,
+          }))}
+        />
+        <div className="mt-5 space-y-2 border-t pt-4">
+          <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm">
+            <span>{monthLine}</span>
+            {runCount > 0 && (
+              <span className="text-muted-foreground">
+                {t("averageRun", { amount: formatMoney(agentTotal / runCount, locale) })}
+              </span>
+            )}
+          </div>
+          {cap !== null && (
+            <CapMeter spent={Number(spend.month_to_date_usd)} cap={cap} label={monthLine} />
           )}
-          {facet === "key" && (
-            <DataTable<CostByKey>
-              columns={keyColumns}
-              rows={spend.by_key}
-              getRowKey={(row) => row.secret_id ?? "deleted"}
-              empty={t("nothingSpentYet")}
-              className="rounded-none border-0 bg-transparent"
-            />
-          )}
-          {facet === "person" && <SpendByPerson from={period.from} to={period.to} />}
-        </CardContent>
-      </Card>
+          {approximate && spend.window_retained_usd ? (
+            <p className="text-muted-foreground text-sm">
+              {t("retainedMonthlySpend", {
+                amount: formatMoney(spend.window_retained_usd, locale),
+              })}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* The one caveat that governs every figure below: how many of the window's
+          runs could not be fully priced. Said once, so nobody takes the totals as exact. */}
+      {spend.partial_run_count > 0 && (
+        <p className="text-muted-foreground text-sm" role="note">
+          {t("someRunsCouldNotBePriced", { count: spend.partial_run_count })}
+        </p>
+      )}
+
+      {/* The same money sliced four ways, one switch over it. */}
+      <div>
+        <span id={facetLabelId} className="sr-only">
+          {t("spendFacet")}
+        </span>
+        <div data-view-switch className="max-sm:hidden">
+          <ChoiceGroup
+            labelledBy={facetLabelId}
+            value={facet}
+            options={FACETS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }))}
+            onChange={setFacet}
+          />
+        </div>
+        {/* On a phone the four wrapped onto a second line, so there it is a select. */}
+        <div className="sm:hidden">
+          <Select
+            value={facet}
+            onValueChange={(value) => {
+              const next = FACETS.find((entry) => entry.id === value);
+              if (next) setFacet(next.id);
+            }}
+          >
+            <SelectTrigger aria-labelledby={facetLabelId} className="h-(--field-height) w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FACETS.map((entry) => (
+                <SelectItem key={entry.id} value={entry.id}>
+                  {t(entry.labelKey)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      {facet === "agent" &&
+        (spend.by_agent.length === 0 ? (
+          <ListCardEmpty icon={Coins} title={t("nothingSpentYet")} />
+        ) : (
+          <AgentSpendCards rows={spend.by_agent} />
+        ))}
+      {facet === "provider" && (
+        <DataTable<CostByProvider>
+          columns={providerColumns}
+          rows={spend.by_provider}
+          getRowKey={(row) => row.provider ?? "unrecorded"}
+          empty={t("nothingSpentYet")}
+        />
+      )}
+      {facet === "key" && (
+        <DataTable<CostByKey>
+          columns={keyColumns}
+          rows={spend.by_key}
+          getRowKey={(row) => row.secret_id ?? "deleted"}
+          empty={t("nothingSpentYet")}
+        />
+      )}
+      {facet === "person" && <SpendByPerson from={period.from} to={period.to} />}
 
       <CacheBustsCard rows={spend.cache_by_agent_model} />
     </div>

@@ -2119,11 +2119,12 @@ class TestCollectionCounts:
         """
         read = _with_counts(
             _readable_kb("half_broken"),
-            CollectionCounts(documents=12, chunks=340, indexed=8),
+            CollectionCounts(documents=12, chunks=340, indexed=8, failed=3),
         )
 
         assert read.document_count == 12
         assert read.indexed_count == 8
+        assert read.failed_count == 3
         assert read.chunk_count == 340
 
     @pytest.mark.anyio

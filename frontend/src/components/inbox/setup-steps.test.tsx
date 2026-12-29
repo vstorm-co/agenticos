@@ -132,7 +132,7 @@ it("offers an unfinished guided setup alone, the shared stage by its name", asyn
   });
   const view = render(<Steps />);
   expect(titles()).toEqual(["Set up the organization"]);
-  await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
+  await userEvent.click(screen.getByRole("button", { name: "Later" }));
   expect(titles()).toEqual([]);
   expect(env.save).not.toHaveBeenCalled();
   view.unmount();
@@ -141,7 +141,7 @@ it("offers an unfinished guided setup alone, the shared stage by its name", asyn
   useSetupSnoozeStore.setState({ until: {} });
   render(<Steps />);
   expect(titles()).toEqual(["Your personal setup"]);
-  await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
+  await userEvent.click(screen.getByRole("button", { name: "Later" }));
   expect(env.save).toHaveBeenCalledExactlyOnceWith({ dismissed: true });
 });
 
@@ -157,7 +157,7 @@ it("puts one step off for the reminder interval, in this organization only", asy
       <Steps />
     </OnboardingReminderContext.Provider>,
   );
-  await userEvent.click(screen.getAllByRole("button", { name: "Remind me in 3 days" })[2]!);
+  await userEvent.click(screen.getAllByRole("button", { name: "Later" })[2]!);
   expect(titles()).not.toContain("Invite your team");
   const [until] = Object.values(useSetupSnoozeStore.getState().until);
   expect((until! - Date.now()) / 86_400_000).toBeCloseTo(3, 2);

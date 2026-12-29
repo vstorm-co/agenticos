@@ -65,7 +65,7 @@ export function SidebarMore({
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
-  /** Entries the column shows and the rail offers only here. */
+  /** Entries the rail or the short column leaves out, offered only here. */
   waiting?: readonly string[];
 }) {
   const t = useTranslations("nav");

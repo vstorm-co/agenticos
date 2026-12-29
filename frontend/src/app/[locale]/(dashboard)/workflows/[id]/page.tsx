@@ -67,6 +67,8 @@ import {
 } from "@/hooks";
 import { TagsEditor } from "@/components/workflows/tags-editor";
 import { ActiveSwitch } from "@/components/workflows/editor/active-switch";
+import { EditorBars } from "@/components/workflows/editor/editor-bars";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { WorkflowStatus } from "@/components/workflows/editor/workflow-status";
 import {
   WorkflowEditorLoading,
@@ -134,6 +136,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
     restore,
   } = useWorkflow(id);
   const actions = useWorkflowActions();
+  const phone = usePhoneLayout();
   const exporting = useWorkflowExport();
   const [exportOpen, setExportOpen] = useState(false);
   const tPortability = useTranslations("portability");
@@ -228,6 +231,88 @@ export default function WorkflowEditorPage({ params }: PageProps) {
     </div>
   );
 
+  const icon = editing ? (
+    <ResourceIconPicker
+      kind="workflow"
+      icon={workflow.icon}
+      disabled={actions.update.isPending}
+      onChange={(icon) => actions.update.mutateAsync({ id: workflow.id, update: { icon } })}
+    />
+  ) : (
+    <ResourceIcon kind="workflow" icon={workflow.icon} />
+  );
+  const controls = (
+    <div className="contents">
+      <div data-workflow-controls className="flex flex-wrap items-center gap-2 md:contents">
+        <ActiveSwitch
+          workflow={workflow}
+          canEdit={editing}
+          pending={actions.setActive.isPending}
+          onChange={(active) => actions.setActive.mutate({ id: workflow.id, active })}
+        />
+
+        <EditorRunControls key={workflow.id} workflowId={workflow.id} />
+        {editing && <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />}
+        {editing && (
+          <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
+        )}
+      </div>
+      {/* Looked at now and then, not on every visit: kept one click away, last
+                in the row like every page's menu. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" aria-label={t("moreActions")}>
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent data-phone-actions align="end">
+          <DropdownMenuItem asChild>
+            <Link href={ROUTES.WORKFLOW_RUNS(workflow.id)}>
+              <Activity className="h-4 w-4" />
+              {t("runsTitle")}
+            </Link>
+          </DropdownMenuItem>
+          {canEdit && (
+            <DropdownMenuItem onClick={() => setViewing(!viewing)}>
+              {viewing ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {viewing ? t("editMode") : t("viewMode")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={() => setHistoryOpen(true)}>
+            <History className="h-4 w-4" />
+            {t("history")}
+          </DropdownMenuItem>
+
+          <DropdownMenuItem onSelect={() => setTriggersOpen(true)}>
+            <Zap className="h-4 w-4" />
+            {t("triggers")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+            <Settings2 className="h-4 w-4" />
+            {t("settings")}
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={ROUTES.WORKFLOW_LOGS(workflow.id)}>
+              <ScrollText className="h-4 w-4" />
+              {t("logsTitle")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setExportOpen(true)}>
+            <Download className="h-4 w-4" />
+            {t("exportWorkflow")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={exporting.isPending}
+            onSelect={() => exporting.mutate({ id: workflow.id, slug: workflow.slug })}
+          >
+            <Download className="h-4 w-4" />
+            {tPortability("exportLegacy")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
   return (
     // Fills what the shell's `main` leaves: the editor is a workspace, and a canvas
     // in a fixed-height box scrolls the page instead of the graph.
@@ -242,100 +327,21 @@ export default function WorkflowEditorPage({ params }: PageProps) {
           </AlertDescription>
         </Alert>
       )}
-      <PageHeader
-        // The canvas is the page: the header gives it the height a list page
-        // would keep for breathing room.
-        className="mb-0 md:mb-0"
-        title={workflow.name}
-        icon={
-          editing ? (
-            <ResourceIconPicker
-              kind="workflow"
-              icon={workflow.icon}
-              disabled={actions.update.isPending}
-              onChange={(icon) => actions.update.mutateAsync({ id: workflow.id, update: { icon } })}
-            />
-          ) : (
-            <ResourceIcon kind="workflow" icon={workflow.icon} />
-          )
-        }
-        breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: workflow.name }]}
-        access={visibilityAccess(workflow.visibility, (key) => t(`visibility.${key}`))}
-        badges={statusBadge}
-        actions={
-          <div className="contents">
-            <div data-workflow-controls className="flex flex-wrap items-center gap-2 md:contents">
-              <ActiveSwitch
-                workflow={workflow}
-                canEdit={editing}
-                pending={actions.setActive.isPending}
-                onChange={(active) => actions.setActive.mutate({ id: workflow.id, active })}
-              />
-
-              <EditorRunControls key={workflow.id} workflowId={workflow.id} />
-              {editing && (
-                <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
-              )}
-              {editing && (
-                <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
-              )}
-            </div>
-            {/* Looked at now and then, not on every visit: kept one click away, last
-                in the row like every page's menu. */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label={t("moreActions")}>
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent data-phone-actions align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={ROUTES.WORKFLOW_RUNS(workflow.id)}>
-                    <Activity className="h-4 w-4" />
-                    {t("runsTitle")}
-                  </Link>
-                </DropdownMenuItem>
-                {canEdit && (
-                  <DropdownMenuItem onClick={() => setViewing(!viewing)}>
-                    {viewing ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    {viewing ? t("editMode") : t("viewMode")}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={() => setHistoryOpen(true)}>
-                  <History className="h-4 w-4" />
-                  {t("history")}
-                </DropdownMenuItem>
-
-                <DropdownMenuItem onSelect={() => setTriggersOpen(true)}>
-                  <Zap className="h-4 w-4" />
-                  {t("triggers")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
-                  <Settings2 className="h-4 w-4" />
-                  {t("settings")}
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={ROUTES.WORKFLOW_LOGS(workflow.id)}>
-                    <ScrollText className="h-4 w-4" />
-                    {t("logsTitle")}
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setExportOpen(true)}>
-                  <Download className="h-4 w-4" />
-                  {t("exportWorkflow")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={exporting.isPending}
-                  onSelect={() => exporting.mutate({ id: workflow.id, slug: workflow.slug })}
-                >
-                  <Download className="h-4 w-4" />
-                  {tPortability("exportLegacy")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        }
-      />
+      {phone ? (
+        <PageHeader
+          className="mb-0"
+          title={workflow.name}
+          icon={icon}
+          breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: workflow.name }]}
+          access={visibilityAccess(workflow.visibility, (key) => t(`visibility.${key}`))}
+          badges={statusBadge}
+          actions={controls}
+        />
+      ) : (
+        <EditorBars name={workflow.name} icon={icon} status={statusBadge}>
+          {controls}
+        </EditorBars>
+      )}
       {canEdit && <ConflictBanner workflowId={workflow.id} />}
       <div data-workflow-editor className={WORKFLOW_EDITOR_CANVAS}>
         <div className="relative min-w-0 flex-1">

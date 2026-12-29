@@ -1,9 +1,10 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Check, ChevronDown, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import {
   Badge,
   Button,
@@ -194,7 +195,7 @@ function IndustrySkills({
                     disabled={isInstalling}
                     onClick={() => onInstall([skill.key])}
                   >
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : t("install")}
+                    {busy ? <Spinner className="size-4" /> : t("install")}
                   </Button>
                 )}
               </div>

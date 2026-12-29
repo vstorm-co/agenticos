@@ -23,6 +23,7 @@ import { hasKey, runsAgents } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
 import type { ModelProfile } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface ModelProfilePickerProps {
   /** Edit saved defaults for background roles that have no agent spec overrides. */
@@ -277,14 +278,9 @@ export function ModelProfilePicker({
       // at publish: an agent with no model is refused there, and the only ways to
       // one are a permission they lack or an admin who holds it.
       return (
-        <div className="border-border rounded-lg border border-dashed p-6 text-center">
-          <KeyRound className="text-muted-foreground mx-auto h-5 w-5" />
-          <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasNoModels")}</p>
-          <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-xs">
-            {t("noModelAskAdmin")}
-          </p>
-          <div className="mt-2 flex justify-center">{refresh}</div>
-        </div>
+        <EmptyNote icon={KeyRound} title={t("organizationHasNoModels")} action={refresh}>
+          {t("noModelAskAdmin")}
+        </EmptyNote>
       );
     }
     if (compact) {

@@ -1162,7 +1162,9 @@ export const qk = {
     file: (taskId: string, path: string) => ["app-tasks", taskId, "file", path] as const,
     bytes: (taskId: string, path: string) => ["app-tasks", taskId, "bytes", path] as const,
   },
+  agenda: (tenant: string | null, from: string | null) => ["agenda", tenant, from] as const,
   projects: {
+    explore: (scope: string | null) => ["projects", "explore", scope] as const,
     executionReadiness: (
       projectId: string | null,
       agentId: string | null,
@@ -1331,6 +1333,7 @@ export const qk = {
     notice: () => ["branding", "notice"] as const,
   },
   tables: {
+    explore: (scope: string | null) => ["tables", "explore", scope] as const,
     linkedRecord: (org: string | null, generation: number, table?: string, record?: string) =>
       ["tables", "app-record", org, generation, table, record] as const,
     linkedName: (org: string | null, generation: number, table?: string) =>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CalendarClock, Pause, Pencil, Play, ShieldCheck, Trash2, Zap } from "lucide-react";
+import { CalendarClock, Pencil, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -9,9 +9,17 @@ import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { RoutineAutoPause } from "@/components/triggers/failure-policy-field";
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
+import type { OpenedRuns } from "@/components/triggers/routine-panel";
 import { TriggerRunsSheet } from "@/components/triggers/trigger-runs-view";
 import { TriggerSummary } from "@/components/triggers/trigger-summary";
-import { Badge, Button, ConfirmDialog, ActionTooltip, TooltipProvider } from "@/components/ui";
+import {
+  ActionTooltip,
+  Badge,
+  Button,
+  ConfirmDialog,
+  Switch,
+  TooltipProvider,
+} from "@/components/ui";
 import {
   RoutineAccessDialog,
   type RoutineAccessTab,
@@ -56,6 +64,8 @@ interface TriggerRowProps {
    * (`useRoutinesReadiness`). Without it, only what the listing itself proves.
    */
   blockers?: RoutineBlocker[];
+  /** Shows the runs in the list's own panel; without it the row opens a drawer. */
+  onOpenRuns?: (opened: OpenedRuns) => void;
   className?: string;
 }
 
@@ -75,6 +85,7 @@ export function TriggerRow({
   trigger,
   showAgent = false,
   blockers: read,
+  onOpenRuns,
   className,
 }: TriggerRowProps) {
   const t = useTranslations("triggers");
@@ -107,6 +118,7 @@ export function TriggerRow({
   const [jobId, setJobId] = useState<string | null>(null);
 
   function openRuns() {
+    if (onOpenRuns) return onOpenRuns({ activationId: null, jobId: null });
     setActivationId(null);
     setJobId(null);
     setViewing(true);
@@ -115,6 +127,8 @@ export function TriggerRow({
   function fireAndWatch() {
     runNow.mutate(trigger.id, {
       onSuccess: (pending) => {
+        if (onOpenRuns)
+          return onOpenRuns({ activationId: pending.activation_id, jobId: pending.job_id });
         setActivationId(pending.activation_id);
         setJobId(pending.job_id);
         setViewing(true);
@@ -279,24 +293,18 @@ export function TriggerRow({
               </ActionTooltip>
               {(trigger.is_active || !actsForSomeoneElse) && (
                 <ActionTooltip label={trigger.is_active ? t("pause") : t("resume")}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label={trigger.is_active ? t("pause") : t("resume")}
+                  <Switch
+                    className="ml-2"
+                    checked={trigger.is_active}
+                    aria-label={t("keepRunning", {
+                      name: trigger.name ?? trigger.agent_name ?? t("runsTitle"),
+                    })}
                     disabled={setActive.isPending}
-                    onClick={() => {
-                      if (!trigger.is_active && trigger.setup_required) setReviewing("tools");
-                      else
-                        setActive.mutate({ triggerId: trigger.id, isActive: !trigger.is_active });
+                    onCheckedChange={(on) => {
+                      if (on && trigger.setup_required) setReviewing("tools");
+                      else setActive.mutate({ triggerId: trigger.id, isActive: on });
                     }}
-                  >
-                    {trigger.is_active ? (
-                      <Pause className="h-4 w-4" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
-                  </Button>
+                  />
                 </ActionTooltip>
               )}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ChevronDown, GitBranch, RotateCcw } from "lucide-react";
@@ -13,7 +14,7 @@ import { useSkillImprovementHistory } from "@/hooks/use-skill-improvement";
 import { useSkillVersions, useSkillVersionWrites } from "@/hooks/use-skill-versions";
 import { getErrorMessage } from "@/lib/api-error";
 import { gitHubAddress } from "@/lib/skill-github-api";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { SkillFork, SkillVersionSummary } from "@/types/skill-versions";
 import { ImproveSessions, sessionHref } from "./improve-sessions";
@@ -85,20 +86,13 @@ export function SkillHistory({
                 { id: null, label: t("main") },
                 ...forks.map((fork) => ({ id: fork.id, label: t("fork", { name: fork.name }) })),
               ].map((choice) => (
-                <button
+                <FilterChip
                   key={choice.id ?? "main"}
-                  type="button"
-                  aria-pressed={choice.id === forkId}
+                  active={choice.id === forkId}
                   onClick={() => onLine(choice.id)}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                    choice.id === forkId
-                      ? "bg-primary text-primary-foreground border-transparent"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-                  )}
                 >
                   {choice.label}
-                </button>
+                </FilterChip>
               ))}
             </div>
           )

@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback } from "react";
 import { getErrorMessage } from "@/lib/api-error";
-import { useChanged } from "@/hooks/use-changed";
 import { Building2, Copy, MessageSquare, MonitorSmartphone, Shield } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,16 +16,12 @@ import {
   DetailList,
   DetailRow,
   DetailSection,
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
+import { SidePanel } from "@/components/ui/side-panel";
 import type { AdminUser } from "@/types";
 import { apiClient } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/utils";
@@ -78,6 +73,7 @@ export function UserDetailDrawer({
   onEmailConfirmation,
   onAccessChanged,
 }: UserDetailDrawerProps) {
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   const tErrors = useTranslations("errors");
   const t = useTranslations("admin");
   const nav = useTranslations("nav");
@@ -113,19 +109,8 @@ export function UserDetailDrawer({
     enabled: open && Boolean(user),
   });
 
-  // The row the drawer is showing, kept for as long as the sheet is on screen.
-  //
-  // The page holds the selected user's *id* and derives the row from the list,
-  // so deleting one takes the row out from under an open drawer: `user` becomes
-  // null while Radix is still animating the sheet closed, and returning null
-  // here tore it out mid-slide. Holding the last one it was given lets the
-  // animation finish showing what was deleted, which is what the user asked to
-  // look at.
-  const [shown, setShown] = useState(user);
-  if (useChanged(user) && user) setShown(user);
-  const subject = user ?? shown;
-
-  if (!subject) return null;
+  if (!open || !user) return null;
+  const subject = user;
 
   // Keep the self-suspension and impersonation guards. Delete stays visible
   // so the API can explain why it refuses self-deletion.
@@ -140,224 +125,203 @@ export function UserDetailDrawer({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      {/* The same drawer dialect as the run detail: SheetHeader with the
-          title and its close, the body scrolling under it, standard tokens. */}
-      <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="bg-card px-6 py-4">
-          <SheetTitle className="flex min-w-0 items-center gap-3 text-base">
-            <EntityAvatar
-              seed={subject.id}
-              name={subject.full_name || subject.email}
-              imageSrc={`/api/users/avatar/${subject.id}`}
-              className="size-10 shrink-0 text-sm"
-              ariaHidden
-            />
-            <span className="min-w-0">
-              <span className="text-foreground block truncate">
-                {subject.full_name || subject.email.split("@")[0]}
-              </span>
-              <span className="text-muted-foreground block truncate text-xs font-normal">
-                {subject.email}
-              </span>
-            </span>
-          </SheetTitle>
-          <SheetClose onClick={() => onOpenChange(false)} />
-        </SheetHeader>
-
-        <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
-          <TabsList
-            aria-label={t("user")}
-            className="shrink-0 px-4 max-md:mx-4 max-md:mt-3 max-md:w-auto sm:px-6"
-          >
-            <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
-            <TabsTrigger value="actions">{t("accountActions")}</TabsTrigger>
-          </TabsList>
-          <TabsContent
-            value="overview"
-            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6"
-          >
-            <div className="flex flex-wrap gap-2">
-              <Badge variant={subject.is_active ? "secondary" : "warning"} className="text-xs">
-                {subject.is_active ? t("active") : t("suspended")}
-              </Badge>
-              {/* One privilege, so one badge. There used to be a second one
+    <SidePanel
+      title={subject.full_name || subject.email.split("@")[0] || subject.email}
+      subtitle={subject.email}
+      onClose={close}
+    >
+      <EntityAvatar
+        seed={subject.id}
+        name={subject.full_name || subject.email}
+        imageSrc={`/api/users/avatar/${subject.id}`}
+        hasImage={!!subject.avatar_url}
+        colorSlot={subject.avatar_color}
+        className="size-16 text-xl"
+        ariaHidden
+      />
+      <Tabs key={subject.id} defaultValue="overview" className="mt-4">
+        <TabsList aria-label={t("user")}>
+          <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
+          <TabsTrigger value="actions">{t("accountActions")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="mt-4">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant={subject.is_active ? "secondary" : "warning"} className="text-xs">
+              {subject.is_active ? t("active") : t("suspended")}
+            </Badge>
+            {/* One privilege, so one badge. There used to be a second one
                 printing `users.role`, which said "user" for every account on
                 the deployment - including the ones that administered it. */}
-              {subject.is_app_admin && (
-                <Badge variant="outline" className="text-xs">
-                  <Shield className="mr-1 h-3 w-3" />
-                  {t("appAdmin")}
-                </Badge>
-              )}
-            </div>
+            {subject.is_app_admin && (
+              <Badge variant="outline" className="text-xs">
+                <Shield className="mr-1 h-3 w-3" />
+                {t("appAdmin")}
+              </Badge>
+            )}
+          </div>
 
-            {/* Every row always renders, so the block is the same height for
+          {/* Every row always renders, so the block is the same height for
               every account: `display name` used to appear only when set, and
               the layout moved as an admin stepped through the table. The email
               carries a copy because it is the field people paste. */}
-            <DetailList className="mt-4">
-              <KV
-                label={t("email")}
-                value={subject.email}
-                mono
-                onCopy={() => copy(subject.email, t("emailCopied"))}
-              />
-              <KV label={t("displayName")} value={subject.full_name || "-"} />
-              <KV
-                label={t("userId")}
-                value={subject.id}
-                mono
-                onCopy={() => copy(subject.id, t("userIdCopied"))}
-              />
-              <KV label={t("joined")} value={formatDateTime(subject.created_at, locale)} />
-              <KV
-                label={t("lastSeen")}
-                value={
-                  detailLoading
-                    ? "…"
-                    : detailError
-                      ? // Not "Never signed in": that is a claim about the
-                        // account, and the request that would have supported it
-                        // failed. The blocks below say what happened.
-                        "-"
-                      : detail?.last_seen_at
-                        ? formatDateTime(detail.last_seen_at, locale)
-                        : // Not a date and not blank: an account created and
-                          // never used is a different decision from a dormant
-                          // one, and this is the field an admin looks for first.
-                          t("neverSignedIn")
-                }
-              />
-            </DetailList>
-            <UserEmailConfirmation
-              user={subject}
-              onChange={(confirmed) => onEmailConfirmation(subject.id, confirmed)}
+          <DetailList className="mt-4">
+            <KV
+              label={t("email")}
+              value={subject.email}
+              mono
+              onCopy={() => copy(subject.email, t("emailCopied"))}
             />
+            <KV label={t("displayName")} value={subject.full_name || "-"} />
+            <KV
+              label={t("userId")}
+              value={subject.id}
+              mono
+              onCopy={() => copy(subject.id, t("userIdCopied"))}
+            />
+            <KV label={t("joined")} value={formatDateTime(subject.created_at, locale)} />
+            <KV
+              label={t("lastSeen")}
+              value={
+                detailLoading
+                  ? "…"
+                  : detailError
+                    ? // Not "Never signed in": that is a claim about the
+                      // account, and the request that would have supported it
+                      // failed. The blocks below say what happened.
+                      "-"
+                    : detail?.last_seen_at
+                      ? formatDateTime(detail.last_seen_at, locale)
+                      : // Not a date and not blank: an account created and
+                        // never used is a different decision from a dormant
+                        // one, and this is the field an admin looks for first.
+                        t("neverSignedIn")
+              }
+            />
+          </DetailList>
+          <UserEmailConfirmation
+            user={subject}
+            onChange={(confirmed) => onEmailConfirmation(subject.id, confirmed)}
+          />
 
-            <DetailSection title={t("memberships")} icon={Building2}>
-              {detailLoading ? (
-                <LoadingState variant="skeleton-list" rows={2} />
-              ) : detailError ? (
-                // A failed read and an account in no organization are different
-                // sentences, and an admin acting on the second when it was the
-                // first is acting on nothing.
-                <p className="text-destructive text-xs">
-                  {getErrorMessage(detailError, tErrors, t("membershipsCouldNotBeRead"))}
-                </p>
-              ) : !detail || detail.memberships.length === 0 ? (
-                <p className="text-muted-foreground text-xs">{t("noMemberships")}</p>
-              ) : (
-                <ul className="space-y-1">
-                  {/* The organization links to its admin detail page - a tenant an
+          <DetailSection title={t("memberships")} icon={Building2}>
+            {detailLoading ? (
+              <LoadingState variant="skeleton-list" rows={2} />
+            ) : detailError ? (
+              // A failed read and an account in no organization are different
+              // sentences, and an admin acting on the second when it was the
+              // first is acting on nothing.
+              <p className="text-destructive text-xs">
+                {getErrorMessage(detailError, tErrors, t("membershipsCouldNotBeRead"))}
+              </p>
+            ) : !detail || detail.memberships.length === 0 ? (
+              <p className="text-muted-foreground text-xs">{t("noMemberships")}</p>
+            ) : (
+              <ul className="space-y-1">
+                {/* The organization links to its admin detail page - a tenant an
                     app admin can open without belonging to it, which the target's
                     own personal organization (the common case here) it never does.
                     That page is a dedicated app-admin read, not an `is_app_admin`
                     bypass on `/orgs/{id}`, which would cascade into full access
                     (#1245). The conversation rows below stay non-links. */}
-                  {detail.memberships.map((membership) => (
-                    <li
-                      key={membership.organization_id}
-                      className="border-border bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                {detail.memberships.map((membership) => (
+                  <li
+                    key={membership.organization_id}
+                    className="border-border bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                  >
+                    <Link
+                      href={`${ROUTES.ADMIN_ORGANIZATIONS}/${membership.organization_id}`}
+                      className="text-foreground hover:text-primary min-w-0 flex-1 truncate text-xs font-medium hover:underline"
                     >
-                      <Link
-                        href={`${ROUTES.ADMIN_ORGANIZATIONS}/${membership.organization_id}`}
-                        className="text-foreground hover:text-primary min-w-0 flex-1 truncate text-xs font-medium hover:underline"
-                      >
-                        {membership.name}
-                      </Link>
-                      {membership.is_personal && (
-                        <Badge variant="outline" className="shrink-0 text-xs">
-                          {t("personalOrg")}
-                        </Badge>
-                      )}
-                      <span className="text-muted-foreground shrink-0 text-xs">
-                        {membership.role}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DetailSection>
+                      {membership.name}
+                    </Link>
+                    {membership.is_personal && (
+                      <Badge variant="outline" className="shrink-0 text-xs">
+                        {t("personalOrg")}
+                      </Badge>
+                    )}
+                    <span className="text-muted-foreground shrink-0 text-xs">
+                      {membership.role}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DetailSection>
 
-            <DetailSection title={t("sessions")} icon={MonitorSmartphone}>
-              {detailLoading ? (
-                <LoadingState variant="skeleton-list" rows={1} />
-              ) : detailError ? (
-                <p className="text-destructive text-xs">
-                  {getErrorMessage(detailError, tErrors, t("sessionsCouldNotBeRead"))}
-                </p>
-              ) : (
-                <p className="text-muted-foreground text-xs">
-                  {t("openSessions", { count: detail?.active_sessions ?? 0 })}
-                  {detail?.newest_session_at
-                    ? ` · ${t("newestSession", { when: formatDateTime(detail.newest_session_at, locale) })}`
-                    : ""}
-                </p>
-              )}
-            </DetailSection>
+          <DetailSection title={t("sessions")} icon={MonitorSmartphone}>
+            {detailLoading ? (
+              <LoadingState variant="skeleton-list" rows={1} />
+            ) : detailError ? (
+              <p className="text-destructive text-xs">
+                {getErrorMessage(detailError, tErrors, t("sessionsCouldNotBeRead"))}
+              </p>
+            ) : (
+              <p className="text-muted-foreground text-xs">
+                {t("openSessions", { count: detail?.active_sessions ?? 0 })}
+                {detail?.newest_session_at
+                  ? ` · ${t("newestSession", { when: formatDateTime(detail.newest_session_at, locale) })}`
+                  : ""}
+              </p>
+            )}
+          </DetailSection>
 
-            <DetailSection title={t("recentConversations")} icon={MessageSquare}>
-              {convsLoading ? (
-                <LoadingState variant="skeleton-list" rows={3} />
-              ) : convsError ? (
-                // Not "No conversations." - a 502 and an account that has never
-                // opened a chat are the same sentence, and an admin acting on the
-                // second when it was the first is acting on nothing.
-                <p className="text-destructive text-xs">
-                  {getErrorMessage(convsError, tErrors, t("couldnTLoadConversations"))}
-                </p>
-              ) : !conversations || conversations.length === 0 ? (
-                <p className="text-muted-foreground text-xs">{t("noConversationsFound")}</p>
-              ) : (
-                <ul className="space-y-1">
-                  {/* Not links, by decision rather than for want of one (#1245): a
+          <DetailSection title={t("recentConversations")} icon={MessageSquare}>
+            {convsLoading ? (
+              <LoadingState variant="skeleton-list" rows={3} />
+            ) : convsError ? (
+              // Not "No conversations." - a 502 and an account that has never
+              // opened a chat are the same sentence, and an admin acting on the
+              // second when it was the first is acting on nothing.
+              <p className="text-destructive text-xs">
+                {getErrorMessage(convsError, tErrors, t("couldnTLoadConversations"))}
+              </p>
+            ) : !conversations || conversations.length === 0 ? (
+              <p className="text-muted-foreground text-xs">{t("noConversationsFound")}</p>
+            ) : (
+              <ul className="space-y-1">
+                {/* Not links, by decision rather than for want of one (#1245): a
                     conversation is deployment-wide here while Activity is scoped to
                     the admin's active organization, and reading one across tenants
                     would relax the boundary docs/architecture.md keeps - "no way to
                     read a conversation across tenants". The organization above links;
                     a conversation stays text. */}
-                  {conversations.map((c) => (
-                    <li
-                      key={c.id}
-                      className="border-border bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-foreground truncate text-xs font-medium">
-                          {c.title || t("untitled")}
-                        </p>
-                        <p className="text-muted-foreground truncate text-xs">
-                          {formatDateTime(c.created_at, locale)}
-                          {typeof c.message_count === "number" &&
-                            ` · ${t("messageCountShort", { count: c.message_count })}`}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DetailSection>
-          </TabsContent>
+                {conversations.map((c) => (
+                  <li
+                    key={c.id}
+                    className="border-border bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-foreground truncate text-xs font-medium">
+                        {c.title || t("untitled")}
+                      </p>
+                      <p className="text-muted-foreground truncate text-xs">
+                        {formatDateTime(c.created_at, locale)}
+                        {typeof c.message_count === "number" &&
+                          ` · ${t("messageCountShort", { count: c.message_count })}`}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DetailSection>
+        </TabsContent>
 
-          <TabsContent
-            value="actions"
-            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6"
-          >
-            <UserAccountActions
-              key={subject.id}
-              subject={subject}
-              isSelf={isSelf}
-              open={open}
-              onClose={() => onOpenChange(false)}
-              onUpdate={onUpdate}
-              onAccessChanged={onAccessChanged}
-              onDelete={onDelete}
-              onImpersonate={onImpersonate}
-            />
-          </TabsContent>
-        </Tabs>
-      </SheetContent>
-    </Sheet>
+        <TabsContent value="actions" className="mt-4">
+          <UserAccountActions
+            key={subject.id}
+            subject={subject}
+            isSelf={isSelf}
+            open={open}
+            onClose={close}
+            onUpdate={onUpdate}
+            onAccessChanged={onAccessChanged}
+            onDelete={onDelete}
+            onImpersonate={onImpersonate}
+          />
+        </TabsContent>
+      </Tabs>
+    </SidePanel>
   );
 }
 

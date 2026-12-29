@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ROUTES } from "@/lib/constants";
@@ -44,7 +45,7 @@ export function GenerationStatus({ generation }: { generation: CaseGeneration | 
   if (generation.status === "running") {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        <Spinner className="h-4 w-4" aria-hidden />
         {t("generating", { count: generation.requested_count })}
       </p>
     );

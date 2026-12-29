@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { AlertTriangle, Check, Loader2 } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -236,7 +237,7 @@ export function TableColumnPicker({
         <div className="space-y-2">
           {tableLoading && (
             <p className="text-muted-foreground flex items-center gap-2 text-xs">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Spinner className="h-3.5 w-3.5" />
               {t("pickerColumnsLoading")}
             </p>
           )}

@@ -132,8 +132,6 @@ export function RecentTables({
   loading?: boolean;
 }) {
   const t = useTranslations("pages.tables.home");
-  const tt = useTranslations("pages.tables");
-  const tc = useTranslations("common");
   const onPhone = usePhoneLayout();
   if (onPhone) {
     return (
@@ -183,50 +181,54 @@ export function RecentTables({
           ))
         : tables.map((table) => (
             <li key={table.id} className="min-w-0">
-              <ResourceCard className={CARD}>
-                <Link
-                  href={ROUTES.TABLE_DETAIL(table.id)}
-                  aria-label={tc("openNamed", { name: table.name })}
-                  className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:outline-none"
-                />
-                <PreviewBand tint={seedPastel(table.id)}>
-                  <TableCorner preview={table.preview} />
-                </PreviewBand>
-                <ResourceCardHeader className="pointer-events-none">
-                  <ResourceIcon
-                    kind="table"
-                    icon={table.icon}
-                    className="size-10 rounded-xl sm:size-10"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="line-clamp-2 text-base font-semibold wrap-anywhere">
-                      {table.name}
-                    </h3>
-                    <div className="text-muted-foreground text-xs">
-                      <BelongsTo belonging={table.belongs_to} />
-                    </div>
-                  </div>
-                  <ArrowUpRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
-                </ResourceCardHeader>
-                <p className="text-muted-foreground pointer-events-none line-clamp-2 min-h-[2lh] text-sm wrap-anywhere">
-                  {table.description}
-                </p>
-                <div className="text-muted-foreground pointer-events-none mt-auto flex flex-wrap items-center gap-2 text-xs">
-                  <span className="me-auto">{t("records", { count: table.record_count })}</span>
-                  {table.archived_at && (
-                    <span className="bg-muted rounded-md px-2 py-1">{tt("archivedBadge")}</span>
-                  )}
-                  <ViewKinds table={table} />
-                </div>
-                <ResourceCardFooter className="text-muted-foreground pointer-events-none mt-0 flex-nowrap justify-between pt-3 text-xs">
-                  <span className="shrink-0">{t("column.lastChange")}</span>
-                  <span className="flex min-h-6 min-w-0 items-center">
-                    {table.last_change ? <LastChange change={table.last_change} /> : "—"}
-                  </span>
-                </ResourceCardFooter>
-              </ResourceCard>
+              <TableCard table={table} />
             </li>
           ))}
     </ul>
+  );
+}
+
+/** One table in a gallery: its first rows on the band, then its name and what is in it. */
+export function TableCard({ table }: { table: TableListItem }) {
+  const t = useTranslations("pages.tables.home");
+  const tt = useTranslations("pages.tables");
+  const tc = useTranslations("common");
+  return (
+    <ResourceCard className={CARD}>
+      <Link
+        href={ROUTES.TABLE_DETAIL(table.id)}
+        aria-label={tc("openNamed", { name: table.name })}
+        className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:outline-none"
+      />
+      <PreviewBand tint={seedPastel(table.id)}>
+        <TableCorner preview={table.preview} />
+      </PreviewBand>
+      <ResourceCardHeader className="pointer-events-none">
+        <ResourceIcon kind="table" icon={table.icon} className="size-10 rounded-xl sm:size-10" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 className="line-clamp-2 text-base font-semibold wrap-anywhere">{table.name}</h3>
+          <div className="text-muted-foreground text-xs">
+            <BelongsTo belonging={table.belongs_to} />
+          </div>
+        </div>
+        <ArrowUpRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+      </ResourceCardHeader>
+      <p className="text-muted-foreground pointer-events-none line-clamp-2 min-h-[2lh] text-sm wrap-anywhere">
+        {table.description}
+      </p>
+      <div className="text-muted-foreground pointer-events-none mt-auto flex flex-wrap items-center gap-2 text-xs">
+        <span className="me-auto">{t("records", { count: table.record_count })}</span>
+        {table.archived_at && (
+          <span className="bg-muted rounded-md px-2 py-1">{tt("archivedBadge")}</span>
+        )}
+        <ViewKinds table={table} />
+      </div>
+      <ResourceCardFooter className="text-muted-foreground pointer-events-none mt-0 flex-nowrap justify-between pt-3 text-xs">
+        <span className="shrink-0">{t("column.lastChange")}</span>
+        <span className="flex min-h-6 min-w-0 items-center">
+          {table.last_change ? <LastChange change={table.last_change} /> : "—"}
+        </span>
+      </ResourceCardFooter>
+    </ResourceCard>
   );
 }

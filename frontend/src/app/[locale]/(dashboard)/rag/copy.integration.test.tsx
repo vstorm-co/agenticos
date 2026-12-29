@@ -301,7 +301,7 @@ describe("what the list of collections says", () => {
       render(<KBPage />, { wrapper });
     });
 
-    expect(await screen.findByText(`${MARK}App-wide`)).toBeVisible();
+    expect(await screen.findByText(new RegExp(`${MARK}App-wide`))).toBeVisible();
   });
 
   it("draws the card's own class list rather than reading one out of the catalog", async () => {

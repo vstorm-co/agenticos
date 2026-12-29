@@ -1,11 +1,11 @@
 "use client";
 
+import { RowActions } from "@/components/ui/row-actions";
 import {
   CheckCheck,
   FileQuestion,
   Hash,
   ListChecks,
-  MoreHorizontal,
   PanelRightOpen,
   Pencil,
   Tags,
@@ -14,16 +14,10 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import {
-  Button,
-  DataTable,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  type Column,
-} from "@/components/ui";
+import { Button, DataTable, type Column } from "@/components/ui";
+import type { LatestAnswer } from "@/hooks/use-latest-answers";
 import type { DatasetCase } from "@/types/datasets";
+import { AnswerMark } from "./case-answer";
 import { CaseSourceChip, CaseTag, DatasetChip } from "./dataset-chip";
 
 export function CasesTable({
@@ -33,6 +27,8 @@ export function CasesTable({
   offset = 0,
   activeCaseId,
   loading = false,
+  answers,
+  compact = false,
 }: {
   cases: DatasetCase[];
   loading?: boolean;
@@ -40,6 +36,10 @@ export function CasesTable({
   onRemove?: (item: DatasetCase) => void;
   offset?: number;
   activeCaseId?: string;
+  /** How the newest run answered each case, by case; nothing is marked without one. */
+  answers?: ReadonlyMap<string, LatestAnswer>;
+  /** Beside an open case only the questions are listed. */
+  compact?: boolean;
 }) {
   const t = useTranslations("datasets");
   const tc = useTranslations("common");
@@ -57,7 +57,10 @@ export function CasesTable({
       ),
       className: "w-12 text-muted-foreground tabular-nums",
       hideBelow: "sm",
-      cell: (item) => positions.get(item.id),
+      cell: (item) => {
+        const answer = answers?.get(item.case_id);
+        return answer ? <AnswerMark passed={answer.passed} /> : positions.get(item.id);
+      },
     },
     {
       key: "input",
@@ -67,7 +70,7 @@ export function CasesTable({
           {t("table.question")}
         </span>
       ),
-      className: "min-w-0 md:w-[34%]",
+      className: compact ? "min-w-0" : "min-w-0 md:w-[34%]",
       cell: (item) => (
         <button
           type="button"
@@ -158,13 +161,13 @@ export function CasesTable({
       key: "actions",
       header: <span className="sr-only">{t("table.actions")}</span>,
       align: "right",
-      className: "w-20 touch:w-32",
+      className: "md:touch:w-32 w-20",
       cell: (item) => (
         <div className="flex items-center justify-end gap-1">
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground touch:size-12 touch:shrink-0 size-7"
+            className="text-muted-foreground md:touch:size-12 md:touch:shrink-0 size-7 max-md:sr-only"
             aria-label={t("openCase")}
             onClick={(event) => {
               event.stopPropagation();
@@ -174,32 +177,19 @@ export function CasesTable({
             <PanelRightOpen className="size-3.5" aria-hidden />
           </Button>
           {onRemove && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground touch:size-12 touch:shrink-0 size-7"
-                  aria-label={t("caseActions")}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <MoreHorizontal className="size-3.5" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                <DropdownMenuItem onSelect={() => onOpen(item)}>
-                  <Pencil className="size-4" aria-hidden />
-                  {t("edit")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-destructive-ink focus:text-destructive-ink"
-                  onSelect={() => onRemove(item)}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  {tc("delete")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <RowActions
+              name={question(item)}
+              actions={[
+                { key: "edit", label: t("edit"), icon: Pencil, onSelect: () => onOpen(item) },
+                {
+                  key: "delete",
+                  label: tc("delete"),
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: () => onRemove(item),
+                },
+              ]}
+            />
           )}
         </div>
       ),
@@ -208,8 +198,11 @@ export function CasesTable({
   return (
     <DataTable
       fillHeight
-      className="rounded-none border-0 bg-transparent"
-      columns={columns}
+      columns={
+        compact
+          ? columns.filter(({ key }) => ["number", "input", "actions"].includes(key))
+          : columns
+      }
       rows={cases}
       loading={loading}
       getRowKey={(item) => item.id}

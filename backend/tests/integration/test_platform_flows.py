@@ -2120,6 +2120,7 @@ class TestWhatACollectionReportsItHolds:
 
         assert counts[collection.id].documents == 2
         assert counts[collection.id].indexed == 1
+        assert counts[collection.id].failed == 1
         assert counts[collection.id].chunks == 7
         assert counts[collection.id].file_types == ("pdf", "txt")
 

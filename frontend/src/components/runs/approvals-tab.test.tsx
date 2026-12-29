@@ -479,6 +479,11 @@ describe("the workflow steps beside the tool calls", () => {
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("The decided record could not be read.")).toBeVisible();
+    backend({ stepDecided: [STEP], decided: [DECIDED] });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.queryByText("The decided record could not be read.")).toBeNull(),
+    );
   });
 
   it("says the record could not be read when only the tool calls' half failed", async () => {

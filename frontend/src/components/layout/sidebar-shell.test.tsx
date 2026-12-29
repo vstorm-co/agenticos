@@ -12,10 +12,6 @@ beforeEach(() => {
   auth.user.is_app_admin = false;
 });
 
-vi.mock("@/components/settings/console-navigation-dialog", () => ({
-  ConsoleNavigationDialog: () => <button type="button">Customize sidebar</button>,
-}));
-
 /**
  * The blocks are stubbed because this is a test about arrangement, not about
  * their contents - each of those is asserted where it lives. What can go wrong
@@ -23,11 +19,6 @@ vi.mock("@/components/settings/console-navigation-dialog", () => ({
  * full: a long nav that scrolls the organization out of reach, or pushes
  * signing out past the bottom of the screen.
  */
-vi.mock("./sidebar-promotions", () => ({
-  SidebarPromotions: () => null,
-  SidebarDesktopOffer: () => null,
-}));
-vi.mock("@/hooks/use-sidebar-promotions", () => ({ useSidebarPromotions: () => ({}) }));
 vi.mock("@/hooks/use-release-update", () => ({
   useReleaseUpdate: () => ({ data: { latest: null } }),
 }));
@@ -91,26 +82,21 @@ describe("SidebarShell", () => {
     expect(screen.queryByRole("button", { name: "the search row" })).toBeNull();
   });
 
-  it("places navigation customization beside notifications", () => {
+  it("puts the bell and the settings on the person's own row", () => {
     renderShell();
-    expect(screen.getByRole("button", { name: "the bell" }).parentElement).toContainElement(
-      screen.getByRole("button", { name: "Customize sidebar" }),
+    const row = screen.getByRole("button", { name: "the bell" }).parentElement;
+    expect(row).toContainElement(screen.getByRole("button", { name: "the account menu" }));
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings/profile",
     );
+    expect(row).toContainElement(screen.getByRole("link", { name: "Settings" }));
   });
 
-  it("leaves customizing to the full column, so the rail's foot is the bell and the account", () => {
+  it("leaves the settings to the full column, so the rail's foot is the bell and the account", () => {
     renderShell({ collapsed: true });
     expect(screen.getByRole("button", { name: "the bell" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Customize sidebar" })).toBeNull();
-  });
-
-  it("puts the account last", () => {
-    renderShell();
-
-    const account = screen.getByRole("button", { name: "the account menu" });
-    for (const before of ["the bell"]) {
-      expect(follows(screen.getByRole("button", { name: before }), account)).toBe(true);
-    }
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 
   it("scrolls the destinations without taking the pinned controls with them", () => {

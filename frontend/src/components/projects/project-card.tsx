@@ -1,26 +1,16 @@
 "use client";
 
-import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
-
-import {
-  ProjectAvatar,
-  projectMark,
-  splitLeadingEmoji,
-} from "@/components/projects/project-avatar";
+import { projectMark, splitLeadingEmoji } from "@/components/projects/project-avatar";
 import { FolderPreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { seedPastel } from "@/lib/avatar-blob";
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
-import {
-  ResourceCard,
-  ResourceCardHeader,
-  ResourceCardDescription,
-  ResourceCardFooter,
-} from "@/components/ui";
+import { AudienceChip } from "@/components/sharing/audience-chip";
+import { ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
+import { AgentFace } from "@/components/dashboard/agent-face";
+import { ProjectProgress, ProjectStatus } from "@/components/projects/project-progress";
 import { ROUTES } from "@/lib/constants";
 import type { Project } from "@/types/projects";
 
@@ -30,17 +20,6 @@ import type { Project } from "@/types/projects";
  */
 export function ProjectCard({ project }: { project: Project }) {
   const t = useTranslations("projects");
-  const access = useAudienceAccess(project.visibility, project.shared_groups);
-  if (usePhoneLayout()) {
-    return (
-      <PhoneResourceRow
-        href={ROUTES.PROJECT_DETAIL(project.id)}
-        name={project.name}
-        access={access}
-        avatar={<ProjectAvatar name={project.name} size="lg" />}
-      />
-    );
-  }
   return (
     <ResourceCard className="min-h-52 p-0 max-sm:min-h-0">
       <Link
@@ -70,13 +49,20 @@ export function ProjectCard({ project }: { project: Project }) {
             {project.description}
           </ResourceCardDescription>
         )}
-        {project.default_agent_name && (
-          <ResourceCardFooter className="text-muted-foreground border-0 pt-3 text-xs">
-            <span className="min-w-0 truncate">
-              {t("startsWith", { agent: project.default_agent_name })}
-            </span>
-          </ResourceCardFooter>
-        )}
+        <div className="mt-auto space-y-3 pt-4">
+          <ProjectProgress project={project} />
+          <div className="flex min-h-7 items-center justify-between gap-3">
+            <ProjectStatus project={project} />
+            {project.default_agent_id && (
+              <span
+                className="shrink-0"
+                title={t("startsWith", { agent: project.default_agent_name ?? "" })}
+              >
+                <AgentFace agentId={project.default_agent_id} className="size-7" />
+              </span>
+            )}
+          </div>
+        </div>
       </Link>
     </ResourceCard>
   );

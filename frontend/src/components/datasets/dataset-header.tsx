@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
   FlaskConical,
   Download,
+  History,
   MoreHorizontal,
   Pencil,
-  Plus,
   Share2,
   Trash2,
   Upload,
@@ -33,11 +34,9 @@ interface DatasetHeaderProps {
   dataset: Dataset;
   /** The version on screen, which is the one exported; null is the newest. */
   version: number | null;
-  /** The dataset's own run controls, drawn left of Add case. */
+  /** The dataset's own run controls, drawn beside the menu. */
   actions?: ReactNode;
   /** Absent when no case can be added: an older version, or no right to edit. */
-  onAddCase?: () => void;
-  /** Absent in the same cases as `onAddCase`. */
   onImport?: (file: File) => Promise<unknown>;
   onEditDetails: () => void;
   onShare: () => void;
@@ -48,7 +47,7 @@ interface DatasetHeaderProps {
 /**
  * A dataset's name, the one action it is opened for, and the rest behind a menu.
  *
- * Adding a case is the button; renaming, sharing, files and deleting are rarer and
+ * Adding a case belongs to the table; renaming, sharing, files and deleting are rarer and
  * share the menu. Edit details and Delete are drawn only for a caller who may edit
  * the dataset. Export is off while the dataset holds no case.
  */
@@ -56,7 +55,6 @@ export function DatasetHeader({
   dataset,
   version,
   actions,
-  onAddCase,
   onImport,
   onEditDetails,
   onShare,
@@ -99,12 +97,6 @@ export function DatasetHeader({
       actions={
         <>
           {actions}
-          {onAddCase !== undefined && (
-            <Button data-tour="datasets-add-case" onClick={onAddCase}>
-              <Plus className="h-4 w-4" />
-              {t("addCase")}
-            </Button>
-          )}
           {onImport !== undefined && (
             <>
               <input
@@ -150,6 +142,14 @@ export function DatasetHeader({
                 <DropdownMenuItem onSelect={() => setImporting(true)}>
                   <Upload className="h-4 w-4" />
                   {t("import")}
+                </DropdownMenuItem>
+              )}
+              {onImport !== undefined && (
+                <DropdownMenuItem asChild>
+                  <Link href={`${ROUTES.RUNS}?${new URLSearchParams({ dataset: dataset.id })}`}>
+                    <History className="h-4 w-4" />
+                    {t("addFromActivity")}
+                  </Link>
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem disabled={empty} onSelect={() => void download("csv")}>
