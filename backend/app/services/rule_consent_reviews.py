@@ -56,11 +56,13 @@ from app.services.agent_registry import inline_specialists
 from app.services.mcp_connection import rule_source
 from app.services.platform_mcp import agent_platform_tool_catalog
 from app.services.routine_access import (
+    INBOX_FINDING,
     RoutineAccessService,
     account_name,
     allow_blocked,
     listed_tools,
     platform_tool_options,
+    routine_effect,
 )
 from app.services.routine_sources import MAX_DELEGATE_VERSIONS
 from app.services.tool_rules import catalog_hosts, rules_in_force
@@ -110,6 +112,8 @@ class OfferedTool:
 
     Attributes:
         asks: What offers the tool asks a person about it itself, whatever the rules say.
+        effect: Whether a call changes something. `None` when nobody knows.
+        by_delegate: Another agent than the root one has it.
     """
 
     target: RuleTarget
@@ -117,6 +121,8 @@ class OfferedTool:
     account: str | None = None
     personal: bool = False
     asks: bool = False
+    effect: bool | None = None
+    by_delegate: bool = False
 
     @property
     def connection_id(self) -> UUID | None:
@@ -138,6 +144,7 @@ async def agent_tools(
     *,
     as_person: bool,
     stand_ins: Mapping[UUID, McpConnection | None] | None = None,
+    local: bool = False,
 ) -> AgentTools:
     """Every tool a run of `root` as `owner` can reach, its delegates' included.
 
@@ -148,20 +155,17 @@ async def agent_tools(
             tools.
         stand_ins: What the run calls instead of a connection. `None` where the
             replacement is gone, so the run goes without it.
+        local: The run works on a person's own computer.
     """
-    found: dict[tuple[RuleTarget, UUID | None, bool], OfferedTool] = {}
+    found: dict[OfferedTool, None] = {}
     unlisted: set[UUID] = set()
     replaced = stand_ins or {}
 
-    def offer(tool: OfferedTool) -> None:
-        found.setdefault((tool.target, tool.connection_id, tool.asks), tool)
-
     for spec in await _agents_reached(db, root, owner.organization_id):
-        for tool in _capability_tools(spec):
-            offer(tool)
+        by_delegate = spec is not root
+        found.update(dict.fromkeys(_capability_tools(spec, by_delegate=by_delegate, local=local)))
         if as_person:
-            for tool in _platform_tools(spec):
-                offer(tool)
+            found.update(dict.fromkeys(_platform_tools(spec, by_delegate=by_delegate)))
         for ref, bound in await RoutineAccessService(db).accounts(
             owner, spec, as_creator=as_person
         ):
@@ -176,20 +180,21 @@ async def agent_tools(
             for item in listed:
                 if bound.allowed_tools is not None and item.name not in bound.allowed_tools:
                     continue
-                offer(
-                    OfferedTool(
-                        RuleTarget(source, item.name),
-                        item.name,
-                        account=account_name(connection),
-                        personal=isinstance(ref, PersonalMcpServerRef),
-                        asks=approval_needed(
-                            ref.approval,
-                            read_only=item.read_only,
-                            own=ref.tool_approval.get(item.name, "default"),
-                        ),
-                    )
+                tool = OfferedTool(
+                    RuleTarget(source, item.name),
+                    item.name,
+                    account=account_name(connection),
+                    personal=isinstance(ref, PersonalMcpServerRef),
+                    asks=approval_needed(
+                        ref.approval,
+                        read_only=item.read_only,
+                        own=ref.tool_approval.get(item.name, "default"),
+                    ),
+                    effect=not item.read_only,
+                    by_delegate=by_delegate,
                 )
-    return AgentTools([*found.values()], unlisted)
+                found[tool] = None
+    return AgentTools([*found], unlisted)
 
 
 class RuleReview(NamedTuple):
@@ -439,11 +444,11 @@ async def _agents_reached(
     return reached
 
 
-def _capability_tools(spec: AgentSpec) -> list[OfferedTool]:
-    bindings: Iterable[CapabilityBindingSpec] = (
-        *spec.capabilities,
+def _capability_tools(spec: AgentSpec, *, by_delegate: bool, local: bool) -> list[OfferedTool]:
+    bindings: Iterable[tuple[CapabilityBindingSpec, bool]] = (
+        *((binding, by_delegate) for binding in spec.capabilities),
         *(
-            binding
+            (binding, True)
             for specialist in inline_specialists(spec)
             for binding in specialist.capabilities
         ),
@@ -453,14 +458,17 @@ def _capability_tools(spec: AgentSpec) -> list[OfferedTool]:
             RuleTarget(ToolSource("capability", capability_id=binding.id), tool.id),
             tool.name,
             asks=tool_needs_approval(tool=tool, binding=binding),
+            effect=routine_effect(definition, tool, local=local),
+            by_delegate=delegated,
         )
-        for binding in bindings
+        for binding, delegated in bindings
         if binding.enabled
-        for tool in capability(binding.id).effective_tools(binding.tool_overrides)
+        for definition in (capability(binding.id),)
+        for tool in definition.effective_tools(binding.tool_overrides)
     ]
 
 
-def _platform_tools(spec: AgentSpec) -> list[OfferedTool]:
+def _platform_tools(spec: AgentSpec, *, by_delegate: bool) -> list[OfferedTool]:
     ref = next((ref for ref in spec.mcp_servers if isinstance(ref, PlatformMcpServerRef)), None)
     if ref is None:
         return []
@@ -471,7 +479,11 @@ def _platform_tools(spec: AgentSpec) -> list[OfferedTool]:
     }
     return [
         OfferedTool(
-            RuleTarget(ToolSource("platform"), tool.name), tool.name, asks=tool.name in asking
+            RuleTarget(ToolSource("platform"), tool.name),
+            tool.name,
+            asks=tool.name in asking,
+            effect=tool.writes and tool.name != INBOX_FINDING,
+            by_delegate=by_delegate,
         )
         for tool in agent_platform_tool_catalog()
         if ref.allowed_tools is None or tool.name in ref.allowed_tools

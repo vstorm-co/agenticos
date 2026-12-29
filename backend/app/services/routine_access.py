@@ -299,6 +299,53 @@ def decide_delegate(
     return "consent" if can_allow else "ask"
 
 
+def decide_call(
+    policy: RoutineSourcePolicy,
+    *,
+    effect: bool | None,
+    setting: RoutineToolSettingValue | None,
+    root: bool,
+    can_allow: bool,
+) -> RoutineToolEffect:
+    """What one call does in a reviewed routine, whichever of its agents makes it.
+
+    A delegate follows the routine's one setting for delegates, except that `off` and
+    `ask` on a tool of an account or of the platform bind every agent that calls it.
+    """
+    if root or setting == "off":
+        return decide(
+            effect=effect,
+            setting=setting,
+            mode=policy.mode,
+            grandfathered=policy.grandfathered,
+            can_allow=can_allow,
+        )
+    if setting == "ask":
+        return "ask"
+    return decide_delegate(
+        effect=effect,
+        delegates=policy.delegates,
+        mode=policy.mode,
+        grandfathered=policy.grandfathered,
+        can_allow=can_allow,
+    )
+
+
+def chose_to_ask(
+    policy: RoutineSourcePolicy,
+    *,
+    setting: RoutineToolSettingValue | None,
+    root: bool,
+    can_allow: bool,
+) -> bool:
+    """Whether a call that asks does so because the creator chose it.
+
+    All delegates share one setting, which is "ask" for a creator who may choose nothing
+    else, so it is a choice only where there was one.
+    """
+    return setting == "ask" or (can_allow and not root and policy.delegates == "ask")
+
+
 def kept(
     option: RoutineToolOption, value: RoutineToolSettingValue, mode: RoutineAccessMode
 ) -> bool:
