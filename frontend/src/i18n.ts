@@ -68,6 +68,12 @@ export function getLocaleLabel(locale: Locale): string {
     "zh-hans": "简体中文",
     // i18n-exempt: invariant native language autonym, as with the other language names.
     "zh-hant": "繁體中文",
+    // i18n-exempt: invariant native language autonym, as with the other language names.
+    bg: "Български",
+    // i18n-exempt: invariant native language autonym, as with the other language names.
+    it: "Italiano",
+    // i18n-exempt: invariant native language autonym, as with the other language names.
+    ro: "Română",
   };
   return labels[locale];
 }
@@ -84,7 +90,17 @@ export function getLocaleFlag(locale: Locale): string {
     uk: "🇺🇦",
     vi: "🇻🇳",
     "zh-hans": "🇨🇳",
-    "zh-hant": "🇹🇼",
+    // Traditional Chinese is used in several regions, so no one flag stands for it.
+    "zh-hant": "",
+    bg: "🇧🇬",
+    it: "🇮🇹",
+    ro: "🇷🇴",
   };
   return flags[locale];
+}
+
+/** A locale's flag and native name, with no leading space when it has no flag. */
+export function getLocaleChoice(locale: Locale): string {
+  const flag = getLocaleFlag(locale);
+  return flag ? `${flag} ${getLocaleLabel(locale)}` : getLocaleLabel(locale);
 }

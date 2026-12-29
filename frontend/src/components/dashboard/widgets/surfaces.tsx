@@ -28,6 +28,7 @@ const KNOWN_SURFACES = new Set([
   "whatsapp",
   "feishu",
   "google_chat",
+  "zalo",
   "schedule",
   "eval",
   "workflow",

@@ -17,6 +17,33 @@ import { qk } from "./query-keys";
  * is added without ever failing for a reason worth knowing.
  */
 
+type RunListOptions = NonNullable<Parameters<typeof qk.runs.list>[0]>;
+
+/**
+ * Every run list option, at a value other than its default. `Required` is what
+ * covers a future option: one missing here does not type-check.
+ */
+const RUN_LIST_OPTIONS: Required<RunListOptions> = {
+  agentId: "a1",
+  startedFrom: "2026-08-01T00:00:00.000Z",
+  startedTo: "2026-08-31T23:59:59.999Z",
+  orderBy: "duration",
+  descending: false,
+  rated: "down",
+  statuses: ["failed"],
+  partial: true,
+  surface: "slack",
+  source: "evaluation",
+  modality: "voice",
+  modelLabel: "gpt-5",
+  userId: "u1",
+  conversationId: "c1",
+  triggerId: "t1",
+  agentVersionId: "v1",
+  isTest: true,
+  skip: 50,
+};
+
 /** Every factory in the tree, with the arguments its arity implies. */
 function keys(): [string, readonly unknown[]][] {
   const out: [string, readonly unknown[]][] = [];
@@ -110,6 +137,7 @@ describe("the query key factory", () => {
       "any-status",
       "any-answer",
       "any-surface",
+      "any-source",
       "any-modality",
       "any-model",
       "anyone",
@@ -130,6 +158,7 @@ describe("the query key factory", () => {
       "any-status",
       "any-answer",
       "any-surface",
+      "any-source",
       "any-modality",
       "any-model",
       "anyone",
@@ -138,6 +167,10 @@ describe("the query key factory", () => {
       "tests-included",
       0,
     ]);
+  });
+
+  it.each(Object.entries(RUN_LIST_OPTIONS))("keys a run list by %s", (option, value) => {
+    expect(qk.runs.list({ [option]: value })).not.toEqual(qk.runs.list());
   });
 
   it("keys a run list by its window as well as its agent", () => {
@@ -172,6 +205,7 @@ describe("the query key factory", () => {
       "any-status",
       "any-answer",
       "any-surface",
+      "any-source",
       "any-modality",
       "any-model",
       "anyone",

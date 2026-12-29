@@ -152,8 +152,9 @@ class DictationStatusRead(BaseSchema):
         default=None,
         description=(
             "Why `server_available` is false: `no_provider` (no level names a pair), "
-            "`not_offered` (the catalog withdrew it) or `no_key` (no usable key is "
-            "named beside the pair - choose one). Null when it is available."
+            "`not_offered` (the catalog withdrew it), `no_key` (no usable key is "
+            "named beside the pair - choose one) or `no_server` (no usable self-hosted "
+            "server is named for it - choose one). Null when it is available."
         ),
     )
     max_seconds: int = Field(description="The organization's longest dictation, in seconds")

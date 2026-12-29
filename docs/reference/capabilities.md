@@ -160,6 +160,7 @@ across the sandbox boundary.
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
+| `http_files` | HTTP files | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
 rather than what it can reach, `clock` adds the weekday, date and time to the instructions,
@@ -177,7 +178,8 @@ tools says so with `tools=()` rather than omitting the argument; see
 [Add a capability](../howto/add-capability.md).
 
 **This column is what a capability declares, which is not always what a model is
-offered.** Delegation is the one place the two differ: `create_agent` and `delegate`
+offered.** `http_files` offers only what is configured: no download folder means no
+download tools, no upload address no upload tool. In delegation `create_agent` and `delegate`
 appear only under `allow_dynamic`, and `answer_subagent` appears to nobody at all —
 both explained under [Delegation](#delegation) below.
 
@@ -205,6 +207,12 @@ The catalog API carries how each capability takes part as its `voice` field:
 bot under *Where this agent is available*, and publishing refuses a spec that
 tries to carry it — see [Chat channel lookup](#chat-channel-lookup).
 
+## HTTP files { #http-files }
+
+Select a sandboxd project and a Vault HTTP credential restricted to the service origin. Set the HTTPS download folder ending in a slash and choose Bearer or token. Request one file or up to 32 per batch. Downloads require Content-Length. Up to four run concurrently, with two retries for transient network or server errors. Project members can see downloaded files. Run close removes temporary inputs, even on failure or a pause for approval. Use `temporary=false` for a retained copy in `uploads/`. Check temporary storage after a worker crash.
+
+To send a file from `outputs/`, configure a fixed HTTPS endpoint accepting the multipart field `file`. By default, each upload asks you to approve the filename and SHA-256. In web chat, an authorised user's **Approve everything** consent can cover uploads in that chat without a separate click for each file. The server streams a temporary disk snapshot after checking its SHA-256. It never retries a POST automatically. Leave the upload URL empty to disable sending.
+
 ## What an eval runs
 
 An eval runs the agent for real, so it executes a tool only when the tool reads
@@ -231,6 +239,7 @@ and records:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -1852,9 +1861,11 @@ takes effect on its day, which is how Gemini's doubling on 2027-01-01 is recorde
 
 **Booked as it is spoken, one clip at a time.** Each piece of a long text is
 booked as its audio arrives, so a failure or a cancelled run partway through
-still books the pieces that came back. The budget check reserves nothing, so the
-tool runs one call at a time. `instructions` is capped at 1,000 characters,
-goes to the provider with every piece, and is not priced.
+still books the pieces that came back. A clip holds its price against the budget
+until it is booked, so one asked for beside other priced calls is refused when
+together they would pass a cap. The tool runs one call at a time, so clips reach
+the provider in order. `instructions` is capped at 1,000 characters, goes to the
+provider with every piece, and is not priced.
 
 **It is side-effecting**, for the reasons image generation is: it spends money and
 produces a recording a person may publish.
@@ -3081,11 +3092,16 @@ untouched: people still see every step.
 a gateway can refuse a request for what it carries — a shell command in an earlier
 tool call is enough — with a 403 HTML page. Read as the provider's answer, that is
 an authentication error, and the conversation fails on every turn after it. The
-capability recognises the page, sets aside every call before the current turn and
-sends the request again; if the filter still refuses, it sets aside the current
-turn's calls too. What a filter refuses after that stops the turn with a sentence
-saying a filter refused it, with the Ray ID for whoever runs the endpoint. Resends
-are capped per process (20 in five minutes), and content is never disguised or
+capability recognises the page, sets aside every call and every reasoning part
+before the current turn and sends the request again; if the filter still refuses,
+it sets aside the current turn's calls and reasoning too. Reasoning goes with the
+calls because a model's reasoning repeats the command it is about to run. Last, it
+sets aside the messages and replies of earlier turns, since a reply can spell the
+command out in prose; the latest message stays, and the transcript keeps them all.
+A step that would send the same history again is skipped. What a filter refuses after that stops the turn with a sentence
+saying a filter refused it, with the Ray ID for whoever runs the endpoint. A call
+set aside after a refusal is not read back, since it would be refused again. Resends
+are capped per run (6) and per process (20 in five minutes), and content is never disguised or
 rewritten to get past a filter: the fix for a filter is an exemption from whoever
 runs it.
 

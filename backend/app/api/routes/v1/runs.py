@@ -532,7 +532,7 @@ async def get_conversation_transcript(
     member's thread answers `404` like one that does not exist. The console reads
     the same transcript through its own route.
     """
-    items, total, cost = await conversations.transcript(
+    items, total, cost, requires_rooms = await conversations.transcript(
         conversation_id,
         skip=skip,
         limit=limit,
@@ -545,7 +545,10 @@ async def get_conversation_transcript(
     return await costs.transcript(
         ctx,
         MessageList(
-            items=[MessageRead.model_validate(item) for item in items], total=total, cost=cost
+            items=[MessageRead.model_validate(item) for item in items],
+            total=total,
+            cost=cost,
+            requires_rooms=requires_rooms,
         ),
     )
 

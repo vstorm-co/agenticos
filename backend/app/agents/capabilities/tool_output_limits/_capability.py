@@ -22,7 +22,8 @@ when it does not; see :mod:`._store` and :func:`_build_store`.
 the same #16 hole `compaction` closes. Its tokens land in `ctx.usage` and nowhere
 else, so :class:`MeteredToolOutputLimits` books the delta against the run's ledger,
 and skips the reduction outright at a budget cap so the summary cannot spend past
-it (agenticos#1808).
+it (agenticos#1808). Summaries of sibling results run at once, so a `summarize`
+band admits each through the run's ambient admission, as `run_ambient_agent` does.
 
 One thing this site does *not* yet do that `compaction` and `system_reminders` do:
 make the summary content-free and give it the run's model settings. The harness's
@@ -66,8 +67,10 @@ from pydantic_ai_harness.tool_output_limits import (
 )
 from pydantic_core import to_json
 
+from app.agents.capabilities._ambient import ambient_wait_seconds, run_model_settings
 from app.agents.capabilities._tool_text import ToolText
 from app.agents.capabilities.budget import (
+    ambient_call_admission,
     can_afford_ambient_call,
     record_ambient_usage,
     usage_counts,
@@ -349,6 +352,7 @@ def build_capability(
         wrapped=build_limits(config, store=store),
         pack_threshold=config.pack_threshold if config.action == "pack" else None,
         packed=store.packed,
+        summarizes=config.action == "summarize",
     )
 
 
@@ -416,9 +420,14 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
 
     At a budget cap the reduction is skipped before the wrapped capability runs, so
     a `summarize` band cannot spend its own request past the cap (agenticos#1808);
-    the return passes through un-reduced. Content-suppression (agenticos#1809) and
-    the run's model settings (agenticos#1810) for this summary are the follow-up the
-    module docstring names - the harness exposes no clean knob for either here.
+    the return passes through un-reduced. `summarizes` marks a binding whose band
+    makes that request: its reductions go through
+    :func:`~app.agents.capabilities.budget.ambient_call_admission`, so concurrent
+    summaries of sibling results hold their estimated cost and, near a cap, take
+    turns. A `spill` or `truncate` binding calls no model and never waits.
+    Content-suppression (agenticos#1809) and the run's model settings
+    (agenticos#1810) for this summary are the follow-up the module docstring names -
+    the harness exposes no clean knob for either here.
     `BudgetGuard` still refuses the next real request the same as for compaction.
 
     It also carries the `pack` action, which is not a reduction of a return but a
@@ -429,6 +438,7 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
 
     pack_threshold: int | None = None
     packed: dict[str, str] = field(default_factory=dict)
+    summarizes: bool = False
 
     async def before_model_request(
         self, ctx: RunContext[AgentDepsT], request_context: ModelRequestContext
@@ -500,12 +510,27 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
         args: dict[str, Any],
         result: Any,
     ) -> Any:
-        if not await can_afford_ambient_call():
-            # At a budget cap a `summarize` band's own request would spend past it,
-            # so the reduction is skipped and the return passes through un-reduced
-            # (agenticos#1808). Content-suppression and the run's model settings for
-            # this summary are a noted follow-up - see the class docstring.
-            return result
+        if not self.summarizes:
+            if not await can_afford_ambient_call():
+                return result
+            return await self._reduce(ctx, call=call, tool_def=tool_def, args=args, result=result)
+        wait_seconds = ambient_wait_seconds(run_model_settings(ctx))
+        async with ambient_call_admission(wait_seconds=wait_seconds) as admitted:
+            if not admitted:
+                # Content-suppression and the run's model settings for this summary
+                # are a noted follow-up - see the class docstring.
+                return result
+            return await self._reduce(ctx, call=call, tool_def=tool_def, args=args, result=result)
+
+    async def _reduce(
+        self,
+        ctx: RunContext[AgentDepsT],
+        *,
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: dict[str, Any],
+        result: Any,
+    ) -> Any:
         before = usage_counts(ctx.usage)
         try:
             return await self.wrapped.after_tool_execute(

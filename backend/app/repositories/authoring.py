@@ -34,6 +34,7 @@ from app.repositories import skill_usage as skill_usage_repo
 from app.repositories.agent_run import served_runs
 from app.repositories.conversation_member import sources_visible
 from app.repositories.dataset import room_sources_visible
+from app.repositories.organization import rooms_allowed
 
 if TYPE_CHECKING:
     from app.db.models.case_score import CaseScore
@@ -714,6 +715,7 @@ async def evidence_runs(
                     ConversationMember.organization_id == organization_id,
                     ConversationMember.conversation_id == AgentRun.conversation_id,
                     ConversationMember.user_id == reader_id,
+                    rooms_allowed(organization_id),
                 ),
             )
         )

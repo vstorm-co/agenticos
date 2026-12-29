@@ -41,8 +41,9 @@ from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
+from app.agents.capabilities._ambient import ambient_wait_seconds
 from app.agents.capabilities._metered import MeteredModel
-from app.agents.capabilities.budget import BudgetExceeded
+from app.agents.capabilities.budget import BudgetExceeded, ambient_call_admission
 from app.agents.manifest import _settings as recorded_settings
 from app.services.rag.activity import single_call
 from app.services.rag.filters import (
@@ -204,7 +205,8 @@ async def infer_filters_from_query(
     included, because the host agent's budget guard never sees them. Skipping the
     inference rather than ending the run is what query expansion, compaction and
     system reminders do at a cap (agenticos#1808); the host's own next request
-    is refused by its guard.
+    is refused by its guard. Parallel searches are admitted as ambient calls, so
+    near a cap their inferences take turns rather than each spending past it.
     """
     if not isinstance(model, Model):
         # A realtime model is not request-response, so it cannot run the inference.
@@ -225,6 +227,31 @@ async def infer_filters_from_query(
         retries=_OUTPUT_RETRIES,
     )
     agent.instrument = instrument
+    async with ambient_call_admission(
+        wait_seconds=ambient_wait_seconds(model_settings)
+    ) as admitted:
+        if not admitted:
+            logger.info("self_query_skipped_at_budget_cap")
+            return None
+        return await _infer(
+            agent,
+            model=model,
+            query=query,
+            instructions=instructions,
+            model_settings=model_settings,
+            organizational_units=organizational_units,
+        )
+
+
+async def _infer(
+    agent: Agent[None, RetrievalFilters],
+    *,
+    model: Model,
+    query: str,
+    instructions: str,
+    model_settings: ModelSettings | None,
+    organizational_units: Sequence[str],
+) -> RetrievalFilters | None:
     try:
         async with single_call(
             "query_filters",

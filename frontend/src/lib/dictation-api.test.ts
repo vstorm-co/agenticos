@@ -169,6 +169,7 @@ describe("dictationReason", () => {
       "unsupported_type",
     ],
     ["the server's too_large", refusal(400, { reason: "too_large" }), "too_large"],
+    ["the server's not_json", refusal(503, { reason: "not_json" }), "not_json"],
     ["the server's provider_error", refusal(503, { reason: "provider_error" }), "provider_error"],
     ["the server's timeout", refusal(503, { reason: "timeout" }), "timeout"],
     ["a 429 from the rate limiter", refusal(429, { retry_after_seconds: 40 }), "rate_limited"],

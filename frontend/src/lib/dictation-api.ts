@@ -30,9 +30,10 @@ export interface DictationStatus {
   server_available: boolean;
   /**
    * Why `server_available` is false: no pair resolves, the catalog withdrew it,
-   * or no usable key is named beside it ("choose a key"). Null when available.
+   * no usable key is named beside it ("choose a key"), or no usable self-hosted
+   * server is named in its place ("choose a server"). Null when available.
    */
-  unavailable: "no_provider" | "not_offered" | "no_key" | null;
+  unavailable: "no_provider" | "not_offered" | "no_key" | "no_server" | null;
   max_seconds: number;
   /** Where a recording would go: the agent's override or the organization's. */
   provider: string | null;
@@ -109,7 +110,7 @@ export function invalidateSpeechSettings(queryClient: QueryClient): Promise<void
 /**
  * Why a dictation did not become text.
  *
- * The first six are the server's own `details.reason`; the rest are what the
+ * The first seven are the server's own `details.reason`; the rest are what the
  * browser can tell without one - a 429 from a rate limit, a request that never
  * reached the server at all, a 401 the session could not refresh past, and a
  * 403 for somebody who may not dictate to this agent.
@@ -119,6 +120,7 @@ export type DictationReason =
   | "empty"
   | "unsupported_type"
   | "too_large"
+  | "not_json"
   | "provider_error"
   | "timeout"
   | "rate_limited"
@@ -131,6 +133,7 @@ const SERVER_REASONS: ReadonlySet<string> = new Set([
   "empty",
   "unsupported_type",
   "too_large",
+  "not_json",
   "provider_error",
   "timeout",
 ]);

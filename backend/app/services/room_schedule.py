@@ -15,7 +15,7 @@ from app.core.background import spawn_after_commit
 from app.core.exceptions import AppException, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext
-from app.repositories import room_schedule_repo, user_repo
+from app.repositories import organization_repo, room_schedule_repo, user_repo
 from app.schemas.mention import MentionRequest
 from app.schemas.room import RoomMessagePost
 from app.schemas.room_activity import RoomScheduledPostCreate, RoomScheduledPostRead
@@ -111,6 +111,11 @@ class RoomScheduleService:
         if ctx is None or author is None:
             # Out of the organization, and so of its rooms: nobody is left to tell.
             await room_schedule_repo.remove(self.db, post)
+            return
+        if not await organization_repo.rooms_enabled(self.db, post.organization_id):
+            # Rooms are off for the organization, so the room is not gone: say that,
+            # and the author can schedule the message again once Rooms are back on.
+            await room_schedule_repo.refuse(self.db, post, "Rooms were disabled when this was due")
             return
         refs = [MentionRequest(kind="member", id=str(one)) for one in post.mentioned_ids]
         mentions = ConversationMentionService(self.db)

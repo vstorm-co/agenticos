@@ -69,10 +69,10 @@ from pydantic_ai_harness.compaction import (
     resolve_context_window,
 )
 
-from app.agents.capabilities._ambient import run_model_settings
+from app.agents.capabilities._ambient import ambient_wait_seconds, run_model_settings
 from app.agents.capabilities.budget import (
+    ambient_call_admission,
     assert_ambient_budget,
-    can_afford_ambient_call,
     record_ambient_usage,
     usage_counts,
     usage_delta,
@@ -332,10 +332,17 @@ class NotifyingSummarizingCompaction(SummarizingCompaction[AgentDepsT]):
             if self.model is None:
                 self.model = cast(Model, auxiliary_model(ctx, beneath=_MeteredSummaryModel))
             self.model_settings = run_model_settings(ctx)
-        if not await can_afford_ambient_call():
-            # The summary would spend past the cap. A zero-LLM tier of `tiered` is a
-            # different object that never reaches here, so it still runs.
-            return None
+        wait_seconds = ambient_wait_seconds(run_model_settings(ctx))
+        async with ambient_call_admission(wait_seconds=wait_seconds) as admitted:
+            if not admitted:
+                # The summary would spend past the cap. A zero-LLM tier of `tiered` is a
+                # different object that never reaches here, so it still runs.
+                return None
+            return await self._compact_announced(ctx, request)
+
+    async def _compact_announced(
+        self, ctx: RunContext[AgentDepsT], request: CompactionRequest
+    ) -> CompactionResult | None:
         before = len(request.messages)
         sink = getattr(ctx.deps, "on_compaction", None)
         compacted: CompactionResult | None = None
@@ -658,9 +665,10 @@ class MeteredCompaction(WrapperCapability[AgentDepsT]):
     that `BudgetGuard.wrap_model_request` never sees, so nothing here books it a
     second time.
 
-    **What stops it.** :meth:`NotifyingSummarizingCompaction.compact_history` asks
-    :func:`~app.agents.capabilities.budget.can_afford_ambient_call` before the
-    summary and skips it at a cap. A summary that was paid for is followed by a
+    **What stops it.** :meth:`NotifyingSummarizingCompaction.compact_history` is
+    admitted by :func:`~app.agents.capabilities.budget.ambient_call_admission`
+    before the summary and skips it at a cap; delegates compacting at once hold
+    their estimated cost like any other ambient call. A summary that was paid for is followed by a
     second check here: core compacts inside `wrap_model_request`, so `BudgetGuard`
     asked before the summary was bought, and the request it was bought for would
     otherwise go out past a cap the summary crossed. Whether anything was paid for

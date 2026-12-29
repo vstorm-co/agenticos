@@ -54,7 +54,7 @@ export function LanguageSwitcherIcon({
           const active = loc === locale;
           return (
             <DropdownMenuItem key={loc} onSelect={() => handleChange(loc)} className="gap-2.5">
-              <span aria-hidden className="text-base leading-none">
+              <span aria-hidden className="w-[1.25em] shrink-0 text-base leading-none">
                 {getLocaleFlag(loc)}
               </span>
               <span className="flex-1">{getLocaleLabel(loc)}</span>

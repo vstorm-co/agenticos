@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "06a177cc88be"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ dieselben Mandantenprüfungen — die Oberfläche wechselt, der Agent nicht.
 | **Telegram** | ein Bot-Token | ein Telegram-Konto, optional verknüpft |
 | **Mattermost** | ein Bot-Token und die URL Ihres Servers | ein Mattermost-Konto, optional verknüpft |
 | **WhatsApp** | eine Meta-App, eine Geschäftsnummer und ein Zugriffs-Token | ein WhatsApp-Konto, per Code aus dem Chat verknüpft |
+| **Zalo** | ein Bot-Token | ein Zalo-Konto, optional verknüpft |
 | **Feishu / Lark** | eine selbst erstellte App mit ausgehendem WebSocket oder öffentlichem HTTPS-Webhook | ein Feishu- oder Lark-Konto, per Link aus dem Chat verknüpft |
 
 Das Dashboard öffnet sich auch als [Desktop-App](desktop.md): ein Fenster um
@@ -880,9 +881,10 @@ in das es diktieren könnte, und bekommt 404.
 
 Ablehnungen tragen denselben `details.reason` wie die
 [Route des Eingabefelds](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` oder `too_large`, 503 `not_configured`, `provider_error` oder
-`timeout`. Anders als die Route des Eingabefelds lehnt diese eine komprimierte
-Aufnahme, deren Länge sich nicht lesen lässt, als `unsupported_type` ab
+`unsupported_type` oder `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` oder `timeout`. Anders als die Route des Eingabefelds lehnt
+diese eine komprimierte Aufnahme, deren Länge sich nicht lesen lässt, als
+`unsupported_type` ab
 ([unten](#what-it-costs-and-what-bounds-it)). Alles, was das Embed selbst betrifft - unbekannt, pausiert, nicht auf
 `server`, ein Origin, den es nicht erlaubt -, ist 404. Sobald ein Widget
 zugelassen ist, trägt jede Antwort seinen Origin in
@@ -921,11 +923,14 @@ abgelehnt, mit drei Sekunden Spielraum dafür, dass der Browser nur einmal pro
 Sekunde stoppt. Standardmäßig ist eine Aufnahme rohes PCM, und ihre Länge ist
 ihre Größe - der Server zählt die Samples, also kann die Zahl nur stimmen. Wo
 das Deployment komprimiertes Audio annimmt, wird die Länge einer WebM-, Ogg-
-oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der letzten Ogg-Seite, den
-Zeitstempeln der WebM-Blöcke, den Movie- oder Fragment-Headern von MP4 -, und
-eine, deren Länge sich nicht lesen lässt, wird als `unsupported_type`
-abgelehnt. Eine Byte-Grenze allein reicht nicht: Opus mit niedriger Bitrate
-bringt Stunden in den Bytes einer fünfminütigen Aufnahme unter.
+oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der weitesten
+Granule-Position jedes Ogg-Streams, die Prüfsumme jeder vollständigen Seite
+geprüft, zusammengezählt, wenn Streams aneinandergehängt sind, den Zeitstempeln
+der WebM-Blöcke, dem Movie-Header, den Sample-Tabellen oder den Fragment-Headern
+von MP4 -, und eine, deren Länge sich nicht lesen lässt, wird als
+`unsupported_type` abgelehnt. Eine Byte-Grenze allein reicht nicht: Opus mit
+niedriger Bitrate bringt Stunden in den Bytes einer fünfminütigen Aufnahme
+unter.
 
 !!! danger "Der schlimmste Fall für einen geleakten oder öffentlichen Link"
 
@@ -2847,7 +2852,7 @@ ihre Bestätigung verloren ging. Ausgeschöpfte Versuche stehen unter
 
 ### Routine-Antworten in einem privaten Chat { #routine-answers-in-a-private-chat }
 
-Öffnet eine Routine, die in einem privaten Chat auf Telegram, Slack, Mattermost, Teams, Google Chat, Discord oder Matrix angelegt wurde, für jeden Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot die Antwort jedes Laufs auch in den Chat, in dem sie angelegt wurde, damit die Person sie dort liest, wo sie danach gefragt hat. Der ganze Lauf bleibt in seinem eigenen Chat in der Konsole.
+Öffnet eine Routine, die in einem privaten Chat auf Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix oder Zalo angelegt wurde, für jeden Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot die Antwort jedes Laufs auch in den Chat, in dem sie angelegt wurde, damit die Person sie dort liest, wo sie danach gefragt hat. Der ganze Lauf bleibt in seinem eigenen Chat in der Konsole.
 
 Für die Antwort einer Routine im privaten Chat gibt es einen dauerhaft erfassten Sendeversuch. Stoppt der Worker oder bestätigt die Plattform die Annahme nicht, gilt die Zustellung als nicht verfügbar; sie wird nicht automatisch wiederholt. Die vollständige Antwort bleibt in der Konsole. So werden doppelte Nachrichten nach einem ungewissen Versand vermieden.
 
@@ -2925,7 +2930,7 @@ anderen Befehle, die Einladung zum Verknüpfen, die Antwort auf eine leere
 Antwort und was die Nachricht anzeigt, während der Agent arbeitet ("Searching
 the web…", "Preparing the answer…", Slacks "is thinking…", Discords "On it.") -
 folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt hat.
-Französisch ist übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
+Französisch, Bulgarisch, Italienisch und Rumänisch sind übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
 Wer nicht verknüpft ist, erhält Englisch, außer auf Discord, wo das
 Bewertungsformular der Sprache des Discord-Clients folgt. Das Befehlsmenü von
 Telegram und das Teams-App-Paket werden einmal pro Bot festgelegt und bleiben
@@ -4110,6 +4115,29 @@ Zugriff auf Gespräche gemeldet. Ein passender Callback beweist weder Zustellung
 noch Agentenbindung. Die Registrierung bleibt eine separate, explizite Aktion
 mit `channel-webhook-register`; macOS-Rechte und Private API bleiben unverändert.
 
+
+## Zalo { #zalo }
+
+Ein Zalo-Bot läuft auf der offiziellen [Zalo Bot Platform](https://bot.zapps.me/docs/) und antwortet in Einzelchats. Zalo führt Gruppenchats als Beta, deshalb wird eine Nachricht aus einer Gruppe ignoriert.
+
+1. Öffnen Sie in der Zalo-App das offizielle Konto **Zalo Bot Manager** und wählen Sie **Tạo bot**. Der Name des Bots muss mit `Bot` beginnen. Zalo sendet Ihnen das Token in Zalo.
+2. Registrieren Sie den Bot: **Kanäle → Kanal hinzufügen**, Plattform **Zalo**, und fügen Sie das Token ein. Es wird im Vault versiegelt.
+3. Veröffentlichen Sie den Agenten und binden Sie ihn unter **Kanäle → Agent binden** oder im Tab **Verfügbarkeit** des Agenten an den Bot.
+4. Bearbeiten Sie den Kanal und wählen Sie **Zalo-Webhook registrieren**. Im Terminal erledigt `uv run agenticos cmd channel-webhook-register --bot-id <uuid>` dasselbe.
+
+**Registrieren Sie nach einem Token-Wechsel erneut.** Ein neues Token ersetzt das Webhook-Geheimnis, sodass der Bot, zu dem das alte Token gehörte, keine Nachrichten mehr zustellen kann.
+
+Zalo prüft die Adresse sofort bei der Registrierung, und die Konsole zeigt den Grund, wenn das fehlschlägt. Zalo ruft `/api/v1/zalo/{bot_id}/webhook` unter dem Ursprung aus `PUBLIC_BASE_URL` mit dem User-Agent `Java/<version>` auf: Eine Firewall oder ein CDN, das ihn blockiert (`webhook.http.403`), muss ihn durchlassen. Jede Anfrage trägt das eigene Geheimnis des Bots in `X-Bot-Api-Secret-Token`; es wird geprüft, bevor der Body gelesen wird.
+
+**Wer spricht**, ist die Zalo-Benutzer-ID des Absenders. Um den Bot als AgenticOS-Mitglied zu nutzen, senden Sie `/link` und bestätigen Sie in der Konsole.
+
+**Wie Antworten aussehen.** Zalo kann eine gesendete Nachricht nicht bearbeiten, deshalb zeigt der Bot an, dass er schreibt, und antwortet dann vollständig. Eine Antwort über 2.000 Zeichen wird geteilt. Fett, kursiv, Überschriften, Listen und Zitate werden dargestellt; eine Tabelle wird zu einfachen Zeilen, und ein Link wird ausgeschrieben.
+
+**Freigaben und Fragen sind nummeriert.** Zalo hat keine Schaltflächen: Antworten Sie nur mit der angezeigten Nummer.
+
+**Dateien.** Der Agent liest Fotos, Dateien und Sprachnachrichten, die jemand sendet, bis zum Upload-Limit; Sticker werden ignoriert. Er sendet Fotos bis 10 MB sowie gängige Dokumente, Archive, Bilder, Audio und Video bis 50 MB.
+
+**Die Grenzen setzt Zalo.** Der Tarif begrenzt, wie viele Nachrichten ein Bot im Monat sendet und wie viele Personen er bedient; jeder Teil einer geteilten Antwort, jede Datei und jede Rückfrage zählt. Ist das Kontingent verbraucht, lehnt Zalo die Antwort ab; sie bleibt in der Konsole.
 
 ## Älterer Verlauf und authentifizierte Vorschauen { #history-pages-and-live-views }
 

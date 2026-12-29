@@ -605,6 +605,36 @@ async def payload_job_active(
     return not statuses.isdisjoint(ACTIVE_STATUSES)
 
 
+async def ingest_jobs_for_documents(
+    db: AsyncSession, attempts: dict[str, int]
+) -> dict[UUID, list[tuple[str, datetime | None]]]:
+    """Status and start time of the active `ingest-document` jobs of each document's attempt.
+
+    `attempts` maps a document id to the dispatch attempt to look at. Only
+    `queued` and `running` jobs are read, so finished jobs kept for retention
+    are not scanned and the status index can be used.
+    """
+    if not attempts:
+        return {}
+    result = await db.execute(
+        select(
+            BackgroundJob.payload["rag_document_id"].astext,
+            BackgroundJob.payload["attempt"].astext,
+            BackgroundJob.status,
+            BackgroundJob.started_at,
+        ).where(
+            BackgroundJob.kind == "ingest-document",
+            BackgroundJob.status.in_(ACTIVE_STATUSES),
+            BackgroundJob.payload["rag_document_id"].astext.in_(list(attempts)),
+        )
+    )
+    found: dict[UUID, list[tuple[str, datetime | None]]] = {}
+    for doc_id, attempt, status, started_at in result.all():
+        if doc_id in attempts and attempt == str(attempts[doc_id]):
+            found.setdefault(UUID(doc_id), []).append((status, started_at))
+    return found
+
+
 async def get(db: AsyncSession, job_id: UUID) -> BackgroundJob | None:
     return await db.get(BackgroundJob, job_id)
 

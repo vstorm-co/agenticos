@@ -11,6 +11,14 @@ export type SetupHint =
   | "architectModel"
   | "mobilePush";
 
+/**
+ * The speech-to-text provider reached through a `speech` service connection - a
+ * self-hosted server, named in place of a key. The catalog route leaves it out and
+ * the console cannot show or choose its server yet, so a pair on it is never called
+ * keyless here: the dictation readiness check (`no_server`) is what judges it.
+ */
+export const SPEECH_SERVER_PROVIDER = "openai_compatible";
+
 /** Only saved, known values count; an unread response is not missing configuration. */
 export function voiceSetupHints(
   org: Partial<
@@ -23,6 +31,7 @@ export function voiceSetupHints(
   if (org.speech_to_text_provider === undefined || org.speech_to_text_model === undefined)
     return [];
   if (!org.speech_to_text_provider || !org.speech_to_text_model) return ["voiceModel"];
+  if (org.speech_to_text_provider === SPEECH_SERVER_PROVIDER) return [];
   return org.speech_to_text_secret_id === null ? ["voiceKey"] : [];
 }
 

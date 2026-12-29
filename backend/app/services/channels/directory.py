@@ -101,6 +101,7 @@ PLATFORM_TOOLS: dict[str, tuple[str, ...]] = {
     # the Open API a bot may use here reads a directory or its history.
     "feishu": ("send_channel_file",),
     "imessage": ("send_channel_file",),
+    "zalo": ("send_channel_file",),
     "email": ("send_channel_file",),
     "sms": ("send_channel_file",),
 }

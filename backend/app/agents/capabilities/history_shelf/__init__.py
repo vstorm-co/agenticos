@@ -9,16 +9,19 @@ from app.agents.capabilities._registry import (
 )
 from app.agents.capabilities.history_shelf._capability import (
     FILTERED_REASON,
+    RECOVERIES_PER_RUN,
     SHELF_HANDLER,
     THRESHOLD_REASON,
     HistoryShelf,
     RecoveryBudget,
     RequestFilteredError,
     pointer,
+    refused_pointer,
 )
 from app.agents.capabilities.history_shelf._toolset import (
     PAGE_CHARS,
     RECALL_TOOL_NAME,
+    REFUSED_ANSWER,
     HistoryShelfToolset,
     ShelvedCall,
 )
@@ -28,6 +31,8 @@ __all__ = [
     "HISTORY_SHELF_CAPABILITY_ID",
     "PAGE_CHARS",
     "RECALL_TOOL_NAME",
+    "RECOVERIES_PER_RUN",
+    "REFUSED_ANSWER",
     "SHELF_HANDLER",
     "THRESHOLD_REASON",
     "HistoryShelf",
@@ -37,6 +42,7 @@ __all__ = [
     "RequestFilteredError",
     "ShelvedCall",
     "pointer",
+    "refused_pointer",
 ]
 
 HISTORY_SHELF_CAPABILITY_ID = "history_shelf"

@@ -224,6 +224,7 @@ class TestWhatTheUploadPathRecords:
             replaced_document_id=None,
             warnings=None,
             attempt=1,
+            discard_replaced=VectorScope(tenant=None),
         )
 
     @pytest.mark.security

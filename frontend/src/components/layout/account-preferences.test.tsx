@@ -179,4 +179,15 @@ describe("LanguageMenu", () => {
 
     expect(env.push).toHaveBeenCalledWith("/agents", { locale: "pl" });
   });
+
+  it("keeps the flag's place for a language with no flag, so the names line up", async () => {
+    inMenu(<AccountPreferences userId="me" onCustom={vi.fn()} />);
+    await openSubmenu(/Language/);
+
+    const flagSlot = (name: string) =>
+      screen.getByRole("menuitemradio", { name }).querySelector("span[aria-hidden].shrink-0");
+    expect(flagSlot("繁體中文")).toBeEmptyDOMElement();
+    expect(flagSlot("简体中文")).toHaveTextContent("🇨🇳");
+    expect(flagSlot("繁體中文")?.className).toBe(flagSlot("简体中文")?.className);
+  });
 });

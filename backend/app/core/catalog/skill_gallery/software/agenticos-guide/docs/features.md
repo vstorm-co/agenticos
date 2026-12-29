@@ -168,6 +168,7 @@ Publish once. The same runner answers on all of these:
 - **Feishu** and **Lark**, over WebSocket or encrypted webhooks, in direct chats
   and in group threads, answered with cards that approvals and questions use as
   buttons
+- **Zalo**, in direct chats, with approvals and questions answered by number
 
 Speech to text runs on the organization's own provider on these too: dictation
 in web chat, on a hosted page and in the widget, and voice notes transcribed
