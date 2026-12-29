@@ -36,7 +36,9 @@ from app.agents.capabilities.approval import (
 )
 from app.agents.capabilities.subagents._journal import ActingDelegate
 from app.agents.deps import AgentDeps
+from app.agents.organization_rules import OrganizationRules, RuleBook
 from app.agents.subagent_runtime import DelegationStash, ResolvedSubagent
+from app.agents.tool_rules import RuleInForce, ToolRule
 from app.db.models.agent_run import ApprovalDecidedVia, ApprovalStatus, RunSurface
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel
 from tests.test_agent_runner import _ctx, _parked_run
@@ -149,6 +151,7 @@ def _parent(
     *,
     gate_task: bool = True,
     task_call_id: str | None = None,
+    rules: OrganizationRules | None = None,
 ) -> PydanticAgent[Any, Any]:
     """The run somebody started: it delegates, and may then file a report itself."""
     if filing is None:
@@ -181,6 +184,8 @@ def _parent(
         )
         filing.id = "filing"
         extra = [filing]
+    if rules is not None:
+        gate = replace(gate, tool_ids={DELEGATION_TOOL: "task"}, rules=rules)
     return PydanticAgent(
         model,
         output_type=[str, DeferredToolRequests],
@@ -234,6 +239,7 @@ async def _approve_until_it_answers(
     earlier: list[SimpleNamespace] | None = None,
     gate_task: bool = True,
     task_call_id: str | None = None,
+    rules: OrganizationRules | None = None,
 ) -> tuple[Any, _Run]:
     """Start a run whose `task` asks first and approve every park until it answers.
 
@@ -253,7 +259,7 @@ async def _approve_until_it_answers(
     stash = DelegationStash()
     channel = ApprovalChannel(organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4())
     result = await _parent(
-        delegate, stash, filing, gate_task=gate_task, task_call_id=task_call_id
+        delegate, stash, filing, gate_task=gate_task, task_call_id=task_call_id, rules=rules
     ).run(
         "what is the weather in Krakow",
         deps=AgentDeps(organization_id=uuid4(), run_id=uuid4(), request_approval=channel),
@@ -297,7 +303,7 @@ async def _approve_until_it_answers(
             carded=plan.carded,
         )
         result = await _parent(
-            delegate, stash, filing, gate_task=gate_task, task_call_id=task_call_id
+            delegate, stash, filing, gate_task=gate_task, task_call_id=task_call_id, rules=rules
         ).run(
             None,
             deps=AgentDeps(organization_id=uuid4(), run_id=uuid4(), request_approval=channel),
@@ -320,6 +326,27 @@ class TestAnApprovedDelegationIsNotAskedAgain:
         assert run.asked == [(DELEGATION_TOOL, None), (GATED_TOOL, SPECIALIST)]
         assert "21C and clear" in _answer(result)
         # Continued, not started over: the approved tool ran once.
+        assert calls == [{"city": "Krakow"}]
+
+    async def test_nor_when_a_rule_of_the_organization_asks_about_delegating(self):
+        rule = ToolRule.model_validate(
+            {
+                "decision": "ask",
+                "tool": {"source": "capability", "capability_id": "subagents", "tool": "task"},
+            }
+        )
+        book = RuleBook([RuleInForce(rule, rule_id=uuid4())])
+        rules = OrganizationRules(book, read=AsyncMock(return_value=book), refused=MagicMock())
+        calls: list[dict[str, Any]] = []
+
+        result, run = await _approve_until_it_answers(
+            lambda _stash: _specialist_delegate(gated=True, calls=calls),
+            gate_task=False,
+            rules=rules,
+        )
+
+        assert run.asked == [(DELEGATION_TOOL, None), (GATED_TOOL, SPECIALIST)]
+        assert "21C and clear" in _answer(result)
         assert calls == [{"city": "Krakow"}]
 
     async def test_without_the_continued_delegations_it_asks_for_ever(self):
