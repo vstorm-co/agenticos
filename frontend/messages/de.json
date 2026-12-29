@@ -9265,7 +9265,7 @@
       "grading": "Bewertung: {input}",
       "sourceFilter": "Nach Herkunft filtern",
       "anySource": "Jede Herkunft",
-      "sourceConversations": "Unterhaltungen",
+      "sourceConversations": "Arbeit der Agents",
       "sourceEvaluation": "Improve und Evals",
       "sourceSystem": "System-Agents",
       "source": {

@@ -9983,7 +9983,7 @@
       "grading": "Avaliando: {input}",
       "sourceFilter": "Filtrar por origem",
       "anySource": "Qualquer origem",
-      "sourceConversations": "Conversas",
+      "sourceConversations": "Trabalho dos agentes",
       "sourceEvaluation": "Melhoria e avaliações",
       "sourceSystem": "Agentes do sistema",
       "source": {

@@ -9841,7 +9841,7 @@
       "grading": "Згортання: {input}",
       "sourceFilter": "Фільтрувати за джерелом",
       "anySource": "Будь-яке джерело",
-      "sourceConversations": "Розмови",
+      "sourceConversations": "Робота агентів",
       "sourceEvaluation": "Удосконалення й оцінювання",
       "sourceSystem": "Системні агенти",
       "source": {

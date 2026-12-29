@@ -1485,9 +1485,9 @@ for the case generator. An agent answering an eval case is labelled **Eval**.
 Beside the label is a link to where that work is read: the Improve session, the
 eval run, the knowledge-gap topic or the dataset.
 
-The **Source** filter narrows the list to **Conversations**, **Improve and
+The **Source** filter narrows the list to **Agent work**, **Improve and
 evals** or **System agents**. It starts on every source, so a link from a draft
-or a session to its run lands on a row the list shows. **Conversations** holds the
+or a session to its run lands on a row the list shows. **Agent work** holds the
 rest, including routines, workflows and tables, but not
 [platform work](governance.md#what-the-dashboards-aggregates-show). No option lists
 platform work: it shows only when no source is chosen.

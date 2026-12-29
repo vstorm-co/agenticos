@@ -300,11 +300,11 @@ describe("run history controls", () => {
     expect(screen.getAllByText("Eval judge").length).toBeGreaterThan(0);
   });
 
-  it("narrows to conversations, to Improve and evals, or to system agents", async () => {
+  it("narrows to agent work, to Improve and evals, or to system agents", async () => {
     renderTab();
 
     for (const [option, source] of [
-      ["Conversations", "conversation"],
+      ["Agent work", "conversation"],
       ["Improve and evals", "evaluation"],
       ["System agents", "system"],
     ]) {

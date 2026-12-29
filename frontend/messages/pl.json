@@ -4794,7 +4794,7 @@
       "grading": "Ocena: {input}",
       "sourceFilter": "Filtruj według pochodzenia",
       "anySource": "Dowolne pochodzenie",
-      "sourceConversations": "Rozmowy",
+      "sourceConversations": "Praca agentów",
       "sourceEvaluation": "Poprawianie i ewaluacje",
       "sourceSystem": "Agenci systemowi",
       "source": {

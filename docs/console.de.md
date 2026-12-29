@@ -1,5 +1,5 @@
 ---
-source_sha: "68514e5bd0b2"
+source_sha: "ffbfff818853"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1608,10 +1608,10 @@ Eval-Fall beantwortet, trägt **Eval**. Neben der Beschriftung steht ein Link
 dorthin, wo diese Arbeit gelesen wird: die Improve-Sitzung, der Eval-Run, das
 Wissenslücken-Thema oder das Dataset.
 
-Der Filter **Herkunft** grenzt die Liste auf **Unterhaltungen**, **Improve und
+Der Filter **Herkunft** grenzt die Liste auf **Arbeit der Agents**, **Improve und
 Evals** oder **System-Agents** ein. Er beginnt bei jeder Herkunft, damit ein
 Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer Zeile landet,
-die die Liste zeigt. **Unterhaltungen** umfasst alles Übrige, auch Routinen,
+die die Liste zeigt. **Arbeit der Agents** umfasst alles Übrige, auch Routinen,
 Workflows und Tabellen, aber nicht die
 [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Keine
 Auswahl zeigt diese Arbeit: Sie erscheint nur, wenn keine Herkunft gewählt ist.

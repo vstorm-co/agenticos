@@ -1,5 +1,5 @@
 ---
-source_sha: "68514e5bd0b2"
+source_sha: "ffbfff818853"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1572,9 +1572,9 @@ questions** para el generador de casos. Un agent que responde un caso de eval
 lleva **Eval**. Junto a la etiqueta hay un enlace a donde se lee ese trabajo: la
 sesión de Improve, el eval run, el tema de la carencia o el dataset.
 
-El filtro **Source** reduce la lista a **Conversations**, **Improve and evals**
+El filtro **Source** reduce la lista a **Agent work**, **Improve and evals**
 o **System agents**. Empieza en todas las fuentes, así que un enlace desde un
-borrador o una sesión a su run llega a una fila que la lista muestra. **Conversations**
+borrador o una sesión a su run llega a una fila que la lista muestra. **Agent work**
 reúne todo lo demás, también rutinas, workflows y tablas, pero no el
 [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). Ninguna
 opción muestra ese trabajo: solo aparece cuando no se elige ninguna fuente.
