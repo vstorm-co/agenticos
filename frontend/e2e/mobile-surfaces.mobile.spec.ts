@@ -888,7 +888,7 @@ for (const platform of ["ios", "android"] as const) {
         input_tokens: 40,
         output_tokens: 10,
         cost_usd: "0.05",
-        cost_is_partial: false,
+        cost_is_partial: true,
         logfire_trace_id: null,
         error: null,
         preview: request,
@@ -958,9 +958,13 @@ for (const platform of ["ios", "android"] as const) {
             await expect(
               row.getByText("Slack", { exact: true }).filter({ visible: true }),
             ).toBeVisible();
-            const cost = await row.getByRole("cell", { name: "$0.05", exact: true }).boundingBox();
+            const cell = row.getByRole("cell", { name: /^\$0\.05 .*no price/ });
+            const cost = await cell.boundingBox();
             if (!cost) throw new Error("Expected the run cost to be visible");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
+            await expectTouchTarget(cell.getByRole("button"));
+            const scroller = page.locator(".overflow-x-auto").filter({ has: cell });
+            expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
           }
           if (name.source === "^Spend") {
             const cost = await page

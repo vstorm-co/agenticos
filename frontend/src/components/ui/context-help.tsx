@@ -85,6 +85,8 @@ export function ContextHelp({
           className={cn(
             "text-muted-foreground hover:text-foreground focus-visible:ring-ring touch-hit rounded-md outline-none focus-visible:ring-2",
             mark === undefined && "inline-flex size-6 shrink-0 items-center justify-center",
+            // A mark can end a table's last column, where 44px centred on it would scroll the table.
+            mark !== undefined && "touch:after:-right-2 touch:after:left-[calc(100%-2.25rem)]",
           )}
         >
           {mark ?? <Info className="size-4" aria-hidden />}
