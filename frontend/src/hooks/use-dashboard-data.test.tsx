@@ -27,14 +27,15 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const PERIOD = { preset: "custom" as const, from: "2026-07-06", to: "2026-08-04" };
+const PERIOD = { from: "2026-07-06", to: "2026-08-04" };
+const CHOSEN = { ...PERIOD, preset: "custom" as const };
 
 describe("useRecentFailures", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("asks for exactly the statuses that mean trouble, over the whole period", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "r1" }], total: 1 });
-    const { result } = renderHook(() => useRecentFailures(PERIOD), { wrapper });
+    const { result } = renderHook(() => useRecentFailures(CHOSEN), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/runs", {
@@ -53,7 +54,7 @@ describe("useRecentFailures", () => {
 
   it("also asks for the completed runs whose answer was only partial", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
-    renderHook(() => useRecentFailures(PERIOD), { wrapper });
+    renderHook(() => useRecentFailures(CHOSEN), { wrapper });
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
     expect(vi.mocked(apiClient.get).mock.calls[0]?.[1]).toMatchObject({
@@ -65,20 +66,20 @@ describe("useRecentFailures", () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce({ items: [{ id: "r1" }], total: 1 });
     const { result, rerender } = renderHook(({ period }) => useRecentFailures(period), {
       wrapper,
-      initialProps: { period: PERIOD },
+      initialProps: { period: CHOSEN },
     });
     await waitFor(() => expect(result.current.failures).toHaveLength(1));
     expect(result.current.isStale).toBe(false);
 
     vi.mocked(apiClient.get).mockReturnValueOnce(new Promise(() => {}));
-    rerender({ period: { ...PERIOD, from: "2026-08-01" } });
+    rerender({ period: { ...CHOSEN, from: "2026-08-01" } });
 
     expect(result.current.isStale).toBe(true);
     expect(result.current.failures).toHaveLength(1);
   });
 
   it("fetches nothing when the gate said no", () => {
-    renderHook(() => useRecentFailures(PERIOD, 5, { enabled: false }), { wrapper });
+    renderHook(() => useRecentFailures(CHOSEN, 5, { enabled: false }), { wrapper });
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });

@@ -65,10 +65,10 @@ export interface OfflineRecords {
   /** The ids of the files kept for a conversation, deleted with it. */
   [attachments: `attachments:${string}`]: string[];
   [file: `file:${string}`]: KeptFile;
-  /** The dashboard's cards, by what they asked: the spend over a range, the
+  /** The dashboard's cards, by what they asked: the spend over a range, its
    * newest failures, the conversations to pick up again (#2097, item 17). */
   [spend: `spend:${string}`]: CostSummary;
-  [failures: `failures:${number}`]: AgentRunList;
+  [failures: `failures:${string}`]: AgentRunList;
   [recent: `recent-conversations:${number}`]: { items: Conversation[] };
 }
 
