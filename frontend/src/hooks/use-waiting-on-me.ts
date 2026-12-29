@@ -20,12 +20,16 @@ export function waitingOn(counts: Record<WaitingKind, number>): [WaitingKind, nu
   ).filter(([, count]) => count > 0);
 }
 
-/** How many of the reader's own `waitingRuns` wait for somebody else's decision. */
+/**
+ * How many of the reader's own `waitingRuns` wait for somebody else's decision.
+ * None are claimed while `runsToDecide` is unknown.
+ */
 export function runsWaitingOnOthers(
   waitingRuns: number,
-  reader: { decidesAll: boolean; runsToDecide: number },
+  reader: { decidesAll: boolean; runsToDecide: number | null },
 ): number {
-  return reader.decidesAll ? 0 : Math.max(0, waitingRuns - reader.runsToDecide);
+  if (reader.decidesAll || reader.runsToDecide === null) return 0;
+  return Math.max(0, waitingRuns - reader.runsToDecide);
 }
 
 /** Shares the Briefing query; authoring queues and evaluation health belong to other views. */
@@ -38,7 +42,11 @@ export function useWaitingOnMe() {
   return {
     approvals: approvals.count,
     decidesAll: approvals.decidesAll,
-    runsToDecide: new Set(approvals.tools.map((call) => call.run_id)).size,
+    /** Null when the list holds only the first calls: the rest may stand on other runs. */
+    runsToDecide:
+      approvals.tools.length < approvals.toolsTotal
+        ? null
+        : new Set(approvals.tools.map((call) => call.run_id)).size,
     questions: questions.reduce((total, source) => total + source.count, 0),
     suggestions: enabled ? proposals.suggestions.length : 0,
     settled:

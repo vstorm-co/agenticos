@@ -40,6 +40,7 @@ const approvals = vi.hoisted(() => ({
   count: 4,
   decidesAll: false,
   tools: [{ run_id: "r1" }, { run_id: "r1" }, { run_id: "r2" }],
+  toolsTotal: 3,
   isLoading: false,
   error: null as Error | null,
   refetch: vi.fn(),
@@ -48,6 +49,7 @@ vi.mock("@/hooks/use-pending-approvals", () => ({ usePendingApprovals: () => app
 beforeEach(() => {
   approvals.isLoading = false;
   approvals.error = null;
+  approvals.toolsTotal = 3;
   state.allowed = true;
   state.loaded = true;
   state.isLoading = false;
@@ -116,6 +118,10 @@ it("counts the approvals Inbox lists, and the reader's runs they stand on", () =
     runsToDecide: 2,
   });
 });
+it("does not guess the runs behind calls that the list leaves out", () => {
+  approvals.toolsTotal = 6;
+  expect(renderHook(useWaitingOnMe).result.current.runsToDecide).toBeNull();
+});
 it("waits for the approvals and retries only their failed read", () => {
   approvals.isLoading = true;
   expect(renderHook(useWaitingOnMe).result.current.settled).toBe(false);
@@ -140,6 +146,7 @@ it.each([
   ["a reader whose own call one of them waits for", 3, false, 1, 2],
   ["a reader who decides for everybody", 3, true, 0, 0],
   ["a list read later than the count", 0, false, 1, 0],
+  ["a reader with more calls to decide than the list holds", 6, false, null, 0],
 ])("counts the runs somebody else has to release for %s", (_who, runs, all, own, expected) => {
   expect(runsWaitingOnOthers(runs, { decidesAll: all, runsToDecide: own })).toBe(expected);
 });
