@@ -1738,6 +1738,12 @@ class ConversationService:
             else:
                 msg.sender = ChatPerson.of(author)  # ty: ignore[missing-attribute]
 
+    async def name_senders(self, messages: Sequence[Message], conversation_id: UUID) -> None:
+        """Put the person on each turn, for a caller that has authorized the read itself."""
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        if conversation is not None:
+            await self._attach_senders(messages, conversation)
+
     async def thread_quote(self, conversation_id: UUID, run_id: UUID) -> MessageReplyRef | None:
         """Resolve a parked run's thread even when it predates the client's history page."""
         root = await conversation_repo.thread_of_run(self.db, run_id)

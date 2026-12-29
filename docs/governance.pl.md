@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "d61b74ce19ef"
 ---
 
 # Governance { #governance }
@@ -1116,6 +1116,12 @@ eksporcie ocen dla administratora aplikacji.
 
 Pokazywany komentarz pochodzi z oceny **negatywnej**, nigdy z pozytywnej, i jest
 najnowszy, gdy tura ściągnęła więcej niż jeden sprzeciw.
+
+**Każde pytanie ma podpis osoby, która je zadała**, z tych samych danych co
+**Asked by** na liście runów: członka organizacji, konto z kanału z dopiskiem, że
+nikt go nie zweryfikował, albo anonimowego uczestnika. „You” stoi tylko nad własnymi
+pytaniami czytającego. Odczyt z `for_model=true` pomija te nazwy, bo na koncie w
+kanale każdy może wpisać dowolną nazwę.
 
 ### Co pokazują agregaty na dashboardzie { #what-the-dashboards-aggregates-show }
 

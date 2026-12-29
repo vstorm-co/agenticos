@@ -1048,6 +1048,12 @@ export.
 The comment shown is a **down** rating's, never an up rating's, and the most recent
 when a turn drew more than one objection.
 
+**Each question names who asked it**, from the same data as **Asked by** in the run
+list: the member, the channel account with the note that nobody verified it, or an
+anonymous participant. "You" stands only above the reader's own questions. A read
+with `for_model=true` leaves these names out, because anybody can type any name into
+a channel account.
+
 ### What the dashboard's aggregates show
 
 `GET /stats/usage` takes the same two sides, and the same default. The composed

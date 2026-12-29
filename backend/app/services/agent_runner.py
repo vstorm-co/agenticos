@@ -12412,6 +12412,50 @@ class AgentRunnerService:
             for message_id in message_ids
         }
 
+    async def transcript_askers(
+        self, ctx: AuthContext, run: AgentRun, messages: Sequence[Message | MessageRead]
+    ) -> dict[UUID, dict[str, Any]]:
+        """Who asked each question of a transcript, as the run list's "Asked by" names them.
+
+        The account that signed the turn, as the chat shows it. A turn that no
+        account signed belongs to whoever its run names: the person it ran as, the
+        channel account that asked through the publisher, or a visitor.
+
+        A signed turn carries its `sender` already, so only the unsigned ones that
+        can be named get an entry.
+        """
+        questions = [m for m in messages if isinstance(m, Message) and m.role == "user"]
+        if run.conversation_id is None or not questions:
+            return {}
+        await ConversationService(self.db).name_senders(questions, run.conversation_id)
+        unsigned = [
+            (m.id, m.run_id)
+            for m in questions
+            if m.run_id is not None
+            and getattr(m, "sender", None) is None
+            and not getattr(m, "sender_gone", False)
+        ]
+        starters = await agent_run_repo.run_starters(
+            self.db,
+            organization_id=ctx.organization_id,
+            run_ids={run_id for _, run_id in unsigned},
+        )
+        accounts = await self.run_chat_askers(
+            ctx, [run_id for run_id, starter in starters.items() if starter.for_a_visitor]
+        )
+        people = await conversation_repo.users_by_id(
+            self.db, {s.user_id for s in starters.values() if s.user_id and not s.for_a_visitor}
+        )
+        named: dict[UUID, dict[str, Any]] = {}
+        for message_id, run_id in unsigned:
+            starter = starters[run_id]
+            if starter.for_a_visitor:
+                account = accounts.get(run_id)
+                named[message_id] = {"asked_in_chat": account, "asked_by_visitor": account is None}
+            elif starter.user_id is not None:
+                named[message_id] = {"sender": ChatPerson.of(people[starter.user_id])}
+        return named
+
     async def trace_url(self, ctx: AuthContext, run: AgentRun) -> str | None:
         """Where this run's trace can be read, if anywhere can.
 
