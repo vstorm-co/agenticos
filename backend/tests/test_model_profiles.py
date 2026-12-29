@@ -23,6 +23,7 @@ from pydantic import ValidationError
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.models.openrouter import OpenRouterModel
+from pydantic_ai.settings import ModelSettings
 
 from app.agents.model_resolver import (
     PROVIDERS,
@@ -271,6 +272,61 @@ class TestProviderCatalog:
         assert result.output == "Hello"
         assert result.response.provider_name == "requesty"
 
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("settings", "title"),
+        [(None, "AgenticOS"), ({"extra_headers": {"X-Title": "Mine"}}, "Mine")],
+    )
+    async def test_trustedrouter_is_told_the_application_name(
+        self, settings: ModelSettings | None, title: str
+    ) -> None:
+        from pydantic_ai import Agent
+
+        from app.agents.profile_pricing import PriceRequiredModel
+
+        model_id = "anthropic/claude-sonnet-5.5"
+        received: list[httpx2.Request] = []
+
+        def respond(request: httpx2.Request) -> httpx2.Response:
+            received.append(request)
+            return httpx2.Response(
+                200,
+                json={
+                    "id": "trustedrouter-test-response",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": model_id,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {"role": "assistant", "content": "Hello"},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+                },
+            )
+
+        model = build_model(
+            ResolvedCredential(provider="trustedrouter", secret=ApiKeySecret(api_key="test-only")),
+            model_id,
+        )
+        assert isinstance(model, PriceRequiredModel)
+        chat_model = model.wrapped
+        assert isinstance(chat_model, OpenAIChatModel)
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as client:
+            chat_model._provider._client = chat_model.client.with_options(
+                http_client=client, max_retries=0
+            )
+            result = await Agent(model, model_settings=settings).run("Say hello")
+        assert result.output == "Hello"
+        assert result.response.provider_name == "trustedrouter"
+        (request,) = received
+        assert str(request.url) == "https://api.trustedrouter.com/v1/chat/completions"
+        assert request.headers["Authorization"] == "Bearer test-only"
+        assert request.headers["X-Title"] == title
+        assert json.loads(request.content)["model"] == model_id
+
     def test_minimax_does_not_accept_a_keyless_profile(self) -> None:
         with pytest.raises(BadRequestError, match="MiniMax requires a vault API key"):
             build_model(ResolvedCredential(provider="minimax", secret=NoSecret()), "MiniMax-M3")
@@ -354,6 +410,7 @@ class TestProviderCatalog:
             ("cheaper_inference", "https://api.cheaperinference.com/v1/"),
             ("hopscotch", "https://api.hopscotchlabs.ai/v1/"),
             ("voight", "https://gateway.voight.xyz/v1/"),
+            ("trustedrouter", "https://api.trustedrouter.com/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -376,6 +433,7 @@ class TestProviderCatalog:
             "worldrouter",
             "hopscotch",
             "voight",
+            "trustedrouter",
         }
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
@@ -399,8 +457,11 @@ class TestProviderCatalog:
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
         assert str(regional.client.base_url) == "https://regional.example/v1/"
-        assert LISTINGS[provider].auth_template == "Bearer {key}"
-        assert CUSTOM_LISTINGS[provider] is True
+        # TrustedRouter publishes its list, so its key goes with runs only.
+        public = provider == "trustedrouter"
+        assert (LISTINGS[provider].auth_header is None) is public
+        assert LISTINGS[provider].auth_template == ("{key}" if public else "Bearer {key}")
+        assert CUSTOM_LISTINGS[provider] is not public
         with pytest.raises(
             BadRequestError, match=re.escape(f"{PROVIDERS[provider].name} requires a vault")
         ):

@@ -119,7 +119,7 @@ class ListingSpec:
     name_field: str | None = None
     context_field: str | None = None
     # The header a key goes in, and its value template. None means the endpoint
-    # is public - true only of OpenRouter and a local Ollama.
+    # is public - OpenRouter, TrustedRouter and a local Ollama among them.
     auth_header: str | None = None
     auth_template: str = "{key}"
     extra_headers: dict[str, str] = field(default_factory=dict)
@@ -439,6 +439,7 @@ def _fallback(curated: list[CatalogModel]) -> tuple[list[CatalogModel], CatalogS
 
 CUSTOM_LISTINGS: dict[str, bool] = {
     "openrouter": False,
+    "trustedrouter": False,
     "stav": True,
     "otari": True,
     "zai": True,
@@ -467,7 +468,8 @@ CUSTOM_LISTINGS: dict[str, bool] = {
 """Providers whose model list can be read at an endpoint the caller names, and
 whether the vault key goes with that request.
 
-OpenRouter's list is public, so a regional OpenRouter is asked with no key.
+OpenRouter's and TrustedRouter's lists are public, so an endpoint of theirs is
+asked with no key.
 The others need one; the key is the one the profile sends to that same
 endpoint on every run - listing there reaches no host the profile does not.
 The two custom providers need one for the same reason: the endpoint is the
@@ -583,7 +585,10 @@ async def models_for(
         # because its endpoint already is the `/v1` root.
         provider_spec = PROVIDERS.get(provider)
         prefix = provider_spec.api_prefix if provider_spec is not None else ""
-        spec = replace(spec, url=f"{endpoint}{prefix}/models")
+        # The listing's own filter goes along: TrustedRouter's unfiltered list is
+        # larger than `MAX_LISTING_BYTES`, and its text models fit.
+        _, question, query = spec.url.partition("?")
+        spec = replace(spec, url=f"{endpoint}{prefix}/models{question}{query}")
         curated = []
         cache_key = f"{provider}:{endpoint}"
 

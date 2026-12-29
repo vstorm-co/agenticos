@@ -1,5 +1,5 @@
 ---
-source_sha: "086e753c452d"
+source_sha: "124df045cc25"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -464,6 +464,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Cheaper Inference | `cheaper_inference` | klucz API | ✓ |
 | Hopscotch | `hopscotch` | klucz API | ✓ |
 | Voight | `voight` | klucz API | ✓ |
+| TrustedRouter | `trustedrouter` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -509,7 +510,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, TrustedRouter, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -525,6 +526,7 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Voight | `https://gateway.voight.xyz/v1` |
+| TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -549,6 +551,8 @@ bez nich uruchomienia bez limitu pozostają dostępne, a koszty pozostają niewy
 **Ceny Hopscotch.** Na liście znajdziesz modele Hopscotch obsługujące Chat Completions; modeli embeddingów na niej nie ma. Ten sam filtr dotyczy własnego Endpointu: każdy model na jego liście musi mieć `chat_completions` w `uniblock.endpoint_families`, więc proxy zwracające identyfikatory modeli bez tego pola pokaże pustą listę, nawet jeśli zapytania czatu działają. Identyfikatory modeli mają postać `provider/model`, na przykład `z-ai/glm-5.3`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Hopscotch pozostaje niewycenione. Zobacz [dokumentację Hopscotch](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **Ceny Voight.** Voight nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Identyfikatory modeli mają postać `vendor/model`, na przykład `qwen/qwen3.8-27b`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Voight pozostaje niewycenione. Zobacz [modele i ceny Voight](https://voight.xyz/models) oraz [dokumentację Voight](https://docs.voight.xyz/gateway/quickstart).
+
+**TrustedRouter.** [TrustedRouter](https://trustedrouter.com) kieruje żądania do modeli wielu dostawców. Zapisz klucz z jego [konsoli](https://trustedrouter.com/console/api-keys). Picker czyta publiczną listę modeli, więc wypełnia się, zanim zapiszesz klucz, a własny Endpoint jest pytany o tę listę bez klucza. Żądania niosą nagłówek `X-Title: AgenticOS`, dzięki któremu TrustedRouter widzi, skąd pochodzi użycie; `X-Title` w `extra_headers` profilu go zastępuje. Stawki zależą od modelu i trasy. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w TrustedRouter pozostaje niewycenione. Zobacz [dokumentację TrustedRouter](https://trustedrouter.com/docs).
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -855,15 +859,15 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `trustedrouter`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
 `models/` — więc każdy opisany jest danymi, a nie gałęzią kodu. Cache'owane w
 procesie przez godzinę; te listy ruszają się w skali tygodni.
 
-**Pięć z nich nie potrzebuje żadnego poświadczenia** — `openrouter`, `sambanova`,
-`vercel`, `ovhcloud` i `huggingface` — i to właśnie czyni je wartymi posiadania:
+**Sześć z nich nie potrzebuje żadnego poświadczenia** — `openrouter`, `trustedrouter`,
+`sambanova`, `vercel`, `ovhcloud` i `huggingface` — i to właśnie czyni je wartymi posiadania:
 picker wypełnia się, zanim ktokolwiek zapisał klucz dla tego providera. Pozostali providerzy są pytani własnym kluczem organizacji, kiedy taki jest.
 
 Pięciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `github`
