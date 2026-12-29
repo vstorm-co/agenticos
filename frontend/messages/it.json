@@ -3968,7 +3968,7 @@
         },
         "failed": "non superato",
         "partial": "risposta parziale",
-        "open": "Apri i run",
+        "open": "Apri il run",
         "title": "Errori recenti",
         "unknownAgent": "Agent sconosciuto",
         "description": "Run falliti o che hanno esaurito il budget, a partire dal più recente.",
@@ -4073,7 +4073,7 @@
         "notRecorded": "non registrato",
         "title": "Spesa",
         "unit": "in questo periodo",
-        "description": "Quanto è costato il periodo, e questo mese di calendario fino a oggi. La cifra del mese coincide con la fattura, quindi ignora di proposito il filtro del periodo.",
+        "description": "Quanto è costato il periodo. Per tutta l'organizzazione, anche questo mese di calendario fino a oggi. Quella cifra coincide con la fattura, quindi ignora il filtro del periodo.",
         "split": "{models} per i modelli{evals, select, none {} other { · {evals} per le valutazioni}}{improving, select, none {} other { · {improving} per i miglioramenti}}{platform, select, none {} other { · {platform} per il lavoro della piattaforma}}{ingestion, select, none {} other { · {ingestion} per l'indicizzazione}}",
         "spentLabel": "{amount} spesi"
       },
