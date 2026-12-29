@@ -42,12 +42,15 @@ class DayCount(BaseSchema):
 
 
 class TimeBucket(BaseSchema):
-    """One step of the timeline: the runs that started in it, completed and cost."""
+    """One step of the timeline: the runs that started in it, how they ended and cost."""
 
     start: datetime
     runs: int
     completed: int
     partial: int = 0
+    failed: int = Field(
+        default=0, description="Failed, ran out of budget or were stopped in a loop"
+    )
     cost_usd: Decimal
 
 
@@ -283,6 +286,13 @@ class UsageStats(BaseSchema):
     scope: Literal["org", "own"]
     total_runs: int | None = None
     previous_total_runs: int | None = None
+    first_run_at: datetime | None = Field(
+        default=None,
+        description=(
+            "When the first run this request's filter counts started, however far outside the "
+            "window. Null when there has never been one, which `total_runs` of 0 cannot say."
+        ),
+    )
     by_day: list[DayCount] | None = None
     timeline: Timeline | None = None
     by_surface: list[SurfaceCount] | None = None

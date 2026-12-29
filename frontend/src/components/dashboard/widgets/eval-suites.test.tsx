@@ -9,6 +9,10 @@ import { suiteState } from "@/components/evals/suites/suite-format";
 import { EvalSuitesWidget } from "./eval-suites";
 
 const visible = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-eval-suites", () => ({ useVisibleEvalSuites: () => visible.value }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-09-19", to: "2026-10-19" };
@@ -16,7 +20,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-19", to: "2026-10-19" };
 function widget() {
   return render(
     <TooltipProvider>
-      <EvalSuitesWidget title="Eval suites" hint="Suites" period={PERIOD} />
+      <EvalSuitesWidget title="Eval suites" period={PERIOD} />
     </TooltipProvider>,
   );
 }
@@ -41,7 +45,7 @@ describe("suiteState", () => {
 });
 
 describe("EvalSuitesWidget", () => {
-  it("counts the suites by how they stand and lists the failing ones first", () => {
+  it("lists the failing suites first", () => {
     visible.value = {
       ...visible.value,
       suites: [
@@ -52,23 +56,19 @@ describe("EvalSuitesWidget", () => {
     };
     widget();
 
-    expect(screen.getByText("1 failing")).toBeInTheDocument();
-    expect(screen.getByText("1 passing")).toBeInTheDocument();
-    expect(screen.getByText("1 waiting for a first run")).toBeInTheDocument();
     const links = screen.getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Broken · ClerkFailed",
-      "New · ClerkNo result yet",
-      "Fine · ClerkPassed",
+    expect(links.map((link) => link.textContent)).toEqual(["Broken", "New", "Fine"]);
+    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "BrokenClerkFailed",
+      "NewClerkNo result yet",
+      "FineClerkPassed",
     ]);
     expect(links[0]).toHaveAttribute("href", "/agents/agent-1?tab=evals");
   });
 
   it("says in one line that there are no suites yet", () => {
     widget();
-    expect(
-      screen.getByText("No suites yet. Set one up on an agent's Evals tab."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No eval suites yet")).toBeInTheDocument();
   });
 
   it("waits, and offers to read again when the suites could not be read", async () => {
@@ -80,10 +80,10 @@ describe("EvalSuitesWidget", () => {
     visible.value = { suites: [], isLoading: false, error: new Error("boom"), refetch };
     rerender(
       <TooltipProvider>
-        <EvalSuitesWidget title="Eval suites" hint="Suites" period={PERIOD} />
+        <EvalSuitesWidget title="Eval suites" period={PERIOD} />
       </TooltipProvider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 });

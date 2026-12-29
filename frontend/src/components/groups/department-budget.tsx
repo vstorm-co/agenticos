@@ -8,7 +8,7 @@ import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { HeadroomBar } from "@/components/dashboard/widgets/budget-headroom";
+import { CapMeter } from "@/components/dashboard/widgets/spend";
 
 import { ErrorState } from "@/components/states";
 import { Button, Figure, ListCard } from "@/components/ui";
@@ -77,7 +77,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
                   })
             }
           />
-          {cap !== null && <HeadroomBar used={used} cap={cap} />}
+          {cap !== null && <CapMeter used={used} cap={cap} />}
         </div>
       )}
     </ListCard>

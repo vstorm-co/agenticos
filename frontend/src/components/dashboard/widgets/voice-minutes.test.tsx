@@ -8,6 +8,13 @@ import { resolvePreset, type Period } from "@/lib/dashboard/period";
 import type { VoiceUsage } from "@/types/voice";
 import { VoiceMinutesWidget } from "./voice-minutes";
 
+vi.mock("@/hooks", () => ({
+  useUsageStats: () => ({ usage: { total_runs: 0, first_run_at: null } }),
+}));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-voice-usage", () => ({ useVoiceUsage: vi.fn() }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-08-23", to: "2026-09-22" };
@@ -41,7 +48,7 @@ function answer(value: Partial<ReturnType<typeof useVoiceUsage>>) {
 function widget(period: Period = PERIOD) {
   return render(
     <TooltipProvider>
-      <VoiceMinutesWidget title="Voice minutes" hint="" period={period} />
+      <VoiceMinutesWidget title="Voice minutes" period={period} />
     </TooltipProvider>,
   );
 }
@@ -57,7 +64,7 @@ describe("VoiceMinutesWidget", () => {
       { enabled: true },
     );
     expect(screen.getByText("12 min")).toBeInTheDocument();
-    expect(screen.getByText("4 calls")).toBeInTheDocument();
+    expect(screen.getByText("in 4 calls")).toBeInTheDocument();
     expect(screen.queryByRole("meter")).toBeNull();
     expect(screen.getByText("Support")).toBeInTheDocument();
     // The top three agents; the rest are a click away.
@@ -122,7 +129,7 @@ describe("VoiceMinutesWidget", () => {
     const refetch = vi.fn();
     answer({ error: new Error("502"), refetch });
     widget();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 });

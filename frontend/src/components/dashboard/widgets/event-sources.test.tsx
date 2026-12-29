@@ -5,6 +5,10 @@ import { expect, it, vi } from "vitest";
 import { EventSourcesWidget } from "./event-sources";
 
 const useEventSources = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-event-sources", () => ({ useEventSources }));
 
 function renderWidget(result: unknown) {
@@ -12,22 +16,27 @@ function renderWidget(result: unknown) {
   render(
     <EventSourcesWidget
       title="Event sources"
-      hint=""
       period={{ preset: "7d", from: "2026-10-05", to: "2026-10-11" }}
       seeAll="/event-sources"
     />,
   );
 }
 
-it("shows active and paused source counts and opens their catalog", () => {
+it("lists each source with whether it listens, and opens their catalog", () => {
   renderWidget({
-    data: { items: [{ is_active: true }, { is_active: false }, { is_active: false }] },
+    data: {
+      items: [
+        { id: "a", name: "Orders", is_active: true },
+        { id: "b", name: "Returns", is_active: false },
+      ],
+    },
   });
   expect(screen.getByText("Active")).toBeVisible();
   expect(screen.getByText("Paused")).toBeVisible();
-  expect(screen.getByText("1")).toBeVisible();
-  expect(screen.getByText("2")).toBeVisible();
-  expect(screen.getByRole("link")).toHaveAttribute("href", "/event-sources");
+  expect(screen.getByText("Orders").closest("a")).toHaveAttribute(
+    "href",
+    expect.stringContaining("/event-sources"),
+  );
 });
 
 it("waits for the catalog without showing the empty message", () => {
@@ -44,6 +53,6 @@ it("shows when there are no visible event sources", () => {
 it("retries when the catalog cannot be read", async () => {
   const refetch = vi.fn();
   renderWidget({ error: new Error("offline"), refetch });
-  await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(refetch).toHaveBeenCalledOnce();
 });

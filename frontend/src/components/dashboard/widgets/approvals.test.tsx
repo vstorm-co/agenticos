@@ -10,6 +10,10 @@ import type { ToolApproval } from "@/types/runs";
 import { ApprovalsWidget } from "./approvals";
 
 const useApprovalsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useApprovals: (...args: unknown[]) => useApprovalsMock(...args),
   useAgents: () => ({
@@ -52,7 +56,7 @@ function renderWidget(state: Record<string, unknown>) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <ApprovalsWidget title="Waiting on a decision" hint="" period={PERIOD} />
+        <ApprovalsWidget title="Waiting on a decision" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -65,8 +69,8 @@ describe("the approvals card", () => {
     renderWidget({ approvals: [approval()], total: 1 });
 
     const row = screen.getByRole("listitem");
-    expect(row).toHaveTextContent("Architect · Save to memory");
-    expect(row).toHaveTextContent("for kacper@example.com · waiting");
+    expect(row).toHaveTextContent("Save to memory");
+    expect(row).toHaveTextContent("Architect · for kacper@example.com");
     expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute(
       "href",
       "/runs?tab=approvals",
@@ -127,22 +131,21 @@ describe("the approvals card", () => {
 
     const [delegated, anonymous, undated] = screen.getAllByRole("listitem");
     // With the account the call acts as, where its binding names one.
-    expect(delegated).toHaveTextContent("Researcher · Create issue · Work");
-    expect(anonymous).toHaveTextContent("An agent · Save to memory");
-    expect(anonymous).toHaveTextContent(/^.*waiting/);
+    expect(delegated).toHaveTextContent("Create issue · WorkResearcher");
+    expect(anonymous).toHaveTextContent("Save to memoryAn agent · waiting");
     expect(undated).not.toHaveTextContent("waiting");
-    expect(screen.getByText("2 more in the queue")).toBeVisible();
+    expect(screen.getByText("5")).toBeVisible();
   });
 
   it("says nothing is waiting, offers a retry, and holds a skeleton while loading", async () => {
     renderWidget({});
-    expect(screen.getByText("Nothing waiting")).toBeVisible();
+    expect(screen.getByText("Nothing is waiting for a decision")).toBeVisible();
   });
 
   it("offers a retry when the queue cannot be read", async () => {
     const refetch = vi.fn();
     renderWidget({ error: new Error("502"), refetch });
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 

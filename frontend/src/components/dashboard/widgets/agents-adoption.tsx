@@ -3,79 +3,58 @@
 import { useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
-import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { runsHref } from "@/lib/runs/filter-params";
+import { AgentFace } from "../agent-face";
 import { BarList } from "../primitives/bar-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
-/**
- * Which agents carry the traffic - and which published ones nobody ran.
- * The idle list is the half that prompts action: an adopted agent needs
- * nothing, a forgotten one needs either users or archiving.
- */
-export function AgentsAdoptionWidget({
-  title,
-  hint,
-  period,
-  seeAll,
-  options,
-}: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.widgets.agents");
-  const { agents } = useAgents();
+const SHOWN = 5;
 
+/** The agents with the most runs in the window, and how many ran at all. */
+export function AgentsAdoptionWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
+  const t = useTranslations("dashboard.widgets.agents");
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-      <UsageBody period={period} emptyKey="agents" loadingVariant="bars" options={options}>
-        {(usage) => {
-          const byAgent = usage.by_agent ?? [];
-          const ran = new Set(byAgent.map((row) => row.agent_id));
-          const idle = agents
-            .filter((agent) => agent.status === "published" && !ran.has(agent.id))
-            .map((agent) => agent.name);
-          // Whether an agent has a picture is not in the usage response - the
-          // catalog this card already loads for its idle half knows, so the
-          // join is free and the card asks for nothing more.
-          const hasAvatar = new Map(agents.map((agent) => [agent.id, agent.has_avatar ?? false]));
-          // The handle, because that is what the face is drawn from - the usage
-          // rows name an agent by id and this is where the id becomes a picture.
-          const handles = new Map(agents.map((agent) => [agent.id, agent.slug]));
-          return (
-            <div className="flex h-full flex-col justify-between gap-3">
-              <BarList
-                items={byAgent.slice(0, 5).map((row) => ({
-                  label: row.name,
-                  value: row.runs,
-                  href: runsHref({ period, agentId: row.agent_id }),
-                  icon: (
-                    <AgentAvatar
-                      agentId={row.agent_id}
-                      slug={handles.get(row.agent_id) ?? ""}
-                      hasAvatar={hasAvatar.get(row.agent_id) ?? false}
-                      size="sm"
-                      className="h-5 w-5"
-                    />
-                  ),
-                }))}
-              />
-              {idle.length > 0 ? (
-                <p className="text-muted-foreground text-xs">
-                  {t("idle")}{" "}
-                  {idle.map((name) => (
-                    <span
-                      key={name}
-                      className="border-warning/35 bg-warning/10 text-foreground mr-1 inline-block rounded-full border px-2 py-0.5 whitespace-nowrap"
-                    >
-                      {name}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
-            </div>
-          );
-        }}
+    <WidgetFrame
+      title={title}
+      suffix={t("byRuns")}
+      seeAll={seeAll}
+      seeAllLabel={t("all")}
+      options={options}
+    >
+      <UsageBody widget="agents" period={period} options={options}>
+        {(usage) => <Ranking period={period} rows={usage.by_agent ?? []} />}
       </UsageBody>
     </WidgetFrame>
+  );
+}
+
+function Ranking({
+  rows,
+  period,
+}: {
+  rows: { agent_id: string; name: string; runs: number }[];
+  period: DashboardWidgetProps["period"];
+}) {
+  const t = useTranslations("dashboard.widgets.agents");
+  const { agents } = useAgents();
+  const ran = new Set(rows.map((row) => row.agent_id));
+  const idle = agents.filter((agent) => agent.status === "published" && !ran.has(agent.id)).length;
+  return (
+    <>
+      <BarList
+        next="agents"
+        items={rows.slice(0, SHOWN).map((row) => ({
+          label: row.name,
+          value: row.runs,
+          href: runsHref({ period, agentId: row.agent_id }),
+          icon: <AgentFace agentId={row.agent_id} className="size-7" />,
+        }))}
+      />
+      {idle > 0 && rows.length >= SHOWN ? (
+        <p className="text-muted-foreground mt-auto pt-2 text-xs">{t("idle", { count: idle })}</p>
+      ) : null}
+    </>
   );
 }

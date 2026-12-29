@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { urgentFirst } from "@/components/chat/suggestion-actions";
-import { SuggestionRows } from "@/components/inbox/suggestion-rows";
 import { useOrganizations, usePermissions } from "@/hooks";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { ROUTES } from "@/lib/constants";
 import type { Organization } from "@/types/organization";
 import { Perm } from "@/types/permissions";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { Button } from "@/components/ui";
+import { WaitingRows } from "../waiting-rows";
 import type { DashboardWidgetProps } from "./types";
 
 /** Whether anything in the organization proposes things to its people. */
@@ -30,18 +29,17 @@ const SHOWN = 4;
  * look proposed, what cannot wait first - the inbox's own rows, tighter, with
  * the same answers. Empty, it says why.
  */
-export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function SuggestionsWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.suggestions");
   const { suggestions, isLoading, error, refetch } = useSuggestions();
   const { activeOrg } = useOrganizations();
-  const first = urgentFirst(suggestions).slice(0, SHOWN);
   const on = briefingOn(activeOrg);
   const { can } = usePermissions();
 
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
+      suffix={suggestions.length > SHOWN ? suggestions.length : null}
       seeAll={seeAll}
       seeAllLabel={t("seeAll")}
       options={options}
@@ -51,33 +49,23 @@ export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWid
       ) : error ? (
         <WidgetErrorBody onRetry={() => void refetch()} />
       ) : suggestions.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Sparkles}
-          title={t("empty.title")}
-          description={on ? t("empty.description") : t("empty.descriptionOff")}
+        <WidgetEmpty
+          widget="suggestions"
           action={
             !on && activeOrg && can(Perm.budgetsManage) ? (
-              <Link
-                href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=proactivity`}
-                className="text-foreground text-xs font-medium underline-offset-2 hover:underline"
-              >
-                {t("turnOn")}
-              </Link>
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=proactivity`}>
+                  {t("turnOn")}
+                </Link>
+              </Button>
             ) : undefined
           }
         />
       ) : (
-        <div className="space-y-2">
-          <SuggestionRows items={first} dense showDetails={false} className="-mx-3 -mt-2" />
-          {suggestions.length > SHOWN && (
-            <Link
-              href={ROUTES.INBOX}
-              className="text-muted-foreground hover:text-foreground block border-t pt-3 text-center text-xs"
-            >
-              {t("more", { count: suggestions.length - SHOWN })}
-            </Link>
-          )}
-        </div>
+        <WaitingRows
+          limit={SHOWN}
+          inbox={{ questions: [], workflowQuestions: [], steps: [], tools: [], suggestions }}
+        />
       )}
     </WidgetFrame>
   );

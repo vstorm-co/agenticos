@@ -46,19 +46,23 @@ const KNOWN_SURFACES = new Set([
  * surface filter draw from - one face per surface across the product, never a
  * second mapping (#144's rule).
  */
-export function SurfacesWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function SurfacesWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.surfaces");
   const locale = useLocale();
   const style = resolveStyle("surfaces", options?.style);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-      <UsageBody period={period} emptyKey="surfaces" loadingVariant="bars" options={options}>
+    <WidgetFrame title={title} suffix={t("byRuns")} seeAll={seeAll} options={options}>
+      <UsageBody widget="surfaces" period={period} options={options}>
         {(usage) => {
-          const rows = (usage.by_surface ?? []).map((row) => ({
+          const rows = (usage.by_surface ?? []).slice(0, 5).map((row) => ({
             label: KNOWN_SURFACES.has(row.surface) ? t(`names.${row.surface}`) : row.surface,
             value: row.runs,
-            icon: <SurfaceIcon surface={row.surface} />,
+            icon: (
+              <span className="bg-foreground/[0.05] text-muted-foreground grid size-7 place-items-center rounded-lg">
+                <SurfaceIcon surface={row.surface} className="size-4" />
+              </span>
+            ),
             // The runs behind this bar, over the window this bar counted -
             // the hand-off the p95 figure has had all along, now that
             // Activity's facets travel in the URL (#768).
@@ -71,6 +75,7 @@ export function SurfacesWidget({ title, hint, period, seeAll, options }: Dashboa
               style={style === "donut" ? "donut" : "bars"}
               centerLabel={total.toLocaleString(locale)}
               centerSub={t("unit")}
+              next="surfaces"
             />
           );
         }}

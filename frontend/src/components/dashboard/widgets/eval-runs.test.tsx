@@ -8,6 +8,7 @@ import { arm, evalRun } from "@/test-utils/eval-runs";
 import { EvalRunsWidget } from "./eval-runs";
 
 const recent = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-eval-runs", () => ({ useRecentEvalRuns: () => recent.value }));
 const access = vi.hoisted(() => ({ agents: true }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -24,7 +25,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-14", to: "2026-10-14" };
 function widget() {
   return render(
     <TooltipProvider>
-      <EvalRunsWidget title="Eval runs" hint="Latest" period={PERIOD} seeAll="/evals" />
+      <EvalRunsWidget title="Eval runs" period={PERIOD} seeAll="/evals" />
     </TooltipProvider>,
   );
 }
@@ -35,7 +36,7 @@ beforeEach(() => {
 });
 
 describe("EvalRunsWidget", () => {
-  it("counts the runs by status and lists each with its agent, verdict and pass rate", () => {
+  it("lists each run with its agent, verdict and pass rate", () => {
     recent.value = {
       ...recent.value,
       runs: [
@@ -59,9 +60,7 @@ describe("EvalRunsWidget", () => {
       ],
     };
     widget();
-    expect(screen.getByText("1 running")).toBeInTheDocument();
-    expect(screen.getByText("1 completed")).toBeInTheDocument();
-    expect(screen.queryByText(/failed/)).not.toBeInTheDocument();
+    expect(screen.getByText("Running")).toBeInTheDocument();
     const links = screen.getAllByRole("link", { name: /^Refund desk · v7/ });
     expect(links[0]).toHaveAttribute("href", "/agents/agent-1/evals/run-1");
     expect(screen.getByText("Breaks 2")).toBeInTheDocument();
@@ -111,14 +110,14 @@ describe("EvalRunsWidget", () => {
 
   it("says when there is nothing yet", () => {
     widget();
-    expect(screen.getByText("No eval runs yet")).toBeInTheDocument();
+    expect(screen.getByText("No evals yet")).toBeInTheDocument();
   });
 
   it("offers a retry when the runs could not be read", async () => {
     const refetch = vi.fn();
     recent.value = { runs: [], isLoading: false, error: new Error("boom"), refetch };
     widget();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 

@@ -14,6 +14,10 @@ import type { Period } from "@/lib/dashboard/period";
  */
 
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
@@ -39,7 +43,7 @@ function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <SurfacesWidget title="Where runs come from" hint="" period={PERIOD} />
+        <SurfacesWidget title="Where runs come from" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -77,7 +81,7 @@ describe("the surfaces widget", () => {
     renderWidget();
     const link = screen.getByRole("link", { name: "Proactive" });
     expect(link.getAttribute("href")).toContain("surface=proactive");
-    expect(link.querySelector("svg")).not.toBeNull();
+    expect(link.closest("li")?.querySelector("svg")).not.toBeNull();
   });
 
   it("draws the surface's own mark beside its name", () => {

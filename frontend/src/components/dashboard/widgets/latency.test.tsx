@@ -14,6 +14,10 @@ import type { Period } from "@/lib/dashboard/period";
  */
 
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
@@ -32,7 +36,7 @@ function withLatency(latency_ms: { p50: number; p95: number } | null) {
 function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LatencyWidget title="Latency" hint="" period={PERIOD} />
+      <LatencyWidget title="Latency" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -53,7 +57,7 @@ describe("the latency widget's p95 figure", () => {
     // the link means "the last 30 days" on the day it is clicked, like the
     // widget it came from.
     expect(href).toContain("period=30d");
-    expect(link).toHaveTextContent("14.8 s");
+    expect(screen.getByText("14.8 s")).toBeVisible();
   });
 
   it("carries a custom range as the range itself", () => {
@@ -62,7 +66,6 @@ describe("the latency widget's p95 figure", () => {
       <NextIntlClientProvider locale="en" messages={messages}>
         <LatencyWidget
           title="Latency"
-          hint=""
           period={{ preset: "custom", from: "2026-07-07", to: "2026-08-05" }}
         />
       </NextIntlClientProvider>,
@@ -74,15 +77,11 @@ describe("the latency widget's p95 figure", () => {
     );
   });
 
-  it("does not link when nothing finished, because there is nothing to reach", () => {
-    // A null p95 is "no completed runs", so the figure stays a plain "—" rather
-    // than a link into an empty list.
+  it("says nothing finished rather than printing an empty figure", () => {
     withLatency(null);
     renderWidget();
 
-    expect(screen.queryByRole("link")).toBeNull();
-    // Both percentiles read "—" with nothing finished; the point is that neither
-    // is a link.
-    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("—")).toBeNull();
+    expect(screen.getByText("Nothing in the last 30 days")).toBeVisible();
   });
 });

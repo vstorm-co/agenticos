@@ -30,21 +30,18 @@ vi.mock("@/hooks/use-suggestions", () => ({
     refetch: state.refetch,
   }),
 }));
-vi.mock("@/components/inbox/suggestion-rows", () => ({
-  SuggestionRows: ({ items, dense }: { items: { id: string }[]; dense?: boolean }) => {
-    state.shown = items;
-    return <div data-testid="rows" data-dense={String(dense)} />;
-  },
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => state.manages }),
 }));
-vi.mock("../widget-frame", () => ({
-  WidgetFrame: ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <section aria-label={title}>{children}</section>
-  ),
+vi.mock("../waiting-rows", () => ({
+  WaitingRows: ({ inbox, limit }: { inbox: { suggestions: { id: string }[] }; limit: number }) => {
+    state.shown = inbox.suggestions;
+    return <div data-testid="rows" data-limit={limit} />;
+  },
 }));
 
 const props = {
   title: "Briefing",
-  hint: "",
   period: "30d",
 } as unknown as Parameters<typeof SuggestionsWidget>[0];
 
@@ -63,46 +60,33 @@ describe("SuggestionsWidget", () => {
     state.isLoading = true;
     render(<SuggestionsWidget {...props} />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
-    expect(screen.queryByText("Nothing proposed yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No suggestions right now")).not.toBeInTheDocument();
   });
 
   it("keeps a failed briefing distinct from an empty one and can retry", () => {
     state.error = new Error("offline");
     render(<SuggestionsWidget {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalledOnce();
-    expect(screen.queryByText("Nothing proposed yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No suggestions right now")).not.toBeInTheDocument();
   });
 
-  it("shows the inbox's own rows, tightened", () => {
-    state.suggestions = [{ id: "s1" }];
-    render(<SuggestionsWidget {...props} />);
+  it("shows a few rows and says how many there are when it holds back some", () => {
+    state.suggestions = [{ id: "a" }, { id: "b" }];
+    const { rerender } = render(<SuggestionsWidget {...props} seeAll="/inbox" />);
+    expect(screen.getByTestId("rows")).toHaveAttribute("data-limit", "4");
+    expect(screen.queryByText("2")).toBeNull();
 
-    expect(screen.getByTestId("rows")).toHaveAttribute("data-dense", "true");
-    expect(screen.queryByRole("link")).toBeNull();
+    state.suggestions = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id }));
+    rerender(<SuggestionsWidget {...props} seeAll="/inbox" />);
+    expect(state.shown).toHaveLength(6);
+    expect(screen.getByText("6")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Inbox" })).toHaveAttribute("href", "/inbox");
   });
 
-  it("leads with what cannot wait and leaves the rest to the inbox", () => {
-    state.suggestions = [
-      { id: "a" },
-      { id: "b" },
-      { id: "c" },
-      { id: "d" },
-      { id: "e", urgent: true },
-      { id: "f" },
-    ];
+  it("offers nothing to a reader who cannot turn it on", () => {
     render(<SuggestionsWidget {...props} />);
-
-    expect(state.shown.map((item) => item.id)).toEqual(["e", "a", "b", "c"]);
-    expect(screen.getByRole("link", { name: "2 more in your inbox" })).toHaveAttribute(
-      "href",
-      "/inbox",
-    );
-  });
-
-  it("says the organization has it off, when it does", () => {
-    render(<SuggestionsWidget {...props} />);
-    expect(screen.getByText("Your organization has proactivity off.")).toBeInTheDocument();
+    expect(screen.getByText("No suggestions right now")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Turn on in settings" })).toBeNull();
   });
 
@@ -117,13 +101,11 @@ describe("SuggestionsWidget", () => {
   });
 
   it.each([{ proactive_enabled: true }, { proactive_watches_enabled: true }])(
-    "says what will arrive, where either kind is on (%o)",
+    "offers no settings where either kind is on (%o)",
     (org) => {
       state.org = org;
       render(<SuggestionsWidget {...props} />);
-      expect(
-        screen.getByText("Findings from your watches and the nightly suggestions appear here."),
-      ).toBeInTheDocument();
+      expect(screen.getByText("No suggestions right now")).toBeInTheDocument();
     },
   );
 });

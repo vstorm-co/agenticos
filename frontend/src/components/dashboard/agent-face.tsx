@@ -1,7 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { useAgents } from "@/hooks";
+import { useAgents } from "@/hooks/use-agents";
 
 /**
  * An agent's picture from its id alone, for a card whose rows name an agent by

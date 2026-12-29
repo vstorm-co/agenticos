@@ -12,12 +12,16 @@ const state = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
 }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-authoring", () => ({ useWaitingSuggestions: () => state }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-09-21", to: "2026-10-20" };
 
 function widget() {
-  render(<AuthoringSuggestionsWidget title="Suggestions waiting" hint="" period={PERIOD} />);
+  render(<AuthoringSuggestionsWidget title="Suggestions waiting" period={PERIOD} />);
 }
 
 beforeEach(() => {
@@ -70,14 +74,14 @@ describe("AuthoringSuggestionsWidget", () => {
       context_files: [{ id: "c1", name: "returns.md", changes: 2 }],
     };
     widget();
-    expect(screen.queryByText("Nothing waiting")).toBeNull();
+    expect(screen.queryByText("No suggested changes")).toBeNull();
     expect(screen.getByRole("link", { name: "returns.md" })).toBeVisible();
   });
 
   it("says nothing waits, and lists an agent with tool changes only", () => {
     state.waiting = { agents: [], skills: 0 };
-    const { unmount } = render(<AuthoringSuggestionsWidget title="t" hint="" period={PERIOD} />);
-    expect(screen.getByText("Nothing waiting")).toBeInTheDocument();
+    const { unmount } = render(<AuthoringSuggestionsWidget title="t" period={PERIOD} />);
+    expect(screen.getByText("No suggested changes")).toBeInTheDocument();
     unmount();
     state.waiting = {
       agents: [{ agent_id: "a1", name: "Clerk", instructions: 0, tools: 1 }],
@@ -89,12 +93,12 @@ describe("AuthoringSuggestionsWidget", () => {
 
   it("loads, and offers a retry when the read failed", async () => {
     state.isLoading = true;
-    const { unmount } = render(<AuthoringSuggestionsWidget title="t" hint="" period={PERIOD} />);
+    const { unmount } = render(<AuthoringSuggestionsWidget title="t" period={PERIOD} />);
     unmount();
     state.isLoading = false;
     state.error = new Error("boom");
     widget();
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalled();
   });
 });

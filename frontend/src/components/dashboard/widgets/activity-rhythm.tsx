@@ -2,14 +2,20 @@
 
 import { useTranslations } from "next-intl";
 
-import { useUsageByHour } from "@/hooks";
+import { useUsageByHour, useUsageStats } from "@/hooks";
 import { Heatmap } from "../primitives/heatmap";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
-/** Every third hour, so the axis reads without the labels colliding. */
-const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21];
+/** Every sixth hour, so the axis reads without the labels colliding. */
+const HOUR_TICKS = [0, 6, 12, 18];
+
+/** The days as rows, Monday first; the API counts them from Sunday. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+
+/** Below this many runs the darkest cell is one afternoon, not a habit. */
+const RUNS_FOR_A_PATTERN = 20;
 
 /**
  * When the organization actually works - a week by an hour, shaded by runs.
@@ -26,27 +32,40 @@ const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21];
  * the honest answer until a run records the zone it arrived from - the card's
  * axis says UTC rather than leaving a reader to assume it is theirs.
  */
-export function ActivityRhythmWidget({
-  title,
-  hint,
-  period,
-  seeAll,
-  options,
-}: DashboardWidgetProps) {
+export function ActivityRhythmWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.activity-rhythm");
   const { byHour, isLoading, error, refetch } = useUsageByHour(
     { from: period.from, to: period.to },
     { filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId } },
   );
 
+  // Already in the cache for the cards beside this one: it says whether an empty
+  // week means nothing ever ran, or nothing in this window.
+  const { usage } = useUsageStats(
+    { from: period.from, to: period.to },
+    { filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId } },
+  );
+  const runs = byHour.reduce((sum, cell) => sum + cell.runs, 0);
+
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      suffix={
+        runs > 0 && runs < RUNS_FOR_A_PATTERN ? t("few", { count: RUNS_FOR_A_PATTERN }) : null
+      }
+      seeAll={seeAll}
+      options={options}
+    >
       {isLoading ? (
-        <WidgetSkeleton variant="chart" />
+        <WidgetSkeleton shape="heat" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : byHour.length === 0 ? (
-        <WidgetEmptyBody title={t("empty.title")} description={t("empty.description")} />
+        <WidgetEmpty
+          widget="activity-rhythm"
+          options={options}
+          period={usage?.first_run_at ? period : undefined}
+        />
       ) : (
         // One grid holds the labels, the cells and the axis, so a day name sits
         // on the row it names and an hour tick under the column it names -
@@ -69,7 +88,7 @@ export function ActivityRhythmWidget({
             // i18n-exempt: a CSS grid template, not words on screen
             style={{ gridTemplateRows: "repeat(7, minmax(0, 1fr))" }}
           >
-            {Array.from({ length: 7 }, (_, day) => (
+            {WEEK.map((day) => (
               <span key={day} className="flex items-center">
                 {t(`weekdays.${day}`)}
               </span>
@@ -79,7 +98,7 @@ export function ActivityRhythmWidget({
             rows={7}
             columns={24}
             cells={byHour.map((cell) => ({
-              row: cell.weekday,
+              row: WEEK.indexOf(cell.weekday),
               column: cell.hour,
               value: cell.runs,
               caption: t("cell", {
@@ -99,7 +118,7 @@ export function ActivityRhythmWidget({
               // Each label starts on the column its hour is, spanning to the
               // next tick - so "12" sits over midday rather than at whatever
               // fraction of the width `justify-between` left it.
-              <span key={hour} style={{ gridColumn: `${hour + 1} / span 3` }}>
+              <span key={hour} style={{ gridColumn: `${hour + 1} / span 6` }}>
                 {t("hourTick", { hour })}
               </span>
             ))}

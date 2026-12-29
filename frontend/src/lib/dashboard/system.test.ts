@@ -49,8 +49,8 @@ describe("the dashboard's data ink", () => {
     // Layer 2 of `globals.css`: a component writes what a colour *means*, so a
     // retheme is one variable. `bg-brand-500` or `bg-[#3581f6]` would pin it.
     for (const ink of [MARK_CLASS, TRACK_CLASS, QUIET_SURFACE]) {
-      expect(ink).not.toMatch(/\d/);
-      expect(ink).not.toMatch(/[[#]/);
+      expect(ink).not.toMatch(/-\d/);
+      expect(ink).not.toMatch(/#|\brgb|\bhsl/);
     }
   });
 

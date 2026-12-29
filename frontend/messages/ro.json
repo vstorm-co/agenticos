@@ -3262,7 +3262,6 @@
     "backgroundTasks": {
       "empty": "Cere unui agent cu subiecte în fundal să delege sarcini în timp ce continui conversația.",
       "stop": "Oprește {title}",
-      "returnInterrupted": "Livrarea rezultatului a fost întreruptă",
       "status": {
         "queued": "În așteptare",
         "running": "Lucrează",
@@ -3899,9 +3898,6 @@
     "remove": "Elimină"
   },
   "dashboard": {
-    "actions": {
-      "newChat": "Chat nou"
-    },
     "activeSessions": "Sesiuni active",
     "allOtherSessionsRevoked": "Toate celelalte sesiuni au fost revocate",
     "breadcrumb": "Navigare",
@@ -3910,9 +3906,8 @@
     "current": "Curentă",
     "devicesCurrentlySignedYour": "Dispozitive conectate în prezent la contul tău.",
     "errors": {
-      "description": "Solicitarea a eșuat. Restul paginii nu este afectat - fiecare card eșuează individual.",
-      "retry": "Reîncearcă",
-      "title": "Nu s-a putut încărca"
+      "title": "Nu s-a putut încărca",
+      "retry": "Încearcă din nou"
     },
     "everyDeviceSignedYour": "Fiecare dispozitiv conectat la contul tău va fi deconectat, cu excepția acestuia.",
     "failedRevokeSession": "Revocarea sesiunii a eșuat",
@@ -3934,106 +3929,89 @@
     "revokeAllOthers": "Revocă-le pe toate celelalte",
     "revokeSession": "Revocă sesiunea",
     "revokeSession2": "Revocă sesiunea",
-    "sections": {
-      "attention": "Necesită atenție",
-      "deployment": "Implementare",
-      "people": "Persoane și calitate",
-      "sandboxes": "Unde rulează agenții cod",
-      "usage": "Utilizare și cost",
-      "workspace": "Workspace-ul tău"
-    },
     "seeAll": "Vezi tot",
     "sessionRevoked": "Sesiune revocată",
     "states": {
-      "loading": "Se încarcă"
+      "loading": "Se încarcă",
+      "noneFromAgent": "Nimic de la acest agent",
+      "noneFromPerson": "Nimic de la această persoană",
+      "widen": "Arată 90 de zile",
+      "none": {
+        "1d": "Nimic azi",
+        "7d": "Nimic în ultimele 7 zile",
+        "30d": "Nimic în ultimele 30 de zile",
+        "90d": "Nimic în ultimele 90 de zile",
+        "tm": "Nimic luna aceasta",
+        "lm": "Nimic luna trecută",
+        "custom": "Nimic în aceste zile"
+      }
     },
     "title": "Tablou de bord",
-    "whatThisShows": "Ce arată {title}",
     "unknownDevice": "Dispozitiv necunoscut",
     "widgets": {
       "summary": {
-        "title": "Această perioadă pe scurt",
-        "description": "Run-uri, cum s-au încheiat, cât au costat și câte persoane l-au folosit.",
-        "runs": "Run-uri",
-        "completed": "Finalizate",
-        "spend": "Cheltuieli",
-        "people": "Persoane active",
-        "ofMembers": "{total, plural, =1 {din 1 membru} few {din # membri} other {din # de membri}}",
-        "delta": "față de perioada anterioară",
+        "title": "Run-uri, rezultate și costuri",
         "empty": {
-          "title": "Nimic nu a rulat în această perioadă",
-          "description": "Alege un interval mai larg sau rulează un agent."
-        },
-        "spendLabel": "{amount} cheltuit"
+          "title": "Cifrele încep cu primul chat"
+        }
       },
       "active-users": {
         "empty": {
-          "description": "Adoptarea începe cu primul run al primei persoane.",
-          "title": "Nimeni nu a rulat nimic"
+          "title": "Nimeni nu a fost activ încă"
         },
         "subline": "au rulat un agent în această perioadă",
         "title": "Persoane active",
-        "description": "Câți din echipă au rulat un agent în această perioadă.",
-        "ofMembers": "{total, plural, =1 {din 1 membru} few {din # membri} other {din # de membri}}",
-        "ran": "A rulat un agent",
-        "didNot": "Nu a rulat"
+        "ofMembers": "{total, plural, =1 {din 1 persoană} few {din # persoane} other {din # de persoane}}"
       },
       "agents": {
         "empty": {
-          "description": "Nimic nu a fost publicat încă în această organizație.",
-          "title": "Niciun agent publicat"
+          "title": "Niciun agent încă",
+          "action": "Agent nou"
         },
-        "idle": "Publicați, dar inactivi în această perioadă:",
-        "title": "Agenți: adoptați și uitați",
-        "description": "Care agenți sunt adoptați și care sunt uitați."
+        "idle": "{count, plural, one {# agent publicat nu a rulat} few {# agenți publicați nu au rulat} other {# de agenți publicați nu au rulat}}",
+        "title": "Agenți",
+        "all": "Toți agenții",
+        "byRuns": "după run-uri"
       },
       "approvals": {
         "empty": {
-          "description": "Fiecare aprobare a primit o decizie.",
-          "title": "Nimic în așteptare"
+          "title": "Nimic nu așteaptă o decizie"
         },
-        "more": "încă {count} în coadă",
         "review": "Analizează",
-        "title": "În așteptarea unei decizii",
+        "title": "Se așteaptă o decizie",
         "waiting": "așteaptă de {ago}",
-        "description": "Run-uri puse pe pauză la un apel de instrument, în așteptarea unei decizii.",
         "someAgent": "Un agent",
         "forPerson": "pentru {email} · așteaptă de {ago}",
         "forChatAccount": "pentru {name} (neverificat{hasHandle, select, yes {, {handle}} other {}}) · așteaptă de {ago}"
       },
       "budget-headroom": {
         "empty": {
-          "description": "Setează unul la nivel de organizație - marja apare aici înainte ca budget_exceeded să apară.",
-          "title": "Niciun plafon lunar setat"
+          "title": "Niciun buget încă",
+          "action": "Setează bugetul"
         },
-        "headline": "din plafonul lunar de {cap} - {left} rămas",
-        "title": "Marjă de budget",
-        "description": "Cât din budget-ul lunar a mai rămas, pentru organizație și pentru orice agent care are propriul plafon. Valoarea budget_exceeded din diagramă este simptomul; aceasta este cauza.",
-        "moreCapped": "{count, plural, =1 {Încă 1 agent cu plafon} few {Încă # agenți cu plafon} other {Încă # de agenți cu plafon}}"
+        "title": "Budget-uri",
+        "ofCap": "{used} din {cap}"
       },
       "conversations": {
-        "continue": "Continuă",
         "empty": {
-          "description": "Pornește una de pe un card de agent - te va aștepta aici.",
-          "title": "Nicio conversație încă"
+          "title": "Niciun chat încă",
+          "action": "Chat nou"
         },
-        "title": "Continuă de unde ai rămas",
+        "title": "Chaturi recente",
         "untitled": "Conversație fără titlu",
-        "description": "Reia un chat recent de unde ai rămas."
+        "all": "Toate chaturile"
       },
       "health": {
         "empty": {
-          "description": "Sonda de stare nu a răspuns încă.",
-          "title": "Niciun serviciu nu raportează"
+          "title": "Niciun serviciu nu a răspuns încă"
         },
         "status": {
-          "healthy": "ok",
-          "not_checked": "neverificat",
-          "unconfigured": "neconfigurat",
-          "unhealthy": "indisponibil"
+          "healthy": "Funcționează",
+          "not_checked": "Neverificat",
+          "unconfigured": "Neconfigurat",
+          "unhealthy": "Nu funcționează"
         },
-        "title": "Starea serviciilor",
-        "description": "Dacă baza de date, coada și vector store-ul răspund.",
+        "title": "Servicii",
         "services": {
           "database": "Bază de date",
           "redis": "Redis",
@@ -4041,52 +4019,46 @@
           "model_access": "Acces la modele",
           "scheduler": "Sarcini programate",
           "map_tiles": "Dale de hartă stradală"
-        }
+        },
+        "setUpModels": "Configurează modelele"
       },
       "knowledge-freshness": {
         "empty": {
-          "description": "Colecțiile sincronizate din Drive sau S3 își raportează prospețimea aici.",
-          "title": "Nicio sursă de sincronizare"
+          "title": "Niciun dosar sincronizat încă",
+          "action": "Conectează un dosar"
         },
         "failing": "eșuează",
         "fresh": "actualizată",
         "neverSynced": "nesincronizată vreodată",
         "synced": "sincronizată {ago}",
-        "title": "Sincronizare cunoștințe",
-        "description": "Care colecții de cunoștințe s-au oprit din sincronizare."
+        "title": "Actualizări ale cunoștințelor"
       },
       "latency": {
         "empty": {
-          "description": "Latența necesită cel puțin un run finalizat.",
-          "title": "Niciun run finalizat"
+          "title": "Niciun run finalizat încă"
         },
-        "p50": "Mediană (p50)",
-        "p95": "Cele mai lente 5% (p95)",
-        "title": "Latență",
-        "viewSlowest": "Deschide aceste run-uri, cele mai lente primele",
-        "description": "Cât durează run-urile, la mediană și la extremitate.",
-        "tail": "Cele mai lente 5% durează de {ratio}× mediana"
+        "p50": "Obișnuit",
+        "p95": "Cele mai lente 5%",
+        "title": "Timp de răspuns",
+        "viewSlowest": "Vezi cele mai lente",
+        "typical": "pentru un run obișnuit"
       },
       "mcp-health": {
         "checked": "verificat {ago}",
         "down": "indisponibil",
         "downSince": "indisponibil de {ago}",
         "empty": {
-          "description": "Conectează unul din catalog - starea lui ajunge aici.",
-          "title": "Niciun server MCP conectat"
+          "title": "Nicio conexiune încă",
+          "action": "Conectează un serviciu"
         },
-        "title": "Integrări",
-        "unchecked": "încă neverificat",
-        "description": "Dacă serverele MCP conectate mai răspund. Unul care se oprește își ia în tăcere instrumentele de la fiecare agent care îl folosește."
+        "title": "Conexiuni",
+        "unchecked": "încă neverificat"
       },
       "reachable": {
-        "title": "Cine poate fi contactat",
-        "description": "Cine din organizație poate fi contactat acum și unde sunt toți ceilalți.",
-        "unit": "{count, plural, one {persoană disponibilă acum} few {persoane disponibile acum} other {de persoane disponibile acum}}",
-        "nobody": "Nimeni altcineva nu este disponibil acum.",
+        "title": "Disponibili acum",
         "empty": {
-          "title": "Doar tu",
-          "description": "Invită pe cineva pentru a vedea cine poate fi contactat."
+          "title": "Ești doar tu aici",
+          "action": "Invită persoane"
         },
         "states": {
           "available": "Disponibil",
@@ -4098,8 +4070,8 @@
       },
       "members": {
         "empty": {
-          "description": "Invită pe cineva - adoptarea are nevoie de oameni.",
-          "title": "Doar tu"
+          "title": "Ești doar tu aici",
+          "action": "Invită persoane"
         },
         "roles": {
           "admin": "Admin",
@@ -4110,189 +4082,155 @@
           "viewer": "Vizualizator"
         },
         "title": "Membri",
-        "description": "Cine este în organizație, după rol.",
-        "unit": "{count, plural, =1 {membru} few {membri} other {de membri}}"
+        "unit": "{count, plural, =1 {persoană} few {persoane} other {de persoane}}",
+        "manage": "Gestionează"
       },
       "model-mix": {
         "empty": {
-          "description": "Compoziția modelelor apare odată cu primul run.",
-          "title": "Niciun run în această perioadă"
+          "title": "Niciun model folosit încă",
+          "action": "Configurează modelele"
         },
         "modelRepaired": "{model} · {repaired} reparat",
-        "notRecorded": "neînregistrat",
-        "title": "Modelele din spatele run-urilor",
-        "description": "Care modele stau în spatele run-urilor, așa cum și l-a înregistrat fiecare run.",
+        "notRecorded": "Neînregistrat",
+        "title": "Modele",
         "unit": "run-uri"
       },
       "my-activity": {
         "empty": {
-          "description": "Rulează orice agent - propriul tău istoric apare aici și doar pentru tine.",
-          "title": "Niciun run al tău încă"
+          "title": "Activitatea ta începe cu primul chat"
         },
         "pending": "{count} dintre run-urile tale așteaptă decizia cuiva",
         "title": "Activitatea ta",
-        "unit": "run-uri ale tale în această perioadă",
-        "description": "Run-urile tale și ce așteaptă o decizie."
+        "unit": "run-uri"
       },
       "my-agents": {
         "empty": {
-          "description": "Nimic nu este partajat cu tine încă — întreabă un constructor sau creează-ți propriii agenți.",
-          "title": "Niciun agent încă"
+          "title": "Nu ai construit încă un agent",
+          "action": "Agent nou"
         },
-        "openChat": "Deschide chatul",
-        "runs": "{count} run-uri",
-        "shared": "partajat",
-        "sharedTitle": "Agenți partajați cu tine",
+        "openChat": "Chat",
+        "runs": "{count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}",
+        "shared": "Partajat",
         "title": "Agenții tăi",
-        "description": "Agenții pe care îi construiești și cei partajați cu tine."
+        "openChatWith": "Chat cu {agent}"
       },
       "my-quality": {
         "empty": {
-          "description": "Evaluează răspunsurile cu aprecieri pozitive sau negative — tendința ta apare aici.",
-          "title": "Niciun răspuns evaluat încă"
+          "title": "Nu ai evaluat încă niciun răspuns"
         },
         "subline": "din {count} răspunsuri evaluate în conversațiile tale",
-        "title": "Calitatea răspunsurilor în chaturile tale",
-        "description": "Cum sunt evaluate răspunsurile din chaturile tale."
+        "title": "Evaluările tale"
       },
       "my-top-agents": {
         "empty": {
-          "description": "Rulează orice agent — preferații tăi apar aici.",
-          "title": "Niciun run al tău încă"
+          "title": "Agenții pe care îi folosești apar aici",
+          "action": "Răsfoiește agenții"
         },
-        "subline": "Run-urile tale din această perioadă — ale nimănui altcuiva.",
-        "title": "Agenții pe care îi folosești cel mai mult",
-        "description": "Agenții pe care îi folosești cel mai des."
+        "title": "Agenți recenți",
+        "all": "Toți agenții"
       },
       "org-ratings": {
         "empty": {
-          "description": "Aprecierile pentru răspunsuri apar aici.",
           "title": "Nicio evaluare încă"
         },
         "subline": "din {count} răspunsuri evaluate au fost pozitive în această perioadă",
-        "title": "Calitatea răspunsurilor",
-        "description": "Cum sunt evaluate răspunsurile în întreaga organizație.",
+        "title": "Evaluări",
         "bySurface": "{surface}: {percent}% pozitive"
       },
       "outcomes": {
-        "attention": "{count} din {total, plural, =1 {1 run} few {# run-uri} other {# de run-uri}} au necesitat atenție în această perioadă",
         "completed": "finalizate",
         "empty": {
-          "description": "Distribuția rezultatelor apare după primul run.",
-          "title": "Niciun run în această perioadă"
+          "title": "Încă nu există run-uri"
         },
         "status": {
-          "awaiting_approval": "În așteptarea aprobării",
-          "budget_exceeded": "Budget depășit",
-          "completed": "Finalizat",
-          "partial": "Răspuns parțial",
+          "completed": "Finalizate",
           "failed": "Eșuat",
+          "partial": "Răspuns parțial",
+          "budget_exceeded": "Budget epuizat",
+          "awaiting_approval": "Se așteaptă o decizie",
           "other": "În curs de rulare sau anulat"
         },
-        "title": "Rezultate",
-        "description": "Cum s-au încheiat run-urile — finalizate, eșuate, peste budget, în așteptare."
+        "title": "Rezultate"
       },
       "platform": {
         "active24h": "{count} activi în 24 h",
         "agents": "Agenți",
         "conversations": "Conversații",
         "empty": {
-          "description": "O implementare nouă: nicio organizație dincolo de cea inițială, niciun run.",
           "title": "Nimic aici încă"
         },
         "organizations": "Organizații",
-        "title": "Platforma pe scurt",
+        "title": "În toate organizațiile",
         "users": "Utilizatori",
-        "description": "Totaluri la nivel de implementare: organizații, persoane, agenți, conversații.",
         "messages": "{count, plural, =1 {1 mesaj} few {# mesaje} other {# de mesaje}}"
       },
       "platform-ratings": {
         "empty": {
-          "description": "Nimeni nu a evaluat încă un răspuns pe această implementare.",
           "title": "Nicio evaluare încă"
         },
         "subline": "evaluate pozitiv — {count} evaluări în toate organizațiile",
-        "title": "Calitatea răspunsurilor, la nivel de implementare",
-        "description": "Cum sunt evaluate răspunsurile în întreaga implementare."
+        "title": "Evaluări, toate organizațiile"
       },
       "recent-failures": {
         "budgetExceeded": "budget depășit în timpul unui run",
         "empty": {
-          "description": "Fiecare run din această perioadă s-a încheiat fără erori.",
-          "title": "Nicio eroare"
+          "title": "Niciun run eșuat"
         },
-        "failed": "eșuat",
+        "failed": "Eșuat",
         "partial": "răspuns parțial",
-        "open": "Deschide run-urile",
-        "title": "Eșecuri recente",
+        "open": "Deschide",
+        "title": "Run-uri eșuate",
         "unknownAgent": "Agent necunoscut",
-        "description": "Run-uri care au eșuat sau au rămas fără budget, cele mai recente primele.",
         "timesFailed": "{count, plural, one {# dată} few {# ori} other {# de ori}}"
       },
       "runs": {
-        "delta": "față de perioada anterioară",
         "empty": {
-          "description": "Publică un agent și run-urile lui apar aici.",
-          "title": "Niciun run în această perioadă"
+          "title": "Încă nu există run-uri"
         },
-        "title": "Run-uri în timp",
-        "unit": "run-uri",
-        "description": "Câte run-uri au avut loc în această perioadă, zi de zi."
+        "title": "Run-uri",
+        "unit": "run-uri"
       },
       "sandbox-capacity": {
         "elsewhere": "Rulează pe Daytona — acele sandbox-uri sunt contorizate în acel cont, nu aici.",
         "empty": {
-          "description": "Înregistrează unul și spațiul rămas pentru ca agenții să ruleze cod apare aici.",
-          "title": "Niciun host de sandbox înregistrat"
+          "title": "Agenții nu pot rula cod încă",
+          "action": "Configurează o mașină"
         },
-        "hostUncounted": "Cât de plin este un host nu poate fi afișat aici — un refuz în timp ce acest card arată spațiu disponibil înseamnă că altcineva a umplut hostul.",
         "openOfTenantLimit": "{used} din {limit}",
         "openUncapped": "{count, plural, =1 {1 deschis} few {# deschise} other {# deschise}}",
-        "title": "Capacitate sandbox",
-        "description": "Câtă capacitate de sandbox este utilizată: sandbox-urile deschise raportate la plafonul aplicabil acestei organizații, valoarea care declanșează eroarea 429."
+        "title": "Rularea codului"
       },
       "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "Deschise, la nivel de host",
-          "hostResident": "Rezidente, la nivel de host",
-          "perOrganization": "Această organizație"
-        },
-        "default": "implicit",
+        "default": "Implicit",
         "elsewhere": {
-          "description": "Daytona nu publică o listă proprie de permisiuni — ce este permis reprezintă o setare a acelui cont.",
           "title": "Sandbox-urile rulează pe Daytona"
         },
         "empty": {
-          "description": "Înregistrează unul și mediile de execuție permise apar aici.",
-          "title": "Niciun host de sandbox înregistrat"
+          "title": "Niciun mediu încă",
+          "action": "Configurează o mașină"
         },
-        "noMemoryCeiling": "fără plafon",
         "noRuntime": "Acest serviciu nu permite niciun mediu de execuție, așa că niciun agent nu poate rula cod pe el.",
-        "title": "Medii de execuție sandbox",
-        "description": "Ce permite hostul de sandbox agenților să ruleze. Plafoanele setate de serviciu la pornire, nu valorile în uz — doar plafonul per organizație poate fi afișat ca fracție."
+        "title": "Medii permise",
+        "upTo": "Până la {memory}"
       },
       "sandbox-sessions": {
         "activityOf": "Arată ce s-a făcut în sandbox-ul {id}",
         "elsewhere": {
-          "description": "Sesiunile deschise acolo apar în tabloul de bord al acelui cont, nu aici.",
           "title": "Sandbox-urile rulează pe Daytona"
         },
         "empty": {
-          "description": "Înregistrează unul și sandbox-urile deschise de agenții tăi apar aici.",
-          "title": "Niciun host de sandbox înregistrat"
+          "title": "Niciun mediu deschis"
         },
         "hideActivity": "Ascunde",
-        "idle": {
-          "hours": "{count}h inactiv",
-          "minutes": "{count}m inactiv",
-          "seconds": "{count}s inactiv"
-        },
         "memoryOfLimit": "{used} din {limit}",
         "noActivity": "Nimic înregistrat pentru acest sandbox încă.",
-        "nothingRunning": "Nu rulează nimic. Un sandbox se deschide prima dată când un agent rulează cod.",
         "runningOn": "pe {name}",
         "sampleUsage": "Memorie",
         "sampleUsageHint": "Eșantionează memoria și CPU-ul — o cerere către host per sandbox",
+        "showActivity": "Activitate",
+        "title": "Medii deschise",
+        "tookMs": "{ms}ms",
+        "unattributed": "Niciun agent înregistrat",
         "scope": {
           "agent": "partajat la nivelul întregului agent",
           "channel": "partajat într-un canal",
@@ -4301,41 +4239,37 @@
           "unknown": "un domeniu pe care această versiune nu îl recunoaște",
           "user": "partajat de o singură persoană"
         },
-        "showActivity": "Activitate",
-        "title": "Sandbox-uri deschise",
-        "tookMs": "{ms}ms",
-        "unattributed": "Niciun agent înregistrat",
-        "description": "Sesiunile de sandbox care rulează chiar acum."
+        "idle": {
+          "hours": "{count}h inactiv",
+          "minutes": "{count}m inactiv",
+          "seconds": "{count}s inactiv"
+        }
       },
       "shared-with-you": {
         "agents": "Agenți",
         "collections": "Colecții",
         "empty": {
-          "description": "Când cineva partajează un agent, o colecție sau un skill, apare aici.",
-          "title": "Nimic partajat încă"
+          "title": "Nimic nu este partajat cu tine încă"
         },
         "skills": "Skill-uri",
-        "title": "Partajate cu tine",
-        "description": "Agenți, cunoștințe și skill-uri partajate cu tine."
+        "title": "Partajate cu tine"
       },
       "spend": {
-        "delta": "față de perioada anterioară",
         "empty": {
-          "description": "Costul modelelor apare aici, run cu run.",
-          "title": "Nimic cheltuit încă"
+          "title": "Nimic cheltuit încă",
+          "action": "Setează bugetul"
         },
-        "monthToDate": "Luna aceasta până acum: {amount}",
-        "notRecorded": "neînregistrat",
-        "title": "Cheltuieli",
-        "unit": "în această perioadă",
-        "description": "Cât a costat perioada și luna calendaristică curentă până la zi. Suma lunară corespunde facturii, așa că ignoră intenționat filtrul de perioadă.",
-        "split": "{models} pe modele{evals, select, none {} other { · {evals} pe evaluări}}{improving, select, none {} other { · {improving} pe îmbunătățiri}}{ingestion, select, none {} other { · {ingestion} pe indexare}}",
-        "spentLabel": "{amount} cheltuit"
+        "notRecorded": "Neînregistrat",
+        "title": "Costuri",
+        "ofCap": "din {cap} luna aceasta",
+        "thisMonth": "luna aceasta",
+        "capUsed": "Buget folosit luna aceasta",
+        "priciest": "Cei mai scumpi agenți",
+        "inPeriod": "în această perioadă"
       },
       "surfaces": {
         "empty": {
-          "description": "Playground, chat web, API, Slack, Telegram, Mattermost și widgetul încorporat apar aici.",
-          "title": "Niciun run în această perioadă"
+          "title": "Încă nu există run-uri"
         },
         "names": {
           "api": "HTTP API",
@@ -4354,42 +4288,35 @@
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
         },
-        "title": "De unde vin run-urile",
-        "description": "De unde vin run-urile — chat web, API, canale.",
-        "unit": "run-uri"
+        "title": "Unde începe munca",
+        "unit": "run-uri",
+        "byRuns": "după run-uri"
       },
       "top-orgs": {
         "agents": "Agenți",
         "empty": {
-          "description": "Există doar organizația inițială.",
-          "title": "Nicio organizație încă"
+          "title": "Nicio organizație încă",
+          "action": "Organizație nouă"
         },
         "members": "Membri",
         "organization": "Organizație",
-        "title": "Organizații de top",
-        "description": "Cele mai active organizații din această implementare.",
+        "title": "Organizații",
         "owner": "Proprietar",
         "noOwner": "Fără proprietar"
       },
       "top-people": {
-        "columns": {
-          "cost": "Cost",
-          "lastRun": "Ultimul run",
-          "person": "Persoană",
-          "runs": "Run-uri"
-        },
         "empty": {
-          "description": "Primul run al primei persoane adaugă un nume aici.",
-          "title": "Nimeni nu a rulat nimic"
+          "title": "Nimeni nu a folosit încă un agent",
+          "action": "Invită persoane"
         },
-        "others": "{count, plural, =1 {Încă 1 persoană a rulat cel puțin un agent} few {Încă # persoane au rulat cel puțin un agent} other {Încă # de persoane au rulat cel puțin un agent}}",
-        "title": "Cine îl folosește",
-        "description": "Persoanele cu cea mai mare utilizare, după numărul de run-uri, cu costul alături. Constructorii și operatorii văd și ei această listă, nu doar proprietarii și administratorii."
+        "title": "Persoane",
+        "active": "{active} din {total} activi",
+        "all": "Toate persoanele",
+        "runs": "{count, plural, =0 {Niciun run încă} =1 {1 run} few {# run-uri} other {# de run-uri}}"
       },
       "version-compare": {
         "empty": {
-          "description": "Publică o versiune nouă — comparația apare după ce ambele au run-uri în această perioadă.",
-          "title": "A rulat o singură versiune"
+          "title": "Compară după a doua versiune a unui agent"
         },
         "metric": {
           "completed": "Rată de succes",
@@ -4399,19 +4326,19 @@
           "runs": "Run-uri"
         },
         "subline": "{agent} — {current} (curentă) vs {previous}, doar run-urile care au executat fiecare versiune",
-        "title": "De la o versiune la alta",
-        "description": "Dacă o nouă versiune de agent se comportă mai bine decât precedenta."
+        "title": "Versiunea nouă față de cea anterioară"
       },
       "event-sources": {
         "title": "Surse de evenimente",
-        "description": "Verifică câte surse webhook sunt active sau întrerupte.",
-        "empty": "Nicio sursă de evenimente încă",
+        "empty": {
+          "title": "Nicio sursă de evenimente încă",
+          "action": "Sursă nouă"
+        },
         "active": "Activă",
         "paused": "Întreruptă"
       },
       "routines": {
         "title": "Rutine",
-        "description": "Ce rulează fără nimeni la tastatură, în ordinea celei mai apropiate rulări, și cum a decurs ultima.",
         "unnamed": "Rutină fără titlu",
         "cost": "${cost}",
         "nextFire": "următoarea {at} ({zone})",
@@ -4445,13 +4372,13 @@
           "actions_need_approval": "se oprește pentru aprobare"
         },
         "empty": {
-          "title": "Nimic nu rulează de la sine încă",
-          "description": "O programare rulează un agent la ore fixe; un declanșator rulează unul când sosește ceva."
-        }
+          "title": "Nicio rutină încă",
+          "action": "Rutină nouă"
+        },
+        "all": "Toate rutinele"
       },
       "channels": {
         "title": "Mesagerie",
-        "description": "Pe ce canale de mesagerie pot fi contactați agenții și dacă fiecare canal este deschis.",
         "platforms": {
           "telegram": "Telegram",
           "slack": "Slack",
@@ -4471,8 +4398,8 @@
         "disconnected": "deconectat",
         "unknown": "conexiune necunoscută",
         "empty": {
-          "title": "Nicio platformă conectată încă",
-          "description": "Înregistrează un bot și agenții săi devin accesibili din Slack, Telegram sau Mattermost."
+          "title": "Vorbește cu agenții acolo unde scrie echipa ta",
+          "action": "Conectează un canal"
         },
         "publicLine": "linie publică",
         "publicLinePill": "{mode} · {flag}",
@@ -4480,19 +4407,16 @@
       },
       "knowledge": {
         "title": "Cunoștințe",
-        "description": "Cât din ce a fost încărcat este efectiv indexat și recuperabil.",
-        "collections": "Colecții",
-        "documents": "Documente",
-        "chunks": "Fragmente",
-        "notIndexed": "{count, plural, =1 {1 neindexat} few {# neindexate} other {# neindexate}}",
+        "notIndexed": "{count, plural, =1 {1 nu e gata} few {# nu sunt gata} other {# nu sunt gata}}",
         "empty": {
-          "title": "Nicio colecție încă",
-          "description": "Creează una și încarcă un document — ceea ce poate citi un agent apare aici."
-        }
+          "title": "Dă agenților documente din care să răspundă",
+          "action": "Adaugă documente"
+        },
+        "documentCount": "{count, plural, =1 {1 document} few {# documente} other {# de documente}}",
+        "ready": "Gata"
       },
       "activity-rhythm": {
-        "title": "Când are loc activitatea",
-        "description": "Run-uri pe zi a săptămânii și oră, în UTC — unde sunt ferestrele liniștite.",
+        "title": "Când lucrează agenții",
         "weekdays": {
           "0": "Dum",
           "1": "Lun",
@@ -4503,268 +4427,198 @@
           "6": "Sâm"
         },
         "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}",
-        "hourTick": "{hour}h",
+        "hourTick": "{hour}:00",
         "empty": {
-          "title": "Nimic nu a rulat în această perioadă",
-          "description": "Ritmul apare odată ce există run-uri de plasat pe el."
-        }
+          "title": "Orele aglomerate apar după primele run-uri"
+        },
+        "few": "după circa {count} de run-uri"
       },
       "notifications": {
         "title": "Notificări",
-        "description": "Cele mai recente notificări ale tale.",
         "empty": {
-          "title": "Nimic aici încă",
-          "description": "Notificările vor apărea aici."
+          "title": "Nicio notificare"
         }
       },
       "artifacts": {
-        "title": "Aplicații",
-        "description": "Aplicațiile publicate cel mai recent de agenții tăi.",
+        "title": "Aplicații recente",
         "empty": {
-          "title": "Nimic publicat încă",
-          "description": "Rapoartele și tablourile de bord publicate de un agent apar aici."
-        }
+          "title": "Aplicațiile făcute de agenții tăi apar aici",
+          "action": "Aplicație nouă"
+        },
+        "all": "Toate aplicațiile"
       },
       "review-queue": {
-        "title": "În așteptarea revizuirii",
-        "description": "Răspunsuri evaluate care așteaptă decizia unei persoane.",
-        "waiting": "{count, plural, =1 {1 rezultat așteaptă} few {# rezultate așteaptă} other {# de rezultate așteaptă}} o decizie",
+        "title": "Răspunsuri de verificat",
         "empty": {
-          "title": "Nimic de revizuit",
-          "description": "Răspunsurile trimise spre revizuire de un run de evaluare sau de notarea unui dataset apar aici."
+          "title": "Niciun răspuns de verificat"
         },
         "outcome": {
           "failed": "{count} nu au trecut",
           "unscored": "{count} neevaluate",
           "passed": "{count} au trecut"
-        }
+        },
+        "check": "Verifică"
       },
       "datasets": {
         "title": "Dataset-uri",
-        "description": "Dataset-urile modificate cel mai recent și față de ce sunt testate cazurile lor.",
-        "cases": "{count, plural, =1 {1 caz} few {# cazuri} other {# de cazuri}} · v{version}",
+        "cases": "{count, plural, =1 {1 caz} few {# cazuri} other {# de cazuri}}",
         "empty": {
           "title": "Niciun dataset încă",
-          "description": "Cazurile de test pe care le colectezi pentru evaluări apar aici."
+          "action": "Dataset nou"
         },
-        "toAccept": "{count, plural, =1 {1 ciornă de acceptat} few {# ciorne de acceptat} other {# de ciorne de acceptat}}",
-        "stat": {
-          "reference": "{count, plural, =1 {1 referință} few {# referințe} other {# de referințe}}",
-          "counter": "{count, plural, =1 {1 contraexemplu} few {# contraexemple} other {# de contraexemple}}",
-          "toolCalls": "{count, plural, =1 {1 cu apeluri de instrumente} few {# cu apeluri de instrumente} other {# cu apeluri de instrumente}}",
-          "checks": "{count, plural, =1 {1 cu verificări} few {# cu verificări} other {# cu verificări}}"
-        },
-        "source": {
-          "conversation": "{count} din chat",
-          "import": "{count} importate",
-          "manual": "{count} manual",
-          "synthetic": "{count} generate"
-        },
-        "waiting": "{count, plural, =1 {1 de revizuit} few {# de revizuit} other {# de revizuit}}"
+        "toAccept": "{count, plural, =1 {1 ciornă de acceptat} few {# ciorne de acceptat} other {# de ciorne de acceptat}}"
       },
       "knowledge-gaps": {
-        "title": "Lacune de cunoștințe",
-        "description": "Întrebările pentru care agenții nu au găsit cel mai des nimic în bazele lor de cunoștințe.",
-        "asked": "{count, plural, =1 {întrebată o dată} few {întrebată de # ori} other {întrebată de # de ori}}",
+        "title": "Întrebări fără răspuns",
+        "asked": "{count, plural, =1 {Întrebat o dată} few {Întrebat de # ori} other {Întrebat de # de ori}}",
         "empty": {
-          "title": "Nicio lacună de cunoștințe încă",
-          "description": "Când un agent caută într-o bază de cunoștințe și nu găsește nimic apropiat de întrebare, întrebarea ajunge aici, grupată cu altele similare. Lacunele sunt grupate la fiecare 15 minute."
-        },
-        "breakdown": "Subiecte per bază de cunoștințe",
-        "perCollection": "{name} · {count}"
+          "title": "Fiecare întrebare a găsit un răspuns"
+        }
       },
       "department-spend": {
-        "title": "Cheltuieli pe departament",
-        "description": "Ce au rulat membrii fiecărui departament luna aceasta, raportat la plafonul său. O persoană din două departamente se contorizează în ambele.",
-        "ofCap": "{spent} / {cap}",
+        "title": "Costuri pe grupuri",
+        "ofCap": "{spent} din {cap}",
         "empty": {
-          "title": "Niciun departament încă",
-          "description": "Creează departamente pe pagina Departamente pentru a vedea cheltuielile pe echipă."
-        }
+          "title": "Niciun grup încă",
+          "action": "Grup nou"
+        },
+        "all": "Toate grupurile"
       },
       "department-quality": {
-        "title": "Calitatea răspunsurilor pe departament",
-        "description": "Cum au evaluat membrii fiecărui departament răspunsurile în această perioadă, cele mai puțin utile primele. O persoană din două departamente se contorizează în ambele.",
-        "row": "{percent}% utile · {total, plural, =1 {1 evaluare} few {# evaluări} other {# de evaluări}}",
+        "title": "Evaluări pe grupuri",
         "empty": {
-          "title": "Nicio evaluare pe departamente încă",
-          "description": "Când persoanele dintr-un departament evaluează răspunsuri, cât de utile au fost apare aici, departament cu departament."
-        }
+          "title": "Nicio evaluare de la grupuri încă"
+        },
+        "all": "Toate grupurile"
       },
       "my-summary": {
-        "title": "Perioada ta",
-        "description": "Rulările dvs. pe zile, câte s-au terminat și cât au costat.",
-        "runs": "Run-urile tale",
-        "finished": "Finalizate",
-        "spent": "Cheltuit",
-        "spentLabel": "{amount} cheltuit"
+        "title": "Cifrele tale",
+        "empty": {
+          "title": "Cifrele tale încep cu primul chat",
+          "action": "Chat nou"
+        }
       },
       "eval-runs": {
-        "title": "Run-uri de evaluare",
-        "description": "Cele mai recente run-uri ale agenților pe dataset-urile lor, cu ratele de reușită.",
+        "title": "Evaluări",
         "empty": {
-          "title": "Niciun run de evaluare încă",
-          "description": "Run-urile pornite din fila Evaluări a unui agent apar aici."
-        },
-        "count": {
-          "running": "{count} în curs",
-          "completed": "{count} finalizate",
-          "failed": "{count} eșuate",
-          "budget_exceeded": "{count} cu budget epuizat"
+          "title": "Nicio evaluare încă",
+          "action": "Rulează o evaluare"
         }
       },
       "projects": {
         "title": "Proiecte",
-        "description": "Proiectele tale, cele modificate cel mai recent primele.",
         "empty": {
           "title": "Niciun proiect încă",
-          "description": "Un proiect păstrează instrucțiuni și fișiere partajate de fiecare chat din el."
+          "action": "Proiect nou"
         }
       },
       "recent-visuals": {
         "title": "Vizuale recente",
-        "description": "Diagrame, explicații vizuale și scene desenate recent de agenții tăi pentru tine.",
-        "app": "Aplicație",
         "empty": {
-          "title": "Nimic desenat încă",
-          "description": "Cere unui agent cu Vizuale să deseneze ceva — o diagramă, o explicație vizuală, o scenă 3D — și apare aici."
+          "title": "Graficele și diagramele din chaturi apar aici"
         }
       },
       "background-jobs": {
         "title": "Sarcini în fundal",
-        "description": "Ce a finalizat coada de sarcini în ultimele 24 de ore și câte au eșuat.",
         "empty": {
-          "title": "Nimic finalizat încă",
-          "description": "Nicio sarcină în fundal nu s-a încheiat în ultimele 24 de ore."
-        }
+          "title": "Nicio sarcină în fundal în ultimele 24 de ore"
+        },
+        "window": "ultimele 24 de ore",
+        "finished": "Finalizate",
+        "failed": "Eșuat",
+        "said": "{count, plural, =1 {1 finalizată} few {# finalizate} other {# finalizate}}, {failed} eșuate"
       },
       "voice-minutes": {
-        "title": "Minute voce",
-        "description": "Minutele de apel din această perioadă și ce agenți le-au preluat.",
+        "title": "Apeluri vocale",
         "minutes": "{minutes} min",
-        "calls": "{count, plural, one {# apel} few {# apeluri} other {# de apeluri}}",
+        "calls": "{count, plural, one {în # apel} few {în # apeluri} other {în # de apeluri}}",
         "empty": {
           "title": "Niciun apel vocal încă",
-          "description": "Minutele apar aici după ce membrii sau vizitatorii apelează un agent."
+          "action": "Activează vocea"
         },
         "deletedAgent": "Agent șters"
       },
       "tables": {
-        "title": "Tabele",
-        "description": "Tabelele tale, cele redenumite sau restructurate cel mai recent primele.",
+        "title": "Tabele recente",
         "empty": {
           "title": "Niciun tabel încă",
-          "description": "Creează unul și apare aici."
-        }
+          "action": "Tabel nou"
+        },
+        "all": "Toate tabelele"
       },
       "workflows": {
         "title": "Workflow-uri",
-        "description": "Ce au făcut run-urile reale ale workflow-urilor tale în această perioadă, cele mai active primele, și câte run-uri așteaptă o persoană acum.",
         "empty": {
-          "title": "Niciun run de workflow în această perioadă",
-          "description": "Publică un workflow și pornește-l, iar run-urile lui apar aici."
+          "title": "Încă nu există workflow-uri",
+          "action": "Workflow nou"
         },
         "needsYou": "{count, plural, one {# run te așteaptă} few {# run-uri te așteaptă} other {# de run-uri te așteaptă}}",
-        "runs": "Run-uri",
-        "succeeded": "{count, number} reușite",
-        "failed": "Eșuate",
-        "cost": "Cost",
-        "row": "{runs, plural, one {# run} few {# run-uri} other {# de run-uri}}",
-        "rowFailed": "{runs, plural, one {# run} few {# run-uri} other {# de run-uri}}, {failed, number} eșuate"
+        "row": "{runs, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}",
+        "all": "Toate workflow-urile",
+        "failedCount": "{count} eșuate"
       },
       "approval-outcomes": {
-        "title": "Rezultatele aprobărilor",
-        "description": "Cum au decis oamenii ce le-au cerut workflow-urile tale în această perioadă: aprobat așa cum a fost propus, editat, respins și cât a durat.",
+        "title": "Decizii în workflow-uri",
         "empty": {
-          "title": "Nicio cerere de aprobare în această perioadă",
-          "description": "Un workflow cu un pas de aprobare raportează aici după ce cineva este întrebat."
+          "title": "Nicio decizie în workflow-uri încă"
         },
-        "unchanged": "Aprobat ca propus",
-        "edited": "Editat",
-        "editedCaption": "Modificare mediană {ratio}",
-        "decideTime": "Timp până la decizie",
-        "notMeasured": "Modificare nemăsurată",
-        "rowRequests": "{requests, plural, one {# cerere} few {# cereri} other {# de cereri}}",
-        "row": "{requests, plural, one {# cerere} few {# cereri} other {# de cereri}}, {rate} aprobate ca propuse"
+        "unchanged": "Aprobat",
+        "edited": "Aprobat cu modificări",
+        "decideTime": "Așteptare obișnuită",
+        "rejected": "Respinsă"
       },
       "workflow-logs": {
         "title": "Jurnale workflow",
-        "description": "Cele mai noi linii scrise de workflow-urile tale în jurnalele lor și câte au fost adăugate în ultimele 24 de ore — doar run-uri reale.",
         "empty": {
-          "title": "Nicio linie de jurnal încă",
-          "description": "Un pas de workflow cu Jurnal rapid scrie aici de fiecare dată când rulează."
+          "title": "Niciun workflow nu a scris încă un jurnal"
         },
-        "lastDay": "Linii, ultimele 24 de ore",
-        "errors": "Erori"
+        "errorCount": "{count, plural, =1 {1 eroare} few {# erori} other {# de erori}}"
       },
       "eval-suites": {
         "title": "Suite de evaluare",
-        "description": "Dataset-urile față de care sunt evaluați agenții și ultimul rezultat al fiecăreia.",
-        "empty": "Nicio suită încă. Configurează una din fila Evaluări a unui agent.",
-        "never": "Niciun rezultat încă",
-        "row": "{suite} · {agent}",
-        "count": {
-          "failing": "{count} care pică",
-          "passing": "{count} care trec",
-          "waiting": "{count} în așteptarea primului run",
-          "paused": "{count} întrerupte",
-          "inconclusive": "{count} neconcludente"
-        }
+        "empty": {
+          "title": "Nicio suită de evaluare încă",
+          "action": "Suită nouă"
+        },
+        "never": "Niciun rezultat încă"
       },
       "suggestions": {
-        "title": "Informare",
-        "description": "Ce au descoperit monitorizările tale și ce a propus analiza de noapte — lucrurile urgente sunt primele.",
+        "title": "Sugestii",
         "empty": {
-          "title": "Nicio propunere încă",
-          "description": "Constatările monitorizărilor tale și sugestiile de noapte apar aici.",
-          "descriptionOff": "Organizația ta are proactivitatea dezactivată."
+          "title": "Nicio sugestie acum"
         },
-        "counts": "{instructions, plural, =0 {} =1 {1 modificare de instrucțiuni} few {# modificări de instrucțiuni} other {# de modificări de instrucțiuni}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 modificare de instrument} few {# modificări de instrumente} other {# de modificări de instrumente}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 modificare de setare} few {# modificări de setări} other {# de modificări de setări}}}}",
-        "skillChanges": "Skill · {count, plural, =1 {1 modificare} few {# modificări} other {# de modificări}}",
-        "contextChanges": "Fișier de context · {count, plural, =1 {1 modificare} few {# modificări} other {# de modificări}}",
-        "newSkills": "{count, plural, =1 {1 skill nou propus} few {# skill-uri noi propuse} other {# de skill-uri noi propuse}}",
-        "skills": "{count, plural, =1 {1 modificare de skill} few {# modificări de skill} other {# de modificări de skill}} de revizuit",
-        "more": "{count, plural, =1 {Încă 1 în Inbox} other {Încă # în Inbox}}",
         "seeAll": "Inbox",
         "turnOn": "Activează din Setări"
       },
       "needs-attention": {
-        "title": "Agenți care necesită atenție",
-        "description": "Agenți a căror versiune publicată a avut răspunsuri evaluate negativ sau run-uri eșuate în această perioadă, ori care au o suită de evaluare eșuată — la un clic distanță de îmbunătățire.",
+        "title": "Necesită atenție",
         "empty": {
-          "title": "Nimic nu necesită atenție",
-          "description": "Nicio versiune publicată nu a avut răspunsuri evaluate negativ sau run-uri eșuate în această perioadă și toate suitele au trecut."
+          "title": "Nimic nu necesită atenție"
         },
         "improve": "Îmbunătățește"
       },
       "authoring-suggestions": {
-        "title": "Sugestii în așteptare",
-        "description": "Ce a sugerat asistentul de creare pentru agenții, skill-urile și fișierele tale de context, în așteptarea deciziei tale.",
+        "title": "Modificări sugerate",
         "empty": {
-          "title": "Nimic în așteptare",
-          "description": "Deschide Evaluări pentru a îmbunătăți un agent pe baza rezultatelor reale."
+          "title": "Nicio modificare sugerată"
         },
         "counts": "{instructions, plural, =0 {} =1 {1 modificare de instrucțiuni} few {# modificări de instrucțiuni} other {# de modificări de instrucțiuni}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 modificare de instrument} few {# modificări de instrumente} other {# de modificări de instrumente}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 modificare de setare} few {# modificări de setări} other {# de modificări de setări}}}}",
         "skillChanges": "Skill · {count, plural, =1 {1 modificare} few {# modificări} other {# de modificări}}",
         "contextChanges": "Fișier de context · {count, plural, =1 {1 modificare} few {# modificări} other {# de modificări}}",
-        "newSkills": "{count, plural, =1 {1 skill nou propus} few {# skill-uri noi propuse} other {# de skill-uri noi propuse}}",
-        "skills": "{count, plural, =1 {1 modificare de skill} few {# modificări de skill} other {# de modificări de skill}} de revizuit"
+        "newSkills": "{count, plural, =1 {1 skill nou propus} few {# skill-uri noi propuse} other {# de skill-uri noi propuse}}"
       },
       "github-skills": {
         "title": "Skill-uri din GitHub",
-        "description": "Skill-uri care urmăresc GitHub și așteaptă intervenție: o actualizare de revizuit, o verificare eșuată sau publicarea automată pusă pe pauză.",
         "empty": {
-          "title": "Nimic nu necesită atenție",
-          "description": "O actualizare de revizuit, o verificare eșuată și publicarea automată pusă pe pauză apar aici."
+          "title": "Niciun skill de pe GitHub încă",
+          "action": "Adaugă de pe GitHub"
         },
-        "more": "Și încă {count}, marcate pe pagina Skill-uri."
+        "all": "Toate skill-urile"
       },
       "improvements-waiting": {
-        "title": "Îmbunătățiri care te așteaptă",
-        "description": "Sesiuni de îmbunătățire, verificări de skill-uri și modificări propuse de skill-uri care așteaptă următorul tău pas sau decizia ta.",
+        "title": "Îmbunătățiri de revizuit",
         "empty": {
-          "title": "Nimic în așteptare",
-          "description": "O îmbunătățire se oprește aici după ce citește ce nu a mers bine, după ce scrie modificările și când rezultatul este gata. Agenții fixați și fork-urile depășite de main apar tot aici."
+          "title": "Nimic de revizuit"
         },
         "open": "Deschide",
         "what": {
@@ -4791,118 +4645,105 @@
       },
       "phone-calls": {
         "title": "Apeluri telefonice",
-        "description": "Intențiile recente de apel telefonic și starea lor; administratorii de canale văd confirmările de rutare ale organizației.",
         "empty": {
           "title": "Niciun apel telefonic încă",
-          "description": "Configurează consimțământul telefonic în Notificări și o rută Twilio în Canale."
+          "action": "Configurează un număr"
         }
       },
       "background-tasks": {
-        "title": "Subiecte în fundal",
-        "description": "Activitatea ta delegată și rezultatele ei"
+        "title": "Lucrează acum",
+        "empty": {
+          "title": "Niciun agent nu lucrează acum"
+        }
       },
       "rooms": {
         "title": "Canale",
-        "description": "Canalele tale, cu cele în care ești menționat și cele cu cele mai multe mesaje necitite sus.",
         "empty": {
-          "title": "Niciun canal încă",
-          "description": "Creează un canal în Chat sau alătură-te unuia deschis acolo."
-        }
+          "title": "Nu ești încă în niciun canal",
+          "action": "Canal nou"
+        },
+        "all": "Toate canalele"
       },
       "my-waiting": {
         "title": "Vă așteaptă",
-        "description": "Aprobări, întrebări și sugestii la care răspundeți aici. Dispare din pagină când nu există niciuna."
+        "empty": {
+          "title": "Nimic nu vă așteaptă"
+        }
       },
       "my-day": {
         "title": "Astăzi",
-        "description": "Rutinele programate pentru astăzi și sarcinile dvs. din această săptămână."
+        "empty": {
+          "title": "Nicio sarcină pentru azi",
+          "action": "Adaugă o sarcină"
+        }
       },
       "my-work": {
-        "title": "La ce lucrează agenții dvs.",
-        "description": "Lucrările din fundal și ce s-a terminat ultima dată. Dispare din pagină când nu există niciuna."
+        "title": "Ultimele rezultate",
+        "empty": {
+          "title": "Munca terminată apare aici",
+          "action": "Dă o sarcină unui agent"
+        }
       }
     },
     "edit": {
       "customize": "Personalizează",
-      "addWidget": "Adaugă un widget",
-      "saveAsPreset": "Salvează ca…",
-      "addTitle": "Adaugă un widget",
-      "addDescription": "Alege un card și acesta intră în tabloul tău de bord, gata de tras la locul lui. Treci cu cursorul peste un rând pentru a-l previzualiza cu date reale — poți adăuga același card de mai multe ori.",
-      "searchPlaceholder": "Caută widget-uri…",
+      "addWidget": "Adaugă widget",
       "searchLabel": "Caută widget-uri",
       "noResults": "Niciun widget nu se potrivește cu „{query}”.",
       "groups": {
-        "platform": "Platformă",
-        "attention": "Necesită atenție",
-        "usage": "Utilizare și statistici",
+        "all": "Toate",
+        "you": "Pentru tine",
+        "usage": "Utilizare și costuri",
+        "quality": "Calitate",
+        "automation": "Automatizare",
+        "data": "Date",
         "people": "Persoane",
-        "sandboxes": "Sandbox-uri",
-        "workspace": "Workspace-ul tău"
+        "system": "Sistem"
       },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "Previzualizare live",
-      "previewHint": "Treci cu cursorul peste un card pentru a-l previzualiza aici.",
-      "reset": "Resetează la valorile implicite",
+      "reset": "Folosește aranjamentul implicit",
       "cancel": "Anulează",
       "save": "Salvează",
-      "addSection": "Adaugă o secțiune",
-      "addToSection": "Adaugă într-o secțiune",
-      "topSection": "Sus",
-      "newSection": "Secțiune nouă",
+      "addSection": "Adaugă secțiune",
       "untitledSection": "Secțiune fără titlu",
       "sectionLabel": "Numele secțiunii",
       "sectionPlaceholder": "Numele secțiunii",
       "removeSection": "Elimină secțiunea",
       "collapse": "Restrânge {title}",
       "expand": "Extinde {title}",
-      "accents": {
-        "neutral": "Fără culoare",
-        "violet": "Violet",
-        "blue": "Albastru",
-        "green": "Verde",
-        "amber": "Chihlimbar",
-        "rose": "Roz"
-      },
-      "customColour": "Culoare personalizată",
-      "hide": "Ascunde {title}",
-      "moveUp": "Mută {title} mai sus",
-      "moveDown": "Mută {title} mai jos",
-      "moveSectionUp": "Mută secțiunea {title} mai sus",
-      "moveSectionDown": "Mută secțiunea {title} mai jos",
-      "narrower": "Fă {title} mai îngust",
-      "wider": "Fă {title} mai lat",
-      "shorter": "Fă {title} mai scund",
-      "taller": "Fă {title} mai înalt",
-      "emptySection": "Trage un card aici sau adaugă unul în această secțiune.",
-      "emptyDraft": "Niciun card încă — adaugă unul sau anulează pentru a păstra tabloul de bord actual.",
+      "moveUp": "Mută în sus",
+      "moveDown": "Mută în jos",
       "emptyTitle": "Tabloul tău de bord este gol",
-      "emptyDescription": "Ai ascuns toate cardurile. Adaugă câteva înapoi sau resetează la aranjamentul implicit.",
       "saveFailed": "Nu s-a putut salva tabloul de bord. Încearcă din nou.",
       "resetFailed": "Nu s-a putut reseta tabloul de bord. Încearcă din nou.",
       "tempSaveTitle": "Păstrezi acest aranjament permanent?",
-      "tempSaveDescription": "Salvarea îl setează ca tablou de bord activ, dar nu este un șablon salvat. Resetarea la valorile implicite sau aplicarea altui aranjament îl va înlocui, iar această dispunere se va pierde. Salvează-l ca șablon permanent ca să-l păstrezi și să revii la el oricând.",
-      "tempSaveAsTemplate": "Salvează ca șablon",
-      "tempSaveKeep": "Aplică doar acum",
-      "alreadyPlaced": "{count, plural, =1 {Pe pagină} other {Pe pagină ×#}}",
+      "tempSaveDescription": "Alt aranjament l-ar înlocui. Salvează-l cu un nume ca să revii oricând.",
+      "tempSaveAsTemplate": "Salvează cu un nume",
+      "tempSaveKeep": "Doar folosește-l",
       "optionsFor": "Setări pentru {title}",
-      "sectionColour": "Culoarea secțiunii {title}"
+      "title": "Personalizează panoul",
+      "addHere": "Adaugă widget aici",
+      "added": "Adăugat",
+      "kinds": "Tipuri de widgeturi",
+      "moveBack": "Mută înapoi",
+      "moveForward": "Mută înainte",
+      "remove": "Elimină",
+      "collapseSection": "Restrânge",
+      "expandSection": "Extinde"
     },
     "presets": {
       "menu": "Aranjamente",
-      "heading": "Tablouri de bord salvate",
-      "default": "Aranjament implicit",
-      "newBlank": "Aranjament nou gol",
-      "empty": "Niciun tablou de bord salvat încă. Aranjează unul, apoi alege Salvează ca… pentru a-l păstra aici.",
-      "saveTitle": "Salvează acest tablou de bord",
-      "saveDescription": "Păstrează dispunerea actuală sub un nume la care poți reveni oricând.",
+      "default": "Implicit",
+      "newBlank": "Începe de la zero",
+      "saveTitle": "Salvează acest aranjament",
+      "saveDescription": "Dă-i un nume ca să revii oricând.",
       "nameLabel": "Nume",
       "namePlaceholder": "Analiza de luni",
       "saved": "S-a salvat „{name}”.",
-      "saveFailed": "Nu s-a putut salva acest tablou de bord. Numele poate fi deja folosit.",
-      "applyFailed": "Nu s-a putut comuta la acel tablou de bord. Încearcă din nou.",
+      "saveFailed": "Aranjamentul nu a putut fi salvat. Numele poate fi deja folosit.",
       "delete": "Șterge {name}",
       "deleted": "S-a șters „{name}”.",
-      "deleteFailed": "Nu s-a putut șterge acel tablou de bord. Încearcă din nou."
+      "deleteFailed": "Aranjamentul nu a putut fi șters. Încearcă din nou.",
+      "saveCurrent": "Salvează acest aranjament"
     },
     "ratings": {
       "likes": "Util",
@@ -4911,77 +4752,46 @@
       "dislikesCount": "{count, plural, =1 {1 neutil} other {# neutile}}"
     },
     "styles": {
-      "area": "Zonă",
+      "area": "Linie",
       "bars": "Bare",
       "donut": "Inel",
-      "list": "Listă",
-      "meter": "Indicator",
-      "table": "Tabel",
-      "tiles": "Dale"
+      "meter": "Bară"
     },
     "options": {
-      "window": "Interval",
-      "style": "Stil",
+      "width": "Lățime",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "Complet"
+      },
+      "style": "Afișează ca",
+      "period": "Perioadă",
+      "samePeriod": "Ca pagina",
       "agent": "Agent",
+      "allAgents": "Toate",
       "person": "Persoană",
-      "followPage": "Filtru de pagină",
-      "allAgents": "Toți agenții",
       "everyone": "Toată lumea",
       "oneAgent": "Un agent",
-      "onePerson": "O persoană",
-      "reset": "Urmează din nou pagina"
+      "onePerson": "O persoană"
     },
     "pageStatus": "Stare",
     "morePageActions": "Mai multe acțiuni de pagină",
-    "startChecklist": {
-      "title": "Primii pași",
-      "progress": "{done} din {total} finalizați",
-      "next": "Pasul următor",
-      "dismiss": "Ascunde lista",
-      "steps": {
-        "agent": "Creează un agent",
-        "publish": "Publică-l",
-        "knowledge": "Oferă-i o bază de cunoștințe",
-        "channel": "Pune un agent acolo unde discută echipa ta",
-        "profile": "Spune-le agenților despre tine",
-        "chat": "Începe o conversație",
-        "routine": "Configurează o rutină",
-        "connection": "Conectează un serviciu"
-      },
-      "agentAsk": "Ajută-mă să-mi construiesc primul agent. Întreabă-mă ce vreau să facă.",
-      "hints": {
-        "profile": "Rolul și munca ta, ca răspunsurile să ți se potrivească.",
-        "chat": "Întreabă AgenticOS orice despre munca ta.",
-        "routine": "Lasă un agent să execute o sarcină după o programare.",
-        "connection": "E-mailul, calendarul sau fișierele tale, cu propriul tău cont.",
-        "agent": "AgenticOS construiește unul împreună cu tine.",
-        "publish": "Ca oamenii să îl poată folosi în chat și în canale.",
-        "knowledge": "Documentele pe baza cărora răspunde.",
-        "channel": "Slack, Teams, Telegram, Mattermost, Discord, Matrix sau WhatsApp."
-      },
-      "left": "{count, plural, =1 {1 pas rămas} few {# pași rămași} other {# de pași rămași}}",
-      "start": "Începe",
-      "showAll": "Arată toți pașii ({count})",
-      "showLess": "Arată mai puțini pași"
-    },
     "views": {
       "label": "Vizualizare tablou de bord",
       "me": {
-        "label": "Eu",
-        "description": "Agenții tăi, conversațiile tale și ce așteaptă după tine."
+        "label": "Eu"
       },
       "org": {
-        "label": "Organizație",
-        "description": "Cum își folosește organizația agenții — ce a rulat, cât a costat și ce necesită atenție."
+        "label": "Organizație"
       },
       "group": {
         "label": "Grup",
-        "description": "Cum își folosește un grup agenții — run-urile membrilor, cheltuielile și obiceiurile acestora.",
         "pick": "Alege un grup"
       },
       "deployment": {
         "label": "Implementare",
-        "description": "Întreaga implementare — fiecare organizație, serviciile și calitatea răspunsurilor."
+        "title": "Toate organizațiile"
       }
     },
     "greeting": {
@@ -4992,87 +4802,71 @@
       "evening": "Bună seara",
       "morningNamed": "Bună dimineața, {name}",
       "afternoonNamed": "Bună ziua, {name}",
-      "eveningNamed": "Bună seara, {name}",
-      "ran": "Agenții tăi au avut <b>{runs, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}</b> în această perioadă.",
-      "nothingWaiting": "Nimic nu așteaptă după tine.",
-      "waitingOn": "Ai <b>{items}</b>.",
-      "waiting": {
-        "questions": "{count, plural, one {# întrebare la care să răspunzi} few {# întrebări la care să răspunzi} other {# de întrebări la care să răspunzi}}",
-        "approvals": "{count, plural, one {# acțiune de aprobat} few {# acțiuni de aprobat} other {# de acțiuni de aprobat}}",
-        "review": "{count, plural, =1 {1 răspuns de revizuit} few {# răspunsuri de revizuit} other {# de răspunsuri de revizuit}}",
-        "suites": "{count, plural, =1 {1 suită eșuată} few {# suite eșuate} other {# de suite eșuate}}",
-        "suggestions": "{count, plural, one {# sugestie în Inbox} few {# sugestii în Inbox} other {# de sugestii în Inbox}}"
-      },
-      "summary": "Agenții tăi au avut <b>{runs, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}</b> în această perioadă. {waiting, plural, =0 {Nimic nu așteaptă după tine.} =1 {<b>Un apel</b> așteaptă după tine.} few {<b># apeluri</b> așteaptă după tine.} other {<b># de apeluri</b> așteaptă după tine.}}",
-      "help": "Ziua ta dintr-o privire: ce au făcut agenții tăi, ce așteaptă după tine și ce a mai rămas de configurat. Filele comută între activitatea ta, organizație și implementare."
+      "eveningNamed": "Bună seara, {name}"
     },
     "discover": {
-      "title": "Descoperă AgenticOS",
-      "subtitle": "Folosește-ți propriile modele, adu-ți instrumentele și transformă un chat în muncă utilă.",
-      "previous": "Sfaturi anterioare",
-      "next": "Mai multe sfaturi",
-      "dismissAll": "Ascunde sfaturile",
+      "next": "Următorul sfat",
       "dismiss": "Ascunde sfatul {title}",
       "tips": {
         "mentions": {
-          "title": "Indică agentul cu @",
-          "body": "În chat, tastează @ pentru a-i da agentului unul dintre serverele, capability-urile, skill-urile sau colegii săi. Apare ca o etichetă, iar agentul îl folosește exact pe acela.",
-          "cta": "Încearcă în chat"
+          "title": "Scrie @ într-un chat",
+          "body": "Alege agentul, fișierul sau serviciul.",
+          "cta": "Încearcă-l"
         },
         "commands": {
-          "title": "Comenzi rapide cu /",
-          "body": "Tastează / în chat pentru comenzi — rezumă, explică, ia-o de la capăt — sau scrie-ți propriile comenzi în Setări → Comenzi slash.",
-          "cta": "Deschide chatul"
+          "title": "Scrie / într-un chat",
+          "body": "Folosește o comandă sau scrie una proprie în Setări.",
+          "cta": "Încearcă-l"
         },
         "mcp": {
-          "title": "Folosește-l din Claude Code sau Cursor",
-          "body": "AgenticOS este și un server MCP: conectează Claude Code, Codex sau Cursor și construiește agenți, rulează-i și citește rezultatele fără să ieși din ele.",
-          "cta": "Conectează o aplicație"
+          "title": "Folosește AgenticOS din Claude Code",
+          "body": "Conectează Claude Code, Codex sau Cursor.",
+          "cta": "Conectează"
         },
         "subagents": {
-          "title": "Lasă agenții să lucreze în echipă",
-          "body": "Oferă-i unui agent subagenți, iar el pasează părți dintr-o sarcină colegilor — un cercetător, un recenzor — și îi urmărești discutând între ei.",
-          "cta": "Deschide un agent"
+          "title": "Lasă agenții să lucreze împreună",
+          "body": "Un agent poate da părți din muncă altora.",
+          "cta": "Deschide agenții"
         },
         "sandbox": {
-          "title": "Oferă-i unui agent propriul calculator",
-          "body": "Cu un sandbox, un agent scrie fișiere, rulează cod și își păstrează munca între conversații — izolat în siguranță de sistemele tale.",
-          "cta": "Activează-l"
+          "title": "Lasă un agent să ruleze cod",
+          "body": "Are propriul loc sigur pentru fișiere și programe.",
+          "cta": "Deschide agenții"
         },
         "apps": {
-          "title": "Transformă răspunsurile în aplicații",
-          "body": "Agenții publică rapoarte, tablouri de bord și instrumente mici ca aplicații pe care oamenii le deschid prin link — și le actualizează când se schimbă cifrele.",
-          "cta": "Vezi aplicațiile tale"
+          "title": "Transformă un răspuns în aplicație",
+          "body": "Distribuie un raport sau un mic instrument prin link.",
+          "cta": "Vezi aplicațiile"
         },
         "routines": {
-          "title": "Rulează agenții după o programare",
-          "body": "Rutinele pornesc un agent în fiecare dimineață, la un webhook sau când sosește un e-mail, și trimit ce a găsit acolo unde citește echipa ta.",
-          "cta": "Creează o rutină"
+          "title": "Lasă agenții să lucreze după program",
+          "body": "Un raport în fiecare luni, fără să ceri.",
+          "cta": "Configurează"
         },
         "channels": {
-          "title": "Întâlnește-ți echipa acolo unde discută",
-          "body": "Pune un agent în Slack, Teams, Telegram, Mattermost, Discord, Matrix sau WhatsApp, iar oamenii îl întreabă direct în firul în care se află deja.",
-          "cta": "Adaugă o aplicație de chat"
+          "title": "Vorbește cu agenții în Slack sau Teams",
+          "body": "Răspund acolo unde scrie echipa ta.",
+          "cta": "Conectează"
         },
         "browser": {
           "title": "Lasă un agent să folosească un browser",
-          "body": "Cu browserul web, un agent dă clic, completează formulare și citește pagini aflate după autentificare — iar tu poți prelua controlul în orice moment.",
-          "cta": "Oferă-i un browser"
+          "body": "Deschide pagini și le citește pentru tine.",
+          "cta": "Deschide agenții"
         },
         "knowledge": {
           "title": "Răspunde din documentele tale",
-          "body": "Încarcă manuale, contracte sau un întreg disc, iar agenții răspund din ele și arată de pe ce pagină provine fiecare răspuns.",
-          "cta": "Adaugă cunoștințe"
+          "body": "Adaugă fișiere, iar agenții le citează.",
+          "cta": "Adaugă documente"
         },
         "skills": {
-          "title": "Predă modul în care lucrează echipa ta",
-          "body": "Skill-urile sunt ghiduri scrise — un șablon de ofertă, o listă de integrare — pe care un agent le încarcă atunci când sarcina o cere.",
-          "cta": "Scrie un skill"
+          "title": "Învață agenții cum lucrezi",
+          "body": "Scrie o dată ca skill, folosește în orice agent.",
+          "cta": "Deschide skill-urile"
         },
         "subscriptions": {
-          "title": "Adu-ți contul Claude sau Codex",
-          "body": "Conectează un cont compatibil de Claude Code, ChatGPT (Codex) sau Antigravity, apoi alege-i modelele în propriile tale chat-uri.",
-          "cta": "Conectează un abonament"
+          "title": "Folosește contul tău Claude sau Codex",
+          "body": "Conectează-l o dată și rulează agenți pe planul tău.",
+          "cta": "Conectează"
         },
         "firstTask": {
           "title": "Începe cu o sarcină reală",
@@ -5080,46 +4874,104 @@
           "cta": "Încearcă o primă sarcină"
         },
         "connectedTools": {
-          "title": "Adu-ți instrumentele de zi cu zi",
-          "body": "Conectează GitHub, Notion sau Google Workspace astfel încât agenții să poată lucra cu serviciile și accesul pe care le permiți.",
-          "cta": "Conectează-ți instrumentele"
+          "title": "Conectează e-mailul și calendarul",
+          "body": "Agenții citesc și acționează acolo în numele tău.",
+          "cta": "Conectează"
         },
         "projects": {
           "title": "Păstrează un proiect la un loc",
-          "body": "Păstrează chat-urile, fișierele și instrucțiunile conexe într-un singur proiect. Conversațiile noi pot folosi același context.",
+          "body": "Chaturile lui au aceleași fișiere și instrucțiuni.",
           "cta": "Deschide proiectele"
         },
         "personalMemory": {
-          "title": "Controlează-ți contextul personal",
-          "body": "Revizuiește ce își amintesc agenții despre tine. Corectează sau șterge informațiile salvate din propriile setări de memorie.",
-          "cta": "Revizuiește memoria"
+          "title": "Spune-le agenților ce să țină minte",
+          "body": "Vezi și editezi tot ce păstrează.",
+          "cta": "Deschide memoria"
         }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} nu a rulat nimic în această perioadă",
-      "body": "{count, plural, =0 {Nu este nimeni încă în grup — adaugă persoane și partajează un agent cu el.} =1 {Singurul său membru nu a rulat niciun agent. Partajează un agent cu grupul și va apărea în chatul său.} few {Niciunul dintre cei # membri ai săi nu a rulat vreun agent. Partajează un agent cu grupul și va apărea în chatul lor.} other {Niciunul dintre cei # de membri ai săi nu a rulat vreun agent. Partajează un agent cu grupul și va apărea în chatul lor.}}",
-      "openGroup": "Deschide grupul",
-      "widen": "Arată ultimele 90 de zile"
+      },
+      "tip": "Sfat"
     },
     "appSession": "AgenticOS pentru {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "Acest dispozitiv primește notificări push",
     "moreActions": "Mai multe acțiuni",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {din 1 run} few {din # run-uri} other {din # de run-uri}}",
-      "ofRunsFailed": "{total, plural, =1 {din 1 run} few {din # run-uri} other {din # de run-uri}} · <link>{failed} eșuate</link>"
-    },
     "myDay": {
       "openInbox": "Deschide Inbox",
-      "runsByDay": "Run-uri pe zile",
-      "runs": "{count, plural, =0 {Niciun run} one {# run} few {# run-uri} other {# de run-uri}}",
       "today": "Astăzi",
-      "tasks": "Sarcinile tale",
       "dueToday": "Astăzi",
-      "nothingWaiting": "Nimic nu vă așteaptă",
-      "noWork": "Nicio lucrare în curs",
-      "dayClear": "Nimic planificat pentru astăzi"
+      "allTasks": "Toate sarcinile",
+      "noTasks": "Nicio sarcină pentru azi",
+      "tick": "Marchează {task} ca terminată",
+      "addTask": "Adaugă o sarcină",
+      "taskPlaceholder": "Ce e de făcut?"
+    },
+    "usageTabs": {
+      "label": "Ce arată graficul",
+      "runs": "Run-uri",
+      "finished": "Finalizate",
+      "spent": "Costuri",
+      "outOf": "{count} din {total}",
+      "unit": "{count, plural, =1 {run} few {run-uri} other {de run-uri}}",
+      "filling": "Se completează cu fiecare run",
+      "said": {
+        "runs": "{count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}",
+        "finished": "{count} finalizate",
+        "failed": "{count} eșuate"
+      }
+    },
+    "start": {
+      "title": "Primii pași",
+      "hide": "Ascunde",
+      "progress": "{done} din {total}",
+      "done": "(terminat)",
+      "agentsToTry": "Agenți de încercat",
+      "allAgents": "Toți agenții",
+      "steps": {
+        "chat": {
+          "title": "Începe un chat",
+          "hint": "Întreabă AgenticOS orice despre munca ta.",
+          "action": "Chat nou"
+        },
+        "about": {
+          "title": "Spune-le agenților despre tine",
+          "hint": "Rolul și munca ta, ca răspunsurile să ți se potrivească.",
+          "action": "Adaugă"
+        },
+        "connect": {
+          "title": "Conectează un serviciu",
+          "hint": "E-mailul, calendarul sau fișierele tale, cu propriul tău cont.",
+          "action": "Conectează"
+        },
+        "routine": {
+          "title": "Configurează o rutină",
+          "hint": "Lasă un agent să execute o sarcină după o programare.",
+          "action": "Configurează"
+        },
+        "agent": {
+          "title": "Creează un agent",
+          "hint": "AgenticOS construiește unul împreună cu tine.",
+          "action": "Construiește"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "Chat nou",
+      "ready": "Gata de folosit",
+      "chat": "Chat",
+      "chatWith": "Chat cu {name}",
+      "webChat": "Chat web",
+      "org": {
+        "title": "Încă nu există run-uri",
+        "body": "Run-urile, rezultatele și costurile apar după primul chat."
+      },
+      "group": {
+        "title": "Niciun run în acest grup încă",
+        "body": "Distribuie un agent, iar cifrele grupului apar aici.",
+        "share": "Distribuie un agent",
+        "open": "Deschide grupul",
+        "noRuns": "Încă nu există run-uri",
+        "noAgents": "Niciun agent distribuit acestui grup"
+      }
     }
   },
   "errors": {
@@ -6452,11 +6304,11 @@
       },
       "dashboard-customize": {
         "title": "Personalizează-l",
-        "body": "Personalizează deschide un editor: trage un card pentru a-l muta între secțiuni, trage de marginea lui pentru a-l redimensiona de la un sfert de rând la toată lățimea, ascunde-le pe cele pe care nu le citești niciodată și folosește Adaugă un widget pentru restul catalogului — același card de mai multe ori dacă îl vrei per agent. Secțiunile pot fi redenumite, colorate, restrânse și completate cu alte elemente. Salvează păstrează modificările, Anulează le renunță, iar Resetează la implicit readuce aranjamentul de la care ai pornit. Aspecte păstrează mai multe astfel de aranjamente și comută între ele, ca cel pe care îl citești luni să nu fie cel pe care îl citești când arde ceva. Totul este per persoană — nimeni altcineva nu îți vede aranjamentul."
+        "body": "Personalizează îți permite să muți carduri, să le schimbi lățimea, să alegi ce arată fiecare și să adaugi altele din lista de widgeturi. Aranjamente păstrează mai multe variante cu nume proprii. Nimeni altcineva nu o vede pe a ta."
       },
       "dashboard-filters": {
-        "title": "Alege perioada",
-        "body": "Fiecare cifră de pe această pagină urmează perioada pe care o alegi aici. Ea rămâne în URL, așa că supraviețuiește unei reîncărcări și călătorește într-un link."
+        "title": "Alege la ce te uiți",
+        "body": "Comută între pagina ta, organizație și un grup. Pe paginile organizației și grupului poți alege și perioada."
       },
       "finish": {
         "title": "Totul este pregătit",
@@ -22483,7 +22335,6 @@
       "pickModel": "Alege un model din catalogul de mai jos."
     },
     "sidebarReminder": {
-      "snooze": "Amintește-mi mâine",
       "manualTitle": "Configurare ghidată",
       "manualHint": "Revino la configurare oricând ai nevoie, chiar și cu mementourile dezactivate.",
       "manualAction": "Deschide configurarea",
@@ -22648,8 +22499,6 @@
     "checkAgain": "Verifică din nou",
     "lastResult": "Continuă ultimul chat finalizat",
     "tour": "Explorează aplicația",
-    "offerTitle": "Începe cu ceva util",
-    "offerHint": "Încearcă un exemplu gata pregătit. Poți reveni la el mai târziu.",
     "openStart": "Începe",
     "later": "Mai târziu",
     "extrasTitle": "Ce ai vrea să faci în continuare?",
@@ -22689,7 +22538,6 @@
     "invite": "Invită un coleg",
     "loadHint": "Verifică conexiunea sau alege o altă organizație din care faci parte. O verificare eșuată nu îți șterge datele.",
     "choiceNotSaved": "Opțiunea ta nu a fost salvată. Te rugăm să reîncerci.",
-    "snooze": "Ascunde timp de 24 de ore",
     "guided": {
       "guideLabel": "Ghidul tău de configurare",
       "back": "Înapoi",

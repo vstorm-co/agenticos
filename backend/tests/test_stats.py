@@ -45,6 +45,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
         ("usage_by_user", []),
         ("runs_by_hour", []),
         ("runs_by_bin", []),
+        ("first_run_started_at", None),
     ):
         mock = AsyncMock(return_value=value)
         monkeypatch.setattr(f"app.services.stats.agent_run_repo.{name}", mock)
@@ -338,6 +339,19 @@ class TestTheComposedAnswer:
         assert (result.latency_ms.p50, result.latency_ms.p95) == (None, None)
         assert result.cost is not None
         assert result.cost.period_usd == Decimal(0)
+
+    async def test_a_quiet_window_still_names_the_first_run(self, repos) -> None:
+        """What tells "nothing in this period" apart from "never ran"."""
+        first = datetime(2026, 3, 1, 9, tzinfo=UTC)
+        repos["first_run_started_at"].return_value = first
+        ctx = _ctx()
+
+        result = await StatsService(MagicMock()).usage(ctx, scope="own")
+
+        assert (result.total_runs, result.first_run_at) == (0, first)
+        asked = repos["first_run_started_at"].await_args.kwargs
+        assert asked["organization_id"] == ctx.organization_id
+        assert asked["where"].user_id == ctx.user_id
 
     async def test_org_scope_carries_active_users_and_no_approvals_count(self, repos) -> None:
         repos["count_distinct_users"].return_value = 14
@@ -713,7 +727,7 @@ class TestTheTimeline:
     async def test_it_is_dense_and_carries_each_bins_measures(self, repos) -> None:
         bin_start = datetime(2026, 7, 30, 13, tzinfo=UTC)
         repos["first_started_at"].return_value = bin_start
-        repos["runs_by_bin"].return_value = [(bin_start, 3, 2, Decimal("0.42"), 1)]
+        repos["runs_by_bin"].return_value = [(bin_start, 3, 2, Decimal("0.42"), 1, 1)]
 
         result = await StatsService(MagicMock()).usage(
             _ctx(), from_date=date(2026, 7, 30), to_date=date(2026, 7, 30)
@@ -725,6 +739,7 @@ class TestTheTimeline:
         assert any(bucket.start == bin_start and bucket.runs == 3 for bucket in buckets)
         assert sum(bucket.runs for bucket in buckets) == 3
         assert sum(bucket.partial for bucket in buckets) == 1
+        assert sum(bucket.failed for bucket in buckets) == 1
         assert result.timeline.step_seconds == int(
             (buckets[1].start - buckets[0].start).total_seconds()
         )

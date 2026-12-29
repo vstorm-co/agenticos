@@ -3,20 +3,17 @@
 import { useTranslations } from "next-intl";
 import { previewCatalogPolicies } from "@/lib/console-role-preview";
 import { sanitizeEntries, sectionsFromItems } from "@/lib/dashboard/preference";
-import { resolveAudience, viewLayout, visibleSections } from "@/lib/dashboard/layouts";
+import { DEFAULT_LAYOUTS, visibleSections } from "@/lib/dashboard/layouts";
 import type { ConsolePresentation, ConsoleRoleDefaults } from "@/lib/console-experience-api";
-import type { OrgRole } from "@/types/organization";
 import type { Permission } from "@/types/permissions";
 
 export function OrganizationConsolePreviewPanels({
-  role,
   defaults,
   presentation,
   can,
   managesMcp,
   managesSkills,
 }: {
-  role: OrgRole;
   defaults: ConsoleRoleDefaults | undefined;
   presentation: ConsolePresentation;
   can: (permission: Permission) => boolean;
@@ -27,10 +24,9 @@ export function OrganizationConsolePreviewPanels({
   const copy = useTranslations("consoleExperience.presentation");
   const catalogs = useTranslations("consoleExperience.catalogs");
   const dashboard = useTranslations("dashboard");
-  const audience = resolveAudience(role, false);
   const layout =
     defaults?.dashboard == null
-      ? viewLayout("me", audience)
+      ? DEFAULT_LAYOUTS.me
       : sectionsFromItems(sanitizeEntries(defaults.dashboard.entries));
   const sections = visibleSections(layout, can, false);
   return (
@@ -52,7 +48,7 @@ export function OrganizationConsolePreviewPanels({
                   className="bg-card min-w-0 rounded-xl border p-4"
                 >
                   <h4 className="text-sm font-medium">
-                    {dashboard(entry.titleKey ?? `widgets.${entry.widget}.title`)}
+                    {dashboard(`widgets.${entry.widget}.title`)}
                   </h4>
                   <div aria-hidden className="mt-4 space-y-2">
                     <div className="bg-muted h-2 w-1/3 rounded" />

@@ -3262,7 +3262,6 @@
     "backgroundTasks": {
       "empty": "Ask an agent with Background topics to delegate work while you keep talking.",
       "stop": "Stop {title}",
-      "returnInterrupted": "Result delivery interrupted",
       "status": {
         "queued": "Queued",
         "running": "Working",
@@ -3899,9 +3898,6 @@
     "remove": "Remove"
   },
   "dashboard": {
-    "actions": {
-      "newChat": "New chat"
-    },
     "activeSessions": "Active sessions",
     "allOtherSessionsRevoked": "All other sessions revoked",
     "breadcrumb": "Breadcrumb",
@@ -3910,9 +3906,8 @@
     "current": "Current",
     "devicesCurrentlySignedYour": "Devices currently signed in to your account.",
     "errors": {
-      "description": "The request failed. The rest of the page is unaffected - every card fails alone.",
-      "retry": "Retry",
-      "title": "Couldn't load this"
+      "title": "Couldn't load this",
+      "retry": "Try again"
     },
     "everyDeviceSignedYour": "Every device signed in to your account will be signed out, except this one.",
     "failedRevokeSession": "Failed to revoke session",
@@ -3934,106 +3929,89 @@
     "revokeAllOthers": "Revoke all others",
     "revokeSession": "Revoke session",
     "revokeSession2": "Revoke session",
-    "sections": {
-      "attention": "Needs attention",
-      "deployment": "Deployment",
-      "people": "People & quality",
-      "sandboxes": "Where agents run code",
-      "usage": "Usage & cost",
-      "workspace": "Your workspace"
-    },
     "seeAll": "See all",
     "sessionRevoked": "Session revoked",
     "states": {
-      "loading": "Loading"
+      "loading": "Loading",
+      "noneFromAgent": "Nothing from this agent here",
+      "noneFromPerson": "Nothing from this person here",
+      "widen": "Show 90 days",
+      "none": {
+        "1d": "Nothing today",
+        "7d": "Nothing in the last 7 days",
+        "30d": "Nothing in the last 30 days",
+        "90d": "Nothing in the last 90 days",
+        "tm": "Nothing this month",
+        "lm": "Nothing last month",
+        "custom": "Nothing in these days"
+      }
     },
     "title": "Dashboard",
-    "whatThisShows": "What {title} shows",
     "unknownDevice": "Unknown device",
     "widgets": {
       "summary": {
-        "title": "This period at a glance",
-        "description": "Runs, how they ended, what they cost, and how many people used it.",
-        "runs": "Runs",
-        "completed": "Completed",
-        "spend": "Spend",
-        "people": "Active people",
-        "ofMembers": "{total, plural, =1 {of 1 member} other {of # members}}",
-        "delta": "vs the previous period",
+        "title": "Runs, results and costs",
         "empty": {
-          "title": "Nothing ran in this period",
-          "description": "Pick a wider window, or run an agent."
-        },
-        "spendLabel": "{amount} spent"
+          "title": "Numbers start with the first chat"
+        }
       },
       "active-users": {
         "empty": {
-          "description": "Adoption starts with the first person's first run.",
-          "title": "Nobody has run anything"
+          "title": "Nobody has been active yet"
         },
         "subline": "ran an agent in this period",
         "title": "Active people",
-        "description": "How many of the team ran an agent this period.",
-        "ofMembers": "{total, plural, =1 {of 1 member} other {of # members}}",
-        "ran": "Ran an agent",
-        "didNot": "Did not"
+        "ofMembers": "{total, plural, =1 {of 1 person} other {of # people}}"
       },
       "agents": {
         "empty": {
-          "description": "Nothing has been published in this organization yet.",
-          "title": "No published agents"
+          "title": "No agents yet",
+          "action": "New agent"
         },
-        "idle": "Published but idle this period:",
-        "title": "Agents: adopted and forgotten",
-        "description": "Which agents are adopted, and which are forgotten."
+        "idle": "{count, plural, one {# published agent did not run} other {# published agents did not run}}",
+        "title": "Agents",
+        "all": "All agents",
+        "byRuns": "by runs"
       },
       "approvals": {
         "empty": {
-          "description": "Every approval has been decided.",
-          "title": "Nothing waiting"
+          "title": "Nothing is waiting for a decision"
         },
-        "more": "{count} more in the queue",
         "review": "Review",
-        "title": "Waiting on a decision",
+        "title": "Waiting for a decision",
         "waiting": "waiting {ago}",
-        "description": "Runs paused on a tool call, waiting for a decision.",
         "someAgent": "An agent",
         "forPerson": "for {email} · waiting {ago}",
         "forChatAccount": "for {name} (unverified{hasHandle, select, yes {, {handle}} other {}}) · waiting {ago}"
       },
       "budget-headroom": {
         "empty": {
-          "description": "Set one on the organization - headroom shows here before budget_exceeded does.",
-          "title": "No monthly cap set"
+          "title": "No budgets yet",
+          "action": "Set budget"
         },
-        "headline": "of the {cap} monthly cap - {left} left",
-        "title": "Budget headroom",
-        "description": "How much of the monthly budget is left, for the organization and for any agent carrying its own cap. The donut's budget_exceeded is the symptom; this is the cause.",
-        "moreCapped": "{count, plural, =1 {1 more agent with a cap} other {# more agents with a cap}}"
+        "title": "Budgets",
+        "ofCap": "{used} of {cap}"
       },
       "conversations": {
-        "continue": "Continue",
         "empty": {
-          "description": "Start one from an agent card - it will be waiting here.",
-          "title": "No conversations yet"
+          "title": "No chats yet",
+          "action": "New chat"
         },
-        "title": "Continue where you left off",
+        "title": "Recent chats",
         "untitled": "Untitled conversation",
-        "description": "Pick up a recent chat where you left off."
+        "all": "All chats"
       },
       "health": {
         "empty": {
-          "description": "The health probe has not answered yet.",
-          "title": "No services report"
+          "title": "No service has reported yet"
         },
         "status": {
-          "healthy": "ok",
-          "not_checked": "not checked",
-          "unconfigured": "unconfigured",
-          "unhealthy": "down"
+          "healthy": "Working",
+          "not_checked": "Not checked",
+          "unconfigured": "Not set up",
+          "unhealthy": "Down"
         },
-        "title": "Service health",
-        "description": "Whether the database, queue and vector store are answering.",
+        "title": "Services",
         "services": {
           "database": "Database",
           "redis": "Redis",
@@ -4041,52 +4019,46 @@
           "model_access": "Model access",
           "scheduler": "Scheduled jobs",
           "map_tiles": "Street map tiles"
-        }
+        },
+        "setUpModels": "Set up models"
       },
       "knowledge-freshness": {
         "empty": {
-          "description": "Collections synced from Drive or S3 report their freshness here.",
-          "title": "No sync sources"
+          "title": "No folders are synced yet",
+          "action": "Connect a folder"
         },
         "failing": "failing",
         "fresh": "fresh",
         "neverSynced": "never synced",
         "synced": "synced {ago}",
-        "title": "Knowledge sync",
-        "description": "Which knowledge collections have stopped syncing."
+        "title": "Knowledge updates"
       },
       "latency": {
         "empty": {
-          "description": "Latency needs at least one finished run.",
-          "title": "No completed runs"
+          "title": "No finished runs yet"
         },
-        "p50": "Median (p50)",
-        "p95": "Slowest 5% (p95)",
-        "title": "Latency",
-        "viewSlowest": "Open these runs, slowest first",
-        "description": "How long runs take, at the median and the tail.",
-        "tail": "The slowest 5% take {ratio}× the median"
+        "p50": "Typical",
+        "p95": "Slowest 5%",
+        "title": "Response time",
+        "viewSlowest": "See slowest",
+        "typical": "for a typical run"
       },
       "mcp-health": {
         "checked": "checked {ago}",
         "down": "down",
         "downSince": "down since {ago}",
         "empty": {
-          "description": "Connect one from the catalog - its health lands here.",
-          "title": "No MCP servers connected"
+          "title": "No connections yet",
+          "action": "Connect a service"
         },
-        "title": "Integrations",
-        "unchecked": "not probed yet",
-        "description": "Whether connected MCP servers are still answering. One that stops quietly takes its tools from every agent using it."
+        "title": "Connections",
+        "unchecked": "not probed yet"
       },
       "reachable": {
-        "title": "Who can be reached",
-        "description": "Who in the organization can be reached now, and where everybody else is.",
-        "unit": "{count, plural, one {person available now} other {people available now}}",
-        "nobody": "Nobody else is available right now.",
+        "title": "Available now",
         "empty": {
-          "title": "Just you",
-          "description": "Invite somebody to see who can be reached."
+          "title": "It's just you",
+          "action": "Invite people"
         },
         "states": {
           "available": "Available",
@@ -4098,8 +4070,8 @@
       },
       "members": {
         "empty": {
-          "description": "Invite somebody - adoption needs people.",
-          "title": "Just you"
+          "title": "It's just you",
+          "action": "Invite people"
         },
         "roles": {
           "admin": "Admin",
@@ -4110,189 +4082,155 @@
           "viewer": "Viewer"
         },
         "title": "Members",
-        "description": "Who is in the organization, by role.",
-        "unit": "{count, plural, =1 {member} other {members}}"
+        "unit": "{count, plural, =1 {person} other {people}}",
+        "manage": "Manage"
       },
       "model-mix": {
         "empty": {
-          "description": "The model mix appears with the first run.",
-          "title": "No runs in this period"
+          "title": "No model has been used yet",
+          "action": "Set up models"
         },
         "modelRepaired": "{model} · {repaired} repaired",
-        "notRecorded": "not recorded",
-        "title": "Models behind the runs",
-        "description": "Which models are behind the runs, as each run recorded its own.",
+        "notRecorded": "Not recorded",
+        "title": "Models",
         "unit": "runs"
       },
       "my-activity": {
         "empty": {
-          "description": "Run any agent - your own history shows here, and only to you.",
-          "title": "No runs of yours yet"
+          "title": "Your activity starts with the first chat"
         },
         "pending": "{count} of your runs are waiting on someone's decision",
         "title": "Your activity",
-        "unit": "runs by you in this period",
-        "description": "Your own runs, and what is waiting on a decision."
+        "unit": "runs"
       },
       "my-agents": {
         "empty": {
-          "description": "Nothing is shared with you yet - ask a builder, or create your own.",
-          "title": "No agents yet"
+          "title": "You haven't built an agent yet",
+          "action": "New agent"
         },
-        "openChat": "Open chat",
-        "runs": "{count} runs",
-        "shared": "shared",
-        "sharedTitle": "Agents shared with you",
+        "openChat": "Chat",
+        "runs": "{count, plural, =1 {1 run} other {# runs}}",
+        "shared": "Shared",
         "title": "Your agents",
-        "description": "The agents you build and the ones shared with you."
+        "openChatWith": "Chat with {agent}"
       },
       "my-quality": {
         "empty": {
-          "description": "Rate answers with a thumbs up or down - your own trend lands here.",
-          "title": "No rated answers yet"
+          "title": "You haven't rated any answers yet"
         },
         "subline": "of {count} rated answers in your conversations",
-        "title": "Answer quality in your chats",
-        "description": "How the answers in your own chats are rated."
+        "title": "Your ratings"
       },
       "my-top-agents": {
         "empty": {
-          "description": "Run any agent - your favourites show up here.",
-          "title": "No runs of yours yet"
+          "title": "Agents you use show up here",
+          "action": "Browse agents"
         },
-        "subline": "Your own runs in this period - nobody else's.",
-        "title": "Agents you use most",
-        "description": "The agents you use most."
+        "title": "Recent agents",
+        "all": "All agents"
       },
       "org-ratings": {
         "empty": {
-          "description": "Thumbs on answers land here.",
           "title": "No ratings yet"
         },
         "subline": "of {count} rated answers were positive this period",
-        "title": "Answer quality",
-        "description": "How answers are rated across the organization.",
+        "title": "Ratings",
         "bySurface": "{surface}: {percent}% positive"
       },
       "outcomes": {
-        "attention": "{count} of {total, plural, =1 {1 run} other {# runs}} needed attention this period",
         "completed": "completed",
         "empty": {
-          "description": "Outcome split appears with the first run.",
-          "title": "No runs in this period"
+          "title": "No runs yet"
         },
         "status": {
-          "awaiting_approval": "Awaiting approval",
-          "budget_exceeded": "Budget exceeded",
-          "completed": "Completed",
-          "partial": "Partial answer",
+          "completed": "Finished",
           "failed": "Failed",
+          "partial": "Partial answer",
+          "budget_exceeded": "Out of budget",
+          "awaiting_approval": "Waiting for a decision",
           "other": "Running or cancelled"
         },
-        "title": "Outcomes",
-        "description": "How runs ended - completed, failed, over budget, waiting."
+        "title": "Results"
       },
       "platform": {
         "active24h": "{count} active in 24 h",
         "agents": "Agents",
         "conversations": "Conversations",
         "empty": {
-          "description": "A fresh deployment: no organizations beyond bootstrap, no runs.",
           "title": "Nothing here yet"
         },
         "organizations": "Organizations",
-        "title": "Platform at a glance",
+        "title": "Across all organizations",
         "users": "Users",
-        "description": "Deployment-wide counts: organizations, people, agents, conversations.",
         "messages": "{count, plural, =1 {1 message} other {# messages}}"
       },
       "platform-ratings": {
         "empty": {
-          "description": "Nobody has rated an answer anywhere on the deployment.",
           "title": "No ratings yet"
         },
         "subline": "rated positive - {count} ratings across all organizations",
-        "title": "Answer quality, deployment-wide",
-        "description": "How answers are rated across the whole deployment."
+        "title": "Ratings, all organizations"
       },
       "recent-failures": {
         "budgetExceeded": "budget exceeded mid-run",
         "empty": {
-          "description": "Every run in this period finished cleanly.",
-          "title": "No failures"
+          "title": "No failed runs"
         },
-        "failed": "failed",
+        "failed": "Failed",
         "partial": "partial answer",
-        "open": "Open runs",
-        "title": "Recent failures",
+        "open": "Open",
+        "title": "Failed runs",
         "unknownAgent": "Unknown agent",
-        "description": "Runs that failed or ran out of budget, most recent first.",
         "timesFailed": "{count, plural, other {# times}}"
       },
       "runs": {
-        "delta": "vs the previous period",
         "empty": {
-          "description": "Publish an agent and its runs show up here.",
-          "title": "No runs in this period"
+          "title": "No runs yet"
         },
-        "title": "Runs over time",
-        "unit": "runs",
-        "description": "How many runs happened over the period, day by day."
+        "title": "Runs",
+        "unit": "runs"
       },
       "sandbox-capacity": {
         "elsewhere": "Runs on Daytona - those sandboxes are counted in that account, not here.",
         "empty": {
-          "description": "Register one and the room left for agents to run code lands here.",
-          "title": "No sandbox host registered"
+          "title": "Agents can't run code yet",
+          "action": "Set up a machine"
         },
-        "hostUncounted": "How full a host itself is cannot be shown here - being refused while this card has room to spare means somebody else filled the host.",
         "openOfTenantLimit": "{used} of {limit}",
         "openUncapped": "{count, plural, =1 {1 open} other {# open}}",
-        "title": "Sandbox capacity",
-        "description": "How much sandbox capacity is in use: open sandboxes against the ceiling that applies to this organization, which is the number a 429 comes from."
+        "title": "Running code"
       },
       "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "Open, host-wide",
-          "hostResident": "Resident, host-wide",
-          "perOrganization": "This organization"
-        },
-        "default": "default",
+        "default": "Default",
         "elsewhere": {
-          "description": "Daytona publishes no allowlist of its own - what it permits is a setting on that account.",
           "title": "Sandboxes run on Daytona"
         },
         "empty": {
-          "description": "Register one and the runtimes it allows land here.",
-          "title": "No sandbox host registered"
+          "title": "No environments yet",
+          "action": "Set up a machine"
         },
-        "noMemoryCeiling": "no ceiling",
         "noRuntime": "This service allows no runtime, so no agent can run code on it.",
-        "title": "Sandbox runtimes",
-        "description": "What the sandbox host allows agents to run. Ceilings the service sets where it starts, not counts in use - only the per-organization one can be drawn as a fraction."
+        "title": "Allowed environments",
+        "upTo": "Up to {memory}"
       },
       "sandbox-sessions": {
         "activityOf": "Show what was done in sandbox {id}",
         "elsewhere": {
-          "description": "Sessions opened there appear in that account's own dashboard, not here.",
           "title": "Sandboxes run on Daytona"
         },
         "empty": {
-          "description": "Register one and the sandboxes your agents open land here.",
-          "title": "No sandbox host registered"
+          "title": "No environment is open"
         },
         "hideActivity": "Hide",
-        "idle": {
-          "hours": "{count}h idle",
-          "minutes": "{count}m idle",
-          "seconds": "{count}s idle"
-        },
         "memoryOfLimit": "{used} of {limit}",
         "noActivity": "Nothing recorded for this sandbox yet.",
-        "nothingRunning": "Nothing is running. A sandbox opens the first time an agent runs code.",
         "runningOn": "on {name}",
         "sampleUsage": "Memory",
         "sampleUsageHint": "Sample memory and CPU - one round trip to the host per sandbox",
+        "showActivity": "Activity",
+        "title": "Open environments",
+        "tookMs": "{ms}ms",
+        "unattributed": "No agent recorded",
         "scope": {
           "agent": "shared across the whole agent",
           "channel": "shared in one channel",
@@ -4301,41 +4239,37 @@
           "unknown": "a scope this version does not recognise",
           "user": "shared by one person"
         },
-        "showActivity": "Activity",
-        "title": "Open sandboxes",
-        "tookMs": "{ms}ms",
-        "unattributed": "No agent recorded",
-        "description": "The sandbox sessions running right now."
+        "idle": {
+          "hours": "{count}h idle",
+          "minutes": "{count}m idle",
+          "seconds": "{count}s idle"
+        }
       },
       "shared-with-you": {
         "agents": "Agents",
         "collections": "Collections",
         "empty": {
-          "description": "When somebody shares an agent, a collection or a skill, it counts here.",
-          "title": "Nothing shared yet"
+          "title": "Nothing is shared with you yet"
         },
         "skills": "Skills",
-        "title": "Shared with you",
-        "description": "Agents, knowledge and skills shared with you."
+        "title": "Shared with you"
       },
       "spend": {
-        "delta": "vs the previous period",
         "empty": {
-          "description": "Model cost lands here run by run.",
-          "title": "Nothing spent yet"
+          "title": "Nothing spent yet",
+          "action": "Set budget"
         },
-        "monthToDate": "This month so far: {amount}",
-        "notRecorded": "not recorded",
-        "title": "Spend",
-        "unit": "in this period",
-        "description": "What the period cost, and this calendar month to date. The month figure reconciles with the invoice, so it deliberately ignores the period filter.",
-        "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
-        "spentLabel": "{amount} spent"
+        "notRecorded": "Not recorded",
+        "title": "Costs",
+        "ofCap": "of {cap} this month",
+        "thisMonth": "this month",
+        "capUsed": "Budget used this month",
+        "priciest": "Most expensive agents",
+        "inPeriod": "in this period"
       },
       "surfaces": {
         "empty": {
-          "description": "Playground, web chat, API, Slack, Telegram, Mattermost and the embedded widget land here.",
-          "title": "No runs in this period"
+          "title": "No runs yet"
         },
         "names": {
           "api": "HTTP API",
@@ -4354,42 +4288,35 @@
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
         },
-        "title": "Where runs come from",
-        "description": "Where runs come from - web chat, API, channels.",
-        "unit": "runs"
+        "title": "Where work starts",
+        "unit": "runs",
+        "byRuns": "by runs"
       },
       "top-orgs": {
         "agents": "Agents",
         "empty": {
-          "description": "Only the bootstrap organization exists.",
-          "title": "No organizations yet"
+          "title": "No organizations yet",
+          "action": "New organization"
         },
         "members": "Members",
         "organization": "Organization",
-        "title": "Top organizations",
-        "description": "The busiest organizations on this deployment.",
+        "title": "Organizations",
         "owner": "Owner",
         "noOwner": "No owner"
       },
       "top-people": {
-        "columns": {
-          "cost": "Cost",
-          "lastRun": "Last run",
-          "person": "Person",
-          "runs": "Runs"
-        },
         "empty": {
-          "description": "The first person's first run puts a name here.",
-          "title": "Nobody has run anything"
+          "title": "Nobody has used an agent yet",
+          "action": "Invite people"
         },
-        "others": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
-        "title": "Who is using it",
-        "description": "The people using it most, by runs, with cost alongside. Builders and operators see this list too, not only owners and admins."
+        "title": "People",
+        "active": "{active} of {total} active",
+        "all": "All people",
+        "runs": "{count, plural, =0 {No runs yet} =1 {1 run} other {# runs}}"
       },
       "version-compare": {
         "empty": {
-          "description": "Publish a new version - the comparison appears once both have runs in the period.",
-          "title": "Only one version has run"
+          "title": "Compare versions after an agent's second one"
         },
         "metric": {
           "completed": "Success rate",
@@ -4399,19 +4326,19 @@
           "runs": "Runs"
         },
         "subline": "{agent} - {current} (current) vs {previous}, only runs that executed each version",
-        "title": "Version to version",
-        "description": "Whether a new agent version behaves better than the last."
+        "title": "New version against the last"
       },
       "event-sources": {
         "title": "Event sources",
-        "description": "Check how many webhook sources are active or paused.",
-        "empty": "No event sources yet",
+        "empty": {
+          "title": "No event sources yet",
+          "action": "New source"
+        },
         "active": "Active",
         "paused": "Paused"
       },
       "routines": {
         "title": "Routines",
-        "description": "What runs with nobody at the keyboard, soonest first, and how the last one went.",
         "unnamed": "Untitled routine",
         "cost": "${cost}",
         "nextFire": "next {at} ({zone})",
@@ -4445,13 +4372,13 @@
           "actions_need_approval": "stops for approval"
         },
         "empty": {
-          "title": "Nothing runs on its own yet",
-          "description": "A schedule runs an agent on the clock; a trigger runs one when something arrives."
-        }
+          "title": "No routines yet",
+          "action": "New routine"
+        },
+        "all": "All routines"
       },
       "channels": {
         "title": "Channels",
-        "description": "Which messaging channels the agents can be reached on, and whether each door is open.",
         "platforms": {
           "telegram": "Telegram",
           "slack": "Slack",
@@ -4471,8 +4398,8 @@
         "disconnected": "disconnected",
         "unknown": "connection unknown",
         "empty": {
-          "title": "No channels yet",
-          "description": "Register a bot and its agents become reachable from Slack, Telegram or Mattermost."
+          "title": "Talk to agents where your team writes",
+          "action": "Connect a channel"
         },
         "publicLine": "public line",
         "publicLinePill": "{mode} · {flag}",
@@ -4480,19 +4407,16 @@
       },
       "knowledge": {
         "title": "Knowledge",
-        "description": "How much of what was uploaded is actually indexed and retrievable.",
-        "collections": "Collections",
-        "documents": "Documents",
-        "chunks": "Chunks",
-        "notIndexed": "{count, plural, =1 {1 not indexed} other {# not indexed}}",
+        "notIndexed": "{count, plural, =1 {1 not ready} other {# not ready}}",
         "empty": {
-          "title": "No collections yet",
-          "description": "Create one and upload a document - what an agent can read shows here."
-        }
+          "title": "Give agents documents to answer from",
+          "action": "Add documents"
+        },
+        "documentCount": "{count, plural, =1 {1 document} other {# documents}}",
+        "ready": "Ready"
       },
       "activity-rhythm": {
-        "title": "When the work happens",
-        "description": "Runs by weekday and hour, in UTC - where the quiet windows are.",
+        "title": "When agents work",
         "weekdays": {
           "0": "Sun",
           "1": "Mon",
@@ -4503,268 +4427,198 @@
           "6": "Sat"
         },
         "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} other {# runs}}",
-        "hourTick": "{hour}h",
+        "hourTick": "{hour}:00",
         "empty": {
-          "title": "Nothing ran in this period",
-          "description": "The rhythm appears once there are runs to place on it."
-        }
+          "title": "Busy hours show up after the first runs"
+        },
+        "few": "after about {count} runs"
       },
       "notifications": {
         "title": "Notifications",
-        "description": "Your most recent notifications.",
         "empty": {
-          "title": "Nothing here yet",
-          "description": "Notifications will show up here."
+          "title": "No notifications"
         }
       },
       "artifacts": {
-        "title": "Apps",
-        "description": "The apps your agents published most recently.",
+        "title": "Recent apps",
         "empty": {
-          "title": "Nothing published yet",
-          "description": "Reports and dashboards an agent publishes appear here."
-        }
+          "title": "Apps your agents make show up here",
+          "action": "New app"
+        },
+        "all": "All apps"
       },
       "review-queue": {
-        "title": "Waiting for review",
-        "description": "Graded answers waiting for a person's decision.",
-        "waiting": "{count, plural, =1 {1 result waits} other {# results wait}} for a decision",
+        "title": "Answers to check",
         "empty": {
-          "title": "Nothing to review",
-          "description": "Answers sent for review by an eval run or by a dataset's grading appear here."
+          "title": "No answers to check"
         },
         "outcome": {
           "failed": "{count} did not pass",
           "unscored": "{count} not graded",
           "passed": "{count} passed"
-        }
+        },
+        "check": "Check"
       },
       "datasets": {
         "title": "Datasets",
-        "description": "The datasets changed most recently, and what their cases test against.",
-        "cases": "{count, plural, =1 {1 case} other {# cases}} · v{version}",
+        "cases": "{count, plural, =1 {1 case} other {# cases}}",
         "empty": {
           "title": "No datasets yet",
-          "description": "Test cases you collect for evals appear here."
+          "action": "New dataset"
         },
-        "toAccept": "{count, plural, =1 {1 draft to accept} other {# drafts to accept}}",
-        "stat": {
-          "reference": "{count, plural, =1 {1 reference} other {# references}}",
-          "counter": "{count, plural, =1 {1 counter-example} other {# counter-examples}}",
-          "toolCalls": "{count, plural, =1 {1 with tool calls} other {# with tool calls}}",
-          "checks": "{count, plural, =1 {1 with checks} other {# with checks}}"
-        },
-        "source": {
-          "conversation": "{count} from chat",
-          "import": "{count} imported",
-          "manual": "{count} by hand",
-          "synthetic": "{count} generated"
-        },
-        "waiting": "{count, plural, =1 {1 to review} other {# to review}}"
+        "toAccept": "{count, plural, =1 {1 draft to accept} other {# drafts to accept}}"
       },
       "knowledge-gaps": {
-        "title": "Knowledge gaps",
-        "description": "The questions agents most often found nothing for in their knowledge bases.",
-        "asked": "{count, plural, =1 {asked once} other {asked # times}}",
+        "title": "Questions without an answer",
+        "asked": "{count, plural, =1 {Asked once} other {Asked # times}}",
         "empty": {
-          "title": "No knowledge gaps yet",
-          "description": "When an agent searches a knowledge base and finds nothing close to the question, the question lands here, grouped with others like it. Gaps are grouped every 15 minutes."
-        },
-        "breakdown": "Topics per knowledge base",
-        "perCollection": "{name} · {count}"
+          "title": "Every question found an answer"
+        }
       },
       "department-spend": {
-        "title": "Spend by department",
-        "description": "What each department's people ran this month, against its cap. A person in two departments counts in both.",
-        "ofCap": "{spent} / {cap}",
+        "title": "Costs by group",
+        "ofCap": "{spent} of {cap}",
         "empty": {
-          "title": "No departments yet",
-          "description": "Create departments on the Departments page to see spend by team."
-        }
+          "title": "No groups yet",
+          "action": "New group"
+        },
+        "all": "All groups"
       },
       "department-quality": {
-        "title": "Answer quality by department",
-        "description": "How each department's people rated answers this period, least helpful first. A person in two departments counts in both.",
-        "row": "{percent}% helpful · {total, plural, =1 {1 rating} other {# ratings}}",
+        "title": "Ratings by group",
         "empty": {
-          "title": "No department ratings yet",
-          "description": "When people in a department rate answers, how helpful they were shows here, department by department."
-        }
+          "title": "No ratings from groups yet"
+        },
+        "all": "All groups"
       },
       "my-summary": {
-        "title": "Your period",
-        "description": "Your runs day by day, how many finished and what they cost.",
-        "runs": "Your runs",
-        "finished": "Finished",
-        "spent": "Spent",
-        "spentLabel": "{amount} spent"
+        "title": "Your numbers",
+        "empty": {
+          "title": "Your numbers start with the first chat",
+          "action": "New chat"
+        }
       },
       "eval-runs": {
-        "title": "Eval runs",
-        "description": "The latest runs of agents over their datasets, with pass rates.",
+        "title": "Evals",
         "empty": {
-          "title": "No eval runs yet",
-          "description": "Runs started from an agent's Evals tab appear here."
-        },
-        "count": {
-          "running": "{count} running",
-          "completed": "{count} completed",
-          "failed": "{count} failed",
-          "budget_exceeded": "{count} out of budget"
+          "title": "No evals yet",
+          "action": "Run an eval"
         }
       },
       "projects": {
         "title": "Projects",
-        "description": "Your projects, most recently changed first.",
         "empty": {
           "title": "No projects yet",
-          "description": "A project keeps instructions and files that every chat in it shares."
+          "action": "New project"
         }
       },
       "recent-visuals": {
         "title": "Recent visuals",
-        "description": "Diagrams, explainers and scenes your agents drew for you lately.",
-        "app": "App",
         "empty": {
-          "title": "Nothing drawn yet",
-          "description": "Ask an agent with Visuals to draw something - a diagram, an explainer, a 3D scene - and it appears here."
+          "title": "Charts and diagrams from chats show up here"
         }
       },
       "background-jobs": {
         "title": "Background jobs",
-        "description": "What the job queue finished in the last 24 hours, and how much of it died.",
         "empty": {
-          "title": "Nothing finished yet",
-          "description": "No background job has finished in the last 24 hours."
-        }
+          "title": "No background jobs in the last 24 hours"
+        },
+        "window": "last 24 hours",
+        "finished": "Finished",
+        "failed": "Failed",
+        "said": "{count, plural, =1 {1 finished} other {# finished}}, {failed} failed"
       },
       "voice-minutes": {
-        "title": "Voice minutes",
-        "description": "Call minutes in the period and which agents took them.",
+        "title": "Voice calls",
         "minutes": "{minutes} min",
-        "calls": "{count, plural, one {# call} other {# calls}}",
+        "calls": "{count, plural, one {in # call} other {in # calls}}",
         "empty": {
           "title": "No voice calls yet",
-          "description": "Minutes appear here once members or visitors call an agent."
+          "action": "Turn on voice"
         },
         "deletedAgent": "Deleted agent"
       },
       "tables": {
-        "title": "Tables",
-        "description": "Your tables, the most recently renamed or restructured first.",
+        "title": "Recent tables",
         "empty": {
           "title": "No tables yet",
-          "description": "Create one and it shows here."
-        }
+          "action": "New table"
+        },
+        "all": "All tables"
       },
       "workflows": {
         "title": "Workflows",
-        "description": "What your workflows' real runs did over the period, the busiest first, and how many runs wait for a person now.",
         "empty": {
-          "title": "No workflow runs in this period",
-          "description": "Publish a workflow and start it, and its runs show here."
+          "title": "No workflows yet",
+          "action": "New workflow"
         },
         "needsYou": "{count, plural, one {# run waits for you} other {# runs wait for you}}",
-        "runs": "Runs",
-        "succeeded": "{count, number} succeeded",
-        "failed": "Failed",
-        "cost": "Cost",
-        "row": "{runs, plural, one {# run} other {# runs}}",
-        "rowFailed": "{runs, plural, one {# run} other {# runs}}, {failed, number} failed"
+        "row": "{runs, plural, =1 {1 run} other {# runs}}",
+        "all": "All workflows",
+        "failedCount": "{count} failed"
       },
       "approval-outcomes": {
-        "title": "Approval outcomes",
-        "description": "How people decided what your workflows asked them over the period: approved as proposed, edited, rejected, and how long it took.",
+        "title": "Decisions in workflows",
         "empty": {
-          "title": "No approval requests in this period",
-          "description": "A workflow with an approval step reports here once someone is asked."
+          "title": "No decisions in workflows yet"
         },
-        "unchanged": "Approved as proposed",
-        "edited": "Edited",
-        "editedCaption": "Median change {ratio}",
-        "decideTime": "Time to decide",
-        "notMeasured": "Change not measured",
-        "rowRequests": "{requests, plural, one {# request} other {# requests}}",
-        "row": "{requests, plural, one {# request} other {# requests}}, {rate} approved as proposed"
+        "unchanged": "Approved",
+        "edited": "Approved with changes",
+        "decideTime": "Typical wait",
+        "rejected": "Rejected"
       },
       "workflow-logs": {
         "title": "Workflow logs",
-        "description": "The newest lines your workflows wrote to their logs, and how many the last 24 hours added - real runs only.",
         "empty": {
-          "title": "No log lines yet",
-          "description": "A workflow step with a Quick Log writes here each time it runs."
+          "title": "No workflow has written a log yet"
         },
-        "lastDay": "Lines, last 24 hours",
-        "errors": "Errors"
+        "errorCount": "{count, plural, =1 {1 error} other {# errors}}"
       },
       "eval-suites": {
         "title": "Eval suites",
-        "description": "Datasets agents are held to, and how each last came out.",
-        "empty": "No suites yet. Set one up on an agent's Evals tab.",
-        "never": "No result yet",
-        "row": "{suite} · {agent}",
-        "count": {
-          "failing": "{count} failing",
-          "passing": "{count} passing",
-          "waiting": "{count} waiting for a first run",
-          "paused": "{count} paused",
-          "inconclusive": "{count} inconclusive"
-        }
+        "empty": {
+          "title": "No eval suites yet",
+          "action": "New suite"
+        },
+        "never": "No result yet"
       },
       "suggestions": {
-        "title": "Briefing",
-        "description": "What your watches found and the nightly look proposed - what cannot wait first.",
+        "title": "Suggestions",
         "empty": {
-          "title": "Nothing proposed yet",
-          "description": "Findings from your watches and the nightly suggestions appear here.",
-          "descriptionOff": "Your organization has proactivity off."
+          "title": "No suggestions right now"
         },
-        "counts": "{instructions, plural, =0 {} =1 {1 instruction change} other {# instruction changes}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 tool change} other {# tool changes}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 setting change} other {# setting changes}}}}",
-        "skillChanges": "Skill · {count, plural, =1 {1 change} other {# changes}}",
-        "contextChanges": "Context file · {count, plural, =1 {1 change} other {# changes}}",
-        "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}",
-        "skills": "{count, plural, =1 {1 skill change} other {# skill changes}} to review",
-        "more": "{count, plural, =1 {1 more in your inbox} other {# more in your inbox}}",
         "seeAll": "Inbox",
         "turnOn": "Turn on in settings"
       },
       "needs-attention": {
-        "title": "Agents that need attention",
-        "description": "Agents whose published version had answers rated down or failed runs in the period, or that have a failing eval suite, each a click from improving it.",
+        "title": "Needs attention",
         "empty": {
-          "title": "Nothing needs attention",
-          "description": "No published version had an answer rated down or a failed run in this period, and every suite passed."
+          "title": "Nothing needs attention"
         },
         "improve": "Improve"
       },
       "authoring-suggestions": {
-        "title": "Suggestions waiting",
-        "description": "What the authoring assistant suggested for your agents, skills and context files, waiting on your decision.",
+        "title": "Suggested changes",
         "empty": {
-          "title": "Nothing waiting",
-          "description": "Open Evals to improve an agent from real results."
+          "title": "No suggested changes"
         },
         "counts": "{instructions, plural, =0 {} =1 {1 instruction change} other {# instruction changes}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 tool change} other {# tool changes}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 setting change} other {# setting changes}}}}",
         "skillChanges": "Skill · {count, plural, =1 {1 change} other {# changes}}",
         "contextChanges": "Context file · {count, plural, =1 {1 change} other {# changes}}",
-        "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}",
-        "skills": "{count, plural, =1 {1 skill change} other {# skill changes}} to review"
+        "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}"
       },
       "github-skills": {
         "title": "Skills from GitHub",
-        "description": "Skills that follow GitHub and wait for somebody: an update to review, a failed check or paused automatic publishing.",
         "empty": {
-          "title": "Nothing needs attention",
-          "description": "An update to review, a failed check and paused automatic publishing are listed here."
+          "title": "No skills from GitHub yet",
+          "action": "Add from GitHub"
         },
-        "more": "And {count} more, marked on the Skills page."
+        "all": "All skills"
       },
       "improvements-waiting": {
-        "title": "Improvements waiting for you",
-        "description": "Improvement sessions, skill checks and proposed skill changes waiting for your next step or decision.",
+        "title": "Improvements to review",
         "empty": {
-          "title": "Nothing waiting",
-          "description": "An improvement stops here after it reads what went wrong, after it writes changes and when its result is ready. Pinned agents and forks that main has moved past are listed here too."
+          "title": "Nothing to review"
         },
         "open": "Open",
         "what": {
@@ -4790,119 +4644,106 @@
         "proposal": "{kind, select, new {New skill {name}} other {Change to {name}}}"
       },
       "phone-calls": {
-        "title": "Telephone calls",
-        "description": "Recent phone call intentions and their status; channel administrators see organization routing receipts.",
+        "title": "Phone calls",
         "empty": {
-          "title": "No telephone calls yet",
-          "description": "Configure telephone consent in Notifications and a Twilio route in Channels."
+          "title": "No phone calls yet",
+          "action": "Set up a number"
         }
       },
       "background-tasks": {
-        "title": "Background topics",
-        "description": "Your delegated work and its results"
+        "title": "Working now",
+        "empty": {
+          "title": "No agent is working now"
+        }
       },
       "rooms": {
         "title": "Rooms",
-        "description": "Your rooms, with the ones that mention you and the most unread on top.",
         "empty": {
-          "title": "No rooms yet",
-          "description": "Create a room in Chat, or join an open one there."
-        }
+          "title": "You're not in any room yet",
+          "action": "New room"
+        },
+        "all": "All rooms"
       },
       "my-waiting": {
         "title": "Waiting for you",
-        "description": "Approvals, questions and suggestions to answer here. Leaves the page when there are none."
+        "empty": {
+          "title": "Nothing is waiting for you"
+        }
       },
       "my-day": {
         "title": "Today",
-        "description": "Routines scheduled for today and your own tasks for this week."
+        "empty": {
+          "title": "No tasks for today",
+          "action": "Add a task"
+        }
       },
       "my-work": {
-        "title": "What your agents are working on",
-        "description": "Work running in the background and what was finished last. Leaves the page when there is none."
+        "title": "Latest results",
+        "empty": {
+          "title": "Finished work shows up here",
+          "action": "Give an agent a task"
+        }
       }
     },
     "edit": {
       "customize": "Customize",
-      "addWidget": "Add a widget",
-      "saveAsPreset": "Save as…",
-      "addTitle": "Add a widget",
-      "addDescription": "Pick a card and it drops into your dashboard, ready to drag into place. Hover a row to preview it with live data - you can add the same card more than once.",
-      "searchPlaceholder": "Search widgets…",
+      "addWidget": "Add widget",
       "searchLabel": "Search widgets",
       "noResults": "No widgets match “{query}”.",
       "groups": {
-        "platform": "Platform",
-        "attention": "Needs attention",
-        "usage": "Usage & analytics",
+        "all": "All",
+        "you": "For you",
+        "usage": "Usage and costs",
+        "quality": "Quality",
+        "automation": "Automation",
+        "data": "Data",
         "people": "People",
-        "sandboxes": "Sandboxes",
-        "workspace": "Your workspace"
+        "system": "System"
       },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "Live preview",
-      "previewHint": "Hover a card to preview it here.",
-      "reset": "Reset to default",
+      "reset": "Use the default layout",
       "cancel": "Cancel",
       "save": "Save",
-      "addSection": "Add a section",
-      "addToSection": "Add to a section",
-      "topSection": "Top",
-      "newSection": "New section",
+      "addSection": "Add section",
       "untitledSection": "Untitled section",
       "sectionLabel": "Section name",
       "sectionPlaceholder": "Section name",
       "removeSection": "Remove section",
       "collapse": "Collapse {title}",
       "expand": "Expand {title}",
-      "accents": {
-        "neutral": "No colour",
-        "violet": "Violet",
-        "blue": "Blue",
-        "green": "Green",
-        "amber": "Amber",
-        "rose": "Rose"
-      },
-      "customColour": "Custom colour",
-      "hide": "Hide {title}",
-      "moveUp": "Move {title} up",
-      "moveDown": "Move {title} down",
-      "moveSectionUp": "Move section {title} up",
-      "moveSectionDown": "Move section {title} down",
-      "narrower": "Make {title} narrower",
-      "wider": "Make {title} wider",
-      "shorter": "Make {title} shorter",
-      "taller": "Make {title} taller",
-      "emptySection": "Drop a card here, or add one to this section.",
-      "emptyDraft": "No cards yet - add one, or cancel to keep your current dashboard.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
       "emptyTitle": "Your dashboard is empty",
-      "emptyDescription": "You have hidden every card. Add some back, or reset to the default layout.",
       "saveFailed": "Could not save your dashboard. Try again.",
       "resetFailed": "Could not reset your dashboard. Try again.",
       "tempSaveTitle": "Keep this layout for good?",
-      "tempSaveDescription": "Saving sets this as your active dashboard, but it is not a saved template. Reset to default or applying another layout will replace it, and this arrangement will be lost. Save it as a permanent template to keep it and switch back any time.",
-      "tempSaveAsTemplate": "Save as template",
-      "tempSaveKeep": "Just apply for now",
-      "alreadyPlaced": "{count, plural, =1 {On the page} other {On the page ×#}}",
+      "tempSaveDescription": "Another layout would replace it. Save it under a name to come back to it any time.",
+      "tempSaveAsTemplate": "Save with a name",
+      "tempSaveKeep": "Just use it",
       "optionsFor": "Settings for {title}",
-      "sectionColour": "Colour of {title}"
+      "title": "Customize dashboard",
+      "addHere": "Add widget here",
+      "added": "Added",
+      "kinds": "Kinds of widgets",
+      "moveBack": "Move back",
+      "moveForward": "Move forward",
+      "remove": "Remove",
+      "collapseSection": "Collapse",
+      "expandSection": "Expand"
     },
     "presets": {
       "menu": "Layouts",
-      "heading": "Saved dashboards",
-      "default": "Default layout",
-      "newBlank": "New blank layout",
-      "empty": "No saved dashboards yet. Arrange one, then Save as… to keep it here.",
-      "saveTitle": "Save this dashboard",
-      "saveDescription": "Keep the current arrangement under a name you can switch back to.",
+      "default": "Default",
+      "newBlank": "Start empty",
+      "saveTitle": "Save this layout",
+      "saveDescription": "Give it a name to come back to it any time.",
       "nameLabel": "Name",
       "namePlaceholder": "Monday review",
       "saved": "Saved “{name}”.",
-      "saveFailed": "Could not save this dashboard. The name may already be taken.",
-      "applyFailed": "Could not switch to that dashboard. Try again.",
+      "saveFailed": "Could not save this layout. The name may already be taken.",
       "delete": "Delete {name}",
       "deleted": "Deleted “{name}”.",
-      "deleteFailed": "Could not delete that dashboard. Try again."
+      "deleteFailed": "Could not delete that layout. Try again.",
+      "saveCurrent": "Save this layout"
     },
     "ratings": {
       "likes": "Helpful",
@@ -4911,77 +4752,46 @@
       "dislikesCount": "{count, plural, =1 {1 not helpful} other {# not helpful}}"
     },
     "styles": {
-      "area": "Area",
+      "area": "Line",
       "bars": "Bars",
-      "donut": "Donut",
-      "list": "List",
-      "meter": "Meter",
-      "table": "Table",
-      "tiles": "Tiles"
+      "donut": "Ring",
+      "meter": "Bar"
     },
     "options": {
-      "window": "Window",
-      "style": "Style",
+      "width": "Width",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "Full"
+      },
+      "style": "Show as",
+      "period": "Period",
+      "samePeriod": "Same as page",
       "agent": "Agent",
+      "allAgents": "All",
       "person": "Person",
-      "followPage": "Page filter",
-      "allAgents": "All agents",
       "everyone": "Everyone",
       "oneAgent": "One agent",
-      "onePerson": "One person",
-      "reset": "Follow the page again"
+      "onePerson": "One person"
     },
     "pageStatus": "Status",
     "morePageActions": "More page actions",
-    "startChecklist": {
-      "title": "Get started",
-      "progress": "{done} of {total} done",
-      "next": "Next step",
-      "dismiss": "Hide the checklist",
-      "steps": {
-        "agent": "Build an agent",
-        "publish": "Publish it",
-        "knowledge": "Give it a knowledge base",
-        "channel": "Put an agent where your team chats",
-        "profile": "Tell agents about you",
-        "chat": "Start a conversation",
-        "routine": "Set up a routine",
-        "connection": "Connect a service"
-      },
-      "agentAsk": "Help me build my first agent. Ask me what I want it to do.",
-      "hints": {
-        "profile": "Your role and work, so answers fit you.",
-        "chat": "Ask AgenticOS anything about your work.",
-        "routine": "Let an agent do a task on a schedule.",
-        "connection": "Your mail, calendar or files, with your own account.",
-        "agent": "AgenticOS builds one with you.",
-        "publish": "So people can use it in chat and in channels.",
-        "knowledge": "The documents it answers from.",
-        "channel": "Slack, Teams, Telegram, Mattermost, Discord, Matrix or WhatsApp."
-      },
-      "left": "{count, plural, =1 {1 step left} other {# steps left}}",
-      "start": "Start",
-      "showAll": "Show all steps ({count})",
-      "showLess": "Show fewer steps"
-    },
     "views": {
       "label": "Dashboard view",
       "me": {
-        "label": "Me",
-        "description": "Your agents, your conversations and what is waiting on you."
+        "label": "Me"
       },
       "org": {
-        "label": "Organization",
-        "description": "How the organization uses its agents - what ran, what it cost and what needs attention."
+        "label": "Organization"
       },
       "group": {
         "label": "Group",
-        "description": "How one group uses its agents - its members' runs, spend and habits.",
         "pick": "Choose a group"
       },
       "deployment": {
         "label": "Deployment",
-        "description": "The whole deployment - every organization, the services and answer quality."
+        "title": "All organizations"
       }
     },
     "greeting": {
@@ -4992,87 +4802,71 @@
       "evening": "Good evening",
       "morningNamed": "Good morning, {name}",
       "afternoonNamed": "Good afternoon, {name}",
-      "eveningNamed": "Good evening, {name}",
-      "ran": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period.",
-      "nothingWaiting": "Nothing is waiting on you.",
-      "waitingOn": "You have <b>{items}</b>.",
-      "waiting": {
-        "questions": "{count, plural, one {# question to answer} other {# questions to answer}}",
-        "approvals": "{count, plural, one {# action to approve} other {# actions to approve}}",
-        "review": "{count, plural, =1 {1 answer to review} other {# answers to review}}",
-        "suites": "{count, plural, =1 {1 failing suite} other {# failing suites}}",
-        "suggestions": "{count, plural, one {# suggestion in Inbox} other {# suggestions in Inbox}}"
-      },
-      "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}",
-      "help": "Your day at a glance: what your agents did, what is waiting on you and what is left to set up. The tabs switch between your own work, the organization and the deployment."
+      "eveningNamed": "Good evening, {name}"
     },
     "discover": {
-      "title": "Discover AgenticOS",
-      "subtitle": "Use your own models, bring your tools and turn a chat into useful work.",
-      "previous": "Previous tips",
-      "next": "More tips",
-      "dismissAll": "Hide tips",
+      "next": "Next tip",
       "dismiss": "Hide the tip {title}",
       "tips": {
         "mentions": {
-          "title": "Point the agent with @",
-          "body": "In the chat, type @ to hand the agent one of its servers, capabilities, skills or teammates. It shows as a chip, and the agent uses exactly that.",
-          "cta": "Try it in chat"
+          "title": "Type @ in a chat",
+          "body": "Pick the agent, file or service to use.",
+          "cta": "Try it"
         },
         "commands": {
-          "title": "Shortcuts with /",
-          "body": "Type / in the chat for commands - summarise, explain, start over - or write your own under Settings → Slash commands.",
-          "cta": "Open the chat"
+          "title": "Type / in a chat",
+          "body": "Use a command, or write your own in Settings.",
+          "cta": "Try it"
         },
         "mcp": {
-          "title": "Use it from Claude Code or Cursor",
-          "body": "AgenticOS is an MCP server too: connect Claude Code, Codex or Cursor and build agents, run them and read results without leaving them.",
-          "cta": "Connect an app"
+          "title": "Use AgenticOS from Claude Code",
+          "body": "Connect Claude Code, Codex or Cursor.",
+          "cta": "Connect"
         },
         "subagents": {
-          "title": "Let agents work as a team",
-          "body": "Give an agent Subagents and it hands parts of a job to colleagues - a researcher, a reviewer - and you watch them talk it through.",
-          "cta": "Open an agent"
+          "title": "Let agents work together",
+          "body": "One agent can hand parts of a job to others.",
+          "cta": "Open agents"
         },
         "sandbox": {
-          "title": "Give an agent its own computer",
-          "body": "With a Sandbox an agent writes files, runs code and keeps its work between conversations - safely away from your systems.",
-          "cta": "Turn it on"
+          "title": "Let an agent run code",
+          "body": "It gets its own safe place for files and programs.",
+          "cta": "Open agents"
         },
         "apps": {
-          "title": "Turn answers into apps",
-          "body": "Agents publish reports, dashboards and small tools as Apps people open by link - and update them when the numbers change.",
-          "cta": "See your apps"
+          "title": "Turn an answer into an app",
+          "body": "Share a report or a small tool by link.",
+          "cta": "See apps"
         },
         "routines": {
-          "title": "Run agents on a schedule",
-          "body": "Routines start an agent every morning, on a webhook or when an email arrives, and send what it found where your team reads it.",
-          "cta": "Create a routine"
+          "title": "Let agents work on a schedule",
+          "body": "A report every Monday, without asking.",
+          "cta": "Set up"
         },
         "channels": {
-          "title": "Meet your team where it chats",
-          "body": "Put an agent in Slack, Teams, Telegram, Mattermost, Discord, Matrix or WhatsApp, and people ask it right in the thread they are already in.",
-          "cta": "Add a chat app"
+          "title": "Talk to agents in Slack or Teams",
+          "body": "They answer where your team writes.",
+          "cta": "Connect"
         },
         "browser": {
           "title": "Let an agent use a browser",
-          "body": "With the Web browser an agent clicks, fills forms and reads pages behind a sign-in - and you can take over at any moment.",
-          "cta": "Give it a browser"
+          "body": "It opens pages and reads them for you.",
+          "cta": "Open agents"
         },
         "knowledge": {
           "title": "Answer from your documents",
-          "body": "Upload handbooks, contracts or a whole drive, and agents answer from them and show which page each answer came from.",
-          "cta": "Add knowledge"
+          "body": "Add files, and agents quote them.",
+          "cta": "Add documents"
         },
         "skills": {
-          "title": "Teach the way your team works",
-          "body": "Skills are written how-tos - a proposal template, an onboarding checklist - that an agent loads when the task needs it.",
-          "cta": "Write a skill"
+          "title": "Teach agents how you work",
+          "body": "Write it once as a skill, use it in any agent.",
+          "cta": "Open skills"
         },
         "subscriptions": {
-          "title": "Bring your Claude or Codex account",
-          "body": "Connect a supported Claude Code, ChatGPT (Codex) or Antigravity account, then choose its models in your own chats.",
-          "cta": "Connect a subscription"
+          "title": "Use your Claude or Codex account",
+          "body": "Connect it once and run agents on your own plan.",
+          "cta": "Connect"
         },
         "firstTask": {
           "title": "Start with a real task",
@@ -5080,46 +4874,104 @@
           "cta": "Try a first task"
         },
         "connectedTools": {
-          "title": "Bring your everyday tools",
-          "body": "Connect GitHub, Notion or Google Workspace so agents can work with the services and access you allow.",
-          "cta": "Connect your tools"
+          "title": "Connect your mail and calendar",
+          "body": "Agents read and act there as you.",
+          "cta": "Connect"
         },
         "projects": {
           "title": "Keep a project together",
-          "body": "Keep related chats, files and instructions in one project. New conversations can use the same context.",
+          "body": "Its chats share the same files and instructions.",
           "cta": "Open projects"
         },
         "personalMemory": {
-          "title": "Control your personal context",
-          "body": "Review what agents remember about you. Correct or delete saved facts from your own memory settings.",
-          "cta": "Review your memory"
+          "title": "Tell agents what to remember",
+          "body": "You see and edit everything they keep.",
+          "cta": "Open memory"
         }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} ran nothing in this period",
-      "body": "{count, plural, =0 {Nobody is in it yet - add people and share an agent with it.} =1 {Its one member has not run an agent. Share an agent with the group and it shows up in their chat.} other {None of its # members ran an agent. Share an agent with the group and it shows up in their chat.}}",
-      "openGroup": "Open the group",
-      "widen": "Show the last 90 days"
+      },
+      "tip": "Tip"
     },
     "appSession": "AgenticOS for {platform} {version}",
     "pushOn": "Push",
     "pushOnHint": "This device receives push notifications",
     "moreActions": "More actions",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {of 1 run} other {of # runs}}",
-      "ofRunsFailed": "{total, plural, =1 {of 1 run} other {of # runs}} · <link>{failed} failed</link>"
-    },
     "myDay": {
       "openInbox": "Open Inbox",
-      "runsByDay": "Runs by day",
-      "runs": "{count, plural, =0 {No runs} one {# run} other {# runs}}",
       "today": "Today",
-      "tasks": "Your tasks",
       "dueToday": "Today",
-      "nothingWaiting": "Nothing is waiting for you",
-      "noWork": "No work in progress",
-      "dayClear": "Nothing planned for today"
+      "allTasks": "All tasks",
+      "noTasks": "No tasks for today",
+      "tick": "Mark {task} as done",
+      "addTask": "Add a task",
+      "taskPlaceholder": "What needs doing?"
+    },
+    "usageTabs": {
+      "label": "What the chart shows",
+      "runs": "Runs",
+      "finished": "Finished",
+      "spent": "Costs",
+      "outOf": "{count} of {total}",
+      "unit": "{count, plural, =1 {run} other {runs}}",
+      "filling": "Fills in with every run",
+      "said": {
+        "runs": "{count, plural, =1 {1 run} other {# runs}}",
+        "finished": "{count} finished",
+        "failed": "{count} failed"
+      }
+    },
+    "start": {
+      "title": "Get started",
+      "hide": "Hide",
+      "progress": "{done} of {total}",
+      "done": "(done)",
+      "agentsToTry": "Agents to try",
+      "allAgents": "All agents",
+      "steps": {
+        "chat": {
+          "title": "Start a chat",
+          "hint": "Ask AgenticOS anything about your work.",
+          "action": "New chat"
+        },
+        "about": {
+          "title": "Tell agents about you",
+          "hint": "Your role and work, so answers fit you.",
+          "action": "Add"
+        },
+        "connect": {
+          "title": "Connect a service",
+          "hint": "Your mail, calendar or files, with your own account.",
+          "action": "Connect"
+        },
+        "routine": {
+          "title": "Set up a routine",
+          "hint": "Let an agent do a task on a schedule.",
+          "action": "Set up"
+        },
+        "agent": {
+          "title": "Build an agent",
+          "hint": "AgenticOS builds one with you.",
+          "action": "Build"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "New chat",
+      "ready": "Ready to use",
+      "chat": "Chat",
+      "chatWith": "Chat with {name}",
+      "webChat": "Web chat",
+      "org": {
+        "title": "No runs yet",
+        "body": "Runs, results and costs show up after the first chat."
+      },
+      "group": {
+        "title": "No runs in this group yet",
+        "body": "Share an agent, and the group's numbers show up here.",
+        "share": "Share an agent",
+        "open": "Open the group",
+        "noRuns": "No runs yet",
+        "noAgents": "No agents shared with this group"
+      }
     }
   },
   "errors": {
@@ -6683,11 +6535,11 @@
       },
       "dashboard-customize": {
         "title": "Make it your own",
-        "body": "Customize opens an editor: drag a card to move it between sections, drag its edge to resize it from a quarter of the row to the whole width, hide the ones you never read, and Add a widget for the rest of the catalog - the same card more than once if you want it per agent. Sections can be renamed, coloured, collapsed and added to. Save keeps it, Cancel discards it, and Reset to default puts back the arrangement you started with. Layouts holds several of these arrangements and switches between them, so the one you read on a Monday need not be the one you read while something is on fire. All of it is per person - nobody else sees your arrangement."
+        "body": "Customize lets you move cards, change how wide they are, choose what each one shows and add more from the widget list. Layouts keeps several arrangements under their own names. Nobody else sees yours."
       },
       "dashboard-filters": {
-        "title": "Pick the period",
-        "body": "Every number on this page follows the period you pick here. It lives in the URL, so it survives a reload and travels in a link."
+        "title": "Choose what you look at",
+        "body": "Switch between your own page, the organization and a group. The organization and group pages also let you pick the period."
       },
       "finish": {
         "title": "You're all set",
@@ -22715,7 +22567,6 @@
       "pickModel": "Pick a model from the catalog below."
     },
     "sidebarReminder": {
-      "snooze": "Remind me tomorrow",
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
@@ -22880,8 +22731,6 @@
     "checkAgain": "Check again",
     "lastResult": "Continue your last completed chat",
     "tour": "Explore the application",
-    "offerTitle": "Start with something useful",
-    "offerHint": "Try a ready-made example. You can come back to it later.",
     "openStart": "Get started",
     "later": "Later",
     "extrasTitle": "What would you like to do next?",
@@ -22921,7 +22770,6 @@
     "invite": "Invite a teammate",
     "loadHint": "Check the connection or choose another organization you belong to. A failed check does not remove your data.",
     "choiceNotSaved": "Your choice wasn't saved. Please try again.",
-    "snooze": "Hide for 24 hours",
     "guided": {
       "guideLabel": "Your setup companion",
       "back": "Back",

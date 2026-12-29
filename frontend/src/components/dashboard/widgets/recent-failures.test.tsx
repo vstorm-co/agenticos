@@ -18,6 +18,10 @@ import { RecentFailuresWidget } from "./recent-failures";
 
 const useRecentFailuresMock = vi.fn();
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useRecentFailures: (...args: unknown[]) => useRecentFailuresMock(...args),
   useAgents: () => ({
@@ -50,7 +54,7 @@ function renderWidget(state: Record<string, unknown>) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <RecentFailuresWidget title="Recent failures" hint="" period={PERIOD} />
+        <RecentFailuresWidget title="Recent failures" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );

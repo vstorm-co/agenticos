@@ -11,16 +11,16 @@ import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /** Which models did the work, as recorded on each run (`model_label`). */
-export function ModelMixWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function ModelMixWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.model-mix");
   const locale = useLocale();
   const style = resolveStyle("model-mix", options?.style);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-      <UsageBody period={period} emptyKey="model-mix" loadingVariant="bars" options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+      <UsageBody widget="model-mix" period={period} options={options}>
         {(usage) => {
-          const rows = (usage.by_model ?? []).map((row) => ({
+          const rows = (usage.by_model ?? []).slice(0, 4).map((row) => ({
             // How often this model sent broken JSON that had to be repaired - a
             // signal for picking models, said only where it happened. In the
             // label, which the bars and the donut's legend both show, rather
@@ -50,6 +50,7 @@ export function ModelMixWidget({ title, hint, period, seeAll, options }: Dashboa
               style={style === "donut" ? "donut" : "bars"}
               centerLabel={total.toLocaleString(locale)}
               centerSub={t("unit")}
+              next="model-mix"
             />
           );
         }}

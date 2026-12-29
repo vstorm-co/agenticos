@@ -18,7 +18,7 @@
 
 import { groupItems, ungroupItems, type ItemSection } from "@/lib/dashboard/preference";
 import type { DividerEntry, LayoutEntry, LayoutItem, WidgetOptions } from "@/lib/dashboard/layouts";
-import type { Rows, Span } from "@/lib/dashboard/registry";
+import type { CardWidth } from "@/lib/dashboard/registry";
 
 export type EditorWidget = LayoutEntry & { uid: string };
 export interface EditorSection {
@@ -193,13 +193,12 @@ export function moveSectionBy(
 export function resizeWidget(
   sections: EditorSection[],
   widgetUid: string,
-  span: Span,
-  rows: Rows,
+  span: CardWidth,
 ): EditorSection[] {
   return sections.map((section) => ({
     ...section,
     widgets: section.widgets.map((widget) =>
-      widget.uid === widgetUid ? { ...widget, span, rows } : widget,
+      widget.uid === widgetUid ? { ...widget, span } : widget,
     ),
   }));
 }

@@ -1,54 +1,61 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
-import { FinishedCard, WorkingCard } from "@/components/work/work-cards";
+import { plainText } from "@/components/work/work-cards";
 import { taskIsActive, useConversationTasks } from "@/hooks/use-conversation-tasks";
-
+import { ROUTES } from "@/lib/constants";
+import { timeAgo } from "@/lib/utils";
+import { AgentFace } from "../agent-face";
+import { CardRows } from "../primitives/card-rows";
+import { StatusWord } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 const SHOWN = 4;
 
-/** What the person's agents are doing now, then what they finished last. */
-export function MyWorkWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.myDay");
-  const { data, error, isPending, refetch, stop } = useConversationTasks(null);
-  const working = data?.filter(taskIsActive) ?? [];
-  const finished = data?.filter((task) => task.status === "completed") ?? [];
-  const shown = [...working, ...finished].slice(0, SHOWN);
+/** What agents are doing for the person, then what they finished, by its first line. */
+export function MyWorkWidget({ title, seeAll, options }: DashboardWidgetProps) {
+  const t = useTranslations("chat.backgroundTasks");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  const { data, error, isPending, refetch } = useConversationTasks(null);
+  const shown = [
+    ...(data?.filter(taskIsActive) ?? []),
+    ...(data?.filter((task) => task.status === "completed") ?? []),
+  ].slice(0, SHOWN);
+
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={seeAll}
-      options={options}
-      surface="plain"
-      quiet={!isPending && !error && shown.length === 0}
-    >
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isPending ? (
-        <WidgetSkeleton variant="gallery" />
+        <WidgetSkeleton />
       ) : error ? (
         <WidgetErrorBody onRetry={() => void refetch()} />
       ) : shown.length === 0 ? (
-        <WidgetEmptyBody title={t("noWork")} />
+        <WidgetEmpty widget="my-work" />
       ) : (
-        <ul className="grid gap-4 @min-[36rem]/widget:grid-cols-2 @min-[60rem]/widget:grid-cols-4">
-          {shown.map((task) => (
-            <li key={task.id} className="grid min-w-0">
-              {taskIsActive(task) ? (
-                <WorkingCard
-                  task={task}
-                  stopping={stop.isPending}
-                  onStop={() => stop.mutate(task.id)}
-                />
+        <CardRows
+          next="my-work"
+          rows={shown.map((task) => {
+            const when = timeAgo(task.created_at, tTime, locale);
+            const active = taskIsActive(task);
+            const waits = task.status === "awaiting_approval" || task.status === "awaiting_answer";
+            return {
+              id: task.id,
+              mark: <AgentFace agentId={task.agent_id} className="size-8" />,
+              title: task.title,
+              sub: active ? (
+                <StatusWord tone={waits ? "warn" : "ok"}>{t(`status.${task.status}`)}</StatusWord>
+              ) : task.outcome ? (
+                plainText(task.outcome)
               ) : (
-                <FinishedCard task={task} />
-              )}
-            </li>
-          ))}
-        </ul>
+                when
+              ),
+              href: `${ROUTES.CHAT}?id=${encodeURIComponent(task.conversation_id)}`,
+            };
+          })}
+        />
       )}
     </WidgetFrame>
   );

@@ -17,7 +17,7 @@ check is (see `tests/test_capability_registry.py`).
 import re
 from pathlib import Path
 
-from app.schemas.dashboard_layout import ROWS, SPANS, WIDGET_IDS
+from app.schemas.dashboard_layout import SPANS, WIDGET_IDS
 
 REGISTRY_PATH = (
     Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "dashboard" / "registry.ts"
@@ -51,15 +51,5 @@ def test_the_spans_match_the_frontend_registry() -> None:
 
     assert frontend == SPANS, (
         "the closed span set drifted from the frontend registry; write validation "
-        "would accept a width the grid cannot render, or reject one it can"
-    )
-
-
-def test_the_rows_match_the_frontend_registry() -> None:
-    source = REGISTRY_PATH.read_text(encoding="utf-8")
-    frontend = _union_members(source, "Rows")
-
-    assert frontend == ROWS, (
-        "the closed height set drifted from the frontend registry; write validation "
-        "would accept a height the grid cannot render, or reject one it can"
+        "would accept a width the grid cannot map, or reject one it can"
     )

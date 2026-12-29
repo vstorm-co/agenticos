@@ -76,7 +76,7 @@ export function OrganizationConsoleRolePreview({
               </summary>
               {navigation}
             </details>
-            <OrganizationConsolePreviewPanels {...panels} role={role} can={can} />
+            <OrganizationConsolePreviewPanels {...panels} can={can} />
           </div>
         </div>
       </DialogContent>

@@ -7,6 +7,10 @@ import type { Period } from "@/lib/dashboard/period";
 import { KnowledgeGapsWidget } from "./knowledge-gaps";
 
 const useKnowledgeGapsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-knowledge-gaps", () => ({
   useKnowledgeGaps: (...args: unknown[]) => useKnowledgeGapsMock(...args),
 }));
@@ -16,7 +20,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-13", to: "2026-10-13" };
 function widget() {
   return render(
     <TooltipProvider>
-      <KnowledgeGapsWidget title="Knowledge gaps" hint="Misses" period={PERIOD} seeAll="/rag" />
+      <KnowledgeGapsWidget title="Knowledge gaps" period={PERIOD} seeAll="/rag" />
     </TooltipProvider>,
   );
 }
@@ -54,39 +58,33 @@ describe("KnowledgeGapsWidget", () => {
     widget();
     expect(useKnowledgeGapsMock).toHaveBeenCalledWith(
       { kind: "organization" },
-      { status: "open", limit: 5 },
+      { status: "open", limit: 4 },
     );
     expect(screen.getByRole("link", { name: /parental leave/ })).toHaveAttribute(
       "href",
       "/rag/kb1?tab=gaps",
     );
-    expect(screen.getByText("asked 6 times")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Policies · 1" })).toHaveAttribute(
-      "href",
-      "/rag/kb2?tab=gaps",
-    );
-    expect(screen.getByRole("link", { name: "Handbook · 3" })).toBeInTheDocument();
+    expect(screen.getByText("Handbook · Asked 6 times")).toBeInTheDocument();
   });
 
   it("says what appears here when there is nothing yet", () => {
     answer({});
     widget();
-    expect(screen.getByText("No knowledge gaps yet")).toBeInTheDocument();
-    expect(screen.getByText(/finds nothing close to the question/)).toBeInTheDocument();
+    expect(screen.getByText("Every question found an answer")).toBeInTheDocument();
   });
 
   it("offers a retry when the listing failed, rather than an empty card", async () => {
     const refetch = vi.fn();
     answer({ error: new Error("502"), refetch });
     widget();
-    expect(screen.queryByText("No knowledge gaps yet")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(screen.queryByText("Every question found an answer")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 
   it("shows a skeleton while loading", () => {
     answer({ isLoading: true });
     widget();
-    expect(screen.queryByText("No knowledge gaps yet")).toBeNull();
+    expect(screen.queryByText("Every question found an answer")).toBeNull();
   });
 });

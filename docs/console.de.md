@@ -1,5 +1,5 @@
 ---
-source_sha: "d31b46d5d538"
+source_sha: "5e2b58e0f956"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -317,7 +317,7 @@ Die Rollenvorschau filtert die Navigation nach der ausgewählten Rolle und den e
 
 Kataloggrenzen ändern die Entdeckung, nicht die Werkzeugberechtigungen. Bestehende erreichbare Konten bleiben unter **Verbunden** verwaltbar; veröffentlichte Agentenbindungen behalten ihre Zugriffsprüfungen. Der Server filtert vor Zählung und Seiteneinteilung. Ein privater Skill einer anderen Person wird ohne Zugriff nie als installierte Kopie beworben. Eine aktualisierte Konsolenrichtlinie verwirft zwischengespeicherte Galerieergebnisse.
 
-Für das **Standard-Dashboard** einer Rolle ordnest und speicherst du zuerst dein eigenes Dashboard und kopierst es anschließend in die Rolleneinstellungen. Prüfe die datenfreie Anordnungsvorschau und speichere getrennt. Personen- oder Agentenfilter müssen vor dem Teilen entfernt werden, damit private Kennungen nicht über Organisationseinstellungen verteilt werden. Unterstützte Breiten, Höhen, Abschnitte und Darstellungsoptionen bleiben erhalten; Vektoren und Widget-Daten werden nicht kopiert.
+Für das **Standard-Dashboard** einer Rolle ordnest und speicherst du zuerst dein eigenes Dashboard und kopierst es anschließend in die Rolleneinstellungen. Prüfe die datenfreie Anordnungsvorschau und speichere getrennt. Personen- oder Agentenfilter müssen vor dem Teilen entfernt werden, damit private Kennungen nicht über Organisationseinstellungen verteilt werden. Unterstützte Breiten, Abschnitte und Darstellungsoptionen bleiben erhalten; Vektoren und Widget-Daten werden nicht kopiert.
 
 Ein konfigurierter Rollenstandard wird zur Startansicht. Persönlich gespeicherte Anordnungen haben Vorrang, auch bewusst leere. Das Zurücksetzen übernimmt wieder den Rollenstandard. Ohne Rollenstandard bleibt die normale Startansicht. Widget-Berechtigungen werden zuletzt für jede Person geprüft. Ein fehlgeschlagener Abruf zeigt Fehler und Wiederholung statt vorübergehend einer anderen Anordnung.
 
@@ -329,39 +329,53 @@ Die Regel gilt für Antwortpreise, Delegationskosten, Gesprächssummen und Budge
 
 ## Das Dashboard { #the-dashboard }
 
-Die Startseite ist ein **anordenbares Raster aus Widgets**, und sie ist die
-Antwort auf die Frage "was passiert gerade", ohne fünf Seiten zu öffnen.
+Die Startseite beantwortet die Frage "was passiert gerade", ohne fünf Seiten zu öffnen.
+Sie ist ein Raster aus Karten, das Sie selbst anordnen.
 
-Es gibt sechsundsechzig Karten. Sie werden nicht alle davon sehen: **eine Karte
-hängt an der Berechtigung, die ihre Daten verlangen**, also wird ein Widget, das
-Sie nicht lesen dürfen, nie eingehängt und seine Abfragen werden nie gestellt —
-außer Ihren eigenen Benachrichtigungen weiter unten, die nur verlangen, dass Sie
-angemeldet sind. Eine leere Gruppe verschwindet samt ihrer Überschrift, statt
-leer dazustehen.
+Es gibt sechsundsechzig Karten. Sie werden nicht alle davon sehen: **eine Karte hängt an der
+Berechtigung, die ihre Daten verlangen**, also wird eine Karte, die Sie nicht lesen dürfen,
+nie eingehängt und ihre Abfragen werden nie gestellt. Ihre eigenen Benachrichtigungen weiter
+unten verlangen nur, dass Sie angemeldet sind.
 
-Ein Schalter oben sagt, wessen Dashboard es ist, und bietet nur die Ansichten
-an, die Sie öffnen dürfen. Alle starten in der Ansicht **Ich**:
+Die Tabs oben sagen, wessen Dashboard es ist, und bieten nur die Ansichten an, die Sie öffnen
+dürfen. Alle starten in der Ansicht **Ich** (Me):
 
-| Ansicht          | Beantwortet                                                                                                                                                                                                                                                                                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ich**          | Was auf Sie wartet, Ihr Zeitraum, Ihr Tag, Ihre Chats, Projekte und Agents, laufende Arbeit und zuletzt Erstelltes. |
-| **Organisation** | Die anordenbare Seite unten                                                                                                                                                                                                                                                                                                   |
-| **Gruppe**       | Die Mitglieder einer [Gruppe](departments.md) - ihre Runs, Ausgaben, Modelle, wann sie arbeiten und wer es am meisten nutzt. Die Gruppe wählen Sie neben dem Schalter. Eine Gruppe, deren Mitglieder im Zeitraum nichts ausgeführt haben, sagt das einmal, mit einem Weg zur Gruppe, statt eine Seite leerer Karten zu zeigen |
-| **Deployment**   | Nur für einen [Deployment-Admin](permissions.md) — Plattformsummen, Health, aktivste Tenants, Bewertungen                                                                                                                                                                                                                     |
+| Ansicht | Zeigt |
+| --- | --- |
+| **Ich** | Was auf Sie wartet, mit der Antwort in der Zeile; heutige Aufgaben und Termine; Ihre neuesten Ergebnisse, Chats, Agents, Apps und Tabellen; Ihre eigenen Zahlen |
+| **Organisation** | Runs, Ergebnisse und Kosten in einem Diagramm, was Aufmerksamkeit braucht, die Agents und Personen mit den meisten Runs, Kosten, wann Agents arbeiten, wo Arbeit beginnt, letzte Apps und Tabellen |
+| **Gruppe** | Dasselbe für die Mitglieder einer [Gruppe](departments.md). Die Gruppe wählen Sie neben den Tabs |
+| **Deployment** | Nur für einen [Deployment-Admin](permissions.md): Hintergrundjobs, Dienste, die aktivsten Organisationen und Summen über alle |
 
-Ein wartender Eintrag in der Ich-Ansicht ist wie im Posteingang eine Karte, auf der Sie direkt antworten. Solange noch nichts ausgeführt wurde, zeigt die Ansicht stattdessen **Erste Schritte** und Discover. Beantwortete Fragen warten nicht mehr, sobald der Server die zugelassene Fortsetzung startet. Ein Klick schließt schließbare Toasts mit kurzem Ausblenden; laufende Vorgänge bleiben sichtbar.
+**Wartet auf dich** (Waiting for you) sammelt Werkzeugfreigaben, Fragen, Workflow-Schritte
+und Vorschläge. Sie antworten in der Zeile, und **Undo** nimmt die Antwort einige Sekunden lang
+zurück. Ein Aufruf mit wenigen kurzen Werten zeigt sie in einer Zeile; alles Längere zeigt die
+ganze Anfrage, bevor sie freigegeben werden kann. Die Karte folgt denselben Berechtigungen wie die
+[Inbox](governance.md#approvals).
 
-Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
+**Heute** (Today) hakt Ihre Aufgaben ab und legt neue an; eine abgehakte Aufgabe bleibt an
+ihrem Platz, ein zweiter Klick holt sie zurück.
 
-Die Ansicht der Organisation zeigt die Karten, die mit Daten antworten, in
-Gruppen. Der Rest - Integrationen, Kanäle, Routinen, Wissens-Sync, Abteilungen,
-Mitglieder, Sandboxes - wartet im Katalog, einen Klick entfernt unter **Anpassen**:
+### Bevor es Daten gibt { #dashboard-start }
 
-| Gruppe                    | Beantwortet                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _(ohne Titel, ganz oben)_ | Die Zusammenfassung, Runs im Zeitverlauf und wie sie ausgingen                                                                                                  |
-| **Braucht Aufmerksamkeit** (Needs attention)       | Was wartet: [Freigaben](governance.md#approvals), jüngste Fehlschläge, Budget-Spielraum, Ihre jüngsten [Benachrichtigungen](#the-bell)                          |
-| **Nutzung & Kosten** (Usage & cost)          | Welche Agents genutzt werden, Ausgaben, [Anrufminuten](#voice-calls), wann gearbeitet wird, woher Runs kommen, Modellmix, Latenz, Antwortqualität, wer es nutzt |
+Solange Sie nichts ausgeführt haben, beginnt **Ich** mit **Erste Schritte** (Get started):
+einen Chat starten, Agents von sich erzählen, einen Dienst verbinden, eine Routine
+einrichten, einen Agent bauen. Jeder Schritt wird nach dem abgehakt, was existiert, wo auch
+immer er erledigt wurde, und Sie sehen nur Schritte, die Sie gehen dürfen. **Verbergen**
+(Hide) räumt die Karte weg. Daneben stehen Agents zum Ausprobieren und jeweils ein Tipp; ein
+geschlossener Tipp bleibt in diesem Browser ausgeblendet. Eine Organisation oder Gruppe, in
+der noch niemand etwas ausgeführt hat, sagt das einmal und zeigt, was bereitsteht.
+
+Eine Karte mit wenigen Zeilen behält ihre Größe: Sie zeigt, was da ist, den nächsten Schritt,
+den Sie gehen dürfen, und einen Umriss für das, was noch kommt. Eine Karte ohne Daten im
+Zeitraum bietet einen längeren an. Eine Karte, die nicht geladen werden konnte, sagt das und
+bietet einen erneuten Versuch (Try again) an; ein Fehler sieht nie wie eine leere Karte aus.
+
+### Karten im Katalog { #dashboard-catalog }
+
+Der Rest wartet unter **Anpassen → Widget hinzufügen** (Customize → Add widget), in
+durchsuchbaren Gruppen: unter anderem Integrationen, Kanäle, Routinen, Wissens-Sync,
+Abteilungen, Mitglieder, Sandboxes und die Qualitätskarten.
 
 Die Karte **Freigabe-Ergebnisse (Approval outcomes)** wartet im Katalog, für alle, die
 Workflows ansehen dürfen. Sie zeigt, wie Personen die [Freigabeschritte](workflows.md#running-a-workflow)
@@ -378,25 +392,6 @@ Fehler. Eine Zeile verlinkt ihren Run, der Workflow-Name die Logs-Seite des Work
 Sie bleibt leer, bis ein Schritt mit Quick Log gelaufen ist, und ignoriert den Zeitraum
 des Dashboards.
 
-Das Dashboard öffnet mit **Erste Schritte**, bis jeder Schritt erledigt ist:
-Agents etwas über sich erzählen, ein Gespräch beginnen, einen Dienst mit dem
-eigenen Konto verbinden, eine Routine einrichten und einen Agent bauen -
-Letzteres ist eine Frage an AgenticOS, der ihn mit Ihnen baut. Wer Agents
-baut, hat danach die Schritte der Organisation: einen Agent veröffentlichen, ihm
-eine Wissensbasis geben, Abteilungen hinzufügen, jemanden aus dem Team einladen
-und - wer darf - einen Agent in eine Chat-App bringen. Jeder Schritt wird nach dem
-abgehakt, was existiert, wo auch immer er erledigt wurde, nicht nach einem Klick
-auf die Karte; wer die Karte schließt, blendet sie in diesem Browser aus.
-
-Ihre eigene Ansicht zeigt außerdem **AgenticOS entdecken**. Zuerst erscheinen
-persönliche Claude Code-, ChatGPT (Codex)- und Antigravity-Abonnements, eine erste
-Chat-Aufgabe und die Nutzung aus einem vorhandenen Coding-Client. Weitere Kacheln
-zeigen persönliche Werkzeugverbindungen, Projekte und Erinnerungen, danach
-Sandboxes, Subagents, Apps, Routines, Kanäle, Browser, Wissen und Skills. Jede
-verlinkt die Einrichtung oder Arbeitsansicht; berechtigungsabhängige Aktionen
-sehen nur Personen, die sie nutzen dürfen. Schließen Sie eine Kachel oder alle;
-auch das bleibt im Browser.
-
 Diagramme im Zeitverlauf wählen ihren Schritt selbst. Die Spanne vom ersten Run
 des Zeitraums bis jetzt wird in höchstens 48 Punkten gezeichnet, im feinsten
 Schritt, der passt - eine Minute, fünf, fünfzehn, eine Stunde, drei oder sechs
@@ -405,20 +400,27 @@ in Wochen lesbar ist statt als ein Ausschlag am rechten Rand.
 
 ### Sie neu anordnen { #rearranging-it }
 
-Ziehen Sie eine Karte, ändern Sie ihre Größe, blenden Sie eine aus. Die
-Anordnung gehört **Ihnen** — sie ist an Sie und an die Organisation gebunden, in
-der Sie gerade sind, nicht an die Organisation allein —, also ändert eine
-Änderung die Seite von niemandem sonst.
+**Anpassen** (Customize) ordnet die Seite auf den Karten selbst. Ziehen Sie eine Karte, um sie
+zu verschieben, ziehen Sie an ihrer Ecke, um die Breite zu ändern, oder öffnen Sie ihre
+Einstellungen, um sie zu verschieben, zu verbreitern oder zu entfernen. Je nach Karte bieten die
+Einstellungen auch einen eigenen Zeitraum, einen Agent, eine Person oder eine andere
+Darstellung. Eine Karte ist ein Drittel, die Hälfte, zwei Drittel oder die ganze Breite breit;
+ihre Höhe folgt dem Inhalt. **Abschnitt hinzufügen** (Add section) setzt eine Überschrift
+zwischen Karten, die sich einklappen lässt. Auf dem Telefon öffnen sich dieselben Einstellungen
+unter jeder Karte in einer Liste.
 
-Jede Ansicht behält ihre eigene Anordnung: **Anpassen** gibt es in der Ich-, Organisations-,
-Gruppen- und Deployment-Ansicht, und eine Änderung lässt die anderen unberührt. Alle
-Gruppen teilen sich eine Anordnung, nur mit Karten, die sich auf eine Gruppe eingrenzen
-lassen. Das Standard-Dashboard einer Rolle und sein Zurücksetzen gelten für die
-Organisationsansicht.
+**Widget hinzufügen** (Add widget) zeigt jede Karte so, wie sie aussehen wird. Ein Klick fügt
+sie hinzu, ein weiterer nimmt sie zurück. **Speichern** (Save) behält die Anordnung,
+**Abbrechen** (Cancel) lässt die Seite, wie sie war.
 
-Speichern Sie eine Anordnung als benanntes **Preset**, um mehr als eine zu
-behalten und zwischen ihnen zu wechseln. Ein doppelter Name wird abgelehnt,
-statt still den Snapshot zu überschreiben, den Sie behalten wollten.
+Die Anordnung gehört **Ihnen**, in der Organisation, in der Sie gerade sind; eine Änderung
+ändert die Seite von niemandem sonst. Jede Ansicht behält ihre eigene. Alle Gruppen teilen
+sich eine, nur mit Karten, die sich auf eine Gruppe eingrenzen lassen. Das Standard-Dashboard
+einer Rolle gilt für die Organisationsansicht.
+
+**Layouts** speichert eine Anordnung unter einem Namen, damit Sie mehrere behalten und
+wechseln, leer beginnen oder zum Standard zurückkehren können. Ein doppelter Name wird
+abgelehnt, statt das Layout zu überschreiben, das Sie behalten wollten.
 
 !!! info "Das Tor läuft zuletzt, über das, was ihm übergeben wird"
 
@@ -489,13 +491,6 @@ Organisation → KI und Dienste zeigt einzelne Funktionskarten mit Schaltern und
 
 Zeitgesteuerte, ereignisgesteuerte und überwachende Routinen verwenden denselben Dialograhmen mit festem Kopfbereich und Navigation sowie einem scrollbaren Formular. Das Erstellen einer Überwachung führt durch Konfiguration, Nachricht und Zeitplan; Zurück erhält den Entwurf. Die Agentenauswahl zeigt dieselben Avatare wie der Chat. Ausführungs- und Zustelloptionen einer Überwachung stehen gemeinsam in einem Bereich für erweiterte Optionen.
 
-Discover beginnt auf dem Dashboard mit persönlichen Konten und alltäglichen Aufgaben. Beim Überfahren
-einer Kurve in _Your period_ erscheinen Zeitabschnitt und Wert; Ausgaben werden
-als Geldbetrag formatiert. Projekte zeigen Beschreibungen, Agentenzeilen dieselben
-Avatare wie im Chat.
-
-Dashboard-Karten verwenden einheitliche kompakte Zeilen, Dienstsymbole und Statusbezeichnungen. Kennzahlen und Diagramme passen sich der Kartenbreite an, auch in eigenen Anordnungen. Ladeplatzhalter entsprechen dem Inhaltstyp; ein nicht verfügbares Briefing bietet einen erneuten Versuch an, statt fälschlich keine Vorschläge zu melden.
-
 Ein neuer Chat begrüßt nach lokaler Tageszeit und zeigt ein kompaktes Eingabefeld. Files schwebt bei jeder Chatbreite über dem Gesprächsverlauf. In schmalen Chats stehen die Einstellungen neben Files; in breiteren Chats bleiben Einstellungen und Berechtigungsschild neben dem Modell. Die Kontextnutzung bleibt bis zum Öffnen ein Symbol.
 
 Die Posteingangszeile im neuen Chat hält Laden, Fehler und leere Listen als getrennte Zustände auseinander. Diktat und Anrufe verwenden dieselbe leichte Oberfläche wie das Eingabefeld. Beim Architect-Widget stehen dieselbe Hauptaktion und dieselben Diktierfunktionen zur Verfügung.
@@ -529,8 +524,8 @@ in den Zählern, bis Sie antworten, die Frage abläuft oder der Run endet.
 Filtern Sie nach Herkunft, oder öffnen Sie **Erledigt** für das, was Sie schon
 angenommen oder abgelehnt haben, und holen Sie Abgelehntes zurück. **Was sie
 gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn auf
-Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
-**Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
+Beobachtungen eingegrenzt. Die ersten davon zeigt auf dem Dashboard die Karte
+**Wartet auf dich** (Waiting for you). Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
 Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
 Ihren Morgen: zu der Stunde, die die Proaktivität der Organisation hält, nennen
@@ -1886,7 +1881,7 @@ Alles andere - wer beitreten darf,
 Zwei-Schritt-Anmeldung, Werkzeuge, das Team, Ihr Profil, Budget und Branding -
 behält eine funktionierende Vorgabe. Der Posteingang enthält die ersten
 Punkte, bis sie erledigt sind: ein Modell, eine erste Aufgabe, E-Mail oder Dateien und das
-Team. Die Liste **Settings to review** im Dashboard enthält den Rest.
+Team.
 
 **Erste Schritte** (Get started) nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
 Aussehen des Gesprächs: jedes Kapitel, das die Person einstellen darf, mit dem
@@ -1894,16 +1889,6 @@ Gewählten und **Change** neben jeder Antwort. Change stellt diese eine Frage
 erneut und kehrt zur Zusammenfassung zurück. Ist kein Modell verbunden, sagt
 die Zusammenfassung das: als zu ändernde KI-Antwort für jemanden, der eines
 verbinden darf, und als Warten auf einen Administrator für alle anderen.
-
-**Settings to review** erscheint im Dashboard für Personen mit `org:settings`, sobald der
-Start abgeschlossen ist, außerhalb einer persönlichen Organisation. Solange
-eine Deployment- oder Organisationsphase offen ist, steht dort deren Karte. Jeder Punkt -
-KI verbinden, das Team einladen, entscheiden, wer beitreten darf,
-Zwei-Schritt-Verifizierung verlangen, Budget und Branding - verlinkt dorthin, wo er
-eingestellt wird, und gilt als erledigt, wenn die Einstellung vorhanden ist oder
-sobald er geöffnet wurde. Wer beitreten darf und Branding sieht nur ein
-Anwendungsadministrator. Die Liste lässt sich ausblenden; was geöffnet und
-ausgeblendet wurde, merkt sich dieser Browser.
 
 Der Start eines Mitglieds ist ein kürzeres Gespräch in der Organisation, der es
 beigetreten ist. Es fragt nach dem Namen nur, wenn das Konto keinen hat, nach der
@@ -1992,8 +1977,6 @@ Der Run-Verlauf unterscheidet die anfragende Person vom Herausgeber, dessen Bere
 Die Zeitraumwahl steht neben den Dashboard-Ansichten. Zuletzt erstellte Visualisierungen bevorzugen gespeicherte Vorschaubilder. Fehlt eines, wird die Zeichnung für ihren Besitzer rekonstruiert und in einem isolierten Rahmen gerendert, sobald sich die Kachel dem sichtbaren Bereich nähert. Dafür ist kein Browser auf dem Server erforderlich.
 
 Die Suche öffnest du über die Lupe neben dem Schalter zum Einklappen der Seitenleiste; das Tastenkürzel bleibt verfügbar. Auf dem Desktop hat der Arbeitsbereich einen abgerundeten Rahmen neben der Seitenleiste. Galerien zeigen Ressourcenkarten direkt auf der Seite.
-
-Das Dashboard zeigt Discover-Tipps nach seinen Daten. Briefing verwendet Zeilen mit Aktionen neben dem Text, wenn die Breite ausreicht. Erklärungen leerer Widgets lassen sich über ihre Zusammenfassung aufklappen; Fehler und Wiederholen bleiben sichtbar.
 
 Der Agenteneditor hebt Test, Im Chat öffnen und Veröffentlichen hervor; Im Chat öffnen und das Fortsetzen des Gesprächs erscheinen, sobald der Agent veröffentlicht ist. Weitere Aktionen enthält Teilen, die Übersichtskarte, das Fortsetzen des Gesprächs und Export. Aktivität vereint Zeitraum, Filter, Spaltenauswahl und Export in einer Leiste. Spalten können Autor, Oberfläche, Modell und Tokenanzahl anzeigen; Kosten, Dauer und Startzeit bleiben in der Haupttabelle.
 

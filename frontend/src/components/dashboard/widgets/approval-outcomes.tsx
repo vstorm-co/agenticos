@@ -1,16 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
-import { ClipboardCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Figure } from "@/components/ui";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
-import { formatShare } from "../format";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { SplitList } from "../primitives/split-list";
+import { useEverRan } from "./usage-body";
 import type { DashboardWidgetProps } from "./types";
 import { useWorkflowApprovalsSummary } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
+import type { WorkflowApprovalsSummary } from "@/lib/workflows/types";
 import { formatElapsed } from "@/lib/utils";
 
 /**
@@ -19,80 +17,59 @@ import { formatElapsed } from "@/lib/utils";
  * much, how long deciding took, and the five workflows asked most. Figures only -
  * no request's text reaches this card.
  */
-export function ApprovalOutcomesWidget({
-  title,
-  hint,
-  period,
-  seeAll,
-  options,
-}: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.widgets.approval-outcomes");
-  const locale = useLocale();
+export function ApprovalOutcomesWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const { summary, isLoading, error, refetch } = useWorkflowApprovalsSummary(
     period.from,
     period.to,
   );
 
-  const share = (value: number | null) => (value === null ? "-" : formatShare(value, locale));
+  const ran = useEverRan(period);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error || !summary ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : summary.requests === 0 ? (
-        <WidgetEmptyBody
-          icon={ClipboardCheck}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="approval-outcomes" period={ran} />
       ) : (
-        <div className="flex flex-1 flex-col gap-4">
-          <div className="grid grid-cols-3 gap-4">
-            <Figure label={t("unchanged")} value={share(summary.unchanged_rate)} />
-            <Figure
-              label={t("edited")}
-              value={summary.approved_edited.toLocaleString(locale)}
-              caption={
-                summary.edit_ratio_median !== null
-                  ? t("editedCaption", { ratio: formatShare(summary.edit_ratio_median, locale) })
-                  : summary.approved_edited > 0
-                    ? t("notMeasured")
-                    : undefined
-              }
-            />
-            <Figure
-              label={t("decideTime")}
-              value={
-                summary.decide_p50_seconds === null
-                  ? "-"
-                  : formatElapsed(summary.decide_p50_seconds * 1000)
-              }
-            />
-          </div>
-          <ul className="list-rows -mx-3">
-            {summary.workflows.map((workflow) => (
-              <li key={workflow.id}>
-                <Link
-                  href={ROUTES.WORKFLOW_RUNS(workflow.id)}
-                  className="list-row flex items-center justify-between gap-3 py-2 text-sm"
-                >
-                  <span className="truncate">{workflow.name}</span>
-                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                    {workflow.unchanged_rate === null
-                      ? t("rowRequests", { requests: workflow.requests })
-                      : t("row", {
-                          requests: workflow.requests,
-                          rate: formatShare(workflow.unchanged_rate, locale),
-                        })}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Decisions summary={summary} />
       )}
     </WidgetFrame>
+  );
+}
+
+function Decisions({ summary }: { summary: WorkflowApprovalsSummary }) {
+  const t = useTranslations("dashboard.widgets.approval-outcomes");
+  const { approved_unchanged: unchanged, approved_edited: edited, rejected } = summary;
+  return (
+    <>
+      <SplitList
+        parts={[
+          {
+            id: "unchanged",
+            label: t("unchanged"),
+            value: unchanged,
+            color: "var(--color-success)",
+          },
+          { id: "edited", label: t("edited"), value: edited, color: "var(--series-1)" },
+          {
+            id: "rejected",
+            label: t("rejected"),
+            value: rejected,
+            color: "var(--color-destructive)",
+          },
+        ]}
+      />
+      {summary.decide_p50_seconds === null ? null : (
+        <p className="text-muted-foreground mt-auto flex justify-between gap-3 pt-3 text-sm">
+          {t("decideTime")}
+          <span className="text-foreground">
+            {formatElapsed(summary.decide_p50_seconds * 1000)}
+          </span>
+        </p>
+      )}
+    </>
   );
 }

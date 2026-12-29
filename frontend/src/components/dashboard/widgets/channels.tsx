@@ -9,9 +9,8 @@ import { ROUTES } from "@/lib/constants";
 import { SurfaceIcon } from "@/components/runs/surface-icon";
 import { StatusList } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
-import { MessagesSquare } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 /**
@@ -27,21 +26,21 @@ import type { DashboardWidgetProps } from "./types";
  * hook is told so rather than firing a predictable 403 and drawing it as a
  * failure.
  */
-export function ChannelsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function ChannelsWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.channels");
   const { bots, isLoading, error, refetch } = useChannelBots(true);
   const { requests } = useChannelBindingRequests(true);
 
   if (isLoading) {
     return (
-      <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+      <WidgetFrame title={title} seeAll={seeAll} options={options}>
         <WidgetSkeleton />
       </WidgetFrame>
     );
   }
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {requests.length > 0 && (
         // Somebody is waiting on this card's reader: a decision, not a status.
         <Link
@@ -54,14 +53,11 @@ export function ChannelsWidget({ title, hint, seeAll, options }: DashboardWidget
       {error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : bots.length === 0 ? (
-        <WidgetEmptyBody
-          icon={MessagesSquare}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="channels" />
       ) : (
         <StatusList
-          rows={bots.map((bot) => ({
+          next="channels"
+          rows={bots.slice(0, 5).map((bot) => ({
             id: bot.id,
             label: bot.name,
             sub: t(`platforms.${bot.platform}`),

@@ -2244,6 +2244,23 @@ async def count_runs(
     return int(result or 0)
 
 
+async def first_run_started_at(
+    db: AsyncSession, *, organization_id: UUID, where: RunFilter | None = None
+) -> datetime | None:
+    """When the first run the dashboard counts started, whatever window it shows.
+
+    The window's own aggregates cannot tell "never ran" from "nothing in this
+    period"; this can, over the same filter and with evals and delegations out.
+    """
+    conditions = _window_conditions(
+        organization_id=organization_id,
+        start=datetime(1970, 1, 1, tzinfo=UTC),
+        end=datetime.now(UTC),
+        where=where,
+    )
+    return await db.scalar(select(func.min(AgentRun.started_at)).where(*conditions))
+
+
 async def count_distinct_users(
     db: AsyncSession,
     *,
@@ -2542,11 +2559,12 @@ async def runs_by_bin(
     end: datetime,
     step: timedelta,
     where: RunFilter | None = None,
-) -> list[tuple[datetime, int, int, Decimal, int]]:
-    """Runs, completions, cost and partial answers per `step`-wide bin, ascending and sparse.
+) -> list[tuple[datetime, int, int, Decimal, int, int]]:
+    """Runs, completions, cost, partial answers and failures per `step`-wide bin.
 
-    The last count is of the completions that are partial answers; they stay in
-    the completed count.
+    Ascending and sparse. The partial answers are completions and stay in the
+    completed count; a failure ran out of budget or was stopped in a loop as well
+    as simply failed.
 
     Bins are aligned to `start` with `date_bin`, so a caller zero-filling from
     `start` in steps of `step` meets every bin this returns on the same instant.
@@ -2564,12 +2582,13 @@ async def runs_by_bin(
             func.count(AgentRun.id).filter(
                 AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
             ),
+            func.count(AgentRun.id).filter(AgentRun.status.in_(_FAILED)),
         )
         .where(*conditions)
         .group_by(bucket)
         .order_by(bucket)
     )
-    return [(row[0], row[1], row[2], Decimal(row[3]), row[4]) for row in result.all()]
+    return [(row[0], row[1], row[2], Decimal(row[3]), row[4], row[5]) for row in result.all()]
 
 
 async def runs_by_hour(

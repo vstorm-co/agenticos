@@ -2,8 +2,6 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { Figure } from "@/components/ui";
-
 import { useMembers } from "@/hooks";
 import { useOrgStore } from "@/stores";
 import { heldRoleKey } from "@/lib/assignable-roles";
@@ -11,17 +9,17 @@ import { ROUTES } from "@/lib/constants";
 import { resolveStyle } from "@/lib/dashboard/registry";
 import { seriesColor } from "@/lib/dashboard/system";
 import { BarList } from "../primitives/bar-list";
-import { StackedMeter } from "../primitives/stacked-meter";
 import { WidgetFrame } from "../widget-frame";
-import { Users } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { CardFigure } from "../primitives/card-figure";
+import { SplitList } from "../primitives/split-list";
 import type { DashboardWidgetProps } from "./types";
 
 const ROLE_ORDER = ["owner", "admin", "builder", "operator", "member", "viewer"] as const;
 
 /** Count the built-in roles in catalog order, then custom roles by their stable IDs. */
-export function MembersWidget({ title, hint, options }: DashboardWidgetProps) {
+export function MembersWidget({ title, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.members");
   const locale = useLocale();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
@@ -41,30 +39,36 @@ export function MembersWidget({ title, hint, options }: DashboardWidgetProps) {
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
       seeAll={activeOrgId ? ROUTES.ORG_MEMBERS(activeOrgId) : undefined}
+      seeAllLabel={t("manage")}
+      options={options}
     >
       {isLoading ? (
-        <WidgetSkeleton variant="chart" />
+        <WidgetSkeleton shape="bars" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : total <= 1 ? (
-        <WidgetEmptyBody
-          icon={Users}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="members" />
       ) : (
-        <div className="flex h-full flex-col gap-4">
-          <Figure value={total.toLocaleString(locale)} unit={t("unit", { count: total })} />
-          {style === "bars" ? (
-            <BarList items={items} />
-          ) : (
-            <StackedMeter
-              segments={items.map((item, index) => ({ ...item, color: seriesColor(index) }))}
-            />
-          )}
-        </div>
+        <>
+          <CardFigure value={total.toLocaleString(locale)}>
+            {t("unit", { count: total })}
+          </CardFigure>
+          <div className="mt-3">
+            {style === "bars" ? (
+              <BarList items={items} />
+            ) : (
+              <SplitList
+                parts={items.map((item, index) => ({
+                  id: item.label,
+                  label: item.label,
+                  value: item.value,
+                  color: seriesColor(index),
+                }))}
+              />
+            )}
+          </div>
+        </>
       )}
     </WidgetFrame>
   );

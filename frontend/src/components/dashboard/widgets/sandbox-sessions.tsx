@@ -15,9 +15,8 @@ import {
 import type { SandboxConnectionRecord, SandboxSession } from "@/lib/sandbox-connections-api";
 import { SandboxActivity } from "./sandbox-activity";
 import { WidgetFrame } from "../widget-frame";
-import { Boxes } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 /**
@@ -34,30 +33,22 @@ import type { DashboardWidgetProps } from "./types";
  *
  * Ignores the period filter: a sandbox is either open now or it is not.
  */
-export function SandboxSessionsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function SandboxSessionsWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.sandbox-sessions");
   const [usage, setUsage] = useState(false);
   const { connections, isLoading, error, refresh } = useSandboxConnections();
   const host = primaryConnection(connections);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error !== null ? (
         <WidgetErrorBody onRetry={() => void refresh()} />
       ) : host === null ? (
-        <WidgetEmptyBody
-          icon={Boxes}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="sandbox-sessions" />
       ) : !holdsSessions(host) ? (
-        <WidgetEmptyBody
-          icon={Boxes}
-          title={t("elsewhere.title")}
-          description={t("elsewhere.description")}
-        />
+        <p className="text-muted-foreground text-sm">{t("elsewhere.title")}</p>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex items-center justify-between gap-2 text-xs">
@@ -86,7 +77,6 @@ function HostSessions({
   connection: SandboxConnectionRecord;
   usage: boolean;
 }) {
-  const t = useTranslations("dashboard.widgets.sandbox-sessions");
   const [watching, setWatching] = useState<string | null>(null);
   const { listing, error } = useSandboxSessions(connection.id, usage);
   const { agents } = useAgents();
@@ -96,11 +86,10 @@ function HostSessions({
   // running, the service is unreachable, or its credential was rotated away.
   if (error !== null) return <p className="text-destructive-ink text-xs">{error}</p>;
   if (listing === null) return <WidgetSkeleton rows={3} />;
-  if (listing.sessions.length === 0)
-    return <p className="text-muted-foreground text-xs">{t("nothingRunning")}</p>;
+  if (listing.sessions.length === 0) return <WidgetEmpty widget="sandbox-sessions" />;
 
   return (
-    <ul className="min-h-0 flex-1 space-y-2.5 overflow-auto">
+    <ul className="space-y-3">
       {listing.sessions.map((session) => (
         <SessionRow
           key={session.session_id}
@@ -131,7 +120,7 @@ function SessionRow({ connectionId, session, agentName, watching, onToggle }: Se
 
   return (
     <li className="space-y-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         {/* Hibernated is not dead: the sandbox was stopped to free a slot, and
             its files and its log are both still there. */}
         <Badge variant={session.alive ? "secondary" : "outline"} className="shrink-0">

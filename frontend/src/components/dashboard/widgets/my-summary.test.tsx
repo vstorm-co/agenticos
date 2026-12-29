@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,10 @@ import type { UsageStats } from "@/types/stats";
 import { MySummaryWidget } from "./my-summary";
 
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-usage-stats", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
@@ -68,7 +72,7 @@ function renderWidget(state: Record<string, unknown>) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <MySummaryWidget title="Your period" hint="" period={PERIOD} />
+        <MySummaryWidget title="Your period" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -84,52 +88,14 @@ describe("a person's own period", () => {
 
     expect(useUsageStatsMock).toHaveBeenCalledWith(
       { from: PERIOD.from, to: PERIOD.to },
-      { scope: "own" },
+      expect.objectContaining({ scope: "own" }),
     );
-  });
-
-  it("counts a handful of runs rather than a share, and names the failures", () => {
-    renderWidget({
-      usage: usage({
-        total_runs: 2,
-        by_status: [{ status: "failed", runs: 2 }],
-      }),
-    });
-
-    // "0% of 2 runs" hid that both failed: below five runs the figure is a count.
-    expect(screen.queryByText("0%")).toBeNull();
-    expect(screen.getByText(/of 2 runs/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "2 failed" }).getAttribute("href")).toContain(
-      "status=problems",
-    );
-  });
-
-  it("draws runs, how many finished and the spend over a bar for each day", () => {
-    renderWidget({ usage: usage() });
-
-    for (const label of ["Your runs", "Finished", "Spent"])
-      expect(screen.getByText(label)).toBeVisible();
-    expect(screen.getByText("73")).toBeVisible();
-    expect(screen.getByText("86%")).toBeVisible();
-    expect(screen.getByText("$5.00 spent")).toBeInTheDocument();
-    const days = within(screen.getByRole("list", { name: "Runs by day" })).getAllByRole("listitem");
-    expect(days.map((day) => day.textContent)).toEqual([
-      expect.stringContaining("30 runs"),
-      expect.stringContaining("43 runs"),
-    ]);
-  });
-
-  it("draws zeros while a period has no usage behind it", () => {
-    renderWidget({ usage: null });
-
-    expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
   it("offers a retry when the read fails, and a skeleton while it loads", async () => {
     const refetch = vi.fn();
     renderWidget({ error: new Error("502"), refetch });
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 

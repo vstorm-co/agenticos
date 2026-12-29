@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { CircleCheck, FlaskConical, GitMerge, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -15,7 +14,8 @@ import { ROUTES } from "@/lib/constants";
 import { stopOf } from "@/lib/improvement-steps";
 import { Perm } from "@/types/permissions";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { CardRows } from "../primitives/card-rows";
 import type { DashboardWidgetProps } from "./types";
 
 /** How many a card lists; the newest come first. */
@@ -27,14 +27,12 @@ interface Waiting {
   name: string;
   href: string;
   /** What the button does and where it leads; none for something the reader may not act on. */
-  action: { label: string; href: string; icon: "improve" | "merge" | "check" } | null;
+  action: { label: string; href: string } | null;
   what: string;
 }
 
 /** Which of the card's reads failed. */
 type Source = "agents" | "skills" | "checks" | "proposals" | "behind";
-
-const ICON = { improve: TrendingUp, merge: GitMerge, check: FlaskConical };
 
 /**
  * Improvement sessions waiting for a person - an agent's or a skill's: stopped after
@@ -44,7 +42,7 @@ const ICON = { improve: TrendingUp, merge: GitMerge, check: FlaskConical };
  * moved past, furthest behind first: a fork is caught up from here, a pinned agent on
  * its skill's page. Each is read apart, so one that fails leaves the others listed.
  */
-export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWidgetProps) {
+export function ImprovementsWaitingWidget({ title, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.improvements-waiting");
   const tErrors = useTranslations("dashboard.errors");
   const agents = useImprovementsAwaiting();
@@ -74,7 +72,7 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
     ]);
   const what = (item: Parameters<typeof stopOf>[0] & { next_step_blocked?: unknown }) =>
     t(item.next_step_blocked ? "what.blocked" : `what.${stopOf(item) ?? "result"}`);
-  const open = { label: t("open"), icon: "improve" as const };
+  const open = { label: t("open") };
   const checked = new Set(
     (checks.error ? [] : checks.checks).flatMap((item) =>
       item.proposal_id === null ? [] : [item.proposal_id],
@@ -112,7 +110,6 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
       action: {
         label: t("open"),
         href: `${ROUTES.SKILL_DETAIL(item.skill_id)}?tab=history${item.line.fork_id === null ? "" : `&show=fork:${item.line.fork_id}`}&check=${item.id}`,
-        icon: "check" as const,
       },
       what: t(`what.check.${item.status}`, { count: item.agents }),
       createdAt: item.created_at,
@@ -127,7 +124,7 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
         id: `proposal:${item.id}`,
         name: t("proposal", { name: item.name, kind: item.skill_id === null ? "new" : "edit" }),
         href: ROUTES.SKILLS,
-        action: { label: t("review"), href: ROUTES.SKILLS, icon: "check" as const },
+        action: { label: t("review"), href: ROUTES.SKILLS },
         what: t("what.proposal", { count: item.reaches.length + item.reaches_hidden }),
       })),
     ...(behind.error ? [] : (behind.behind?.items ?? [])).map((item) => {
@@ -149,7 +146,6 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
             ? {
                 label: t("catchUp"),
                 href: `${skill}/improve/new?fork=${item.fork.id}&merge=catch_up`,
-                icon: "merge" as const,
               }
             : { ...open, href: skill },
         what: t(`behind.${item.kind}`, {
@@ -161,38 +157,27 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
     }),
   ];
   return (
-    <WidgetFrame title={title} hint={hint} options={options}>
+    <WidgetFrame title={title} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : failed.length === made.length ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : items.length === 0 ? (
-        <WidgetEmptyBody
-          icon={CircleCheck}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="improvements-waiting" />
       ) : (
-        <ul className="divide-border divide-y text-sm">
-          {items.slice(0, SHOWN).map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-2">
-              <span className="min-w-0 space-y-0.5">
-                <Link href={item.href} className="block truncate font-medium">
-                  {item.name}
-                </Link>
-                <span className="text-muted-foreground block truncate text-xs">{item.what}</span>
-              </span>
-              {item.action && (
-                <Button asChild size="sm" variant="outline" className="shrink-0">
-                  <Link href={item.action.href}>
-                    <ActionIcon icon={item.action.icon} />
-                    {item.action.label}
-                  </Link>
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <CardRows
+          rows={items.slice(0, SHOWN).map((item) => ({
+            id: item.id,
+            title: item.name,
+            sub: item.what,
+            href: item.href,
+            end: item.action ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={item.action.href}>{item.action.label}</Link>
+              </Button>
+            ) : null,
+          }))}
+        />
       )}
       {!isLoading && failed.length > 0 && failed.length < made.length && (
         <div role="alert" className="text-muted-foreground flex items-center gap-2 text-xs">
@@ -210,9 +195,4 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
       )}
     </WidgetFrame>
   );
-}
-
-function ActionIcon({ icon }: { icon: keyof typeof ICON }) {
-  const Icon = ICON[icon];
-  return <Icon className="h-4 w-4" aria-hidden />;
 }

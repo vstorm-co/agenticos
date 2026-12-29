@@ -13,8 +13,9 @@ whole point:
   here would turn one retired widget into a 500 that takes the whole saved
   layout down with it — the opposite of "render the rest of the page".
 
-:data:`WIDGET_IDS`, :data:`SPANS` and :data:`ROWS` mirror
-`frontend/src/lib/dashboard/registry.ts`. `tests/test_dashboard_registry.py`
+:data:`WIDGET_IDS` and :data:`SPANS` mirror
+`frontend/src/lib/dashboard/registry.ts`; :data:`ROWS` only keeps arrangements
+saved while a card had a height of its own valid. `tests/test_dashboard_registry.py`
 fails if they drift, in either direction, so the mirror cannot rot the way a
 hand-copied list does.
 

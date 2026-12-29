@@ -9926,953 +9926,6 @@
     "versionLive": "Sürüm {version} yayında"
   },
   "dashboard": {
-    "edit": {
-      "customize": "Özelleştir",
-      "addWidget": "Widget ekle",
-      "saveAsPreset": "Farklı kaydet…",
-      "addTitle": "Widget ekle",
-      "addDescription": "Bir kart seçtiğinizde sürükleyip yerleştirmeye hazır olarak kontrol panelinize eklenir. Canlı verilerle önizlemek için satırın üzerine gelin. Aynı kartı birden fazla kez ekleyebilirsiniz.",
-      "searchPlaceholder": "Widgetlarda ara…",
-      "searchLabel": "Widgetlarda ara",
-      "noResults": "“{query}” ile eşleşen widget yok.",
-      "groups": {
-        "platform": "Platform",
-        "attention": "İlgi gerekiyor",
-        "usage": "Kullanım ve analiz",
-        "people": "Kişiler",
-        "sandboxes": "Sandbox ortamları",
-        "workspace": "Workspace’iniz"
-      },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "Canlı önizleme",
-      "previewHint": "Burada önizlemek için bir kartın üzerine gelin.",
-      "reset": "Varsayılana sıfırla",
-      "cancel": "İptal",
-      "save": "Kaydet",
-      "addSection": "Bölüm ekle",
-      "addToSection": "Bölüme ekle",
-      "topSection": "Üst",
-      "newSection": "Yeni bölüm",
-      "untitledSection": "Adsız bölüm",
-      "sectionLabel": "Bölüm adı",
-      "sectionPlaceholder": "Bölüm adı",
-      "removeSection": "Bölümü kaldır",
-      "collapse": "{title} bölümünü daralt",
-      "expand": "{title} bölümünü genişlet",
-      "accents": {
-        "neutral": "Renk yok",
-        "violet": "Mor",
-        "blue": "Mavi",
-        "green": "Yeşil",
-        "amber": "Kehribar",
-        "rose": "Pembe"
-      },
-      "customColour": "Özel renk",
-      "hide": "{title} bölümünü gizle",
-      "moveUp": "{title} bölümünü yukarı taşı",
-      "moveDown": "{title} bölümünü aşağı taşı",
-      "moveSectionUp": "{title} bölümünü yukarı taşı",
-      "moveSectionDown": "{title} bölümünü aşağı taşı",
-      "narrower": "{title} bölümünü daralt",
-      "wider": "{title} bölümünü genişlet",
-      "shorter": "{title} bölümünü kısalt",
-      "taller": "{title} bölümünü uzat",
-      "emptySection": "Buraya kart bırakın veya bu bölüme kart ekleyin.",
-      "emptyDraft": "Henüz kart yok. Kart ekleyin veya mevcut kontrol panelinizi korumak için işlemi iptal edin.",
-      "emptyTitle": "Kontrol paneliniz boş",
-      "emptyDescription": "Tüm kartları gizlediniz. Bazılarını geri ekleyin veya varsayılan düzene sıfırlayın.",
-      "saveFailed": "Kontrol paneliniz kaydedilemedi. Yeniden deneyin.",
-      "resetFailed": "Kontrol paneliniz sıfırlanamadı. Yeniden deneyin.",
-      "tempSaveTitle": "Bu düzeni kalıcı olarak saklamak ister misiniz?",
-      "tempSaveDescription": "Kaydetmek bu düzeni etkin kontrol paneliniz yapar ancak şablon olarak saklamaz. Varsayılana sıfırlamak veya başka bir düzen uygulamak bu düzenin yerini alır. Düzeni korumak ve istediğiniz zaman geri dönmek için kalıcı şablon olarak kaydedin.",
-      "tempSaveAsTemplate": "Şablon olarak kaydet",
-      "tempSaveKeep": "Şimdilik uygula",
-      "alreadyPlaced": "{count, plural, =1 {Sayfada} other {Sayfada ×#}}",
-      "optionsFor": "{title} ayarları",
-      "sectionColour": "{title} rengi"
-    },
-    "startChecklist": {
-      "title": "Başlayın",
-      "progress": "{total} adımdan {done} tanesi tamamlandı",
-      "next": "Sonraki adım",
-      "dismiss": "Kontrol listesini gizle",
-      "steps": {
-        "agent": "Agent oluştur",
-        "publish": "Yayımla",
-        "knowledge": "Bilgi tabanı ekle",
-        "channel": "Agentı ekibinizin sohbet ettiği yere ekleyin",
-        "profile": "Agentlara kendinizden bahsedin",
-        "chat": "Konuşma başlatın",
-        "routine": "Rutin oluşturun",
-        "connection": "Bir hizmet bağlayın"
-      },
-      "agentAsk": "İlk agentımı oluşturmama yardım et. Ne yapmasını istediğimi sor.",
-      "hints": {
-        "profile": "Yanıtların size uyması için rolünüz ve yaptığınız işler.",
-        "chat": "AgenticOS’a işinizle ilgili istediğinizi sorun.",
-        "routine": "Agentın bir görevi zamanlamaya göre yapmasını sağlayın.",
-        "connection": "Kendi hesabınızla e-postanızı, takviminizi veya dosyalarınızı bağlayın.",
-        "agent": "AgenticOS sizinle birlikte agent oluşturur.",
-        "publish": "Kullanıcılar onu sohbette ve kanallarda kullanabilsin.",
-        "knowledge": "Agentın yanıt verirken yararlanacağı belgeler.",
-        "channel": "Slack, Teams, Telegram, Mattermost, Discord veya Matrix, WhatsApp."
-      },
-      "left": "{count, plural, =1 {1 adım kaldı} other {# adım kaldı}}",
-      "start": "Başla",
-      "showAll": "Tüm adımları göster ({count})",
-      "showLess": "Daha az adım göster"
-    },
-    "views": {
-      "label": "Kontrol paneli görünümü",
-      "me": {
-        "label": "Ben",
-        "description": "Agentlarınız, konuşmalarınız ve sizden yanıt bekleyenler."
-      },
-      "org": {
-        "label": "Kuruluş",
-        "description": "Kuruluşun agentlarını nasıl kullandığı: neler çalıştı, maliyeti ne oldu ve ilgi gerektirenler."
-      },
-      "group": {
-        "label": "Grup",
-        "description": "Bir grubun agentlarını nasıl kullandığı: üyelerinin runları, harcamaları ve alışkanlıkları.",
-        "pick": "Grup seç"
-      },
-      "deployment": {
-        "label": "Dağıtım",
-        "description": "Dağıtımın tamamı: tüm kuruluşlar, servisler ve yanıt kalitesi."
-      }
-    },
-    "greeting": {
-      "night": "Merhaba",
-      "nightNamed": "Merhaba, {name}",
-      "morning": "Günaydın",
-      "afternoon": "İyi günler",
-      "evening": "İyi akşamlar",
-      "morningNamed": "Günaydın, {name}",
-      "afternoonNamed": "İyi günler, {name}",
-      "eveningNamed": "İyi akşamlar, {name}",
-      "waiting": {
-        "questions": "{count, plural, other {yanıt bekleyen # soru}}",
-        "approvals": "{count, plural, other {onay bekleyen # işlem}}",
-        "review": "{count, plural, =1 {incelenecek 1 yanıt} other {incelenecek # yanıt}}",
-        "suites": "{count, plural, =1 {başarısız 1 test paketi} other {başarısız # test paketi}}",
-        "suggestions": "{count, plural, other {Gelen Kutusunda # öneri}}"
-      },
-      "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
-      "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
-      "nothingWaiting": "Sizden yanıt bekleyen bir şey yok.",
-      "waitingOn": "<b>{items}</b> var.",
-      "help": "Gününüze tek bakışta: ajanlarınızın yaptıkları, sizi bekleyenler ve kurulması kalanlar. Sekmeler kendi işiniz, kuruluş ve dağıtım arasında geçiş yapar."
-    },
-    "discover": {
-      "title": "AgenticOS’u keşfedin",
-      "subtitle": "Kendi modellerini kullan, araçlarını bağla ve sohbeti faydalı işe dönüştür.",
-      "previous": "Önceki ipuçları",
-      "next": "Daha fazla ipucu",
-      "dismissAll": "İpuçlarını gizle",
-      "dismiss": "{title} ipucunu gizle",
-      "tips": {
-        "mentions": {
-          "title": "@ ile agentı yönlendirin",
-          "body": "Sohbette @ yazıp agentın sunucularından, capabilitylerinden, skilllerinden veya ekip arkadaşlarından birini seçin. Bir etiket olarak görünür ve agent tam olarak onu kullanır.",
-          "cta": "Sohbette deneyin"
-        },
-        "commands": {
-          "title": "/ ile kısayollar",
-          "body": "Özetle, açıkla veya baştan başla gibi komutlar için sohbette / yazın ya da Settings → Slash commands altında kendi komutlarınızı oluşturun.",
-          "cta": "Sohbeti aç"
-        },
-        "mcp": {
-          "title": "Claude Code veya Cursor’dan kullanın",
-          "body": "AgenticOS aynı zamanda bir MCP sunucusudur: Claude Code, Codex veya Cursor’ı bağlayarak uygulamadan çıkmadan agent oluşturun, çalıştırın ve sonuçları okuyun.",
-          "cta": "Bir uygulama bağla"
-        },
-        "subagents": {
-          "title": "Agentların ekip olarak çalışmasını sağlayın",
-          "body": "Agenta Subagents capabilitysi ekleyin; bir araştırmacı veya inceleyen gibi iş arkadaşlarına görev dağıtsın. Nasıl birlikte çalıştıklarını izleyin.",
-          "cta": "Agentı aç"
-        },
-        "sandbox": {
-          "title": "Agenta kendi bilgisayarını verin",
-          "body": "Sandbox ile agent dosya yazar, kod çalıştırır ve konuşmalar arasında işini korur; sistemlerinizden güvenli biçimde yalıtılır.",
-          "cta": "Etkinleştir"
-        },
-        "apps": {
-          "title": "Yanıtları uygulamaya dönüştürün",
-          "body": "Agentlar raporları, kontrol panellerini ve küçük araçları bağlantıyla açılan Apps olarak yayımlar; veriler değişince günceller.",
-          "cta": "Uygulamalarınızı görün"
-        },
-        "routines": {
-          "title": "Agentları zamanlamayla çalıştırın",
-          "body": "Routines bir agentı her sabah, webhook geldiğinde veya e-posta ulaştığında başlatır; bulguları ekibinizin okuyacağı yere gönderir.",
-          "cta": "Rutin oluştur"
-        },
-        "channels": {
-          "title": "Ekibinizin sohbet ettiği yerde buluşun",
-          "body": "Slack, Teams, Telegram, Mattermost, Discord, Matrix veya WhatsApp’a bir agent ekleyin. Ekip üyeleri, konuşmayı sürdürdükleri yerde ona soru sorabilir.",
-          "cta": "Sohbet uygulaması ekle"
-        },
-        "browser": {
-          "title": "Agentın tarayıcı kullanmasını sağlayın",
-          "body": "Web browser ile agent tıklar, formları doldurur ve oturum açma gerektiren sayfaları okur. İstediğiniz an kontrolü devralabilirsiniz.",
-          "cta": "Tarayıcı erişimi ver"
-        },
-        "knowledge": {
-          "title": "Belgelerinizden yanıt alın",
-          "body": "Kılavuzları, sözleşmeleri veya tüm bir Drive’ı yükleyin; agentlar bu kaynaklardan yanıt verir ve yanıtın hangi sayfadan geldiğini gösterir.",
-          "cta": "Bilgi ekle"
-        },
-        "skills": {
-          "title": "Ekibinizin çalışma biçimini öğretin",
-          "body": "Skills; teklif şablonu veya işe alım kontrol listesi gibi yazılı yönergelerdir. Agent, görev gerektirdiğinde yükler.",
-          "cta": "Skill yaz"
-        },
-        "subscriptions": {
-          "title": "Claude veya Codex hesabını kullan",
-          "body": "Desteklenen bir Claude Code, ChatGPT (Codex) veya Antigravity hesabını bağla ve kendi sohbetlerinde modellerini seç.",
-          "cta": "Abonelik bağla"
-        },
-        "firstTask": {
-          "title": "Gerçek bir görevle başla",
-          "body": "Araştırma özeti, tablo karşılaştırması veya küçük bir uygulama iste. Dosya ekle ve sonuçları konuşmanda sakla.",
-          "cta": "İlk görevi dene"
-        },
-        "connectedTools": {
-          "title": "Günlük araçlarını bağla",
-          "body": "GitHub, Notion veya Google Workspace’i bağla. Ajanlar izin verdiğin hizmetler ve erişim kapsamında çalışsın.",
-          "cta": "Araçlarını bağla"
-        },
-        "projects": {
-          "title": "Projeyi bir arada tut",
-          "body": "İlgili sohbetleri, dosyaları ve talimatları bir projede topla. Yeni konuşmalar aynı bağlamı kullanabilir.",
-          "cta": "Projeleri aç"
-        },
-        "personalMemory": {
-          "title": "Kişisel bağlamını kontrol et",
-          "body": "Ajanların senin hakkında neler hatırladığını incele. Kendi bellek ayarlarında kayıtlı bilgileri düzelt veya sil.",
-          "cta": "Belleğini incele"
-        }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} bu dönemde hiçbir şey çalıştırmadı",
-      "body": "{count, plural, =0 {Henüz üye yok; kişi ekleyip grupla bir agent paylaşın.} =1 {Tek üyesi henüz agent çalıştırmadı. Grupla bir agent paylaşın; üyenin sohbetinde görünür.} other {# üyesinden hiçbiri agent çalıştırmadı. Grupla bir agent paylaşın; üyelerin sohbetinde görünür.}}",
-      "openGroup": "Grubu aç",
-      "widen": "Son 90 günü göster"
-    },
-    "widgets": {
-      "summary": {
-        "title": "Bu döneme genel bakış",
-        "description": "Runlar, nasıl sonuçlandıkları, maliyetleri ve kaç kişinin kullandığı.",
-        "runs": "Runlar",
-        "completed": "Tamamlandı",
-        "spend": "Harcama",
-        "people": "Etkin kişiler",
-        "ofMembers": "{total, plural, =1 {1 üyenin} other {# üyenin}}",
-        "delta": "Önceki döneme kıyasla",
-        "empty": {
-          "title": "Bu dönemde hiçbir şey çalışmadı",
-          "description": "Daha geniş bir aralık seçin veya bir agent çalıştırın."
-        },
-        "spendLabel": "{amount} harcandı"
-      },
-      "active-users": {
-        "empty": {
-          "description": "Kullanım, ilk kişinin ilk runıyla başlar.",
-          "title": "Henüz kimse hiçbir şey çalıştırmadı"
-        },
-        "subline": "bu dönemde agent çalıştırdı",
-        "title": "Etkin kişiler",
-        "description": "Bu dönemde ekipten kaç kişi agent çalıştırdı.",
-        "ofMembers": "{total, plural, =1 {1 üyenin} other {# üyenin}}",
-        "ran": "Agent çalıştırdı",
-        "didNot": "Çalıştırmadı"
-      },
-      "agents": {
-        "empty": {
-          "description": "Bu kuruluşta henüz hiçbir şey yayımlanmadı.",
-          "title": "Yayımlanmış agent yok"
-        },
-        "idle": "Yayımlandı ancak bu dönemde kullanılmadı:",
-        "title": "Agentlar: kullanılanlar ve unutulanlar",
-        "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu."
-      },
-      "approvals": {
-        "empty": {
-          "description": "Tüm onaylar karara bağlandı.",
-          "title": "Bekleyen yok"
-        },
-        "more": "Kuyrukta {count} tane daha",
-        "review": "İncele",
-        "title": "Karar bekliyor",
-        "waiting": "{ago} süredir bekliyor",
-        "description": "Bir araç çağrısı sırasında karar beklediği için duraklatılmış runlar.",
-        "someAgent": "Bir agent",
-        "forPerson": "{email} için · {ago} süredir bekliyor"
-      },
-      "budget-headroom": {
-        "empty": {
-          "description": "Kuruluş için budget belirleyin; budget_exceeded görünmeden önce kullanılabilir tutar burada gösterilir.",
-          "title": "Aylık sınır belirlenmemiş"
-        },
-        "headline": "Aylık {cap} sınırından {left} kaldı",
-        "title": "Kalan budget",
-        "description": "Kuruluşun ve kendi sınırı olan agentların aylık budgetından ne kadar kaldığı. Halka grafikteki budget_exceeded belirtiyse, burası nedenidir.",
-        "moreCapped": "{count, plural, =1 {Sınırı olan 1 agent daha} other {Sınırı olan # agent daha}}"
-      },
-      "conversations": {
-        "continue": "Devam et",
-        "empty": {
-          "description": "Bir agent kartından konuşma başlatın; sonra burada görünür.",
-          "title": "Henüz konuşma yok"
-        },
-        "title": "Kaldığınız yerden devam edin",
-        "untitled": "Adsız konuşma",
-        "description": "Son konuşmalarınızdan birine kaldığınız yerden devam edin."
-      },
-      "health": {
-        "empty": {
-          "description": "Sistem durumu kontrolü henüz yanıt vermedi.",
-          "title": "Servis durumu bildirimi yok"
-        },
-        "status": {
-          "healthy": "çalışıyor",
-          "not_checked": "kontrol edilmedi",
-          "unconfigured": "yapılandırılmadı",
-          "unhealthy": "çalışmıyor"
-        },
-        "title": "Servis durumu",
-        "description": "Veritabanı, kuyruk ve vektör deposunun yanıt verip vermediği.",
-        "services": {
-          "database": "Veritabanı",
-          "redis": "Redis",
-          "vector_store": "Vektör deposu",
-          "model_access": "Model erişimi",
-          "scheduler": "Zamanlanmış işler",
-          "map_tiles": "Sokak haritası altlığı"
-        }
-      },
-      "github-skills": {
-        "title": "GitHub'dan skill'ler",
-        "description": "GitHub'ı izleyen ve birini bekleyen skill'ler: incelenecek bir güncelleme, başarısız bir denetim ya da duraklatılmış otomatik yayımlama.",
-        "empty": {
-          "title": "Dikkat gerektiren bir şey yok",
-          "description": "İncelenecek güncellemeler, başarısız denetimler ve duraklatılmış otomatik yayımlamalar burada listelenir."
-        },
-        "more": "Ve Skill'ler sayfasında işaretlenmiş {count} tane daha."
-      },
-      "knowledge-freshness": {
-        "empty": {
-          "description": "Drive veya S3’ten eşitlenen koleksiyonların güncelliği burada gösterilir.",
-          "title": "Eşitleme kaynağı yok"
-        },
-        "failing": "başarısız",
-        "fresh": "güncel",
-        "neverSynced": "hiç eşitlenmedi",
-        "synced": "{ago} eşitlendi",
-        "title": "Bilgi eşitleme durumu",
-        "description": "Hangi bilgi koleksiyonlarının eşitlenmesinin durduğu."
-      },
-      "latency": {
-        "empty": {
-          "description": "Gecikme verisi için en az bir run tamamlanmış olmalı.",
-          "title": "Tamamlanan run yok"
-        },
-        "p50": "Ortanca (p50)",
-        "p95": "En yavaş %5 (p95)",
-        "title": "Gecikme",
-        "viewSlowest": "En yavaştan başlayarak bu runları aç",
-        "description": "Runların ortanca ve en uzun sürelerde ne kadar sürdüğü.",
-        "tail": "En yavaş %5, ortancanın {ratio}× katı sürüyor"
-      },
-      "mcp-health": {
-        "checked": "{ago} kontrol edildi",
-        "down": "çalışmıyor",
-        "downSince": "{ago} süredir çalışmıyor",
-        "empty": {
-          "description": "Katalogdan bir MCP sunucusu bağlayın; durumu burada gösterilir.",
-          "title": "Bağlı MCP sunucusu yok"
-        },
-        "title": "Entegrasyonlar",
-        "unchecked": "henüz kontrol edilmedi",
-        "description": "Bağlı MCP sunucularının yanıt vermeye devam edip etmediği. Yanıt vermeyi sessizce bırakan sunucu, onu kullanan her agentın araçlarını devre dışı bırakır."
-      },
-      "reachable": {
-        "title": "Kimlere ulaşılabilir",
-        "description": "Kuruluşta şu anda kime ulaşılabildiği ve diğerlerinin nerede olduğu.",
-        "unit": "{count, plural, one {kişi şu anda müsait} other {kişi şu anda müsait}}",
-        "nobody": "Şu anda başka kimse müsait değil.",
-        "empty": {
-          "title": "Yalnızca siz",
-          "description": "Kimlere ulaşılabildiğini görmek için birini davet edin."
-        },
-        "states": {
-          "available": "Müsait",
-          "meeting": "Toplantıda",
-          "focus": "Odak",
-          "away": "Uzakta",
-          "offline": "Çevrimdışı"
-        }
-      },
-      "members": {
-        "empty": {
-          "description": "Birini davet edin; kullanım için insan gerekir.",
-          "title": "Yalnızca siz"
-        },
-        "roles": {
-          "admin": "Yönetici",
-          "builder": "Builder",
-          "member": "Üye",
-          "operator": "Operatör",
-          "owner": "Sahip",
-          "viewer": "Görüntüleyici"
-        },
-        "title": "Üyeler",
-        "description": "Kuruluştaki kişiler ve rolleri.",
-        "unit": "{count, plural, =1 {üye} other {üye}}"
-      },
-      "model-mix": {
-        "empty": {
-          "description": "İlk runla birlikte model dağılımı görünür.",
-          "title": "Bu dönemde run yok"
-        },
-        "modelRepaired": "{model} · {repaired} düzeltildi",
-        "notRecorded": "kaydedilmedi",
-        "title": "Runlarda kullanılan modeller",
-        "description": "Her runın kendi kaydına göre hangi modellerin kullanıldığı.",
-        "unit": "run"
-      },
-      "my-activity": {
-        "empty": {
-          "description": "Herhangi bir agent çalıştırın; yalnızca sizin görebileceğiniz geçmiş burada görünür.",
-          "title": "Henüz runınız yok"
-        },
-        "pending": "Runlarınızdan {count} tanesi birinin kararını bekliyor",
-        "title": "Etkinliğiniz",
-        "unit": "bu dönemde sizin çalıştırdığınız runlar",
-        "description": "Kendi runlarınız ve karar bekleyenler."
-      },
-      "my-agents": {
-        "empty": {
-          "description": "Henüz sizinle hiçbir şey paylaşılmadı; bir builderdan isteyin veya kendiniz oluşturun.",
-          "title": "Henüz agent yok"
-        },
-        "openChat": "Sohbeti aç",
-        "runs": "{count} run",
-        "shared": "paylaşıldı",
-        "sharedTitle": "Sizinle paylaşılan agentlar",
-        "title": "Agentlarınız",
-        "description": "Oluşturduğunuz ve sizinle paylaşılan agentlar."
-      },
-      "my-quality": {
-        "empty": {
-          "description": "Yanıtları beğenip beğenmediğinizi belirtin; kendi eğiliminiz burada görünür.",
-          "title": "Henüz puanlanmış yanıt yok"
-        },
-        "subline": "konuşmalarınızda puanlanan {count} yanıt içinden",
-        "title": "Sohbetlerinizdeki yanıt kalitesi",
-        "description": "Kendi sohbetlerinizdeki yanıtların aldığı puanlar."
-      },
-      "my-top-agents": {
-        "empty": {
-          "description": "Herhangi bir agent çalıştırın; en sık kullandıklarınız burada görünür.",
-          "title": "Henüz runınız yok"
-        },
-        "subline": "Bu dönemde yalnızca sizin çalıştırdığınız runlar; başkalarınınki değil.",
-        "title": "En sık kullandığınız agentlar",
-        "description": "En sık kullandığınız agentlar."
-      },
-      "org-ratings": {
-        "empty": {
-          "description": "Yanıtlara verilen puanlar burada görünür.",
-          "title": "Henüz puan yok"
-        },
-        "subline": "bu dönemde puanlanan {count} yanıtın olumlu olan oranı",
-        "title": "Yanıt kalitesi",
-        "description": "Kuruluştaki yanıtların aldığı puanlar.",
-        "bySurface": "{surface}: %{percent} olumlu"
-      },
-      "outcomes": {
-        "attention": "Bu dönemde {total, plural, =1 {1 run içinden} other {# run içinden}} {count} tanesi ilgi gerektirdi",
-        "completed": "tamamlandı",
-        "empty": {
-          "description": "İlk runla birlikte sonuç dağılımı görünür.",
-          "title": "Bu dönemde run yok"
-        },
-        "status": {
-          "awaiting_approval": "Onay bekliyor",
-          "budget_exceeded": "Budget aşıldı",
-          "completed": "Tamamlandı",
-          "partial": "Kısmi yanıt",
-          "failed": "Başarısız",
-          "other": "Çalışıyor veya iptal edildi"
-        },
-        "title": "Sonuçlar",
-        "description": "Runların nasıl sonuçlandığı: tamamlandı, başarısız oldu, budgetı aştı veya beklemeye geçti."
-      },
-      "platform": {
-        "active24h": "Son 24 saatte {count} etkin",
-        "agents": "Agentlar",
-        "conversations": "Konuşmalar",
-        "empty": {
-          "description": "Yeni dağıtımda başlangıç kuruluşu dışında kuruluş ve run yok.",
-          "title": "Henüz veri yok"
-        },
-        "organizations": "Kuruluşlar",
-        "title": "Platforma genel bakış",
-        "users": "Kullanıcılar",
-        "description": "Dağıtım genelindeki kuruluş, kişi, agent ve konuşma sayıları.",
-        "messages": "{count, plural, =1 {1 mesaj} other {# mesaj}}"
-      },
-      "platform-ratings": {
-        "empty": {
-          "description": "Dağıtım genelinde henüz hiçbir yanıt puanlanmadı.",
-          "title": "Henüz puan yok"
-        },
-        "subline": "tüm kuruluşlarda puanlanan {count} yanıtın olumlu olanı",
-        "title": "Dağıtım genelinde yanıt kalitesi",
-        "description": "Dağıtım genelindeki yanıtların aldığı puanlar."
-      },
-      "recent-failures": {
-        "budgetExceeded": "run sırasında budget aşıldı",
-        "empty": {
-          "description": "Bu dönemdeki tüm runlar sorunsuz tamamlandı.",
-          "title": "Başarısız run yok"
-        },
-        "failed": "başarısız",
-        "partial": "kısmi yanıt",
-        "open": "Runları aç",
-        "title": "Son başarısızlıklar",
-        "unknownAgent": "Bilinmeyen agent",
-        "description": "En yeniden başlayarak başarısız olan veya budgetı tükenen runlar.",
-        "timesFailed": "{count, plural, other {# kez}}"
-      },
-      "runs": {
-        "delta": "Önceki döneme kıyasla",
-        "empty": {
-          "description": "Bir agent yayımlayın, çalıştırmaları burada görünür.",
-          "title": "Bu dönemde run yok"
-        },
-        "title": "Zamana göre runlar",
-        "unit": "run",
-        "description": "Dönem boyunca her gün kaç run gerçekleştiği."
-      },
-      "sandbox-capacity": {
-        "elsewhere": "Daytona üzerindeki runlar burada değil, o hesaptaki sandbox sayısına dahildir.",
-        "empty": {
-          "description": "Bir sandbox hostu kaydedin; agentların kod çalıştırabileceği kalan alan burada görünür.",
-          "title": "Kayıtlı sandbox hostu yok"
-        },
-        "hostUncounted": "Hostun kendisinin ne kadar dolu olduğu burada gösterilemez. Bu kartta yer varken isteğiniz reddediliyorsa hostu başka biri doldurmuş olabilir.",
-        "openOfTenantLimit": "{limit} içinden {used}",
-        "openUncapped": "{count, plural, =1 {1 açık} other {# açık}}",
-        "title": "Sandbox kapasitesi",
-        "description": "Kullanılan sandbox kapasitesi: açık sandbox sayısı ve bu kuruluşa uygulanan üst sınır. 429 hatasına neden olan sayı budur."
-      },
-      "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "Açık sandboxlar, tüm host",
-          "hostResident": "Bellekte kalan sandboxlar, tüm host",
-          "perOrganization": "Bu kuruluş"
-        },
-        "default": "varsayılan",
-        "elsewhere": {
-          "description": "Daytona kendi izin listesini yayımlamaz; izin verilenler o hesaptaki bir ayarla belirlenir.",
-          "title": "Sandboxlar Daytona üzerinde çalışıyor"
-        },
-        "empty": {
-          "description": "Bir host kaydedin; izin verdiği çalışma ortamları burada görünür.",
-          "title": "Kayıtlı sandbox hostu yok"
-        },
-        "noMemoryCeiling": "sınır yok",
-        "noRuntime": "Bu servis hiçbir runtime’a izin vermiyor; dolayısıyla hiçbir agent burada kod çalıştıramaz.",
-        "title": "Sandbox runtime’ları",
-        "description": "Sandbox hostunun agentların çalıştırmasına izin verdiği ortamlar. Servisin başlangıçta koyduğu sınırlar kullanım sayılarını göstermez; yalnızca kuruluş başına olan sınır oran olarak gösterilebilir."
-      },
-      "sandbox-sessions": {
-        "activityOf": "{id} sandboxında yapılanları göster",
-        "elsewhere": {
-          "description": "Orada açılan oturumlar burada değil, o hesabın kendi kontrol panelinde görünür.",
-          "title": "Sandboxlar Daytona üzerinde çalışıyor"
-        },
-        "empty": {
-          "description": "Bir host kaydedin; agentlarınızın açtığı sandboxlar burada görünür.",
-          "title": "Kayıtlı sandbox hostu yok"
-        },
-        "hideActivity": "Gizle",
-        "idle": {
-          "hours": "{count} saattir boşta",
-          "minutes": "{count} dakikadır boşta",
-          "seconds": "{count} saniyedir boşta"
-        },
-        "memoryOfLimit": "{limit} içinden {used}",
-        "noActivity": "Bu sandbox için henüz etkinlik kaydedilmedi.",
-        "nothingRunning": "Şu anda çalışan bir şey yok. Agent ilk kez kod çalıştırdığında sandbox açılır.",
-        "runningOn": "{name} üzerinde",
-        "sampleUsage": "Bellek",
-        "sampleUsageHint": "Bellek ve CPU örneklemesi; her sandbox için hosta bir gidiş-dönüş isteği",
-        "scope": {
-          "agent": "agent genelinde paylaşılan",
-          "channel": "tek bir kanalda paylaşılan",
-          "conversation": "tek bir konuşmada paylaşılan",
-          "run": "yalnızca bir run için",
-          "unknown": "bu sürümün tanımadığı bir kapsam",
-          "user": "bir kişinin paylaştığı"
-        },
-        "showActivity": "Etkinlik",
-        "title": "Açık sandboxlar",
-        "tookMs": "{ms} ms",
-        "unattributed": "Agent kaydı yok",
-        "description": "Şu anda çalışan sandbox oturumları."
-      },
-      "shared-with-you": {
-        "agents": "Agentlar",
-        "collections": "Koleksiyonlar",
-        "empty": {
-          "description": "Birisi agent, koleksiyon veya skill paylaştığında burada görünür.",
-          "title": "Henüz paylaşım yok"
-        },
-        "skills": "Skills",
-        "title": "Sizinle paylaşılanlar",
-        "description": "Sizinle paylaşılan agentlar, bilgiler ve skills."
-      },
-      "spend": {
-        "delta": "Önceki döneme kıyasla",
-        "empty": {
-          "description": "Model maliyetleri her run için burada görünür.",
-          "title": "Henüz harcama yok"
-        },
-        "monthToDate": "Bu ay şu ana kadar: {amount}",
-        "notRecorded": "kaydedilmedi",
-        "title": "Harcama",
-        "unit": "bu dönemde",
-        "description": "Dönemin maliyeti ve bu takvim ayındaki toplam. Aylık tutar faturayla tutarlı olması için dönem filtresinden etkilenmez.",
-        "split": "Modeller için {models}{evals, select, none {} other { · değerlendirmeler için {evals}}}{improving, select, none {} other { · iyileştirmeler için {improving}}}{ingestion, select, none {} other { · dizinleme için {ingestion}}}",
-        "spentLabel": "{amount} harcandı"
-      },
-      "surfaces": {
-        "empty": {
-          "description": "Playground, web sohbeti, API, Slack, Telegram, Mattermost ve gömülü widget burada görünür.",
-          "title": "Bu dönemde run yok"
-        },
-        "names": {
-          "api": "HTTP API",
-          "embed": "Widget",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Zamanlama",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Web sohbeti",
-          "workflow": "Workflow",
-          "follow_ups": "Takip mesajları",
-          "proactive": "Proaktif",
-          "table": "Tablo",
-          "zalo": "Zalo"
-        },
-        "title": "Runların başlangıç noktaları",
-        "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",
-        "unit": "run"
-      },
-      "top-orgs": {
-        "agents": "Agentlar",
-        "empty": {
-          "description": "Yalnızca başlangıç kuruluşu var.",
-          "title": "Henüz kuruluş yok"
-        },
-        "members": "Üyeler",
-        "organization": "Kuruluş",
-        "title": "En etkin kuruluşlar",
-        "description": "Bu dağıtımın en yoğun kuruluşları.",
-        "owner": "Sahip",
-        "noOwner": "Sahibi yok"
-      },
-      "top-people": {
-        "columns": {
-          "cost": "Maliyet",
-          "lastRun": "Son run",
-          "person": "Kişi",
-          "runs": "Runlar"
-        },
-        "empty": {
-          "description": "İlk kişinin ilk runıyla birlikte adı burada görünür.",
-          "title": "Henüz kimse hiçbir şey çalıştırmadı"
-        },
-        "others": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
-        "title": "Kimler kullanıyor",
-        "description": "En fazla run çalıştıran kişiler ve maliyetleri. Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür."
-      },
-      "version-compare": {
-        "empty": {
-          "description": "Yeni sürüm yayımlayın; iki sürüm de bu dönemde run çalıştırdığında karşılaştırma görünür.",
-          "title": "Yalnızca bir sürüm çalıştı"
-        },
-        "metric": {
-          "completed": "Başarı oranı",
-          "cost": "Run başına maliyet",
-          "p95": "p95 gecikme",
-          "ratings": "Olumlu puanlar",
-          "runs": "Runlar"
-        },
-        "subline": "{agent} · {current} (geçerli) ve {previous}; yalnızca ilgili sürümde çalışmış runlar",
-        "title": "Sürümleri karşılaştır",
-        "description": "Yeni agent sürümünün öncekinden daha iyi çalışıp çalışmadığı."
-      },
-      "event-sources": {
-        "title": "Olay kaynakları",
-        "description": "Kaç webhook kaynağının etkin veya duraklatılmış olduğunu görün.",
-        "empty": "Henüz olay kaynağı yok",
-        "active": "Etkin",
-        "paused": "Duraklatıldı"
-      },
-      "routines": {
-        "title": "Rutinler",
-        "description": "Kimse başında değilken çalışan işler, en yakında başlayandan itibaren ve son çalışmanın sonucu.",
-        "unnamed": "Adsız rutin",
-        "cost": "${cost}",
-        "nextFire": "sonraki {at} ({zone})",
-        "paused": "duraklatıldı",
-        "neverRun": "henüz çalışmadı",
-        "fired": "başlatıldı",
-        "succeeded": "başarılı",
-        "ratedDown": "olumsuz puanlandı",
-        "partial": "kısmi yanıt",
-        "status": {
-          "failed": "başarısız",
-          "budget_exceeded": "budget aşıldı",
-          "guardrail_blocked": "koruma kuralıyla engellendi",
-          "loop_stopped": "döngü durduruldu",
-          "running": "çalışıyor",
-          "cancelled": "iptal edildi",
-          "awaiting_approval": "onay bekliyor"
-        },
-        "empty": {
-          "title": "Henüz otomatik çalışan rutin yok",
-          "description": "Zamanlama agentı belirli saatte çalıştırır; tetikleyici bir olay gerçekleştiğinde çalıştırır."
-        }
-      },
-      "channels": {
-        "title": "Kanallar",
-        "description": "Agentlara hangi mesajlaşma kanallarından ulaşılabildiği ve her kanalın açık olup olmadığı.",
-        "platforms": {
-          "telegram": "Telegram",
-          "slack": "Slack",
-          "mattermost": "Mattermost",
-          "teams": "Microsoft Teams",
-          "sms": "SMS",
-          "email": "Email",
-          "imessage": "iMessage",
-          "discord": "Discord",
-          "matrix": "Matrix",
-          "zalo": "Zalo"
-        },
-        "webhook": "dinliyor",
-        "polling": "düzenli sorguluyor",
-        "switchedOff": "kapalı",
-        "disconnected": "bağlantı kesildi",
-        "unknown": "bağlantı durumu bilinmiyor",
-        "empty": {
-          "title": "Henüz kanal yok",
-          "description": "Bir bot kaydedin; agentlarına Slack, Telegram veya Mattermost üzerinden ulaşılabilsin."
-        }
-      },
-      "knowledge": {
-        "title": "Bilgi",
-        "description": "Yüklenen içeriğin ne kadarının dizine eklenip erişilebilir durumda olduğu.",
-        "collections": "Koleksiyonlar",
-        "documents": "Belgeler",
-        "chunks": "Parçalar",
-        "notIndexed": "{count, plural, =1 {Dizine eklenmemiş 1 öğe} other {Dizine eklenmemiş # öğe}}",
-        "empty": {
-          "title": "Henüz koleksiyon yok",
-          "description": "Bir koleksiyon oluşturup belge yükleyin; agentların okuyabildikleri burada görünür."
-        }
-      },
-      "activity-rhythm": {
-        "title": "İşlerin gerçekleştiği zamanlar",
-        "description": "Haftanın günlerine ve saatlere göre runlar (UTC); sakin zaman aralıkları.",
-        "weekdays": {
-          "0": "Paz",
-          "1": "Pzt",
-          "2": "Sal",
-          "3": "Çar",
-          "4": "Per",
-          "5": "Cum",
-          "6": "Cmt"
-        },
-        "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} other {# run}}",
-        "hourTick": "{hour} sa",
-        "empty": {
-          "title": "Bu dönemde hiçbir şey çalışmadı",
-          "description": "Runlar zaman çizelgesine yerleştirildiğinde kullanım düzeni görünür."
-        }
-      },
-      "notifications": {
-        "title": "Bildirimler",
-        "description": "En son bildirimleriniz.",
-        "empty": {
-          "title": "Henüz bildirim yok",
-          "description": "Bildirimler burada görünür."
-        }
-      },
-      "artifacts": {
-        "title": "Uygulamalar",
-        "description": "Agentlarınızın en son yayımladığı uygulamalar.",
-        "empty": {
-          "title": "Henüz yayımlanmış bir şey yok",
-          "description": "Agentların yayımladığı raporlar ve kontrol panelleri burada görünür."
-        }
-      },
-      "department-spend": {
-        "title": "Bölümlere göre harcama",
-        "description": "Her bölümdeki kişilerin bu ay çalıştırdıkları ve bölüm sınırına göre harcama. Birden fazla bölümdeki kişi her bölümde sayılır.",
-        "ofCap": "{cap} içinden {spent}",
-        "empty": {
-          "title": "Henüz bölüm yok",
-          "description": "Ekibe göre harcamaları görmek için Departments sayfasında bölümler oluşturun."
-        }
-      },
-      "department-quality": {
-        "title": "Bölümlere göre yanıt kalitesi",
-        "description": "Bu dönemde her bölümdeki kişilerin yanıtları nasıl puanladığı; önce en az yararlı bulunanlar. Birden fazla bölümdeki kişi her bölümde sayılır.",
-        "row": "%{percent} yararlı · {total, plural, =1 {1 puan} other {# puan}}",
-        "empty": {
-          "title": "Henüz bölüm puanı yok",
-          "description": "Bir bölümdeki kişiler yanıtları puanladığında, yararlılık puanları bölüm bölüm burada görünür."
-        }
-      },
-      "my-summary": {
-        "title": "Döneminiz",
-        "description": "Günlük çalıştırmalarınız, kaçının tamamlandığı ve maliyetleri.",
-        "runs": "Runlarınız",
-        "finished": "Tamamlandı",
-        "spent": "Harcanan",
-        "spentLabel": "{amount} harcandı"
-      },
-      "projects": {
-        "title": "Projeler",
-        "description": "Projeleriniz, en son değiştirilen en üstte.",
-        "empty": {
-          "title": "Henüz proje yok",
-          "description": "Proje, içindeki tüm sohbetlerin paylaştığı talimatları ve dosyaları saklar."
-        }
-      },
-      "recent-visuals": {
-        "title": "Son görseller",
-        "description": "Agentlarınızın yakın zamanda sizin için çizdiği diyagramlar, açıklamalar ve sahneler.",
-        "app": "Uygulama",
-        "empty": {
-          "title": "Henüz çizim yok",
-          "description": "Visuals özelliği olan bir agente diyagram, açıklayıcı görsel veya 3B sahne çizmesini isteyin; burada görünür."
-        }
-      },
-      "background-jobs": {
-        "title": "Arka plan işleri",
-        "description": "İş kuyruğunda son 24 saatte tamamlanan ve başarısız olan işler.",
-        "empty": {
-          "title": "Henüz tamamlanan iş yok",
-          "description": "Son 24 saatte hiçbir arka plan işi tamamlanmadı."
-        }
-      },
-      "voice-minutes": {
-        "title": "Sesli görüşme dakikaları",
-        "description": "Dönemdeki görüşme dakikaları ve görüşme yapan agentlar.",
-        "minutes": "{minutes} dk",
-        "calls": "{count, plural, one {# arama} other {# arama}}",
-        "empty": {
-          "title": "Henüz sesli arama yok",
-          "description": "Üyeler veya ziyaretçiler agentı aradığında dakika bilgisi burada görünür."
-        },
-        "deletedAgent": "Silinen agent"
-      },
-      "tables": {
-        "title": "Tablolar",
-        "description": "Tablolarınız; en son yeniden adlandırılan veya yapısı değiştirilen en üstte.",
-        "empty": {
-          "title": "Henüz tablo yok",
-          "description": "Bir tablo oluşturduğunuzda burada görünür."
-        }
-      },
-      "workflows": {
-        "title": "Workflowlar",
-        "description": "Workflowlarınızın gerçek runlarının bu dönemde yaptıkları; en yoğun olanlar önce ve şu anda kullanıcı bekleyen run sayısı.",
-        "empty": {
-          "title": "Bu dönemde workflow runı yok",
-          "description": "Bir workflow yayımlayıp başlatın; runları burada görünür."
-        },
-        "needsYou": "{count, plural, one {# run sizden yanıt bekliyor} other {# run sizden yanıt bekliyor}}",
-        "runs": "Runlar",
-        "succeeded": "{count, number} başarılı",
-        "failed": "Başarısız",
-        "cost": "Maliyet",
-        "row": "{runs, plural, one {# run} other {# run}}",
-        "rowFailed": "{runs, plural, one {# run} other {# run}}, {failed, number} başarısız"
-      },
-      "approval-outcomes": {
-        "title": "Onay sonuçları",
-        "description": "Dönem boyunca workflowlarınızın istekleri hakkında verilen kararlar: önerildiği gibi onaylandı, düzenlendi veya reddedildi ve ne kadar sürdü.",
-        "empty": {
-          "title": "Bu dönemde onay isteği yok",
-          "description": "Onay adımı olan workflow, birinden onay istediğinde burada görünür."
-        },
-        "unchanged": "Önerildiği gibi onaylandı",
-        "edited": "Düzenlendi",
-        "editedCaption": "Ortanca değişiklik {ratio}",
-        "decideTime": "Karar verme süresi",
-        "notMeasured": "Değişiklik ölçülmedi",
-        "rowRequests": "{requests, plural, one {# istek} other {# istek}}",
-        "row": "{requests, plural, one {# istek} other {# istek}}, {rate} önerildiği gibi onaylandı"
-      },
-      "workflow-logs": {
-        "title": "Workflow logları",
-        "description": "Workflowlarınızın yazdığı en yeni log satırları ve son 24 saatte eklenenler; yalnızca gerçek runlar.",
-        "empty": {
-          "title": "Henüz log satırı yok",
-          "description": "Quick Log içeren workflow adımı her çalıştığında buraya yazar."
-        },
-        "lastDay": "Son 24 saatteki satırlar",
-        "errors": "Hatalar"
-      },
-      "suggestions": {
-        "title": "Brifing",
-        "description": "İzleme rutinlerinizin buldukları ve gece değerlendirmesinin önerdikleri; önce bekleyemeyecekler.",
-        "empty": {
-          "title": "Henüz öneri yok",
-          "description": "İzleme rutinlerinizin bulguları ve gece önerileri burada görünür.",
-          "descriptionOff": "Kuruluşunuzda proaktiflik kapalı."
-        },
-        "more": "{count, plural, =1 {Gelen kutunuzda 1 tane daha} other {Gelen kutunuzda # tane daha}}",
-        "seeAll": "Gelen kutusu",
-        "turnOn": "Ayarlardan aç"
-      },
-      "background-tasks": {
-        "description": "Devrettiğiniz işler ve sonuçları",
-        "title": "Arka plan konuları"
-      },
-      "rooms": {
-        "title": "Odalar",
-        "description": "Odalarınız; sizden bahsedenler ve en çok okunmamış mesajı olanlar en üstte.",
-        "empty": {
-          "title": "Henüz oda yok",
-          "description": "Sohbette bir oda oluşturun ya da orada açık bir odaya katılın."
-        }
-      },
-      "my-waiting": {
-        "title": "Sizi bekliyor",
-        "description": "Burada yanıtlanacak onaylar, sorular ve öneriler. Hiçbiri yoksa sayfadan kalkar."
-      },
-      "my-day": {
-        "title": "Bugün",
-        "description": "Bugün için planlanan rutinler ve bu haftaki görevleriniz."
-      },
-      "my-work": {
-        "title": "Ajanlarınız ne üzerinde çalışıyor",
-        "description": "Arka planda süren işler ve en son bitenler. Hiçbiri yoksa sayfadan kalkar."
-      }
-    },
-    "actions": {
-      "newChat": "Yeni sohbet"
-    },
     "activeSessions": "Etkin oturumlar",
     "allOtherSessionsRevoked": "Diğer tüm oturumlar iptal edildi",
     "breadcrumb": "İçerik yolu",
@@ -10881,9 +9934,8 @@
     "current": "Geçerli",
     "devicesCurrentlySignedYour": "Hesabınızda şu anda oturum açmış cihazlar.",
     "errors": {
-      "description": "İstek başarısız oldu. Sayfanın geri kalanı etkilenmedi; her kart ayrı ayrı hata verir.",
-      "retry": "Yeniden dene",
-      "title": "Yüklenemedi"
+      "title": "Yüklenemedi",
+      "retry": "Tekrar dene"
     },
     "everyDeviceSignedYour": "Bu cihaz hariç, hesabınızda oturum açmış diğer tüm cihazlardan çıkış yapılır.",
     "failedRevokeSession": "Oturum iptal edilemedi",
@@ -10905,38 +9957,760 @@
     "revokeAllOthers": "Diğer tümünü iptal et",
     "revokeSession": "Oturumu iptal et",
     "revokeSession2": "Oturumu iptal et",
-    "sections": {
-      "attention": "İlgi gerekiyor",
-      "deployment": "Dağıtım",
-      "people": "Kişiler ve kalite",
-      "sandboxes": "Agentların kod çalıştırdığı yer",
-      "usage": "Kullanım ve maliyet",
-      "workspace": "Workspace’iniz"
-    },
     "seeAll": "Tümünü gör",
     "sessionRevoked": "Oturum iptal edildi",
     "states": {
-      "loading": "Yükleniyor"
+      "loading": "Yükleniyor",
+      "noneFromAgent": "Bu agenttan bir şey yok",
+      "noneFromPerson": "Bu kişiden bir şey yok",
+      "widen": "90 günü göster",
+      "none": {
+        "1d": "Bugün bir şey yok",
+        "7d": "Son 7 günde bir şey yok",
+        "30d": "Son 30 günde bir şey yok",
+        "90d": "Son 90 günde bir şey yok",
+        "tm": "Bu ay bir şey yok",
+        "lm": "Geçen ay bir şey yok",
+        "custom": "Bu günlerde bir şey yok"
+      }
     },
     "title": "Kontrol paneli",
-    "whatThisShows": "{title} ne gösteriyor",
     "unknownDevice": "Bilinmeyen cihaz",
+    "widgets": {
+      "summary": {
+        "title": "Run'lar, sonuçlar ve maliyetler",
+        "empty": {
+          "title": "Rakamlar ilk chat ile başlar"
+        }
+      },
+      "active-users": {
+        "empty": {
+          "title": "Henüz kimse aktif olmadı"
+        },
+        "subline": "bu dönemde agent çalıştırdı",
+        "title": "Etkin kişiler",
+        "ofMembers": "{total, plural, =1 {1 kişiden} other {# kişiden}}"
+      },
+      "agents": {
+        "empty": {
+          "title": "Henüz agent yok",
+          "action": "Yeni Agent"
+        },
+        "idle": "{count, plural, one {Yayımlanan # agent çalışmadı} other {Yayımlanan # agent çalışmadı}}",
+        "title": "Agentlar",
+        "all": "Tüm agentlar",
+        "byRuns": "run sayısına göre"
+      },
+      "approvals": {
+        "empty": {
+          "title": "Karar bekleyen bir şey yok"
+        },
+        "review": "İncele",
+        "title": "Karar bekliyor",
+        "waiting": "{ago} süredir bekliyor",
+        "someAgent": "Bir agent",
+        "forPerson": "{email} için · {ago} süredir bekliyor"
+      },
+      "budget-headroom": {
+        "empty": {
+          "title": "Henüz bütçe yok",
+          "action": "Bütçe belirle"
+        },
+        "title": "Bütçeler",
+        "ofCap": "{cap} içinden {used}"
+      },
+      "conversations": {
+        "empty": {
+          "title": "Henüz chat yok",
+          "action": "Yeni sohbet"
+        },
+        "title": "Son chat'ler",
+        "untitled": "Adsız konuşma",
+        "all": "Tüm chat'ler"
+      },
+      "health": {
+        "empty": {
+          "title": "Henüz hiçbir hizmet yanıt vermedi"
+        },
+        "status": {
+          "healthy": "Çalışıyor",
+          "not_checked": "Kontrol edilmedi",
+          "unconfigured": "Ayarlanmamış",
+          "unhealthy": "Çalışmıyor"
+        },
+        "title": "Servisler",
+        "services": {
+          "database": "Veritabanı",
+          "redis": "Redis",
+          "vector_store": "Vektör deposu",
+          "model_access": "Model erişimi",
+          "scheduler": "Zamanlanmış işler",
+          "map_tiles": "Sokak haritası altlığı"
+        },
+        "setUpModels": "Modelleri ayarla"
+      },
+      "knowledge-freshness": {
+        "empty": {
+          "title": "Henüz eşitlenen klasör yok",
+          "action": "Klasör bağla"
+        },
+        "failing": "başarısız",
+        "fresh": "güncel",
+        "neverSynced": "hiç eşitlenmedi",
+        "synced": "{ago} eşitlendi",
+        "title": "Bilgi güncellemeleri"
+      },
+      "latency": {
+        "empty": {
+          "title": "Henüz tamamlanan run yok"
+        },
+        "p50": "Tipik",
+        "p95": "En yavaş %5",
+        "title": "Yanıt süresi",
+        "viewSlowest": "En yavaşları gör",
+        "typical": "tipik bir run için"
+      },
+      "mcp-health": {
+        "checked": "{ago} kontrol edildi",
+        "down": "çalışmıyor",
+        "downSince": "{ago} süredir çalışmıyor",
+        "empty": {
+          "title": "Henüz bağlantı yok",
+          "action": "Bir hizmet bağlayın"
+        },
+        "title": "Bağlantılar",
+        "unchecked": "henüz kontrol edilmedi"
+      },
+      "reachable": {
+        "title": "Şu an ulaşılabilir",
+        "empty": {
+          "title": "Burada yalnızca siz varsınız",
+          "action": "Kişi davet et"
+        },
+        "states": {
+          "available": "Müsait",
+          "meeting": "Toplantıda",
+          "focus": "Odak",
+          "away": "Uzakta",
+          "offline": "Çevrimdışı"
+        }
+      },
+      "members": {
+        "empty": {
+          "title": "Burada yalnızca siz varsınız",
+          "action": "Kişi davet et"
+        },
+        "roles": {
+          "admin": "Yönetici",
+          "builder": "Builder",
+          "member": "Üye",
+          "operator": "Operatör",
+          "owner": "Sahip",
+          "viewer": "Görüntüleyici"
+        },
+        "title": "Üyeler",
+        "unit": "{count, plural, =1 {kişi} other {kişi}}",
+        "manage": "Yönet"
+      },
+      "model-mix": {
+        "empty": {
+          "title": "Henüz model kullanılmadı",
+          "action": "Modelleri ayarla"
+        },
+        "modelRepaired": "{model} · {repaired} düzeltildi",
+        "notRecorded": "Kaydedilmedi",
+        "title": "Modeller",
+        "unit": "run"
+      },
+      "my-activity": {
+        "empty": {
+          "title": "Aktiviteniz ilk chat ile başlar"
+        },
+        "pending": "Runlarınızdan {count} tanesi birinin kararını bekliyor",
+        "title": "Etkinliğiniz",
+        "unit": "run"
+      },
+      "my-agents": {
+        "empty": {
+          "title": "Henüz bir agent oluşturmadınız",
+          "action": "Yeni Agent"
+        },
+        "openChat": "Chat",
+        "runs": "{count, plural, =1 {1 run} other {# run}}",
+        "shared": "Paylaşıldı",
+        "title": "Agentlarınız",
+        "openChatWith": "{agent} ile chat"
+      },
+      "my-quality": {
+        "empty": {
+          "title": "Henüz hiçbir yanıtı puanlamadınız"
+        },
+        "subline": "konuşmalarınızda puanlanan {count} yanıt içinden",
+        "title": "Puanlarınız"
+      },
+      "my-top-agents": {
+        "empty": {
+          "title": "Kullandığınız agentlar burada görünür",
+          "action": "Agentlara göz at"
+        },
+        "title": "Son agentlar",
+        "all": "Tüm agentlar"
+      },
+      "org-ratings": {
+        "empty": {
+          "title": "Henüz puan yok"
+        },
+        "subline": "bu dönemde puanlanan {count} yanıtın olumlu olan oranı",
+        "title": "Puanlar",
+        "bySurface": "{surface}: %{percent} olumlu"
+      },
+      "outcomes": {
+        "completed": "tamamlandı",
+        "empty": {
+          "title": "Henüz run yok"
+        },
+        "status": {
+          "completed": "Tamamlandı",
+          "failed": "Başarısız",
+          "partial": "Kısmi yanıt",
+          "budget_exceeded": "Budget tükendi",
+          "awaiting_approval": "Karar bekliyor",
+          "other": "Çalışıyor veya iptal edildi"
+        },
+        "title": "Sonuçlar"
+      },
+      "platform": {
+        "active24h": "Son 24 saatte {count} etkin",
+        "agents": "Agentlar",
+        "conversations": "Konuşmalar",
+        "empty": {
+          "title": "Henüz veri yok"
+        },
+        "organizations": "Kuruluşlar",
+        "title": "Tüm organizasyonlarda",
+        "users": "Kullanıcılar",
+        "messages": "{count, plural, =1 {1 mesaj} other {# mesaj}}"
+      },
+      "platform-ratings": {
+        "empty": {
+          "title": "Henüz puan yok"
+        },
+        "subline": "tüm kuruluşlarda puanlanan {count} yanıtın olumlu olanı",
+        "title": "Puanlar, tüm organizasyonlar"
+      },
+      "recent-failures": {
+        "budgetExceeded": "run sırasında budget aşıldı",
+        "empty": {
+          "title": "Başarısız run yok"
+        },
+        "failed": "Başarısız",
+        "partial": "kısmi yanıt",
+        "open": "Aç",
+        "title": "Başarısız run'lar",
+        "unknownAgent": "Bilinmeyen agent",
+        "timesFailed": "{count, plural, other {# kez}}"
+      },
+      "runs": {
+        "empty": {
+          "title": "Henüz run yok"
+        },
+        "title": "Runlar",
+        "unit": "run"
+      },
+      "sandbox-capacity": {
+        "elsewhere": "Daytona üzerindeki runlar burada değil, o hesaptaki sandbox sayısına dahildir.",
+        "empty": {
+          "title": "Agentlar henüz kod çalıştıramıyor",
+          "action": "Makine kur"
+        },
+        "openOfTenantLimit": "{limit} içinden {used}",
+        "openUncapped": "{count, plural, =1 {1 açık} other {# açık}}",
+        "title": "Kod çalıştırma"
+      },
+      "sandbox-policy": {
+        "default": "Varsayılan",
+        "elsewhere": {
+          "title": "Sandboxlar Daytona üzerinde çalışıyor"
+        },
+        "empty": {
+          "title": "Henüz ortam yok",
+          "action": "Makine kur"
+        },
+        "noRuntime": "Bu servis hiçbir runtime’a izin vermiyor; dolayısıyla hiçbir agent burada kod çalıştıramaz.",
+        "title": "İzin verilen ortamlar",
+        "upTo": "En fazla {memory}"
+      },
+      "sandbox-sessions": {
+        "activityOf": "{id} sandboxında yapılanları göster",
+        "elsewhere": {
+          "title": "Sandboxlar Daytona üzerinde çalışıyor"
+        },
+        "empty": {
+          "title": "Açık ortam yok"
+        },
+        "hideActivity": "Gizle",
+        "memoryOfLimit": "{limit} içinden {used}",
+        "noActivity": "Bu sandbox için henüz etkinlik kaydedilmedi.",
+        "runningOn": "{name} üzerinde",
+        "sampleUsage": "Bellek",
+        "sampleUsageHint": "Bellek ve CPU örneklemesi; her sandbox için hosta bir gidiş-dönüş isteği",
+        "showActivity": "Etkinlik",
+        "title": "Açık ortamlar",
+        "tookMs": "{ms} ms",
+        "unattributed": "Agent kaydı yok",
+        "scope": {
+          "agent": "agent genelinde paylaşılan",
+          "channel": "tek bir kanalda paylaşılan",
+          "conversation": "tek bir konuşmada paylaşılan",
+          "run": "yalnızca bir run için",
+          "unknown": "bu sürümün tanımadığı bir kapsam",
+          "user": "bir kişinin paylaştığı"
+        },
+        "idle": {
+          "hours": "{count} saattir boşta",
+          "minutes": "{count} dakikadır boşta",
+          "seconds": "{count} saniyedir boşta"
+        }
+      },
+      "shared-with-you": {
+        "agents": "Agentlar",
+        "collections": "Koleksiyonlar",
+        "empty": {
+          "title": "Henüz sizinle hiçbir şey paylaşılmadı"
+        },
+        "skills": "Skills",
+        "title": "Sizinle paylaşılanlar"
+      },
+      "spend": {
+        "empty": {
+          "title": "Henüz harcama yok",
+          "action": "Bütçe belirle"
+        },
+        "notRecorded": "Kaydedilmedi",
+        "title": "Maliyetler",
+        "capUsed": "Bu ay kullanılan bütçe",
+        "priciest": "En pahalı agentlar",
+        "inPeriod": "bu dönemde",
+        "ofCap": "bu ay {cap} bütçeden",
+        "thisMonth": "bu ay"
+      },
+      "surfaces": {
+        "empty": {
+          "title": "Henüz run yok"
+        },
+        "names": {
+          "api": "HTTP API",
+          "follow_ups": "Takip mesajları",
+          "embed": "Widget",
+          "mattermost": "Mattermost",
+          "playground": "Playground",
+          "schedule": "Zamanlama",
+          "slack": "Slack",
+          "telegram": "Telegram",
+          "web": "Web sohbeti",
+          "workflow": "Workflow",
+          "proactive": "Proaktif",
+          "table": "Tablo",
+          "zalo": "Zalo"
+        },
+        "title": "İşin başladığı yer",
+        "unit": "run",
+        "byRuns": "run sayısına göre"
+      },
+      "top-orgs": {
+        "agents": "Agentlar",
+        "empty": {
+          "title": "Henüz kuruluş yok",
+          "action": "Yeni kuruluş"
+        },
+        "members": "Üyeler",
+        "organization": "Kuruluş",
+        "title": "Kuruluşlar",
+        "owner": "Sahip",
+        "noOwner": "Sahibi yok"
+      },
+      "top-people": {
+        "empty": {
+          "title": "Henüz kimse agent kullanmadı",
+          "action": "Kişi davet et"
+        },
+        "title": "Kişiler",
+        "active": "{total} kişiden {active} aktif",
+        "all": "Tüm kişiler",
+        "runs": "{count, plural, =0 {Henüz run yok} =1 {1 run} other {# run}}"
+      },
+      "version-compare": {
+        "empty": {
+          "title": "Karşılaştırma bir agentın ikinci sürümünden sonra başlar"
+        },
+        "metric": {
+          "completed": "Başarı oranı",
+          "cost": "Run başına maliyet",
+          "p95": "p95 gecikme",
+          "ratings": "Olumlu puanlar",
+          "runs": "Runlar"
+        },
+        "subline": "{agent} · {current} (geçerli) ve {previous}; yalnızca ilgili sürümde çalışmış runlar",
+        "title": "Yeni sürüm ve önceki sürüm"
+      },
+      "event-sources": {
+        "title": "Olay kaynakları",
+        "empty": {
+          "title": "Henüz olay kaynağı yok",
+          "action": "Yeni kaynak"
+        },
+        "active": "Etkin",
+        "paused": "Duraklatıldı"
+      },
+      "routines": {
+        "title": "Rutinler",
+        "unnamed": "Adsız rutin",
+        "cost": "${cost}",
+        "nextFire": "sonraki {at} ({zone})",
+        "paused": "duraklatıldı",
+        "neverRun": "henüz çalışmadı",
+        "fired": "başlatıldı",
+        "succeeded": "başarılı",
+        "ratedDown": "olumsuz puanlandı",
+        "partial": "kısmi yanıt",
+        "status": {
+          "failed": "başarısız",
+          "budget_exceeded": "budget aşıldı",
+          "guardrail_blocked": "koruma kuralıyla engellendi",
+          "loop_stopped": "döngü durduruldu",
+          "running": "çalışıyor",
+          "cancelled": "iptal edildi",
+          "awaiting_approval": "onay bekliyor"
+        },
+        "empty": {
+          "title": "Henüz rutin yok",
+          "action": "Yeni rutin"
+        },
+        "all": "Tüm rutinler"
+      },
+      "channels": {
+        "title": "Kanallar",
+        "platforms": {
+          "telegram": "Telegram",
+          "slack": "Slack",
+          "mattermost": "Mattermost",
+          "teams": "Microsoft Teams",
+          "sms": "SMS",
+          "email": "Email",
+          "imessage": "iMessage",
+          "discord": "Discord",
+          "matrix": "Matrix",
+          "zalo": "Zalo"
+        },
+        "webhook": "dinliyor",
+        "polling": "düzenli sorguluyor",
+        "switchedOff": "kapalı",
+        "disconnected": "bağlantı kesildi",
+        "unknown": "bağlantı durumu bilinmiyor",
+        "empty": {
+          "title": "Agentlarla ekibinizin yazdığı yerde konuşun",
+          "action": "Kanal bağla"
+        }
+      },
+      "knowledge": {
+        "title": "Bilgi",
+        "notIndexed": "{count, plural, =1 {1 hazır değil} other {# hazır değil}}",
+        "empty": {
+          "title": "Agentlara yanıt için belge verin",
+          "action": "Belge ekle"
+        },
+        "documentCount": "{count, plural, =1 {1 belge} other {# belge}}",
+        "ready": "Hazır"
+      },
+      "activity-rhythm": {
+        "title": "Agentların çalıştığı saatler",
+        "weekdays": {
+          "0": "Paz",
+          "1": "Pzt",
+          "2": "Sal",
+          "3": "Çar",
+          "4": "Per",
+          "5": "Cum",
+          "6": "Cmt"
+        },
+        "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 run} other {# run}}",
+        "hourTick": "{hour}:00",
+        "empty": {
+          "title": "Yoğun saatler ilk run'lardan sonra görünür"
+        },
+        "few": "yaklaşık {count} run sonra"
+      },
+      "notifications": {
+        "title": "Bildirimler",
+        "empty": {
+          "title": "Bildirim yok"
+        }
+      },
+      "artifacts": {
+        "title": "Son uygulamalar",
+        "empty": {
+          "title": "Agentlarınızın yaptığı uygulamalar burada görünür",
+          "action": "Yeni uygulama"
+        },
+        "all": "Tüm uygulamalar"
+      },
+      "review-queue": {
+        "title": "Kontrol edilecek yanıtlar",
+        "empty": {
+          "title": "Kontrol edilecek yanıt yok"
+        },
+        "check": "Kontrol et"
+      },
+      "knowledge-gaps": {
+        "title": "Yanıtsız sorular",
+        "empty": {
+          "title": "Her soru yanıt buldu"
+        },
+        "asked": "{count, plural, =1 {Bir kez soruldu} other {# kez soruldu}}"
+      },
+      "department-spend": {
+        "title": "Gruba göre maliyetler",
+        "ofCap": "{cap} içinden {spent}",
+        "empty": {
+          "title": "Henüz grup yok",
+          "action": "Yeni grup"
+        },
+        "all": "Tüm gruplar"
+      },
+      "department-quality": {
+        "title": "Gruba göre puanlar",
+        "empty": {
+          "title": "Gruplardan henüz puan yok"
+        },
+        "all": "Tüm gruplar"
+      },
+      "my-summary": {
+        "title": "Rakamlarınız",
+        "empty": {
+          "title": "Rakamlarınız ilk chat ile başlar",
+          "action": "Yeni sohbet"
+        }
+      },
+      "eval-runs": {
+        "title": "Evals",
+        "empty": {
+          "title": "Henüz eval yok",
+          "action": "Eval çalıştır"
+        }
+      },
+      "projects": {
+        "title": "Projeler",
+        "empty": {
+          "title": "Henüz proje yok",
+          "action": "Yeni proje"
+        }
+      },
+      "recent-visuals": {
+        "title": "Son görseller",
+        "empty": {
+          "title": "Chat'lerdeki grafikler ve şemalar burada görünür"
+        }
+      },
+      "background-jobs": {
+        "title": "Arka plan işleri",
+        "empty": {
+          "title": "Son 24 saatte arka plan işi yok"
+        },
+        "window": "son 24 saat",
+        "finished": "Tamamlandı",
+        "failed": "Başarısız",
+        "said": "{count, plural, =1 {1 tamamlandı} other {# tamamlandı}}, {failed} başarısız"
+      },
+      "voice-minutes": {
+        "title": "Voice call'lar",
+        "minutes": "{minutes} dk",
+        "calls": "{count, plural, one {# çağrıda} other {# çağrıda}}",
+        "empty": {
+          "title": "Henüz sesli arama yok",
+          "action": "Sesi aç"
+        },
+        "deletedAgent": "Silinen agent"
+      },
+      "tables": {
+        "title": "Son tablolar",
+        "empty": {
+          "title": "Henüz tablo yok",
+          "action": "Yeni tablo"
+        },
+        "all": "Tüm tablolar"
+      },
+      "workflows": {
+        "title": "Workflowlar",
+        "empty": {
+          "title": "Henüz workflow yok",
+          "action": "Yeni workflow"
+        },
+        "needsYou": "{count, plural, one {# run sizden yanıt bekliyor} other {# run sizden yanıt bekliyor}}",
+        "row": "{runs, plural, =1 {1 run} other {# run}}",
+        "all": "Tüm workflow'lar",
+        "failedCount": "{count} başarısız"
+      },
+      "approval-outcomes": {
+        "title": "Workflow kararları",
+        "empty": {
+          "title": "Workflow'larda henüz karar yok"
+        },
+        "unchanged": "Onaylandı",
+        "edited": "Değişikliklerle onaylandı",
+        "decideTime": "Tipik bekleme",
+        "rejected": "Reddedildi"
+      },
+      "workflow-logs": {
+        "title": "Workflow logları",
+        "empty": {
+          "title": "Henüz hiçbir workflow log yazmadı"
+        },
+        "errorCount": "{count, plural, =1 {1 hata} other {# hata}}"
+      },
+      "eval-suites": {
+        "empty": {
+          "title": "Henüz eval paketi yok",
+          "action": "Yeni test paketi"
+        }
+      },
+      "suggestions": {
+        "title": "Öneriler",
+        "empty": {
+          "title": "Şu an öneri yok"
+        },
+        "seeAll": "Gelen kutusu",
+        "turnOn": "Ayarlardan aç"
+      },
+      "needs-attention": {
+        "title": "İlgi gerekiyor"
+      },
+      "authoring-suggestions": {
+        "title": "Önerilen değişiklikler",
+        "empty": {
+          "title": "Önerilen değişiklik yok"
+        }
+      },
+      "github-skills": {
+        "title": "GitHub'dan skill'ler",
+        "empty": {
+          "title": "GitHub'dan henüz skill yok",
+          "action": "GitHub'dan ekle"
+        },
+        "all": "Tüm skills"
+      },
+      "improvements-waiting": {
+        "title": "İncelenecek iyileştirmeler",
+        "empty": {
+          "title": "İncelenecek bir şey yok"
+        }
+      },
+      "phone-calls": {
+        "title": "Telefon görüşmeleri",
+        "empty": {
+          "title": "Henüz telefon görüşmesi yok",
+          "action": "Numara ayarla"
+        }
+      },
+      "background-tasks": {
+        "title": "Şu an çalışıyor",
+        "empty": {
+          "title": "Şu an çalışan agent yok"
+        }
+      },
+      "rooms": {
+        "title": "Odalar",
+        "empty": {
+          "title": "Henüz hiçbir odada değilsiniz",
+          "action": "Yeni oda"
+        },
+        "all": "Tüm odalar"
+      },
+      "my-waiting": {
+        "title": "Sizi bekliyor",
+        "empty": {
+          "title": "Sizi bekleyen bir şey yok"
+        }
+      },
+      "my-day": {
+        "title": "Bugün",
+        "empty": {
+          "title": "Bugün için görev yok",
+          "action": "Görev ekle"
+        }
+      },
+      "my-work": {
+        "title": "Son sonuçlar",
+        "empty": {
+          "title": "Biten işler burada görünür",
+          "action": "Bir agenta görev ver"
+        }
+      },
+      "datasets": {
+        "cases": "{count, plural, =1 {1 örnek} other {# örnek}}",
+        "empty": {
+          "action": "Yeni dataset"
+        }
+      }
+    },
+    "edit": {
+      "customize": "Özelleştir",
+      "addWidget": "Widget ekle",
+      "searchLabel": "Widgetlarda ara",
+      "noResults": "“{query}” ile eşleşen widget yok.",
+      "groups": {
+        "all": "Tümü",
+        "you": "Sizin için",
+        "usage": "Kullanım ve maliyetler",
+        "quality": "Kalite",
+        "data": "Veri",
+        "people": "Kişiler",
+        "system": "Sistem",
+        "automation": "Otomasyon"
+      },
+      "reset": "Varsayılan düzeni kullan",
+      "cancel": "İptal",
+      "save": "Kaydet",
+      "addSection": "Bölüm ekle",
+      "untitledSection": "Adsız bölüm",
+      "sectionLabel": "Bölüm adı",
+      "sectionPlaceholder": "Bölüm adı",
+      "removeSection": "Bölümü kaldır",
+      "collapse": "{title} bölümünü daralt",
+      "expand": "{title} bölümünü genişlet",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "emptyTitle": "Kontrol paneliniz boş",
+      "saveFailed": "Kontrol paneliniz kaydedilemedi. Yeniden deneyin.",
+      "resetFailed": "Kontrol paneliniz sıfırlanamadı. Yeniden deneyin.",
+      "tempSaveTitle": "Bu düzeni kalıcı olarak saklamak ister misiniz?",
+      "tempSaveDescription": "Başka bir düzen bunun yerini alır. İstediğiniz zaman dönmek için bir adla kaydedin.",
+      "tempSaveAsTemplate": "Adla kaydet",
+      "tempSaveKeep": "Sadece kullan",
+      "optionsFor": "{title} ayarları",
+      "title": "Panoyu özelleştir",
+      "addHere": "Buraya widget ekle",
+      "added": "Eklendi",
+      "kinds": "Widget türleri",
+      "moveBack": "Geri taşı",
+      "moveForward": "İleri taşı",
+      "remove": "Kaldır",
+      "collapseSection": "Daralt",
+      "expandSection": "Genişlet"
+    },
     "presets": {
       "menu": "Düzenler",
-      "heading": "Kaydedilmiş kontrol panelleri",
-      "default": "Varsayılan düzen",
-      "newBlank": "Boş düzen oluştur",
-      "empty": "Henüz kaydedilmiş kontrol paneli yok. Bir düzen oluşturup Farklı kaydet… seçeneğiyle buraya kaydedin.",
-      "saveTitle": "Bu kontrol panelini kaydet",
-      "saveDescription": "Mevcut düzeni istediğinizde geri dönebileceğiniz bir adla saklayın.",
+      "default": "Varsayılan",
+      "newBlank": "Boş başla",
+      "saveTitle": "Bu düzeni kaydet",
+      "saveDescription": "İstediğiniz zaman dönmek için bir ad verin.",
       "nameLabel": "Ad",
       "namePlaceholder": "Pazartesi değerlendirmesi",
       "saved": "“{name}” kaydedildi.",
-      "saveFailed": "Kontrol paneli kaydedilemedi. Bu ad kullanılıyor olabilir.",
-      "applyFailed": "Bu kontrol paneline geçilemedi. Yeniden deneyin.",
+      "saveFailed": "Bu düzen kaydedilemedi. Ad zaten kullanılıyor olabilir.",
       "delete": "{name} sil",
       "deleted": "“{name}” silindi.",
-      "deleteFailed": "Bu kontrol paneli silinemedi. Yeniden deneyin."
+      "deleteFailed": "O düzen silinemedi. Tekrar deneyin.",
+      "saveCurrent": "Bu düzeni kaydet"
     },
     "ratings": {
       "likes": "Yararlı",
@@ -10945,46 +10719,226 @@
       "dislikesCount": "{count, plural, =1 {1 yararlı değil} other {# yararlı değil}}"
     },
     "styles": {
-      "area": "Alan",
+      "area": "Çizgi",
       "bars": "Çubuklar",
       "donut": "Halka",
-      "list": "Liste",
-      "meter": "Gösterge",
-      "table": "Tablo",
-      "tiles": "Kutular"
+      "meter": "Çubuk"
     },
     "options": {
-      "window": "Zaman aralığı",
-      "style": "Stil",
+      "width": "Genişlik",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "Tam"
+      },
+      "style": "Şu şekilde göster",
+      "period": "Dönem",
+      "samePeriod": "Sayfayla aynı",
       "agent": "Agent",
+      "allAgents": "Tümü",
       "person": "Kişi",
-      "followPage": "Sayfa filtresi",
-      "allAgents": "Tüm agentlar",
       "everyone": "Herkes",
       "oneAgent": "Tek agent",
-      "onePerson": "Tek kişi",
-      "reset": "Sayfa filtresini yeniden izle"
+      "onePerson": "Tek kişi"
     },
     "pageStatus": "Durum",
     "morePageActions": "Diğer sayfa işlemleri",
+    "views": {
+      "label": "Kontrol paneli görünümü",
+      "me": {
+        "label": "Ben"
+      },
+      "org": {
+        "label": "Kuruluş"
+      },
+      "group": {
+        "label": "Grup",
+        "pick": "Grup seç"
+      },
+      "deployment": {
+        "label": "Dağıtım",
+        "title": "Tüm organizasyonlar"
+      }
+    },
+    "greeting": {
+      "night": "Merhaba",
+      "nightNamed": "Merhaba, {name}",
+      "morning": "Günaydın",
+      "afternoon": "İyi günler",
+      "evening": "İyi akşamlar",
+      "morningNamed": "Günaydın, {name}",
+      "afternoonNamed": "İyi günler, {name}",
+      "eveningNamed": "İyi akşamlar, {name}"
+    },
+    "discover": {
+      "next": "Sonraki ipucu",
+      "dismiss": "{title} ipucunu gizle",
+      "tips": {
+        "mentions": {
+          "title": "Bir chat'te @ yazın",
+          "body": "Kullanılacak agentı, dosyayı veya hizmeti seçin.",
+          "cta": "Dene"
+        },
+        "commands": {
+          "title": "Bir chat'te / yazın",
+          "body": "Bir komut kullanın veya Ayarlar'da kendinizinkini yazın.",
+          "cta": "Dene"
+        },
+        "mcp": {
+          "title": "AgenticOS'u Claude Code'dan kullanın",
+          "body": "Claude Code, Codex veya Cursor bağlayın.",
+          "cta": "Bağlan"
+        },
+        "subagents": {
+          "title": "Agentlar birlikte çalışsın",
+          "body": "Bir agent işin bir kısmını başkalarına verebilir.",
+          "cta": "Agentları aç"
+        },
+        "sandbox": {
+          "title": "Bir agent kod çalıştırsın",
+          "body": "Dosyalar ve programlar için kendi güvenli yerini alır.",
+          "cta": "Agentları aç"
+        },
+        "apps": {
+          "title": "Bir yanıtı uygulamaya dönüştürün",
+          "body": "Bir raporu veya küçük bir aracı bağlantıyla paylaşın.",
+          "cta": "Uygulamaları gör"
+        },
+        "routines": {
+          "title": "Agentlar programa göre çalışsın",
+          "body": "Her pazartesi, sormadan bir rapor.",
+          "cta": "Kur"
+        },
+        "channels": {
+          "title": "Agentlarla Slack veya Teams'te konuşun",
+          "body": "Ekibinizin yazdığı yerde yanıt verirler.",
+          "cta": "Bağlan"
+        },
+        "browser": {
+          "title": "Agentın tarayıcı kullanmasını sağlayın",
+          "body": "Sayfaları açar ve sizin için okur.",
+          "cta": "Agentları aç"
+        },
+        "knowledge": {
+          "title": "Belgelerinizden yanıt alın",
+          "body": "Dosya ekleyin, agentlar onlardan alıntı yapsın.",
+          "cta": "Belge ekle"
+        },
+        "skills": {
+          "title": "Agentlara nasıl çalıştığınızı öğretin",
+          "body": "Bir kez skill olarak yazın, her agentta kullanın.",
+          "cta": "Skills aç"
+        },
+        "subscriptions": {
+          "title": "Claude veya Codex hesabınızı kullanın",
+          "body": "Bir kez bağlayın, agentları kendi planınızla çalıştırın.",
+          "cta": "Bağlan"
+        },
+        "firstTask": {
+          "title": "Gerçek bir görevle başla",
+          "body": "Araştırma özeti, tablo karşılaştırması veya küçük bir uygulama iste. Dosya ekle ve sonuçları konuşmanda sakla.",
+          "cta": "İlk görevi dene"
+        },
+        "connectedTools": {
+          "title": "E-postanızı ve takviminizi bağlayın",
+          "body": "Agentlar orada sizin adınıza okur ve işlem yapar.",
+          "cta": "Bağlan"
+        },
+        "projects": {
+          "title": "Projeyi bir arada tut",
+          "body": "Chat'leri aynı dosyaları ve talimatları paylaşır.",
+          "cta": "Projeleri aç"
+        },
+        "personalMemory": {
+          "title": "Agentlara neyi hatırlayacaklarını söyleyin",
+          "body": "Sakladıkları her şeyi görür ve düzenlersiniz.",
+          "cta": "Belleği aç"
+        }
+      },
+      "tip": "İpucu"
+    },
     "appSession": "{platform} {version} için AgenticOS",
     "pushOn": "Push",
     "pushOnHint": "Bu cihaz push bildirimleri alır",
     "moreActions": "Diğer işlemler",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {1 run içinden} other {# run içinden}}",
-      "ofRunsFailed": "{total, plural, =1 {1 run içinden} other {# run içinden}} · <link>{failed} başarısız</link>"
-    },
     "myDay": {
-      "nothingWaiting": "Sizi bekleyen bir şey yok",
-      "noWork": "Devam eden iş yok",
-      "dayClear": "Bugün için plan yok",
       "openInbox": "Gelen kutusunu aç",
-      "runsByDay": "Güne göre çalıştırmalar",
-      "runs": "{count, plural, =0 {Çalıştırma yok} one {# çalıştırma} other {# çalıştırma}}",
       "today": "Bugün",
-      "tasks": "Görevleriniz",
-      "dueToday": "Bugün"
+      "dueToday": "Bugün",
+      "allTasks": "Tüm görevler",
+      "noTasks": "Bugün için görev yok",
+      "tick": "{task} görevini tamamlandı olarak işaretle",
+      "addTask": "Görev ekle",
+      "taskPlaceholder": "Ne yapılmalı?"
+    },
+    "usageTabs": {
+      "label": "Grafiğin gösterdiği",
+      "runs": "Runlar",
+      "finished": "Tamamlandı",
+      "spent": "Maliyetler",
+      "outOf": "{total} içinden {count}",
+      "unit": "{count, plural, =1 {run} other {run}}",
+      "filling": "Her run ile dolar",
+      "said": {
+        "runs": "{count, plural, =1 {1 run} other {# run}}",
+        "finished": "{count} tamamlandı",
+        "failed": "{count} başarısız"
+      }
+    },
+    "start": {
+      "title": "Başlayın",
+      "hide": "Gizle",
+      "progress": "{total} içinden {done}",
+      "done": "(tamamlandı)",
+      "agentsToTry": "Denenecek agentlar",
+      "allAgents": "Tüm agentlar",
+      "steps": {
+        "chat": {
+          "hint": "AgenticOS’a işinizle ilgili istediğinizi sorun.",
+          "action": "Yeni sohbet",
+          "title": "Chat başlat"
+        },
+        "about": {
+          "title": "Agentlara kendinizden bahsedin",
+          "hint": "Yanıtların size uyması için rolünüz ve yaptığınız işler.",
+          "action": "Ekle"
+        },
+        "connect": {
+          "title": "Bir hizmet bağlayın",
+          "hint": "Kendi hesabınızla e-postanızı, takviminizi veya dosyalarınızı bağlayın.",
+          "action": "Bağlan"
+        },
+        "routine": {
+          "title": "Rutin oluşturun",
+          "hint": "Agentın bir görevi zamanlamaya göre yapmasını sağlayın.",
+          "action": "Kur"
+        },
+        "agent": {
+          "title": "Agent oluştur",
+          "hint": "AgenticOS sizinle birlikte agent oluşturur.",
+          "action": "Oluştur"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "Yeni sohbet",
+      "ready": "Kullanıma hazır",
+      "chat": "Chat",
+      "chatWith": "{name} ile chat",
+      "webChat": "Web sohbeti",
+      "org": {
+        "title": "Henüz run yok",
+        "body": "Run'lar, sonuçlar ve maliyetler ilk chat'ten sonra görünür."
+      },
+      "group": {
+        "title": "Bu grupta henüz run yok",
+        "body": "Bir agent paylaşın, grubun rakamları burada görünsün.",
+        "share": "Agent paylaş",
+        "open": "Grubu aç",
+        "noRuns": "Henüz run yok",
+        "noAgents": "Bu grupla paylaşılan agent yok"
+      }
     }
   },
   "onboarding": {
@@ -11205,11 +11159,11 @@
       },
       "dashboard-customize": {
         "title": "Kendinize göre düzenleyin",
-        "body": "Özelleştir düzenleyicisini açar. Kartı bölümler arasında taşımak için sürükleyin; genişliğini satırın dörtte biri ile tamamı arasında ayarlamak için kenarından sürükleyin. Okumadığınız kartları gizleyin, katalogdan widget ekleyin; isterseniz aynı kartı agent başına bir kez ekleyin. Bölümleri yeniden adlandırabilir, renklendirebilir, daraltabilir ve yenilerini ekleyebilirsiniz. Kaydet düzeni korur, İptal değişiklikleri atar, Varsayılana sıfırla başlangıç düzenini geri getirir. Düzenler birden fazla düzeni saklar ve aralarında geçiş yapar; böylece pazartesi okuduğunuz düzenle acil bir durumda kullandığınız düzen farklı olabilir. Düzen yalnızca size özeldir."
+        "body": "Özelleştir ile kartları taşır, genişliklerini değiştirir, her birinin ne göstereceğini seçer ve widget listesinden yenilerini eklersiniz. Düzenler birkaç düzeni kendi adlarıyla saklar. Sizinkini başka kimse görmez."
       },
       "dashboard-filters": {
-        "title": "Dönemi seçin",
-        "body": "Bu sayfadaki tüm sayılar burada seçtiğiniz dönemi izler. Dönem URL’de saklanır, bu nedenle sayfayı yenilediğinizde kaybolmaz ve bağlantıyla paylaşılabilir."
+        "title": "Neye bakacağınızı seçin",
+        "body": "Kendi sayfanız, organizasyon ve bir grup arasında geçiş yapın. Organizasyon ve grup sayfalarında dönemi de seçebilirsiniz."
       },
       "finish": {
         "title": "Her şey hazır",
@@ -13646,7 +13600,6 @@
     "backgroundTasks": {
       "empty": "Arka plan konuları özelliği olan bir agent’tan, siz konuşmaya devam ederken işi devretmesini isteyin.",
       "emptyTitle": "Siz konuşmaya devam ederken işi devredin",
-      "returnInterrupted": "Sonucun iletilmesi kesildi",
       "status": {
         "awaiting_answer": "Yanıtınız bekleniyor",
         "awaiting_approval": "Onay bekleniyor",
@@ -18071,7 +18024,6 @@
   },
   "start": {
     "sidebarReminder": {
-      "snooze": "Yarın hatırlat",
       "manualTitle": "Rehberli kurulum",
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
@@ -18235,8 +18187,6 @@
     "checkAgain": "Yeniden kontrol edin",
     "lastResult": "Son tamamlanan sohbete devam edin",
     "tour": "Uygulamayı keşfedin",
-    "offerTitle": "Yararlı bir şeyle başlayın",
-    "offerHint": "Hazır bir örnek deneyin. Daha sonra geri dönebilirsiniz.",
     "openStart": "İlk adımlar",
     "later": "Daha sonra",
     "extrasTitle": "Sırada ne yapmak istersiniz?",
@@ -18286,7 +18236,6 @@
       "memberAction": "Bir örnek dene",
       "dismiss": "24 saat gizle"
     },
-    "snooze": "24 saat gizle",
     "guided": {
       "guideLabel": "Kurulum rehberin",
       "back": "Geri",

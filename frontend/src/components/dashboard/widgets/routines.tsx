@@ -5,9 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { StatusList, type StatusRow, type StatusTone } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
-import { Repeat } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { AgentFace } from "../agent-face";
+import { ROUTES } from "@/lib/constants";
 import type { DashboardWidgetProps } from "./types";
 import { usePermissions, useRuns } from "@/hooks";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
@@ -20,7 +21,7 @@ import type { AgentRun } from "@/types/runs";
 import type { Trigger } from "@/types/triggers";
 
 /** How many routines the card lists before it defers to the page. */
-const SHOWN = 6;
+const SHOWN = 4;
 
 /**
  * What runs with nobody at the keyboard, and how the last one went.
@@ -51,7 +52,7 @@ const SHOWN = 6;
  * run's surface: an event-fired run is stamped `SCHEDULE` too, so a
  * surface-based split would put both families in one bucket.
  */
-export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function RoutinesWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.routines");
   // The cadence sentence belongs to the triggers namespace, where the trigger
   // row and the chat's own summary read it from - one wording for "every 15
@@ -68,7 +69,7 @@ export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidget
 
   if (isLoading) {
     return (
-      <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+      <WidgetFrame title={title} seeAll={seeAll} options={options}>
         <WidgetSkeleton />
       </WidgetFrame>
     );
@@ -91,17 +92,13 @@ export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidget
     );
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} seeAllLabel={t("all")} options={options}>
       {isError ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : rows.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Repeat}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="routines" />
       ) : (
-        <StatusList rows={rows} />
+        <StatusList next="routines" rows={rows} />
       )}
     </WidgetFrame>
   );
@@ -146,6 +143,8 @@ function row(
     ]
       .filter((part) => part !== null)
       .join(" · "),
+    icon: <AgentFace agentId={trigger.agent_id} className="size-8" />,
+    href: `${ROUTES.ROUTINES}?routine=${trigger.id}`,
     pill,
     tone,
   };

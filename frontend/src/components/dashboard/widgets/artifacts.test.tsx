@@ -7,6 +7,10 @@ import type { Period } from "@/lib/dashboard/period";
 import { ArtifactsWidget } from "./artifacts";
 
 const useArtifactsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-artifacts", () => ({
   useArtifacts: (...args: unknown[]) => useArtifactsMock(...args),
 }));
@@ -16,7 +20,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-08-23", to: "2026-09-22" };
 function widget() {
   return render(
     <TooltipProvider>
-      <ArtifactsWidget title="Artifacts" hint="Recent pages" period={PERIOD} seeAll="/apps" />
+      <ArtifactsWidget title="Artifacts" period={PERIOD} seeAll="/apps" />
     </TooltipProvider>,
   );
 }
@@ -35,24 +39,9 @@ describe("ArtifactsWidget", () => {
       refetch: vi.fn(),
     });
     widget();
-    expect(useArtifactsMock).toHaveBeenCalledWith({ limit: 5 });
+    expect(useArtifactsMock).toHaveBeenCalledWith({ limit: 3 });
     expect(screen.getByRole("link", { name: /Weekly report/ })).toHaveAttribute("href", "/apps/a1");
     expect(screen.getByRole("link", { name: /Churn dashboard/ })).toBeInTheDocument();
-  });
-
-  it("marks a page with live data", () => {
-    useArtifactsMock.mockReturnValue({
-      artifacts: [
-        { id: "a1", title: "Weekly report", published_at: "2026-09-22T10:00:00Z", live: true },
-        { id: "a2", title: "Churn dashboard", published_at: "2026-09-20T10:00:00Z", live: false },
-      ],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
-    widget();
-    expect(screen.getAllByText("Live")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /Weekly report/ })).toHaveTextContent("Live");
   });
 
   it("says where a page comes from when there is none", () => {
@@ -63,7 +52,7 @@ describe("ArtifactsWidget", () => {
       refetch: vi.fn(),
     });
     widget();
-    expect(screen.getByText("Nothing published yet")).toBeInTheDocument();
+    expect(screen.getByText("Apps your agents make show up here")).toBeInTheDocument();
   });
 
   it("offers a retry when the listing failed, rather than an empty card", async () => {
@@ -75,8 +64,8 @@ describe("ArtifactsWidget", () => {
       refetch,
     });
     widget();
-    expect(screen.queryByText("Nothing published yet")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(screen.queryByText("Apps your agents make show up here")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });
 
@@ -88,7 +77,7 @@ describe("ArtifactsWidget", () => {
       refetch: vi.fn(),
     });
     widget();
-    expect(screen.queryByText("Nothing published yet")).toBeNull();
+    expect(screen.queryByText("Apps your agents make show up here")).toBeNull();
     expect(screen.queryByRole("link", { name: /Weekly/ })).toBeNull();
   });
 });

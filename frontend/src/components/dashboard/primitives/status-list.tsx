@@ -2,23 +2,22 @@
 
 import type { ReactNode } from "react";
 
+import type { WidgetId } from "@/lib/dashboard/registry";
 import { cn } from "@/lib/utils";
+import { CardRows } from "./card-rows";
 
 export type StatusTone = "ok" | "warn" | "err" | "neutral";
 
 export interface StatusRow {
-  /** What tells two rows apart when their labels match - two bots both named "test". */
+  /** Tells two rows of one name apart. Defaults to the label. */
   id?: string;
   label: string;
   sub?: string;
+  /** The state in a word - colour never says it alone. */
   pill: string;
   tone: StatusTone;
-  /**
-   * The row's own mark, drawn in place of the tone dot - a channel's brand
-   * glyph, a server's icon. The tone does not disappear with it: it moves to
-   * the mark's own colour, and the status word remains explicit.
-   */
   icon?: ReactNode;
+  href?: string;
 }
 
 const DOT: Record<StatusTone, string> = {
@@ -28,43 +27,47 @@ const DOT: Record<StatusTone, string> = {
   neutral: "bg-muted-foreground",
 };
 
-/** The same tones as {@link DOT}, for a row whose mark is a glyph, not a dot. */
-const MARK: Record<StatusTone, string> = {
-  ok: "text-foreground",
-  warn: "text-warning",
-  err: "text-destructive-ink",
-  neutral: "text-muted-foreground",
-};
-
-/** Quiet rows with an optional service mark and an explicitly named status. */
-export function StatusList({ rows, className }: { rows: StatusRow[]; className?: string }) {
+/** A state: a dot and the word it stands for. */
+export function StatusWord({ tone, children }: { tone: StatusTone; children: ReactNode }) {
   return (
-    <ul className={cn("space-y-1", className)}>
-      {rows.map((row) => (
-        <li key={row.id ?? row.label} className="flex min-h-9 items-center gap-3 py-1.5 text-sm">
-          {row.icon ? (
-            <span
-              className={cn(
-                "bg-foreground/[0.04] flex size-8 shrink-0 items-center justify-center rounded-lg",
-                MARK[row.tone],
-              )}
-              aria-hidden
-            >
-              {row.icon}
-            </span>
-          ) : null}
-          <span className="min-w-0 flex-1">
-            <span className="text-foreground block truncate font-medium">{row.label}</span>
-            {row.sub ? (
-              <span className="text-muted-foreground block truncate text-xs">{row.sub}</span>
-            ) : null}
-          </span>
-          <span className="text-muted-foreground inline-flex max-w-[45%] shrink-0 items-center gap-2 text-xs">
-            <span className={cn("size-1.5 shrink-0 rounded-full", DOT[row.tone])} aria-hidden />
-            <span className="truncate">{row.pill}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <span className="text-muted-foreground inline-flex items-center gap-2 text-xs">
+      <span className={cn("size-2 shrink-0 rounded-full", DOT[tone])} aria-hidden />
+      <span className="max-w-40 truncate">{children}</span>
+    </span>
+  );
+}
+
+/** Things that each are in some state: a mark, a name, a quiet line, the state. */
+export function StatusList({
+  rows,
+  next,
+  fill,
+}: {
+  rows: StatusRow[];
+  next?: WidgetId;
+  fill?: number;
+}) {
+  return (
+    <CardRows
+      next={next}
+      fill={fill}
+      rows={rows.map((row) => ({
+        id: row.id ?? row.label,
+        mark: row.icon ? <Tile>{row.icon}</Tile> : undefined,
+        title: row.label,
+        sub: row.sub,
+        href: row.href,
+        end: <StatusWord tone={row.tone}>{row.pill}</StatusWord>,
+      }))}
+    />
+  );
+}
+
+/** A glyph or a logo at a row's start. */
+export function Tile({ children }: { children: ReactNode }) {
+  return (
+    <span className="bg-foreground/[0.05] text-muted-foreground grid size-8 place-items-center rounded-lg [&_svg]:size-4">
+      {children}
+    </span>
   );
 }
