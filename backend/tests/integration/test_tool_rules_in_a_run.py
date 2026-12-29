@@ -32,6 +32,7 @@ from app.agents.capabilities import (
 )
 from app.agents.capabilities.approval import ApprovalGate
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, SubagentRef
+from app.core.background import drain
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalDecidedVia, RunStatus, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
@@ -280,6 +281,7 @@ async def _consent(db: AsyncSession, tenant: Tenant, trigger: AgentTrigger) -> N
 async def _fired(db: AsyncSession, trigger: AgentTrigger) -> AgentRun:
     await AgentTriggerService(db).fire(trigger.id)
     await db.commit()
+    await drain()
     await db.refresh(trigger)
     assert trigger.last_run_id is not None
     return await db.get_one(AgentRun, trigger.last_run_id)
