@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Give the CodeQL analysis 30 minutes. The Python analysis takes 12 to 20, so on
+  a slow runner the 20-minute limit cancelled it and blocked the merge. (#4389)
+
 ## [1.134.0] - 2026-12-25
 
 ### Added
