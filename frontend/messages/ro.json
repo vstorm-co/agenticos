@@ -19869,7 +19869,7 @@
     "regroupStarted": "Gruparea a început. Subiectele noi apar într-un minut sau două.",
     "checkAnswers": "{count, plural, =1 {Verifică 1 răspuns} few {Verifică # răspunsuri} other {Verifică # de răspunsuri}}",
     "checkAnswersHint": "Un model citește răspunsurile recente și comentariile de la evaluările negative pentru întrebările la care această bază de cunoștințe nu a putut răspunde.",
-    "checkStarted": "Se verifică răspunsurile. Subiectele noi apar la finalizare. Run-urile sale se găsesc în Activitate, inclusiv evaluările.",
+    "checkStarted": "Se verifică răspunsurile. Subiectele noi apar la finalizare. Run-urile sale sunt în Activitate. Pentru a le găsi, alege sursa „Agenți de sistem”.",
     "ungrouped": "{count, plural, =1 {1 întrebare așteaptă} few {# întrebări așteaptă} other {# de întrebări așteaptă}} să fie grupate. Gruparea rulează la fiecare 15 minute.",
     "questionCount": "{count, plural, =1 {Întrebat o dată} few {Întrebat de # ori} other {Întrebat de # de ori}}",
     "lastAsked": "Întrebat ultima dată {ago}",

@@ -19869,7 +19869,7 @@
     "regroupStarted": "Raggruppamento avviato. I nuovi argomenti appariranno tra un paio di minuti.",
     "checkAnswers": "{count, plural, =1 {Verifica 1 risposta} other {Verifica # risposte}}",
     "checkAnswersHint": "Un modello legge le risposte recenti e i commenti alle valutazioni negative per le domande a cui questa base di conoscenza non ha saputo rispondere.",
-    "checkStarted": "Verifica delle risposte in corso. I nuovi argomenti appariranno al termine. I relativi run sono in Attività, valutazioni incluse.",
+    "checkStarted": "Verifica delle risposte in corso. I nuovi argomenti appariranno al termine. I relativi run sono in Attività. Per trovarli, scegli l'origine “Agent di sistema”.",
     "ungrouped": "{count, plural, =1 {1 domanda è} other {# domande sono}} in attesa di raggruppamento. Il raggruppamento viene eseguito ogni 15 minuti.",
     "questionCount": "{count, plural, =1 {Chiesta 1 volta} other {Chiesta # volte}}",
     "lastAsked": "Ultima richiesta {ago}",

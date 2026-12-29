@@ -498,6 +498,9 @@ it.each([
   ["vi", vi],
   ["zh-hans", zhHans],
   ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
 ])("%s names a choice Activity has when a knowledge-gap check starts", (_locale, catalog) => {
   expect(catalog.knowledgeGaps.checkStarted).toContain(catalog.pages.runs.sourceSystem);
 });
@@ -603,6 +606,9 @@ it.each([
   ["vi", vi],
   ["zh-hans", zhHans],
   ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
 ])("%s reads out a conversation's cost in the currency it arrives in", (locale, catalog) => {
   const t = createTranslator({ locale, messages: catalog.chat.usage });
 
