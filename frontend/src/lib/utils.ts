@@ -117,8 +117,14 @@ export function timeAgo(dateStr: string, t: Translate, locale: string): string {
  * Month names and day-month order come from the runtime, not a translator, so it
  * takes the locale from the caller's `useLocale()` - hardcoding `en-US` here put
  * "Jul 31, 2026" on every locale's screen (#649).
+ *
+ * The day is the reader's own. Pass a `timeZone` for a day that was counted in one.
  */
-export function formatDate(date: Date | string | null | undefined, locale: string): string {
+export function formatDate(
+  date: Date | string | null | undefined,
+  locale: string,
+  timeZone?: string,
+): string {
   if (!date) return "-";
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "-";
@@ -126,6 +132,7 @@ export function formatDate(date: Date | string | null | undefined, locale: strin
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone,
   });
 }
 

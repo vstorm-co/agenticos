@@ -70,13 +70,14 @@ function windowLabel(
   locale: string,
 ): string {
   if (spend?.period_days != null) return t("lastDays", { days: spend.period_days });
-  const from = formatDate(spend?.from_date, locale);
+  // The window is counted in UTC days, as the chart beside it draws them.
+  const from = formatDate(spend?.from_date, locale, "UTC");
   // Null means "up to now", which is a word rather than a date - and rendering
   // it through `formatDate` would put a bare dash where the end of the window
   // should be.
   return spend?.to_date == null
     ? t("fromDateToNow", { from })
-    : t("fromDateToDate", { from, to: formatDate(spend.to_date, locale) });
+    : t("fromDateToDate", { from, to: formatDate(spend.to_date, locale, "UTC") });
 }
 
 /** A right-aligned money cell; `partial` marks a floor the way the run table does. */

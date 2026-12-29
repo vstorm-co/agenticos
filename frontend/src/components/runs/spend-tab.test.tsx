@@ -574,6 +574,26 @@ describe("the window these figures cover", () => {
     expect(screen.queryByText(/Last 30 days/)).toBeNull();
   });
 
+  it.each(["America/New_York", "Europe/Warsaw"])(
+    "names the days of the chart to a reader in %s",
+    async (timeZone) => {
+      vi.stubEnv("TZ", timeZone);
+      try {
+        serve({
+          period_days: null,
+          from_date: "2026-11-30T00:00:00Z",
+          to_date: "2026-12-29T23:59:59.999Z",
+        });
+
+        render(<Tab />, { wrapper });
+
+        expect(await screen.findByText("Nov 30, 2026 to Dec 29, 2026.")).toBeVisible();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it("says the range runs up to now when it has no end", async () => {
     // A word, not a date. `to` is optional on the route and defaults to now, and
     // putting that through the date formatter writes a bare dash where the end
