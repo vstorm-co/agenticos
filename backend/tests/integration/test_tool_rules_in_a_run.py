@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx2
 import pytest
@@ -41,6 +41,7 @@ from app.db.session import get_db_context
 from app.repositories import agent_run_repo, conversation_repo
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.tool_rules import OrganizationToolRuleSpec, RoutineRuleConsentCreate
+from app.services import run_heartbeat
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.approvals import ApprovalService
@@ -123,6 +124,13 @@ async def _calls(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse
 def _model() -> Iterator[None]:
     with patch("app.agents.model_resolver.build_model", lambda *_args: FunctionModel(_calls)):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _no_heartbeat(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A run that parks on its first call can end while the heartbeat opens its connection,
+    # and asyncpg then leaves an error behind that fails the test.
+    monkeypatch.setattr(run_heartbeat, "_beat", AsyncMock())
 
 
 async def _poster(db: AsyncSession, *, delegating: bool = False) -> tuple[Tenant, Agent]:
