@@ -5,6 +5,7 @@ without asking. They differ in which tools they have and in who may read the lis
 rule meets a tool, what the caller is shown, and what a consent takes is the same, and here.
 """
 
+import contextlib
 import hashlib
 import json
 from collections.abc import Callable, Iterable, Mapping
@@ -12,6 +13,7 @@ from dataclasses import asdict, dataclass
 from typing import NamedTuple
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import get as capability
@@ -147,7 +149,9 @@ async def agent_tools(
 ) -> AgentTools:
     """Every tool a run of `root` as `owner` can reach, its delegates' included.
 
-    With what the model provider would run itself: a rule keeps such a tool here.
+    With what the model provider would run itself: a rule keeps such a tool here. A
+    delegate that this deployment cannot read is left out. That does not say that the run
+    fails: it loads its delegates only as deep as the agent's `max_depth`.
 
     Args:
         as_person: The run acts as `owner`: it has their own accounts and the platform's
@@ -155,6 +159,9 @@ async def agent_tools(
         stand_ins: What the run calls instead of a connection. `None` where the
             replacement is gone, so the run goes without it.
         local: The run works on a person's own computer.
+
+    Raises:
+        BadRequestError: This deployment does not have a capability of `root`.
     """
     found: dict[OfferedTool, None] = {}
     unlisted: dict[UUID, ToolSource] = {}
@@ -162,11 +169,13 @@ async def agent_tools(
 
     for spec in await _agents_reached(db, root, owner.organization_id):
         by_delegate = spec is not root
-        found.update(
-            dict.fromkeys(
-                own_tools(spec, as_person=as_person, by_delegate=by_delegate, local=local)
-            )
-        )
+        try:
+            own = own_tools(spec, as_person=as_person, by_delegate=by_delegate, local=local)
+        except BadRequestError:
+            if by_delegate:
+                continue
+            raise
+        found.update(dict.fromkeys(own))
         for ref, bound in await RoutineAccessService(db).accounts(
             owner, spec, as_creator=as_person
         ):
@@ -437,7 +446,7 @@ def _target_of(item: RuledTool) -> RuleConsentTarget:
 async def _agents_reached(
     db: AsyncSession, root: AgentSpec, organization_id: UUID
 ) -> list[AgentSpec]:
-    """The root agent and every delegate version below it, each once."""
+    """The root agent and every delegate version below it that can be read, each once."""
     reached = [root]
     seen: set[UUID] = set()
     for spec in reached:
@@ -448,7 +457,9 @@ async def _agents_reached(
             version = await agent_repo.get_version(
                 db, delegate.agent_version_id, organization_id=organization_id
             )
-            if version is not None:
+            if version is None:
+                continue
+            with contextlib.suppress(ValidationError):
                 reached.append(AgentSpec.model_validate(version.spec))
     return reached
 

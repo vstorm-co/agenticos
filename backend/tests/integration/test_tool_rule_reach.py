@@ -122,6 +122,16 @@ class World:
             self.ctx, rule_id, ToolRuleUpdate.model_validate({**fields, "keep": _keep(*items)})
         )
 
+    async def breaks(self, agent: Agent, how: str) -> None:
+        """Leave the agent's published version as this deployment cannot read it."""
+        version = await self.db.get(AgentVersion, agent.current_version_id)
+        assert version is not None
+        wrong: dict[str, Any] = {"name": 1}
+        if how == "capability":
+            wrong = {"capabilities": [*version.spec["capabilities"], {"id": "gone"}]}
+        version.spec = version.spec | wrong
+        await self.db.flush()
+
     async def running(self) -> list[str | None]:
         """What would still send with nobody asked, by name."""
         rows = await self.db.execute(
@@ -485,6 +495,32 @@ class TestRoutines:
         about = {"source": "capability", "capability_id": "sandbox", "tool": "execute"}
         assert _names(await world.preview(about)) == ["Report"]
 
+    @pytest.mark.parametrize("how", ["unreadable", "capability"])
+    @pytest.mark.parametrize("whose", ["agent", "delegate"])
+    async def test_one_whose_agent_cannot_be_read_does_not_stop_the_rest(
+        self, world: World, whose: str, how: str
+    ) -> None:
+        mailer = await world.published("Mailer", mcp_servers=[_unasked(world.mail)])
+        assert mailer.current_version_id is not None
+        lead = await world.published(
+            "Lead",
+            mcp_servers=[_unasked(world.mail)],
+            capabilities=[CapabilityBindingSpec(id="subagents")],
+            subagents=[SubagentRef(agent_id=mailer.id, agent_version_id=mailer.current_version_id)],
+        )
+        await world.routine("Broken", agent=lead, policy={"delegates": "allow"})
+        await world.routine("Works")
+        await world.breaks(lead if whose == "agent" else mailer, how)
+        # A run of the lead may never get down to the delegate, so it may still send.
+        expected = ["Works"] if whose == "agent" else ["Broken", "Works"]
+
+        preview = await world.preview()
+        assert _names(preview) == expected
+
+        await world.save(*preview.items)
+        assert await world.running() == expected
+        await world.save(decision="deny", when=OUTSIDE)
+
     async def test_two_of_one_agent_at_different_versions(self, world: World) -> None:
         first = world.agent.current_version_id
         second = AgentVersion(
@@ -599,16 +635,41 @@ class TestWorkflows:
         assert _names(await world.preview()) == ["Runs"]
 
     async def test_one_that_cannot_run_does_not_stop_the_rest(self, world: World) -> None:
-        entry = _step("core.input")
-        gone = _step("integration.gone.step")
-        await world.workflow_of(
-            WorkflowGraph(entry_node_id=entry.id, nodes=(entry, gone)).model_dump(mode="json"),
-            "Broken",
-        )
         await world.workflow_of({"nodes": "?"}, "Unreadable")
         await world.workflow("Works")
 
         assert _names(await world.preview()) == ["Works"]
+
+    @pytest.mark.parametrize("broken", ["step", "settings", "agent", "its-capability"])
+    async def test_a_step_that_cannot_be_read_does_not_hide_the_others(
+        self, world: World, broken: str
+    ) -> None:
+        """A run makes the calls of the steps before it, and fails when it gets there."""
+        reporter = await world.published()
+        runs_it = {"agent": {"agent_id": str(reporter.id), "follow_live": True}}
+        if broken == "step":
+            last = _step("integration.gone.step")
+        elif broken == "settings":
+            last = _step("agent.run", agent="?")
+        else:
+            await world.breaks(reporter, "unreadable" if broken == "agent" else "capability")
+            last = _step("agent.run", **runs_it)
+        entry = _step("core.input")
+        send = _step("mcp.call", connection_id=str(world.mail.id), tool="send", approval="none")
+        publisher = await world.person("admin")
+        await world.workflow_of(
+            WorkflowGraph(entry_node_id=entry.id, nodes=(entry, send, last)).model_dump(
+                mode="json"
+            ),
+            "Sends first",
+            publisher=publisher,
+        )
+
+        assert _names(await world.preview()) == ["Sends first"]
+
+        await world.save()
+        told = (await world.db.scalars(select(Notification.recipient_user_id))).all()
+        assert told == [publisher]
 
 
 class TestOtherRules:
@@ -1141,15 +1202,8 @@ class TestPublishedAgents:
         assert (await world.preview(about)).agents == 1
 
     async def test_agents_this_deployment_cannot_read(self, world: World) -> None:
-        for spec in (
-            {"name": 1},
-            AgentSpec(name="Gone").model_dump(mode="json") | {"capabilities": [{"id": "gone"}]},
-        ):
-            agent = await world.published()
-            version = await world.db.get(AgentVersion, agent.current_version_id)
-            assert version is not None
-            version.spec = spec
-        await world.db.flush()
+        for how in ("unreadable", "capability"):
+            await world.breaks(await world.published(), how)
 
         assert (await world.preview()).agents == 1
 

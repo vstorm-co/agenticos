@@ -14,6 +14,7 @@ goes on, so a consent taken back stops within seconds.
 from collections.abc import Iterable, Sequence
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.organization_rules import RuleBook
@@ -215,7 +216,8 @@ class RoutineRuleConsentService:
     async def tools_of(self, trigger: AgentTrigger) -> AgentTools:
         """Every tool a run of the routine can reach, as its creator.
 
-        A routine whose agent or creator is gone reaches nothing.
+        A routine that cannot run reaches nothing: its creator is gone, or its agent is
+        gone or is one that this deployment cannot read.
         """
         nothing = AgentTools([], {})
         if trigger.created_by_user_id is None:
@@ -226,17 +228,16 @@ class RoutineRuleConsentService:
         if owner is None:
             return nothing
         try:
-            root = await self.access.version_spec(owner, trigger)
-        except NotFoundError, BadRequestError:
+            return await agent_tools(
+                self.db,
+                owner,
+                await self.access.version_spec(owner, trigger),
+                as_person=trigger.runs_as_creator,
+                stand_ins=await self._test_connections(trigger),
+                local=trigger.local_target is not None,
+            )
+        except NotFoundError, BadRequestError, ValidationError:
             return nothing
-        return await agent_tools(
-            self.db,
-            owner,
-            root,
-            as_person=trigger.runs_as_creator,
-            stand_ins=await self._test_connections(trigger),
-            local=trigger.local_target is not None,
-        )
 
     async def _test_connections(self, trigger: AgentTrigger) -> dict[UUID, McpConnection | None]:
         """What the routine's environment calls instead of a production connection.

@@ -12,12 +12,12 @@ from collections.abc import Iterator
 from typing import TYPE_CHECKING, NamedTuple
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.agents.tool_rules import RuleTarget, ToolSource
-from app.core.exceptions import AuthorizationError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.repositories import agent_repo, mcp_connection_repo, organization_tool_rule_repo
@@ -36,6 +36,7 @@ from app.services.integrations import PRODUCTS
 from app.services.mcp_connection import rule_source
 from app.services.routine_access import account_name
 from app.services.rule_consent_reviews import (
+    AgentTools,
     ConsentedWork,
     OfferedTool,
     RuleConsentReviews,
@@ -258,6 +259,9 @@ class WorkflowRuleConsentService:
     ) -> GraphTools:
         """The tools the graph's steps call, their agents' included, as the publisher's run.
 
+        A step that this deployment cannot read calls nothing: a run fails when it gets
+        there, after the calls of the steps before it.
+
         A run somebody else starts by hand acts as them. A tool of an account of their own
         is not in this list, and asks.
         """
@@ -289,12 +293,7 @@ class WorkflowRuleConsentService:
                 follows = follows or (
                     call.config.agent is not None and call.config.agent.follow_live
                 )
-                spec = await self._agent(ctx, publisher, call.config)
-                if spec is None:
-                    continue
-                reached = await agent_tools(
-                    self.db, publisher or ctx, spec, as_person=publisher is not None
-                )
+                reached = await self._agent_tools(ctx, publisher, call.config)
                 unlisted |= reached.unlisted
                 for tool in reached.tools:
                     offer(call.node, tool)
@@ -321,6 +320,20 @@ class WorkflowRuleConsentService:
             unlisted,
             follows,
         )
+
+    async def _agent_tools(
+        self, ctx: AuthContext, publisher: AuthContext | None, config: AgentRunConfig
+    ) -> AgentTools:
+        nothing = AgentTools([], {})
+        try:
+            spec = await self._agent(ctx, publisher, config)
+            if spec is None:
+                return nothing
+            return await agent_tools(
+                self.db, publisher or ctx, spec, as_person=publisher is not None
+            )
+        except BadRequestError, ValidationError:
+            return nothing
 
     async def _agent(
         self, ctx: AuthContext, publisher: AuthContext | None, config: AgentRunConfig
@@ -370,23 +383,33 @@ class WorkflowRuleConsentService:
 
 
 def _calls(graph: WorkflowGraph) -> Iterator[_Call]:
-    """What each enabled step runs.
-
-    A Python step may call every tool its author had, so only the ones its code names count.
-    """
+    """What each enabled step runs, but for those that cannot be read."""
     for node in graph.nodes:
         if node.disabled:
             continue
-        definition = node_definition(node.definition_id, node.definition_version)
-        if node.definition_id != PYTHON_ACTIONS:
-            picks = definition.config_schema if definition.id in _PICKS else None
-            config = None if picks is None else picks.model_validate(node.config)
-            yield _Call(node, definition, config)
+        try:
+            calls = _calls_of(node)
+        except BadRequestError, ValidationError:
             continue
-        script = PythonActionsConfig.model_validate(node.config)
-        for alias, binding in {**script.resolved_tools, **script.actions}.items():
-            if re.search(rf"\b{re.escape(alias)}\b", script.code):
-                yield _Call(node, binding.definition(), binding.binding_config())
+        yield from calls
+
+
+def _calls_of(node: NodeInstance) -> list[_Call]:
+    """What one step runs.
+
+    A Python step may call every tool its author had, so only the ones its code names count.
+    """
+    definition = node_definition(node.definition_id, node.definition_version)
+    if node.definition_id != PYTHON_ACTIONS:
+        picks = definition.config_schema if definition.id in _PICKS else None
+        config = None if picks is None else picks.model_validate(node.config)
+        return [_Call(node, definition, config)]
+    script = PythonActionsConfig.model_validate(node.config)
+    return [
+        _Call(node, binding.definition(), binding.binding_config())
+        for alias, binding in {**script.resolved_tools, **script.actions}.items()
+        if re.search(rf"\b{re.escape(alias)}\b", script.code)
+    ]
 
 
 def _name(node: NodeInstance) -> str:

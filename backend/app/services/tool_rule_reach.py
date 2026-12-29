@@ -437,14 +437,11 @@ class ToolRuleReachService:
         found: list[_Work] = []
         for workflow, version in sorted(rows, key=lambda row: (row[0].name, str(row[0].id))):
             try:
-                tools = await service.tools_of(
-                    ctx,
-                    WorkflowGraph.model_validate(version.graph),
-                    publisher_id=version.published_by_user_id,
-                )
-            except BadRequestError, ValidationError:
-                # It has a step or an agent that this deployment cannot read, so it cannot run.
+                graph = WorkflowGraph.model_validate(version.graph)
+            except ValidationError:
+                # This deployment cannot read it, so it cannot run.
                 continue
+            tools = await service.tools_of(ctx, graph, publisher_id=version.published_by_user_id)
             unlisted.update(tools.unlisted)
             found.append(
                 _Work(

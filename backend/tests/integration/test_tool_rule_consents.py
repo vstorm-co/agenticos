@@ -807,6 +807,20 @@ class TestWhatEndsOne:
         assert left.consent is not None and not left.consent.in_force
         assert not left.offered
 
+    async def test_one_for_an_agent_that_cannot_be_read_stays_to_be_taken_back(
+        self, world: World
+    ) -> None:
+        await world.rule()
+        await world.give()
+        version = await world.db.get(AgentVersion, world.agent.current_version_id)
+        assert version is not None
+        version.spec = {"name": 1}
+        await world.db.flush()
+
+        [left] = (await world.review()).items
+
+        assert not left.offered and left.consent is not None
+
     async def test_one_for_a_tool_the_agent_lost_stays_to_be_taken_back(self, world: World) -> None:
         await world.rule()
         await world.give()

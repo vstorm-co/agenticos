@@ -502,6 +502,26 @@ class TestWhatIsListed:
 
         assert [item.tool for item in (await world.review(version_id)).items] == ["send"]
 
+    @pytest.mark.parametrize("wrong", [{"name": 1}, {"capabilities": [{"id": "gone"}]}])
+    async def test_a_step_that_cannot_be_read_leaves_the_others_listed(
+        self, world: World, wrong: dict[str, Any]
+    ) -> None:
+        await world.rule()
+        broken = await world.agent(
+            mcp_servers=[OrgMcpServerRef(connection_id=world.mail.id, approval="none")]
+        )
+        broken.spec = broken.spec | wrong
+        version_id = await _published(
+            world,
+            _step("agent.run", agent={"agent_id": str(broken.agent_id), "follow_live": True}),
+            _step("integration.gone.step"),
+            world.send(),
+        )
+
+        [item] = (await world.review(version_id)).items
+
+        assert (item.tool, len(item.steps)) == ("send", 1)
+
     @pytest.mark.parametrize("gone", ["agent", "connection", "publisher"])
     async def test_what_is_gone_offers_nothing_and_breaks_nothing(
         self, world: World, gone: str
