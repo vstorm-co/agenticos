@@ -147,6 +147,7 @@ def _org_read(
         routines_may_trust_agent=org.routines_may_trust_agent,
         public_agenticos_attribution=org.public_agenticos_attribution,
         public_live_data=org.public_live_data,
+        rooms_enabled=org.rooms_enabled,
         text_to_speech=org.text_to_speech,
         speech_to_text_provider=org.speech_to_text_provider,
         speech_to_text_model=org.speech_to_text_model,
@@ -896,6 +897,20 @@ class OrganizationService:
                 target_type="organization",
                 target_id=str(org.id),
                 details={"from": before, "to": org.public_live_data},
+            )
+        if data.rooms_enabled is not None and data.rooms_enabled != org.rooms_enabled:
+            before = org.rooms_enabled
+            org = await organization_repo.set_rooms_enabled(
+                self.db, org, enabled=data.rooms_enabled
+            )
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.rooms_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before, "to": org.rooms_enabled},
             )
         if data.public_agenticos_attribution is not None:
             org = await organization_repo.set_public_agenticos_attribution(

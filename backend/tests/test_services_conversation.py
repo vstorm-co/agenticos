@@ -90,6 +90,10 @@ class MockConversation:
         self.reminder_state: dict[str, Any] | None = None
         self.plan_items: list[dict[str, Any]] | None = None
 
+    @property
+    def requires_rooms(self) -> bool:
+        return self.kind == "room" or bool(self.source_room_ids)
+
 
 class MockMessage:
     """Mock message for testing."""
@@ -1527,7 +1531,9 @@ class TestConversationServiceListMessages:
             mock_repo.count_messages = AsyncMock(return_value=2)
             mock_repo.conversation_cost = AsyncMock(return_value=None)
 
-            items, total, cost = await service.transcript(conv_id, organization_id=TEST_ORG_ID)
+            items, total, cost, _requires_rooms = await service.transcript(
+                conv_id, organization_id=TEST_ORG_ID
+            )
 
             assert len(items) == 2
             assert total == 2
@@ -2237,7 +2243,7 @@ class TestSayingATurnWasStopped:
         ):
             ratings.get_user_ratings_for_messages = AsyncMock(return_value={})
             ratings.get_rating_counts_for_messages = AsyncMock(return_value={})
-            items, total, _cost = await service.transcript(
+            items, total, _cost, _requires_rooms = await service.transcript(
                 conv_id, organization_id=TEST_ORG_ID, user_id=uuid4()
             )
             return items, total
@@ -2417,7 +2423,9 @@ class TestWhatTheThreadCost:
             mock_repo.count_messages = AsyncMock(return_value=0)
             mock_repo.conversation_cost = AsyncMock(return_value=None)
 
-            _items, _total, cost = await service.transcript(conv_id, organization_id=TEST_ORG_ID)
+            _items, _total, cost, _requires_rooms = await service.transcript(
+                conv_id, organization_id=TEST_ORG_ID
+            )
 
             assert cost is None
 
@@ -2435,7 +2443,9 @@ class TestWhatTheThreadCost:
                 return_value=(3_000, 300, Decimal("0.030000"), True)
             )
 
-            _items, _total, cost = await service.transcript(conv_id, organization_id=TEST_ORG_ID)
+            _items, _total, cost, _requires_rooms = await service.transcript(
+                conv_id, organization_id=TEST_ORG_ID
+            )
 
         assert cost is not None
         assert (cost.input_tokens, cost.output_tokens) == (3_000, 300)

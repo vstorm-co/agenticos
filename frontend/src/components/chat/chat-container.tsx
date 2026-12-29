@@ -1,5 +1,7 @@
 "use client";
 
+import { RoomsDisabled } from "@/components/rooms/rooms-disabled";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useWorkingStore } from "@/stores/working-store";
 
@@ -373,6 +375,23 @@ export function ChatContainer({
   // A room's members write to each other, and no agent answers (#3902): its
   // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
+  const roomsEnabled = useRoomsEnabled();
+  // A chat that quotes a room needs Rooms as much as the room does.
+  // Keep that requirement after a 404 from disabling Rooms clears access metadata.
+  const knownRequiresRooms =
+    inRoom || (access.conversation?.requires_rooms ?? listed?.requires_rooms) === true;
+  const [rememberedRoomsChat, setRememberedRoomsChat] = useState<string | null>(null);
+  if (
+    currentConversationId !== null &&
+    knownRequiresRooms &&
+    rememberedRoomsChat !== currentConversationId
+  ) {
+    setRememberedRoomsChat(currentConversationId);
+  }
+  const requiresRooms =
+    knownRequiresRooms ||
+    (currentConversationId !== null && rememberedRoomsChat === currentConversationId);
+  const roomDisabled = requiresRooms && !roomsEnabled;
   // Seen later, perhaps, than it was opened: by then only if it is still open.
   const readOpen = useCallback(
     (id: string) => {
@@ -400,7 +419,7 @@ export function ChatContainer({
     (roomPage && (!inRoom || currentConversationId !== requestedConversationId)) ||
     (redirectRooms && inRoom);
   useEffect(() => {
-    if (!redirectRooms || !inRoom || !currentConversationId) return;
+    if (!redirectRooms || !inRoom || !roomsEnabled || !currentConversationId) return;
     const url = new URL(window.location.href);
     const target = url.searchParams.get("id");
     if (target && target !== currentConversationId) return;
@@ -409,7 +428,15 @@ export function ChatContainer({
     // A subsequent bare /chat must not resume a room or redirect back to it.
     conversationApi.getState().reset();
     chatApi.getState().clearMessages();
-  }, [redirectRooms, inRoom, currentConversationId, router, conversationApi, chatApi]);
+  }, [
+    redirectRooms,
+    inRoom,
+    roomsEnabled,
+    currentConversationId,
+    router,
+    conversationApi,
+    chatApi,
+  ]);
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
   const conversationAgents = [
@@ -664,7 +691,7 @@ export function ChatContainer({
     sendComputerAccessResponse,
     reportVisual,
   } = useChat({
-    conversationId: currentConversationId,
+    conversationId: roomDisabled ? null : currentConversationId,
     askAllLocked,
     requestedQuestionRunId:
       currentConversationId === requestedConversationId ? requestedQuestionRunId : null,
@@ -675,8 +702,8 @@ export function ChatContainer({
     workspaceTarget: executionTarget,
     page,
     inRoom,
-    conversationKnown: accessKnown,
-    outboxReady: !readOnly,
+    conversationKnown: accessKnown && !roomDisabled,
+    outboxReady: !readOnly && !roomDisabled,
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
     onRoomMessageHeard: readWhenSeen,
@@ -1087,6 +1114,7 @@ export function ChatContainer({
     },
   };
 
+  if (roomDisabled) return <RoomsDisabled />;
   return (
     <>
       <LocalAccessDialog />

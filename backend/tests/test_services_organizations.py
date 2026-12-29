@@ -61,6 +61,7 @@ def _org_row(*, name: str) -> Organization:
         routines_may_trust_agent=False,
         ai_assistance_enabled=True,
         public_live_data=False,
+        rooms_enabled=True,
         public_agenticos_attribution=True,
         proactive_enabled=False,
         proactive_days=[1, 2, 3, 4, 5],
@@ -498,6 +499,42 @@ class TestOrganizationService:
             # Naming the value it already has changes, and records, nothing.
             await service.update(
                 org.id, OrganizationUpdate(public_live_data=True), requester_id=requester
+            )
+            assert audit.await_count == 1
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    async def test_an_owner_or_admin_switches_rooms_and_it_is_audited(self, service, mock_db, role):
+        org = _org_row(name="Acme")
+        requester = uuid.uuid4()
+
+        async def set_rooms(_db, row, *, enabled):
+            row.rooms_enabled = enabled
+            return row
+
+        with (
+            patch.object(
+                service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role=role)))
+            ),
+            patch("app.services.organization.organization_repo.update", new=AsyncMock()),
+            patch(
+                "app.services.organization.organization_repo.set_rooms_enabled",
+                new=AsyncMock(side_effect=set_rooms),
+            ),
+            patch("app.services.organization.record_audit", new=AsyncMock()) as audit,
+        ):
+            await service.update(
+                org.id, OrganizationUpdate(rooms_enabled=False), requester_id=requester
+            )
+            assert org.rooms_enabled is False
+            audit.assert_awaited_once()
+            assert audit.await_args.kwargs["action"] == "organization.rooms_changed"
+            assert audit.await_args.kwargs["details"] == {"from": True, "to": False}
+            assert audit.await_args.kwargs["actor_user_id"] == requester
+
+            # Naming the value it already has changes, and records, nothing.
+            await service.update(
+                org.id, OrganizationUpdate(rooms_enabled=False), requester_id=requester
             )
             assert audit.await_count == 1
 

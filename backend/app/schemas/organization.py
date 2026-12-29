@@ -214,6 +214,13 @@ class OrganizationUpdate(MonetaryInputSchema):
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
     )
+    rooms_enabled: bool | None = Field(
+        default=None,
+        description=(
+            "Enable Rooms, Global and direct messages. Omit or pass null to keep the "
+            "current setting. Requires 'org:settings'."
+        ),
+    )
     public_live_data: bool | None = Field(
         default=None,
         description=(
@@ -319,6 +326,9 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     public_agenticos_attribution: bool = Field(
         default=True,
         description="Show the AgenticOS GitHub footer on public pages and shared chats",
+    )
+    rooms_enabled: bool = Field(
+        default=True, description="Whether Rooms, Global and direct messages are available"
     )
     public_live_data: bool = Field(
         default=False,

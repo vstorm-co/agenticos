@@ -2497,6 +2497,31 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true");
   });
 
+  it("closes an open chat that quotes a room when the organization disables Rooms", async () => {
+    openShared({
+      share_permission: "view",
+      is_archived: false,
+      kind: "chat",
+      requires_rooms: true,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryDefaults(qk.organizations.list(), { staleTime: Infinity });
+    client.setQueryData(qk.organizations.list(), [{ id: "org-1", rooms_enabled: true }]);
+    render(
+      <QueryClientProvider client={client}>
+        <ChatContainer requestedConversationId="c-theirs" />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Here is the plan.", undefined, SETTLE)).toBeVisible();
+
+    act(() => {
+      client.setQueryData(qk.organizations.list(), [{ id: "org-1", rooms_enabled: false }]);
+    });
+
+    expect(await screen.findByText("Rooms are disabled for this organization.")).toBeVisible();
+    expect(screen.queryByText("Here is the plan.")).toBeNull();
+  });
+
   it("sends an old chat link to a room on to the room, answer and language kept", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     window.history.replaceState(null, "", "/pl/chat?id=c-theirs&message=m-9#reply");

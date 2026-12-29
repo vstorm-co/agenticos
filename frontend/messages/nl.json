@@ -7053,6 +7053,10 @@
         "title": "AgenticOS op gedeelde pagina's",
         "body": "Toon een kleine zwevende AgenticOS-badge met een GitHub-link op openbare apps, dashboards en rapporten, en onder gedeelde gesprekken."
       },
+      "org-rooms": {
+        "title": "Ruimtes",
+        "body": "Schakel ruimtes, Global en directe berichten in of uit voor de hele organisatie."
+      },
       "org-public-live-data": {
         "title": "Live gegevens op openbare pagina's",
         "body": "Of openbare links en embeds tabelgegevens mogen tonen aan mensen zonder account. Standaard staat het uit, en de eigenaar van elke pagina moet zijn pagina nog steeds bevestigen."
@@ -12233,6 +12237,9 @@
     "publicAttributionSaved": "Branding van gedeelde pagina's opgeslagen",
     "publicAttributionFailed": "Kon de branding van gedeelde pagina's niet bijwerken",
     "publicLiveData": "Openbare pagina's met live gegevens",
+    "roomsDescription": "Sta leden toe om ruimtes, waaronder Global en directe berichten, te gebruiken.",
+    "roomsSaved": "Instelling voor ruimtes opgeslagen.",
+    "roomsSaveFailed": "De instelling voor ruimtes kon niet worden opgeslagen.",
     "publicLiveDataDescription": "Of openbare pagina's tabelgegevens mogen tonen aan mensen zonder account.",
     "publicLiveDataHint": "Standaard uitgeschakeld. Zodra deze instelling aanstaat en de eigenaar bevestigt dat de gegevens van een pagina openbaar mogen zijn, zijn de tabelgegevens zichtbaar via de openbare link en de embeds van die pagina. Schakel je deze instelling uit, dan verdwijnen de gegevens overal uit beeld. De bevestigingen blijven bewaard.",
     "publicLiveDataOn": "Openbare pagina's mogen nu live gegevens tonen",
@@ -33173,6 +33180,7 @@
     "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   },
   "rooms": {
+    "disabled": "Ruimtes zijn uitgeschakeld voor deze organisatie.",
     "mute": "Meldingen dempen",
     "unmute": "Meldingen inschakelen",
     "muted": "Meldingen gedempt",

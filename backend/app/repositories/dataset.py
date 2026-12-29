@@ -37,6 +37,7 @@ from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite
 from app.repositories._search import contains_ci
 from app.repositories._visibility import reached_by_scope, visible_to_caller
+from app.repositories.organization import rooms_allowed
 from app.schemas.dataset import (
     CaseSourceLiteral,
     DatasetSort,
@@ -52,6 +53,7 @@ def room_sources_visible(organization_id: UUID, user_id: UUID | None) -> ColumnE
     memberships = select(ConversationMember.conversation_id).where(
         ConversationMember.organization_id == organization_id,
         ConversationMember.user_id == user_id,
+        rooms_allowed(organization_id),
     )
     rooms = memberships.with_only_columns(
         func.array_agg(ConversationMember.conversation_id)
