@@ -24,7 +24,7 @@ from app.db.models.workflow import WorkflowVersion
 from app.schemas.tool_rules import RuleConsentRequested
 from app.services.notification_center import NotificationCenterService
 from app.services.rule_consent_requests import RuleConsentRequestService
-from tests.integration.test_tool_rule_reach import OUTSIDE, World
+from tests.integration.test_tool_rule_reach import OUTSIDE, READING, World
 from tests.integration.test_tool_rule_reach import _builtins_loaded as _builtins_loaded
 from tests.integration.test_tool_rule_reach import world as world
 
@@ -257,6 +257,17 @@ class TestWhatIsRefused:
         trigger = await world.routine(creator=ctx.user_id)
         await world.rule()
         await world.consent(trigger)
+
+        assert await self._reason(world, ctx, trigger) == "nothing_to_ask"
+
+    async def test_a_tool_the_routine_no_longer_has(self, world: World) -> None:
+        ctx = await _creator(world)
+        trigger = await world.routine(creator=ctx.user_id)
+        await world.rule()
+        await world.consent(trigger)
+        trigger.prompt = "Only read the mail"
+        world.mail.last_tools = [READING]
+        await world.db.flush()
 
         assert await self._reason(world, ctx, trigger) == "nothing_to_ask"
 

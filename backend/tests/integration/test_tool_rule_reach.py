@@ -33,12 +33,17 @@ from app.core.exceptions import (
 )
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_environment import (
+    AgentEnvironment,
+    AgentEnvironmentConnection,
+    ConnectionKind,
+)
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.organization_tool_rule import ToolRuleConsent
+from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.schemas.routine_sources import RoutineSourcePolicy
@@ -358,6 +363,16 @@ def _counted(db: AsyncSession) -> Iterator[list[str]]:
         event.remove(engine, "before_cursor_execute", record)
 
 
+async def _architect(world: World) -> Agent:
+    return await world.published(
+        mcp_servers=[
+            PlatformMcpServerRef(
+                account="platform", approval="none", allowed_tools=["create_project"]
+            )
+        ]
+    )
+
+
 def _names(preview: ToolRulePreview) -> list[str | None]:
     return [item.name for item in preview.items]
 
@@ -413,14 +428,15 @@ class TestRoutines:
         assert (await world.preview()).items == []
 
     async def test_a_creator_who_may_let_nothing_run(self, world: World) -> None:
-        await world.routine(creator=await world.person("viewer"))
+        await world.routine("Theirs", creator=await world.person("builder"))
+        await world.routine("Mine")
 
-        assert (await world.preview()).items == []
+        assert _names(await world.preview()) == ["Mine"]
 
     async def test_only_those_that_fire(self, world: World) -> None:
         await world.routine("Paused", is_active=False)
         await world.routine("Not set up", approved_sources={"pending_review": True})
-        gone = await world.published("Archived")
+        gone = await world.published("Archived", mcp_servers=[_unasked(world.mail)])
         await world.routine("Of an archived agent", agent=gone)
         gone.status = "archived"
         await world.db.flush()
@@ -453,14 +469,88 @@ class TestRoutines:
         assert item.name == "Runs"
         assert [(tool.account_name, tool.server_address) for tool in item.tools] == [(None, None)]
 
-    async def test_a_platform_tool_by_its_own_setting(self, world: World) -> None:
-        architect = await world.published(
-            mcp_servers=[
-                PlatformMcpServerRef(
-                    account="platform", approval="none", allowed_tools=["create_project"]
-                )
-            ]
+    async def test_a_delegates_capability_is_not_the_routines_to_switch_off(
+        self, world: World
+    ) -> None:
+        coder = await world.published("Coder", capabilities=[CapabilityBindingSpec(id="sandbox")])
+        assert coder.current_version_id is not None
+        lead = await world.published(
+            "Lead",
+            capabilities=[CapabilityBindingSpec(id="subagents")],
+            subagents=[SubagentRef(agent_id=coder.id, agent_version_id=coder.current_version_id)],
         )
+        setting = {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
+        await world.routine(agent=lead, policy={"tools": [setting], "delegates": "allow"})
+
+        about = {"source": "capability", "capability_id": "sandbox", "tool": "execute"}
+        assert _names(await world.preview(about)) == ["Report"]
+
+    async def test_two_of_one_agent_at_different_versions(self, world: World) -> None:
+        first = world.agent.current_version_id
+        second = AgentVersion(
+            agent_id=world.agent.id,
+            organization_id=world.org.id,
+            version=2,
+            spec=AgentSpec(name="Reporter").model_dump(mode="json"),
+        )
+        world.db.add(second)
+        await world.db.flush()
+        world.agent.current_version_id = second.id
+        await world.routine("Follows the agent")
+        await world.routine("Stays at the first", pinned_version_id=first)
+
+        [item] = (await world.preview()).items
+
+        assert item.name == "Stays at the first"
+        assert not item.follows_published_agent
+
+    async def test_an_environment_that_goes_without_the_account(self, world: World) -> None:
+        staging = AgentEnvironment(
+            organization_id=world.org.id,
+            agent_id=world.agent.id,
+            name="Staging",
+            version_id=world.agent.current_version_id,
+        )
+        world.db.add(staging)
+        await world.db.flush()
+        world.db.add(
+            AgentEnvironmentConnection(
+                organization_id=world.org.id,
+                environment_id=staging.id,
+                kind=ConnectionKind.MCP,
+                production_id=world.mail.id,
+                test_connection_id=None,
+            )
+        )
+        await world.routine("In production")
+        await world.routine("In staging", environment_id=staging.id)
+
+        assert _names(await world.preview()) == ["In production"]
+
+    async def test_a_file_written_on_somebodys_computer_is_asked_about_already(
+        self, world: World
+    ) -> None:
+        coder = await world.published(capabilities=[CapabilityBindingSpec(id="sandbox")])
+        await world.routine("In the sandbox", agent=coder)
+        await world.routine("On a computer", agent=coder, local_target={"folder": "/work"})
+
+        about = {"source": "capability", "capability_id": "sandbox", "tool": "write_file"}
+        assert _names(await world.preview(about)) == ["In the sandbox"]
+
+    async def test_the_platforms_tools_only_as_its_creator(self, world: World) -> None:
+        architect = await _architect(world)
+        key = {"kind": "platform", "tool_id": "create_project", "setting": "allow"}
+        for name, as_creator in (("As its creator", True), ("As nobody", False)):
+            await world.routine(
+                name, agent=architect, runs_as_creator=as_creator, policy={"tools": [key]}
+            )
+
+        preview = await world.preview({"source": "platform", "tool": "create_project"})
+
+        assert _names(preview) == ["As its creator"]
+
+    async def test_a_platform_tool_by_its_own_setting(self, world: World) -> None:
+        architect = await _architect(world)
         key = {"kind": "platform", "tool_id": "create_project"}
         for name, setting in (("Runs", "allow"), ("Off", "off")):
             await world.routine(
@@ -501,10 +591,12 @@ class TestWorkflows:
         assert (item.agent_id, item.agent_name) == (None, None)
         assert item.suggested and not item.follows_published_agent
 
-    async def test_a_step_that_asks_by_its_own_setting(self, world: World) -> None:
-        await world.workflow(approval="always")
+    @pytest.mark.parametrize("approval", ["all", "writes"])
+    async def test_a_step_that_asks_by_its_own_setting(self, world: World, approval: str) -> None:
+        await world.workflow("Asks", approval=approval)
+        await world.workflow("Runs")
 
-        assert (await world.preview()).items == []
+        assert _names(await world.preview()) == ["Runs"]
 
     async def test_one_that_cannot_run_does_not_stop_the_rest(self, world: World) -> None:
         entry = _step("core.input")
@@ -559,6 +651,16 @@ class TestOtherRules:
 
         assert item.suggested
 
+    @pytest.mark.parametrize("send", ["ask", "off"])
+    async def test_a_consent_does_not_undo_what_the_creator_chose(
+        self, world: World, send: str
+    ) -> None:
+        trigger = await world.routine(send=send)
+        await world.rule()
+        await world.consent(trigger)
+
+        assert (await world.preview()).items == []
+
     async def test_a_consent_to_some_calls_leaves_the_rest_asking(self, world: World) -> None:
         trigger = await world.routine(send=None)
         await world.rule(when=OUTSIDE)
@@ -568,10 +670,17 @@ class TestOtherRules:
 
         assert (item.suggested, item.not_suggested_reason) == (False, "some_calls_ask_today")
 
-    async def test_consents_to_two_rules_let_every_call_run(self, world: World) -> None:
+    @pytest.mark.parametrize("wider_first", [True, False])
+    async def test_consents_to_two_rules_let_every_call_run(
+        self, world: World, wider_first: bool
+    ) -> None:
         trigger = await world.routine(send=None)
-        await world.rule()
-        await world.rule(when=OUTSIDE)
+        rules = [await world.rule(), await world.rule(when=OUTSIDE)]
+        for age, rule_id in enumerate(rules if wider_first else reversed(rules)):
+            rule = await world.db.get(OrganizationToolRule, rule_id)
+            assert rule is not None
+            rule.created_at = datetime(2026, 1, 1 + age, tzinfo=UTC)
+        await world.db.flush()
         await world.consent(trigger)
         await world.rule(world.about_mail | {"tool": "read"}, decision="deny")
 
@@ -602,6 +711,16 @@ class TestAChange:
         [item] = (await world.preview_change(rule_id, decision="ask", when=[])).items
 
         assert (item.suggested, item.not_suggested_reason) == (False, reason)
+
+    async def test_calls_refused_today_are_named_before_those_that_ask(self, world: World) -> None:
+        trigger = await world.routine(send=None)
+        await world.rule(when=OUTSIDE)
+        await world.consent(trigger)
+        rule_id = await world.rule(decision="deny", when=[OUTSIDE[0] | {"values": ["b.example"]}])
+
+        [item] = (await world.preview_change(rule_id, decision="ask", when=[])).items
+
+        assert item.not_suggested_reason == "some_calls_are_refused_today"
 
     async def test_what_had_a_consent_is_offered_again(self, world: World) -> None:
         trigger = await world.routine()
