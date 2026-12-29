@@ -136,8 +136,9 @@ def _mcp_toolset(name: str, instructions: str) -> Any:
     toolset = _make_toolset(
         McpServerSpec(name=name, url="https://example.com/mcp", include_instructions=True)
     )
-    mcp = toolset.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
-    assert isinstance(mcp, MCPToolset)
+    mcp = toolset
+    while not isinstance(mcp, MCPToolset):
+        mcp = mcp.wrapped
     mcp.client = Client(server)
     return toolset
 
