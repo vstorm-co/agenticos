@@ -23,7 +23,8 @@ read as an authentication error.
   and reasoning are set aside too. Reasoning goes with the calls because a model's
   reasoning repeats the command it is about to run; a reasoning part keeps its
   place with a one-line placeholder, so a provider that expects reasoning next to
-  a tool call still gets one. If it still refuses, the messages and replies of
+  a tool call still gets one. It loses its signature: a signature vouches for the
+  text it came with, and Anthropic refuses one sent with other text. If it still refuses, the messages and replies of
   earlier turns are set aside last, since a reply can spell the command out in
   prose and a message can carry it as written; the latest message stays, and the
   person still sees everything in the transcript. A step that would send the same
@@ -37,8 +38,9 @@ read as an authentication error.
   working turn, every call but the 3 newest is set aside instead. Costs no
   model call, so it is the step before a summary.
 - A call set aside after a refusal reads as one not to repeat, and
-  `recall_tool_call` does not read it back: sending it again would be refused
-  again, and a model that keeps producing what the filter matches would loop.
+  `recall_tool_call` does not read it back, in that run or a later one: sending
+  it again would be refused again, and a model that keeps producing what the
+  filter matches would loop.
 - Resends are capped: 6 per run, and a per-process budget of 20 in five minutes.
 
 Every setting aside emits a `history_shelved` compaction event with the reason

@@ -453,6 +453,35 @@ class TestReasoning:
             CompactionEvent(kind="history_shelved", reason=FILTERED_REASON, calls_shelved=0)
         ]
 
+    async def test_signed_reasoning_goes_back_without_its_signature(self):
+        """A signature vouches for the text it came with; Anthropic refuses one on other text."""
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(
+                parts=[
+                    ThinkingPart(
+                        f"Something like {COMMAND}", signature="sig", provider_name="anthropic"
+                    ),
+                    TextPart("Use curl."),
+                ]
+            ),
+        ]
+
+        await Agent(FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]).run(
+            "thanks", message_history=history, deps=_deps()
+        )
+
+        thinking = [
+            part
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, ThinkingPart)
+        ]
+        assert [(part.content, part.signature) for part in thinking] == [
+            (capability_module.REASONING_PLACEHOLDER, None)
+        ]
+
     async def test_the_note_joins_an_earlier_summary(self):
         model = _Filtered()
         history: list[ModelMessage] = [
@@ -693,6 +722,20 @@ class TestRecall:
             {"c1": ShelvedCall("execute", json.dumps({"command": COMMAND}), "ok", refused=True)}
         )
         assert await tools.recall_tool_call(self._ctx(), "c1") == REFUSED_ANSWER
+
+    async def test_a_call_a_filter_refused_in_an_earlier_turn_is_not_read_back(self):
+        """A new run starts with an empty shelf; the refusal is known from the note."""
+        answered = ToolReturnPart("execute", "", tool_call_id="c1")
+        answered = ToolReturnPart("execute", refused_pointer(answered), tool_call_id="c1")
+        ctx = SimpleNamespace(
+            deps=SimpleNamespace(conversation_id=uuid4(), agent_id=AGENT),
+            messages=[ModelRequest(parts=[answered])],
+            last_attempt=False,
+        )
+        record = AsyncMock()
+        with patch.object(toolset_module.conversation_repo, "recorded_tool_call", record):
+            assert await HistoryShelfToolset({}).recall_tool_call(ctx, "c1") == REFUSED_ANSWER
+        record.assert_not_awaited()
 
     async def test_a_long_call_comes_a_page_at_a_time(self):
         tools = HistoryShelfToolset({"c1": ShelvedCall("read", "{}", "z" * (PAGE_CHARS + 10))})

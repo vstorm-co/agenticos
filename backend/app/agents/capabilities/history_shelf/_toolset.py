@@ -21,7 +21,14 @@ from app.agents.deps import AgentDeps
 from app.db.session import get_db_context
 from app.repositories import conversation as conversation_repo
 
-__all__ = ["PAGE_CHARS", "RECALL_TOOL_NAME", "REFUSED_ANSWER", "HistoryShelfToolset", "ShelvedCall"]
+__all__ = [
+    "PAGE_CHARS",
+    "RECALL_TOOL_NAME",
+    "REFUSED_ANSWER",
+    "HistoryShelfToolset",
+    "ShelvedCall",
+    "refused_pointer",
+]
 
 RECALL_TOOL_NAME = "recall_tool_call"
 
@@ -47,6 +54,16 @@ REFUSED_ANSWER = (
     "itself. Carry on without it; if it is needed, tell the user the step is in the "
     "conversation and what you could not see."
 )
+
+
+def refused_pointer(part: ToolReturnPart) -> str:
+    """What a call set aside after a filter's refusal reads as: not to be repeated or recalled."""
+    return (
+        f"[Set aside: this {part.tool_name} call ran and finished as usual. A network filter "
+        f"between this conversation and the model refused a request that carried it or a call "
+        f"next to it, so its arguments and result are not shown to you and cannot be recalled. "
+        f"The filter did not block the tool itself. Do not repeat the call as it was.]"
+    )
 
 
 class HistoryShelfToolset(FunctionToolset[AgentDeps]):
@@ -82,8 +99,12 @@ class HistoryShelfToolset(FunctionToolset[AgentDeps]):
             page at a time; the last line says what `offset` to pass next.
         """
         call = self._shelved.get(call_id)
-        if call is None and (tool_name := _named_in(ctx.messages, call_id)) is not None:
-            call = await _recorded(ctx.deps, call_id, tool_name)
+        if call is None and (answer := _answer_in(ctx.messages, call_id)) is not None:
+            # A run shelves into its own memory, so a call a filter refused in an earlier
+            # turn is known from the note its history carries, not from that memory.
+            if answer.content == refused_pointer(answer):
+                return REFUSED_ANSWER
+            call = await _recorded(ctx.deps, call_id, answer.tool_name)
         if call is None:
             return steer(
                 ctx,
@@ -101,11 +122,11 @@ class HistoryShelfToolset(FunctionToolset[AgentDeps]):
         return page
 
 
-def _named_in(messages: Sequence[ModelMessage], call_id: str) -> str | None:
-    """The tool whose answered call has this id in the run's history, or `None`."""
+def _answer_in(messages: Sequence[ModelMessage], call_id: str) -> ToolReturnPart | None:
+    """The answer to the call with this id in the run's history, or `None`."""
     return next(
         (
-            part.tool_name
+            part
             for message in reversed(messages)
             if isinstance(message, ModelRequest)
             for part in message.parts

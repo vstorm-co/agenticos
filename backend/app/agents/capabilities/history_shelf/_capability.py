@@ -19,13 +19,14 @@ so nothing costs a model request.
 
 - A request a filter refused (`app.agents.proxy_block`): the request is sent again
   on the same step, which the model never sees. First with every call and every
-  reasoning part of earlier turns set aside, then with all of them set aside. A
-  model's reasoning repeats the command it is about to run, so it goes with the
-  calls. A step that would send the same history again is skipped. A third refusal
-  means what is left - the instructions, the latest message, the model's own reply
-  text - is what the filter matches, and the run stops with a sentence saying so. Because the set-aside
-  history is what the run stores, the next turn starts from it and is not refused
-  for the same content again.
+  reasoning part of earlier turns set aside, then with all of them set aside, and
+  last with the messages and replies of earlier turns set aside too. A model's
+  reasoning repeats the command it is about to run, so it goes with the calls. A
+  step that would send the same history again is skipped. A refusal after the last
+  step means what is left - the instructions, the latest message, the current
+  turn's own words - is what the filter matches, and the run stops with a sentence
+  saying so. Because the set-aside history is what the run stores, the next turn
+  starts from it and is not refused for the same content again.
 - A history past `trigger_tokens`: every call older than the last `keep_turns`
   completed turns is set aside before the request is sent. A summary, if the
   `compaction` capability is bound, comes after, and only when this was not enough.
@@ -60,6 +61,10 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai_harness.compaction import ClearToolResults, estimate_context_tokens
+
+# Private to the harness: `pydantic_ai_harness.compaction` does not export these yet,
+# so a harness release can move or rename them. Check this import on every upgrade,
+# and switch to the public module once it exports them.
 from pydantic_ai_harness.compaction._handler import (
     handler_result,
     latest_compaction,
@@ -71,6 +76,7 @@ from app.agents.capabilities.history_shelf._toolset import (
     RECALL_TOOL_NAME,
     HistoryShelfToolset,
     ShelvedCall,
+    refused_pointer,
 )
 from app.agents.compaction_events import CompactionEvent
 from app.agents.failures import filtered_request_summary
@@ -111,16 +117,6 @@ RECOVERY_WINDOW_SECONDS: Final = 300.0
 A filter that keeps matching is also a filter keeping score, and some block the
 caller's address after enough hits. Past the budget a refusal is reported at once,
 the way it was before this capability, until the window moves on."""
-
-
-def refused_pointer(part: ToolReturnPart) -> str:
-    """What a call set aside after a filter's refusal reads as: not to be repeated or recalled."""
-    return (
-        f"[Set aside: this {part.tool_name} call ran and finished as usual. A network filter "
-        f"between this conversation and the model refused a request that carried it or a call "
-        f"next to it, so its arguments and result are not shown to you and cannot be recalled. "
-        f"The filter did not block the tool itself. Do not repeat the call as it was.]"
-    )
 
 
 def pointer(part: ToolReturnPart) -> str:
@@ -407,7 +403,7 @@ def _without_reasoning(
     for index, message in enumerate(messages):
         if index < end and isinstance(message, ModelResponse):
             parts = [
-                replace(part, content=REASONING_PLACEHOLDER)
+                replace(part, content=REASONING_PLACEHOLDER, signature=None)
                 if isinstance(part, ThinkingPart) and part.content != REASONING_PLACEHOLDER
                 else part
                 for part in message.parts
