@@ -89,6 +89,9 @@ class DispatchContext:
     claim: ClaimState = field(default_factory=ClaimState)
     workflow_id: UUID | None = None
     """The workflow this run executes - what a node checks a recipient's reach against."""
+    workflow_version_id: UUID | None = None
+    """The published version this run executes, whose consents to tool rules hold for it.
+    `None` for a test run of a draft, which has none."""
     run_input: dict[str, Any] = field(default_factory=dict)
     """What the run was admitted with - `WorkflowRun.input`, frozen at start."""
     triggered_by: str = "api"

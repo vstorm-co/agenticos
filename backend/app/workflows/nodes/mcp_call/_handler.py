@@ -14,6 +14,9 @@ same inbox, decision and wake apply - and the step calls the tool once the
 request is approved, or fails with `MCP_CALL_REJECTED`. A server's read-only mark
 is its own claim; `all` is for a server that is not trusted to make it.
 
+The organization's tool rules come on top of `approval`, `none` included: see
+`app.workflows.nodes._tool_rules`.
+
 MCP has no idempotency key of its own, so a tool that takes one as an argument is
 named by `idempotency_key_argument`: the step sends its stable operation key there
 (over any bound value), and a retry the server recognises is safe. What a failure
@@ -28,6 +31,7 @@ import asyncio
 import base64
 import binascii
 import json
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote, quote_plus
 from uuid import UUID
@@ -36,14 +40,13 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, Valid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.mcp import carries_base_exception, mcp_session, probe_error_message
+from app.agents.tool_rules import RuleTarget
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm, role_has
 from app.db.models.mcp_connection import McpConnection
-from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.db.session import get_worker_db_context
 from app.repositories import member as member_repo
-from app.repositories import workflow_approval as approval_repo
-from app.services.mcp_connection import McpConnectionService, resolve_auth_headers
+from app.services.mcp_connection import McpConnectionService, resolve_auth_headers, rule_source
 from app.services.workflow_execution import context
 from app.services.workflow_execution.approval_audience import check_groups
 from app.workflows.contracts.definition import RetryGuarantee
@@ -55,7 +58,7 @@ from app.workflows.contracts.results import (
     Waiting,
     WorkflowError,
 )
-from app.workflows.nodes._approvals import notify_approvers
+from app.workflows.nodes._tool_rules import Cleared, StepCall, clear, record, request
 
 if TYPE_CHECKING:
     from mcp.types import CallToolResult
@@ -176,6 +179,11 @@ def _takes_text(schema: dict[str, Any], argument: str) -> bool:
 def _recorded(connection: McpConnection, tool: str) -> dict[str, Any] | None:
     """The tool as the connection's last test recorded it, if it did."""
     return next((t for t in connection.last_tools or [] if t.get("name") == tool), None)
+
+
+def recorded_read_only(connection: McpConnection, tool: str) -> bool:
+    """Whether the connection's last test recorded the tool as one that changes nothing."""
+    return bool((_recorded(connection, tool) or {}).get("read_only"))
 
 
 def _may_have_acted(*, called: bool, keyed: bool, read_only: bool) -> bool:
@@ -342,6 +350,14 @@ def _answer(result: CallToolResult, forms: tuple[str, ...] = ()) -> McpCallOutpu
     )
 
 
+def _sent(config: McpCallConfig, arguments: dict[str, Any] | None) -> dict[str, Any]:
+    """The arguments as the server gets them, with the step's key where the tool takes one."""
+    sent = dict(arguments or {})
+    if config.idempotency_key_argument is not None:
+        sent[config.idempotency_key_argument] = context.current().idempotency_key
+    return sent
+
+
 async def _call(
     config: McpCallConfig,
     url: str,
@@ -350,12 +366,14 @@ async def _call(
     *,
     ask_first: bool,
     recorded_read_only: bool,
+    before_call: Callable[[], Awaitable[None]],
 ) -> McpCallOutput | Literal["ask"] | Failed | Uncertain:
     """Call the tool - or, when `ask_first` and the server does not mark it
     read-only, report `"ask"` without calling it.
 
     A step with a key argument lists the tools first too, to check the tool declares it.
     The step's key goes in after any approval, so a request for one never shows it.
+    `before_call` runs once nothing else can hold the call back.
     """
     from mcp.types import CallToolResult
 
@@ -388,11 +406,9 @@ async def _call(
                     )
                 if ask_first and not read_only:
                     return "ask"
-            sent = dict(arguments or {})
-            if key_argument is not None:
-                sent[key_argument] = context.current().idempotency_key
+            await before_call()
             called = True
-            result = await session.call_tool(config.tool, sent)
+            result = await session.call_tool(config.tool, _sent(config, arguments))
     except (Exception, BaseExceptionGroup) as exc:
         if carries_base_exception(exc):
             raise
@@ -417,34 +433,21 @@ async def _call(
 
 
 async def _ask(
-    db: AsyncSession, config: McpCallConfig, server: str, arguments: dict[str, Any] | None
-) -> Failed | None:
-    current = context.current()
-    if await _approver_problems(db, current.auth, config):
+    db: AsyncSession, config: McpCallConfig, call: StepCall, *, required_by_org: bool
+) -> Failed | Waiting:
+    if await _approver_problems(db, context.current().auth, config):
         return _failed(
             "APPROVER_UNAVAILABLE",
             "A named approver can no longer decide approvals",
             effect_not_started=True,
         )
-    if current.workflow_id is None:  # pragma: no cover - every dispatch carries its workflow
-        raise RuntimeError("A workflow step dispatched with no workflow")
-    title = f"Call {config.tool} on {server}?"[:200]
-    await approval_repo.create(
+    return await request(
         db,
-        organization_id=current.organization_id,
-        workflow_id=current.workflow_id,
-        workflow_run_id=current.workflow_run_id,
-        node_run_id=current.node_run_id,
-        title=title,
-        details=json.dumps(arguments or {}, indent=2, default=str)[:4000],
-        approver_user_ids=list(config.approvers),
-        approver_group_ids=list(config.approver_groups),
-        expires_at=None,
+        call,
+        required_by_org=required_by_org,
+        approvers=config.approvers,
+        approver_groups=config.approver_groups,
     )
-    await notify_approvers(
-        db, title=title, approvers=config.approvers, approver_groups=config.approver_groups
-    )
-    return None
 
 
 async def handle(config: BaseModel | None, node_input: BaseModel | None) -> NodeResult:
@@ -455,9 +458,6 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         )
     arguments = node_input.arguments if isinstance(node_input, McpCallInput) else None
     current = context.current()
-    pre_call_approval = Waiting(
-        reason="approval", resume_token=str(current.node_run_id), effect_not_started=True
-    )
     async with get_worker_db_context() as db:
         connection = await _connection(db, current.auth, config.connection_id)
         if connection is None or not connection.is_enabled:
@@ -484,40 +484,43 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
             )
         # Read now: the session closes before the call, and the row with it.
         url, server = connection.url, connection.label or connection.name
-        recorded = _recorded(connection, config.tool)
-        recorded_read_only = recorded is not None and bool(recorded.get("read_only"))
-        approval = await approval_repo.get_for_node_run_for_update(db, current.node_run_id)
-        if approval is not None and approval.status == WorkflowApprovalStatus.PENDING.value:
-            return pre_call_approval
-        if approval is not None and approval.status != WorkflowApprovalStatus.APPROVED.value:
-            return _failed(
-                "MCP_CALL_REJECTED",
-                "The call was not approved",
-                tool=config.tool,
-                effect_not_started=True,
-            )
-        if approval is None and config.approval == "all":
-            refused = await _ask(db, config, server, arguments)
-            if refused is not None:
-                return refused
-            return pre_call_approval
+        read_only = recorded_read_only(connection, config.tool)
+        schema = (_recorded(connection, config.tool) or {}).get("input_schema")
+        call = StepCall(
+            target=RuleTarget(rule_source(connection), config.tool),
+            title=f"Call {config.tool} on {server}?"[:200],
+            shown=arguments or {},
+            sent=_sent(config, arguments),
+            parameters=schema if isinstance(schema, dict) else None,
+            rejected="MCP_CALL_REJECTED",
+        )
+        cleared = await clear(
+            db,
+            call,
+            ask=lambda ruled: _ask(db, config, call, required_by_org=ruled),
+            step_asks=config.approval == "all",
+        )
+        if not isinstance(cleared, Cleared):
+            return cleared
+
+    async def before_call() -> None:
+        async with get_worker_db_context() as db:
+            await record(db, call, cleared)
+
     answer = await _call(
         config,
         url,
         headers,
         arguments,
-        ask_first=approval is None and config.approval == "writes",
+        ask_first=not cleared.by_person and config.approval == "writes",
         # A "writes" approval exists because the live listing said "write"; the
         # resume does not list again, so a recorded read-only mark must not undo that.
-        recorded_read_only=recorded_read_only
-        and not (approval is not None and config.approval == "writes"),
+        recorded_read_only=read_only and not (cleared.by_person and config.approval == "writes"),
+        before_call=before_call,
     )
     if answer == "ask":
         async with get_worker_db_context() as db:
-            refused = await _ask(db, config, server, arguments)
-            if refused is not None:
-                return refused
-        return pre_call_approval
+            return await _ask(db, config, call, required_by_org=False)
     if isinstance(answer, Failed | Uncertain):
         return answer
     if answer.is_error and config.on_tool_error == "fail":

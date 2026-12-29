@@ -1,16 +1,23 @@
-"""Native product nodes call the capability's operation service as the run principal."""
+"""Native product nodes call the capability's operation service as the run principal.
+
+The operation is also a tool an agent may have, with the same arguments, so the
+organization's rules about that tool hold here too: see `app.workflows.nodes._tool_rules`.
+"""
 
 from collections.abc import Awaitable, Callable
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.tool_rules import RuleTarget, ToolSource
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
+from app.services.capability_contracts import tool_contracts
 from app.services.integrations import PRODUCTS, AccountSelection, IntegrationService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
+from app.workflows.nodes._tool_rules import Cleared, StepCall, clear, record, request
 
 
 class IntegrationInput(BaseModel):
@@ -45,6 +52,14 @@ def handler_for(
                     bypassable=False,
                 )
             )
+        async with get_worker_db_context() as db:
+            call = await _step_call(product_id, operation_id, node_input)
+            cleared = await clear(
+                db, call, ask=lambda ruled: request(db, call, required_by_org=ruled)
+            )
+            if not isinstance(cleared, Cleared):
+                return cleared
+            await record(db, call, cleared)
         try:
             async with get_worker_db_context() as db:
                 result = await IntegrationService(db).run(
@@ -64,6 +79,20 @@ def handler_for(
             return Failed(error=WorkflowError(code=exc.code, message=exc.message, bypassable=False))
 
     return handle
+
+
+async def _step_call(product_id: str, operation_id: str, node_input: IntegrationInput) -> StepCall:
+    tool = f"{product_id}_{operation_id}"
+    contract = (await tool_contracts()).get(product_id, {}).get(tool)
+    arguments = node_input.model_dump(mode="json", exclude_defaults=True)
+    return StepCall(
+        target=RuleTarget(ToolSource("capability", capability_id=product_id), tool),
+        title=f"Call {operation_id} on {PRODUCTS[product_id].name}?"[:200],
+        shown=arguments,
+        sent=arguments,
+        parameters=None if contract is None else contract.parameters,
+        rejected="INTEGRATION_CALL_REJECTED",
+    )
 
 
 def check_for(

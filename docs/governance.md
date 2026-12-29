@@ -1617,6 +1617,9 @@ The Builder starts **Knowledge search** and **Past conversations** with **Never 
 Other new capabilities start with **Always ask**. Existing bindings,
 including omitted approval and stored `default`, keep their previous policy.
 
+An organization can go further than the author and make a person approve one tool in
+every agent and workflow, or refuse it: see [Tool rules](tool-rules.md).
+
 Some tools ask without anyone choosing it:
 
 - **The shipped agents.** The Architect asks before `execute` in its sandbox; the

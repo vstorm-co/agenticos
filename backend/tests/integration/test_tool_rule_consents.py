@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import load_builtins
@@ -51,9 +51,9 @@ from app.schemas.mcp_connection import McpConnectionUpdate, OrgMcpConnectionUpda
 from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
-    RoutineRuleConsentCreate,
     RoutineRuleConsents,
-    RoutineRuledTool,
+    RuleConsentCreate,
+    RuledTool,
     ToolRuleUpdate,
 )
 from app.services import mcp_connection as mcp_connection_module
@@ -107,14 +107,14 @@ class World:
         )
 
     async def give(
-        self, *tools: RoutineRuledTool, ctx: AuthContext | None = None, token: str | None = None
+        self, *tools: RuledTool, ctx: AuthContext | None = None, token: str | None = None
     ) -> RoutineRuleConsents:
         review = await self.review(ctx)
         return await RoutineRuleConsentService(self.db).give(
             ctx or self.ctx,
             self.agent.id,
             self.trigger.id,
-            RoutineRuleConsentCreate.model_validate(
+            RuleConsentCreate.model_validate(
                 {
                     "review_token": token or review.review_token,
                     "tools": [
@@ -391,11 +391,21 @@ class TestWhatTheListShows:
 
         assert (review.items, review.unlisted_accounts) == ([], 1)
 
-    async def test_a_routine_whose_creator_left_reaches_nothing(self, world: World) -> None:
+    @pytest.mark.parametrize("account", ["deleted", "left-the-organization"])
+    async def test_a_routine_whose_creator_left_reaches_nothing(
+        self, world: World, account: str
+    ) -> None:
         await world.rule()
         await world.give()
         reader = await world.member(Perm.APPROVALS_DECIDE)
-        world.trigger.created_by_user_id = None
+        if account == "deleted":
+            world.trigger.created_by_user_id = None
+        else:
+            await world.db.execute(
+                delete(OrganizationMember).where(
+                    OrganizationMember.user_id == world.trigger.created_by_user_id
+                )
+            )
         await world.db.flush()
 
         [left] = (await world.review(reader)).items
@@ -882,7 +892,9 @@ async def test_a_run_reads_them_on_a_session_of_its_own(
     monkeypatch.setattr(tool_rule_consents, "get_db_context", own)
     target = RuleTarget(rule_source(world.mail), "send")
 
-    ruling = (await read_rules(world.org.id, world.trigger.id)).ruling(target, {}, parameters=None)
+    ruling = (await read_rules(world.org.id, trigger_id=world.trigger.id)).ruling(
+        target, {}, parameters=None
+    )
 
     assert ruling is not None and ruling.consent is not None
     assert ruling.consent.given_by == world.ctx.user_id

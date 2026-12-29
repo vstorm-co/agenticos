@@ -19,6 +19,7 @@ from app.api.deps import (
     PortabilitySvc,
     WorkflowPortableSvc,
     WorkflowRegistrySvc,
+    WorkflowRuleConsentSvc,
     WorkflowStatsSvc,
     require,
 )
@@ -34,6 +35,7 @@ from app.schemas.resource_bundle import (
     BundlePreview,
     BundleResourceKind,
 )
+from app.schemas.tool_rules import RuleConsentCreate, WorkflowRuleConsents
 from app.schemas.workflow import (
     NodeCatalog,
     WorkflowActiveUpdate,
@@ -393,8 +395,76 @@ async def publish_workflow(
 
     A webhook or schedule trigger comes back in `exposure`, running as you; a
     webhook's signing secret is in `webhook_secret` on the publish that first
-    switched it on, and nowhere else."""
+    switched it on, and nowhere else.
+
+    `rule_consents` lets the new version use, without asking, tools that one of the
+    organization's rules asks about. When one of them cannot be given, the answer names the
+    field and nothing is published."""
     return await service.publish(ctx, workflow_id, data)
+
+
+@router.get("/{workflow_id}/rule-consents", response_model=WorkflowRuleConsents)
+async def draft_rule_consents(workflow_id: UUID, service: WorkflowRegistrySvc, ctx: Auth) -> Any:
+    """The organization's tool rules over the draft's tools, for a publish to consent to.
+
+    Only the tools a rule covers, those of its agents and their delegates included. Each
+    names the steps that call it, and `asks_anyway` marks a step that waits for a person
+    by its own settings. A draft that could not be published answers what is wrong with it.
+    """
+    return await service.draft_rule_consents(ctx, workflow_id)
+
+
+@router.get(
+    "/{workflow_id}/versions/{version_id}/rule-consents", response_model=WorkflowRuleConsents
+)
+async def version_rule_consents(
+    workflow_id: UUID, version_id: UUID, service: WorkflowRuleConsentSvc, ctx: Auth
+) -> Any:
+    """The organization's tool rules over a published version's tools, and who let which run.
+
+    For whoever may edit the workflow, and for a member who may see it and holds
+    `approvals:decide` or `tool_rules:manage`.
+    """
+    return await service.review(ctx, workflow_id, version_id)
+
+
+@router.post(
+    "/{workflow_id}/versions/{version_id}/rule-consents", response_model=WorkflowRuleConsents
+)
+async def give_version_rule_consents(
+    workflow_id: UUID,
+    version_id: UUID,
+    data: RuleConsentCreate,
+    service: WorkflowRuleConsentSvc,
+    ctx: Auth,
+) -> Any:
+    """Let tools a rule asks about run in this version without asking.
+
+    Send the `review_token` from GET: a changed rule, tool or server is refused with 409
+    rather than consented to unseen. Needs `approvals:decide` in a console session and the
+    organization's standing consent setting. A rule that refuses, or that asks every time,
+    accepts none.
+
+    A consent ends when the rule changes or the connection is moved to another server. The
+    next published version needs its own. A test run of the draft always asks.
+    """
+    return await service.give(ctx, workflow_id, version_id, data)
+
+
+@router.delete(
+    "/{workflow_id}/versions/{version_id}/rule-consents/{consent_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def revoke_version_rule_consent(
+    workflow_id: UUID,
+    version_id: UUID,
+    consent_id: UUID,
+    service: WorkflowRuleConsentSvc,
+    ctx: Auth,
+) -> None:
+    """Make the tool ask again. Whoever may see this list can."""
+    await service.revoke(ctx, workflow_id, version_id, consent_id)
 
 
 @router.get("/{workflow_id}/check", response_model=WorkflowDraftCheck)

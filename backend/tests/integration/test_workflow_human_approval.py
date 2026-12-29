@@ -1399,6 +1399,8 @@ class TestTheRunSaysWhoDecided:
             "status": "pending",
             "decided_at": None,
             "decided_by_name": None,
+            "required_by_org": False,
+            "standing": False,
         }
 
     async def test_an_approval_names_the_decider_and_the_time(self, engine: AsyncEngine, wakes):
@@ -1490,7 +1492,13 @@ class TestTheRunSaysWhoDecided:
 
         step = await _approval_step(seeded, shape)
         assert step is not None
-        assert step == {"status": "expired", "decided_at": None, "decided_by_name": None}
+        assert step == {
+            "status": "expired",
+            "decided_at": None,
+            "decided_by_name": None,
+            "required_by_org": False,
+            "standing": False,
+        }
 
     async def test_another_organizations_decisions_are_never_read(self, engine: AsyncEngine, wakes):
         seeded = await seed_run(engine, Graph().graph)

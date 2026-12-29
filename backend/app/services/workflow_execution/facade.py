@@ -1539,6 +1539,8 @@ class WorkflowExecutionService:
                     decided_by_name=decision.decided_by_name
                     if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
                     else None,
+                    required_by_org=decision.required_by_org,
+                    standing=decision.standing,
                 )
             items.append(read)
         return WorkflowNodeRunList(items=items, total=total)

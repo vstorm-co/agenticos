@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa9dcb1d5a6"
+source_sha: "42bef9102348"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1016,6 +1016,11 @@ odrzucone - krok kończy się błędem `MCP_CALL_REJECTED`. Oznaczenie „tylko 
 odczytu” to deklaracja samego serwera, więc dla serwera, któremu tego nie
 powierzasz, wybierz `all`.
 
+Do tego dochodzą [reguły narzędzi](../tool-rules.md) organizacji, także przy `none`.
+Reguła, która pyta, wymaga osoby z `approvals:decide` albo zgody udzielonej na tę
+opublikowaną wersję. Reguła, która zabrania, kończy krok błędem
+`TOOL_DENIED_BY_ORGANIZATION`.
+
 Wyjście to `text` odpowiedzi, jej `structured` dane, gdy narzędzie je zwraca, i
 `is_error`. Błąd, którym odpowiada narzędzie, kończy krok błędem
 `MCP_TOOL_ERROR`, chyba że `on_tool_error` to `complete`.
@@ -1065,6 +1070,7 @@ serwera:
 | Narzędzie nie jest dozwolone w tym połączeniu | `MCP_TOOL_NOT_ALLOWED`, nic nie wysłano |
 | Wskazany zatwierdzający nie może już podejmować decyzji | `APPROVER_UNAVAILABLE`, nic nie wysłano |
 | Wywołanie nie zostało zatwierdzone | `MCP_CALL_REJECTED`, nic nie wysłano |
+| Reguła narzędzi organizacji odrzuca wywołanie | `TOOL_DENIED_BY_ORGANIZATION`, nic nie wysłano |
 
 ::: app.workflows.nodes.mcp_call._handler.McpCallConfig
 

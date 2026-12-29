@@ -703,8 +703,10 @@ class ApprovalDecidedVia(enum.StrEnum):
         JUDGE: Refused before anybody was asked by the agent's tool-call judge, a
             second model its spec opted into; `decided_by_judge` names it, and no
             person decided. Only ever `rejected`: a judge never approves.
-        RULE: Refused before anybody was asked by a tool rule of the organization.
-            Only ever `rejected`, and nobody is named: nobody decided this call.
+        RULE: Stopped before anybody was asked by a tool rule of the organization.
+            Only ever `rejected`, and nobody is named: nobody decided this call. With
+            `required_by_org` it was held back because the rules changed: they began to
+            ask after a consent had let it through.
     """
 
     CLICK = "click"

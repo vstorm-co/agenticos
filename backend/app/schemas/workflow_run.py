@@ -246,7 +246,7 @@ class WaitingWorkflowQuestionList(BaseSchema):
 
 
 class WorkflowStepDecision(BaseSchema):
-    """How a `human.approval` step's request was settled, for the run view to say so."""
+    """How a step's request for approval was settled, for the run view to say so."""
 
     status: WorkflowApprovalStatus
     decided_at: datetime | None = Field(
@@ -259,6 +259,10 @@ class WorkflowStepDecision(BaseSchema):
         "decided, when the decider's account no longer exists, and for a caller without "
         "`members:view`",
     )
+    required_by_org: bool = Field(
+        default=False, description="As `WorkflowApprovalRead.required_by_org`."
+    )
+    standing: bool = Field(default=False, description="As `WorkflowApprovalRead.standing`.")
 
 
 class WorkflowNodeRunRead(BaseSchema):

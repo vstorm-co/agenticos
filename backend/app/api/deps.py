@@ -1635,6 +1635,7 @@ def get_context_proposal_service(db: DBSession) -> ContextProposalService:
 
 ContextProposalSvc = Annotated[ContextProposalService, Depends(get_context_proposal_service)]
 from app.services.workflow_registry import WorkflowRegistryService
+from app.services.workflow_rule_consents import WorkflowRuleConsentService
 
 
 def get_workflow_registry_service(db: DBSession) -> WorkflowRegistryService:
@@ -1643,6 +1644,15 @@ def get_workflow_registry_service(db: DBSession) -> WorkflowRegistryService:
 
 
 WorkflowRegistrySvc = Annotated[WorkflowRegistryService, Depends(get_workflow_registry_service)]
+
+
+def get_workflow_rule_consent_service(db: DBSession) -> WorkflowRuleConsentService:
+    return WorkflowRuleConsentService(db)
+
+
+WorkflowRuleConsentSvc = Annotated[
+    WorkflowRuleConsentService, Depends(get_workflow_rule_consent_service)
+]
 
 from app.services.workflow_stats import WorkflowStatsService
 

@@ -82,6 +82,16 @@ class TestAStepsApproval:
         assert notice["summary"] == "Approval needed: Send it?"
         assert notice["render_context"] == {"approval_title": "Send it?"}
 
+    async def test_is_news_again_once_an_answer_to_it_stopped_counting(self, written):
+        with context.dispatching_as(_dispatch()):
+            for answered_at in (None, None, datetime.now(UTC)):
+                await approvals.notify_approvers(
+                    MagicMock(), title="Send it?", approvers=[PERSON], answered_at=answered_at
+                )
+
+        first, repeated, again = (notice["occurrence_id"] for notice in written)
+        assert first == repeated != again
+
     @pytest.mark.security
     async def test_a_run_from_a_public_link_is_told_in_the_console_only(self, written):
         """Anyone with the link could otherwise mail and push approvers at the form's rate."""

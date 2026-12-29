@@ -130,8 +130,8 @@ class AgentToolRuleList(BaseSchema):
     total: int
 
 
-class RoutineRuleConsentRead(BaseSchema):
-    """A standing consent to one rule, for one tool of one routine."""
+class RuleConsentRead(BaseSchema):
+    """A standing consent to one rule, for one tool of one routine or workflow version."""
 
     id: UUID
     consented_by_user_id: UUID | None = Field(
@@ -148,8 +148,8 @@ class RoutineRuleConsentRead(BaseSchema):
     )
 
 
-class RoutineRuledTool(BaseSchema):
-    """A tool of a routine that one of the organization's rules covers."""
+class RuledTool(BaseSchema):
+    """A tool of a routine or a workflow that one of the organization's rules covers."""
 
     rule_id: UUID
     decision: ToolRuleDecision
@@ -161,7 +161,7 @@ class RoutineRuledTool(BaseSchema):
     capability_id: str | None = None
     connection_id: UUID | None = None
     tool: str
-    name: str = Field(description="What the routine's agent calls the tool")
+    name: str = Field(description="What an agent that has the tool calls it")
     account_name: str | None = Field(
         default=None,
         description="The connection's name. Null for a personal account that is not the caller's",
@@ -175,32 +175,78 @@ class RoutineRuledTool(BaseSchema):
     )
     offered: bool = Field(
         default=True,
-        description="False for a consent to a tool the routine's agents do not have now",
+        description="False for a consent to a tool that is not there now",
     )
-    consent: RoutineRuleConsentRead | None = None
+    consent: RuleConsentRead | None = None
 
 
-class RoutineRuleConsents(BaseSchema):
-    """The organization's rules over one routine's tools, and the consents given in advance."""
+class RuleConsents(BaseSchema):
+    """The organization's rules over some tools, and who let which of them run in advance."""
 
-    items: list[RoutineRuledTool]
     total: int
     review_token: Fingerprint
     can_consent: bool
     consent_blocked_reason: AllowBlockedReason | None = None
-    follows_published_agent: bool = Field(
-        description=(
-            "The routine runs whatever version of its agent is published, so a consent also "
-            "holds for instructions written later. Pin a version to keep the two together"
-        )
-    )
     unlisted_accounts: int = Field(
         default=0,
         description="How many accounts need a connection check before their tools can be shown",
     )
 
 
-class RoutineRuleConsentTarget(BaseModel):
+class RoutineRuleConsents(RuleConsents):
+    """The organization's rules over one routine's tools, and the consents given in advance."""
+
+    items: list[RuledTool]
+    follows_published_agent: bool = Field(
+        description=(
+            "The routine runs whatever version of its agent is published, so a consent also "
+            "holds for instructions written later. Pin a version to keep the two together"
+        )
+    )
+
+
+class WorkflowStepName(BaseSchema):
+    node_id: UUID
+    name: str = Field(description="The step's label, or what kind of step it is")
+
+
+class RuledWorkflowStep(WorkflowStepName):
+    """A step that calls a tool, itself or through its agent."""
+
+    asks_anyway: bool = Field(
+        description=(
+            "The step or its agent asks a person about this tool by its own settings, so a "
+            "consent does not keep it from waiting"
+        )
+    )
+
+
+class WorkflowRuledTool(RuledTool):
+    steps: list[RuledWorkflowStep] = Field(
+        default_factory=list, description="The steps that call the tool"
+    )
+
+
+class WorkflowRuleConsents(RuleConsents):
+    """The organization's rules over the tools of a workflow's draft or of one version."""
+
+    items: list[WorkflowRuledTool]
+    follows_published_agent: bool = Field(
+        description=(
+            "A step runs whatever version of its agent is published, so a consent also holds "
+            "for instructions written later. Pin the version in the step to keep the two together"
+        )
+    )
+    open_steps: list[WorkflowStepName] = Field(
+        default_factory=list,
+        description=(
+            "Python steps that pick an MCP tool or an agent only when they run. What they "
+            "call is not listed, and a consent to a listed tool holds for them too"
+        ),
+    )
+
+
+class RuleConsentTarget(BaseModel):
     """One listed tool to let run, under one rule."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -210,10 +256,10 @@ class RoutineRuleConsentTarget(BaseModel):
     connection_id: UUID | None = None
 
 
-class RoutineRuleConsentCreate(BaseModel):
+class RuleConsentCreate(BaseModel):
     """The tools to let run without asking, out of a list the caller has seen."""
 
     model_config = ConfigDict(extra="forbid")
 
     review_token: Fingerprint
-    tools: list[RoutineRuleConsentTarget] = Field(min_length=1, max_length=500)
+    tools: list[RuleConsentTarget] = Field(min_length=1, max_length=500)

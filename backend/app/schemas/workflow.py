@@ -26,6 +26,7 @@ from app.schemas.base import BaseSchema
 from app.schemas.currency import MonetaryInputSchema
 from app.schemas.reply_expectation import ReplyDraftSelection, ReplyMailboxSelection
 from app.schemas.resource_grant import AudienceChoice
+from app.schemas.tool_rules import RuleConsentCreate
 from app.schemas.virtual_table import TableCreate, TableRead
 from app.schemas.workflow_exposure import WorkflowExposureRead
 from app.workflows.graph.model import WorkflowGraph
@@ -270,6 +271,14 @@ class WorkflowPublish(BaseSchema):
         default=None, max_length=500, description="Why this version exists - a commit message"
     )
     expected_revision: int = Field(ge=0)
+    rule_consents: RuleConsentCreate | None = Field(
+        default=None,
+        description=(
+            "The tools an organization's rule asks about that this version may use without "
+            "asking, out of the draft's list. When one of them cannot be given, nothing is "
+            "published. Omitted, each such call waits for a person."
+        ),
+    )
 
 
 class WorkflowVersionRestore(BaseSchema):

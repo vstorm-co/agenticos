@@ -902,6 +902,10 @@ binding lets it do now:
   who currently has `approvals:decide` may approve it; another member can leave
   the page waiting while an approver decides in the queue.
 
+- The organization's [tool rules](https://vstorm-co.github.io/agenticos/tool-rules/) hold these calls too. One that asks
+  needs an approval whatever the connection says, and one that refuses stops the call,
+  also after somebody approved it.
+
 - The decision is bound to this stored source call, requesting member, tool and
   exact arguments. It authorizes one dispatch, not standing consent. Current
   conversation access, connection identity, tool lists and approval authority

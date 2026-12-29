@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa9dcb1d5a6"
+source_sha: "42bef9102348"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1033,6 +1033,11 @@ el paso falla con `MCP_CALL_REJECTED`. La marca de solo lectura es una
 afirmación del propio servidor, así que elige `all` para un servidor en el que no
 confías para hacerla.
 
+A esto se suman las [reglas de herramientas](../tool-rules.md) de la organización, también
+con `none`. Una regla que pregunta necesita a una persona con `approvals:decide` o un
+consentimiento dado para esta versión publicada. Una que rechaza hace fallar el paso con
+`TOOL_DENIED_BY_ORGANIZATION`.
+
 La salida es el `text` de la respuesta, sus datos `structured` cuando la
 herramienta los devuelve, e `is_error`. Un error con el que responde la
 herramienta hace fallar el paso con `MCP_TOOL_ERROR` salvo que `on_tool_error`
@@ -1080,6 +1085,7 @@ Cuando la llamada se corta, lo que sigue depende de si pudo llegar al servidor:
 | La herramienta no está permitida en esta conexión | `MCP_TOOL_NOT_ALLOWED`, nada enviado |
 | Un aprobador nombrado ya no puede decidir aprobaciones | `APPROVER_UNAVAILABLE`, nada enviado |
 | La llamada no fue aprobada | `MCP_CALL_REJECTED`, nada enviado |
+| Una regla de herramientas de la organización rechaza la llamada | `TOOL_DENIED_BY_ORGANIZATION`, nada enviado |
 
 ::: app.workflows.nodes.mcp_call._handler.McpCallConfig
 

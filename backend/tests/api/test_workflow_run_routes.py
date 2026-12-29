@@ -1017,6 +1017,8 @@ class TestNodesRoute:
             status="rejected",
             decided_at=decided_at,
             decided_by_name="Ola Nowak",
+            required_by_org=True,
+            standing=False,
         )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
@@ -1041,6 +1043,8 @@ class TestNodesRoute:
             "status": "rejected",
             "decided_at": decided_at.isoformat(),
             "decided_by_name": "Ola Nowak",
+            "required_by_org": True,
+            "standing": False,
         }
 
 
@@ -1064,6 +1068,8 @@ class TestGraphRoute:
             status="approved",
             decided_at=decided_at,
             decided_by_name="Ola Nowak",
+            required_by_org=True,
+            standing=True,
         )
         context = AuthContext(
             user_id=uuid.uuid4(),
@@ -1104,6 +1110,8 @@ class TestGraphRoute:
             "status": "approved",
             "decided_at": decided_at.isoformat(),
             "decided_by_name": None,
+            "required_by_org": True,
+            "standing": True,
         }
 
     async def test_answering_with_the_graph_a_run_executes(self, owner_client: OpenClient):

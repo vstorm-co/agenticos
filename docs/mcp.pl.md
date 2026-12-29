@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "a8fd79fd8a94"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -941,6 +941,10 @@ binding agenta:
   sprawdź dokładne narzędzie, argumenty i połączenie/konto MCP. Zatwierdzić może
   tylko członek mający obecnie `approvals:decide`; inny członek może zostawić
   stronę oczekującą, aż uprawniona osoba zdecyduje w kolejce.
+
+- Te wywołania obejmują też [reguły narzędzi](tool-rules.md) organizacji. Reguła, która
+  pyta, wymaga zatwierdzenia bez względu na ustawienia połączenia, a reguła, która
+  zabrania, zatrzymuje wywołanie, także już zatwierdzone.
 
 - Decyzja jest związana z zapisanym wywołaniem źródłowym, proszącym członkiem,
   narzędziem i dokładnymi argumentami. Zezwala na jedno wysłanie, a nie stałą

@@ -5538,6 +5538,39 @@ class TestMcpConnectionService:
         assert repo.update.call_args.kwargs["update_data"]["poll_cursor"] is None
 
     @pytest.mark.anyio
+    async def test_a_sign_in_to_a_personal_connection_is_recorded_for_its_owner(
+        self, service, repo, monkeypatch
+    ):
+        audit, owner = AsyncMock(), uuid4()
+        monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
+        pending = _connection(
+            auth_type="oauth", url="https://srv/mcp", oauth_state="state-own", user_id=owner
+        )
+        pending.oauth_pending_payload = _seal_into(
+            pending,
+            _base_payload(
+                code_verifier="verifier", server_url=pending.url, mcp_initiator_id=None
+            ).model_dump_json(),
+        )
+        repo.get_by_oauth_state = AsyncMock(return_value=pending)
+        repo.update.return_value = pending
+        monkeypatch.setattr(
+            mcp_oauth,
+            "exchange_code",
+            AsyncMock(return_value=OAuthToken(access_token="AT", expires_in=3600)),
+        )
+        monkeypatch.setattr(mcp_connection_service, "_reach", AsyncMock(return_value=([], None)))
+
+        await service.oauth_callback(state="state-own", code="the-code")
+
+        [recorded] = [call.kwargs for call in audit.await_args_list]
+        assert (recorded["action"], recorded["target_id"]) == (
+            "mcp_connection.updated",
+            str(pending.id),
+        )
+        assert (recorded["actor_user_id"], recorded["organization_id"]) == (owner, None)
+
+    @pytest.mark.anyio
     @pytest.mark.parametrize("endpoint", ["https://srv/mcp", "https://srv/replacement"])
     async def test_oauth_callback_exchanges_and_clears_state(
         self, service, repo, monkeypatch, endpoint

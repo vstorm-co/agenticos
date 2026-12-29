@@ -1,5 +1,5 @@
 ---
-source_sha: "da8724af8b24"
+source_sha: "d20dea251fd0"
 ---
 
 # Berechtigungen { #permissions }
@@ -101,7 +101,7 @@ Zwei Arten von Berechtigung, und sie verhalten sich unterschiedlich.
 
 **Globale** Berechtigungen sind binär und organisationsweit: `members:view`, `members:manage`,
 `roles:manage`, `org:settings`, `org:delete`, `budgets:manage`,
-`approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
+[`tool_rules:manage`](tool-rules.md), `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
 `channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`, `rooms:create`.
 
 **Anlegen** ist für jeden Ressourcentyp eine eigene globale Berechtigung:

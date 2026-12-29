@@ -313,26 +313,40 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         tool_def: ToolDefinition,
         args: dict[str, Any],
     ) -> str:
-        """Record the refusal in the approvals history and answer the model.
-
-        Recorded on the run rather than through the channel the agent was given: a
-        background delegate and a live card have none that keeps a record.
-        """
+        """Record the refusal in the approvals history and answer the model."""
         logger.info(
             "The organization's rules refused %s (call %s) on run %s",
             tool_def.name,
             call.tool_call_id,
             ctx.deps.run_id,
         )
+        self._record_stopped(rules, ctx, call, tool_def, args, asks=False)
+        if active_code.get() == call.tool_call_id:
+            raise RuntimeError("The organization's rules do not allow this tool call")
+        return rule_refusal(tool_def.name)
+
+    def _record_stopped(
+        self,
+        rules: OrganizationRules,
+        ctx: RunContext[AgentDeps],
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: dict[str, Any],
+        *,
+        asks: bool,
+    ) -> None:
+        """Keep a call that a rule stopped with nobody asked; `asks` when it began to ask.
+
+        Recorded on the run rather than through the channel the agent was given: a
+        background delegate and a live card have none that keeps a record.
+        """
         if not kept_private(ctx.deps, call.tool_call_id):
             try:
                 asked = to_jsonable_python(args)
             except PydanticSerializationError, UnicodeDecodeError:
                 asked = {}
-            rules.refused(refused_call(call, tool_def, asked, self.tool_ids))
-        if active_code.get() == call.tool_call_id:
-            raise RuntimeError("The organization's rules do not allow this tool call")
-        return rule_refusal(tool_def.name)
+            stopped = refused_call(call, tool_def, asked, self.tool_ids)
+            rules.refused(replace(stopped, required_by_org=asks))
 
     async def _unasked(
         self,
@@ -524,14 +538,13 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 tool_def, decision.tool_args, max_age=AFTER_A_DECISION_SECONDS
             )
             if ruling is not None and ruling.decision == "deny":
-                if decision.on_result is not None:
-                    decision.on_result(None)
+                decision.call_off()
                 return self._refused_by_rule(rules, ctx, call, tool_def, decision.tool_args)
             asks = ruling is not None and ruling.consent is None
             if asks and not (required_by_org or decision.by_person):
                 # Granted in advance, before the organization asked for a person's answer.
-                if decision.on_result is not None:
-                    decision.on_result(None)
+                decision.call_off()
+                self._record_stopped(rules, ctx, call, tool_def, decision.tool_args, asks=True)
                 if active_code.get() == call.tool_call_id:
                     raise RuntimeError(
                         "The organization's rules now need a person's approval for this tool "

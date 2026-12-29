@@ -196,6 +196,7 @@ async def test_pending_page_action_is_committed_before_the_request_waits_for_app
             required=True,
             approval_id=None,
             account="Work mailbox",
+            required_by_org=True,
         )
     pending_id = raised.value.details["approval_id"]
     async with sessions() as check:
@@ -204,6 +205,7 @@ async def test_pending_page_action_is_committed_before_the_request_waits_for_app
         assert row.mcp_app_tool_call_id == call.id
         assert row.mcp_app_requester_id == ctx.user_id
         assert row.account == "Work mailbox"
+        assert row.required_by_org
         approvals, count = await ApprovalService(check).list_approvals(ctx)
         assert count == 1 and approvals[0].mcp_app_tool_call_id == call.id
         assert approvals[0].triggered_by_user_id == ctx.user_id

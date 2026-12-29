@@ -66,6 +66,7 @@ async def authorize_app_action(
     required: bool,
     approval_id: UUID | None,
     account: str | None = None,
+    required_by_org: bool = False,
 ) -> None:
     """Park an exact action or durably consume its single approved execution.
 
@@ -101,6 +102,7 @@ async def authorize_app_action(
                 account=account,
                 mcp_app_tool_call_id=call.id,
                 mcp_app_requester_id=ctx.user_id,
+                required_by_org=required_by_org,
             )
             await record_audit(
                 db,

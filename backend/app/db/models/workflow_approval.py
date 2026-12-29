@@ -129,6 +129,15 @@ class WorkflowApproval(Base, TimestampMixin):
     # The id of the one the approver took; null for a rejection, an expiry and a
     # request with no choices.
     choice: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # A tool rule of the organization asks about this call, whatever the step says.
+    required_by_org: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    # The call ran under a consent given to that rule in advance, by the person in
+    # `decided_by_user_id` while their account exists. Nobody was asked.
+    standing: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
     __table_args__ = (
         CheckConstraint(
@@ -142,6 +151,10 @@ class WorkflowApproval(Base, TimestampMixin):
         CheckConstraint(
             "edit_ratio IS NULL OR (edit_ratio >= 0 AND edit_ratio <= 1)",
             name="ck_workflow_approval_edit_ratio",
+        ),
+        CheckConstraint(
+            "NOT standing OR (required_by_org AND status = 'approved')",
+            name="ck_workflow_approval_standing",
         ),
         Index(
             "ix_workflow_approvals_org_workflow_created",

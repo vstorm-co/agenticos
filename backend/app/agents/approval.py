@@ -160,6 +160,17 @@ class ApprovalGranted:
     """Whether a person answered this very call, on a card or aloud, rather than a consent
     given in advance or the approval reviewer."""
 
+    withdraw: Callable[[], None] | None = field(default=None, compare=False)
+    """Takes the call out of the run's record as approved, for one that a rule then kept
+    from running. `None` where a person's answer is the record, or a plan counts it."""
+
+    def call_off(self) -> None:
+        """Tell whoever granted the call that it does not run after all."""
+        if self.on_result is not None:
+            self.on_result(None)
+        if self.withdraw is not None:
+            self.withdraw()
+
 
 @dataclass(frozen=True)
 class ApprovalRejected:

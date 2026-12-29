@@ -22,6 +22,8 @@ import pytest
 from mcp.types import Tool, ToolAnnotations
 from pydantic_ai.mcp import MCPError
 
+from app.agents.organization_rules import RuleBook
+from app.agents.tool_rules import RuleInForce, ToolRule
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -83,6 +85,7 @@ def _connection(ctx: AuthContext, **overrides: Any) -> MagicMock:
         "organization_id": ctx.organization_id,
         "allowed_tools": None,
         "authorization_generation": UUID(GENERATION),
+        "catalog_key": None,
     }
     return MagicMock(**(fields | overrides))
 
@@ -207,7 +210,12 @@ def world(monkeypatch):
     )
 
 
-async def _relay(world: Any, name: str = "data_query", arguments: dict[str, Any] | None = None):
+async def _relay(
+    world: Any,
+    name: str = "data_query",
+    arguments: dict[str, Any] | None = None,
+    approval_id: UUID | None = None,
+):
     return await world.service.call_tool(
         world.ctx,
         conversation_id=uuid4(),
@@ -215,6 +223,7 @@ async def _relay(world: Any, name: str = "data_query", arguments: dict[str, Any]
         tool_call_id="call-1",
         name=name,
         arguments=arguments or {},
+        approval_id=approval_id,
     )
 
 
@@ -947,8 +956,75 @@ class TestActionApproval:
         with pytest.raises(ConflictError):
             await _relay(world)
         assert world.action_authorizer.await_args.kwargs["required"] is True
+        assert world.action_authorizer.await_args.kwargs["required_by_org"] is False
         world.audit.assert_not_awaited()
         assert world.server.called is None
+
+
+@pytest.mark.security
+class TestOrganizationRules:
+    """A read-only tool the agent lets run, so that only the rule holds it back."""
+
+    @pytest.fixture
+    def rule(self, world, monkeypatch):
+        """Put one rule about a connection's tool in force for the page's organization."""
+
+        def write(decision: str, connection: Any = world.connection, **fields: Any) -> AsyncMock:
+            about = {"source": "mcp", "connection_id": connection.id, "tool": "data_query"}
+            in_force = RuleInForce(
+                ToolRule.model_validate({"decision": decision, "tool": about, **fields})
+            )
+            read = AsyncMock(return_value=RuleBook([in_force]))
+            monkeypatch.setattr(module, "rules_now", read)
+            return read
+
+        return write
+
+    @pytest.mark.parametrize("approved", [False, True])
+    async def test_a_refused_call_is_not_made_even_once_approved(self, world, rule, approved):
+        read = rule("deny")
+
+        with pytest.raises(AuthorizationError, match="organization does not allow"):
+            await _relay(world, approval_id=uuid4() if approved else None)
+
+        world.action_authorizer.assert_not_awaited()
+        world.audit.assert_not_awaited()
+        assert world.server.called is None
+        assert read.await_args.args[1] == world.ctx.organization_id
+
+    async def test_a_rule_that_asks_makes_the_approval_needed(self, world, rule):
+        rule("ask")
+
+        with pytest.raises(ConflictError):
+            await _relay(world)
+
+        asked = world.action_authorizer.await_args.kwargs
+        assert (asked["required"], asked["required_by_org"]) == (True, True)
+        assert world.server.called is None
+
+    async def test_a_rule_about_some_arguments_reads_the_pages(self, world, rule):
+        rule("deny", when=[{"arguments": ["to"], "test": "emails_outside", "values": ["acme.com"]}])
+        world.server.tools = [
+            _tool("data_query").model_copy(
+                update={
+                    "input_schema": {"type": "object", "properties": {"to": {"type": "string"}}}
+                }
+            )
+        ]
+
+        await _relay(world, arguments={"to": "ada@acme.com"})
+        assert world.server.called == ("data_query", {"to": "ada@acme.com"})
+
+        with pytest.raises(AuthorizationError):
+            await _relay(world, arguments={"to": "ada@elsewhere.com"})
+
+    async def test_another_tool_of_the_server_is_not_held(self, world, rule):
+        rule("deny")
+        world.server.tools = [_tool("chart_show")]
+
+        await _relay(world, "chart_show")
+
+        assert world.server.called == ("chart_show", {})
 
 
 @pytest.mark.parametrize(
@@ -1107,6 +1183,20 @@ class TestProductionCeiling:
     async def test_a_test_account_still_obeys_an_unchanged_production_ceiling(self, world, ceiling):
         await _relay(world)
         assert world.server.called == ("data_query", {})
+
+    async def test_a_rule_about_the_production_account_holds_its_test_account(
+        self, world, ceiling, monkeypatch
+    ):
+        about = {"source": "mcp", "connection_id": ceiling.id, "tool": None}
+        rule = ToolRule.model_validate({"decision": "deny", "tool": about})
+        monkeypatch.setattr(
+            module, "rules_now", AsyncMock(return_value=RuleBook([RuleInForce(rule)]))
+        )
+
+        with pytest.raises(AuthorizationError):
+            await _relay(world)
+
+        assert world.server.called is None
 
     @pytest.mark.parametrize(
         "change",

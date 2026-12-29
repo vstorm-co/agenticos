@@ -6,6 +6,7 @@ recipient keeps on for that kind - the console, email, push or a chat (#3938).
 
 import hashlib
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,7 @@ async def notify_approvers(
     title: str,
     approvers: Sequence[UUID],
     approver_groups: Sequence[UUID] = (),
+    answered_at: datetime | None = None,
 ) -> None:
     """Tell whoever may decide the current step's approval that it waits on them.
 
@@ -37,6 +39,10 @@ async def notify_approvers(
     the run belongs to. A run started from a public link is told in the console
     only: anyone holding the link could otherwise send approvers mail, pushes and
     chat messages at the form's rate.
+
+    Args:
+        answered_at: When the request had an answer that no longer counts. Whoever was
+            told about it then is told again.
     """
     current = context.current()
     if approvers or approver_groups:
@@ -55,11 +61,13 @@ async def notify_approvers(
         )
     if not recipients:
         return
+    asked = current.idempotency_key
+    if answered_at is not None:
+        asked += f":{answered_at.isoformat()}"
     await NotificationCenterService(db).write(
         recipients=recipients,
         event_type=NotificationEventType.WORKFLOW_INPUT_REQUESTED,
-        occurrence_id="workflow-approval:"
-        + hashlib.sha256(current.idempotency_key.encode()).hexdigest(),
+        occurrence_id="workflow-approval:" + hashlib.sha256(asked.encode()).hexdigest(),
         summary=f"Approval needed: {title}",
         context_url=f"/runs?tab=approvals&org={current.organization_id}",
         render_context={"approval_title": title},

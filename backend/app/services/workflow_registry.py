@@ -29,14 +29,16 @@ from app.core.exceptions import (
     AppException,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     NotFoundError,
+    ValidationError,
 )
-from app.core.field_errors import field_problems
+from app.core.field_errors import field_details, field_problems
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.resource_grant import Visibility
-from app.db.models.workflow import Workflow, WorkflowStatus
+from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRun
 from app.db.updates import writable
 from app.repositories import resource_grant_repo, virtual_table_repo
@@ -46,6 +48,7 @@ from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.currency import NodeMonetaryConfig
 from app.schemas.reply_expectation import ReplyDraftSelection, ReplyMailboxSelection
 from app.schemas.resource_grant import as_visibility
+from app.schemas.tool_rules import RuleConsentCreate, WorkflowRuleConsents
 from app.schemas.virtual_table import ColumnInput, TableCreate
 from app.schemas.workflow import (
     NodeCatalog,
@@ -83,6 +86,7 @@ from app.services.virtual_tables.dependencies import Dependent, register_depende
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.workflow_authority import require_human_publisher
 from app.services.workflow_execution.exceptions import WorkflowArchivedError
+from app.services.workflow_rule_consents import WorkflowRuleConsentService
 from app.services.workflow_triggers import WorkflowTriggerSync
 from app.workflows._registry import all_node_definitions
 from app.workflows.contracts.io import (
@@ -636,6 +640,21 @@ class WorkflowRegistryService:
             requires_live_test=any(kind not in structural_only for kind in types),
             step_types=types,
         )
+
+    async def draft_rule_consents(
+        self, ctx: AuthContext, workflow_id: UUID
+    ) -> WorkflowRuleConsents:
+        """The organization's rules over the draft's tools, for a publish to consent to.
+
+        Raises:
+            NotFoundError: The workflow does not exist or the caller may not edit it.
+            GraphValidationError: The draft could not be published as it is.
+        """
+        workflow = await self._load(ctx, workflow_id, Perm.WORKFLOWS_EDIT)
+        graph = await validate_graph(
+            self.db, ctx, _parse_submitted_graph(workflow.draft_graph or {})
+        )
+        return await WorkflowRuleConsentService(self.db).review_draft(ctx, workflow, graph)
 
     async def _free_table_name(self, ctx: AuthContext, base: str) -> str:
         """`base`, or `base (2)`, `base (3)`… - the first no live table in the organization holds.
@@ -1687,6 +1706,7 @@ class WorkflowRegistryService:
             WorkflowArchivedError: The workflow refuses edits.
             WorkflowRevisionConflictError: Someone changed the draft since it was read.
             GraphValidationError: The graph fails a publish-time rule.
+            ValidationError: A consent sent along cannot be given, so nothing is published.
             AuthorizationError: Its trigger runs unattended, as the publisher, who
                 may edit the workflow but not run it.
         """
@@ -1749,6 +1769,8 @@ class WorkflowRegistryService:
             published_by_user_id=ctx.subject_id,
             budget_limit=None,
         )
+        if data.rule_consents is not None:
+            await self._consent(ctx, workflow, version, graph, data.rule_consents)
         await workflow_repo.update(
             self.db,
             workflow=workflow,
@@ -1780,6 +1802,28 @@ class WorkflowRegistryService:
             exposures=list(switched.exposures),
             trigger_secrets=switched.trigger_secrets or {},
         )
+
+    async def _consent(
+        self,
+        ctx: AuthContext,
+        workflow: Workflow,
+        version: WorkflowVersion,
+        graph: WorkflowGraph,
+        data: RuleConsentCreate,
+    ) -> None:
+        """Give the consents of a publish, or refuse the publish on the field that is wrong."""
+        try:
+            await WorkflowRuleConsentService(self.db).give_on_publish(
+                ctx, workflow, version, graph, data
+            )
+        except (AuthorizationError, BadRequestError, ConflictError) as exc:
+            field = {
+                ConflictError: "rule_consents.review_token",
+                BadRequestError: "rule_consents.tools",
+            }.get(type(exc), "rule_consents")
+            raise ValidationError(
+                message=exc.message, details=field_details(field, exc.message, **exc.details or {})
+            ) from exc
 
     async def usable_mcp_connections(
         self, ctx: AuthContext, workflow_id: UUID

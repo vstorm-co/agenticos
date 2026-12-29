@@ -58,6 +58,20 @@ class WorkflowApprovalRead(BaseSchema):
         description="The ways of approving the step offered. Empty when it offered none."
     )
     choice: str | None = Field(description="The id of the one the approver took, once approved.")
+    required_by_org: bool = Field(
+        default=False,
+        description=(
+            "Whether a tool rule of the organization asks about this call. Only somebody "
+            "with approvals:decide answers it, even when the step names other people."
+        ),
+    )
+    standing: bool = Field(
+        default=False,
+        description=(
+            "Whether the call ran under a consent that decided_by_user_id gave to the rule in "
+            "advance, so nobody was asked."
+        ),
+    )
 
 
 class WorkflowApprovalList(BaseSchema):
