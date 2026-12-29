@@ -615,17 +615,19 @@ async def test_picture_refresh_replaces_only_its_scoped_chunks_in_one_transactio
 
 @pytest.mark.parametrize("superseded", [True, False])
 async def test_an_upload_checks_its_dispatch_before_it_parses(
-    worker: dict[str, Any], monkeypatch: pytest.MonkeyPatch, superseded: bool
+    worker: dict[str, Any], superseded: bool
 ) -> None:
     """A retry that took over while this waited must not pay for a second parse."""
-    ended = AsyncMock(return_value=superseded)
-    monkeypatch.setattr(rag_tasks, "_dispatch_ended", ended)
     worker["result"] = IngestionResult(
         status=IngestionStatus.ERROR, error_message=REFUSAL, refused=True
     )
     job = _job()
 
-    outcome = await rag_tasks.ingest_document(job)
+    # Not `monkeypatch`: undone after `worker`, it would put that fixture's stub back for good.
+    with patch.object(
+        rag_tasks, "_dispatch_ended", new=AsyncMock(return_value=superseded)
+    ) as ended:
+        outcome = await rag_tasks.ingest_document(job)
 
     ended.assert_awaited_once_with(str(job.rag_document_id), job.attempt)
     ingest = worker["ingester"].ingest_file
