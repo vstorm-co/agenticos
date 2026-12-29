@@ -1,5 +1,5 @@
 ---
-source_sha: "c6a757842ddb"
+source_sha: "beb5dbfb841b"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -770,7 +770,8 @@ nie gesagt, wer die Mitglieder sind.
    den Endpunkt des Profils, so wie Sie den eigenen Schlüssel des Gateways
    speichern.
 3. Setzen Sie `member_assertion` am Profil über die API
-   (`POST` oder `PATCH /api/v1/providers/model-profiles`):
+   (`POST /api/v1/providers/model-profiles` oder
+   `PATCH /api/v1/providers/model-profiles/{id}`):
 
 ```json
 {

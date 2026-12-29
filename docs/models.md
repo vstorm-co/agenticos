@@ -708,7 +708,8 @@ a vendor's public API is never told who the members are.
    (`model_member_assertion`, kind `member_assertion_key`), stored for the
    profile's endpoint, as you store the gateway's own key.
 3. Set `member_assertion` on the profile through the API
-   (`POST` or `PATCH /api/v1/providers/model-profiles`):
+   (`POST /api/v1/providers/model-profiles`, or
+   `PATCH /api/v1/providers/model-profiles/{id}`):
 
 ```json
 {

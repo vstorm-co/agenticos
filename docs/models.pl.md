@@ -1,5 +1,5 @@
 ---
-source_sha: "c6a757842ddb"
+source_sha: "beb5dbfb841b"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -728,7 +728,8 @@ członkowie.
    (`model_member_assertion`, rodzaj `member_assertion_key`), zapisany dla
    endpointu profilu, tak jak zapisujesz własny klucz bramki.
 3. Ustaw `member_assertion` na profilu przez API
-   (`POST` lub `PATCH /api/v1/providers/model-profiles`):
+   (`POST /api/v1/providers/model-profiles` lub
+   `PATCH /api/v1/providers/model-profiles/{id}`):
 
 ```json
 {

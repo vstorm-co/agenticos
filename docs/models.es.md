@@ -1,5 +1,5 @@
 ---
-source_sha: "c6a757842ddb"
+source_sha: "beb5dbfb841b"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -745,7 +745,8 @@ dice quiénes son los miembros.
    (`model_member_assertion`, kind `member_assertion_key`), guardada para el
    endpoint del perfil, igual que guardas la clave propia de la pasarela.
 3. Define `member_assertion` en el perfil a través de la API
-   (`POST` o `PATCH /api/v1/providers/model-profiles`):
+   (`POST /api/v1/providers/model-profiles` o
+   `PATCH /api/v1/providers/model-profiles/{id}`):
 
 ```json
 {
