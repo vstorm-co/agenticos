@@ -2745,6 +2745,23 @@ class TestRoutineFinished:
         assert call["render_context"]["routine_name"] == "Monday digest"
 
     @pytest.mark.anyio
+    async def test_a_routine_started_from_a_chat_links_back_to_that_chat(self, written):
+        creator, conversation, run = uuid.uuid4(), uuid.uuid4(), _run()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(creator)):
+            await NotificationService(MagicMock()).routine_finished(
+                run,
+                agent=_agent(),
+                routine_name="Digest",
+                creator_id=creator,
+                answer="done",
+                source_conversation_id=conversation,
+            )
+
+        assert written.calls[0]["context_url"] == (
+            f"/chat?id={conversation}&org={run.organization_id}"
+        )
+
+    @pytest.mark.anyio
     async def test_a_long_answer_is_cut_and_an_unnamed_routine_takes_the_agents_name(self, written):
         creator = uuid.uuid4()
         with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(creator)):
