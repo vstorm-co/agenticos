@@ -1,7 +1,7 @@
-"""What a tool rule would change on the day it is saved.
+"""What a tool rule would change on the day it is saved, and the save itself.
 
 A rule that asks stops every routine and workflow that used its tool with nobody asked.
-So whoever writes one is first shown those.
+So whoever writes one is first shown those, and the save consents to the ones they keep.
 
 What runs with nobody asked is worked out with the functions that a run uses. It has to
 be right rather than close: a consent stands in for the creator's **Run freely**, so one
@@ -27,7 +27,8 @@ from app.agents.spec import (
     PlatformMcpServerRef,
 )
 from app.agents.tool_rules import RuleInForce, RuleTarget, ToolSource
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, ConflictError
+from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.workflow import Workflow
@@ -48,11 +49,16 @@ from app.schemas.routine_tool_keys import (
 )
 from app.schemas.tool_rules import (
     MAX_REACHED,
+    KeptWork,
     NotSuggestedReason,
     OrganizationToolRuleSpec,
     ReachedTool,
     ReachedWork,
+    RuleConsentTarget,
+    ToolRuleChange,
+    ToolRuleCreate,
     ToolRulePreview,
+    ToolRuleRead,
     ToolRuleUpdate,
 )
 from app.services.access import AGENT, WORKFLOW, visible_resource_ids
@@ -68,13 +74,16 @@ from app.services.routine_access import (
 from app.services.routine_sources import RoutineSourcesRequired, read_policy, routine_intent
 from app.services.rule_consent_reviews import (
     AgentTools,
+    ConsentedWork,
     OfferedTool,
+    RuleConsentReviews,
     own_tools,
     waivers_allowed,
 )
 from app.services.tool_rule_consents import (
     RoutineRuleConsentService,
     given_for_routine,
+    routine_work,
     with_consents,
 )
 from app.services.tool_rules import (
@@ -83,7 +92,7 @@ from app.services.tool_rules import (
     bound_servers,
     rules_in_force,
 )
-from app.services.workflow_rule_consents import WorkflowRuleConsentService
+from app.services.workflow_rule_consents import WorkflowRuleConsentService, version_work
 from app.workflows.graph.model import WorkflowGraph
 
 type _Kind = Literal["routine", "workflow"]
@@ -112,6 +121,7 @@ class _Work(NamedTuple):
     state: str
     made_by: UUID | None
     tools: Sequence[tuple[OfferedTool, _Alone]]
+    consented: ConsentedWork
     book: RuleBook
     shown: bool
     follows_published_agent: bool
@@ -141,7 +151,7 @@ class _Everything(NamedTuple):
 
 
 class ToolRuleReachService:
-    """Shows what a rule would change before it is saved."""
+    """Shows what a rule would change, and saves it with the consents that keep work going."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -154,11 +164,94 @@ class ToolRuleReachService:
         return await self._preview(ctx, await self.rules.created(ctx, rule))
 
     async def preview_change(
-        self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate
+        self, ctx: AuthContext, rule_id: UUID, data: ToolRuleChange
     ) -> ToolRulePreview:
         """What a change to a rule would change. Refused for the reasons its save would be."""
         rule, _changes = await self.rules.changed(ctx, rule_id, data)
         return await self._preview(ctx, rule)
+
+    async def create(self, ctx: AuthContext, data: ToolRuleCreate) -> ToolRuleRead:
+        """Write a rule, and consent to the work that goes on.
+
+        Raises:
+            BadRequestError: The rule names nothing here, or accepts no consent.
+            AuthorizationError: The caller may not consent to anything.
+            ConflictError: Something they keep is not what they were shown.
+        """
+        spec = data.rule()
+        await self._lock(ctx, data.keep)
+        kept = await self._kept(ctx, await self.rules.created(ctx, spec), data.keep)
+        written = await self.rules.create(ctx, spec)
+        await self._consent(ctx, written.id, kept)
+        return written
+
+    async def update(self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate) -> ToolRuleRead:
+        """Change a rule, and consent to the work that goes on.
+
+        Raises:
+            NotFoundError: The organization has no such rule.
+            BadRequestError: The rule names nothing here, or accepts no consent.
+            AuthorizationError: The caller may not consent to anything.
+            ConflictError: Something they keep is not what they were shown.
+        """
+        await self._lock(ctx, data.keep)
+        rule, _changes = await self.rules.changed(ctx, rule_id, data)
+        kept = await self._kept(ctx, rule, data.keep)
+        written = await self.rules.update(ctx, rule_id, data)
+        await self._consent(ctx, rule_id, kept)
+        return written
+
+    async def _lock(self, ctx: AuthContext, keep: Sequence[KeptWork] | None) -> None:
+        """Hold what the save reads: the routines first, as a consent to one tool does."""
+        routines = [one.id for one in keep or () if one.kind == "routine"]
+        if routines:
+            await agent_trigger_repo.keep_existing(
+                self.db, routines, organization_id=ctx.organization_id
+            )
+        await organization_tool_rule_repo.lock_for_org(self.db, ctx.organization_id)
+
+    async def _kept(
+        self, ctx: AuthContext, rule: RuleInForce, keep: Sequence[KeptWork] | None
+    ) -> list[_Reached]:
+        """What the caller keeps, as they were shown it."""
+        if not keep:
+            return []
+        if not _accepts_consents(rule):
+            raise refused_field(
+                "keep", "A rule that refuses, or asks every time, lets nothing run without asking."
+            )
+        await RuleConsentReviews(self.db, ctx).require_consenter()
+        listed = {
+            (one.work.kind, one.work.id): one
+            for one in (await self._everything(ctx, rule)).shown[:MAX_REACHED]
+        }
+        kept: list[_Reached] = []
+        changed: list[KeptWork] = []
+        for item in dict.fromkeys(keep):
+            one = listed.get((item.kind, item.id))
+            if one is None or one.token != item.token:
+                changed.append(item)
+            else:
+                kept.append(one)
+        if changed:
+            raise ConflictError(
+                message="Some of what you keep has changed since you saw it. Look at it again.",
+                details={"items": [{"kind": one.kind, "id": str(one.id)} for one in changed]},
+            )
+        return kept
+
+    async def _consent(self, ctx: AuthContext, rule_id: UUID, kept: Sequence[_Reached]) -> None:
+        reviews = RuleConsentReviews(self.db, ctx)
+        for one in kept:
+            for tool in one.tools:
+                account = tool.target.source.account
+                await reviews.record(
+                    one.work.consented,
+                    RuleConsentTarget(
+                        rule_id=rule_id, tool=tool.target.tool, connection_id=tool.connection_id
+                    ),
+                    None if account is None else account.address,
+                )
 
     async def _preview(self, ctx: AuthContext, rule: RuleInForce) -> ToolRulePreview:
         everything = await self._everything(ctx, rule)
@@ -171,7 +264,7 @@ class ToolRuleReachService:
             not_listed=max(0, len(shown) - MAX_REACHED),
             hidden=len(everything.reached) - len(shown),
             unlisted_accounts=len(everything.unlisted),
-            can_consent=blocked is None and rule.rule.decision == "ask" and not rule.every_time,
+            can_consent=blocked is None and _accepts_consents(rule),
             consent_blocked_reason=blocked,
         )
 
@@ -253,6 +346,7 @@ class ToolRuleReachService:
                     trigger.name,
                     state=routine_intent(trigger),
                     made_by=creator,
+                    consented=routine_work(trigger),
                     tools=[
                         (tool, _alone(tool, policy, settings, can_allow=may_allow[creator]))
                         for tool in tools.tools
@@ -310,6 +404,7 @@ class ToolRuleReachService:
                     workflow.name,
                     state=str(version.id),
                     made_by=version.published_by_user_id,
+                    consented=version_work(version),
                     tools=[(tool, "holds" if tool.asks else "runs") for tool in tools.offered],
                     book=with_consents(
                         in_force,
@@ -335,6 +430,10 @@ class ToolRuleReachService:
                 continue
         servers = await bound_servers(self.db, ctx.organization_id, specs)
         return sum(_has_a_tool(spec, rule, servers) for spec in specs)
+
+
+def _accepts_consents(rule: RuleInForce) -> bool:
+    return rule.rule.decision == "ask" and not rule.every_time
 
 
 def _has_a_tool(spec: AgentSpec, rule: RuleInForce, servers: BoundServers) -> bool:

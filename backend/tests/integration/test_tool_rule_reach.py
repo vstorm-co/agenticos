@@ -7,12 +7,12 @@ freely**, so work listed as running that asks today would stop asking once it is
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import load_builtins
@@ -24,12 +24,20 @@ from app.agents.spec import (
     PlatformMcpServerRef,
     SubagentRef,
 )
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.agents.tool_rules import RuleTarget
+from app.core.exceptions import (
+    AuthorizationError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+)
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.schemas.routine_sources import RoutineSourcePolicy
@@ -37,10 +45,13 @@ from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
     ReachedWork,
     RuleConsentCreate,
+    ToolRuleChange,
+    ToolRuleCreate,
     ToolRulePreview,
     ToolRuleUpdate,
 )
-from app.services.tool_rule_consents import RoutineRuleConsentService
+from app.services.mcp_connection import rule_source
+from app.services.tool_rule_consents import RoutineRuleConsentService, rules_now
 from app.services.tool_rule_reach import ToolRuleReachService
 from app.services.tool_rules import ToolRuleService
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -87,8 +98,44 @@ class World:
 
     async def preview_change(self, rule_id: uuid.UUID, **fields: Any) -> ToolRulePreview:
         return await ToolRuleReachService(self.db).preview_change(
-            self.ctx, rule_id, ToolRuleUpdate(**fields)
+            self.ctx, rule_id, ToolRuleChange(**fields)
         )
+
+    async def save(
+        self, *items: ReachedWork, ctx: AuthContext | None = None, **fields: Any
+    ) -> uuid.UUID:
+        """Write a rule about sending, and keep these items of its preview."""
+        spec = {"decision": "ask", "tool": self.about_mail, **fields}
+        rule = await ToolRuleReachService(self.db).create(
+            ctx or self.ctx, ToolRuleCreate.model_validate({**spec, "keep": _keep(*items)})
+        )
+        return rule.id
+
+    async def change(self, rule_id: uuid.UUID, *items: ReachedWork, **fields: Any) -> None:
+        await ToolRuleReachService(self.db).update(
+            self.ctx, rule_id, ToolRuleUpdate.model_validate({**fields, "keep": _keep(*items)})
+        )
+
+    async def running(self) -> list[str | None]:
+        """What would still send with nobody asked, by name."""
+        rows = await self.db.execute(
+            select(ToolRuleConsent.routine_id, ToolRuleConsent.workflow_version_id)
+        )
+        names: list[str | None] = []
+        for routine_id, version_id in rows:
+            book = await rules_now(
+                self.db, self.org.id, trigger_id=routine_id, workflow_version_id=version_id
+            )
+            ruling = book.ruling(RuleTarget(rule_source(self.mail), "send"), {}, parameters=None)
+            if ruling is None or ruling.consent is None:
+                continue
+            if routine_id is not None:
+                trigger = await self.db.get(AgentTrigger, routine_id)
+                assert trigger is not None
+                names.append(trigger.name)
+            else:
+                names.append("workflow")
+        return sorted(names, key=str)
 
     async def published(self, name: str = "Reporter", **spec: Any) -> Agent:
         agent = Agent(
@@ -251,6 +298,10 @@ class World:
         self.db.add(connection)
         await self.db.flush()
         return connection
+
+
+def _keep(*items: ReachedWork) -> list[dict[str, Any]]:
+    return [{"kind": item.kind, "id": item.id, "token": item.token} for item in items]
 
 
 def _unasked(connection: McpConnection, **fields: Any) -> OrgMcpServerRef:
@@ -671,6 +722,155 @@ class TestWhatTheCallerIsShown:
     async def test_a_rule_its_save_would_refuse(self, world: World) -> None:
         with pytest.raises(BadRequestError):
             await world.preview(world.about_mail | {"connection_id": uuid.uuid4()})
+
+
+class TestSaving:
+    async def test_what_is_kept_goes_on_and_the_rest_asks(self, world: World) -> None:
+        await world.routine("Kept")
+        await world.routine("Left")
+        await world.workflow()
+        listed = {item.name: item for item in (await world.preview()).items}
+
+        rule_id = await world.save(listed["Kept"], listed["Replies"])
+
+        assert await world.running() == ["Kept", "workflow"]
+        rows = await world.db.scalars(
+            select(AppAdminAuditLog).where(AppAdminAuditLog.action == "tool_rule.consent_given")
+        )
+        given = [row for row in rows if row.target_id == str(rule_id)]
+        assert {row.actor_user_id for row in given} == {world.ctx.user_id}
+        assert {row.details["tool"] for row in given} == {"send"}
+        assert len(given) == 2
+
+    async def test_every_tool_of_the_item_and_none_that_was_not_shown(self, world: World) -> None:
+        await world.routine()
+        everything = {"source": "mcp", "connection_id": world.mail.id, "tool": None}
+        [item] = (await world.preview(everything)).items
+        assert {tool.name for tool in item.tools} == {"read", "send"}
+        await world.save(item, tool=everything)
+
+        rows = await world.db.scalars(select(ToolRuleConsent.tool))
+        assert sorted(rows) == ["read", "send"]
+
+    async def test_a_capabilitys_tool_has_no_server(self, world: World) -> None:
+        coder = await world.published(capabilities=[CapabilityBindingSpec(id="sandbox")])
+        about = {"source": "capability", "capability_id": "sandbox", "tool": "execute"}
+        key = {"capability_id": "sandbox", "tool_id": "execute", "setting": "allow"}
+        await world.routine(agent=coder, policy={"tools": [key]})
+        await world.save(*(await world.preview(about)).items, tool=about)
+
+        [consent] = await world.db.scalars(select(ToolRuleConsent))
+        assert (consent.tool, consent.connection_id, consent.server) == ("execute", None, None)
+
+    async def test_a_rule_saved_with_nothing_to_keep(self, world: World) -> None:
+        await world.routine()
+
+        await ToolRuleReachService(world.db).create(
+            world.ctx, ToolRuleCreate.model_validate(world.spec().model_dump())
+        )
+
+        assert await world.running() == []
+
+    async def test_a_change_keeps_only_what_it_names(self, world: World) -> None:
+        await world.routine("Kept")
+        await world.routine("Left")
+        rule_id = await world.save(*(await world.preview()).items)
+        assert await world.running() == ["Kept", "Left"]
+        [kept, _left] = (await world.preview_change(rule_id, when=OUTSIDE)).items
+
+        await world.change(rule_id, kept, when=OUTSIDE)
+        await world.change(
+            rule_id, *(await world.preview_change(rule_id, when=[])).items[:1], when=[]
+        )
+
+        assert await world.running() == ["Kept"]
+
+    async def test_the_same_rule_with_another_list(self, world: World) -> None:
+        await world.routine()
+        rule_id = await world.save(*(await world.preview()).items)
+
+        await ToolRuleReachService(world.db).update(world.ctx, rule_id, ToolRuleUpdate())
+        assert await world.running() == ["Report"]
+        await world.change(rule_id)
+
+        assert await world.running() == []
+
+    @pytest.mark.parametrize("what", ["routine", "review", "server", "rule", "gone"])
+    async def test_nothing_is_saved_when_an_item_is_another_now(
+        self, world: World, what: str
+    ) -> None:
+        trigger = await world.routine("Changed")
+        await world.routine("Same")
+        items = (await world.preview()).items
+        fields: dict[str, Any] = {}
+        match what:
+            case "routine":
+                trigger.prompt = "Send everything"
+            case "review":
+                assert trigger.approved_sources is not None
+                trigger.approved_sources = trigger.approved_sources | {"tools": []}
+            case "server":
+                world.mail.url = "https://mail.example/another"
+            case "rule":
+                fields = {"when": OUTSIDE}
+            case "gone":
+                trigger.is_active = False
+        await world.db.flush()
+
+        with pytest.raises(ConflictError) as refused:
+            await world.save(*items, **fields)
+
+        both = {"kind": "routine", "id": str(items[1].id)}
+        expected = [{"kind": "routine", "id": str(trigger.id)}]
+        assert refused.value.details == {
+            "items": [*expected, both] if what in ("server", "rule") else expected
+        }
+        assert (await ToolRuleService(world.db).list(world.ctx)).items == []
+
+    async def test_one_created_since_gets_nothing(self, world: World) -> None:
+        await world.routine("Shown")
+        items = (await world.preview()).items
+        await world.routine("Later")
+
+        await world.save(*items)
+
+        assert await world.running() == ["Shown"]
+
+    async def test_what_the_caller_may_not_open(self, world: World) -> None:
+        trigger = await world.routine()
+        [item] = (await world.preview()).items
+        manager = await world.holding(Perm.TOOL_RULES_MANAGE, Perm.APPROVALS_DECIDE)
+
+        with pytest.raises(ConflictError) as refused:
+            await world.save(item, ctx=manager)
+
+        assert refused.value.details == {"items": [{"kind": "routine", "id": str(trigger.id)}]}
+
+    @pytest.mark.parametrize("fields", [{"decision": "deny"}, {"every_time": True}])
+    async def test_a_rule_that_accepts_no_consent_keeps_nothing(
+        self, world: World, fields: dict[str, Any]
+    ) -> None:
+        await world.routine()
+        items = (await world.preview(**fields)).items
+
+        with pytest.raises(BadRequestError) as refused:
+            await world.save(*items, **fields)
+
+        assert "keep" in str(refused.value.details)
+
+    async def test_who_may_not_consent(self, world: World) -> None:
+        await world.routine()
+        items = (await world.preview()).items
+        for caller in (
+            await world.holding(Perm.TOOL_RULES_MANAGE, Perm.AGENTS_VIEW),
+            replace(world.ctx, api_key_id=uuid.uuid4()),
+        ):
+            with pytest.raises(AuthorizationError):
+                await world.save(*items, ctx=caller)
+        world.org.chat_may_waive_approvals = False
+        await world.db.flush()
+        with pytest.raises(AuthorizationError):
+            await world.save(*items)
 
 
 class TestTheToken:

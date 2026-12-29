@@ -51,6 +51,7 @@ from app.schemas.tool_rules import (
     AgentToolRuleList,
     AgentToolRuleRead,
     OrganizationToolRuleSpec,
+    ToolRuleChange,
     ToolRuleList,
     ToolRuleRead,
     ToolRuleUpdate,
@@ -266,7 +267,7 @@ def _warnings(
     return warnings
 
 
-def _changed(rule: OrganizationToolRuleSpec, data: ToolRuleUpdate) -> OrganizationToolRuleSpec:
+def _changed(rule: OrganizationToolRuleSpec, data: ToolRuleChange) -> OrganizationToolRuleSpec:
     """The rule with the change made to it, refused on the field that contradicts the rest."""
     decision = data.decision or rule.decision
     tool = data.tool or rule.tool
@@ -425,12 +426,13 @@ class ToolRuleService:
         """Change a rule, and end the standing consents to it.
 
         What the change leaves alone is not checked again, so a rule about a deleted
-        connection can still be tightened.
+        connection can still be tightened. With `keep`, consents end even where the rule
+        stays as it is: the caller gives those that go on.
         """
         row = await self._get(ctx, rule_id)
         before, named = stored_rule(row), row.server_name
         rule = _changed(before, data)
-        if rule == before:
+        if rule == before and data.keep is None:
             [unchanged] = await _read_all(self.db, ctx.organization_id, rule_id=row.id)
             return unchanged
         row = await organization_tool_rule_repo.replace(
@@ -505,7 +507,7 @@ class ToolRuleService:
         return await self._unsaved(ctx, None, await self._checked(ctx, rule))
 
     async def changed(
-        self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate
+        self, ctx: AuthContext, rule_id: UUID, data: ToolRuleChange
     ) -> tuple[RuleInForce, bool]:
         """A rule as it would be in force after a change, and whether that changes it."""
         row = await self._get(ctx, rule_id)
@@ -540,7 +542,7 @@ class ToolRuleService:
         ctx: AuthContext,
         row: OrganizationToolRule,
         rule: OrganizationToolRuleSpec,
-        data: ToolRuleUpdate,
+        data: ToolRuleChange,
     ) -> RuleColumns:
         before = stored_rule(row)
         connection = await self._connection(ctx, rule)

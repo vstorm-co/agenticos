@@ -9,6 +9,8 @@ from app.api.deps import Auth, ToolRuleReachSvc, ToolRuleSvc, require
 from app.core.permissions import Perm
 from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
+    ToolRuleChange,
+    ToolRuleCreate,
     ToolRuleList,
     ToolRulePreview,
     ToolRuleRead,
@@ -25,8 +27,11 @@ async def list_tool_rules(service: ToolRuleSvc, ctx: Auth) -> Any:
 
 
 @router.post("", response_model=ToolRuleRead, status_code=status.HTTP_201_CREATED)
-async def create_tool_rule(data: OrganizationToolRuleSpec, service: ToolRuleSvc, ctx: Auth) -> Any:
-    """Ask a person about a tool's calls, or refuse them, in every agent."""
+async def create_tool_rule(data: ToolRuleCreate, service: ToolRuleReachSvc, ctx: Auth) -> Any:
+    """Ask a person about a tool's calls, or refuse them, in every agent.
+
+    Work named in `keep` goes on without asking.
+    """
     return await service.create(ctx, data)
 
 
@@ -43,7 +48,7 @@ async def preview_new_tool_rule(
 
 @router.post("/{rule_id}/preview", response_model=ToolRulePreview)
 async def preview_tool_rule_change(
-    rule_id: UUID, data: ToolRuleUpdate, service: ToolRuleReachSvc, ctx: Auth
+    rule_id: UUID, data: ToolRuleChange, service: ToolRuleReachSvc, ctx: Auth
 ) -> Any:
     """What runs with nobody asked today and a changed rule would make ask, or refuse.
 
@@ -54,9 +59,9 @@ async def preview_tool_rule_change(
 
 @router.patch("/{rule_id}", response_model=ToolRuleRead)
 async def update_tool_rule(
-    rule_id: UUID, data: ToolRuleUpdate, service: ToolRuleSvc, ctx: Auth
+    rule_id: UUID, data: ToolRuleUpdate, service: ToolRuleReachSvc, ctx: Auth
 ) -> Any:
-    """Change a rule. Every standing consent to it ends."""
+    """Change a rule. Every standing consent to it ends, and work named in `keep` gets new ones."""
     return await service.update(ctx, rule_id, data)
 
 

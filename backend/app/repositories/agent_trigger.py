@@ -1,6 +1,6 @@
 """Agent trigger repository (PostgreSQL async)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
@@ -399,6 +399,21 @@ async def list_active(
         .order_by(AgentTrigger.name, AgentTrigger.id)
     )
     return [(trigger, agent) for trigger, agent in result.all()]
+
+
+async def keep_existing(
+    db: AsyncSession, trigger_ids: Collection[UUID], *, organization_id: UUID
+) -> None:
+    """Hold these triggers against deletion until the transaction ends.
+
+    Taken before any lock on what refers to them, as every writer that locks both does.
+    """
+    await db.execute(
+        select(AgentTrigger.id)
+        .where(AgentTrigger.id.in_(trigger_ids), AgentTrigger.organization_id == organization_id)
+        .order_by(AgentTrigger.id)
+        .with_for_update(read=True, key_share=True)
+    )
 
 
 async def list_visible_by_ids(

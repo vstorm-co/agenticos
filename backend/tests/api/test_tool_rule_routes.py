@@ -22,9 +22,10 @@ from app.schemas.tool_rules import (
     AgentToolRuleRead,
     ReachedTool,
     ReachedWork,
+    ToolRuleChange,
+    ToolRuleCreate,
     ToolRulePreview,
     ToolRuleRead,
-    ToolRuleUpdate,
 )
 
 pytestmark = pytest.mark.anyio
@@ -43,6 +44,7 @@ async def service() -> AsyncIterator[MagicMock]:
     service = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_tool_rule_service] = lambda: service
+    app.dependency_overrides[deps.get_tool_rule_reach_service] = lambda: service
     yield service
     app.dependency_overrides.clear()
 
@@ -56,8 +58,8 @@ async def client(service: MagicMock) -> AsyncIterator[AsyncClient]:
 async def test_a_rule_comes_back_as_it_will_be_compared(
     client: AsyncClient, service: MagicMock
 ) -> None:
-    async def create(_ctx: AuthContext, rule: ToolRuleRead) -> ToolRuleRead:
-        return ToolRuleRead(**dict(rule), id=uuid4(), created_at=datetime.now(UTC))
+    async def create(_ctx: AuthContext, data: ToolRuleCreate) -> ToolRuleRead:
+        return ToolRuleRead(**dict(data.rule()), id=uuid4(), created_at=datetime.now(UTC))
 
     service.create = create
 
@@ -114,7 +116,9 @@ async def test_the_rules_of_an_agent_are_read_from_its_own_address(
     service.for_agent.assert_awaited_once_with(CTX, agent_id)
 
 
-async def test_a_preview_says_what_the_rule_would_change(client: AsyncClient) -> None:
+async def test_a_preview_says_what_the_rule_would_change(
+    client: AsyncClient, service: MagicMock
+) -> None:
     shown = ToolRulePreview(
         agents=2,
         items=[
@@ -135,10 +139,8 @@ async def test_a_preview_says_what_the_rule_would_change(client: AsyncClient) ->
         hidden=3,
         can_consent=True,
     )
-    reach = MagicMock(
-        preview_new=AsyncMock(return_value=shown), preview_change=AsyncMock(return_value=shown)
-    )
-    app.dependency_overrides[deps.get_tool_rule_reach_service] = lambda: reach
+    service.preview_new = AsyncMock(return_value=shown)
+    service.preview_change = AsyncMock(return_value=shown)
     rule_id = uuid4()
 
     new = await client.post(f"{RULES}/preview", json=RULE)
@@ -146,4 +148,19 @@ async def test_a_preview_says_what_the_rule_would_change(client: AsyncClient) ->
 
     assert new.status_code == changed.status_code == 200
     assert new.json() == changed.json() == shown.model_dump(mode="json")
-    reach.preview_change.assert_awaited_once_with(CTX, rule_id, ToolRuleUpdate(decision="deny"))
+    service.preview_change.assert_awaited_once_with(CTX, rule_id, ToolRuleChange(decision="deny"))
+
+
+@pytest.mark.parametrize(
+    "keep",
+    [
+        [{"kind": "watch", "id": str(uuid4()), "token": "a" * 64}],
+        [{"kind": "routine", "id": str(uuid4()), "token": "short"}],
+        [{"kind": "routine", "id": str(uuid4())}],
+    ],
+)
+async def test_what_goes_on_is_named_as_the_preview_showed_it(
+    client: AsyncClient, keep: list[dict[str, str]]
+) -> None:
+    assert (await client.post(RULES, json=RULE | {"keep": keep})).status_code == 422
+    assert (await client.patch(f"{RULES}/{uuid4()}", json={"keep": keep})).status_code == 422

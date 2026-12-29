@@ -41,15 +41,38 @@ class OrganizationToolRuleSpec(ToolRule):
 
 
 MAX_REACHED = 500
-"""How many routines and workflows one preview lists."""
+"""How many routines and workflows one preview lists, and one save can keep."""
+
+_KEEP = (
+    "What goes on without asking, out of the preview. The caller consents to it for every "
+    "tool that the preview names there. Needs `approvals:decide` in a console session, and "
+    "a rule that asks and accepts consents."
+)
 
 
-class ToolRuleUpdate(BaseModel):
-    """A change to a rule. A field left out, or null, stays as it is.
+class KeptWork(BaseModel):
+    """A routine or workflow version from the preview that goes on without asking."""
 
-    Every standing consent to the rule ends with it: somebody agreed to an exception
-    from the rule as it was.
-    """
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Literal["routine", "workflow"]
+    id: UUID
+    token: Fingerprint = Field(
+        description="The item's `token`. The save is refused when the item is another now"
+    )
+
+
+class ToolRuleCreate(OrganizationToolRuleSpec):
+    """A new rule, and the work that it does not stop."""
+
+    keep: list[KeptWork] | None = Field(default=None, max_length=MAX_REACHED, description=_KEEP)
+
+    def rule(self) -> OrganizationToolRuleSpec:
+        return OrganizationToolRuleSpec.model_validate(self.model_dump(exclude={"keep"}))
+
+
+class ToolRuleChange(BaseModel):
+    """A change to a rule. A field left out, or null, stays as it is."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -61,6 +84,23 @@ class ToolRuleUpdate(BaseModel):
         default=None, max_length=10, description="Replaces every condition of the rule."
     )
     every_time: bool | None = None
+
+
+class ToolRuleUpdate(ToolRuleChange):
+    """A change to a rule, and the work that it does not stop.
+
+    Every standing consent to the rule ends with it: somebody agreed to an exception
+    from the rule as it was. `keep` gives new ones.
+    """
+
+    keep: list[KeptWork] | None = Field(
+        default=None,
+        max_length=MAX_REACHED,
+        description=(
+            f"{_KEEP} It is the whole list: sent with a rule that stays the same, it still "
+            "ends the consents of what it leaves out."
+        ),
+    )
 
 
 class ToolRuleRead(OrganizationToolRuleSpec):
@@ -190,7 +230,8 @@ class ToolRulePreview(BaseSchema):
     not_listed: int = Field(
         default=0,
         description=(
-            "How many more there are than one preview lists. The rule applies to them too"
+            "How many more there are than one preview lists. They cannot be kept in this save, "
+            "so the rule applies to them"
         ),
     )
     hidden: int = Field(
@@ -206,8 +247,8 @@ class ToolRulePreview(BaseSchema):
     )
     can_consent: bool = Field(
         description=(
-            "Whether the caller may consent to this rule for the listed work. False for a rule "
-            "that refuses or asks every time, with no `consent_blocked_reason`"
+            "Whether a save of this rule accepts `keep` from the caller. False for a rule that "
+            "refuses or asks every time, with no `consent_blocked_reason`"
         )
     )
     consent_blocked_reason: AllowBlockedReason | None = None
