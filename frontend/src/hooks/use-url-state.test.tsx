@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { takeOwnTraversal } from "@/lib/history-entries";
 import { useUrlList, useUrlOverlay, useUrlState } from "./use-url-state";
@@ -239,6 +241,12 @@ describe("useUrlOverlay", () => {
 
 describe("a page that keeps its parameters when the object is closed", () => {
   function Run({ keepParams }: { keepParams?: boolean }) {
+    const [, draw] = useState(0);
+    useEffect(() => {
+      const drawn = () => flushSync(() => draw((count) => count + 1));
+      window.addEventListener("draw", drawn);
+      return () => window.removeEventListener("draw", drawn);
+    }, []);
     const [value, view] = useUrlOverlay("run", { keepParams });
     const [, setAgent] = useUrlState("agent");
     const [, setStatus] = useUrlState("status");
@@ -274,10 +282,16 @@ describe("a page that keeps its parameters when the object is closed", () => {
     });
   }
 
+  // The router listens for Back before any page does, and draws the page gone back to at once.
+  const router = () => window.dispatchEvent(new Event("draw"));
+
   beforeEach(() => {
     takeOwnTraversal();
     window.history.replaceState({}, "", "/runs?status=failed");
+    window.addEventListener("popstate", router);
   });
+
+  afterEach(() => window.removeEventListener("popstate", router));
 
   async function chooseBesideAnOpenRun(keepParams?: boolean) {
     render(<Run keepParams={keepParams} />);

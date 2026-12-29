@@ -86,8 +86,10 @@ export function useUrlOverlay(
   });
   useEffect(() => {
     const traversed = () => onTraverse();
-    window.addEventListener("popstate", traversed);
-    return () => window.removeEventListener("popstate", traversed);
+    // Captured, to run before the router's own listener. That one draws the page gone
+    // back to at once, and the address left behind would be lost.
+    window.addEventListener("popstate", traversed, true);
+    return () => window.removeEventListener("popstate", traversed, true);
   }, []);
   // The object already being closed: a dialog can report closing twice before Back lands.
   const closing = useRef<string | null>(null);
