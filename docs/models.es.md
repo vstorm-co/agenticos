@@ -1,5 +1,5 @@
 ---
-source_sha: "4f081b128f12"
+source_sha: "b389a15759b3"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -796,9 +796,22 @@ comprobación de cierre, el modelo de pasos del navegador, cada delegado y el
 gemelo de texto de una llamada firman para la misma persona, cada uno con la
 clave y la cabecera de su propio perfil.
 
-Algunos runs no son para nadie: un agent que responde a todos en una sala, una
-cuenta de canal que nadie vinculó, un trigger o un formulario públicos, un
-visitante de un widget. `when_no_member` decide qué llevan sus peticiones.
+En una [sala](console.md#rooms), es el miembro que preguntó. Todos en la sala
+leen la respuesta, pero el historial del run nombra a quien preguntó, y una
+petición para nadie permitiría a un miembro saltarse un límite por persona
+preguntando allí. Un run iniciado con una
+[clave de API](api.md#organization-api-keys) es para el miembro que emitió la
+clave, la tenga quien la tenga: la pasarela atribuye todo el tráfico de una
+clave que comparte una integración a esa única persona, y le aplica sus límites.
+
+Esto difiere de la [identidad del miembro](mcp.md#verify-member-identity) que un
+servidor MCP recibe en `X-AgenticOS-Identity`, que no nombra a nadie en una
+sala, y nombra al emisor de una clave solo cuando la clave tiene
+`mcp:personal:use`.
+
+Algunos runs no son para nadie: una cuenta de canal que nadie vinculó, un
+trigger o un formulario públicos, un visitante de un widget. `when_no_member`
+decide qué llevan sus peticiones.
 `omit` no envía cabecera y deja que la pasarela las rechace o las admita.
 `agent_owner` acredita al propietario del agent del run, cuando lo tiene.
 

@@ -167,10 +167,12 @@ class MemberAssertion(BaseSchema):
     when_no_member: WhenNoMember = Field(
         default="omit",
         description=(
-            "What a request of a run for nobody - an agent answering a room, an unlinked "
-            "chat account, a public trigger - carries: `omit` sends no assertion and leaves "
+            "What a request of a run for nobody - an unlinked chat account, a public "
+            "trigger, a widget's visitor - carries: `omit` sends no assertion and leaves "
             "the gateway to decide, `agent_owner` asserts the owner of the run's agent. "
-            "A run started while an administrator impersonates somebody asserts nobody"
+            "A run in a room asserts the member who asked, and one started with an API "
+            "key the key's issuer. A run started while an administrator impersonates "
+            "somebody asserts nobody"
         ),
     )
 

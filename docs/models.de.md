@@ -1,5 +1,5 @@
 ---
-source_sha: "4f081b128f12"
+source_sha: "b389a15759b3"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -823,12 +823,24 @@ Abschlussprüfung, das Schrittmodell des Browsers, jeder Delegate und der
 Text-Zwilling eines Anrufs signieren für dieselbe Person, jeweils mit Schlüssel
 und Header ihres eigenen Profils.
 
-Manche Runs sind für niemanden: ein Agent, der allen in einem Raum antwortet,
-ein Kanal-Konto, das niemand verknüpft hat, ein öffentlicher Trigger oder ein
-Formular, ein Besucher eines Widgets. `when_no_member` entscheidet, was ihre
-Anfragen tragen. `omit` sendet keinen Header und überlässt dem Gateway, sie
-abzulehnen oder zuzulassen. `agent_owner` bestätigt den Eigentümer des Agents
-des Runs, wenn er einen hat.
+In einem [Raum](console.md#rooms) ist das das Mitglied, das gefragt hat. Alle im
+Raum lesen die Antwort, aber der Verlauf des Runs nennt den Fragenden, und eine
+Anfrage für niemanden ließe ein Mitglied ein Limit pro Person umgehen, indem es
+dort fragt. Ein Run, der mit einem [API-Schlüssel](api.md#organization-api-keys)
+gestartet wurde, gilt dem Mitglied, das den Schlüssel ausgestellt hat, wer ihn
+auch hält: Das Gateway rechnet den gesamten Verkehr eines Schlüssels, den eine
+Integration teilt, dieser einen Person zu und wendet ihre Limits darauf an.
+
+Das unterscheidet sich von der [Mitgliedsidentität](mcp.md#verify-member-identity),
+die ein MCP-Server in `X-AgenticOS-Identity` erhält: Sie nennt in einem Raum
+niemanden und den Aussteller eines Schlüssels nur, wenn der Schlüssel
+`mcp:personal:use` hat.
+
+Manche Runs sind für niemanden: ein Kanal-Konto, das niemand verknüpft hat, ein
+öffentlicher Trigger oder ein Formular, ein Besucher eines Widgets.
+`when_no_member` entscheidet, was ihre Anfragen tragen. `omit` sendet keinen
+Header und überlässt dem Gateway, sie abzulehnen oder zuzulassen. `agent_owner`
+bestätigt den Eigentümer des Agents des Runs, wenn er einen hat.
 
 Ein Run, den ein Administrator startet, während er jemanden impersoniert,
 bestätigt niemanden, egal was `when_no_member` sagt: weder die Person, die nicht

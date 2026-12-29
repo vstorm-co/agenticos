@@ -1,5 +1,5 @@
 ---
-source_sha: "4f081b128f12"
+source_sha: "b389a15759b3"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -778,9 +778,21 @@ jego recenzenci i sędziowie, kontrola zakończenia, model kroków przeglądarki
 każdy delegat i tekstowy bliźniak rozmowy podpisują dla tej samej osoby, każdy
 kluczem i nagłówkiem własnego profilu.
 
-Niektóre runy nie są dla nikogo: agent odpowiadający wszystkim w pokoju, konto
-kanału, którego nikt nie powiązał, publiczny trigger lub formularz, gość
-widżetu. `when_no_member` decyduje, co niosą ich żądania. `omit` nie wysyła
+W [pokoju](console.md#rooms) jest to członek, który zapytał. Odpowiedź czytają
+wszyscy w pokoju, ale historia runa wskazuje pytającego, a żądanie dla nikogo
+pozwoliłoby członkowi obejść limit na osobę, pytając tam. Run uruchomiony
+[kluczem API](api.md#organization-api-keys) jest dla członka, który wystawił
+klucz, niezależnie od tego, kto go trzyma: bramka zalicza cały ruch klucza
+współdzielonego przez integrację tej jednej osobie i stosuje do niego jej
+limity.
+
+Różni się to od [tożsamości członka](mcp.md#verify-member-identity), którą
+serwer MCP dostaje w `X-AgenticOS-Identity`: ta w pokoju nie wskazuje nikogo,
+a wystawcę klucza tylko wtedy, gdy klucz ma `mcp:personal:use`.
+
+Niektóre runy nie są dla nikogo: konto kanału, którego nikt nie powiązał,
+publiczny trigger lub formularz, gość widżetu. `when_no_member` decyduje, co
+niosą ich żądania. `omit` nie wysyła
 nagłówka i zostawia bramce decyzję, czy je odrzucić, czy przepuścić.
 `agent_owner` poświadcza właściciela agenta runa, jeśli go ma.
 

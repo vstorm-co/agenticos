@@ -758,11 +758,21 @@ agent's fallbacks, its reviewers and judges, the completion check, the browser's
 step model, every delegate and a call's text twin sign for the same person, each
 with its own profile's key and header.
 
-Some runs are for nobody: an agent answering everyone in a room, a channel account
-nobody linked, a public trigger or form, a visitor to a widget. `when_no_member`
-decides what their requests carry. `omit` sends no header and leaves the gateway
-to refuse or allow them. `agent_owner` asserts the owner of the run's agent, when
-it has one.
+In a [room](console.md#rooms), that is the member who asked. Everyone in the
+room reads the answer, but the run's history names the asker, and a request for
+nobody would let a member get around a per-person limit by asking there. A run
+started with an [API key](api.md#organization-api-keys) is for the member who
+issued the key, whoever holds it: the gateway counts all the traffic of a key an
+integration shares, and applies its limits, to that one person.
+
+This differs from the [member identity](mcp.md#verify-member-identity) an MCP
+server is sent in `X-AgenticOS-Identity`, which names nobody in a room, and
+names a key's issuer only when the key has `mcp:personal:use`.
+
+Some runs are for nobody: a channel account nobody linked, a public trigger or
+form, a visitor to a widget. `when_no_member` decides what their requests carry.
+`omit` sends no header and leaves the gateway to refuse or allow them.
+`agent_owner` asserts the owner of the run's agent, when it has one.
 
 A run an administrator starts while impersonating somebody asserts nobody,
 whatever `when_no_member` says: neither the person, who did not ask, nor the
