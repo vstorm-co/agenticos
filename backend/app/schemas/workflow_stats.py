@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from app.core.resource_icons import ResourceIconName
 from app.schemas.base import BaseSchema
 
 
@@ -186,3 +187,25 @@ class WorkflowsSummary(BaseSchema):
     workflows: list[WorkflowSummaryRow] = Field(
         description="The busiest of them, most runs first, at most five"
     )
+
+
+class WorkflowDays(BaseSchema):
+    """One workflow's real runs over a window, a day at a time."""
+
+    id: UUID
+    name: str
+    icon: ResourceIconName | None = None
+    runs: int
+    succeeded: int
+    failed: int
+    last_run_at: datetime
+    by_day: list[WorkflowStatsDay] = Field(
+        description="Every day of the window, oldest first, zero-filled"
+    )
+
+
+class WorkflowDaysList(BaseSchema):
+    """The workflows that ran within the window, most runs first."""
+
+    days: int
+    items: list[WorkflowDays]

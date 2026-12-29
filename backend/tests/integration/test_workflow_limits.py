@@ -574,6 +574,39 @@ class TestTheSummary:
         assert (summary.runs, summary.workflows) == (0, [])
 
 
+class TestRunDays:
+    async def test_each_workflow_that_ran_has_every_day_of_the_window(self, db, owner):
+        quiet, _graph_ = await _two_step(db, owner)
+        busy, _graph_ = await _two_step(db, owner)
+        busy.name = "Busy"
+        earlier = datetime.now(UTC) - timedelta(days=3)
+        await _ran(db, owner, busy, status="succeeded", seconds=1, cost="0.10", created_at=earlier)
+        last = await _ran(db, owner, busy, status="failed", seconds=1, cost="0.20")
+        await _ran(
+            db, owner, quiet, status="succeeded", seconds=1, cost="9", mode=WorkflowRunMode.TEST
+        )
+
+        found = await WorkflowStatsService(db).run_days(owner, days=7)
+
+        (row,) = found.items
+        assert (row.name, row.runs, row.succeeded, row.failed) == ("Busy", 2, 1, 1)
+        assert row.last_run_at == last.created_at
+        assert len(row.by_day) == 7
+        assert [day.day for day in row.by_day if day.succeeded] == [earlier.date()]
+
+    @pytest.mark.security
+    async def test_another_organizations_runs_are_left_out(self, db, owner):
+        workflow, _graph_ = await _two_step(db, owner)
+        await _ran(db, owner, workflow, status="succeeded", seconds=1, cost="1")
+        stranger, elsewhere = await seed_member(db)
+
+        found = await WorkflowStatsService(db).run_days(
+            AuthContext(user_id=stranger.id, organization_id=elsewhere.id, role="owner"), days=7
+        )
+
+        assert found.items == []
+
+
 async def test_dashboard_summary_includes_a_workflow_beyond_the_old_500_row_page(db, owner):
     oldest, _graph_ = await _two_step(db, owner)
     oldest.created_at = datetime.now(UTC) - timedelta(days=20)

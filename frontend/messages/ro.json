@@ -8497,7 +8497,16 @@
       "logLastRun": "Doar ultimul run",
       "logLastRunValue": "Ultimul run",
       "runReusedFrom": "Reutilizat din run-ul <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# pas reutilizat} few {# pași reutilizați} other {# de pași reutilizați}}"
+      "runStepsReused": "{count, plural, one {# pas reutilizat} few {# pași reutilizați} other {# de pași reutilizați}}",
+      "runDays": {
+        "label": "Cum au rulat workflow-urile",
+        "window": "Ultimele {count} zile",
+        "outcome": "{succeeded} finalizate, {failed} eșuate",
+        "last": "Ultimul run {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "niciun run",
+        "all": "Arată toate ({count})"
+      }
     },
     "retention": {
       "organizations": "Organizații",
@@ -11106,7 +11115,8 @@
           "through": "{table} · {column}",
           "project": "Proiect",
           "more": "Există mai multe legături către acest element decât cele afișate."
-        }
+        },
+        "markDone": "Marchează ca finalizat"
       }
     },
     "adminApns": {
@@ -12089,7 +12099,15 @@
         }
       },
       "skillDetails": "Detalii skill",
-      "openFullView": "Deschide vizualizarea completă"
+      "openFullView": "Deschide vizualizarea completă",
+      "aside": {
+        "usedBy": "Folosit de",
+        "all": "Toți",
+        "nobody": "Niciun agent nu îl folosește încă.",
+        "more": "{count, plural, one {și încă #} few {și încă #} other {și încă #}}",
+        "versions": "Versiuni",
+        "history": "Istoric"
+      }
     },
     "check": {
       "title": "Verifică această modificare pe fiecare agent care îl folosește",
@@ -16479,8 +16497,6 @@
     "icon": "Pictogramă",
     "groupNotFound": "Grup negăsit",
     "groupNotFoundWhy": "Este posibil să fi fost șters sau să aparțină altei organizații.",
-    "whatItHas": "Partajat cu acest grup",
-    "resourceCount": "{count, plural, =1 {1 element} one {# element} few {# elemente} other {# de elemente}}",
     "nothingSharedYet": "Nimic nu este partajat cu {name} încă",
     "nothingSharedYetWhy": "Alege acest grup când creezi un agent, un skill, o bază de cunoștințe sau un fișier de context, ori adaugă-l din panoul de partajare al unuia existent.",
     "resourceAgents": "Agenți",
@@ -16592,7 +16608,9 @@
     "searchHint": "Încearcă numele unui departament sau un cuvânt din descrierea lui.",
     "clearSearch": "Șterge căutarea",
     "formDescription": "Alege un nume și o pictogramă. Adaugă o scurtă descriere ca oamenii să știe ce își are locul aici.",
-    "budgetOptions": "Limită de budget"
+    "budgetOptions": "Limită de budget",
+    "agentsFor": "Agenți pentru acest grup",
+    "addTile": "Agent, aplicație, skill sau bază de cunoștințe"
   },
   "directory": {
     "searchMappings": "Caută mapări…",
@@ -20492,8 +20510,6 @@
         "crashed": "{confirmed, select, true {Eroare: agentul a eșuat} other {Eroare o dată: agentul a eșuat}}"
       },
       "dot": "{side}: {state, select, passed {reușit} failed {eșuat} undecided {nedecis} incomplete {nu s-a finalizat} other {în așteptare}}",
-      "brokenFirst": "Se afișează primele {count} din cele {total} cazuri care au eșuat.",
-      "brokenOnly": "{count, plural, =1 {Se afișează cazul care a eșuat.} few {Se afișează cele # cazuri care au eșuat.} other {Se afișează cele # de cazuri care au eșuat.}}",
       "showAll": "Afișează toate cazurile",
       "corrected": "Corectat de o persoană",
       "askedOnly": "Se afișează singurul caz pe care l-ai deschis.",
@@ -20509,7 +20525,15 @@
         "undecided": "Neevaluat",
         "incomplete": "Nu s-a putut finaliza",
         "pending": "În așteptare"
-      }
+      },
+      "changes": "Cum s-au schimbat răspunsurile",
+      "change": {
+        "all": "Toate {count}",
+        "worse": "Mai slab {count}",
+        "better": "Mai bun {count}",
+        "wrong": "Încă greșit {count}"
+      },
+      "changedFirst": "Primele {count} din {total} întrebări."
     },
     "case": {
       "firstAnswer": "Răspuns",
@@ -20930,7 +20954,6 @@
       "unstable": "Unele răspunsuri au variat între teste. Îmbunătățirea lor nu este confirmată.",
       "details": "Detaliile testului",
       "actions": "Mai multe acțiuni",
-      "expectation": "Răspunsul așteptat și regulile de verificare",
       "notCompared": "Nicio comparație nu este disponibilă încă",
       "before": "Înainte",
       "after": "După",

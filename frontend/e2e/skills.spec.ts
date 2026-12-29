@@ -61,7 +61,7 @@ test.describe("Skills", () => {
     const modal = await expectSkillEditor(page, 390);
     await modal.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(modal).toBeHidden();
-    await expect(page).toHaveURL(/\/skills\/[^/?]+\?tab=content$/);
+    await expect(page).toHaveURL(/\/skills\/[^/?]+$/);
     await expect(content).toBeVisible();
   });
 

@@ -492,12 +492,13 @@ Reading the comparison keeps unsaved edits in other fields and their original re
 **Open as page** at the top of the record panel opens the record at
 `/tables/{table_id}/records/{record_id}`, a page with an address of its own to bookmark
 or send. It reads as a document: the record's name as its title (a numbered record's
-first text, with the key in the breadcrumb), its fields as quiet rows of properties
+first text, with the key in the breadcrumb), its fields as a strip of properties
 that show a field only when you point at it, and a rich text column last as the
 record's document.
 Each field saves on its own against the record's revision, as in the panel, so a change
 someone made meanwhile is shown beside your edit rather than overwritten. **Open as
-row** goes back to the table with the panel open.
+row** goes back to the table with the panel open. On a task board you may edit, **Mark done**
+finishes the task from its page.
 
 Under the document, **Comments** holds the conversation about the record: **Reply** keeps
 a thread together, and typing `@` in the comment box, at the top of the thread, names a

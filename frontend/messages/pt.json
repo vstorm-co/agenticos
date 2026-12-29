@@ -8612,7 +8612,16 @@
       "logLastRun": "Somente a última execução",
       "logLastRunValue": "Última execução",
       "runReusedFrom": "Reutilizada de <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# etapa reutilizada} other {# etapas reutilizadas}}"
+      "runStepsReused": "{count, plural, one {# etapa reutilizada} other {# etapas reutilizadas}}",
+      "runDays": {
+        "label": "Como correu cada workflow",
+        "window": "Últimos {count} dias",
+        "outcome": "{succeeded} concluídas, {failed} falhadas",
+        "last": "Última execução {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "sem execuções",
+        "all": "Mostrar todos ({count})"
+      }
     },
     "retention": {
       "organizations": "Organizações",
@@ -11221,7 +11230,8 @@
           "through": "{table} · {column}",
           "project": "Projeto",
           "more": "Há mais vínculos para cá do que os mostrados."
-        }
+        },
+        "markDone": "Marcar como concluído"
       }
     },
     "adminApns": {
@@ -12204,7 +12214,15 @@
         }
       },
       "skillDetails": "Detalhes da skill",
-      "openFullView": "Abrir visão completa"
+      "openFullView": "Abrir visão completa",
+      "aside": {
+        "usedBy": "Usado por",
+        "all": "Todos",
+        "nobody": "Nenhum agente o usa ainda.",
+        "more": "{count, plural, one {e mais #} other {e mais #}}",
+        "versions": "Versões",
+        "history": "Histórico"
+      }
     },
     "check": {
       "title": "Verificar esta alteração em todos os agentes que a usam",
@@ -16595,8 +16613,6 @@
     "icon": "Ícone",
     "groupNotFound": "Grupo não encontrado",
     "groupNotFoundWhy": "Ele pode ter sido excluído ou pertencer a outra organização.",
-    "whatItHas": "Compartilhado com este grupo",
-    "resourceCount": "{count, plural, =1 {1 item} other {# itens}}",
     "nothingSharedYet": "Nada foi compartilhado com {name} ainda",
     "nothingSharedYetWhy": "Escolha este grupo ao criar um agente, skill, base de conhecimento ou arquivo de contexto, ou adicione-o pelo painel Compartilhar de um item que você tenha.",
     "resourceAgents": "Agentes",
@@ -16708,7 +16724,9 @@
     "searchHint": "Tente o nome de um departamento ou uma palavra da descrição.",
     "clearSearch": "Limpar busca",
     "formDescription": "Escolha um nome e um ícone. Adicione uma descrição curta para que as pessoas saibam o que pertence aqui.",
-    "budgetOptions": "Limite de orçamento"
+    "budgetOptions": "Limite de orçamento",
+    "agentsFor": "Agentes deste grupo",
+    "addTile": "Agente, aplicação, competência ou base de conhecimento"
   },
   "directory": {
     "searchMappings": "Buscar mapeamentos…",
@@ -20608,8 +20626,6 @@
         "crashed": "{confirmed, select, true {Quebrou: o agente falhou} other {Quebrou uma vez: o agente falhou}}"
       },
       "dot": "{side}: {state, select, passed {aprovada} failed {reprovada} undecided {indefinida} incomplete {não concluiu} other {pendente}}",
-      "brokenFirst": "Mostrando os primeiros {count} dos {total} casos que quebraram.",
-      "brokenOnly": "{count, plural, =1 {Mostrando o caso que quebrou.} other {Mostrando os # casos que quebraram.}}",
       "showAll": "Mostrar todos os casos",
       "corrected": "Corrigida por uma pessoa",
       "askedOnly": "Mostrando o único caso que você abriu.",
@@ -20625,7 +20641,15 @@
         "undecided": "Não avaliada",
         "incomplete": "Não foi possível concluir",
         "pending": "Aguardando"
-      }
+      },
+      "changes": "Como as respostas mudaram",
+      "change": {
+        "all": "Todas {count}",
+        "worse": "Pioraram {count}",
+        "better": "Melhoraram {count}",
+        "wrong": "Ainda erradas {count}"
+      },
+      "changedFirst": "As primeiras {count} de {total} perguntas."
     },
     "case": {
       "firstAnswer": "Resposta",
@@ -21046,7 +21070,6 @@
       "unstable": "Algumas respostas variaram entre os testes. A melhora delas não está confirmada.",
       "details": "Detalhes do teste",
       "actions": "Mais ações",
-      "expectation": "Resposta esperada e regras de verificação",
       "notCompared": "Nenhuma comparação disponível ainda",
       "before": "Antes",
       "after": "Depois",

@@ -1,5 +1,5 @@
 ---
-source_sha: "800126d7e52a"
+source_sha: "f5b4696e783a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -517,11 +517,12 @@ Leer la comparación conserva las ediciones sin guardar de otros campos y su rev
 `/tables/{table_id}/records/{record_id}`, una página con dirección propia para guardar
 en marcadores o enviar. Se lee como un documento: el nombre del registro es su título
 (en un registro numerado, su primer texto, con la clave en la ruta de navegación), sus
-campos son filas tranquilas de propiedades que muestran un campo solo al señalarlo, y
+campos son una franja de propiedades que muestran un campo solo al señalarlo, y
 una columna de texto enriquecido va al final como documento del registro. Cada campo se guarda por separado contra la revisión
 del registro, como en el panel, así que un cambio que otra persona hizo entretanto se
 muestra junto a tu edición en lugar de sobrescribirse. **Open as row** vuelve a la
-tabla con el panel abierto.
+tabla con el panel abierto. En un tablero de tareas que puedas editar, **Mark done**
+termina la tarea desde su página.
 
 Bajo el documento, **Comments** reúne la conversación sobre el registro:
 **Reply** mantiene unido un hilo, y escribir `@` en el cuadro de comentario, arriba del

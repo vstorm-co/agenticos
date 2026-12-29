@@ -8728,7 +8728,16 @@
       "logLastRun": "Само последният run",
       "logLastRunValue": "Последен run",
       "runReusedFrom": "Използвано повторно от <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# повторно използвана стъпка} other {# повторно използвани стъпки}}"
+      "runStepsReused": "{count, plural, one {# повторно използвана стъпка} other {# повторно използвани стъпки}}",
+      "runDays": {
+        "label": "Как работеха процесите",
+        "window": "Последните {count} дни",
+        "outcome": "Завършени: {succeeded}, неуспешни: {failed}",
+        "last": "Последно {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "няма изпълнения",
+        "all": "Показване на всички ({count})"
+      }
     },
     "retention": {
       "organizations": "Организации",
@@ -11337,7 +11346,8 @@
           "through": "{table} · {column}",
           "project": "Проект",
           "more": "Насам сочат повече връзки, отколкото са показани."
-        }
+        },
+        "markDone": "Отбелязване като готово"
       }
     },
     "adminApns": {
@@ -12320,7 +12330,15 @@
         }
       },
       "skillDetails": "Подробности за skill-а",
-      "openFullView": "Отваряне в пълен изглед"
+      "openFullView": "Отваряне в пълен изглед",
+      "aside": {
+        "usedBy": "Използва се от",
+        "all": "Всички",
+        "nobody": "Още никой агент не го използва.",
+        "more": "{count, plural, one {и още #} other {и още #}}",
+        "versions": "Версии",
+        "history": "История"
+      }
     },
     "check": {
       "title": "Проверка на тази промяна на всеки agent, който я използва",
@@ -16711,8 +16729,6 @@
     "icon": "Икона",
     "groupNotFound": "Групата не е намерена",
     "groupNotFoundWhy": "Може да е изтрита или да принадлежи на друга организация.",
-    "whatItHas": "Споделено с тази група",
-    "resourceCount": "{count, plural, =1 {1 елемент} one {# елемент} other {# елемента}}",
     "nothingSharedYet": "С {name} още нищо не е споделено",
     "nothingSharedYetWhy": "Изберете тази група, когато създавате agent, skill, база знания или файл с контекст, или я добавете от панела за споделяне на вече съществуващ.",
     "resourceAgents": "Agents",
@@ -16824,7 +16840,9 @@
     "searchHint": "Опитайте с име на отдел или дума от описанието му.",
     "clearSearch": "Изчистване на търсенето",
     "formDescription": "Изберете име и икона. Добавете кратко описание, за да знаят хората кое е за тук.",
-    "budgetOptions": "Лимит на budget-а"
+    "budgetOptions": "Лимит на budget-а",
+    "agentsFor": "Агенти за тази група",
+    "addTile": "Агент, приложение, умение или база знания"
   },
   "directory": {
     "searchMappings": "Търсене в съпоставянията…",
@@ -20724,8 +20742,6 @@
         "crashed": "{confirmed, select, true {Развален: agent-ът се провали} other {Развален веднъж: agent-ът се провали}}"
       },
       "dot": "{side}: {state, select, passed {преминал} failed {непреминал} undecided {без решение} incomplete {не е завършил} other {чака}}",
-      "brokenFirst": "Показани са първите {count} от общо {total} развалени случая.",
-      "brokenOnly": "{count, plural, =1 {Показан е разваленият случай.} other {Показани са # развалени случая.}}",
       "showAll": "Показване на всички случаи",
       "corrected": "Коригиран от човек",
       "askedOnly": "Показан е само случаят, който отворихте.",
@@ -20741,7 +20757,15 @@
         "undecided": "Неоценен",
         "incomplete": "Не можа да завърши",
         "pending": "Чака"
-      }
+      },
+      "changes": "Как се промениха отговорите",
+      "change": {
+        "all": "Всички {count}",
+        "worse": "По-зле {count}",
+        "better": "По-добре {count}",
+        "wrong": "Все още грешни {count}"
+      },
+      "changedFirst": "Първите {count} от {total} въпроса."
     },
     "case": {
       "firstAnswer": "Отговор",
@@ -21162,7 +21186,6 @@
       "unstable": "Някои отговори са различни в различните тестове. Подобрението им не е потвърдено.",
       "details": "Подробности за теста",
       "actions": "Още действия",
-      "expectation": "Очакван отговор и правила за проверка",
       "notCompared": "Още няма сравнение",
       "before": "Преди",
       "after": "След",

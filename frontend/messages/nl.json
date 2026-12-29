@@ -8612,7 +8612,16 @@
       "logLastRun": "Alleen laatste run",
       "logLastRunValue": "Laatste run",
       "runReusedFrom": "Hergebruikt uit <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# stap hergebruikt} other {# stappen hergebruikt}}"
+      "runStepsReused": "{count, plural, one {# stap hergebruikt} other {# stappen hergebruikt}}",
+      "runDays": {
+        "label": "Hoe elke workflow liep",
+        "window": "Laatste {count} dagen",
+        "outcome": "{succeeded} voltooid, {failed} mislukt",
+        "last": "Laatst {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "geen runs",
+        "all": "Alle {count} tonen"
+      }
     },
     "retention": {
       "organizations": "Organisaties",
@@ -11221,7 +11230,8 @@
           "through": "{table} · {column}",
           "project": "Project",
           "more": "Er linken meer records hierheen dan er worden getoond."
-        }
+        },
+        "markDone": "Als klaar markeren"
       }
     },
     "adminApns": {
@@ -12204,7 +12214,15 @@
         }
       },
       "skillDetails": "Details van de skill",
-      "openFullView": "Volledige weergave openen"
+      "openFullView": "Volledige weergave openen",
+      "aside": {
+        "usedBy": "Gebruikt door",
+        "all": "Alle",
+        "nobody": "Nog geen agent gebruikt hem.",
+        "more": "{count, plural, one {en nog #} other {en nog #}}",
+        "versions": "Versies",
+        "history": "Geschiedenis"
+      }
     },
     "check": {
       "title": "Deze wijziging controleren op elke agent die hem gebruikt",
@@ -16595,8 +16613,6 @@
     "icon": "Pictogram",
     "groupNotFound": "Groep niet gevonden",
     "groupNotFoundWhy": "Ze is misschien verwijderd, of ze hoort bij een andere organisatie.",
-    "whatItHas": "Gedeeld met deze groep",
-    "resourceCount": "{count, plural, =1 {1 item} other {# items}}",
     "nothingSharedYet": "Er is nog niets gedeeld met {name}",
     "nothingSharedYetWhy": "Kies deze groep wanneer je een agent, skill, kennisbank of contextbestand aanmaakt, of voeg haar toe via het paneel Delen van een bestaand item.",
     "resourceAgents": "Agents",
@@ -16708,7 +16724,9 @@
     "searchHint": "Probeer de naam van een afdeling of een woord uit de beschrijving.",
     "clearSearch": "Zoekopdracht wissen",
     "formDescription": "Kies een naam en een pictogram. Voeg een korte beschrijving toe zodat mensen weten wat hier hoort.",
-    "budgetOptions": "Budgetlimiet"
+    "budgetOptions": "Budgetlimiet",
+    "agentsFor": "Agents voor deze groep",
+    "addTile": "Agent, app, skill of kennisbank"
   },
   "directory": {
     "searchMappings": "Toewijzingen zoeken…",
@@ -20608,8 +20626,6 @@
         "crashed": "{confirmed, select, true {Verslechterd: de agent faalde} other {Eén keer verslechterd: de agent faalde}}"
       },
       "dot": "{side}: {state, select, passed {geslaagd} failed {mislukt} undecided {onbeslist} incomplete {niet afgerond} other {in afwachting}}",
-      "brokenFirst": "De eerste {count} van de {total} testgevallen die verslechterden, worden getoond.",
-      "brokenOnly": "{count, plural, =1 {Het testgeval dat verslechterde, wordt getoond.} other {De # testgevallen die verslechterden, worden getoond.}}",
       "showAll": "Elk testgeval tonen",
       "corrected": "Gecorrigeerd door een persoon",
       "askedOnly": "Het ene testgeval dat je opende, wordt getoond.",
@@ -20625,7 +20641,15 @@
         "undecided": "Niet beoordeeld",
         "incomplete": "Kon niet afronden",
         "pending": "Wachtend"
-      }
+      },
+      "changes": "Hoe de antwoorden zijn veranderd",
+      "change": {
+        "all": "Alle {count}",
+        "worse": "Slechter {count}",
+        "better": "Beter {count}",
+        "wrong": "Nog steeds fout {count}"
+      },
+      "changedFirst": "De eerste {count} van {total} vragen."
     },
     "case": {
       "firstAnswer": "Antwoord",
@@ -21046,7 +21070,6 @@
       "unstable": "Sommige antwoorden verschilden tussen tests. Hun verbetering is niet bevestigd.",
       "details": "Testdetails",
       "actions": "Meer acties",
-      "expectation": "Verwacht antwoord en controleregels",
       "notCompared": "Er is nog geen vergelijking beschikbaar",
       "before": "Voor",
       "after": "Na",

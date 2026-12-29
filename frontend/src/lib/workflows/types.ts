@@ -1087,6 +1087,25 @@ export interface WorkflowsSummary {
   workflows: WorkflowSummaryRow[];
 }
 
+/** One workflow's real runs, a day at a time. Mirrors `WorkflowDays`. */
+export interface WorkflowDays {
+  id: string;
+  name: string;
+  icon: WorkflowRead["icon"];
+  runs: number;
+  succeeded: number;
+  failed: number;
+  last_run_at: string;
+  /** Every day of the window, oldest first, zero-filled. */
+  by_day: WorkflowStatsDay[];
+}
+
+/** The workflows that ran within the window, most runs first. Mirrors `WorkflowDaysList`. */
+export interface WorkflowDaysList {
+  days: number;
+  items: WorkflowDays[];
+}
+
 /** What a workflow's real runs did over a window. Mirrors `WorkflowStats`. */
 export interface WorkflowStats {
   days: number;

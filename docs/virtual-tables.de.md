@@ -1,5 +1,5 @@
 ---
-source_sha: "800126d7e52a"
+source_sha: "f5b4696e783a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -545,12 +545,13 @@ Das Lesen des Vergleichs erhält ungespeicherte Änderungen anderer Felder und d
 `/tables/{table_id}/records/{record_id}`, einer Seite mit eigener Adresse, die Sie als
 Lesezeichen speichern oder versenden können. Sie liest sich wie ein Dokument: Der
 Name des Datensatzes ist ihr Titel (bei einem nummerierten Datensatz sein erster Text,
-der Schlüssel in der Brotkrumenleiste), die Felder sind ruhige Eigenschaftszeilen, die
+der Schlüssel in der Brotkrumenleiste), die Felder sind ein Streifen von Eigenschaften, die
 ein Feld erst zeigen, wenn Sie darauf zeigen, und eine Rich-Text-Spalte steht zuletzt
 als Dokument des Datensatzes. Jedes Feld speichert einzeln
 gegen die Revision des Datensatzes, wie im Bereich, sodass eine zwischenzeitliche
 Änderung neben Ihrer Bearbeitung erscheint, statt überschrieben zu werden. **Als Zeile
-öffnen** führt mit geöffnetem Bereich zurück zur Tabelle.
+öffnen** führt mit geöffnetem Bereich zurück zur Tabelle. Auf einem Aufgabenboard, das
+Sie bearbeiten dürfen, schließt **Als erledigt markieren** die Aufgabe auf ihrer Seite ab.
 
 Unter dem Dokument enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
 hält einen Thread zusammen, und `@` im Kommentarfeld oben im Thread nennt ein Mitglied

@@ -303,6 +303,7 @@ export const qk = {
     versions: (id: string) => ["workflows", id, "versions", "pages"] as const,
     stats: (id: string, days: number) => ["workflows", id, "stats", days] as const,
     summary: (from: string, to: string) => ["workflows", "summary", from, to] as const,
+    runDays: (days: number) => ["workflows", "run-days", days] as const,
     approvalsSummary: (from: string, to: string) =>
       ["workflows", "approvals-summary", from, to] as const,
     evals: (id: string, nodeId: string) => ["workflows", id, "evals", nodeId] as const,

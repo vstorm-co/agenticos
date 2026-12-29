@@ -14,6 +14,7 @@ import type {
   WorkflowImported,
   NodeCatalog,
   WorkflowCreate,
+  WorkflowDaysList,
   WorkflowDetail,
   WorkflowDraftUpdate,
   WorkflowList,
@@ -45,6 +46,11 @@ export async function getWorkflowStats(workflowId: string, days: number): Promis
 /** The real runs of every workflow the caller may see, on the inclusive days given. */
 export async function getWorkflowsSummary(from: string, to: string): Promise<WorkflowsSummary> {
   return apiClient.get<WorkflowsSummary>(`${ROOT}/summary`, { params: { from, to } });
+}
+
+/** How every workflow the caller may see ran over the last `days` days, a day at a time. */
+export async function listWorkflowRunDays(days: number): Promise<WorkflowDaysList> {
+  return apiClient.get<WorkflowDaysList>(`${ROOT}/run-days`, { params: { days: String(days) } });
 }
 
 /** What people decided on the approval steps of every workflow the caller may see, on the inclusive days given. */

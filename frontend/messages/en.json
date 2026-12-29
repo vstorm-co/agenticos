@@ -8728,7 +8728,16 @@
       "logLastRun": "Last run only",
       "logLastRunValue": "Last run",
       "runReusedFrom": "Reused from <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# step reused} other {# steps reused}}"
+      "runStepsReused": "{count, plural, one {# step reused} other {# steps reused}}",
+      "runDays": {
+        "label": "How each workflow ran",
+        "window": "Last {count} days",
+        "outcome": "{succeeded} finished, {failed} failed",
+        "last": "Last run {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "no runs",
+        "all": "Show all {count}"
+      }
     },
     "retention": {
       "organizations": "Organizations",
@@ -11337,7 +11346,8 @@
           "through": "{table} · {column}",
           "project": "Project",
           "more": "More link here than are shown."
-        }
+        },
+        "markDone": "Mark done"
       }
     },
     "adminApns": {
@@ -12320,7 +12330,15 @@
         }
       },
       "skillDetails": "Skill details",
-      "openFullView": "Open full view"
+      "openFullView": "Open full view",
+      "aside": {
+        "usedBy": "Used by",
+        "all": "All",
+        "nobody": "No agent uses it yet.",
+        "more": "{count, plural, one {and # more} other {and # more}}",
+        "versions": "Versions",
+        "history": "History"
+      }
     },
     "check": {
       "title": "Check this change on every agent that uses it",
@@ -16711,8 +16729,6 @@
     "icon": "Icon",
     "groupNotFound": "Group not found",
     "groupNotFoundWhy": "It may have been deleted, or it belongs to another organization.",
-    "whatItHas": "Shared with this group",
-    "resourceCount": "{count, plural, =1 {1 item} other {# items}}",
     "nothingSharedYet": "Nothing is shared with {name} yet",
     "nothingSharedYetWhy": "Choose this group when you create an agent, skill, knowledge base or context file, or add it from the Share panel of one you have.",
     "resourceAgents": "Agents",
@@ -16824,7 +16840,9 @@
     "searchHint": "Try a department name or a word from its description.",
     "clearSearch": "Clear search",
     "formDescription": "Choose a name and icon. Add a short description so people know what belongs here.",
-    "budgetOptions": "Budget limit"
+    "budgetOptions": "Budget limit",
+    "agentsFor": "Agents for this group",
+    "addTile": "Agent, app, skill or knowledge base"
   },
   "directory": {
     "searchMappings": "Search mappings…",
@@ -20724,8 +20742,6 @@
         "crashed": "{confirmed, select, true {Broke: the agent failed} other {Broke once: the agent failed}}"
       },
       "dot": "{side}: {state, select, passed {passed} failed {failed} undecided {undecided} incomplete {did not finish} other {pending}}",
-      "brokenFirst": "Showing the first {count} of the {total} cases that broke.",
-      "brokenOnly": "{count, plural, =1 {Showing the case that broke.} other {Showing the # cases that broke.}}",
       "showAll": "Show every case",
       "corrected": "Corrected by a person",
       "askedOnly": "Showing the one case you opened.",
@@ -20741,7 +20757,15 @@
         "undecided": "Not graded",
         "incomplete": "Could not finish",
         "pending": "Waiting"
-      }
+      },
+      "changes": "How the answers changed",
+      "change": {
+        "all": "All {count}",
+        "worse": "Got worse {count}",
+        "better": "Got better {count}",
+        "wrong": "Still wrong {count}"
+      },
+      "changedFirst": "Showing the first {count} of {total} questions."
     },
     "case": {
       "firstAnswer": "Answer",
@@ -21162,7 +21186,6 @@
       "unstable": "Some answers varied between tests. Their improvement is not confirmed.",
       "details": "Test details",
       "actions": "More actions",
-      "expectation": "Expected answer and checking rules",
       "notCompared": "No comparison is available yet",
       "before": "Before",
       "after": "After",

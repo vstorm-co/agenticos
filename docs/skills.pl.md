@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "f9d41a48f8ff"
 ---
 
 # Skille { #skills }
@@ -928,7 +928,9 @@ samą małą obietnicą, którą składa [katalog MCP](mcp.md#the-catalog): kto�
 
 ## Strona skilla { #a-skills-page }
 
-Otwórz skill z listy, żeby zobaczyć jego stronę. Ma cztery zakładki.
+Otwórz skill z listy, żeby zobaczyć jego stronę. Otwiera się na
+zakładce **Treść**: tekst jako dokument, a obok agenci, którzy używają skilla, jego pliki,
+ostatnie wersje i pytania testowe.
 
 **Agenci** to lista każdego agenta, który używa skilla, z wersją, którą dostaje:
 
@@ -953,7 +955,7 @@ serwuje, i z jakim wynikiem. Wersja, której żadne sprawdzenie nie zmierzyło, 
 korzystały z wcześniejszej wersji - i **jeszcze niesprawdzona** tam, gdzie agent nie
 odpowiadał z żadną inną.
 
-Pod tabelą **Pytania testowe** podają liczbę [pytań testowych](#what-a-check-asks)
+Obok tekstu **Pytania testowe** podają liczbę [pytań testowych](#what-a-check-asks)
 skilla i linkują do ich datasetu albo pozwalają je zacząć. Skill, którego nie używa
 żaden agent, w miejscu tabeli oferuje **Dodaj do agenta**.
 

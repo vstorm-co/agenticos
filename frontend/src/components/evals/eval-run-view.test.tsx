@@ -226,7 +226,8 @@ describe("EvalRunView", () => {
     const caseRow = screen.getByRole("button", { name: /How long do I have to return it/ });
     expect(within(caseRow).getByRole("img", { name: "v7 · gpt-4.1: failed" })).toBeVisible();
     expect(within(caseRow).getByText("Got worse")).toBeInTheDocument();
-    await userEvent.click(caseRow);
+    // Beside the list the first question is open already; its row closes it.
+    expect(caseRow).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("You have 30 days.")).toBeInTheDocument();
     await userEvent.click(caseRow);
     expect(screen.queryByText("You have 30 days.")).not.toBeInTheDocument();
@@ -275,13 +276,41 @@ describe("EvalRunView", () => {
       "run-1",
       expect.objectContaining({ caseIds: ["case-1"], skip: 0 }),
     ]);
-    expect(screen.getByText("Showing the case that broke.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Got worse 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: /How long/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Show every case" }));
+    await userEvent.click(screen.getByRole("button", { name: /^All \d+$/ }));
     expect(state.casesArgs.at(-1)).toEqual(["run-1", expect.objectContaining({ caseIds: null })]);
+  });
+
+  it("lists the answers that got better or are still wrong on their own", async () => {
+    worseDraft();
+    state.comparison = {
+      ...(state.comparison as object),
+      cases: [
+        { ...FLIP, case_id: "worse" },
+        { ...FLIP, case_id: "better", flip: "fixed", baseline: false, candidate: true },
+        { ...FLIP, case_id: "wrong", flip: "unchanged", baseline: false, candidate: false },
+        { ...FLIP, case_id: "right", flip: "unchanged", baseline: true, candidate: true },
+      ],
+    };
+    renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Got better 1" }));
+    expect(state.casesArgs.at(-1)).toEqual([
+      "run-1",
+      expect.objectContaining({ caseIds: ["better"] }),
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Still wrong 1" }));
+    expect(state.casesArgs.at(-1)).toEqual([
+      "run-1",
+      expect.objectContaining({ caseIds: ["wrong"] }),
+    ]);
   });
 
   it("shows the first hundred of many broken cases, as many as one request names", async () => {
@@ -295,7 +324,7 @@ describe("EvalRunView", () => {
     await userEvent.click(screen.getByRole("button", { name: /Show the 4 cases that broke/ }));
     const [, query] = state.casesArgs.at(-1) as [string, { caseIds: string[] }];
     expect(query.caseIds).toHaveLength(100);
-    expect(screen.getByText("Showing the first 100 of the 101 cases that broke.")).toBeVisible();
+    expect(screen.getByText("Showing the first 100 of 101 questions.")).toBeVisible();
   });
 
   it("puts Publish first only when nothing broke for sure", async () => {
@@ -959,7 +988,7 @@ describe("EvalRunView", () => {
           attempts: [
             attempt({
               outcome: true,
-              score: { id: "s1", passed: false, human_passed: true } as never,
+              score: { id: "s1", passed: false, human_passed: true, results: [] } as never,
             }),
           ],
         }),
@@ -1303,6 +1332,7 @@ describe("EvalRunView", () => {
       error: null,
     };
     state.comparison = comparison({
+      candidate_summary: { ...SUMMARY, ungraded: 1 },
       cases: [
         { ...FLIP, flip: "fixed", confirmed: false },
         { ...FLIP, case_id: "case-2", flip: "unchanged" },

@@ -901,7 +901,9 @@ promise the [MCP catalog](mcp.md#the-catalog) makes: somebody looked at it.
 
 ## A skill's page
 
-Open a skill from the list to see its page. It has four tabs.
+Open a skill from the list to see its page. It opens on **Content**: the text as a
+document, and beside it the agents that use the skill, its files, its latest
+versions and its test questions.
 
 **Agents** lists every agent that uses the skill, and the version it is served:
 
@@ -925,7 +927,7 @@ and how it did. A version no check measured is **unknown** where a change reache
 the agent unchecked - its answers used an earlier version - and **not checked yet**
 where the agent never answered with another.
 
-Under it, **Test questions** counts the skill's own
+Beside the text, **Test questions** counts the skill's own
 [test questions](#what-a-check-asks) and links to their dataset, or starts them.
 A skill no agent uses offers **Add to an agent** in place of the table.
 

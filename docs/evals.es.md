@@ -1,5 +1,5 @@
 ---
-source_sha: "1379d88b4376"
+source_sha: "a1c29f99fd3a"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -362,7 +362,7 @@ que los casos anteriores.
 
 ## Resultados { #results }
 
-El resultado presenta primero la conclusión y las respuestas para revisar. La comparación indica cuántas respuestas aprobaron antes y después. Abre una pregunta para leer la respuesta y su evaluación. **Cómo se realizó la prueba** conserva criterios, costes y detalles de ejecución; abrirlos no oculta las respuestas. El filtro y la pregunta elegida permanecen en la URL.
+El resultado presenta primero la conclusión y las respuestas para revisar. La comparación indica cuántas respuestas aprobaron antes y después. **Got worse**, **Got better** y **Still wrong** reducen la lista a las preguntas que cambiaron así. La lista queda junto a la respuesta, y en una pantalla ancha la primera pregunta ya está abierta; elige otra para leer su respuesta y su evaluación. **Cómo se realizó la prueba** conserva criterios, costes y detalles de ejecución; abrirlos no oculta las respuestas. El filtro y la pregunta elegida permanecen en la URL.
 
 Cada intento conserva la respuesta, las llamadas que hizo - cada una marcada
 como ejecutada, bloqueada, reproducida o divergente -, el veredicto y el motivo

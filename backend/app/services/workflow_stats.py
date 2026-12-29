@@ -31,6 +31,8 @@ from app.schemas.workflow_stats import (
     WorkflowApprovalsSummaryRow,
     WorkflowApprovalStats,
     WorkflowApprovalStep,
+    WorkflowDays,
+    WorkflowDaysList,
     WorkflowsSummary,
     WorkflowStats,
     WorkflowStatsDay,
@@ -144,6 +146,44 @@ class WorkflowStatsService:
                 shared_ids=shared or [],
             ),
             workflows=busiest[:5],
+        )
+
+    async def run_days(self, ctx: AuthContext, *, days: int) -> WorkflowDaysList:
+        """The real runs of every workflow this caller may see over the last `days` UTC
+        days, today included, a day at a time. A workflow that did not run is left out."""
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
+        )
+        first_day = datetime.now(UTC).date() - timedelta(days=days - 1)
+        per: dict[UUID, list[workflow_run_repo.WorkflowRunDay]] = {}
+        for row in await workflow_run_repo.run_days_by_workflow(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
+            shared_ids=shared or [],
+            since=datetime.combine(first_day, datetime.min.time(), tzinfo=UTC),
+        ):
+            per.setdefault(row.workflow_id, []).append(row)
+        items = []
+        for workflow_id, rows in per.items():
+            by_day = _days(first_day, days, rows)
+            succeeded = sum(day.succeeded for day in by_day)
+            failed = sum(day.failed for day in by_day)
+            items.append(
+                WorkflowDays(
+                    id=workflow_id,
+                    name=rows[0].name,
+                    icon=rows[0].icon,
+                    runs=succeeded + failed + sum(day.other for day in by_day),
+                    succeeded=succeeded,
+                    failed=failed,
+                    last_run_at=max(row.last_run_at for row in rows),
+                    by_day=by_day,
+                )
+            )
+        return WorkflowDaysList(
+            days=days, items=sorted(items, key=lambda item: (-item.runs, item.name))
         )
 
     async def approvals_summary(

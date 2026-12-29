@@ -232,6 +232,8 @@ async function read(path: string): Promise<unknown> {
       })),
       total: 2,
     };
+  if (pathname?.startsWith("/skills/s1/versions/"))
+    return { id: "m2", skill_id: "s1", number: 2, description: "d", content: "c", resources: [] };
   if (pathname === "/skills/s1/improvements") return [];
   if (pathname === "/skills/s1/usage")
     return { days: 30, since: "", loads: 0, agents: [], hidden_agents: 0, hidden_loads: 0 };

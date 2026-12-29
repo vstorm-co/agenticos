@@ -1,5 +1,5 @@
 ---
-source_sha: "9aa753ff74de"
+source_sha: "2b4f75328eb7"
 ---
 
 # Workflows { #workflows }
@@ -885,7 +885,7 @@ oder fehlschlägt. Einen Schritt verschieben und angeheftete Testdaten sind kein
 
 ## Workflow-Einstellungen { #workflow-settings }
 
-**Einstellungen** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit dem Verlauf; **Leistung veröffentlichter Versionen** (Live performance) zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filter**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
+**Einstellungen** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit einer Karte je Workflow - die letzten 30 Tage als eine Kachel pro Tag, der Anteil der abgeschlossenen Runs und der letzte Run - über dem Verlauf; **Leistung veröffentlichter Versionen** (Live performance) zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filter**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
 
 Im Verlauf aller Workflows und im Verlauf eines einzelnen Workflows siehst du
 eine kurze Run-ID. Wähle sie aus, um den Run zu öffnen. Über die Kopierschaltfläche
@@ -1057,6 +1057,8 @@ Kosten und die fünf aktivsten. Darüber zählt sie die Runs, die gerade auf ein
 warten - eine Freigabe oder einen Schritt, der Aufmerksamkeit braucht -, egal wann sie
 begonnen haben. Über die API ist es
 `GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+Die Zahlen pro Tag hinter den Karten der Run-Seite liefert
+`GET /api/v1/workflows/run-days?days=30`.
 
 Ein Run öffnet mit seiner Dauer, seinen Kosten (eine Ausgabe unter $0.0001 steht als `<$0.0001`, nicht als null) und der Zahl erledigter Schritte,
 dann mit dem Fehler, mit dem er endete, falls es einen gab. Daneben steht der Graph,

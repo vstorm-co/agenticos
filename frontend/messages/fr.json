@@ -8409,7 +8409,16 @@
       "logLastRun": "Dernier run seulement",
       "logLastRunValue": "Dernier run",
       "runReusedFrom": "Réutilisée de <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# étape réutilisée} other {# étapes réutilisées}}"
+      "runStepsReused": "{count, plural, one {# étape réutilisée} other {# étapes réutilisées}}",
+      "runDays": {
+        "label": "Comment les workflows se sont déroulés",
+        "window": "{count} derniers jours",
+        "outcome": "{succeeded} terminées, {failed} en échec",
+        "last": "Dernière exécution {when}",
+        "day": "{day} : {outcome}",
+        "quiet": "aucune exécution",
+        "all": "Tout afficher ({count})"
+      }
     },
     "retention": {
       "organizations": "Organisations",
@@ -10795,7 +10804,8 @@
           "through": "{table} · {column}",
           "project": "Projet",
           "more": "D’autres liens pointent ici que ceux affichés."
-        }
+        },
+        "markDone": "Marquer comme terminé"
       }
     },
     "adminApns": {
@@ -11763,7 +11773,15 @@
         }
       },
       "skillDetails": "Détails de la skill",
-      "openFullView": "Ouvrir la vue complète"
+      "openFullView": "Ouvrir la vue complète",
+      "aside": {
+        "usedBy": "Utilisé par",
+        "all": "Tous",
+        "nobody": "Aucun agent ne l'utilise encore.",
+        "more": "{count, plural, one {et # autre} other {et # autres}}",
+        "versions": "Versions",
+        "history": "Historique"
+      }
     },
     "check": {
       "title": "Vérifier ce changement sur chaque agent qui l’utilise",
@@ -16024,8 +16042,6 @@
     "icon": "Icône",
     "groupNotFound": "Groupe introuvable",
     "groupNotFoundWhy": "Il a peut-être été supprimé, ou il appartient à une autre organisation.",
-    "whatItHas": "Partagé avec ce groupe",
-    "resourceCount": "{count, plural, =1 {1 élément} other {# éléments}}",
     "nothingSharedYet": "Rien n’est encore partagé avec {name}",
     "nothingSharedYetWhy": "Choisissez ce groupe quand vous créez un agent, un skill, une base de connaissances ou un fichier de contexte, ou ajoutez-le depuis le panneau Partager de l’un des vôtres.",
     "resourceAgents": "Agents",
@@ -16137,7 +16153,9 @@
     "searchHint": "Essayez un nom de département ou un mot de sa description.",
     "clearSearch": "Effacer la recherche",
     "formDescription": "Choisissez un nom et une icône. Ajoutez une courte description pour que chacun sache ce qui appartient ici.",
-    "budgetOptions": "Limite de budget"
+    "budgetOptions": "Limite de budget",
+    "agentsFor": "Agents de ce groupe",
+    "addTile": "Agent, application, compétence ou base de connaissances"
   },
   "directory": {
     "searchMappings": "Rechercher des correspondances…",
@@ -19221,8 +19239,6 @@
         "crashed": "{confirmed, select, true {Cassé : l’agent a échoué} other {Cassé une fois : l’agent a échoué}}"
       },
       "dot": "{side} : {state, select, passed {réussi} failed {échoué} undecided {indécis} incomplete {non terminé} other {en attente}}",
-      "brokenFirst": "Affichage des {count} premiers des {total} cas qui ont cassé.",
-      "brokenOnly": "{count, plural, =1 {Affichage du cas qui a cassé.} other {Affichage des # cas qui ont cassé.}}",
       "showAll": "Afficher tous les cas",
       "corrected": "Corrigé par une personne",
       "askedOnly": "Affichage du seul cas que vous avez ouvert.",
@@ -19238,7 +19254,15 @@
         "undecided": "Non noté",
         "incomplete": "N’a pas pu aboutir",
         "pending": "En attente"
-      }
+      },
+      "changes": "Évolution des réponses",
+      "change": {
+        "all": "Toutes {count}",
+        "worse": "Moins bien {count}",
+        "better": "Mieux {count}",
+        "wrong": "Toujours faux {count}"
+      },
+      "changedFirst": "Les {count} premières questions sur {total}."
     },
     "case": {
       "firstAnswer": "Réponse",
@@ -19659,7 +19683,6 @@
       "unstable": "Certaines réponses ont varié d’un test à l’autre. Leur amélioration n’est pas confirmée.",
       "details": "Détails du test",
       "actions": "Plus d’actions",
-      "expectation": "Réponse attendue et règles de vérification",
       "notCompared": "Aucune comparaison n’est encore disponible",
       "before": "Avant",
       "after": "Après",

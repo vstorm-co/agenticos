@@ -5697,7 +5697,8 @@
           "through": "{table} · {column}",
           "project": "Projekt",
           "more": "Linkuje tu więcej rekordów, niż widać."
-        }
+        },
+        "markDone": "Oznacz jako zrobione"
       }
     },
     "workflows": {
@@ -6335,7 +6336,16 @@
       "logLastRun": "Tylko ostatni run",
       "logLastRunValue": "Ostatni run",
       "runReusedFrom": "Użyty ponownie z <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# krok użyty ponownie} few {# kroki użyte ponownie} many {# kroków użytych ponownie} other {# kroku użytego ponownie}}"
+      "runStepsReused": "{count, plural, one {# krok użyty ponownie} few {# kroki użyte ponownie} many {# kroków użytych ponownie} other {# kroku użytego ponownie}}",
+      "runDays": {
+        "label": "Jak działały workflow",
+        "window": "Ostatnie {count} dni",
+        "outcome": "Zakończone: {succeeded}, nieudane: {failed}",
+        "last": "Ostatnio {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "brak uruchomień",
+        "all": "Pokaż wszystkie ({count})"
+      }
     },
     "adminApns": {
       "title": "Powiadomienia na iPhone'a",
@@ -11084,7 +11094,15 @@
         }
       },
       "skillDetails": "Szczegóły skilla",
-      "openFullView": "Otwórz pełny widok"
+      "openFullView": "Otwórz pełny widok",
+      "aside": {
+        "usedBy": "Używają go",
+        "all": "Wszyscy",
+        "nobody": "Żaden agent jeszcze go nie używa.",
+        "more": "{count, plural, one {i jeszcze #} few {i jeszcze #} many {i jeszcze #} other {i jeszcze #}}",
+        "versions": "Wersje",
+        "history": "Historia"
+      }
     },
     "check": {
       "title": "Sprawdź tę zmianę na każdym agencie, który używa skilla",
@@ -17608,8 +17626,6 @@
     "icon": "Ikona",
     "groupNotFound": "Nie znaleziono grupy",
     "groupNotFoundWhy": "Mogła zostać usunięta albo należy do innej organizacji.",
-    "whatItHas": "Udostępnione tej grupie",
-    "resourceCount": "{count, plural, one {1 element} few {# elementy} many {# elementów} other {# elementu}}",
     "nothingSharedYet": "Grupie {name} nic jeszcze nie udostępniono",
     "nothingSharedYetWhy": "Wybierz tę grupę przy tworzeniu agenta, skilla, bazy wiedzy albo pliku kontekstu albo dodaj ją w panelu udostępniania istniejącego.",
     "resourceAgents": "Agenci",
@@ -17721,7 +17737,9 @@
     "searchHint": "Spróbuj nazwy działu lub słowa z jego opisu.",
     "clearSearch": "Wyczyść wyszukiwanie",
     "formDescription": "Wybierz nazwę i ikonę. Dodaj krótki opis, aby było jasne, czym zajmuje się dział.",
-    "budgetOptions": "Limit budżetu"
+    "budgetOptions": "Limit budżetu",
+    "agentsFor": "Agenci dla tej grupy",
+    "addTile": "Agent, aplikacja, umiejętność lub baza wiedzy"
   },
   "directory": {
     "searchMappings": "Szukaj mapowań…",
@@ -20491,8 +20509,6 @@
         "crashed": "{confirmed, select, true {Zepsute: agent się wysypał} other {Zepsute raz: agent się wysypał}}"
       },
       "dot": "{side}: {state, select, passed {zaliczony} failed {niezaliczony} undecided {nierozstrzygnięty} incomplete {nieukończony} other {oczekuje}}",
-      "brokenFirst": "Widzisz pierwsze {count} z {total, plural, one {# przypadku} few {# przypadków} many {# przypadków} other {# przypadku}}, które się zepsuły.",
-      "brokenOnly": "{count, plural, one {Widzisz przypadek, który się zepsuł.} few {Widzisz # przypadki, które się zepsuły.} many {Widzisz # przypadków, które się zepsuły.} other {Widzisz # przypadku, które się zepsuły.}}",
       "showAll": "Pokaż wszystkie przypadki",
       "corrected": "Poprawione przez człowieka",
       "askedOnly": "Widać tylko otwarty przypadek.",
@@ -20508,7 +20524,15 @@
         "undecided": "Nie oceniono",
         "incomplete": "Nie ukończono",
         "pending": "Oczekuje"
-      }
+      },
+      "changes": "Jak zmieniły się odpowiedzi",
+      "change": {
+        "all": "Wszystkie {count}",
+        "worse": "Gorzej {count}",
+        "better": "Lepiej {count}",
+        "wrong": "Nadal źle {count}"
+      },
+      "changedFirst": "Pierwsze {count} z {total} pytań."
     },
     "case": {
       "firstAnswer": "Odpowiedź",
@@ -20929,7 +20953,6 @@
       "unstable": "Część odpowiedzi różniła się między testami. Ich poprawa nie jest potwierdzona.",
       "details": "Szczegóły testu",
       "actions": "Pozostałe działania",
-      "expectation": "Oczekiwana odpowiedź i zasady oceny",
       "notCompared": "Porównanie nie jest jeszcze dostępne",
       "before": "Przed",
       "after": "Po",

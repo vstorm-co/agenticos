@@ -1,5 +1,5 @@
 ---
-source_sha: "800126d7e52a"
+source_sha: "f5b4696e783a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -513,11 +513,12 @@ Odczyt porównania zachowuje niezapisane edycje innych pól i ich pierwotną rew
 **Otwórz jako stronę** u góry panelu rekordu otwiera rekord pod adresem
 `/tables/{table_id}/records/{record_id}`: stronę z własnym adresem, którą można dodać do
 zakładek albo wysłać. Czyta się ją jak dokument: nazwa rekordu jest tytułem (w rekordzie
-numerowanym jego pierwszy tekst, a klucz w okruszkach), pola to ciche wiersze
+numerowanym jego pierwszy tekst, a klucz w okruszkach), pola to pasek
 właściwości, które pokazują pole dopiero po wskazaniu go, a kolumna tekstu
 sformatowanego na końcu jest dokumentem rekordu. Każde pole zapisuje się osobno względem wersji rekordu, tak jak w
 panelu, więc zmiana, którą ktoś zrobił w międzyczasie, pojawia się obok twojej edycji
 zamiast zostać nadpisana. **Otwórz jako wiersz** wraca do tabeli z otwartym panelem.
+Na tablicy zadań, którą możesz edytować, **Oznacz jako zrobione** kończy zadanie z jego strony.
 
 Pod dokumentem **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzyma wątek
 razem, a `@` w polu komentarza, na górze wątku, wskazuje członka z tego samego menu co w

@@ -57,7 +57,7 @@ from app.schemas.workflow import (
     WorkflowVersionRestore,
 )
 from app.schemas.workflow_portable import WorkflowExport, WorkflowImported
-from app.schemas.workflow_stats import WorkflowsSummary, WorkflowStats
+from app.schemas.workflow_stats import WorkflowDaysList, WorkflowsSummary, WorkflowStats
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -216,6 +216,21 @@ async def summarize_workflows(
     if last < first or (last - first).days > 366:
         raise BadRequestError(message="Ask for at most a year, from a day before the last")
     return await service.summary(ctx, first=first, last=last)
+
+
+@router.get(
+    "/run-days",
+    response_model=WorkflowDaysList,
+    dependencies=[Depends(require(Perm.WORKFLOWS_VIEW))],
+)
+async def list_workflow_run_days(
+    service: WorkflowStatsSvc,
+    ctx: Auth,
+    days: int = Query(30, ge=1, le=90, description="How many UTC days, today included"),
+) -> Any:
+    """How every workflow the caller may see ran, a day at a time: the real runs that
+    succeeded, failed or ended another way. Workflows that did not run are left out."""
+    return await service.run_days(ctx, days=days)
 
 
 @router.get("/{workflow_id}/export", response_model=WorkflowExport)

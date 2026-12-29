@@ -236,8 +236,8 @@ function Expectation({
 }
 
 /**
- * One case answered by every side of the run, next to each other - the draft
- * beside what is live when both ran here - under what the case expects, with
+ * One case answered by every side of the run, one under the other - what is live,
+ * then the draft, when both ran here - under what the case expects, with
  * each answer, its calls and what every scorer said.
  */
 export function CaseDetail({
@@ -264,14 +264,7 @@ export function CaseDetail({
   return (
     <div className="space-y-3">
       {expectation && (
-        <NativeDisclosure className="text-sm">
-          <summary className="text-muted-foreground cursor-pointer">
-            {t("plain.expectation")}
-          </summary>
-          <div className="pt-3">
-            <Expectation expectation={expectation} datasetId={datasetId} caseId={caseId} />
-          </div>
-        </NativeDisclosure>
+        <Expectation expectation={expectation} datasetId={datasetId} caseId={caseId} />
       )}
       {unverified && (
         <p className="bg-warning/10 border-warning/35 flex items-start gap-2 rounded-md border p-3 text-sm">
@@ -279,7 +272,7 @@ export function CaseDetail({
           {tScoring("unverifiedGrade")}
         </p>
       )}
-      <div className={arms.length > 1 ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
+      <div className="space-y-4">
         {[...arms]
           .sort((a, b) => Number(b.role === "baseline") - Number(a.role === "baseline"))
           .map((arm) => {

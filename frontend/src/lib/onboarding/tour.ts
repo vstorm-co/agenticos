@@ -963,7 +963,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skill-test-questions",
     page: SKILL_DETAIL,
     target: "skill-test-questions",
-    activate: "skill-agents-tab",
+    activate: "skill-content-tab",
     permission: Perm.skillsView,
   },
   // New fork is drawn only for an editor of this skill, which a role cannot tell.

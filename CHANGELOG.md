@@ -123,6 +123,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- **Workflow runs** opens with a card per workflow: its last 30 days, one tile a day,
+  the share that finished and the last run. The same counts are at
+  `GET /api/v1/workflows/run-days`.
+- An eval result lists the questions beside the answer being read, and narrows them to
+  the ones that got worse, got better or are still wrong.
+- A skill opens on its text, with the agents that use it, its files, latest versions and
+  test questions beside it. A group shows its agents as cards that start a chat.
+- A record's page shows its fields as one strip above the document, and a task can be
+  marked done there.
 - Tables, menus, filters, dialogs, badges, meters and empty places are the same parts
   on every page. What can be done to a row or card is always behind the **⋯** at its
   end, deleting last and in red, and every question before a deletion looks alike.

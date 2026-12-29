@@ -793,7 +793,7 @@ changes. **Show this version** goes back to the version alone.
 
 ## Workflow settings { #workflow-settings }
 
-**Settings** groups timing and error handling, run history and retention, and limits into expandable sections. Sections with non-default values start open. The runs page starts with history; **Live performance** expands statistics for published runs. Runs and Logs keep secondary controls under **Filters**. A refused run filter in a link opens its field and error automatically.
+**Settings** groups timing and error handling, run history and retention, and limits into expandable sections. Sections with non-default values start open. The runs page starts with a card per workflow - its last 30 days as one tile a day, the share that finished and the last run - above the history; **Live performance** expands statistics for published runs. Runs and Logs keep secondary controls under **Filters**. A refused run filter in a link opens its field and error automatically.
 
 Both the history across all workflows and the history for a single workflow
 show a short run ID. Select it to open the run. Use the copy button in a history
@@ -944,7 +944,8 @@ The dashboard's **Workflows** card adds the same up across every workflow you ca
 see, over the period the dashboard is set to: runs, failures, cost and the five
 busiest. Above them it counts the runs waiting for a person now - an approval or a
 step that needs attention - whenever they started. Over the API it is
-`GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+`GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`. The day-by-day counts
+behind the cards on the runs page are `GET /api/v1/workflows/run-days?days=30`.
 
 A run opens on its duration, its cost (a spend under $0.0001 reads `<$0.0001`, not zero) and how many steps it took, then the error it
 ended with, if any. Beside them is the graph it executed, drawn as the editor draws

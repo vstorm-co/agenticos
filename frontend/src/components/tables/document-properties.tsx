@@ -58,7 +58,7 @@ export function DocumentProperties({ metadata }: { metadata?: DocumentMetadata }
 }
 
 /**
- * Who made the record and who changed it last, with when, as two more rows of a
+ * Who made the record and who changed it last, with when, as two more cells of a
  * record page's properties: the same facts as `DocumentProperties`, read as
  * properties rather than a block of their own.
  */

@@ -10531,7 +10531,8 @@
           "through": "{table} · {column}",
           "project": "Projekt",
           "more": "Es verlinken mehr hierher, als angezeigt werden."
-        }
+        },
+        "markDone": "Als erledigt markieren"
       }
     },
     "workflows": {
@@ -11169,7 +11170,16 @@
       "logLastRun": "Nur letzter Run",
       "logLastRunValue": "Letzter Run",
       "runReusedFrom": "Wiederverwendet aus <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# Schritt wiederverwendet} other {# Schritte wiederverwendet}}"
+      "runStepsReused": "{count, plural, one {# Schritt wiederverwendet} other {# Schritte wiederverwendet}}",
+      "runDays": {
+        "label": "So liefen die Workflows",
+        "window": "Letzte {count} Tage",
+        "outcome": "{succeeded} abgeschlossen, {failed} fehlgeschlagen",
+        "last": "Zuletzt {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "keine Ausführungen",
+        "all": "Alle {count} anzeigen"
+      }
     },
     "adminApns": {
       "title": "iPhone-Benachrichtigungen",
@@ -12139,7 +12149,15 @@
         }
       },
       "skillDetails": "Skill-Details",
-      "openFullView": "Vollständige Ansicht öffnen"
+      "openFullView": "Vollständige Ansicht öffnen",
+      "aside": {
+        "usedBy": "Verwendet von",
+        "all": "Alle",
+        "nobody": "Noch verwendet ihn kein Agent.",
+        "more": "{count, plural, one {und # weiterer} other {und # weitere}}",
+        "versions": "Versionen",
+        "history": "Verlauf"
+      }
     },
     "check": {
       "title": "Diese Änderung auf jedem Agent prüfen, der den Skill nutzt",
@@ -16342,8 +16360,6 @@
     "icon": "Symbol",
     "groupNotFound": "Gruppe nicht gefunden",
     "groupNotFoundWhy": "Sie wurde vielleicht gelöscht oder gehört zu einer anderen Organisation.",
-    "whatItHas": "Mit dieser Gruppe geteilt",
-    "resourceCount": "{count, plural, =1 {1 Element} other {# Elemente}}",
     "nothingSharedYet": "Mit {name} ist noch nichts geteilt",
     "nothingSharedYetWhy": "Wählen Sie diese Gruppe, wenn Sie einen Agent, einen Skill, eine Wissensdatenbank oder eine Kontextdatei erstellen, oder fügen Sie sie im Teilen-Bereich eines bestehenden hinzu.",
     "resourceAgents": "Agents",
@@ -16455,7 +16471,9 @@
     "searchHint": "Suchen Sie nach einem Abteilungsnamen oder einem Wort aus der Beschreibung.",
     "clearSearch": "Suche löschen",
     "formDescription": "Wählen Sie einen Namen und ein Symbol. Eine kurze Beschreibung erklärt, was zu dieser Abteilung gehört.",
-    "budgetOptions": "Budgetgrenze"
+    "budgetOptions": "Budgetgrenze",
+    "agentsFor": "Agenten für diese Gruppe",
+    "addTile": "Agent, App, Skill oder Wissensdatenbank"
   },
   "directory": {
     "searchMappings": "Zuordnungen suchen…",
@@ -20343,8 +20361,6 @@
         "crashed": "{confirmed, select, true {Verschlechtert: der Agent ist abgestürzt} other {Einmal verschlechtert: der Agent ist abgestürzt}}"
       },
       "dot": "{side}: {state, select, passed {bestanden} failed {nicht bestanden} undecided {unentschieden} incomplete {nicht abgeschlossen} other {ausstehend}}",
-      "brokenFirst": "Die ersten {count} der {total} verschlechterten Fälle werden gezeigt.",
-      "brokenOnly": "{count, plural, =1 {Der verschlechterte Fall wird gezeigt.} other {Die # verschlechterten Fälle werden gezeigt.}}",
       "showAll": "Alle Fälle zeigen",
       "corrected": "Von einer Person korrigiert",
       "askedOnly": "Nur der geöffnete Fall wird gezeigt.",
@@ -20360,7 +20376,15 @@
         "undecided": "Nicht bewertet",
         "incomplete": "Nicht abgeschlossen",
         "pending": "Wartet"
-      }
+      },
+      "changes": "Wie sich die Antworten verändert haben",
+      "change": {
+        "all": "Alle {count}",
+        "worse": "Schlechter {count}",
+        "better": "Besser {count}",
+        "wrong": "Weiterhin falsch {count}"
+      },
+      "changedFirst": "Die ersten {count} von {total} Fragen."
     },
     "case": {
       "firstAnswer": "Antwort",
@@ -20781,7 +20805,6 @@
       "unstable": "Einige Antworten schwankten zwischen Tests. Ihre Verbesserung ist nicht bestätigt.",
       "details": "Testdetails",
       "actions": "Weitere Aktionen",
-      "expectation": "Erwartete Antwort und Bewertungsregeln",
       "notCompared": "Noch kein Vergleich verfügbar",
       "before": "Vorher",
       "after": "Nachher",

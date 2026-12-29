@@ -5,11 +5,20 @@ a request made just after midnight UTC - or on a database ahead of the API host 
 fall on a day the window does not list.
 """
 
-from datetime import date
+import uuid
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
+import pytest
+
+from app.core.permissions import AuthContext
+from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.workflow_approval import OutcomeDay
-from app.services.workflow_stats import _approval_days, _days
+from app.repositories.workflow_run import WorkflowRunDay
+from app.services import workflow_stats
+from app.services.workflow_stats import WorkflowStatsService, _approval_days, _days
 
 FIRST = date(2026, 10, 21)
 AFTER = date(2026, 10, 28)
@@ -38,3 +47,37 @@ def test_a_run_after_the_window_is_left_out_not_a_failure():
     assert len(days) == 7
     assert (days[0].failed, days[0].cost_usd) == (3, 0.25)
     assert sum(day.succeeded for day in days) == 0
+
+
+@pytest.mark.anyio
+async def test_run_days_puts_the_busiest_workflow_first_with_every_day(monkeypatch):
+    now = datetime.now(UTC)
+    quiet, busy = uuid.uuid4(), uuid.uuid4()
+
+    def row(workflow_id, name, status, runs):
+        return WorkflowRunDay(
+            workflow_id, name, None, now.date(), status, runs, Decimal("0.5"), now
+        )
+
+    monkeypatch.setattr(workflow_stats, "visible_resource_ids", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        workflow_run_repo,
+        "run_days_by_workflow",
+        AsyncMock(
+            return_value=[
+                row(quiet, "Quiet", "succeeded", 1),
+                row(busy, "Busy", "succeeded", 4),
+                row(busy, "Busy", "failed", 1),
+                row(busy, "Busy", "cancelled", 2),
+            ]
+        ),
+    )
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+
+    found = await WorkflowStatsService(AsyncMock()).run_days(ctx, days=3)
+
+    assert [(item.name, item.runs, item.succeeded, item.failed) for item in found.items] == [
+        ("Busy", 7, 4, 1),
+        ("Quiet", 1, 1, 0),
+    ]
+    assert [day.other for day in found.items[0].by_day] == [0, 0, 2]

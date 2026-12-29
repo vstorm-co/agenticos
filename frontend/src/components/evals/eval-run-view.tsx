@@ -33,7 +33,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { useAuthStore } from "@/stores/auth-store";
 import { ArmsTable } from "./arms-table";
-import { ALL, CaseTable, FilterSelect } from "./case-table";
+import { ALL, casesChanged, CaseTable, FilterSelect, type CaseChange } from "./case-table";
 import { ImprovementMeasurement } from "./improvement-measurement";
 import { ComparisonCard } from "./comparison-card";
 import { sideName, type SideCheck } from "./names";
@@ -74,6 +74,11 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   const [tag, setTag] = useUrlState("tag");
   const [outcomeParam, setOutcome] = useUrlState("outcome");
   const [brokenParam, setBrokenParam] = useUrlState("broken");
+  const [changeParam, setChangeParam] = useUrlState("change");
+  const setChange = (next: CaseChange | null) => {
+    setBrokenParam(null);
+    setChangeParam(next);
+  };
   const [testingAgain, setTestingAgain] = useState(false);
   // `?case=` names one case to open - how Activity hands a case back to its run.
   const params = useSearchParams();
@@ -129,7 +134,14 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   }
 
   const comparable = comparison?.verdict !== "invalid";
-  const broken = brokenParam === "1" && comparable;
+  // `?broken=1` is how earlier links asked for the answers that got worse.
+  const change: CaseChange | null = !comparable
+    ? null
+    : brokenParam === "1"
+      ? "worse"
+      : changeParam === "worse" || changeParam === "better" || changeParam === "wrong"
+        ? changeParam
+        : null;
   const tags = [...new Set(run.arms.flatMap((item) => Object.keys(item.by_tag)))].sort();
   const candidate = candidates.find((item) => item.id === focus);
   const check: SideCheck | null | undefined =
@@ -150,9 +162,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   // A sampled stage leaves the questions it did not ask out, which no change was derived from.
   const notAsked = run.proposal_check?.not_asked ?? 0;
   const fromEvidence = (run.excluded_case_ids?.length ?? 0) - notAsked;
-  const brokenIds = (comparison?.cases ?? [])
-    .filter((item) => item.flip === "regression")
-    .map((item) => item.case_id);
+  const changedIds = change === null ? [] : casesChanged(comparison, change);
 
   return (
     <div className="w-full min-w-0 space-y-4 pb-6">
@@ -193,7 +203,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         onRetryComparison={!live && comparisonError ? () => void refetchComparison() : undefined}
         onShowFailed={() => {
           setOnly(null);
-          setBrokenParam(null);
+          setChange(null);
           setOutcome("failed");
           setTab(null);
         }}
@@ -201,7 +211,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
           setOnly(null);
           setTab(null);
           setOutcome(null);
-          setBrokenParam("1");
+          setChange("worse");
           cases.current?.scrollIntoView?.({ behavior: "smooth" });
         }}
       />
@@ -243,7 +253,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         activationMode="manual"
         onValueChange={(value) => {
           setOnly(null);
-          setBrokenParam(null);
+          setChange(null);
           setTab(value === "questions" ? null : value);
         }}
       >
@@ -350,11 +360,19 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
               arm={focus}
               comparison={live || !comparable ? undefined : comparison}
               tag={tag}
-              caseIds={only !== null ? [only] : broken ? brokenIds.slice(0, CASE_IDS) : null}
-              brokenTotal={brokenIds.length}
+              caseIds={
+                only !== null ? [only] : change !== null ? changedIds.slice(0, CASE_IDS) : null
+              }
+              changedTotal={changedIds.length}
+              change={change}
+              onChange={(next) => {
+                setOnly(null);
+                setOutcome(null);
+                setChange(next);
+              }}
               opened={only}
               onShowAll={() => {
-                setBrokenParam(null);
+                setChange(null);
                 setOnly(null);
               }}
             />

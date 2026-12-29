@@ -1171,6 +1171,14 @@
         "instructions": "Talimatlar",
         "files": "Dosyalar",
         "noFiles": "Dosya yok."
+      },
+      "aside": {
+        "usedBy": "Kullananlar",
+        "all": "Tümü",
+        "nobody": "Henüz hiçbir ajan kullanmıyor.",
+        "more": "{count, plural, one {ve # tane daha} other {ve # tane daha}}",
+        "versions": "Sürümler",
+        "history": "Geçmiş"
       }
     },
     "reviewUpdates": {
@@ -5149,7 +5157,8 @@
           "through": "{table} · {column}",
           "project": "Proje",
           "more": "Buraya gösterilenden daha fazla bağlantı var."
-        }
+        },
+        "markDone": "Tamamlandı olarak işaretle"
       }
     },
     "settings": {
@@ -6287,7 +6296,16 @@
       "logLastRun": "Yalnızca son run",
       "logLastRunValue": "Son run",
       "runReusedFrom": "<run>{id}</run> içinden yeniden kullanıldı",
-      "runStepsReused": "{count, plural, one {# adım yeniden kullanıldı} other {# adım yeniden kullanıldı}}"
+      "runStepsReused": "{count, plural, one {# adım yeniden kullanıldı} other {# adım yeniden kullanıldı}}",
+      "runDays": {
+        "label": "Her iş akışı nasıl çalıştı",
+        "window": "Son {count} gün",
+        "outcome": "{succeeded} tamamlandı, {failed} başarısız",
+        "last": "Son çalışma {when}",
+        "day": "{day}: {outcome}",
+        "quiet": "çalışma yok",
+        "all": "Tümünü göster ({count})"
+      }
     },
     "runs": {
       "surfaceFeishu": "Feishu / Lark",
@@ -15595,8 +15613,6 @@
     "icon": "Simge",
     "groupNotFound": "Grup bulunamadı",
     "groupNotFoundWhy": "Silinmiş veya başka bir kuruluşa ait olabilir.",
-    "whatItHas": "Bu grupla paylaşılanlar",
-    "resourceCount": "{count, plural, =1 {1 öğe} other {# öğe}}",
     "nothingSharedYet": "{name} grubuyla henüz bir şey paylaşılmadı",
     "nothingSharedYetWhy": "Agent, skill, bilgi tabanı veya context dosyası oluştururken bu grubu seçin ya da mevcut bir öğenin Paylaşım panelinden ekleyin.",
     "resourceAgents": "Agent’lar",
@@ -15708,7 +15724,9 @@
     "searchHint": "Bölüm adı veya açıklamasındaki bir sözcükle arayın.",
     "clearSearch": "Aramayı temizle",
     "formDescription": "Bir ad ve simge seçin. Bölümün amacını anlatan kısa bir açıklama ekleyin.",
-    "budgetOptions": "Bütçe sınırı"
+    "budgetOptions": "Bütçe sınırı",
+    "agentsFor": "Bu grubun ajanları",
+    "addTile": "Ajan, uygulama, beceri veya bilgi tabanı"
   },
   "legal": {
     "acceptAll": "Tümünü kabul et",
@@ -29060,8 +29078,6 @@
         "crashed": "{confirmed, select, true {Bozuldu: agent başarısız oldu} other {Bir kez bozuldu: agent başarısız oldu}}"
       },
       "dot": "{side}: {state, select, passed {geçti} failed {başarısız} undecided {kararsız} incomplete {bitmedi} other {bekliyor}}",
-      "brokenFirst": "Bozulan {total} vakadan ilk {count} tanesi gösteriliyor.",
-      "brokenOnly": "{count, plural, =1 {Bozulan vaka gösteriliyor.} other {Bozulan # vaka gösteriliyor.}}",
       "showAll": "Tüm vakaları göster",
       "corrected": "Bir kişi tarafından düzeltildi",
       "askedOnly": "Yalnızca açtığınız vaka gösteriliyor.",
@@ -29077,7 +29093,15 @@
         "undecided": "Puanlanmadı",
         "incomplete": "Tamamlanamadı",
         "pending": "Bekliyor"
-      }
+      },
+      "changes": "Yanıtlar nasıl değişti",
+      "change": {
+        "all": "Tümü {count}",
+        "worse": "Kötüleşen {count}",
+        "better": "İyileşen {count}",
+        "wrong": "Hâlâ yanlış {count}"
+      },
+      "changedFirst": "{total} sorudan ilk {count} tanesi."
     },
     "case": {
       "firstAnswer": "Yanıt",
@@ -29498,7 +29522,6 @@
       "unstable": "Bazı yanıtlar testler arasında değişti. İyileşmeleri doğrulanmadı.",
       "details": "Test ayrıntıları",
       "actions": "Diğer işlemler",
-      "expectation": "Beklenen yanıt ve değerlendirme kuralları",
       "notCompared": "Henüz karşılaştırma yok",
       "before": "Önce",
       "after": "Sonra",

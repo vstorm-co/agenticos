@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Rows3 } from "lucide-react";
+import { Check, Rows3 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { ResourceIcon } from "@/components/ui/resource-icon";
+import { useDurableTasks, useLiveTasks } from "@/hooks/use-durable-tasks";
 import { useTable, useTableRecord } from "@/hooks/use-tables";
 import { useViewing } from "@/hooks/use-table-viewers";
 import { getErrorMessage } from "@/lib/api-error";
@@ -103,13 +104,14 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
           { label: table.name, href: tableHref },
           { label: key || title },
         ]}
-        actions={
-          <Button variant="outline" size="sm" asChild>
+        secondaryActions={
+          <Button variant="outline" asChild>
             <Link href={`${tableHref}?record=${recordId}`}>
-              <Rows3 className="size-3.5" /> {t("openAsRow")}
+              <Rows3 className="size-4" aria-hidden /> {t("openAsRow")}
             </Link>
           </Button>
         }
+        actions={<MarkDone tableId={tableId} recordId={recordId} />}
       />
       <TableViewersBar
         tableId={tableId}
@@ -117,10 +119,10 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
         columns={table.columns}
         className="mb-3"
       />
-      {/* One surface, as a document is: the properties, the document, then the
-          conversation, the history and what links here as its sections. */}
-      <Card className="divide-y overflow-hidden">
-        <div className="space-y-1 p-(--card-pad)">
+      {/* The page is the document: its properties on top, then the conversation, the
+          history and what links here as its sections, each to the page's own edge. */}
+      <div className="divide-y [--card-pad:0rem]">
+        <div className="pb-6">
           <RecordFieldList
             tableId={tableId}
             columns={table.columns}
@@ -140,7 +142,27 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
           />
         </div>
         <RecordLinkedFrom tableId={tableId} recordId={record.id} />
-      </Card>
+      </div>
     </div>
+  );
+}
+
+/** The one step a task's page leads with, on a board the reader may edit. */
+function MarkDone({ tableId, recordId }: { tableId: string; recordId: string }) {
+  const { boards } = useDurableTasks();
+  const board = boards.data?.find((candidate) => candidate.table_id === tableId);
+  return board?.can_edit ? <MarkTaskDone tableId={tableId} recordId={recordId} /> : null;
+}
+
+function MarkTaskDone({ tableId, recordId }: { tableId: string; recordId: string }) {
+  const t = useTranslations("pages.tables.record");
+  const { update } = useDurableTasks();
+  const task = useLiveTasks(tableId, [recordId]).get(recordId);
+  if (!task || task.status === "done" || task.status === "cancelled") return null;
+  return (
+    <Button loading={update.isPending} onClick={() => update.mutate({ task, status: "done" })}>
+      <Check className="size-4" aria-hidden />
+      {t("markDone")}
+    </Button>
   );
 }

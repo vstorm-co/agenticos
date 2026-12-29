@@ -1,5 +1,5 @@
 ---
-source_sha: "9aa753ff74de"
+source_sha: "2b4f75328eb7"
 ---
 
 # Workflows { #workflows }
@@ -803,7 +803,7 @@ zmianami. **Pokaż tę wersję** (Show this version) wraca do samej wersji.
 
 ## Ustawienia workflow { #workflow-settings }
 
-**Ustawienia** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od historii; **Wyniki opublikowanych wersji** (Live performance) rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filtry**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
+**Ustawienia** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od karty na każdy workflow - ostatnie 30 dni, po jednym kafelku na dzień, udział zakończonych i ostatnie uruchomienie - a pod nimi jest historia; **Wyniki opublikowanych wersji** (Live performance) rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filtry**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
 
 Zarówno wspólna historia wszystkich workflow, jak i historia jednego workflow
 pokazują krótki identyfikator runa. Wybierz go, aby otworzyć run. Użyj przycisku
@@ -962,6 +962,8 @@ widzisz, w okresie ustawionym na dashboardzie: runy, błędy, koszt i pięć naj
 uruchamianych. Nad nimi liczy runy, które czekają teraz na człowieka - na
 zatwierdzenie albo krok wymagający uwagi - niezależnie od tego, kiedy się zaczęły.
 Przez API to `GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+Liczby z podziałem na dni, które pokazują karty na stronie uruchomień, daje
+`GET /api/v1/workflows/run-days?days=30`.
 
 Run otwiera się na czasie trwania, koszcie (wydatek poniżej $0.0001 pokazuje się jako `<$0.0001`, nie zero) i liczbie wykonanych kroków, a potem na
 błędzie, którym się zakończył, jeśli taki był. Obok jest graf, który wykonał,

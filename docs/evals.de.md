@@ -1,5 +1,5 @@
 ---
-source_sha: "1379d88b4376"
+source_sha: "a1c29f99fd3a"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -389,7 +389,7 @@ auf einem anderen Modell als die Fälle davor.
 
 ## Ergebnisse { #results }
 
-Das Ergebnis zeigt zuerst das Resultat und die zu prüfenden Antworten. Ein Vergleich nennt die bestandenen Antworten vorher und nachher. Öffnen Sie eine Frage für Antwort und Bewertung. **Testverfahren** enthält Kriterienfamilien, Kosten und Ausführungsdetails; die Antworten bleiben dabei sichtbar. Ergebnisfilter und ausgewählte Frage bleiben in der URL.
+Das Ergebnis zeigt zuerst das Resultat und die zu prüfenden Antworten. Ein Vergleich nennt die bestandenen Antworten vorher und nachher. **Schlechter**, **Besser** und **Weiterhin falsch** grenzen die Liste auf die Fragen ein, die sich so verändert haben. Die Liste bleibt neben der gelesenen Antwort, und auf einem breiten Bildschirm ist die erste Frage schon geöffnet; wählen Sie eine andere für deren Antwort und Bewertung. **Testverfahren** enthält Kriterienfamilien, Kosten und Ausführungsdetails; die Antworten bleiben dabei sichtbar. Ergebnisfilter und ausgewählte Frage bleiben in der URL.
 
 Jeder Versuch behält die Antwort, die gemachten Aufrufe - jeder markiert als
 ausgeführt, blockiert, wiedergegeben oder abweichend -, das Urteil und die

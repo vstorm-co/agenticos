@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "f9d41a48f8ff"
 ---
 
 # Skills { #skills }
@@ -950,7 +950,9 @@ los ha leído todavía, así que cada carpeta de `app/core/catalog/skills/` y
 
 ## La página de un skill { #a-skills-page }
 
-Abre un skill desde la lista para ver su página. Tiene cuatro pestañas.
+Abre un skill desde la lista para ver su página. Se abre en **Contenido**:
+el texto como documento y, al lado, los agents que usan el skill, sus archivos, sus
+últimas versiones y sus preguntas de prueba.
 
 **Agentes** lista cada agent que usa el skill y la versión que recibe:
 
@@ -974,7 +976,7 @@ con qué resultado. Una versión que ninguna comprobación midió es **desconoci
 un cambio llegó al agent sin comprobar - sus respuestas usaron una versión anterior -
 y **todavía sin comprobar** donde el agent nunca respondió con otra.
 
-Debajo, **Test questions** cuenta las [preguntas de prueba](#what-a-check-asks)
+Junto al texto, **Test questions** cuenta las [preguntas de prueba](#what-a-check-asks)
 propias del skill y enlaza a su dataset, o las empieza. Un skill que ningún agent usa
 ofrece **Add to an agent** en lugar de la tabla.
 

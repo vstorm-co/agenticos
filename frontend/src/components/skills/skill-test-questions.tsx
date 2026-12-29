@@ -6,10 +6,11 @@ import { useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
 import { AddTestQuestions } from "@/components/skill-improvement/add-test-questions";
-import { ListCard, Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui";
 import { useSkillTestSet } from "@/hooks/use-skill-check";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
+import { SkillAsideSection } from "./skill-content";
 
 /** The page's anchor for this section, which a check that found nothing to ask links to. */
 export const TEST_QUESTIONS_ANCHOR = "test-questions";
@@ -40,40 +41,49 @@ export function SkillTestQuestions({
   }, [isLoading]);
 
   return (
-    <ListCard
+    <div
       ref={card}
       id={TEST_QUESTIONS_ANCHOR}
       className="scroll-mt-20"
-      title={t("title")}
-      counted={isLoading ? null : t("count", { count: testSet?.case_count ?? 0 })}
-      headerTour="skill-test-questions"
+      data-tour="skill-test-questions"
     >
-      {error instanceof ApiError && error.details?.reason === "test_set_hidden" ? (
-        <p className="text-muted-foreground text-sm">{t("hidden")}</p>
-      ) : error ? (
-        <ErrorState description={getErrorMessage(error, tErrors)} />
-      ) : isLoading ? (
-        <Skeleton className="h-10 w-full" />
-      ) : testSet ? (
-        <div className="space-y-2 text-sm">
-          <p className="text-muted-foreground">{t("body")}</p>
-          <Link
-            className="font-medium underline underline-offset-4"
-            href={ROUTES.DATASET_DETAIL(testSet.id)}
-          >
-            {t("open", { name: testSet.name })}
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-3 text-sm">
-          <p className="text-muted-foreground">{t("none")}</p>
-          {canCreate ? (
-            <AddTestQuestions skillId={skillId} />
-          ) : (
-            <p className="text-muted-foreground">{t("askEditor")}</p>
-          )}
-        </div>
-      )}
-    </ListCard>
+      <SkillAsideSection
+        title={t("title")}
+        action={
+          !isLoading && (
+            <span className="text-muted-foreground text-sm">
+              {t("count", { count: testSet?.case_count ?? 0 })}
+            </span>
+          )
+        }
+      >
+        {error instanceof ApiError && error.details?.reason === "test_set_hidden" ? (
+          <p className="text-muted-foreground text-sm">{t("hidden")}</p>
+        ) : error ? (
+          <ErrorState description={getErrorMessage(error, tErrors)} />
+        ) : isLoading ? (
+          <Skeleton className="h-10 w-full" />
+        ) : testSet ? (
+          <div className="space-y-2 text-sm">
+            <p className="text-muted-foreground">{t("body")}</p>
+            <Link
+              className="font-medium underline underline-offset-4"
+              href={ROUTES.DATASET_DETAIL(testSet.id)}
+            >
+              {t("open", { name: testSet.name })}
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">{t("none")}</p>
+            {canCreate ? (
+              <AddTestQuestions skillId={skillId} />
+            ) : (
+              <p className="text-muted-foreground">{t("askEditor")}</p>
+            )}
+          </div>
+        )}
+      </SkillAsideSection>
+    </div>
   );
 }

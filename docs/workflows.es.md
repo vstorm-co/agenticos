@@ -1,5 +1,5 @@
 ---
-source_sha: "9aa753ff74de"
+source_sha: "2b4f75328eb7"
 ---
 
 # Workflows { #workflows }
@@ -838,7 +838,7 @@ cuando va lento o falla. Mover un paso y los datos de prueba fijados no son camb
 
 ## Ajustes del workflow { #workflow-settings }
 
-**Settings** agrupa tiempos y errores, historial y retención, y límites en secciones desplegables. Las secciones con valores modificados empiezan abiertas. La página de ejecuciones comienza por el historial; **Live performance** despliega estadísticas de ejecuciones publicadas. Runs y Logs reúnen los controles secundarios en **Filters**. Un filtro de ejecución rechazado desde un enlace abre automáticamente su campo y su error.
+**Settings** agrupa tiempos y errores, historial y retención, y límites en secciones desplegables. Las secciones con valores modificados empiezan abiertas. La página de ejecuciones comienza con una tarjeta por workflow - sus últimos 30 días, un cuadro por día, la proporción terminada y la última ejecución - sobre el historial; **Live performance** despliega estadísticas de ejecuciones publicadas. Runs y Logs reúnen los controles secundarios en **Filters**. Un filtro de ejecución rechazado desde un enlace abre automáticamente su campo y su error.
 
 Tanto el historial de todos los workflows como el de uno solo muestran un ID
 corto para cada run. Selecciónalo para abrir el run. Usa el botón de copia de
@@ -1001,6 +1001,8 @@ ver, en el periodo al que está ajustado el dashboard: runs, fallos, coste y los
 más activos. Encima cuenta los runs que esperan ahora a una persona - una aprobación o
 un paso que necesita atención -, empezaran cuando empezaran. Por la API es
 `GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+Los recuentos por día de las tarjetas de la página de ejecuciones son
+`GET /api/v1/workflows/run-days?days=30`.
 
 Un run se abre con su duración, su coste (un gasto por debajo de $0.0001 se muestra como `<$0.0001`, no como cero) y cuántos pasos dio, y luego con el error
 con el que terminó, si lo hubo. Junto a ellos está el grafo que ejecutó, dibujado

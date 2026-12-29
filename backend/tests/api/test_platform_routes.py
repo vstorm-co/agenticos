@@ -569,6 +569,7 @@ CALLS: tuple[Call, ...] = (
     Call("POST", "/workflows/check-expression", Perm.WORKFLOWS_VIEW, body={"expression": "source"}),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows/summary", Perm.WORKFLOWS_VIEW, query="?from=2020-01-01&to=2020-01-07"),
+    Call("GET", "/workflows/run-days", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows", Perm.WORKFLOWS_VIEW),
     Call("POST", "/workflows", Perm.WORKFLOWS_CREATE, body={"name": "Import orders"}),
     Call(

@@ -8313,7 +8313,16 @@
       "logLastRun": "仅最近一次 run",
       "logLastRunValue": "最近一次 run",
       "runReusedFrom": "复用自 <run>{id}</run>",
-      "runStepsReused": "{count, plural, other {复用了 # 个步骤}}"
+      "runStepsReused": "{count, plural, other {复用了 # 个步骤}}",
+      "runDays": {
+        "label": "各工作流的运行情况",
+        "window": "最近 {count} 天",
+        "outcome": "{succeeded} 次完成，{failed} 次失败",
+        "last": "上次运行 {when}",
+        "day": "{day}：{outcome}",
+        "quiet": "无运行",
+        "all": "显示全部 {count} 个"
+      }
     },
     "retention": {
       "organizations": "组织",
@@ -10922,7 +10931,8 @@
           "through": "{table} · {column}",
           "project": "项目",
           "more": "链接到此处的内容多于显示的数量。"
-        }
+        },
+        "markDone": "标记为完成"
       }
     },
     "adminApns": {
@@ -11905,7 +11915,15 @@
         }
       },
       "skillDetails": "Skill 详情",
-      "openFullView": "打开完整视图"
+      "openFullView": "打开完整视图",
+      "aside": {
+        "usedBy": "使用者",
+        "all": "全部",
+        "nobody": "尚无智能体使用。",
+        "more": "{count, plural, other {另外 # 个}}",
+        "versions": "版本",
+        "history": "历史记录"
+      }
     },
     "check": {
       "title": "在每个使用它的 agent 上检查此更改",
@@ -16282,8 +16300,6 @@
     "icon": "图标",
     "groupNotFound": "未找到群组",
     "groupNotFoundWhy": "它可能已被删除，或属于其他组织。",
-    "whatItHas": "共享给此群组的内容",
-    "resourceCount": "{count, plural, =1 {1 项} other {# 项}}",
     "nothingSharedYet": "尚未向 {name} 共享任何内容",
     "nothingSharedYetWhy": "创建 agent、skill、知识库或上下文文件时选择此群组，或在你已有内容的共享面板中添加它。",
     "resourceAgents": "Agent",
@@ -16395,7 +16411,9 @@
     "searchHint": "试试部门名称或其描述中的某个词。",
     "clearSearch": "清除搜索",
     "formDescription": "选择名称和图标。添加简短描述，让大家知道这里属于什么。",
-    "budgetOptions": "budget 上限"
+    "budgetOptions": "budget 上限",
+    "agentsFor": "此群组的智能体",
+    "addTile": "智能体、应用、技能或知识库"
   },
   "directory": {
     "searchMappings": "搜索映射…",
@@ -20295,8 +20313,6 @@
         "crashed": "{confirmed, select, true {出错：agent 失败} other {出错一次：agent 失败}}"
       },
       "dot": "{side}：{state, select, passed {通过} failed {未通过} undecided {未决定} incomplete {未完成} other {待处理}}",
-      "brokenFirst": "显示 {total} 个出错用例中的前 {count} 个。",
-      "brokenOnly": "{count, plural, =1 {显示出错的那个用例。} other {显示出错的 # 个用例。}}",
       "showAll": "显示所有用例",
       "corrected": "已由人工更正",
       "askedOnly": "显示你打开的那一个用例。",
@@ -20312,7 +20328,15 @@
         "undecided": "未评分",
         "incomplete": "无法完成",
         "pending": "等待中"
-      }
+      },
+      "changes": "回答有何变化",
+      "change": {
+        "all": "全部 {count}",
+        "worse": "变差 {count}",
+        "better": "变好 {count}",
+        "wrong": "仍然错误 {count}"
+      },
+      "changedFirst": "显示 {total} 个问题中的前 {count} 个。"
     },
     "case": {
       "firstAnswer": "答案",
@@ -20733,7 +20757,6 @@
       "unstable": "部分回答在多次测试之间不一致，其改进尚未得到确认。",
       "details": "测试详情",
       "actions": "更多操作",
-      "expectation": "预期回答与检查规则",
       "notCompared": "暂无可用的比较",
       "before": "之前",
       "after": "之后",

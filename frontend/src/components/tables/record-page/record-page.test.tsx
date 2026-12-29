@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useLiveFeedStore, useOrgStore, useTableViewStore } from "@/stores";
+import { useAuthStore, useLiveFeedStore, useOrgStore, useTableViewStore } from "@/stores";
 import type { TableViewer } from "@/lib/table-viewers-api";
 import type {
   ColumnDef,
@@ -25,7 +25,7 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
@@ -134,6 +134,8 @@ const linked: RecordLinkedFrom = {
 
 let comments: RecordComment[] = [];
 let viewers: TableViewer[] = [];
+let boards: Record<string, unknown>[] = [];
+let task: Record<string, unknown> = {};
 let answers: Record<string, unknown>[] = [];
 
 function answer(request: Record<string, unknown>, threadId = "k1") {
@@ -159,6 +161,8 @@ function serve(url: string) {
   if (url.startsWith("/tables/t1/records/r1/comments"))
     return Promise.resolve({ items: comments, has_more: false });
   if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
+  if (url === "/tasks/boards") return Promise.resolve(boards);
+  if (url === "/tasks") return Promise.resolve({ items: [task], has_more: false });
   if (url === "/tables/t1/viewers") return Promise.resolve({ items: viewers });
   if (url.startsWith("/orgs/o1/members"))
     return Promise.resolve({
@@ -190,6 +194,8 @@ beforeEach(() => {
   comments = [];
   answers = [];
   viewers = [];
+  boards = [];
+  task = { id: "r1", title: "Call", status: "planned", revision: 3 };
   useLiveFeedStore.setState({ viewing: null });
   searchParams.current = new URLSearchParams();
   useTableViewStore.getState().reset();
@@ -223,6 +229,26 @@ describe("namedIn", () => {
 });
 
 describe("RecordPage", () => {
+  it("finishes a task of a board the reader may edit, and offers nothing once it is done", async () => {
+    useOrgStore.setState({ activeOrgId: "o1" });
+    useAuthStore.setState({ user: { id: "u1" } as never });
+    boards = [{ table_id: "t1", can_edit: true }];
+    vi.mocked(apiClient.put).mockImplementation((async () => {
+      task = { ...task, status: "done", revision: 4 };
+      return task;
+    }) as never);
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Mark done" }));
+
+    expect(apiClient.put).toHaveBeenCalledWith(
+      "/tasks/r1",
+      expect.objectContaining({ status: "done", expected_revision: 3 }),
+    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull());
+    useAuthStore.setState({ user: null });
+  });
+
   it("names the record by its first column, under its table, with a way back to the row", async () => {
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
     expect(await screen.findByRole("heading", { name: "Northwind" })).toBeTruthy();

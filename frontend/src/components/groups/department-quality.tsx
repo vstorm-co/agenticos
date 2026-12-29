@@ -5,6 +5,7 @@ import { MessageSquareWarning } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { Meter } from "@/components/ui/meter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import { Figure, ListCard } from "@/components/ui";
@@ -30,6 +31,7 @@ export function DepartmentQuality({ orgId, group }: { orgId: string; group: Grou
   const { quality, isLoading, error } = useGroupQuality(orgId, group.id);
   const { agents } = useAgents();
   const byId = new Map(agents.map((agent) => [agent.id, agent]));
+  const most = Math.max(1, ...(quality?.top_agents ?? []).map((use) => use.run_count));
   const total = (quality?.likes ?? 0) + (quality?.dislikes ?? 0);
 
   return (
@@ -71,19 +73,22 @@ export function DepartmentQuality({ orgId, group }: { orgId: string; group: Grou
           {quality.top_agents.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-muted-foreground text-xs font-medium">{t("mostUsed")}</h3>
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {quality.top_agents.map((use) => (
-                  <li key={use.agent_id} className="flex items-center justify-between gap-3">
-                    <Link
-                      href={ROUTES.AGENT_DETAIL(use.agent_id)}
-                      className="flex min-w-0 items-center gap-2 text-sm hover:underline"
-                    >
-                      <Face agent={byId.get(use.agent_id)} agentId={use.agent_id} />
-                      <span className="truncate">{use.name}</span>
-                    </Link>
-                    <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                      {t("runs", { count: use.run_count })}
-                    </span>
+                  <li key={use.agent_id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <Link
+                        href={ROUTES.AGENT_DETAIL(use.agent_id)}
+                        className="flex min-w-0 items-center gap-2 text-sm hover:underline"
+                      >
+                        <Face agent={byId.get(use.agent_id)} agentId={use.agent_id} />
+                        <span className="truncate">{use.name}</span>
+                      </Link>
+                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                        {t("runs", { count: use.run_count })}
+                      </span>
+                    </div>
+                    <Meter share={use.run_count / most} />
                   </li>
                 ))}
               </ul>

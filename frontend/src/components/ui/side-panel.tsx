@@ -15,7 +15,7 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /** Whether a side panel opens over the page rather than beside it. */
-function useStackedLayout(): boolean {
+export function useStackedLayout(): boolean {
   return useSyncExternalStore(
     subscribe,
     () => window.matchMedia(STACKED_QUERY).matches,
