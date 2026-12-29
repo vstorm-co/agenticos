@@ -9881,7 +9881,7 @@
       "nextRun": "Next run",
       "noAccessToRuns": "No access to run activity",
       "noAgentHasSpent": "No agent has cost anything yet.",
-      "onlyPlatformWorkHasSpent": "Only platform work has cost anything.",
+      "onlyPlatformWorkHasSpent": "No agent has cost anything beyond platform work.",
       "noInstructionsSent": "No instructions were sent with this run.",
       "noRequestsRecorded": "This run made no model request.",
       "noRunsInWindow": "No runs in this window",

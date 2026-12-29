@@ -4578,7 +4578,7 @@
       "nextRun": "Następny run",
       "noAccessToRuns": "Brak dostępu do aktywności runów",
       "noAgentHasSpent": "Żaden agent jeszcze nic nie kosztował.",
-      "onlyPlatformWorkHasSpent": "Kosztowała tylko praca platformy.",
+      "onlyPlatformWorkHasSpent": "Żaden agent nie kosztował nic poza pracą platformy.",
       "noInstructionsSent": "Z tym runem nie wysłano instrukcji.",
       "noRequestsRecorded": "Ten run nie wykonał żadnego żądania do modelu.",
       "noRunsInWindow": "Brak runów w tym oknie",

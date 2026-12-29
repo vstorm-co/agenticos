@@ -446,7 +446,9 @@ describe("platform work on the agent facet", () => {
 
     await screen.findByText("Starter");
     expect(tile("Cost per run")).toHaveTextContent("\u2014");
-    expect(tile("Spending the most")).toHaveTextContent("Only platform work has cost anything.");
+    expect(tile("Spending the most")).toHaveTextContent(
+      "No agent has cost anything beyond platform work.",
+    );
     // The bill is still the whole of it, for a server that sends no total of its own.
     expect(tile("Spend")).toHaveTextContent("$3.00");
   });
@@ -516,6 +518,9 @@ describe("platform work on the agent facet", () => {
     await screen.findAllByText("Billing clerk");
     expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.25", "\u2014"]);
     expect(screen.queryByText(/^Platform work is counted apart/)).toBeNull();
+    // Those five runs may hold platform work, so nothing may say that they do not.
+    expect(tile("Cost per run")).toHaveTextContent("$0.25");
+    expect(tile("Cost per run")).not.toHaveTextContent("without platform work");
   });
 });
 

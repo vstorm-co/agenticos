@@ -359,6 +359,7 @@ export function SpendTab({
   const agentTotal = agents.reduce((sum, row) => sum + Number(row.cost_usd), 0);
   const ownTotal = agents.reduce((sum, row) => sum + Number(row.ownCost), 0);
   const runCount = agents.reduce((sum, row) => sum + row.ownRuns, 0);
+  const platformWorkUnknown = agents.some((row) => row.platformCost === null);
   // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
   const dearest = agents.find((row) => Number(row.ownCost) > 0);
 
@@ -388,7 +389,7 @@ export function SpendTab({
           <Figure label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
           <Figure
             label={t("perRun")}
-            caption={t("overRunsInWindow", { count: runCount })}
+            caption={platformWorkUnknown ? undefined : t("overRunsInWindow", { count: runCount })}
             value={runCount === 0 ? "\u2014" : formatMoney(ownTotal / runCount, locale)}
           />
           <Figure
