@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "8d29b704576f"
+source_sha: "e5c8e5e931a6"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -56,6 +56,12 @@ de `acme.com`. Un mensaje a un compañero sale como antes.
 Omite dentro el campo `tool` para cubrir todas las herramientas de esa capability, de ese
 servidor o de la plataforma. Una regla así no admite condiciones. Una organización puede
 tener 200 reglas.
+
+`GET /api/v1/tool-rules/tools` lista lo que una regla puede nombrar: las capabilities, las
+conexiones compartidas que puedes usar, los servicios del catálogo y la plataforma. Cada
+herramienta trae los argumentos que una condición puede comparar. No se pregunta a ningún
+servidor por sus herramientas, así que una conexión que nadie ha probado no muestra
+ninguna. Las conexiones propias de los miembros no están en la lista.
 
 ### Condiciones { #conditions }
 

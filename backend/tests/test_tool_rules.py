@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.agents.tool_rules import (
+    MAX_LISTED_FIELDS,
     MAX_TEXT_CHARS,
     MAX_VALUE_CHARS,
     MAX_VALUES,
@@ -21,6 +22,7 @@ from app.agents.tool_rules import (
     arguments_unchecked,
     decision_of,
     server_address,
+    tool_arguments,
 )
 from app.schemas.tool_rules import OrganizationToolRuleSpec
 
@@ -672,6 +674,141 @@ class TestCheckingArguments:
         ]
         closed = {"type": "object", "additionalProperties": False}
         assert self._problems("a", schema=closed) == ["when.0.arguments.0"]
+
+
+class TestListingArguments:
+    @staticmethod
+    def _listed(shape: object) -> list[tuple[str, str, tuple[str, ...]]]:
+        """What is offered for a tool whose only argument has this shape."""
+        found = tool_arguments({"type": "object", "properties": {"a": shape}})
+        assert found is not None
+        return [(argument.path, argument.kind, argument.values) for argument in found]
+
+    def test_the_ones_a_condition_can_compare_and_the_outermost_first(self) -> None:
+        found = tool_arguments(SCHEMA)
+
+        assert found is not None
+        assert [(argument.path, argument.kind) for argument in found] == [
+            ("to", "text"),
+            ("cc", "text"),
+            ("subject", "text"),
+            ("path", "text"),
+            ("reply_to", "text"),
+            ("body", "object"),
+            ("message.recipients.address", "text"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("shape", "values"),
+        [
+            ({"enum": ["a", "b", 1, None]}, ("a", "b")),
+            ({"const": "a"}, ("a",)),
+            ({"anyOf": [{"enum": ["a", "b"]}, {"const": "b"}, {"type": "null"}]}, ("a", "b")),
+            ({"type": "array", "items": {"type": "string", "enum": ["a"]}}, ("a",)),
+            ({"anyOf": [{"const": "a"}, {"type": "string"}]}, ()),
+            ({}, ()),
+        ],
+    )
+    def test_the_values_a_tool_takes(self, shape: object, values: tuple[str, ...]) -> None:
+        assert self._listed(shape) == [("a", "text", values)]
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {"type": "object"},
+            {"type": ["object", "null"], "additionalProperties": {"type": "string"}},
+            {"type": "array", "items": {"type": "object"}},
+        ],
+    )
+    def test_an_object_that_describes_no_fields(self, shape: object) -> None:
+        assert self._listed(shape) == [("a", "object", ())]
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {"type": "integer"},
+            {"enum": [1, 2]},
+            {"const": 1},
+            {"type": "object", "properties": {}},
+            {"type": "object", "properties": "none", "additionalProperties": False},
+            {"properties": {"b": {"type": "boolean"}}},
+        ],
+    )
+    def test_nothing_that_a_rule_would_be_refused_for(self, shape: object) -> None:
+        assert self._listed(shape) == []
+
+    def test_an_object_that_describes_some_fields_and_takes_others(self) -> None:
+        shape = {"properties": {"b": {"type": "string"}}, "additionalProperties": True}
+
+        assert self._listed(shape) == [("a", "object", ()), ("a.b", "text", ())]
+
+    @pytest.mark.parametrize("name", ["", "a..b", " a", "a" * 201])
+    def test_a_name_no_condition_can_hold_is_left_out(self, name: str) -> None:
+        fields = {name: {"type": "string"}, "b": {"type": "string"}}
+
+        found = tool_arguments({"type": "object", "properties": fields})
+
+        assert found is not None
+        assert [argument.path for argument in found] == ["b"]
+
+    @pytest.mark.parametrize(
+        "schema",
+        [
+            None,
+            {},
+            {"type": "object"},
+            {"properties": {"n": {"type": "integer"}}, "additionalProperties": True},
+        ],
+    )
+    def test_a_tool_whose_arguments_nothing_describes(self, schema: dict[str, Any] | None) -> None:
+        assert tool_arguments(schema) is None
+
+    def test_a_tool_that_also_takes_arguments_nothing_describes(self) -> None:
+        schema = {"properties": {"to": {"type": "string"}}, "additionalProperties": True}
+
+        assert tool_arguments(schema) == [("to", "text", ())]
+
+    def test_a_name_with_a_dot_in_it(self) -> None:
+        schema = {"type": "object", "properties": {"filter.name": {"type": "string"}}}
+
+        assert tool_arguments(schema) == [("filter.name", "text", ())]
+        assert (
+            argument_problems(_rule(_condition("matches", "x", on="filter.name")).when, schema)
+            == []
+        )
+
+    def test_only_so_many_fields_are_looked_at(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("app.agents.tool_rules.MAX_LISTED_FIELDS", 2)
+        fields = {name: {"type": "string"} for name in "abc"}
+
+        assert tool_arguments({"type": "object", "properties": fields}) == [
+            ("a", "text", ()),
+            ("b", "text", ()),
+        ]
+
+    def test_a_tool_without_arguments_has_none(self) -> None:
+        assert tool_arguments({"type": "object", "properties": {}}) == []
+
+    def test_a_schema_that_multiplies_is_listed_in_part_and_quickly(self) -> None:
+        """Every level of it has ten fields, each with the next level inside."""
+        levels = {
+            f"L{level}": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    **{f"f{number}": {"$ref": f"#/$defs/L{level + 1}"} for number in range(10)},
+                },
+            }
+            for level in range(12)
+        }
+        started = time.perf_counter()
+
+        found = tool_arguments({**levels["L0"], "$defs": levels})
+
+        assert time.perf_counter() - started < 2
+        assert found is not None
+        assert 1 < len(found) <= MAX_LISTED_FIELDS
+        assert [argument.path for argument in found[:2]] == ["text", "f0.text"]
 
 
 class TestTheShape:

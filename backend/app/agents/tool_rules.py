@@ -17,11 +17,13 @@ rule acts: an ask asks, a deny denies.
 
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping, Sequence
+from collections import deque
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import lru_cache
 from hashlib import sha256
+from itertools import islice
 from posixpath import normpath
 from typing import Annotated, Literal, NamedTuple
 from urllib.parse import unquote
@@ -32,6 +34,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    TypeAdapter,
     ValidationError,
     ValidationInfo,
     field_validator,
@@ -46,6 +49,9 @@ MAX_VALUES = 1_000
 MAX_TEXT_CHARS = 100_000
 """How much of one argument is read. Past any of these it cannot be told."""
 
+MAX_LISTED_FIELDS = 500
+"""How many fields of one tool's schema are looked at to list its arguments."""
+
 type ToolRuleDecision = Literal["ask", "deny"]
 type ToolRuleTest = Literal["matches", "not_matches", "emails_outside"]
 type JsonSchema = Mapping[str, object]
@@ -55,6 +61,7 @@ ArgumentPath = Annotated[
     str, StringConstraints(max_length=200, pattern=r"^[^.]+(\.[^.]+){0,9}$", strip_whitespace=True)
 ]
 RuleValue = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+_ARGUMENT_PATH: TypeAdapter[str] = TypeAdapter(ArgumentPath)
 
 
 class CapabilityToolSelector(BaseModel):
@@ -429,6 +436,85 @@ def arguments_unchecked(when: Sequence[ToolRuleCondition], parameters: JsonSchem
     )
 
 
+class ToolArgument(NamedTuple):
+    """An argument of a tool that a condition can be about."""
+
+    path: str
+    kind: Literal["text", "object"]
+    """An `object` holds fields that nothing describes. A condition names one of them."""
+
+    values: tuple[str, ...] = ()
+    """The only values the tool takes. Empty when it takes any text."""
+
+
+def tool_arguments(parameters: JsonSchema | None) -> list[ToolArgument] | None:
+    """The arguments of a tool that a condition can compare; `None` when nothing describes them.
+
+    The outermost come first. One that :func:`argument_problems` would refuse is left out.
+    """
+    if not parameters:
+        return None
+    roots = _variants([parameters], parameters, set())
+    fields = islice(_described_fields(roots, parameters), MAX_LISTED_FIELDS)
+    found = {
+        path: ToolArgument(path, kind, _listed_values(schemas) if kind == "text" else ())
+        for path, schemas in fields
+        if (kind := _compared_as(schemas)) is not None
+    }
+    if not found and any(map(_is_open, roots)):
+        return None
+    return list(found.values())
+
+
+def _described_fields(
+    roots: Sequence[JsonSchema], root: JsonSchema
+) -> Iterator[tuple[str, list[JsonSchema]]]:
+    """Every field that a schema describes, by path, with the shapes it allows.
+
+    A schema that contains itself is followed once on each path.
+    """
+    pending = deque([("", roots, frozenset(map(id, roots)))])
+    while pending:
+        prefix, schemas, above = pending.popleft()
+        described: dict[str, list[object]] = {}
+        for schema in schemas:
+            properties = schema.get("properties")
+            for key, held in properties.items() if isinstance(properties, Mapping) else ():
+                described.setdefault(prefix + key, []).append(held)
+        for path, held in described.items():
+            if not _is_argument_path(path):
+                continue
+            shapes = _variants(held, root, set())
+            yield path, shapes
+            inner = [shape for shape in shapes if id(shape) not in above]
+            pending.append((f"{path}.", inner, above.union(map(id, inner))))
+
+
+def _is_argument_path(path: str) -> bool:
+    try:
+        return _ARGUMENT_PATH.validate_python(path) == path
+    except ValidationError:
+        return False
+
+
+def _compared_as(schemas: Sequence[JsonSchema]) -> Literal["text", "object"] | None:
+    if any(map(_holds_text, schemas)):
+        return "text"
+    if any(_is_open(schema) and _listed(schema) is None for schema in schemas):
+        return "object"
+    return None
+
+
+def _listed_values(schemas: Sequence[JsonSchema]) -> tuple[str, ...]:
+    values: dict[str, None] = {}
+    for schema in filter(_holds_text, schemas):
+        listed = _listed(schema)
+        if listed is None:
+            return ()
+        values |= dict.fromkeys(value for value in listed if isinstance(value, str))
+    return tuple(values)
+
+
 def _applies(
     rule: ToolRule, args: Mapping[str, object] | None, parameters: JsonSchema | None
 ) -> bool:
@@ -738,10 +824,16 @@ def _holds_text(schema: JsonSchema) -> bool:
     kinds = _types(schema)
     if kinds != [None]:
         return "string" in kinds or not kinds
-    listed = schema.get("enum", [schema["const"]] if "const" in schema else None)
-    if isinstance(listed, list):
+    listed = _listed(schema)
+    if listed is not None:
         return any(isinstance(item, str) for item in listed)
     return "properties" not in schema
+
+
+def _listed(schema: JsonSchema) -> list[object] | None:
+    """The only values a schema allows, or `None` when it does not list them."""
+    listed = schema.get("enum", [schema["const"]] if "const" in schema else None)
+    return listed if isinstance(listed, list) else None
 
 
 def _variants(schemas: Iterable[object], root: JsonSchema, seen: set[int]) -> list[JsonSchema]:
@@ -751,9 +843,9 @@ def _variants(schemas: Iterable[object], root: JsonSchema, seen: set[int]) -> li
     other would otherwise multiply with every part of an argument's path.
     """
     found: list[JsonSchema] = []
-    pending = list(schemas)
+    pending = deque(schemas)
     while pending:
-        schema = _ANYTHING if (schema := pending.pop()) is True else schema
+        schema = _ANYTHING if (schema := pending.popleft()) is True else schema
         if not isinstance(schema, Mapping) or id(schema) in seen:
             continue
         seen.add(id(schema))

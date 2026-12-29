@@ -174,6 +174,59 @@ class AgentToolRuleList(BaseSchema):
     total: int
 
 
+class RuleArgument(BaseSchema):
+    """An argument of a tool that a condition can be about."""
+
+    name: str = Field(description="What a condition calls it: `to`, or `message.to` in an object")
+    type: Literal["text", "object"] = Field(
+        description=(
+            "`text` is also a list of texts. An `object` holds fields that nothing describes, and "
+            "a condition names one of them: `body.subject`."
+        )
+    )
+    values: list[str] = Field(
+        default_factory=list,
+        description="The only values the tool takes. Empty when it takes any text",
+    )
+
+
+class RuleTool(BaseSchema):
+    tool: str = Field(description="What a rule calls it")
+    description: str = Field(description="The first line of what the model reads")
+    arguments: list[RuleArgument] | None = Field(
+        description=(
+            "The arguments that a condition can compare. Null when nothing describes the tool's "
+            "arguments, so their names are not checked"
+        )
+    )
+
+
+class RuleToolSource(BaseSchema):
+    """What a rule can name in `tool`: a capability, an MCP server or the platform."""
+
+    source: Literal["capability", "mcp", "platform"]
+    capability_id: str | None = None
+    connection_id: UUID | None = Field(
+        default=None, description="The shared connection. A rule names the server by it"
+    )
+    catalog_key: str | None = Field(
+        default=None,
+        description=(
+            "The catalog service. A rule names the server by it where there is no `connection_id`"
+        ),
+    )
+    name: str | None = Field(default=None, description="Null for the platform's own tools")
+    server_address: str | None = Field(default=None, description="The host of the MCP server")
+    tools: list[RuleTool] | None = Field(
+        description="Null when nobody knows them, because the server was not asked yet"
+    )
+
+
+class RuleToolSourceList(BaseSchema):
+    items: list[RuleToolSource]
+    total: int
+
+
 type NotSuggestedReason = Literal["some_calls_ask_today", "some_calls_are_refused_today"]
 
 

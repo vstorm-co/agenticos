@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "8d29b704576f"
+source_sha: "e5c8e5e931a6"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -56,6 +56,12 @@ von `acme.com` liegt. Eine Nachricht an einen Kollegen geht wie bisher hinaus.
 Lassen Sie darin das Feld `tool` weg, um jedes Tool dieser Capability, dieses Servers oder
 der Plattform zu erfassen. Eine solche Regel nimmt keine Bedingungen an. Eine
 Organisation kann 200 Regeln haben.
+
+`GET /api/v1/tool-rules/tools` listet, was eine Regel nennen kann: die Capabilities, die
+gemeinsamen Verbindungen, die Sie nutzen dürfen, die Dienste aus dem Katalog und die
+Plattform. Zu jedem Tool stehen die Argumente dabei, die eine Bedingung vergleichen kann.
+Kein Server wird dabei nach seinen Tools gefragt, deshalb zeigt eine Verbindung, die
+niemand getestet hat, keine. Eigene Verbindungen der Mitglieder stehen nicht in der Liste.
 
 ### Bedingungen { #conditions }
 

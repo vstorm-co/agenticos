@@ -52,6 +52,11 @@ outside `acme.com`. A message to a colleague is sent as before.
 Leave `tool` out inside it to cover every tool of that capability, server or
 platform. Such a rule takes no conditions. An organization can have 200 rules.
 
+`GET /api/v1/tool-rules/tools` lists what a rule can name: the capabilities, the shared
+connections you may use, the catalog services and the platform. Each tool comes with the
+arguments that a condition can compare. No server is asked for its tools, so a connection
+nobody has tested shows none. Members' own connections are not listed.
+
 ### Conditions
 
 Every entry of `when` has to hold for the rule to apply. Within one entry, one

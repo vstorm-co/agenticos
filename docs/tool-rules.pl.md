@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "8d29b704576f"
+source_sha: "e5c8e5e931a6"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -55,6 +55,12 @@ Wiadomość do kolegi z pracy wychodzi tak jak dotąd.
 
 Pomiń w środku pole `tool`, żeby objąć wszystkie narzędzia tej capability, serwera lub
 platformy. Taka reguła nie przyjmuje warunków. Organizacja może mieć 200 reguł.
+
+`GET /api/v1/tool-rules/tools` podaje, co reguła może wskazać: capability, wspólne
+połączenia, których możesz używać, usługi z katalogu i platformę. Przy każdym narzędziu są
+argumenty, które warunek potrafi porównać. Żaden serwer nie jest przy tym pytany o
+narzędzia, więc połączenie, którego nikt nie przetestował, nie pokazuje żadnych. Własnych
+połączeń członków nie ma na liście.
 
 ### Warunki { #conditions }
 

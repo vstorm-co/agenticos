@@ -58,9 +58,9 @@ from app.schemas.tool_rules import (
     ToolRuleWarning,
 )
 from app.services import mcp_catalog
-from app.services.access import MCP_CONNECTION, resolve_access
+from app.services.access import MCP_CONNECTION, accessible_ids
 from app.services.agent_registry import AgentRegistryService, bound_capability_ids
-from app.services.capability_contracts import tool_contracts
+from app.services.capability_contracts import ToolContract, tool_contracts
 from app.services.mcp_catalog import CatalogEntry
 
 MAX_RULES = 200
@@ -125,6 +125,18 @@ def _in_force(found: RuleWithServers, service: CatalogEntry | None) -> RuleInFor
         rule_id=found.rule.id,
         every_time=found.rule.every_time,
     )
+
+
+async def nameable(
+    db: AsyncSession, ctx: AuthContext, connections: Sequence[McpConnection]
+) -> list[McpConnection]:
+    """The shared connections that the caller may write a rule about."""
+    everybody = Visibility.ORG.value
+    restricted = [found for found in connections if found.visibility != everybody]
+    allowed = await accessible_ids(
+        db, ctx, restricted, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+    )
+    return [found for found in connections if found.visibility == everybody or found.id in allowed]
 
 
 def _servers(found: RuleWithServers, service: CatalogEntry | None) -> list[RuleServer]:
@@ -193,14 +205,14 @@ class _Target:
 
 
 @cache
-def _platform_tools() -> Mapping[str, JsonSchema]:
-    """The platform's own tools with the arguments each takes. Fixed for a process."""
+def platform_tools() -> Mapping[str, ToolContract]:
+    """The platform's own tools, by name. Fixed for a process."""
     # Imported here: the platform's tools load the agent runtime, and the worker that only
     # reads documents imports this module.
     from app.services.platform_mcp import agent_platform_tool_catalog
 
     return {
-        tool.name: Tool.from_function(tool.function).parameters
+        tool.name: ToolContract(tool.summary, Tool.from_function(tool.function).parameters)
         for tool in agent_platform_tool_catalog()
     }
 
@@ -228,8 +240,10 @@ async def _capability_target(selector: CapabilityToolSelector) -> _Target:
 def _platform_target(selector: PlatformToolSelector) -> _Target:
     if selector.tool is None:
         return _Target(exists=True)
-    parameters = _platform_tools().get(selector.tool)
-    return _Target(exists=parameters is not None, parameters=parameters)
+    contract = platform_tools().get(selector.tool)
+    return _Target(
+        exists=contract is not None, parameters=contract.parameters if contract else None
+    )
 
 
 def _mcp_target(selector: McpToolSelector, connection: McpConnection | None) -> _Target:
@@ -599,7 +613,7 @@ class ToolRuleService:
                 return _Server(entry.name, [RuleServer.at(entry.url)] if entry.url else [])
             # A connection the caller cannot open is answered like one that does not
             # exist, so a guessed id tells nothing.
-            if connection is None or not await self._reachable(ctx, connection):
+            if connection is None or not await nameable(self.db, ctx, [connection]):
                 raise refused_field(
                     "tool.mcp.connection_id", "The organization has no such connection."
                 )
@@ -617,11 +631,6 @@ class ToolRuleService:
                 )
             raise refused_field(f"tool.{selector.source}.tool", "There is no tool with this name.")
         return None
-
-    async def _reachable(self, ctx: AuthContext, connection: McpConnection) -> bool:
-        return connection.visibility == Visibility.ORG.value or await resolve_access(
-            self.db, ctx, connection, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-        )
 
     async def _audit(
         self, ctx: AuthContext, rule_id: UUID, action: str, details: dict[str, Any]
