@@ -214,6 +214,13 @@ class OrganizationUpdate(MonetaryInputSchema):
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
     )
+    rooms_enabled: bool | None = Field(
+        default=None,
+        description=(
+            "Enable Rooms, Global and direct messages. Omit or pass null to keep the "
+            "current setting. Requires 'org:settings'."
+        ),
+    )
     public_live_data: bool | None = Field(
         default=None,
         description=(
@@ -238,6 +245,15 @@ class OrganizationUpdate(MonetaryInputSchema):
         description=(
             "The vault key the pair is sent with: an organization-visible API key "
             "whose purpose is the provider. Required with a pair; null clears it."
+        ),
+    )
+    speech_to_text_service_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The `speech` service connection the pair is sent to, in place of a key, "
+            "when the provider is `openai_compatible`: a transcription server the "
+            "organization or the deployment runs. Required with such a pair, refused "
+            "with any other; null clears it."
         ),
     )
     speech_to_text_language: str | None = Field(
@@ -320,6 +336,9 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         default=True,
         description="Show the AgenticOS GitHub footer on public pages and shared chats",
     )
+    rooms_enabled: bool = Field(
+        default=True, description="Whether Rooms, Global and direct messages are available"
+    )
     public_live_data: bool = Field(
         default=False,
         description=(
@@ -335,6 +354,14 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         description=(
             "The vault key the pair is sent with, by id. Null with a pair means the "
             "key was deleted, and dictation waits for another to be chosen."
+        ),
+    )
+    speech_to_text_service_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The transcription server the pair is sent to, by id, for an "
+            "`openai_compatible` pair. Null with such a pair means the server was "
+            "deleted or moved, and dictation waits for another to be chosen."
         ),
     )
     speech_to_text_language: str | None = None

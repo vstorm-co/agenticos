@@ -377,6 +377,13 @@ describe("explore-chat", () => {
     }
   });
 
+  it("leaves the room step out while the organization's Rooms are off", () => {
+    const ids = (state: OrgState) =>
+      stepsForFlow(FLOWS["explore-chat"], state, allow, NO_CHOICES).map((step) => step.id);
+    expect(ids(STOCKED)).toContain("flow-chat-room");
+    expect(ids({ ...STOCKED, roomsEnabled: false })).not.toContain("flow-chat-room");
+  });
+
   it("asks to build an agent first when none is published, and hands off to create-agent", () => {
     const fork = FLOWS["explore-chat"].steps[0];
     expect(fork?.question).toBe(true);

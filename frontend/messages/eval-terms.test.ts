@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import de from "./de.json";
 import terms from "./eval-terms.json";
-import pl from "./pl.json";
+import { loadCatalog } from "../src/test-utils/catalogs";
+
+const de = await loadCatalog("de");
+const pl = await loadCatalog("pl");
 
 /**
  * That the eval screens say one word for one thing in Polish and German.

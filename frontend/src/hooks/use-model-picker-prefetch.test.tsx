@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
 import { useAgentSelectionStore } from "@/stores";
 import { useModelPickerPrefetch } from "./use-model-picker-prefetch";
 
@@ -73,6 +74,39 @@ describe("useModelPickerPrefetch", () => {
     renderHook(() => useModelPickerPrefetch(), { wrapper });
 
     await waitFor(() => expect(paths()).toContain("/providers/openrouter/models?secret_id=key-2"));
+  });
+
+  it("prefetches a custom Xindu endpoint only once models:manage is granted", async () => {
+    state.granted = ["agents:view", "secrets:view"];
+    // Both reads have finished before the first effect, so a missing request
+    // cannot be explained by the profile or provider still loading.
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(qk.providers.modelProfiles(), {
+      items: [
+        {
+          id: "p-key-2",
+          provider: "xindu",
+          model: "gpt-6.3-astra",
+          secret_id: "key-2",
+          base_url: "https://regional.example/v1",
+        },
+      ],
+      total: 1,
+    });
+    client.setQueryData(qk.providers.catalog(), { items: [{ id: "xindu", name: "Xindu" }] });
+    const { rerender } = renderHook(() => useModelPickerPrefetch(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    expect(paths().filter((path) => path.includes("/models"))).toEqual([]);
+    state.granted = ["agents:view", "secrets:view", "models:manage"];
+    rerender();
+    await waitFor(() =>
+      expect(paths().filter((path) => path.includes("/models"))).toEqual([
+        "/providers/xindu/models?base_url=https%3A%2F%2Fregional.example%2Fv1&secret_id=key-2",
+      ]),
+    );
   });
 
   it("reads no keys or listing for someone who cannot see the vault", async () => {

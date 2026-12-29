@@ -266,19 +266,24 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
     fallback_profile_ids: [],
   };
 
-  function serveStav() {
+  function serveStav({
+    baseUrl,
+    secretId = "s-stav",
+    showKey = true,
+    manage = true,
+  }: { baseUrl?: string; secretId?: string; showKey?: boolean; manage?: boolean } = {}) {
+    const permissions: Permission[] = [Perm.agentsView, Perm.secretsView];
+    if (manage) permissions.push(Perm.modelsManage);
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
       if (path === "/me/permissions")
         return {
           organization_id: "org-1",
           role: "operator",
           is_app_admin: false,
-          permissions: [Perm.agentsView, Perm.modelsManage, Perm.secretsView].map((permission) => ({
-            permission,
-            scope: "all",
-          })),
+          permissions: permissions.map((permission) => ({ permission, scope: "all" })),
         };
-      if (path === "/providers/model-profiles") return { items: [STAV_PROFILE], total: 1 };
+      if (path === "/providers/model-profiles")
+        return { items: [{ ...STAV_PROFILE, base_url: baseUrl, secret_id: secretId }], total: 1 };
       if (path === "/providers/catalog")
         return {
           items: [
@@ -301,6 +306,7 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
           total: 1,
           source: "live",
         };
+      if (path === "/secrets" && !showKey) return { items: [], total: 0 };
       if (path === "/secrets")
         return {
           items: [
@@ -333,6 +339,91 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
       throw new Error(`unexpected GET ${path}`);
     });
   }
+
+  function mountStav(value: string) {
+    const onChange = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ChatModelPicker value={value} agentModel={null} onChange={onChange} />
+      </QueryClientProvider>,
+    );
+    return onChange;
+  }
+
+  it("lists models and reuses a profile whose key is not shared with the builder", async () => {
+    serveStav({ showKey: false });
+    const onChange = mountStav(STAV_PROFILE.id);
+    await userEvent.click(await screen.findByRole("button", { name: "Change model" }));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/providers/stav/models?region=eea"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Run on this model" }));
+    expect(onChange).toHaveBeenCalledWith(STAV_PROFILE.id);
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("lists the chosen gateway after the chat's saved profile was deleted", async () => {
+    serveStav();
+    mountStav("deleted-profile");
+    await userEvent.click(await screen.findByRole("button", { name: "Change model" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Provider" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Stav.ai/ }));
+    await userEvent.click(screen.getByLabelText("Model"));
+    expect(await screen.findByRole("option", { name: /Mistral Small 4/ })).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith("/providers/stav/models?region=eu&secret_id=s-stav");
+  });
+
+  it("shows the model without listing a custom endpoint for a non-manager", async () => {
+    serveStav({ baseUrl: "https://regional.example/v1", manage: false });
+    mountStav(STAV_PROFILE.id);
+    expect(await screen.findByText(STAV_PROFILE.label)).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith("/secrets");
+    expect(apiClient.get).not.toHaveBeenCalledWith(
+      expect.stringContaining("/providers/stav/models"),
+    );
+  });
+
+  it.each([
+    ["https://regional.example/v1", "s-stav"],
+    ["https://regional.example/v1", "missing"],
+    [undefined, "missing"],
+  ] as const)(
+    "keeps the listing on the profile's endpoint and key (%s, %s)",
+    async (baseUrl, secretId) => {
+      serveStav({ baseUrl, secretId });
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={client}>
+          <ChatModelPicker
+            value={null}
+            agentModel={{ ...STAV_PROFILE, profile_id: STAV_PROFILE.id }}
+            onChange={vi.fn()}
+          />
+        </QueryClientProvider>,
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "Change model" }));
+      await screen.findByLabelText("Model");
+      const listings = () =>
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.filter(([url]) => url.startsWith("/providers/stav/models"));
+      if (secretId === "missing") {
+        expect(listings()).toEqual([]);
+        const key = await screen.findByRole("combobox", { name: "Key" });
+        expect(key).toHaveTextContent("Choose a key");
+        await userEvent.click(key);
+        await userEvent.click(await screen.findByRole("option", { name: /Stav/ }));
+        expect(apiClient.post).not.toHaveBeenCalled();
+      }
+      const endpoint = baseUrl ? `&base_url=${encodeURIComponent(baseUrl)}` : "";
+      await waitFor(() =>
+        expect(listings()).toEqual([
+          [`/providers/stav/models?region=eea${endpoint}&secret_id=s-stav`],
+        ]),
+      );
+    },
+  );
 
   it("lists and creates in the current profile's region", async () => {
     serveStav();

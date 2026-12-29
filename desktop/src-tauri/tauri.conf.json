@@ -51,7 +51,9 @@
           "English",
           "Polish",
           "German",
-          "Spanish"
+          "Spanish",
+          "Italian",
+          "Romanian"
         ],
         "displayLanguageSelector": false,
         "startMenuFolder": "AgenticOS",

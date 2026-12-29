@@ -7,6 +7,7 @@ and compaction never leaves a tool return without the call it answers - which is
 what a resumed approval replays through.
 """
 
+import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -1407,6 +1408,38 @@ class TestTheSummaryInheritsTheRun:
             result = await strategy.compact_history(ctx, _compaction(_long_history(5)))
         assert result is None
         assert summary.await_count == 0
+
+    @pytest.mark.security
+    async def test_delegates_compacting_at_once_near_a_cap_make_one_summary(self):
+        """Delegates share the run's ledger and may compact together; near a cap
+        their summaries take turns, and the rest are declined as at a cap."""
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal("4.00"))],
+        )
+        guard.ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+
+        async def summarise(*_args: Any, **_kwargs: Any) -> None:
+            guard.ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+
+        with (
+            patch.object(
+                SummarizingCompaction, "compact_history", side_effect=summarise
+            ) as summary,
+            guarded_by(guard),
+        ):
+            await asyncio.gather(
+                *(
+                    self._summariser().compact_history(
+                        RunContext(deps=None, model=TestModel(), usage=RunUsage()),
+                        _compaction(_long_history(5)),
+                    )
+                    for _ in range(5)
+                )
+            )
+
+        assert summary.await_count == 1
+        assert guard.ledger.total_usd == Decimal("4.00")
 
     async def test_a_zero_llm_strategy_still_runs_at_a_cap(self):
         """Clearing and sliding call no model, so a cap does not reach them - only

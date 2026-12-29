@@ -82,6 +82,10 @@ describe("modelHint", () => {
 describe("the catalog keys these helpers hand back", () => {
   const providers = [undefined, "openrouter", "openai", "anthropic", "otari"];
 
+  it("shows a single Xindu model id as the example", () => {
+    expect(modelPlaceholder("xindu")).toBe("gpt-6.3-astra");
+  });
+
   it.each(providers)("resolves the placeholder for %s", (providerId) => {
     const placeholder = modelPlaceholder(providerId);
     if (typeof placeholder === "string") {

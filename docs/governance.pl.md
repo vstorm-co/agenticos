@@ -1,5 +1,5 @@
 ---
-source_sha: "94e23399d581"
+source_sha: "343fca5f96e0"
 ---
 
 # Governance { #governance }
@@ -230,6 +230,34 @@ ale nie do nowej godziny.
     zaparkował, wracał z `6 + 6 = 12` przy pierwszym żądaniu do modelu i dostawał
     odmowę, mając $4 zapasu, mówiąc swojemu właścicielowi, że osiągnął limit,
     którego wykorzystał w 60%. Limit organizacji dubluje się identycznie.
+
+W obrębie jednego runa pomocnicze wywołania modelu, które capability wykonuje
+wspólną ścieżką platformy, są sprawdzane tak samo:
+
+- sędzia wywołań narzędzi, pytany raz na każde wywołanie;
+- recenzent zatwierdzeń i recenzent runa;
+- sprawdzenie ukończenia i przypomnienie systemowe;
+- streszczenie wyniku narzędzia i streszczenie kompakcji;
+- rozwinięcie zapytania i wnioskowanie filtrów w wyszukiwaniu wiedzy.
+
+Równoległe trzymają swój szacowany koszt, dopóki się nie zakończą. Blisko limitu
+czekają na swoją kolej, więc sąsiednie wywołania narzędzi przekraczają go łącznie
+najwyżej o jedno żądanie, a nie o jedno każde.
+
+Wywołanie, które czeka na miejsce dłużej niż timeout swojego żądania, zostaje
+pominięte, tak jak przy wyczerpanym budżecie.
+
+Narzędzia do obrazów, wideo i mowy oraz sesja agenta programistycznego w
+sandboxie trzymają swój koszt tak samo, ale nigdy nie czekają: działają minutami,
+więc blisko limitu takie wywołanie, które nie mieści się obok trwających, jest od
+razu odrzucane. Klip wideo albo mowy trzyma swoją cenę, znaną przed jego
+powstaniem; obraz i sesja programistyczna trzymają największe żądanie
+zaksięgowane dotąd w runie.
+
+Przeglądarka przegląda jedną stronę naraz i sprawdza każdy krok, zanim go wyśle.
+Zdalny agent A2A i agent programistyczny na własnym komputerze osoby płacą z
+własnych kont, nie z runu: księgują wpis bez ceny, który oznacza koszt runu jako
+dolną granicę, i nie wydają niczego, co liczy limit.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.
@@ -1628,6 +1656,11 @@ zostaną wykonane, i księgowane na runie po cenie modelu recenzenta. Wywołanie
 odrzucone z powodu budżetu jest pomijane, a recenzent, który zawiedzie, jest
 logowany; żadne z nich nie przerywa runu. Agent bez recenzenta nie wykonuje
 dodatkowych wywołań modelu.
+
+Model recenzenta dostaje rozmowę, więc jego cele wiążą
+[prywatną historię](console.md#chat) runu tak jak model agenta: przeniesienie
+jego profilu na inny endpoint, połączenie albo fallback odtwarza następną turę z
+widocznego czatu, a oczekujący run trzeba uruchomić od nowa.
 
 ### Tryb kodu { #code-mode }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "94e23399d581"
+source_sha: "343fca5f96e0"
 ---
 
 # Governance { #governance }
@@ -241,6 +241,35 @@ in sein eigenes und die Monatslimits mit, aber nicht in die neue Stunde.
     wurde mit 4 $ Luft abgelehnt — und teilte seinem Besitzer mit, er habe ein Cap
     erreicht, bei dem er zu 60 % stand. Das Cap der Organisation zählte identisch
     doppelt.
+
+Innerhalb eines Runs werden die Hilfsaufrufe an ein Modell, die eine Capability
+über den gemeinsamen Weg der Plattform macht, genauso geprüft:
+
+- ein Tool-Aufruf-Prüfer, der einmal pro Aufruf fragt;
+- der Freigabe-Reviewer und ein Run-Reviewer;
+- die Abschlussprüfung und eine Systemerinnerung;
+- eine Zusammenfassung eines Tool-Ergebnisses und eine der Kompaktierung;
+- die Abfrageerweiterung und Filterableitung einer Wissenssuche.
+
+Gleichzeitige halten ihre geschätzten Kosten, bis sie fertig sind. Nahe an einem
+Cap kommen sie nacheinander dran, sodass benachbarte Tool-Aufrufe ihn zusammen um
+höchstens eine Anfrage überschreiten statt um eine je Aufruf.
+
+Ein Aufruf, der länger als das Timeout seiner Anfrage auf Platz wartet, wird
+übersprungen wie bei einem erschöpften Budget.
+
+Bild-, Video- und Sprach-Tools sowie die Sitzung eines Coding-Agenten in einer
+Sandbox halten ihre Kosten genauso, warten aber nie: Sie laufen minutenlang,
+daher wird nahe an einem Cap ein Aufruf, der neben den laufenden keinen Platz
+hat, sofort abgelehnt. Ein Video- oder Sprachclip hält seinen Preis, der vor der
+Erstellung bekannt ist; ein Bild und eine Coding-Sitzung halten die größte
+Anfrage, die der Run bisher gebucht hat.
+
+Der Browser führt eine Browsing-Aufgabe nach der anderen aus und prüft jeden
+Schritt, bevor er gesendet wird. Ein entfernter A2A-Agent und ein Coding-Agent
+auf dem eigenen Computer der Person werden über ihre eigenen Konten abgerechnet,
+nicht über den Run: Sie buchen einen Eintrag ohne Preis, der die Kosten des Runs
+als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt.
 
 Der Guard ist ein harter Stopp für einen Run, der die Ausgaben _sieht_, und die
 eigenen Kosten eines Runs landen erst auf seiner Zeile, wenn er fertig ist.
@@ -1728,6 +1757,12 @@ und der Organisation geprüft und auf dem Run gebucht, bepreist als das Modell d
 Reviewers. Ein wegen des Budgets abgelehnter Aufruf wird übersprungen, und ein
 Reviewer, der scheitert, wird geloggt; keines von beiden lässt den Run scheitern.
 Ein Agent ohne Reviewer macht keine zusätzlichen Modellaufrufe.
+
+Das Modell eines Reviewers erhält die Unterhaltung, daher binden seine Ziele den
+[privaten Verlauf](console.md#chat) des Runs wie das Modell des Agents: Zieht sein
+Profil auf einen anderen Endpunkt, eine andere Verbindung oder einen anderen
+Fallback um, baut der nächste Turn auf dem sichtbaren Chat auf, und ein wartender
+Run muss neu beginnen.
 
 ### Code-Modus { #code-mode }
 

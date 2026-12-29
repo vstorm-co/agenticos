@@ -157,6 +157,7 @@ def runtime_context(
         "email": "Email",
         "imessage": "iMessage",
         "whatsapp": "WhatsApp",
+        "zalo": "Zalo",
     }
     platform = names.get(surface)
     if platform is None:
@@ -270,6 +271,16 @@ _SMS = """
 - Write a link out in full on its own line, so it is tappable.
 """
 
+_ZALO = """
+You are answering in Zalo, which renders a small part of Markdown.
+
+- Bold `**like this**`, italic `*like this*`, `- ` bullets and numbered lists work.
+- No tables and no code blocks. Use a bold line and a short list instead.
+- Write a link out in full; link text is not supported.
+- Keep it short. A message holds 2,000 characters, a longer answer is split, and every
+  message counts against the bot's monthly quota.
+"""
+
 _EMAIL = """
 - The reply goes out as an e-mail: write it as one - a greeting is optional, a sign-off
   is not needed, and the subject is already the thread's.
@@ -340,6 +351,7 @@ HOUSE_STYLE: dict[str, str] = {
     "email": _EMAIL.strip(),
     "imessage": "Reply as plain text in Messages. Keep paragraphs short; use numbered options rather than Markdown tables or interactive buttons.",
     "whatsapp": _WHATSAPP.strip(),
+    "zalo": _ZALO.strip(),
 }
 """Per platform, because the differences are not preferences - they are what the
 client will and will not draw.

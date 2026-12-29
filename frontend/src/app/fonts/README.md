@@ -10,7 +10,7 @@ Mono also have a
 **cyrillic** subset. The faces declared in `layout.tsx` share one `font-family`
 per typeface and use the Google Fonts `unicode-range` for each subset. The
 browser only fetches an extra subset when it renders a matching glyph.
-Ukrainian headings use Inter because Bricolage Grotesque lacks Cyrillic.
+Ukrainian and Bulgarian headings use Inter because Bricolage Grotesque lacks Cyrillic.
 Chinese (`zh-hans`, `zh-hant`) ships no font file: a CJK face is several megabytes per weight,
 so the Chinese glyphs come from `system-ui` (PingFang, Microsoft YaHei, Noto Sans CJK),
 which the browser picks by the page's `lang`.

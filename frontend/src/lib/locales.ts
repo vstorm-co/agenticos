@@ -18,6 +18,9 @@ export const locales = [
   "vi",
   "zh-hans",
   "zh-hant",
+  "bg",
+  "it",
+  "ro",
 ] as const;
 
 export type Locale = (typeof locales)[number];

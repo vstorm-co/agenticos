@@ -3953,7 +3953,9 @@ class AgentRegistryService:
 
         The key follows the lending rule every key in a spec does - the
         publisher must be able to view it - plus the kind and purpose checks
-        (`SpeechToTextSettingsService.key_problem`).
+        (`SpeechToTextSettingsService.key_problem`). A self-hosted server
+        (`openai_compatible`) is chosen on the organization's settings only; an
+        agent inherits it by naming no pair.
         """
         if override is None:
             return []
@@ -3965,7 +3967,11 @@ class AgentRegistryService:
                 "inherit the organization's"
             )
         elif provider is not None and model is not None:
-            if not speech_to_text.is_offered(provider, model):
+            if speech_to_text.via_connection(provider):
+                problems.append(
+                    speech_to_text.SELF_HOSTED_IS_THE_ORGANIZATIONS.format(subject="An agent")
+                )
+            elif not speech_to_text.is_offered(provider, model):
                 problems.append(
                     f"Speech to text: '{model}' is not a transcription model this deployment "
                     f"offers for {provider}"

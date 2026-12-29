@@ -1,5 +1,5 @@
 ---
-source_sha: "4b5f313a359f"
+source_sha: "eee488dde8c1"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -170,6 +170,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `ask_user` | Rückfragen | utility | `ask_user_question` | — | — | auf dem Bildschirm |
 | `drafts` | Entwürfe | utility | `write_draft` | — | — | nicht verfügbar |
 | `follow_ups` | Nächste Schritte | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
+| `http_files` | HTTP-Dateien | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
 arbeitet, statt was es erreichen kann, `clock` schreibt Wochentag, Datum und Uhrzeit in die
@@ -188,8 +189,9 @@ statt das Argument wegzulassen; siehe
 [Eine Capability hinzufügen](../howto/add-capability.md).
 
 **Diese Spalte zeigt, was eine Capability deklariert, und das ist nicht immer das,
-was einem Modell angeboten wird.** Die Delegation ist die einzige Stelle, an der
-beides auseinandergeht: `create_agent` und `delegate` erscheinen nur unter
+was einem Modell angeboten wird.** `http_files` bietet nur an, was konfiguriert ist:
+ohne Download-Ordner keine Download-Tools, ohne Upload-Adresse kein Upload-Tool. Bei der
+Delegation gilt: `create_agent` und `delegate` erscheinen nur unter
 `allow_dynamic`, und `answer_subagent` erscheint überhaupt niemandem — beides wird
 unten unter [Delegation](#delegation) erklärt.
 
@@ -222,6 +224,12 @@ Bot unter _Where this agent is available_ gewählt, und die Veröffentlichung le
 einen Spec ab, der diese Capability zu führen versucht — siehe
 [Chat-Kanal-Abfrage](#chat-channel-lookup).
 
+## HTTP-Dateien { #http-files }
+
+Wählen Sie ein sandboxd-Projekt, HTTP-Zugangsdaten aus dem Tresor und einen HTTPS-Ordner mit abschließendem Schrägstrich. Bis zu 32 Dateien pro Gruppe mit Content-Length, vier gleichzeitig und zwei Wiederholungen bei vorübergehenden Fehlern. Projektmitglieder können die Dateien sehen. Beim Schließen oder Pausieren des Laufs werden temporäre Eingaben entfernt. Mit `temporary=false` bleiben sie in `uploads/`. Prüfen Sie den Speicher nach einem Absturz.
+
+Für jede Übertragung aus `outputs/` an die feste HTTPS-Zieladresse im Multipart-Feld `file` sind Genehmigung und SHA-256-Prüfung der temporären Kopie erforderlich. Standardmäßig wird für jede Datei eine Genehmigung angefordert. Im Webchat kann eine berechtigte Person mit der Option **Approve everything** alle Übertragungen in diesem Chat vorab genehmigen. Eine leere Zieladresse deaktiviert den Versand.
+
 ## Was ein Eval ausführt { #what-an-eval-runs }
 
 Ein Eval führt den Agent wirklich aus, also führt es ein Tool nur aus, wenn das
@@ -248,6 +256,7 @@ ein Eval anhält und aufzeichnet:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2034,10 +2043,12 @@ Sprechweise kostet, was der Provider dafür abrechnet. Ein datierter Preis gilt 
 
 **Gebucht beim Sprechen, ein Clip nach dem anderen.** Jedes Stück eines langen
 Textes wird gebucht, sobald sein Audio ankommt, sodass ein Fehler oder ein
-abgebrochener Run mittendrin die zurückgekommenen Stücke trotzdem bucht. Die
-Budget-Prüfung reserviert nichts, also führt das Tool einen Aufruf nach dem
-anderen aus. `instructions` ist auf 1.000 Zeichen begrenzt, geht mit jedem Stück
-an den Provider und wird nicht bepreist.
+abgebrochener Run mittendrin die zurückgekommenen Stücke trotzdem bucht. Ein
+Clip hält seinen Preis im Budget, bis er gebucht ist, daher wird einer neben
+anderen bepreisten Aufrufen abgelehnt, wenn sie zusammen einen Cap überschreiten
+würden. Das Tool führt einen Aufruf nach dem anderen aus, sodass Clips der Reihe
+nach beim Provider ankommen. `instructions` ist auf 1.000 Zeichen begrenzt, geht
+mit jedem Stück an den Provider und wird nicht bepreist.
 
 **Sie hat Nebenwirkungen**, aus denselben Gründen wie die Bilderzeugung: Sie gibt
 Geld aus und erzeugt eine Aufnahme, die jemand veröffentlichen kann.
@@ -3422,11 +3433,17 @@ einem Gateway kann eine Anfrage wegen ihres Inhalts ablehnen — ein Shell-Befeh
 einem früheren Tool-Aufruf genügt — mit einer HTML-Seite und Status 403. Als
 Antwort des Anbieters gelesen, ist das ein Authentifizierungsfehler, und das
 Gespräch scheitert in jedem weiteren Zug. Die Capability erkennt die Seite, legt
-alle Aufrufe vor dem laufenden Zug zurück und sendet erneut; lehnt der Filter
-weiter ab, legt sie auch die Aufrufe des laufenden Zugs zurück. Was ein Filter
+alle Aufrufe und Denkschritte vor dem laufenden Zug zurück und sendet erneut; lehnt
+der Filter weiter ab, legt sie auch die Aufrufe und Denkschritte des laufenden Zugs
+zurück. Denkschritte gehen mit den Aufrufen, weil ein Modell darin den Befehl
+wiederholt, den es gleich ausführt. Zuletzt legt sie die Nachrichten und Antworten
+früherer Züge zurück, da eine Antwort den Befehl in Worten wiedergeben kann; die
+letzte Nachricht bleibt, und das Protokoll behält alles. Ein Schritt, der denselben
+Verlauf erneut senden würde, wird übersprungen. Was ein Filter
 danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
-Ray ID für den Betreiber des Endpunkts. Wiederholungen sind pro Prozess begrenzt
-(20 in fünf Minuten), und Inhalte werden nie verschleiert oder umgeschrieben, um
+Ray ID für den Betreiber des Endpunkts. Ein nach einer Ablehnung zurückgelegter
+Aufruf wird nicht zurückgelesen, da er erneut abgelehnt würde. Wiederholungen sind
+pro Lauf (6) und pro Prozess (20 in fünf Minuten) begrenzt, und Inhalte werden nie verschleiert oder umgeschrieben, um
 einen Filter zu umgehen: Die Lösung ist eine Ausnahme beim Betreiber des Filters.
 
 **Zurücklegen kostet keinen Modellaufruf.** Es ist der günstige erste Schritt vor

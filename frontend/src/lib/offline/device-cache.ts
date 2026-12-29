@@ -153,6 +153,14 @@ export function permissionsInvalidator() {
   };
 }
 
+// A list read finishing before a settings change must reach disk first.
+let organizationWrite: Promise<void> = Promise.resolve();
+
+export async function keepOrganizations(value: OrganizationList): Promise<void> {
+  const asked = ticket();
+  if (asked) await keep(asked, "organizations", value);
+}
+
 async function keep<K extends RecordName>(
   asked: Ticket,
   name: K,
@@ -163,16 +171,23 @@ async function keep<K extends RecordName>(
     stillCurrent: () => boolean,
   ) => Promise<void>,
 ): Promise<void> {
-  try {
-    const store = await storeFor(asked.owner);
-    if (!current(asked)) return;
-    await store.put(name, value, () => current(asked));
-    if (name === "permissions" && current(asked)) permissionsStale = false;
-    await then?.(store, value, () => current(asked));
-  } catch (error) {
-    // i18n-exempt: a developer's log label, never shown
-    report(`keep ${name}`, error);
+  const save = async () => {
+    try {
+      const store = await storeFor(asked.owner);
+      if (!current(asked)) return;
+      await store.put(name, value, () => current(asked));
+      if (name === "permissions" && current(asked)) permissionsStale = false;
+      await then?.(store, value, () => current(asked));
+    } catch (error) {
+      // i18n-exempt: a developer's log label, never shown
+      report(`keep ${name}`, error);
+    }
+  };
+  if (name === "organizations") {
+    organizationWrite = organizationWrite.then(save);
+    return organizationWrite;
   }
+  await save();
 }
 
 /**
@@ -188,6 +203,7 @@ export async function readThrough<K extends RecordName>(
     value: OfflineRecords[K],
     stillCurrent: () => boolean,
   ) => Promise<void>,
+  canUseCopy?: (store: SealedStore<OfflineRecords>, value: OfflineRecords[K]) => Promise<boolean>,
 ): Promise<OfflineRecords[K]> {
   const asked = ticket();
   if (asked && name === "permissions") asked.permissionsRevision = permissionsRevision;
@@ -203,7 +219,9 @@ export async function readThrough<K extends RecordName>(
     if (!asked || !isNetworkFailure(error)) throw error;
     let kept;
     try {
-      kept = await (await storeFor(asked.owner)).get(name, KEEP_FOR_MS);
+      const store = await storeFor(asked.owner);
+      kept = await store.get(name, KEEP_FOR_MS);
+      if (kept && canUseCopy && !(await canUseCopy(store, kept.value))) kept = null;
     } catch (readError) {
       // i18n-exempt: a developer's log label, never shown
       report(`read ${name}`, readError);
@@ -219,20 +237,41 @@ export async function readThrough<K extends RecordName>(
 export function readConversation(
   id: string,
   fetch: () => Promise<ConversationMessagesResponse>,
+  roomsEnabled = true,
+  organizationId: string | null = null,
 ): Promise<ConversationMessagesResponse> {
-  return readThrough(`messages:${id}`, fetch, async (store, thread, stillCurrent) => {
-    const recent = (await store.get("recent"))?.value ?? [];
-    const next = [id, ...recent.filter((kept) => kept !== id)];
-    for (const dropped of next.slice(RECENT_CONVERSATIONS)) {
-      await store.delete(`messages:${dropped}`);
-      for (const file of (await store.get(`attachments:${dropped}`))?.value ?? []) {
-        await store.delete(`file:${file}`);
+  return readThrough(
+    `messages:${id}`,
+    fetch,
+    async (store, thread, stillCurrent) => {
+      const recent = (await store.get("recent"))?.value ?? [];
+      const next = [id, ...recent.filter((kept) => kept !== id)];
+      for (const dropped of next.slice(RECENT_CONVERSATIONS)) {
+        await store.delete(`messages:${dropped}`);
+        for (const file of (await store.get(`attachments:${dropped}`))?.value ?? []) {
+          await store.delete(`file:${file}`);
+        }
+        await store.delete(`attachments:${dropped}`);
       }
-      await store.delete(`attachments:${dropped}`);
-    }
-    await store.put("recent", next.slice(0, RECENT_CONVERSATIONS));
-    await keepAttachments(store, id, thread, stillCurrent);
-  });
+      await store.put("recent", next.slice(0, RECENT_CONVERSATIONS));
+      await keepAttachments(store, id, thread, stillCurrent);
+    },
+    async (store, thread) => {
+      if (thread.requires_rooms === false) return true;
+      // A link can load before the organization query has restored its saved policy.
+      const orgs = (await store.get("organizations", KEEP_FOR_MS))?.value.items ?? [];
+      const org = organizationId
+        ? orgs.find((item) => item.id === organizationId)
+        : (orgs.find((item) => item.is_default) ??
+          orgs.find((item) => item.is_personal) ??
+          (orgs.length === 1 ? orgs[0] : undefined));
+      if (roomsEnabled && org?.rooms_enabled !== false) return true;
+      // An older transcript has no requires_rooms, and its list row cannot tell an
+      // agent chat that quoted a room from any other chat, so it stays closed
+      // until it is read online again.
+      return false;
+    },
+  );
 }
 
 async function base64(blob: Blob): Promise<string> {

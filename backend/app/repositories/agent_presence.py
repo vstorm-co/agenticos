@@ -18,6 +18,8 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.project import Project
 from app.repositories.agent_run import background_work
+from app.repositories.conversation_member import sources_visible
+from app.repositories.organization import rooms_allowed
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[
         AgentRun.is_test.is_(False),
         AgentRun.surface != RunSurface.EVAL.value,
         ~background_work(),
+        sources_visible(AgentRun.source_room_ids, organization_id, user_id),
         # A run can outlive its speaker's membership and even its room.
         or_(
             AgentRun.was_in_room.is_(False),
@@ -75,6 +78,7 @@ def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[
                 select(ConversationMember.conversation_id).where(
                     ConversationMember.organization_id == organization_id,
                     ConversationMember.user_id == user_id,
+                    rooms_allowed(organization_id),
                 )
             ),
         ),

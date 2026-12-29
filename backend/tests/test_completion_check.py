@@ -8,6 +8,8 @@ attached there, by the surface the run came from, and not by the agent build.
 
 import logging
 import uuid
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
@@ -61,6 +63,12 @@ OVER = "app.services.agent_registry"
 CRITERIA = "Name the customer and quote the total in euros."
 SECRET = "sk-live-tool-result-4711"
 PROFILE = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
+
+
+@asynccontextmanager
+async def _refused_admission(*_args: object, **_kwargs: object) -> AsyncGenerator[bool]:
+    """An ambient admission the budget refuses."""
+    yield False
 
 
 def _call(tool: str, argument: str) -> dict[str, Any]:
@@ -337,8 +345,7 @@ class TestTheJudgesVerdict:
         judge = Judge(["never asked"])
 
         with patch(
-            "app.agents.capabilities._ambient.can_afford_ambient_call",
-            new=AsyncMock(return_value=False),
+            "app.agents.capabilities._ambient.ambient_call_admission", new=_refused_admission
         ):
             segment = await _segment(_agent_spec(_config()), Script([]), judge)
 

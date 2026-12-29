@@ -88,6 +88,7 @@ class _Account:
         heir: uuid.UUID | None = None,
         created_shared: bool = True,
         granted: bool = True,
+        created_connections: Callable[[int], str | None] = lambda _call: None,
     ) -> None:
         self.order: list[Step] = []
         self.user_id = uuid.uuid4()
@@ -100,7 +101,9 @@ class _Account:
         self.heir = heir
         self.created_shared = created_shared
         self.granted = granted
+        self.created_connections = created_connections
         self.user_calls = 0
+        self.created_calls = 0
         db = MagicMock()
         db.begin_nested = lambda: _Savepoint(self.order)
         self.service = UserService(db)
@@ -124,6 +127,20 @@ class _Account:
 
         return AsyncMock(side_effect=called)
 
+    async def _connections(
+        self, _db: object, organization_ids: list[uuid.UUID], *, user_id: uuid.UUID
+    ) -> None:
+        self.order.append(("connections", (tuple(organization_ids), user_id)))
+
+    async def _created_since(self, _db: object, *, user_id: uuid.UUID) -> None:
+        """The connections the user created since, `NOWAIT`: `created_connections`
+        answers each call, numbered from 1, as `user_row` does."""
+        self.created_calls += 1
+        outcome = self.created_connections(self.created_calls)
+        self.order.append(("created since", outcome or user_id))
+        if outcome is not None:
+            raise _db_error(outcome)
+
     async def _user(self, _db: object, _user_id: uuid.UUID, *, nowait: bool) -> object:
         self.user_calls += 1
         outcome = self.user_row(self.user_calls, nowait)
@@ -145,6 +162,14 @@ class _Account:
             patch(
                 "app.repositories.telephony.user_has_unfinished_calls",
                 new=AsyncMock(return_value=False),
+            ),
+            patch(
+                "app.services.user.service_connection_repo.hold_owned_or_created",
+                new=AsyncMock(side_effect=self._connections),
+            ),
+            patch(
+                "app.services.user.service_connection_repo.lock_created_nowait",
+                new=AsyncMock(side_effect=self._created_since),
             ),
             patch("app.services.user.hold_name", new=self._step("name")),
             patch("app.services.user.try_hold_name", new=self._step("try name", self.granted)),
@@ -168,8 +193,15 @@ class _Account:
     def user_steps(self) -> list[Step]:
         return [step for step in self.order if step[0] == "user"]
 
+    def connections(self) -> Step:
+        """The connections step: the personal organization's, and the user's own."""
+        return ("connections", ((self.organization.id,), self.user_id))
 
-async def test_names_then_organization_then_the_user_row_without_waiting() -> None:
+    def created_since(self) -> Step:
+        return ("created since", self.user_id)
+
+
+async def test_names_then_connections_then_organization_then_the_user_row_without_waiting() -> None:
     account = _Account(personal=[_base("delta"), _base("alpha")])
 
     locked = await account.lock()
@@ -179,8 +211,10 @@ async def test_names_then_organization_then_the_user_row_without_waiting() -> No
         ("savepoint", None),
         ("name", "alpha"),
         ("name", "delta"),
+        account.connections(),
         ("organization", account.organization.id),
         ("user", "nowait"),
+        account.created_since(),
         ("release", None),
     ]
 
@@ -198,6 +232,7 @@ async def test_a_busy_user_row_lets_everything_go_waits_for_it_and_starts_again(
     assert account.order == [
         ("savepoint", None),
         ("name", "alpha"),
+        account.connections(),
         ("organization", account.organization.id),
         ("user", _BUSY),
         ("rollback", None),
@@ -206,8 +241,37 @@ async def test_a_busy_user_row_lets_everything_go_waits_for_it_and_starts_again(
         ("rollback", None),
         ("savepoint", None),
         ("name", "alpha"),
+        account.connections(),
         ("organization", account.organization.id),
         ("user", "nowait"),
+        account.created_since(),
+        ("release", None),
+    ]
+
+
+async def test_a_busy_connection_created_since_starts_the_phase_over_and_waits_for_it() -> None:
+    """Created after the first lock on the user's connections, it may be held by an
+    organization's deletion that waits for nothing this holds; the next round's
+    first lock waits for it there, before any organization or user row."""
+    account = _Account(created_connections=lambda call: _BUSY if call == 1 else None)
+
+    await account.lock()
+
+    assert account.order == [
+        ("savepoint", None),
+        account.connections(),
+        ("organization", account.organization.id),
+        ("user", "nowait"),
+        ("created since", _BUSY),
+        ("rollback", None),
+        ("savepoint", None),
+        ("user", "wait"),
+        ("rollback", None),
+        ("savepoint", None),
+        account.connections(),
+        ("organization", account.organization.id),
+        ("user", "nowait"),
+        account.created_since(),
         ("release", None),
     ]
 
@@ -282,7 +346,7 @@ async def test_heirs_and_the_app_admin_set_are_taken_without_waiting_after_the_o
     rows = account.order[account.order.index(("organization", account.organization.id)) + 1 :]
     assert rows[0] == ("app admins", "nowait")
     assert set(rows[1:3]) == {("user", "nowait"), ("heir", "nowait")}
-    assert rows[3] == ("release", None)
+    assert rows[3:] == [account.created_since(), ("release", None)]
 
 
 async def test_a_vanished_user_is_not_found_and_the_savepoint_is_rolled_back() -> None:
@@ -302,8 +366,10 @@ async def test_a_base_found_only_under_the_locks_is_taken_without_waiting() -> N
     assert account.order == [
         ("savepoint", None),
         ("name", "kept"),
+        account.connections(),
         ("organization", account.organization.id),
         ("user", "nowait"),
+        account.created_since(),
         ("try name", "late"),
         ("release", None),
     ]
@@ -351,6 +417,29 @@ async def test_delete_non_admins_skips_a_promoted_or_vanished_account_under_its_
 
     assert removed == 1
     deleted.assert_awaited_once_with(outcomes[ordinary.id])
+
+
+async def test_delete_non_admins_stops_at_an_account_still_busy() -> None:
+    """A clear that skipped it would leave the account beside the sample users
+    `seed --clear` creates next; refused, the one transaction deletes nothing."""
+    first, busy, last = (SimpleNamespace(id=uuid.uuid4()) for _ in range(3))
+
+    async def lock(user_id: uuid.UUID) -> _LockedAccount:
+        if user_id == busy.id:
+            raise ConcurrentChangeError(message="This account is being changed")
+        return _locked(user_id, is_app_admin=False)
+
+    service = UserService(MagicMock())
+    with (
+        patch("app.services.user.user_repo") as users,
+        patch.object(service, "_lock_account", new=AsyncMock(side_effect=lock)) as locking,
+        patch.object(service, "_delete_locked", new=AsyncMock()),
+        pytest.raises(ConcurrentChangeError),
+    ):
+        users.list_non_admins = AsyncMock(return_value=[first, busy, last])
+        await service.delete_non_admins()
+
+    assert [call.args[0] for call in locking.await_args_list] == [first.id, busy.id]
 
 
 @pytest.mark.parametrize(
