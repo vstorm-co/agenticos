@@ -1052,7 +1052,8 @@ when a turn drew more than one objection.
 list: the member, the channel account with the note that nobody verified it, or an
 anonymous participant. "You" stands only above the reader's own questions. A read
 with `for_model=true` leaves these names out, because anybody can type any name into
-a channel account.
+a channel account. A reader without `members:view` sees no other member's name: that
+question says "Prompt".
 
 ### What the dashboard's aggregates show
 

@@ -222,7 +222,7 @@ export interface RunTranscriptMessage {
    * from the rest of the thread when the transcript is read conversation-wide.
    */
   run_id?: string | null;
-  /** The account that asked, on a question; absent where none did. */
+  /** The member who asked; absent where none did, or where the reader may not see members. */
   sender?: ChatPerson | null;
   /** The account that asked has since been deleted. */
   sender_gone?: boolean;

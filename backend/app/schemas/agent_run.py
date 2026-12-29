@@ -361,8 +361,10 @@ class RunTranscriptMessage(MessageRead):
             or null when nobody has. The same shape the rating repository counts in.
         rating_comment: The most recent down rating's comment, or null. An up
             rating's note is not it - the panel shows what people said was wrong.
+        sender: The member who asked. A reader without `members:view` gets it on
+            their own questions only, and null on everybody else's.
         asked_in_chat: The unverified channel account that asked, as the run list
-            names it. Null when `sender` names the person.
+            names it. Null when a member asked.
         asked_by_visitor: Whether somebody who is not signed in asked, on a surface
             that ran as its publisher and knows no account for them.
     """

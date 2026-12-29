@@ -1,5 +1,5 @@
 ---
-source_sha: "d61b74ce19ef"
+source_sha: "a8a2b9e7435b"
 ---
 
 # Governance { #governance }
@@ -1184,7 +1184,9 @@ und der jüngste, wenn ein Turn mehr als einen Einwand auf sich zog.
 der Run-Liste: das Mitglied, das Kanalkonto mit dem Hinweis, dass niemand es
 verifiziert hat, oder einen anonymen Teilnehmer. „You“ steht nur über den eigenen
 Fragen des Lesers. Ein Abruf mit `for_model=true` lässt diese Namen weg, denn in
-einem Kanalkonto kann jeder einen beliebigen Namen eintragen.
+einem Kanalkonto kann jeder einen beliebigen Namen eintragen. Wer `members:view`
+nicht hat, sieht keine Namen anderer Mitglieder: Über einer solchen Frage steht
+„Prompt“.
 
 ### Was die Aggregate des Dashboards zeigen { #what-the-dashboards-aggregates-show }
 
