@@ -1,15 +1,18 @@
 """An organization's tool rules, and the standing consents to them."""
 
-from typing import NamedTuple, TypedDict
+from typing import Any, NamedTuple, TypedDict
 from uuid import UUID
 
-from sqlalchemy import and_, case, cast, func, select, update
+from sqlalchemy import and_, case, cast, func, select
 from sqlalchemy import delete as sql_delete
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
+
+MAX_SERVERS_LEFT = 50
+"""How many addresses a rule keeps beside the one it was written for. The oldest go first."""
 
 
 class RuleColumns(TypedDict):
@@ -20,7 +23,7 @@ class RuleColumns(TypedDict):
     tool: str | None
     capability_id: str | None
     connection_id: UUID | None
-    server_address: str | None
+    servers: list[dict[str, Any]]
     catalog_key: str | None
     server_name: str | None
     conditions: list[dict[str, object]]
@@ -119,27 +122,38 @@ async def delete(db: AsyncSession, rule: OrganizationToolRule) -> None:
     await db.flush()
 
 
-async def follow_server(
+async def leave_server(
     db: AsyncSession,
     *,
     organization_id: UUID,
-    connection_id: UUID,
-    server_address: str,
+    server: dict[str, Any],
     server_name: str,
+    connection_id: UUID | None = None,
+    catalog_key: str | None = None,
 ) -> None:
-    """Keep the rules about a connection on the server it leads to now.
+    """Keep the rules about a connection, or about a catalog service, on a server it leaves.
 
-    For a connection about to be deleted: afterwards the address on the rule is all
-    that says which other connections it covers.
+    Before it is moved or deleted: afterwards nothing else says that it was there.
     """
-    await db.execute(
-        update(OrganizationToolRule)
-        .where(
-            OrganizationToolRule.organization_id == organization_id,
-            OrganizationToolRule.connection_id == connection_id,
-        )
-        .values(server_address=server_address, server_name=server_name)
+    named = (
+        OrganizationToolRule.catalog_key == catalog_key
+        if connection_id is None
+        else OrganizationToolRule.connection_id == connection_id
     )
+    rules = await db.scalars(
+        select(OrganizationToolRule)
+        .where(OrganizationToolRule.organization_id == organization_id, named)
+        .order_by(OrganizationToolRule.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    for rule in rules:
+        # Which tools the server has matters only to a rule about all of them.
+        left = server if rule.tool is None else server | {"tools": None}
+        later = [kept for kept in rule.servers[1:] if kept != left] + [left]
+        rule.servers = rule.servers[:1] + later[-MAX_SERVERS_LEFT:]
+        rule.server_name = server_name
+    await db.flush()
 
 
 async def end_consents(db: AsyncSession, rule: OrganizationToolRule) -> int:

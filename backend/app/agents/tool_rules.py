@@ -18,12 +18,13 @@ rule acts: an ask asks, a deny denies.
 import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import lru_cache
+from hashlib import sha256
 from posixpath import normpath
 from typing import Annotated, Literal
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 from uuid import UUID
 
 from pydantic import (
@@ -82,8 +83,9 @@ class McpToolSelector(BaseModel):
         default=None,
         description=(
             "The organization's connection to the server. The rule also reaches every other "
-            "connection to the same host and port, a member's own included: there it covers "
-            "the tool it names, or each tool this connection is known to have."
+            "connection to the same host and port, a member's own included. A rule about every "
+            "tool takes at another path of the host only the tools this server is known to have, "
+            "unless the host belongs to a catalog service."
         ),
         json_schema_extra={"x-resource": "mcp_connection"},
     )
@@ -198,6 +200,38 @@ class ToolRule(BaseModel):
 
 
 @dataclass(frozen=True)
+class ServerAddress:
+    """Where an MCP server answers.
+
+    Attributes:
+        host: The host, and the port when it is not the web's own.
+        path: A hash of the path, because a path may hold a secret.
+    """
+
+    host: str
+    path: str
+
+
+class RuleServer(BaseModel):
+    """An MCP server a rule is about, at an address it has or had.
+
+    Attributes:
+        tools: The tools it is known to have, or `None` if every tool of its host counts.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    address: ServerAddress
+    tools: tuple[str, ...] | None = None
+
+    @classmethod
+    def at(cls, url: str, tools: Iterable[object] = ()) -> RuleServer:
+        """The server at a URL with the names of its tools. No names is not knowing them."""
+        names = {name for name in tools if isinstance(name, str)}
+        return cls(address=server_address(url), tools=tuple(sorted(names)) or None)
+
+
+@dataclass(frozen=True)
 class ToolSource:
     """Where a tool comes from, by what an agent cannot rename.
 
@@ -213,7 +247,7 @@ class ToolSource:
     kind: Literal["capability", "mcp", "platform"]
     capability_id: str | None = None
     connection_ids: frozenset[UUID] = frozenset()
-    addresses: frozenset[str] = frozenset()
+    addresses: frozenset[ServerAddress] = frozenset()
     catalog_key: str | None = None
 
 
@@ -223,20 +257,19 @@ class RuleInForce:
 
     Attributes:
         rule: What the rule says.
-        servers: The :func:`server_address` of each server, with the tools it is known
-            to have, or `None` when nobody knows them.
+        servers: Every address its server has or had.
     """
 
     rule: ToolRule
-    servers: Mapping[str, frozenset[str] | None] = field(default_factory=dict)
+    servers: Sequence[RuleServer] = ()
 
     def tools_at(self, source: ToolSource) -> frozenset[str | None]:
         """The tools of a source the rule is about. `None` among them is every tool.
 
         One host may serve several MCP servers under different paths, and one server
-        may answer at several paths, so an address alone does not tell the two apart.
-        A rule about a whole server therefore takes, from another connection to its
-        host, the tools that its own server has.
+        may answer at several paths, so another path does not tell the two apart. There
+        a rule about a whole server takes the tools that its own server has. At the same
+        path it takes every tool: another account may see more of them.
         """
         selector = self.rule.tool
         if selector.source != source.kind:
@@ -249,24 +282,32 @@ class RuleInForce:
             )
         else:
             named = True
-        shared = [self.servers[at] for at in source.addresses if at in self.servers]
+        hosts = {address.host for address in source.addresses}
+        shared = [server for server in self.servers if server.address.host in hosts]
         if named or (shared and selector.tool is not None):
             return frozenset({selector.tool})
-        return frozenset(tool for tools in shared for tool in (tools or {None}))
+        if any(server.tools is None or server.address in source.addresses for server in shared):
+            return frozenset({None})
+        return frozenset(tool for server in shared for tool in server.tools or ())
 
     def covers(self, source: ToolSource, tool: str) -> bool:
         return not self.tools_at(source).isdisjoint({None, tool})
 
 
-def server_address(url: str) -> str:
-    """The host a server is at, and the port when it is not the web's own.
+def server_address(url: str) -> ServerAddress:
+    """Where the server at a URL answers. URLs that cannot be read are all one address.
 
-    Without the path: many servers answer at two, and anybody may add a connection
-    through the other one.
+    A server's `/mcp` and `/sse` are two ways to the same tools, so they are one path.
     """
-    parts = urlsplit(url)
-    host = wire_spelling((parts.hostname or "").rstrip("."))
-    return host if parts.port in (None, 80, 443) else f"{host}:{parts.port}"
+    try:
+        parts = Url(url)
+    except ValidationError:
+        return ServerAddress("", "")
+    host = _host(parts) if parts.port in (80, 443) else f"{_host(parts)}:{parts.port}"
+    path = _path(unquote(parts.path or "")).casefold().strip("/").split("/")
+    while path and path[-1] in ("", "mcp", "sse"):
+        path.pop()
+    return ServerAddress(host, sha256("/".join(path).encode()).hexdigest())
 
 
 def _host(url: Url) -> str:

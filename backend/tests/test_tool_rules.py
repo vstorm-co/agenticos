@@ -13,6 +13,7 @@ from app.agents.tool_rules import (
     MAX_VALUE_CHARS,
     MAX_VALUES,
     RuleInForce,
+    RuleServer,
     ToolRule,
     ToolSource,
     argument_problems,
@@ -149,57 +150,57 @@ class TestWhichTool:
         assert RuleInForce(_rule(tool=selector)).covers(source, tool) is covered
 
     @pytest.mark.parametrize(
-        ("tool", "servers", "called", "covered"),
+        ("tool", "url", "known", "called", "covered"),
         [
-            ("send", {"mcp.acme.com": None}, "send", True),
-            ("send", {"mcp.acme.com": None}, "read", False),
-            ("send", {"mcp.acme.com": frozenset({"read"})}, "send", True),
-            ("send", {"mcp.other.com": None}, "send", False),
-            (None, {"mcp.acme.com": frozenset({"send", "read"})}, "send", True),
-            (None, {"mcp.acme.com": frozenset({"send", "read"})}, "book_invoice", False),
-            (None, {"mcp.acme.com": None}, "book_invoice", True),
-            (None, {"mcp.acme.com": frozenset()}, "book_invoice", True),
-            (None, {"mcp.other.com": None}, "send", False),
+            ("send", "https://mcp.acme.com/crm/mcp", [], "send", True),
+            ("send", "https://mcp.acme.com/other", [], "send", True),
+            ("send", "https://mcp.acme.com/other", ["read"], "send", True),
+            ("send", "https://mcp.acme.com/crm/mcp", [], "read", False),
+            ("send", "https://mcp.other.com/crm/mcp", [], "send", False),
+            (None, "https://mcp.acme.com/crm/sse", ["send"], "delete_record", True),
+            (None, "https://mcp.acme.com/other", ["send", "read"], "send", True),
+            (None, "https://mcp.acme.com/other", ["send", "read"], "book_invoice", False),
+            (None, "https://mcp.acme.com/other", [], "book_invoice", True),
+            (None, "https://mcp.other.com/crm/mcp", [], "send", False),
         ],
     )
     def test_a_connection_rule_reaches_another_connection_to_its_host(
-        self,
-        tool: str | None,
-        servers: dict[str, frozenset[str] | None],
-        called: str,
-        covered: bool,
+        self, tool: str | None, url: str, known: list[str], called: str, covered: bool
     ) -> None:
         rule = RuleInForce(
-            _rule(tool={"source": "mcp", "connection_id": str(MAIL), "tool": tool}), servers
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL), "tool": tool}),
+            [RuleServer.at("https://mcp.acme.com/crm/mcp", known)],
         )
         another = ToolSource(
-            "mcp", connection_ids=frozenset({uuid4()}), addresses=frozenset({"mcp.acme.com"})
+            "mcp", connection_ids=frozenset({uuid4()}), addresses=frozenset({server_address(url)})
         )
 
         assert rule.covers(another, called) is covered
 
+    def test_what_a_server_had_at_one_time_and_what_it_has_now_both_count(self) -> None:
+        crm = "https://mcp.acme.com/crm"
+        rule = RuleInForce(
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL)}),
+            [RuleServer.at(crm, ["send", "read"]), RuleServer.at(crm, ["read", "find"])],
+        )
+        beside = ToolSource(
+            "mcp", addresses=frozenset({server_address("https://mcp.acme.com/other")})
+        )
+
+        assert rule.tools_at(beside) == {"send", "read", "find"}
+
     def test_a_rule_about_a_server_covers_its_own_connection_whole(self) -> None:
         rule = RuleInForce(
             _rule(tool={"source": "mcp", "connection_id": str(MAIL)}),
-            {"mcp.acme.com": frozenset({"send"})},
+            [RuleServer.at("https://mcp.acme.com/crm", ["send"])],
         )
         own = ToolSource(
-            "mcp", connection_ids=frozenset({MAIL}), addresses=frozenset({"mcp.acme.com"})
+            "mcp",
+            connection_ids=frozenset({MAIL}),
+            addresses=frozenset({server_address("https://mcp.acme.com/moved")}),
         )
 
         assert rule.covers(own, "added_since")
-
-    @pytest.mark.parametrize("tool", ["send", None])
-    def test_a_catalog_rule_covers_a_connection_made_by_hand_to_the_same_host(
-        self, tool: str | None
-    ) -> None:
-        rule = RuleInForce(
-            _rule(tool={"source": "mcp", "catalog_key": "notion", "tool": tool}),
-            {"mcp.notion.com": None},
-        )
-
-        assert rule.covers(ToolSource("mcp", addresses=frozenset({"mcp.notion.com"})), "send")
-        assert not rule.covers(ToolSource("mcp", addresses=frozenset({"mcp.linear.app"})), "send")
 
     def test_a_source_that_names_no_catalog_entry_is_not_every_catalog_entry(self) -> None:
         rule = RuleInForce(_rule(tool={"source": "mcp", "connection_id": str(MAIL)}))
@@ -207,20 +208,41 @@ class TestWhichTool:
         assert not rule.covers(ToolSource("mcp"), "send")
 
     @pytest.mark.parametrize(
-        ("url", "address"),
+        ("url", "host"),
         [
             ("https://mcp.acme.com/v1/mcp", "mcp.acme.com"),
-            ("https://mcp.acme.com/v1/sse", "mcp.acme.com"),
             ("https://MCP.acme.com:443/v1/mcp/", "mcp.acme.com"),
-            ("http://mcp.acme.com/v1//mcp", "mcp.acme.com"),
             ("http://mcp.acme.com:80", "mcp.acme.com"),
             ("https://user:secret@mcp.acme.com./secret-token/mcp?key=secret#part", "mcp.acme.com"),
             ("https://mcp.acme.com:8443/v1/mcp", "mcp.acme.com:8443"),
             ("https://b\u00fccher.example/mcp", "xn--bcher-kva.example"),
+            ("http://10.1/mcp", "10.0.0.1"),
+            ("https://mcp.acme.com:port/mcp", ""),
         ],
     )
-    def test_a_server_is_known_by_its_host_and_port(self, url: str, address: str) -> None:
-        assert server_address(url) == address
+    def test_a_server_s_host_is_read_the_way_a_browser_reads_it(self, url: str, host: str) -> None:
+        assert server_address(url).host == host
+
+    @pytest.mark.parametrize(
+        ("url", "same"),
+        [
+            ("https://mcp.acme.com/crm/sse", True),
+            ("https://mcp.acme.com/crm", True),
+            ("http://mcp.acme.com//crm/x/../mcp/?key=1#part", True),
+            ("https://mcp.acme.com/%43RM/mcp/sse", True),
+            ("https://mcp.acme.com/crm/v2/mcp", False),
+            ("https://mcp.acme.com/mcp", False),
+            ("https://mcp.acme.com:8443/crm/mcp", False),
+        ],
+    )
+    def test_two_spellings_of_a_path_are_one_address(self, url: str, same: bool) -> None:
+        assert (server_address(url) == server_address("https://mcp.acme.com/crm/mcp")) is same
+
+    def test_a_path_is_not_kept_readable(self) -> None:
+        kept = RuleServer.at("https://mcp.acme.com/s3cret/mcp", ["send"]).model_dump_json()
+
+        assert "mcp.acme.com" in kept
+        assert "s3cret" not in kept
 
 
 class TestDecisions:

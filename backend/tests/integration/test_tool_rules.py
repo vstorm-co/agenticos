@@ -6,6 +6,7 @@ that a consent goes with its rule, its routine and any change to the rule.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -23,8 +24,17 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
 from app.db.models.user import User
+from app.repositories import organization_tool_rule
+from app.schemas.mcp_connection import (
+    McpFieldTemplate,
+    McpFieldTemplateRead,
+    McpPersonalField,
+    OrgMcpConnectionUpdate,
+)
 from app.schemas.tool_rules import OrganizationToolRuleSpec, ToolRuleRead, ToolRuleUpdate
+from app.services import mcp_connection as mcp_connection_module
 from app.services import tool_rules as tool_rules_module
+from app.services.mcp_catalog import BY_KEY
 from app.services.mcp_connection import McpConnectionService
 from app.services.tool_rules import ToolRuleService, rules_in_force
 
@@ -43,6 +53,15 @@ SEND = {
     },
 }
 OUTSIDE = {"arguments": ["to"], "test": "emails_outside", "values": ["acme.com"]}
+
+
+@pytest.fixture(autouse=True)
+def _any_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The address check resolves the host; these servers are never called.
+    async def checked(url: str, **_kwargs: object) -> str:
+        return url
+
+    monkeypatch.setattr(mcp_connection_module, "validate_mcp_url", checked)
 
 
 async def _org(db) -> AuthContext:
@@ -468,14 +487,39 @@ class TestTheServerARuleIsAbout:
         source = ToolSource("mcp", addresses=frozenset({server_address(url)}))
         return decide(rules, source, tool, {}, parameters=None)
 
+    @staticmethod
+    async def _change(db, ctx: AuthContext, connection: McpConnection, **fields: Any) -> None:
+        await McpConnectionService(db).update_for_org(
+            ctx, connection_id=connection.id, data=OrgMcpConnectionUpdate(**fields)
+        )
+
+    @staticmethod
+    async def _publish(
+        db,
+        ctx: AuthContext,
+        url: str,
+        current: McpFieldTemplateRead | None = None,
+        *,
+        name: str = "CRM",
+    ) -> McpFieldTemplateRead:
+        """The organization's own service, published first or changed."""
+        token = McpPersonalField(name="TOKEN", label="Token", header="X-Crm-Token")
+        published = await McpConnectionService(db).publish_template(
+            ctx,
+            "crm",
+            McpFieldTemplate(name=name, url=url, personal_fields=(token,)),
+            current and current.field_revision,
+        )
+        assert published is not None
+        return published
+
     async def test_a_rule_stays_on_the_server_after_its_connection_is_deleted(self, db):
         ctx = await _org(db)
         mail = await _mail(db, ctx)
         rules = ToolRuleService(db)
         rule = await rules.create(ctx, _spec(_on(mail), decision="deny"))
         moved = "https://mail.example:8443/mcp"
-        mail.url, mail.name = moved, "post"
-        await db.flush()
+        await self._change(db, ctx, mail, url=moved, name="post")
 
         in_force = await rules_in_force(db, ctx.organization_id)
         assert self._decides(in_force, moved) == "deny"
@@ -487,16 +531,120 @@ class TestTheServerARuleIsAbout:
         [listed] = (await rules.list(ctx)).items
         assert (listed.warnings, listed.server_name) == (["server_removed"], "post")
         assert listed.server_address == "mail.example:8443"
+        assert listed.former_addresses == ["mail.example"]
         changed = await rules.update(
             ctx, rule.id, ToolRuleUpdate.model_validate({"when": [OUTSIDE]})
         )
         assert changed.when[0].values == ["acme.com"]
+        assert changed.former_addresses == listed.former_addresses
+
+    async def test_a_connection_moved_away_before_it_is_deleted_lifts_nothing(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        await ToolRuleService(db).create(ctx, _spec(_on(mail, None), decision="deny"))
+
+        await self._change(db, ctx, mail, url="https://parked.example/mcp")
+        await McpConnectionService(db).delete_for_org(ctx, connection_id=mail.id)
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, MAIL_URL) == "deny"
+        assert self._decides(in_force, "https://parked.example/mcp") == "deny"
+
+    async def test_every_host_a_connection_was_at_stays_covered(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec(_on(mail), decision="deny"))
+
+        for host in ("b", "c", "b", "d"):
+            await self._change(db, ctx, mail, url=f"https://{host}.example/mcp")
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        for host in ("mail", "b", "c", "d"):
+            assert self._decides(in_force, f"https://{host}.example/sse") == "deny"
+        [listed] = (await rules.list(ctx)).items
+        assert listed.server_address == "d.example"
+        assert listed.former_addresses == ["mail.example", "c.example", "b.example"]
+
+    async def test_a_server_left_for_another_path_of_its_host_stays_covered_whole(self, db):
+        ctx = await _org(db)
+        crm = await _mail(db, ctx, url="https://gate.example/crm")
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec(_on(crm, None), decision="deny"))
+
+        await self._change(db, ctx, crm, url="https://gate.example/status")
+        crm.last_tools = [{"name": "ping"}]
+        await db.flush()
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, "https://gate.example/crm", "delete_customer") == "deny"
+        assert self._decides(in_force, "https://gate.example/crm/v2", "send") == "deny"
+        assert self._decides(in_force, "https://gate.example/books", "book_invoice") is None
+
+    async def test_other_changes_to_a_connection_leave_the_rule_as_it_was(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec(_on(mail, None), decision="deny"))
+
+        await self._change(db, ctx, mail, name="post", url=MAIL_URL)
+
+        [listed] = (await rules.list(ctx)).items
+        assert (listed.server_name, listed.former_addresses) == ("post", [])
+        row = await db.get(OrganizationToolRule, listed.id)
+        assert len(row.servers) == 1
+
+    async def test_the_oldest_addresses_go_first_and_the_one_it_was_written_for_never(
+        self, db, monkeypatch
+    ):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        monkeypatch.setattr(organization_tool_rule, "MAX_SERVERS_LEFT", 2)
+        await ToolRuleService(db).create(ctx, _spec(_on(mail), decision="deny"))
+
+        for host in ("b", "c", "d", "e"):
+            await self._change(db, ctx, mail, url=f"https://{host}.example/mcp")
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        covered = [
+            host
+            for host in ("mail", "b", "c", "d", "e")
+            if self._decides(in_force, f"https://{host}.example/mcp")
+        ]
+        assert covered == ["mail", "c", "d", "e"]
+
+    async def test_only_the_rules_about_the_connection_follow_it(self, db):
+        ctx = await _org(db)
+        mail, wiki = await _mail(db, ctx), await _mail(db, ctx, name="wiki")
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec(_on(wiki)))
+        await rules.create(ctx, _spec({"source": "platform"}))
+
+        await self._change(db, ctx, mail, url="https://b.example/mcp")
+
+        assert [rule.former_addresses for rule in (await rules.list(ctx)).items] == [[], []]
+
+    async def test_a_rule_keeps_the_hosts_until_it_names_another_server(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx, last_tools=None)
+        wiki = await _mail(db, ctx, name="wiki", url="https://wiki.example/mcp")
+        rules = ToolRuleService(db)
+        rule = await rules.create(ctx, _spec(_on(mail)))
+        await self._change(db, ctx, mail, url="https://b.example/mcp")
+
+        async def on(connection: McpConnection, tool: str) -> ToolRuleRead:
+            change = ToolRuleUpdate.model_validate({"tool": _on(connection, tool)})
+            return await rules.update(ctx, rule.id, change)
+
+        assert (await on(mail, "read")).former_addresses == ["mail.example"]
+        moved = await on(wiki, "send")
+        assert (moved.server_address, moved.former_addresses) == ("wiki.example", [])
 
     async def test_a_rule_about_a_server_takes_from_its_host_the_tools_it_has(self, db):
         ctx = await _org(db)
         mail = await _mail(db, ctx)
         await ToolRuleService(db).create(ctx, _spec(_on(mail, None), decision="deny"))
-        beside = "https://mail.example/sse"
+        beside = "https://mail.example/books/mcp"
 
         in_force = await rules_in_force(db, ctx.organization_id)
         assert self._decides(in_force, beside) == "deny"
@@ -508,39 +656,95 @@ class TestTheServerARuleIsAbout:
             in_force = await rules_in_force(db, ctx.organization_id)
             assert self._decides(in_force, beside, "book_invoice") == "deny"
 
-        mail.url, mail.last_tools = "https://post.example/mcp", [SEND]
+        mail.last_tools = [{"name": "ping"}]
         await db.flush()
         in_force = await rules_in_force(db, ctx.organization_id)
-        assert self._decides(in_force, beside, "book_invoice") == "deny"
-        assert self._decides(in_force, mail.url, "book_invoice") is None
+        assert self._decides(in_force, beside) == "deny"
+        assert self._decides(in_force, beside, "book_invoice") is None
+
+    async def test_another_account_at_the_same_address_is_covered_whole(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        await ToolRuleService(db).create(ctx, _spec(_on(mail, None), decision="deny"))
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+
+        for url in (MAIL_URL, "https://mail.example/sse"):
+            assert self._decides(in_force, url, "delete_record") == "deny"
+
+    async def test_a_host_of_the_catalog_is_covered_whole(self, db):
+        ctx = await _org(db)
+        notion = await _mail(db, ctx, url="https://mcp.notion.com/mcp")
+        await ToolRuleService(db).create(ctx, _spec(_on(notion, None), decision="deny"))
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+
+        assert self._decides(in_force, "https://mcp.notion.com/v2", "delete_page") == "deny"
+
+    async def test_a_rule_widened_to_the_whole_server_learns_its_tools(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        rules = ToolRuleService(db)
+        rule = await rules.create(ctx, _spec(_on(mail), decision="deny"))
+        beside = "https://mail.example/books/mcp"
+
+        await rules.update(ctx, rule.id, ToolRuleUpdate.model_validate({"tool": _on(mail, None)}))
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, beside) == "deny"
+        assert self._decides(in_force, beside, "book_invoice") is None
 
     async def test_a_catalog_rule_covers_the_service_s_host(self, db):
         ctx = await _org(db)
-        key = f"org-crm-{ctx.organization_id.hex}"
-        org = await db.get(Organization, ctx.organization_id)
-        org.mcp_field_templates = {
-            key: {
-                "name": "CRM",
-                "description": "Customers",
-                "url": "https://crm.example/mcp",
-                "personal_fields": [
-                    {"name": "TOKEN", "label": "Token", "header": "X-Crm-Token", "required": True}
-                ],
-                "grant": str(uuid.uuid4()),
-            }
-        }
-        await db.flush()
+        crm = await self._publish(db, ctx, "https://crm.example/mcp")
         rules = ToolRuleService(db)
-        for named in ("notion", key):
+        for named, host in (("notion", "mcp.notion.com"), (crm.key, "crm.example")):
             tool = {"source": "mcp", "catalog_key": named}
             rule = await rules.create(ctx, _spec(tool, decision="deny"))
-            assert rule.server_address is None
+            assert (rule.server_address, rule.former_addresses) == (host, [])
 
         in_force = await rules_in_force(db, ctx.organization_id)
 
         assert self._decides(in_force, "https://mcp.notion.com/sse") == "deny"
         assert self._decides(in_force, "https://crm.example/sse") == "deny"
         assert self._decides(in_force, "https://other.example/mcp") is None
+
+    async def test_a_service_the_catalog_has_at_another_host_now_stays_covered(
+        self, db, monkeypatch
+    ):
+        ctx = await _org(db)
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec({"source": "mcp", "catalog_key": "notion"}, decision="deny"))
+        moved = replace(BY_KEY["notion"], url="https://notion.example/mcp")
+        monkeypatch.setitem(BY_KEY, "notion", moved)
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+
+        for host in ("mcp.notion.com", "notion.example"):
+            assert self._decides(in_force, f"https://{host}/sse") == "deny"
+        [listed] = (await rules.list(ctx)).items
+        assert listed.server_address == "notion.example"
+        assert listed.former_addresses == ["mcp.notion.com"]
+
+    async def test_an_organization_s_own_service_moved_or_withdrawn_lifts_nothing(self, db):
+        ctx = await _org(db)
+        crm = await self._publish(db, ctx, "https://crm.example/mcp")
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec({"source": "mcp", "catalog_key": crm.key}, decision="deny"))
+
+        crm = await self._publish(db, ctx, "https://crm.example/mcp", crm, name="Customers")
+        [listed] = (await rules.list(ctx)).items
+        assert listed.former_addresses == []
+        crm = await self._publish(db, ctx, "https://b.example/mcp", crm)
+        [listed] = (await rules.list(ctx)).items
+        assert (listed.server_address, listed.former_addresses) == ("b.example", ["crm.example"])
+        await McpConnectionService(db).publish_template(ctx, "crm", None, crm.field_revision)
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        for host in ("crm", "b"):
+            assert self._decides(in_force, f"https://{host}.example/sse") == "deny"
+        [listed] = (await rules.list(ctx)).items
+        assert (listed.server_name, listed.server_address) == ("CRM", "b.example")
 
     async def test_one_organization_s_rules_are_not_another_s(self, db):
         ctx, other = await _org(db), await _org(db)
@@ -614,7 +818,7 @@ class TestTheRulesOfAnAgent:
     async def test_a_rule_about_a_server_names_its_tools_on_another_connection(self, db):
         ctx = await _org(db)
         mail = await _mail(db, ctx, last_tools=[SEND, {"name": "read"}])
-        second = await _mail(db, ctx, name="mail-eu", url="https://mail.example/sse")
+        second = await _mail(db, ctx, name="mail-eu", url="https://mail.example/eu/mcp")
         rules = ToolRuleService(db)
         await rules.create(ctx, _spec(_on(mail, None)))
         agent = await _agent(
@@ -649,7 +853,8 @@ class TestWhatIsStorable:
             ({"source": "capability"}, "ck_tool_rule_source"),
             ({"source": "mcp"}, "ck_tool_rule_source"),
             ({"source": "platform", "capability_id": "web_research"}, "ck_tool_rule_source"),
-            ({"source": "mcp", "connection_id": uuid.uuid4()}, "ck_tool_rule_address"),
+            ({"source": "mcp", "connection_id": uuid.uuid4()}, "ck_tool_rule_servers"),
+            ({"source": "platform", "servers": [{}]}, "ck_tool_rule_servers"),
             ({"source": "platform", "conditions": [OUTSIDE]}, "ck_tool_rule_conditions"),
             (
                 {"source": "platform", "decision": "deny", "every_time": True},
