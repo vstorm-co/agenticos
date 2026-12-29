@@ -1,5 +1,5 @@
 ---
-source_sha: "a7ee32521b6d"
+source_sha: "7c57512a4dc5"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }

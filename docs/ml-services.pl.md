@@ -1,5 +1,5 @@
 ---
-source_sha: "15e7cae9508e"
+source_sha: "0bfa52a4b1db"
 ---
 
 # Usługi ML { #the-ml-services }
