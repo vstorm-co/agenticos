@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "8c0a8faeb7f0"
+source_sha: "eaef22076553"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -62,6 +62,10 @@ gemeinsamen Verbindungen, die Sie nutzen dürfen, die Dienste aus dem Katalog un
 Plattform. Zu jedem Tool stehen die Argumente dabei, die eine Bedingung vergleichen kann.
 Kein Server wird dabei nach seinen Tools gefragt, deshalb zeigt eine Verbindung, die
 niemand getestet hat, keine. Eigene Verbindungen der Mitglieder stehen nicht in der Liste.
+
+Bei `arguments_incomplete` kann ein Tool Argumente annehmen, die nicht in der Liste stehen:
+Nichts beschreibt sie, oder das Schema des Tools ist zu lang, um es ganz aufzulisten. Eine
+Bedingung kann auch ein solches Argument nennen.
 
 ### Bedingungen { #conditions }
 
@@ -144,7 +148,7 @@ Liste sagt, was:
 | `tool_unknown` | Der Server hat dieses Tool nicht gelistet. Die Regel bleibt, denn ein anderes Konto auf demselben Server kann es haben |
 | `tool_unchecked` | Die Tools des Servers sind nicht bekannt. Testen Sie die Verbindung, um den Namen zu prüfen. Eine Regel über einen ganzen Server, die vor dem ersten Test geschrieben wurde, erfasst den ganzen Host, auch später |
 | `argument_unknown` | Das Tool hat ein Argument nicht mehr, das die Regel nennt, also engt diese Bedingung die Regel nicht ein |
-| `arguments_unchecked` | Das Tool beschreibt seine Argumente nicht, also wurden ihre Namen nicht geprüft |
+| `arguments_unchecked` | Das Tool beschreibt seine Argumente nicht, oder sein Schema ist zu lang zum Lesen, also wurden ihre Namen nicht geprüft. Bei einem zu langen Schema engt die Bedingung die Regel nicht ein |
 | `runs_locally` | Der Provider des Modells kann dieses Tool selbst ausführen. Die Regel lässt es AgenticOS ausführen, siehe [unten](#what-the-model-provider-runs) |
 
 ### Sehen, was eine Regel anhält, bevor Sie sie speichern { #before-you-save }
