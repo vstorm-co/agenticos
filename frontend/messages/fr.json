@@ -3413,15 +3413,10 @@
         "done": "Terminé",
         "none": "Sans statut"
       },
-      "show": "Afficher",
-      "hide": "Masquer",
-      "showGroup": "Afficher : {group}",
-      "hideGroup": "Masquer : {group}",
       "more": "Afficher plus",
       "actions": {
         "review": "Examiner",
-        "answer": "Répondre",
-        "read": "Lire"
+        "answer": "Répondre"
       }
     },
     "runFailedNoAnswer": "L'agent n'a pas répondu.",
@@ -31973,7 +31968,12 @@
       "lastRead": "Dernière visite : {when}"
     },
     "addRoom": "Ajouter un salon",
-    "resizeList": "Redimensionner la liste des salons"
+    "resizeList": "Redimensionner la liste des salons",
+    "mentionInvite": {
+      "heading": "Personnes à ajouter",
+      "absent": "{count, plural, one {{names} ne fait pas partie de ce salon et n'a pas été prévenu.} other {{names} ne font pas partie de ce salon et n'ont pas été prévenus.}}",
+      "add": "Ajouter au salon"
+    }
   },
   "modelSource": {
     "label": "D'où vient le modèle",

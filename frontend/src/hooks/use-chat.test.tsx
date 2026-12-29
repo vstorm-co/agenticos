@@ -6884,11 +6884,26 @@ describe("useChat - coming back to a turn still being written", () => {
   it("warns that the people a sent message mentioned cannot open the chat and were not told", () => {
     renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
 
-    receive("mentions_unreached", { conversation_id: "c-1", names: ["Anna", "Ola"] });
+    receive("mentions_unreached", {
+      conversation_id: "c-1",
+      names: ["Anna", "Ola"],
+      people: [],
+    });
 
     expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
       "Anna, Ola can't open this chat and weren't told.",
     );
+  });
+
+  it("warns of nobody the caller offers to add instead", () => {
+    const onMentionsUnreached = vi.fn(() => true);
+    renderHook(() => useChat({ conversationId: "c-1", onMentionsUnreached }), { wrapper });
+    const people = [{ id: "u-anna", name: "Anna" }];
+
+    receive("mentions_unreached", { conversation_id: "c-1", names: ["Anna"], people });
+
+    expect(onMentionsUnreached).toHaveBeenCalledExactlyOnceWith("c-1", people);
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it("warns of each bound skill the turn could not load, naming only what the person may see", () => {

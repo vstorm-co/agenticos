@@ -54,7 +54,7 @@ class _Room:
             return_value=[Mentionable(kind="member", id=str(uuid4()), name="Anna")]
         )
         self.announced = AsyncMock(side_effect=lambda *a, **k: self.steps.append("announced"))
-        self.told = AsyncMock(return_value=MentionDelivery(told=[], unreached=[]))
+        self.told = AsyncMock(return_value=MentionDelivery(told=[], unreached={}))
 
     async def _post(self, *_args: Any, **_kwargs: Any) -> tuple[MessageRead, bool]:
         self.steps.append("posted")
@@ -409,11 +409,17 @@ async def test_who_could_not_be_told_is_said_to_this_socket_and_not_into_its_tur
     published = AsyncMock()
     monkeypatch.setattr("app.services.agent_session.live_turn.publish", published)
     room = _Room(session)
-    room.told.return_value = MentionDelivery(told=[], unreached=["Tom"])
+    tom = uuid4()
+    room.told.return_value = MentionDelivery(told=[], unreached={tom: "Tom"})
 
     await room.send(_frame(mentions=[{"kind": "member", "id": str(uuid4())}]))
 
-    assert ("mentions_unreached", {"names": ["Tom"]}) in _sent_events(session)
+    [heard] = [data for kind, data in _sent_events(session) if kind == "mentions_unreached"]
+    assert heard == {
+        "conversation_id": str(ROOM),
+        "names": ["Tom"],
+        "people": [{"id": str(tom), "name": "Tom"}],
+    }
     published.assert_not_awaited()
 
 

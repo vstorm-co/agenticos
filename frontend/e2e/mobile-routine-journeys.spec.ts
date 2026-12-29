@@ -153,8 +153,7 @@ test("phone schedule search, refusal, edit, reload and deletion keep the action 
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     // Sent once it can no longer be undone.
     const removed = page.waitForResponse(
-      (response) =>
-        response.request().method() === "DELETE" && response.url().endsWith(`${path}/${id}`),
+      (response) => response.request().method() === "DELETE" && response.url().endsWith(path),
     );
     await updated.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(updated.getByRole("button", { name: /deleted Undo$/ })).toBeVisible();

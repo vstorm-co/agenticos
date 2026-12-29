@@ -3470,15 +3470,10 @@
         "done": "Concluído",
         "none": "Sem estado"
       },
-      "show": "Mostrar",
-      "hide": "Ocultar",
-      "showGroup": "Mostrar: {group}",
-      "hideGroup": "Ocultar: {group}",
       "more": "Mostrar mais",
       "actions": {
         "review": "Rever",
-        "answer": "Responder",
-        "read": "Ler"
+        "answer": "Responder"
       }
     },
     "runFailedNoAnswer": "O agente não respondeu.",
@@ -33770,7 +33765,12 @@
       "lastRead": "Última visita: {when}"
     },
     "addRoom": "Adicionar uma sala",
-    "resizeList": "Redimensionar a lista de salas"
+    "resizeList": "Redimensionar a lista de salas",
+    "mentionInvite": {
+      "heading": "Pessoas a adicionar",
+      "absent": "{count, plural, one {{names} não está nesta sala e não foi avisado.} other {{names} não estão nesta sala e não foram avisados.}}",
+      "add": "Adicionar à sala"
+    }
   },
   "modelSource": {
     "label": "De onde vem o modelo",

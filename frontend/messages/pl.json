@@ -2373,15 +2373,10 @@
         "done": "Zakończone",
         "none": "Bez statusu"
       },
-      "show": "Pokaż",
-      "hide": "Ukryj",
-      "showGroup": "Pokaż: {group}",
-      "hideGroup": "Ukryj: {group}",
       "more": "Pokaż więcej",
       "actions": {
         "review": "Sprawdź",
-        "answer": "Odpowiedz",
-        "read": "Przeczytaj"
+        "answer": "Odpowiedz"
       }
     },
     "runFailedNoAnswer": "Agent nie odpowiedział.",
@@ -33653,7 +33648,12 @@
       "lastRead": "Ostatnio tutaj: {when}"
     },
     "addRoom": "Dodaj pokój",
-    "resizeList": "Zmień szerokość listy pokoi"
+    "resizeList": "Zmień szerokość listy pokoi",
+    "mentionInvite": {
+      "heading": "Osoby do dodania",
+      "absent": "{count, plural, one {{names} nie jest w tym pokoju i nie dostanie powiadomienia.} other {{names} nie są w tym pokoju i nie dostaną powiadomienia.}}",
+      "add": "Dodaj do pokoju"
+    }
   },
   "modelSource": {
     "label": "Skąd agent ma brać model",

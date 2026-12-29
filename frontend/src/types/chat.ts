@@ -12,6 +12,12 @@ export enum RatingValue {
 
 export type UserRating = RatingValue.LIKE | RatingValue.DISLIKE | null;
 
+/** Somebody a message named who cannot open the chat it was sent in. */
+export interface UnreachedPerson {
+  id: string;
+  name: string;
+}
+
 export interface ChatMessageFile {
   id: string;
   filename: string;

@@ -3470,15 +3470,10 @@
         "done": "Klaar",
         "none": "Geen status"
       },
-      "show": "Tonen",
-      "hide": "Verbergen",
-      "showGroup": "{group} tonen",
-      "hideGroup": "{group} verbergen",
       "more": "Meer tonen",
       "actions": {
         "review": "Bekijken",
-        "answer": "Beantwoorden",
-        "read": "Lezen"
+        "answer": "Beantwoorden"
       }
     },
     "runFailedNoAnswer": "De agent heeft niet geantwoord.",
@@ -33770,7 +33765,12 @@
       "lastRead": "Laatst hier: {when}"
     },
     "addRoom": "Ruimte toevoegen",
-    "resizeList": "Breedte van de ruimtelijst aanpassen"
+    "resizeList": "Breedte van de ruimtelijst aanpassen",
+    "mentionInvite": {
+      "heading": "Personen om toe te voegen",
+      "absent": "{count, plural, one {{names} zit niet in deze ruimte en kreeg geen melding.} other {{names} zitten niet in deze ruimte en kregen geen melding.}}",
+      "add": "Toevoegen aan ruimte"
+    }
   },
   "modelSource": {
     "label": "Waar het model vandaan komt",

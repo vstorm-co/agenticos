@@ -13839,15 +13839,10 @@
         "done": "Tamamlandı",
         "none": "Durumsuz"
       },
-      "show": "Göster",
-      "hide": "Gizle",
-      "showGroup": "Göster: {group}",
-      "hideGroup": "Gizle: {group}",
       "more": "Daha fazla göster",
       "actions": {
         "review": "İncele",
-        "answer": "Yanıtla",
-        "read": "Oku"
+        "answer": "Yanıtla"
       }
     },
     "runFailedNoAnswer": "Agent yanıt vermedi.",
@@ -30645,7 +30640,12 @@
       "lastRead": "Son ziyaret: {when}"
     },
     "addRoom": "Oda ekle",
-    "resizeList": "Oda listesini yeniden boyutlandır"
+    "resizeList": "Oda listesini yeniden boyutlandır",
+    "mentionInvite": {
+      "heading": "Eklenecek kişiler",
+      "absent": "{count, plural, other {{names} bu odada değil ve bilgilendirilmedi.}}",
+      "add": "Odaya ekle"
+    }
   },
   "modelSource": {
     "label": "Modelin kaynağı",

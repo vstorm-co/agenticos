@@ -3465,15 +3465,10 @@
         "done": "Erledigt",
         "none": "Ohne Status"
       },
-      "show": "Anzeigen",
-      "hide": "Ausblenden",
-      "showGroup": "{group} anzeigen",
-      "hideGroup": "{group} ausblenden",
       "more": "Mehr anzeigen",
       "actions": {
         "review": "Prüfen",
-        "answer": "Antworten",
-        "read": "Lesen"
+        "answer": "Antworten"
       }
     },
     "runFailedNoAnswer": "Der Agent hat nicht geantwortet.",
@@ -33237,7 +33232,12 @@
       "lastRead": "Zuletzt hier: {when}"
     },
     "addRoom": "Raum hinzufügen",
-    "resizeList": "Breite der Raumliste ändern"
+    "resizeList": "Breite der Raumliste ändern",
+    "mentionInvite": {
+      "heading": "Personen zum Hinzufügen",
+      "absent": "{count, plural, one {{names} ist nicht in diesem Raum und wurde nicht benachrichtigt.} other {{names} sind nicht in diesem Raum und wurden nicht benachrichtigt.}}",
+      "add": "Zum Raum hinzufügen"
+    }
   },
   "modelSource": {
     "label": "Woher das Modell kommt",

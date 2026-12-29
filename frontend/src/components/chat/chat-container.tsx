@@ -24,6 +24,7 @@ import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } f
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, MessageReply, RoomThread } from "@/types";
+import type { UnreachedPerson } from "@/types/chat";
 import { forgetRoomQuotes } from "@/lib/room-removal";
 import { roomRelay } from "@/lib/room-relay";
 import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "@/lib/room-threads";
@@ -116,6 +117,7 @@ import { RoomIntro } from "@/components/rooms/room-intro";
 import { RoomKeepsLine } from "@/components/rooms/room-keeps";
 import { RoomKeepsPanel } from "@/components/rooms/room-keeps-panel";
 import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
+import { RoomMentionInvite } from "@/components/rooms/room-mention-invite";
 import { RoomWorkBar } from "@/components/rooms/room-work-bar";
 import { useRoomPeople, useRooms } from "@/hooks/use-rooms";
 import { useFirstUnread, useReadWhenSeen } from "@/hooks/use-room-reading";
@@ -430,6 +432,9 @@ export function ChatContainer({
     [conversationApi, chatApi, accessKnown, inRoom, markRead],
   );
   const readWhenSeen = useReadWhenSeen(readOpen);
+  // A room's owner may add who a message named, so only they are offered it.
+  const { rooms: joinedRooms } = useRooms({ enabled: inRoom });
+  const [absent, setAbsent] = useState<{ roomId: string; people: UnreachedPerson[] } | null>(null);
   const readOnly =
     isArchived ||
     viewOnly ||
@@ -725,6 +730,12 @@ export function ChatContainer({
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
     onRoomMessageHeard: readWhenSeen,
+    onMentionsUnreached: (conversationId, people) => {
+      const owned = joinedRooms.find((room) => room.id === conversationId)?.my_role === "owner";
+      if (!owned) return false;
+      setAbsent({ roomId: conversationId, people });
+      return true;
+    },
   });
   // Only installed clients have a sealed outbox. In a tab, reloading
   // otherwise loses follow-ups that are waiting for an answer.
@@ -1152,6 +1163,8 @@ export function ChatContainer({
           messages={messages}
           present={present}
           typing={typing}
+          absent={absent}
+          onAbsentDone={() => setAbsent(null)}
           typingInThread={typingInThread}
           onTyping={notifyTyping}
           isConnected={isConnected}
@@ -1361,6 +1374,9 @@ interface ChatUIProps {
   present: ChatPerson[];
   /** Who else is writing a message in it right now. */
   typing: ChatPerson[];
+  /** Who the reader's last message named that is not in the room they own. */
+  absent: { roomId: string; people: UnreachedPerson[] } | null;
+  onAbsentDone: () => void;
   typingInThread?: (root: string) => ChatPerson[];
   /** The reader typed - for the room to hear. */
   onTyping: (threadId?: string) => void;
@@ -1500,6 +1516,8 @@ function ChatUIContent({
   messages,
   present,
   typing,
+  absent,
+  onAbsentDone,
   onTyping,
   typingInThread,
   isConnected,
@@ -2619,6 +2637,9 @@ function ChatUIContent({
                   />
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
+                {absent && absent.roomId === room?.id && (
+                  <RoomMentionInvite {...absent} onDone={onAbsentDone} />
+                )}
                 {relay && <RoomWorkBar holder={relay.holder} next={relay.next} />}
                 {/* Right over the box the reply is written in, where a messenger says it. */}
                 <TypingIndicator

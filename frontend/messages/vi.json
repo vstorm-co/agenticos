@@ -3470,15 +3470,10 @@
         "done": "Hoàn tất",
         "none": "Chưa có trạng thái"
       },
-      "show": "Hiện",
-      "hide": "Ẩn",
-      "showGroup": "Hiện {group}",
-      "hideGroup": "Ẩn {group}",
       "more": "Xem thêm",
       "actions": {
         "review": "Xem xét",
-        "answer": "Trả lời",
-        "read": "Đọc"
+        "answer": "Trả lời"
       }
     },
     "runFailedNoAnswer": "Agent không trả lời.",
@@ -33885,7 +33880,12 @@
       "lastRead": "Lần cuối ở đây: {when}"
     },
     "addRoom": "Thêm phòng",
-    "resizeList": "Đổi độ rộng danh sách phòng"
+    "resizeList": "Đổi độ rộng danh sách phòng",
+    "mentionInvite": {
+      "heading": "Người cần thêm",
+      "absent": "{count, plural, other {{names} không ở trong phòng này và chưa được thông báo.}}",
+      "add": "Thêm vào phòng"
+    }
   },
   "modelSource": {
     "label": "Mô hình lấy từ đâu",

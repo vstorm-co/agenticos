@@ -1,5 +1,5 @@
 ---
-source_sha: "336f5a330330"
+source_sha: "d31b46d5d538"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1409,9 +1409,9 @@ Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz g
 
 Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
 
-Przycisk tablicy na górze listy otwiera **Tablicę czatów** (Chat board), która układa Twoje czaty i te udostępnione Tobie według tego, czego potrzebują. Pierwsze jest **Czeka na Ciebie**: czaty, w których agent prosi o zgodę albo odpowiedź, razem z treścią prośby. Dalej są **Agent pracuje** i **Do sprawdzenia**, czyli gotowe odpowiedzi, których jeszcze nie masz otwartych. Reszta jest pogrupowana według statusu; czaty bez statusu i zakończone są zwinięte, dopóki nie naciśniesz **Pokaż**.
+Przycisk tablicy na górze listy otwiera **Tablicę czatów** (Chat board): Twoje czaty i te udostępnione Tobie, w kolumnie na każdy status, od **Bez statusu** do **Zakończone**. W każdej kolumnie najpierw stoją czaty, które kogoś potrzebują, i mówi o tym ich karta. **Czeka na Ciebie** oznacza, że agent prosi o zgodę albo odpowiedź; karta pokazuje, o co prosi, i ma przycisk, który ją otwiera. Dalej są **Agent pracuje** i **Do sprawdzenia**, czyli gotowe odpowiedzi, których jeszcze nie masz otwartych.
 
-Status zmienisz w menu wiersza, w sekcji **Przenieś do**. Czat udostępniony Ci do podglądu można z tablicy otworzyć, ale nie przenieść. Tablica czyta 100 najnowszych czatów każdego statusu i podaje, ile jest ich razem; zarchiwizowane są pominięte.
+Status zmienisz, przeciągając kartę do innej kolumny, albo w menu karty, w sekcji **Przenieś do**. Na telefonie przeciągaj kartę za uchwyt po lewej. Czat udostępniony Ci do podglądu można z tablicy otworzyć, ale nie przenieść. Tablica czyta 100 najnowszych czatów każdego statusu i podaje, ile jest ich razem; zarchiwizowane są pominięte.
 
 ### Pokoje { #rooms }
 
@@ -1440,7 +1440,7 @@ Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy c
 
 W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
 
-Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany.
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany. Jeśli jesteś właścicielem pokoju, linia nad polem wiadomości proponuje dodanie tej osoby.
 
 Wskazanie agenta przez `@` zadaje mu pytanie. Wybierz agenta, którego możesz uruchomić z modelem organizacji. W pokoju nie można używać agentów wymagających osobistego klucza do modelu. Wszyscy w pokoju czytają odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany.
 

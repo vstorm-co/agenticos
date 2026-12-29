@@ -1381,9 +1381,9 @@ A chat can carry a status: **To do**, **In progress** or **Done**. Set it from *
 
 A status mark sits before the chat's title in the list. Done chats leave their date bands for a folded **Done** band at the bottom of the list, so finished work stays findable without crowding what is still open. Unread, favourite and project chats keep their own bands. The flat list has no bands, so a done chat stays in its place there. To see one status only, pick it under **Status** in **Filter and sort**; **No status** lists the chats nobody gave one. The **Shared with you** band is hidden while a status filter is on.
 
-The board button at the top of the list opens the **Chat board**, which lists your own chats and those shared with you by what they need. **Waiting for you** comes first: chats where an agent asks for an approval or an answer, with what it asks. **Agent at work** and **To read**, for finished answers you have not opened, follow. The rest are grouped by status; chats without a status and done ones are folded until you press **Show**.
+The board button at the top of the list opens the **Chat board**: your own chats and those shared with you, in a column per status, from **No status** to **Done**. In each column the chats that need somebody come first and say so on their card. **Waiting for you** means an agent asks for an approval or an answer; the card shows what it asks and a button that opens it. **Agent at work** follows, then **To read** for finished answers you have not opened.
 
-Change a status under **Move to** in the row's menu. A chat shared with you to view can be opened from the board but not moved. The board reads the newest 100 chats of each status and says how many there are in all; archived chats are left out.
+Drag a card to another column to change its status, or choose it under **Move to** in the card's menu. On a phone, drag it by the grip on its left. A chat shared with you to view can be opened from the board but not moved. The board reads the newest 100 chats of each status and says how many there are in all; archived chats are left out.
 
 ### Rooms { #rooms }
 
@@ -1412,7 +1412,7 @@ An open room has a header with its name, what it is for, and how many people and
 
 In rooms and threads, messages appear on the left, including yours. When one person posts several times in a row, up to five minutes apart on the same day, their name and picture appear once. You can still react to or delete each post separately. An agent’s name carries the **agent** label. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
 
-The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
+The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them. If you own the room, a line above the composer offers to add them.
 
 Naming an agent with `@` asks it a question. Choose an agent you can run with an organization model. Agents that need a personal model key are unavailable. Everyone in the room can read the reply as it arrives. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used.
 

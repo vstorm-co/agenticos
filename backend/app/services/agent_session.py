@@ -1364,7 +1364,7 @@ class AgentSession:
                 mfa_verified=mfa_verified,
             )
         if delivery.unreached:
-            await self._emit("mentions_unreached", {"names": delivery.unreached})
+            await self._emit("mentions_unreached", delivery.frame(conversation_id))
 
     async def _admit_room_post(self, stack: AsyncExitStack) -> bool:
         """Bound all rooms and tabs before even the credential lookup."""
@@ -1471,7 +1471,7 @@ class AgentSession:
             return
         await chat_room.message(str(room_id), payload, socket=self._socket)
         if told is not None and told.unreached:
-            await send_event(self.websocket, "mentions_unreached", {"names": told.unreached})
+            await send_event(self.websocket, "mentions_unreached", told.frame(room_id))
 
     async def _turn_in_room(self, data: dict[str, Any]) -> bool:
         """Whether this turn is asked in a room: the conversation it names, or the socket's own.

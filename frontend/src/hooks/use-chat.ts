@@ -102,6 +102,7 @@ import {
 } from "@/lib/conversation-to-chat";
 import { forgetRoomQuotes, removeFromRoom } from "@/lib/room-removal";
 import { withReader } from "@/hooks/use-room-activity";
+import type { UnreachedPerson } from "@/types/chat";
 import type { RoomActivity, RoomReader } from "@/types/room-activity";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { toast } from "sonner";
@@ -193,6 +194,11 @@ interface UseChatOptions {
   conversationKnown?: boolean;
   /** A teammate's message landed in the open room: it is being read as it arrives. */
   onRoomMessageHeard?: (conversationId: string) => void;
+  /**
+   * A sent message named people who cannot open the chat. True when the caller
+   * offers what to do about it; otherwise the author is only told.
+   */
+  onMentionsUnreached?: (conversationId: string, people: UnreachedPerson[]) => boolean;
 }
 
 /**
@@ -371,11 +377,16 @@ export function useChat(options: UseChatOptions = {}) {
     outboxReady = true,
     conversationKnown = true,
     onRoomMessageHeard,
+    onMentionsUnreached,
   } = options;
   const onRoomMessageHeardRef = useRef(onRoomMessageHeard);
   useEffect(() => {
     onRoomMessageHeardRef.current = onRoomMessageHeard;
   }, [onRoomMessageHeard]);
+  const onMentionsUnreachedRef = useRef(onMentionsUnreached);
+  useEffect(() => {
+    onMentionsUnreachedRef.current = onMentionsUnreached;
+  }, [onMentionsUnreached]);
   // Read at send time, so a message goes the way of the conversation it is sent in.
   const inRoomRef = useRef(inRoom);
   useEffect(() => {
@@ -1497,7 +1508,12 @@ export function useChat(options: UseChatOptions = {}) {
 
         case "mentions_unreached": {
           // The message went out; these people cannot open the chat and were not told.
-          const { names } = wsEvent.data as { names: string[] };
+          const { conversation_id, names, people } = wsEvent.data as {
+            conversation_id: string;
+            names: string[];
+            people: UnreachedPerson[];
+          };
+          if (onMentionsUnreachedRef.current?.(conversation_id, people)) break;
           toast.warning(t("mentions.unreached", { names: names.join(", "), count: names.length }));
           break;
         }

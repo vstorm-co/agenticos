@@ -189,9 +189,11 @@ Two things are versioned separately from this file and worth knowing about:
   live connection already carries runs, approvals and questions. Opening a chat no
   longer reads its lists, projects and details twice, and people without a photo
   no longer cost a failed request each.
-- The **Chat board** is one list sorted by what a chat needs: waiting for you,
-  agent at work, to read, then the statuses. Chats without a status and done ones
-  are folded. A status is set from the row's menu instead of by dragging.
+- The **Chat board** keeps a column per status and moves a chat by dragging its
+  card. Chats waiting for you, with an agent at work or unread stand first in
+  their column and say so on the card.
+- Naming somebody with `@` in a room they are not in offers the room's owner to
+  add them, above the composer.
 - **Activity → Runs** is one table: agent runs and the model calls for search,
   indexing and summaries, newest first or sorted by time, cost or tokens. **Type**
   under Filters narrows it to one kind, and the CSV export offers a file for each.

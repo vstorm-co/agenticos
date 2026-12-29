@@ -106,7 +106,7 @@ vi.mock("@/lib/api-client", () => ({
 }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => router }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 /**
@@ -3747,6 +3747,52 @@ describe("the chat container - a conversation shared with the reader", () => {
       ),
     );
   });
+
+  it.each(["owner", "member"] as const)(
+    "offers a room's owner to add who a message named, and only tells a member (%s)",
+    async (role) => {
+      openShared({ user_id: null, kind: "room", is_archived: false });
+      const read = get.getMockImplementation()!;
+      get.mockImplementation((url: string) =>
+        url === "/rooms?joined=true&skip=0&limit=100"
+          ? Promise.resolve({ items: [roomFixture({ id: "c-theirs", my_role: role })], total: 1 })
+          : read(url),
+      );
+      vi.mocked(apiClient.post).mockResolvedValue({ items: [], total: 0 });
+      mount();
+      await screen.findByRole("textbox", undefined, SETTLE);
+      const absent = () =>
+        receive("mentions_unreached", {
+          conversation_id: "c-theirs",
+          names: ["Ewa Lis"],
+          people: [{ id: "u-ewa", name: "Ewa Lis" }],
+        });
+
+      if (role === "member") {
+        absent();
+        expect(screen.queryByRole("region", { name: "People to add" })).toBeNull();
+        expect(toast.warning).toHaveBeenCalledWith("Ewa Lis can't open this chat and wasn't told.");
+        return;
+      }
+      await waitFor(() => {
+        absent();
+        expect(screen.getByRole("region", { name: "People to add" })).toHaveTextContent(
+          "Ewa Lis isn't in this room and wasn't told.",
+        );
+      }, SETTLE);
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByRole("region", { name: "People to add" })).toBeNull();
+
+      absent();
+      await userEvent.click(await screen.findByRole("button", { name: "Add to room" }));
+      expect(apiClient.post).toHaveBeenCalledWith("/rooms/c-theirs/members", {
+        user_ids: ["u-ewa"],
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole("region", { name: "People to add" })).toBeNull(),
+      );
+    },
+  );
 
   it("marks what names the reader, where the new messages start, and who has read them", async () => {
     const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };

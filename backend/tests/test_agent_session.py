@@ -5167,7 +5167,7 @@ class TestPeopleMentions:
     async def test_share_uses_the_sockets_verified_session(self, verified: bool | None) -> None:
         session = _session()
         session._auth_token = "test-session"
-        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+        service, tom = self._people(MentionDelivery(told=[], unreached={}))
         auth = AsyncMock(return_value=(session.user, verified))
         if verified is None:
             auth.side_effect = AuthenticationError(message="Session ended")
@@ -5191,7 +5191,7 @@ class TestPeopleMentions:
 
     async def test_a_person_is_shown_told_and_kept_from_the_model(self):
         session = _session()
-        service, tom = self._people(MentionDelivery(told=[uuid4()], unreached=[]))
+        service, tom = self._people(MentionDelivery(told=[uuid4()], unreached={}))
         drive = Mentionable(kind="mcp", id="gdrive", name="Google Drive")
         run = AsyncMock(return_value=_finished_turn())
         saved = uuid4()
@@ -5225,7 +5225,8 @@ class TestPeopleMentions:
     async def test_the_author_hears_who_could_not_be_told(self):
         session = _session()
         session._auth_token = "test-session"
-        service, tom = self._people(MentionDelivery(told=[], unreached=["Tom Teammate"]))
+        tom_id = uuid4()
+        service, tom = self._people(MentionDelivery(told=[], unreached={tom_id: "Tom Teammate"}))
         run = AsyncMock(return_value=_finished_turn())
 
         with (
@@ -5239,13 +5240,15 @@ class TestPeopleMentions:
                 _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
             )
 
-        assert ("mentions_unreached", {"names": ["Tom Teammate"]}) in _sent_events(session)
+        [heard] = [data for kind, data in _sent_events(session) if kind == "mentions_unreached"]
+        assert heard["names"] == ["Tom Teammate"]
+        assert heard["people"] == [{"id": str(tom_id), "name": "Tom Teammate"}]
         auth.assert_not_awaited()
         run.assert_awaited_once()
 
     async def test_a_turn_that_was_not_saved_tells_nobody(self):
         session = _session()
-        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+        service, tom = self._people(MentionDelivery(told=[], unreached={}))
 
         with (
             _chat(AsyncMock(return_value=_finished_turn()), prompt_message_id=None),

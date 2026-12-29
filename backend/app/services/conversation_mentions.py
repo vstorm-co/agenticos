@@ -37,8 +37,18 @@ class MentionDelivery:
     """What telling the mentioned people came to."""
 
     told: list[UUID]
-    unreached: list[str]
+    unreached: dict[UUID, str]
     """The names of people who were named and cannot open the chat, so were not told."""
+
+    def frame(self, conversation_id: UUID) -> dict[str, object]:
+        """What the author's `mentions_unreached` frame says. The ids let a room's owner add them."""
+        return {
+            "conversation_id": str(conversation_id),
+            "names": list(self.unreached.values()),
+            "people": [
+                {"id": str(user_id), "name": name} for user_id, name in self.unreached.items()
+            ],
+        }
 
 
 def member_ids(refs: Sequence[MentionRef]) -> list[UUID]:
@@ -152,7 +162,7 @@ class ConversationMentionService:
             self.db, organization_id=organization_id, user_ids=ids
         )
         if not names:
-            return MentionDelivery(told=[], unreached=[])
+            return MentionDelivery(told=[], unreached={})
         conversations = ConversationService(self.db)
         try:
             conversation = await conversations.get_conversation(
@@ -162,13 +172,13 @@ class ConversationMentionService:
                 include_favourite=False,
             )
         except NotFoundError:
-            return MentionDelivery(told=[], unreached=[])
+            return MentionDelivery(told=[], unreached={})
         if conversation.kind == "room":
             # Taken back before this could tell anybody: the notice would quote it.
             await room_repo.lock(self.db, conversation_id, organization_id=organization_id)
             message = await conversation_repo.get_message_by_id(self.db, message_id)
             if message is None or message.room_removed:
-                return MentionDelivery(told=[], unreached=[])
+                return MentionDelivery(told=[], unreached={})
         readers = await conversations.readers_among(conversation, list(names))
         asked = {
             user_id: ref.share
@@ -218,5 +228,5 @@ class ConversationMentionService:
             )
         return MentionDelivery(
             told=told,
-            unreached=[name for user_id, name in names.items() if user_id not in readers],
+            unreached={user_id: name for user_id, name in names.items() if user_id not in readers},
         )

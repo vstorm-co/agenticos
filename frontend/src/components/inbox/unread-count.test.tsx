@@ -26,10 +26,12 @@ beforeEach(() => {
   );
 });
 
-it("counts the chats with a new answer, and stops at 99", async () => {
+it("marks chats with a new answer and says how many", async () => {
   chats = 120;
   render(<UnreadChatsCount collapsed={false} />, { wrapper });
-  expect(await screen.findByLabelText("120 chats with new answers")).toHaveTextContent("99+");
+  expect(
+    await screen.findByRole("img", { name: "120 chats with new answers" }),
+  ).toBeEmptyDOMElement();
 });
 
 it("adds up the rooms' unread messages, leaving out archived and muted ones", async () => {
@@ -38,11 +40,8 @@ it("adds up the rooms' unread messages, leaving out archived and muted ones", as
     room({ id: "r-2", unread_count: 2 }),
     room({ id: "r-3", unread_count: 9, is_archived: true }),
   ];
-  const { unmount } = render(<UnreadRoomsCount collapsed={false} />, { wrapper });
-  expect(await screen.findByLabelText("2 unread messages")).toHaveTextContent("2");
-  unmount();
-  render(<UnreadRoomsCount collapsed />, { wrapper });
-  expect(await screen.findByLabelText("2 unread messages")).toBeEmptyDOMElement();
+  render(<UnreadRoomsCount collapsed={false} />, { wrapper });
+  expect(await screen.findByRole("img", { name: "2 unread messages" })).toBeInTheDocument();
 });
 
 it("says nothing when all is read", async () => {

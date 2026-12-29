@@ -3267,15 +3267,10 @@
         "done": "已完成",
         "none": "无状态"
       },
-      "show": "显示",
-      "hide": "隐藏",
-      "showGroup": "显示{group}",
-      "hideGroup": "隐藏{group}",
       "more": "显示更多",
       "actions": {
         "review": "审核",
-        "answer": "回答",
-        "read": "阅读"
+        "answer": "回答"
       }
     },
     "runFailedNoAnswer": "agent 没有回答。",
@@ -33345,7 +33340,12 @@
       "lastRead": "最近在此：{when}"
     },
     "addRoom": "添加房间",
-    "resizeList": "调整房间列表宽度"
+    "resizeList": "调整房间列表宽度",
+    "mentionInvite": {
+      "heading": "待添加的人",
+      "absent": "{count, plural, other {{names} 不在此房间中，未收到通知。}}",
+      "add": "添加到房间"
+    }
   },
   "appWorkspace": {
     "edit": "编辑草稿",

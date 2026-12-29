@@ -1,5 +1,5 @@
 ---
-source_sha: "336f5a330330"
+source_sha: "d31b46d5d538"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1499,9 +1499,9 @@ Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledi
 
 Ein Statuszeichen steht vor dem Titel des Chats in der Liste. Erledigte Chats verlassen ihre Datumsgruppen und landen in einer eingeklappten Gruppe **Erledigt** am Ende der Liste, sodass abgeschlossene Arbeit auffindbar bleibt, ohne das Offene zu verdrängen. Ungelesene, favorisierte und Projekt-Chats behalten ihre eigenen Gruppen. Die flache Liste hat keine Gruppen, dort bleibt ein erledigter Chat an seinem Platz. Um nur einen Status zu sehen, wählen Sie ihn unter **Status** in **Filtern und sortieren**; **Kein Status** listet die Chats, denen niemand einen gegeben hat. Die Gruppe **Mit Ihnen geteilt** ist ausgeblendet, solange ein Statusfilter aktiv ist.
 
-Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board** (Chat board). Es ordnet Ihre eigenen und die mit Ihnen geteilten Chats danach, was sie brauchen. Zuerst kommt **Wartet auf Sie**: Chats, in denen ein Agent um eine Freigabe oder Antwort bittet, samt der Bitte. Es folgen **Agent arbeitet** und **Zu lesen** für fertige Antworten, die Sie noch nicht geöffnet haben. Die übrigen sind nach Status gruppiert; Chats ohne Status und erledigte sind eingeklappt, bis Sie **Anzeigen** wählen.
+Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board** (Chat board): Ihre eigenen und die mit Ihnen geteilten Chats in einer Spalte je Status, von **Ohne Status** bis **Erledigt**. In jeder Spalte stehen die Chats zuerst, die jemanden brauchen, und ihre Karte sagt es. **Wartet auf Sie** heißt, dass ein Agent um eine Freigabe oder Antwort bittet; die Karte zeigt die Bitte und eine Schaltfläche, die sie öffnet. Es folgen **Agent arbeitet** und **Zu lesen** für fertige Antworten, die Sie noch nicht geöffnet haben.
 
-Den Status ändern Sie im Menü der Zeile unter **Verschieben nach**. Ein nur zum Ansehen geteilter Chat lässt sich öffnen, aber nicht verschieben. Das Board liest die 100 neuesten Chats je Status und nennt die Gesamtzahl; archivierte Chats fehlen.
+Den Status ändern Sie, indem Sie eine Karte in eine andere Spalte ziehen, oder im Menü der Karte unter **Verschieben nach**. Auf dem Telefon ziehen Sie die Karte am Griff links. Ein nur zum Ansehen geteilter Chat lässt sich öffnen, aber nicht verschieben. Das Board liest die 100 neuesten Chats je Status und nennt die Gesamtzahl; archivierte Chats fehlen.
 
 ### Räume { #rooms }
 
@@ -1530,7 +1530,7 @@ Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Z
 
 In Räumen und Threads stehen alle Nachrichten links, auch Ihre eigenen. Schreibt eine Person am selben Tag mehrmals hintereinander mit höchstens fünf Minuten Abstand, erscheinen ihr Name und ihr Bild nur einmal. Sie können weiterhin auf jede Nachricht einzeln reagieren oder sie löschen. Neben dem Namen eines Agenten steht **Agent**. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
 
-Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
+Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt. Gehört der Raum Ihnen, bietet eine Zeile über dem Eingabefeld an, sie hinzuzufügen.
 
 Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet.
 

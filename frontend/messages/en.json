@@ -3470,15 +3470,10 @@
         "done": "Done",
         "none": "No status"
       },
-      "show": "Show",
-      "hide": "Hide",
-      "showGroup": "Show {group}",
-      "hideGroup": "Hide {group}",
       "more": "Show more",
       "actions": {
         "review": "Review",
-        "answer": "Answer",
-        "read": "Read"
+        "answer": "Answer"
       }
     },
     "runFailedNoAnswer": "The agent did not answer.",
@@ -33886,7 +33881,12 @@
       "lastRead": "Last here {when}"
     },
     "addRoom": "Add a room",
-    "resizeList": "Resize the room list"
+    "resizeList": "Resize the room list",
+    "mentionInvite": {
+      "heading": "People to add",
+      "absent": "{count, plural, one {{names} isn't in this room and wasn't told.} other {{names} aren't in this room and weren't told.}}",
+      "add": "Add to room"
+    }
   },
   "modelSource": {
     "label": "Where the model comes from",

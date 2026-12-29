@@ -3267,15 +3267,10 @@
         "done": "已完成",
         "none": "無狀態"
       },
-      "show": "顯示",
-      "hide": "隱藏",
-      "showGroup": "顯示{group}",
-      "hideGroup": "隱藏{group}",
       "more": "顯示更多",
       "actions": {
         "review": "審核",
-        "answer": "回答",
-        "read": "閱讀"
+        "answer": "回答"
       }
     },
     "runFailedNoAnswer": "agent 沒有回答。",
@@ -33345,7 +33340,12 @@
       "lastRead": "最近在此：{when}"
     },
     "addRoom": "新增房間",
-    "resizeList": "調整聊天室清單寬度"
+    "resizeList": "調整聊天室清單寬度",
+    "mentionInvite": {
+      "heading": "待新增的人",
+      "absent": "{count, plural, other {{names} 不在此房間，也未收到通知。}}",
+      "add": "新增至房間"
+    }
   },
   "appWorkspace": {
     "edit": "編輯草稿",

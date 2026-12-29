@@ -3470,15 +3470,10 @@
         "done": "Finalizate",
         "none": "Fără stare"
       },
-      "show": "Arată",
-      "hide": "Ascunde",
-      "showGroup": "Arată {group}",
-      "hideGroup": "Ascunde {group}",
       "more": "Arată mai mult",
       "actions": {
         "review": "Verifică",
-        "answer": "Răspunde",
-        "read": "Citește"
+        "answer": "Răspunde"
       }
     },
     "runFailedNoAnswer": "Agentul nu a răspuns.",
@@ -33654,7 +33649,12 @@
       "lastRead": "Ultima dată aici {when}"
     },
     "addRoom": "Adaugă un canal",
-    "resizeList": "Redimensionează lista de canale"
+    "resizeList": "Redimensionează lista de canale",
+    "mentionInvite": {
+      "heading": "Persoane de adăugat",
+      "absent": "{count, plural, one {{names} nu este în acest canal și nu a primit notificare.} few {{names} nu sunt în acest canal și nu au primit notificare.} other {{names} nu sunt în acest canal și nu au primit notificare.}}",
+      "add": "Adaugă în canal"
+    }
   },
   "modelSource": {
     "label": "De unde vine modelul",

@@ -1,12 +1,11 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { KANBAN_GRID, KANBAN_LANE, KANBAN_HEADER } from "./table-layout";
+import { KANBAN_GRID, KANBAN_LANE, KANBAN_LANE_OVER, KANBAN_HEADER } from "./table-layout";
 import { useTableDisplay } from "./table-display-context";
 
 import { useState, type HTMLAttributes } from "react";
-import { createPortal } from "react-dom";
-import { LayoutGroup, MotionConfig, useReducedMotion } from "motion/react";
+import { LayoutGroup, MotionConfig } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button, Skeleton } from "@/components/ui";
@@ -21,7 +20,6 @@ import { useTableSprint } from "@/hooks/use-table-sprint";
 import { useTableViewStore } from "@/stores";
 import type { RecordConflict } from "@/stores/table-view-store";
 import {
-  KANBAN_CARD,
   KanbanCard,
   KanbanFields,
   cardHeading,
@@ -33,6 +31,7 @@ import {
 import { OptionChip } from "./option-chip";
 import { SprintHeader } from "./sprint-header";
 import { KanbanSwimlanes, parseCellKey, rowOf } from "./table-kanban-swimlanes";
+import { KanbanDragPreview } from "./kanban-drag-preview";
 import { useKanbanDrag } from "./use-kanban-drag";
 import type {
   CellValue,
@@ -156,13 +155,7 @@ function KanbanLane({
   const noDrag = { draggable: false };
 
   return (
-    <div
-      className={cn(
-        KANBAN_LANE,
-        "data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset",
-      )}
-      {...laneDropProps}
-    >
+    <div className={cn(KANBAN_LANE, KANBAN_LANE_OVER)} {...laneDropProps}>
       <div className={KANBAN_HEADER}>
         {lane.optionId !== null && !lane.archived ? (
           <OptionChip column={groupColumn} optionId={lane.optionId} />
@@ -335,9 +328,8 @@ export function TableKanbanView({
   const conflicts = useTableViewStore((state) => state.conflicts);
 
   const [pendingMoves, setPendingMoves] = useState<ReadonlyMap<string, PendingMove>>(new Map());
-  const reducedMotion = useReducedMotion();
-  const { cardProps, laneProps, draggingItem, position, preview, previewRef } =
-    useKanbanDrag<RecordRead>((record, key) => moveTo(record, key ?? NONE));
+  const drag = useKanbanDrag<RecordRead>((record, key) => moveTo(record, key ?? NONE));
+  const { cardProps, laneProps, draggingItem } = drag;
 
   const laneOf = (record: RecordRead) => record.values[groupByColumnId] ?? null;
 
@@ -525,41 +517,17 @@ export function TableKanbanView({
             ))}
           </div>
         )}
-        {draggingItem !== null &&
-          position !== null &&
-          preview !== null &&
-          createPortal(
-            <div
-              ref={previewRef}
-              data-kanban-drag-preview
-              aria-hidden
-              inert
-              className={cn(
-                KANBAN_CARD,
-                "ring-foreground/10 pointer-events-none fixed z-[100] shadow-2xl ring-1 will-change-transform",
-              )}
-              style={{
-                left: position.x - preview.offsetX,
-                top: position.y - preview.offsetY,
-                width: preview.width,
-                minHeight: preview.lifted ? undefined : preview.height,
-                // The hook moves the card through --drag-x/--drag-y; lifted
-                // with a tilt and a little scale, unless motion is reduced.
-                transform: reducedMotion
-                  ? "translate3d(var(--drag-x, 0), var(--drag-y, 0), 0)"
-                  : "translate3d(var(--drag-x, 0), var(--drag-y, 0), 0) rotate(2deg) scale(1.03)",
-              }}
-            >
-              <DragPreviewBody
-                lifted={preview.lifted}
-                record={draggingItem}
-                titleColumn={titleColumn}
-                properties={properties}
-                boolLabel={boolLabel}
-              />
-            </div>,
-            document.body,
-          )}
+        {draggingItem !== null && (
+          <KanbanDragPreview drag={drag}>
+            <DragPreviewBody
+              lifted={drag.preview?.lifted}
+              record={draggingItem}
+              titleColumn={titleColumn}
+              properties={properties}
+              boolLabel={boolLabel}
+            />
+          </KanbanDragPreview>
+        )}
       </LayoutGroup>
     </MotionConfig>
   );

@@ -1,5 +1,5 @@
 ---
-source_sha: "336f5a330330"
+source_sha: "d31b46d5d538"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1465,9 +1465,9 @@ Una marca de estado aparece delante del título del chat en la lista. Los chats 
 
 La lista plana no tiene grupos, así que allí un chat terminado se queda en su lugar. Para ver un solo estado, elígelo en **Status** dentro de **Filter and sort**; **No status** muestra los chats a los que nadie asignó uno. El grupo **Shared with you** se oculta mientras hay un filtro de estado activo.
 
-El botón de tablero en la parte superior de la lista abre el **Chat board**, que ordena tus chats y los compartidos contigo según lo que necesitan. Primero va **Waiting for you**: chats en los que un agente pide una aprobación o una respuesta, con lo que pide. Siguen **Agent at work** y **To read**, para respuestas terminadas que aún no has abierto. El resto se agrupa por estado; los chats sin estado y los terminados están plegados hasta que pulsas **Show**.
+El botón de tablero en la parte superior de la lista abre el **Chat board**: tus chats y los compartidos contigo, en una columna por estado, de **No status** a **Done**. En cada columna van primero los chats que necesitan a alguien, y su tarjeta lo dice. **Waiting for you** significa que un agente pide una aprobación o una respuesta; la tarjeta muestra lo que pide y un botón que la abre. Siguen **Agent at work** y **To read**, para respuestas terminadas que aún no has abierto.
 
-Cambia el estado en **Move to**, en el menú de la fila. Un chat compartido contigo solo para ver se puede abrir desde el tablero, pero no mover. El tablero lee los 100 chats más recientes de cada estado e indica cuántos hay en total; los archivados no aparecen.
+Cambia el estado arrastrando una tarjeta a otra columna, o en **Move to**, en el menú de la tarjeta. En un teléfono, arrástrala por el asa de su izquierda. Un chat compartido contigo solo para ver se puede abrir desde el tablero, pero no mover. El tablero lee los 100 chats más recientes de cada estado e indica cuántos hay en total; los archivados no aparecen.
 
 ### Salas { #rooms }
 
@@ -1496,7 +1496,7 @@ Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas pers
 
 En salas e hilos, todos los mensajes aparecen a la izquierda, incluidos los tuyos. Si una persona envía varios mensajes seguidos el mismo día con un intervalo de hasta cinco minutos entre ellos, su nombre y su foto aparecen una sola vez. Puedes reaccionar a cada mensaje o eliminarlo por separado. El nombre de un agente lleva la marca **agente**. Un punto en una cara, en la cabecera y junto a los mensajes, marca a alguien que tiene la sala abierta ahora. Sobre el cuadro de mensaje, una línea dice quién está escribiendo y qué agente está respondiendo.
 
-Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
+Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona. Si la sala es tuya, una línea sobre el cuadro de mensaje te ofrece añadirla.
 
 Nombrar a un agente con `@` le hace una pregunta. Elige un agente que puedas ejecutar con un modelo de la organización. En la sala no se pueden usar agentes que requieran una clave personal para el modelo. Todos los miembros ven la respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada.
 

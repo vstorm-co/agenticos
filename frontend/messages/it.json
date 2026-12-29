@@ -3470,15 +3470,10 @@
         "done": "Completate",
         "none": "Nessuno stato"
       },
-      "show": "Mostra",
-      "hide": "Nascondi",
-      "showGroup": "Mostra {group}",
-      "hideGroup": "Nascondi {group}",
       "more": "Mostra altro",
       "actions": {
         "review": "Rivedi",
-        "answer": "Rispondi",
-        "read": "Leggi"
+        "answer": "Rispondi"
       }
     },
     "runFailedNoAnswer": "L'agent non ha risposto.",
@@ -33654,7 +33649,12 @@
       "lastRead": "Ultima visita {when}"
     },
     "addRoom": "Aggiungi un canale",
-    "resizeList": "Ridimensiona l'elenco dei canali"
+    "resizeList": "Ridimensiona l'elenco dei canali",
+    "mentionInvite": {
+      "heading": "Persone da aggiungere",
+      "absent": "{count, plural, one {{names} non è in questo canale e non ha ricevuto alcun avviso.} other {{names} non sono in questo canale e non hanno ricevuto alcun avviso.}}",
+      "add": "Aggiungi al canale"
+    }
   },
   "modelSource": {
     "label": "Da dove arriva il modello",
