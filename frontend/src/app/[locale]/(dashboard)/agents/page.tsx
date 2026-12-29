@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ProjectFilter } from "@/components/projects/project-filter";
 
@@ -52,33 +53,10 @@ type Filter = "all" | AgentStatus;
 
 const FILTERS: Filter[] = ["all", "published", "draft", "archived"];
 
-/** The shared list-card, with this page's count line - honest about a filter
- * narrowing the view. */
-function AgentsCard({
-  visible,
-  total,
-  controls,
-  children,
-}: {
-  visible: number | null;
-  total: number;
-  controls?: ReactNode;
-  children: ReactNode;
-}) {
+function AgentsCard({ controls, children }: { controls?: ReactNode; children: ReactNode }) {
   const t = useTranslations("pages.agents");
   return (
-    <ListCard
-      fill
-      namedByPage
-      layout="grid"
-      title={t("catalog")}
-      // The grid shows how many agents there are; a count earns its line only
-      // while a filter hides some of them.
-      counted={
-        visible !== null && visible !== total ? t("shownOfTotal", { visible, total }) : undefined
-      }
-      controls={controls}
-    >
+    <ListCard fill namedByPage layout="grid" title={t("catalog")} controls={controls}>
       {children}
     </ListCard>
   );
@@ -112,7 +90,6 @@ export default function AgentsPage() {
   // nothing.
   const {
     agents,
-    total,
     categoryOptions,
     tagOptions,
     isLoading,
@@ -128,6 +105,7 @@ export default function AgentsPage() {
     categories,
     tags,
   });
+  useListSize("agent", isLoading || error ? undefined : agents.length);
   const { can } = usePermissions();
   const canCreate = can(Perm.agentsCreate);
   const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canCreate });
@@ -323,18 +301,18 @@ export default function AgentsPage() {
           The panel below is equally static - loading, empty and populated all
           render inside the same frame. */}
       {isLoading ? (
-        <AgentsCard visible={null} total={0} controls={galleryControls}>
-          <CatalogLoading kind="preview" />
+        <AgentsCard controls={galleryControls}>
+          <CatalogLoading kind="agent" />
         </AgentsCard>
       ) : error && agents.length === 0 ? (
-        <AgentsCard visible={null} total={total} controls={galleryControls}>
+        <AgentsCard controls={galleryControls}>
           <ErrorState
             description={getErrorMessage(error, tErrors)}
             cta={{ label: tc("retry"), onClick: () => void refetch() }}
           />
         </AgentsCard>
       ) : (
-        <AgentsCard visible={visible.length} total={total} controls={galleryControls}>
+        <AgentsCard controls={galleryControls}>
           {visible.length === 0 ? (
             <ListCardEmpty
               onClearFilters={filtersActive ? clearFilters : undefined}

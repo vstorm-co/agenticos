@@ -1,5 +1,7 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
+import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import { ArrowDownWideNarrow, FolderOpen } from "lucide-react";
 
@@ -13,7 +15,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -131,6 +132,7 @@ function FlatFiles() {
         .sort((a, b) => compareFlat(sort, a, b)),
     [listing, sort, origin, shelf],
   );
+  useListSize("document", listing?.items.length);
   const list = useListControls({
     items: sorted,
     matches: (file, query) =>
@@ -142,54 +144,15 @@ function FlatFiles() {
   const download = (file: FlatFile) =>
     void workspaceFileAccess({ kind: "workspace", id: file.workspace_id }, file.path).download();
 
-  if (isLoading)
-    return (
-      <div aria-busy="true" className="flex flex-1 flex-col space-y-6">
-        <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-9 min-w-0 flex-1 sm:w-64 sm:flex-none" />
-          {onPhone ? (
-            <Skeleton className="size-10 rounded-lg" />
-          ) : (
-            <>
-              <Skeleton className="h-8 w-36 rounded-lg" />
-              <Skeleton className="h-8 w-36 rounded-lg" />
-              <Skeleton className="ml-auto h-3 w-16" />
-            </>
-          )}
-        </div>
-        <ul aria-hidden="true" className="list-rows">
-          {[0, 1, 2, 3].map((row) => (
-            <li
-              key={row}
-              className="list-row flex min-w-0 items-center gap-3 py-4 max-md:gap-4 max-md:py-3"
-            >
-              <Skeleton className="size-8 shrink-0 rounded-full max-md:size-10" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <Skeleton className="h-4 w-56" />
-                <Skeleton className="h-3 w-36 max-md:hidden" />
-              </div>
-              <Skeleton className="h-3 w-24 max-md:hidden" />
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
   if (error !== null)
     return (
       <ErrorState description={error} cta={{ label: tc("retry"), onClick: () => void refetch() }} />
     );
-  if (listing === null) return null;
+  if (!isLoading && listing === null) return null;
 
-  if (listing.items.length === 0)
+  if (listing?.items.length === 0)
     return (
-      <ListCard
-        layout="grid"
-        fill
-        namedByPage
-        title={t("workspaces.allFiles")}
-        counted={null}
-        empty
-      >
+      <ListCard layout="grid" fill namedByPage title={t("workspaces.allFiles")} empty>
         <ListCardEmpty
           icon={FolderOpen}
           title={t("noAgentHoldingFile")}
@@ -246,7 +209,9 @@ function FlatFiles() {
           </ListFilters>
         </div>
       </PageToolbar>
-      {list.matched === 0 ? (
+      {isLoading ? (
+        <CatalogLoading kind="document" />
+      ) : list.matched === 0 ? (
         <p className="text-muted-foreground py-8 text-center text-sm">{t("noFileMatches")}</p>
       ) : onPhone ? (
         <ul className="list-rows">
@@ -299,7 +264,7 @@ function FlatFiles() {
       {/* The bound and the failures stay on screen while a filter is applied: a
           filter over a truncated listing searched a sample, and "3 results" with
           no caveat would claim the search was exhaustive. */}
-      {(listing.truncated || listing.unreadable > 0) && (
+      {listing && (listing.truncated || listing.unreadable > 0) && (
         <p className="text-muted-foreground text-xs">
           {listing.truncated && t("readSoManyWorkspaces", { count: listing.workspaces_read })}
           {listing.unreadable > 0 && t("someUnreadable", { count: listing.unreadable })}

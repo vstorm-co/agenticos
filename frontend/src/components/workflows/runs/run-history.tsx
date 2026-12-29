@@ -210,7 +210,6 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       aria-label={t("runsTitle")}
       namedByPage
       title={t("runsTitle")}
-      counted={isLoading ? null : error ? "" : t("runsCount", { count: total })}
       // No runs and no filter: the empty state says so without a filter button over it.
       empty={!isLoading && !error && total === 0 && !filtered}
       data-tour={workflowId === undefined ? "workflows-runs" : "workflow-run-history"}

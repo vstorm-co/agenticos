@@ -1,5 +1,7 @@
 "use client";
 
+import { CatalogLoading } from "@/components/states/catalog-loading";
+import { useListSize } from "@/hooks/use-list-size";
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
@@ -17,7 +19,6 @@ import {
   ListCard,
   ListCardEmpty,
   SearchInput,
-  Skeleton,
   EntityAvatar,
   ResourceCard,
 } from "@/components/ui";
@@ -30,16 +31,7 @@ import { ROUTES } from "@/lib/constants";
 import { useChanged } from "@/hooks/use-changed";
 import { useTranslations } from "next-intl";
 
-/** A gallery shares the page surface, including while its count is loading. */
-function WorkspacesCard({
-  count,
-  controls,
-  children,
-}: {
-  count: number | null;
-  controls: ReactNode;
-  children: ReactNode;
-}) {
+function WorkspacesCard({ controls, children }: { controls: ReactNode; children: ReactNode }) {
   const t = useTranslations("pages.orgs");
   return (
     <ListCard
@@ -47,7 +39,6 @@ function WorkspacesCard({
       namedByPage
       layout="grid"
       title={t("workspaces")}
-      counted={count === null ? null : t("storedCount", { count })}
       controls={controls}
       contentClassName="p-0 pt-2"
     >
@@ -66,6 +57,7 @@ export default function OrgsPage() {
   const organizations = useOrganizationList();
   const { can, isLoaded } = usePermissions();
   const isLoading = organizations.isPending;
+  useListSize("organization", isLoading ? undefined : orgs.length);
   const [createOpen, setCreateOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -95,7 +87,6 @@ export default function OrgsPage() {
       />
 
       <WorkspacesCard
-        count={isLoading || organizations.error ? null : filteredOrgs.length}
         controls={
           <SearchInput
             phoneDock
@@ -108,13 +99,7 @@ export default function OrgsPage() {
         {organizations.error ? (
           <ErrorState cta={{ label: tc("retry"), onClick: () => void organizations.refetch() }} />
         ) : isLoading ? (
-          // The same tiles the populated grid draws, as skeletons - a skeleton
-          // that draws a different shape is a layout jump on every load.
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {[0, 1].map((tile) => (
-              <Skeleton key={tile} className="h-52 rounded-2xl" />
-            ))}
-          </div>
+          <CatalogLoading kind="organization" />
         ) : orgs.length === 0 ? (
           // Inline rather than an `EmptyState`: that component draws its own
           // bordered box, and inside a card it would frame one message twice.

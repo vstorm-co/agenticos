@@ -169,7 +169,6 @@ describe("the groups page", () => {
       "2 members",
     );
     expect(screen.getByRole("button", { name: "Members of Ops" })).toHaveTextContent("1 member");
-    expect(screen.getByText("2 groups")).toBeInTheDocument();
   });
 
   it("leaves a Viewer nothing to create, rename or delete", async () => {

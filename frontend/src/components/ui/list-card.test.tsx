@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ListCard, ListCardEmpty, ListCardFootRow } from "./list-card";
 
 describe("ListCard", () => {
-  it("omits a redundant count-only header but retains actual controls", () => {
+  it("hides a header with nothing in it but retains actual controls", () => {
     const { rerender } = render(
       <ListCard namedByPage title="Channels">
         <p>rows</p>
@@ -37,54 +37,34 @@ describe("ListCard", () => {
 
   it("keeps a flat gallery and toolbar through loading and results", () => {
     const { container, rerender } = render(
-      <ListCard
-        layout="grid"
-        namedByPage
-        title="Skills"
-        counted={null}
-        controls={<button>search</button>}
-      >
+      <ListCard layout="grid" namedByPage title="Skills" controls={<button>search</button>}>
         <p>cards</p>
       </ListCard>,
     );
     expect(container.firstElementChild).not.toHaveClass("bg-card", "border");
-    expect(container.querySelector(".animate-pulse")).not.toBeNull();
     expect(screen.getByRole("button", { name: "search" })).toBeVisible();
     rerender(
-      <ListCard layout="grid" namedByPage title="Skills" counted="2 skills">
+      <ListCard layout="grid" namedByPage title="Skills">
         <p>cards</p>
       </ListCard>,
     );
-    expect(screen.getByText("2 skills")).toBeVisible();
     expect(container.firstElementChild).not.toHaveClass("bg-card", "border");
   });
 
-  it("keeps the frame and title in every state, counting once the server answered", () => {
+  it("keeps the frame and title around its rows", () => {
     render(
-      <ListCard title="Skills" counted="40 skills">
+      <ListCard title="Skills">
         <p>rows</p>
       </ListCard>,
     );
 
     expect(screen.getByText("Skills")).toBeInTheDocument();
-    expect(screen.getByText("40 skills")).toBeInTheDocument();
     expect(screen.getByText("rows")).toBeInTheDocument();
-  });
-
-  it("draws a skeleton rather than claiming a count nothing has said yet", () => {
-    const { container } = render(
-      <ListCard title="Keys" counted={null}>
-        <p>rows</p>
-      </ListCard>,
-    );
-
-    expect(screen.queryByText("0")).not.toBeInTheDocument();
-    expect(container.querySelector(".animate-pulse")).not.toBeNull();
   });
 
   it("renders the caller's controls in the header", () => {
     render(
-      <ListCard title="Skills" counted="1 skill" controls={<button>search</button>}>
+      <ListCard title="Skills" controls={<button>search</button>}>
         <p>rows</p>
       </ListCard>,
     );
@@ -92,23 +72,15 @@ describe("ListCard", () => {
     expect(screen.getByRole("button", { name: "search" })).toBeInTheDocument();
   });
 
-  it("leads with the count under a page that names it, keeping the title for a screen reader", () => {
-    const { container, rerender } = render(
-      <ListCard title="Skills" counted="40 skills" namedByPage controls={<button>search</button>}>
+  it("keeps the title for a screen reader alone under a page that names it", () => {
+    render(
+      <ListCard title="Skills" namedByPage controls={<button>search</button>}>
         <p>rows</p>
       </ListCard>,
     );
 
     expect(screen.getByText("Skills")).toHaveClass("sr-only");
-    expect(screen.getByText("40 skills")).toBeVisible();
     expect(screen.getByRole("button", { name: "search" })).toBeInTheDocument();
-
-    rerender(
-      <ListCard title="Skills" counted={null} namedByPage>
-        <p>rows</p>
-      </ListCard>,
-    );
-    expect(container.querySelector(".animate-pulse")).not.toBeNull();
   });
 
   it("removes an empty toolbar from keyboard navigation and restores it with results", async () => {
@@ -116,7 +88,6 @@ describe("ListCard", () => {
     const view = (empty: boolean) => (
       <ListCard
         title="Skills"
-        counted={empty ? "0 skills" : "1 skill"}
         namedByPage
         empty={empty}
         controls={<input aria-label="Search skills" />}
@@ -134,12 +105,12 @@ describe("ListCard", () => {
 
   it("drops the toolbar over an empty list, leaving the empty state to say so", () => {
     render(
-      <ListCard title="Skills" counted="0 skills" namedByPage empty>
+      <ListCard title="Skills" namedByPage empty>
         <p>No skills yet</p>
       </ListCard>,
     );
 
-    expect(screen.getByText("0 skills").parentElement).toHaveAttribute("hidden");
+    expect(screen.getByText("Skills").parentElement).toHaveAttribute("hidden");
     expect(screen.getByText("No skills yet")).toBeVisible();
   });
 });
@@ -147,7 +118,7 @@ describe("ListCard", () => {
 describe("ListCard's content padding", () => {
   it("is a card's padding by default, and keeps the caller's other classes", () => {
     render(
-      <ListCard title="Skills" counted="2" contentClassName="space-y-4">
+      <ListCard title="Skills" contentClassName="space-y-4">
         <p>body</p>
       </ListCard>,
     );
@@ -157,7 +128,7 @@ describe("ListCard's content padding", () => {
 
   it("stays flush when the caller asks for no padding, on every screen", () => {
     render(
-      <ListCard title="Runs" counted="2" contentClassName="p-0">
+      <ListCard title="Runs" contentClassName="p-0">
         <p>table</p>
       </ListCard>,
     );
@@ -169,7 +140,7 @@ describe("ListCard's content padding", () => {
 
   it("keeps the default on the sides a caller's own padding does not set", () => {
     render(
-      <ListCard title="Workspaces" counted="4" contentClassName="pb-6">
+      <ListCard title="Workspaces" contentClassName="pb-6">
         <p>grid</p>
       </ListCard>,
     );
@@ -284,7 +255,7 @@ describe("ListCardEmpty", () => {
 
 it("keeps pagination outside the table scrollport at the panel bottom", () => {
   const { container } = render(
-    <ListCard fill namedByPage title="Users" counted="9 users" contentClassName="p-0">
+    <ListCard fill namedByPage title="Users" contentClassName="p-0">
       <div role="table">rows</div>
       <ListCardFootRow>
         <button>Next page</button>
@@ -305,7 +276,6 @@ it("keeps a list's primary action at the header's end, and drops it for an empty
     <ListCard
       title="Members"
       namedByPage
-      counted="2 members"
       controls={<input aria-label="Search members" />}
       action={<button>Invite member</button>}
     >
@@ -314,9 +284,9 @@ it("keeps a list's primary action at the header's end, and drops it for an empty
   );
   const action = screen.getByRole("button", { name: "Invite member" });
   expect(action.closest('[data-slot="list-action"]')).not.toBeNull();
-  expect(action.compareDocumentPosition(screen.getByText("2 members"))).toBe(
-    Node.DOCUMENT_POSITION_PRECEDING,
-  );
+  expect(
+    action.compareDocumentPosition(screen.getByRole("textbox", { name: "Search members" })),
+  ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
   view.rerender(
     <ListCard title="Members" namedByPage empty action={<button>Invite member</button>}>
       <p>No members yet</p>

@@ -60,16 +60,7 @@ export function ImproveSessions({
   const locale = useLocale();
   const money = useMoney();
   return (
-    <ListCard
-      title={t("title")}
-      counted={
-        isLoading
-          ? null
-          : more
-            ? t("countMore", { count: sessions.length })
-            : t("count", { count: sessions.length })
-      }
-    >
+    <ListCard title={t("title")}>
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading ? (

@@ -243,12 +243,12 @@ describe("what a collection's own page says", () => {
     expect(screen.getByText(new RegExp(`${MARK}12 chunks`))).toBeVisible();
   });
 
-  it("gives the documents tab a localized count and a compact visible badge", async () => {
+  it("gives the documents tab a localized count for a screen reader alone", async () => {
     await mountDetail();
 
     const documents = screen.getByRole("tab", { name: `${MARK}Documents` });
     expect(documents).toHaveAttribute("aria-description", `${MARK}57 documents`);
-    expect(documents).toHaveTextContent("57");
+    expect(documents).not.toHaveTextContent("57");
   });
 
   it("offers localized file actions to a caller who may upload", async () => {

@@ -243,13 +243,6 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
   return (
     <ListCard
       title={t("reusableIntegrations")}
-      counted={
-        isLoading || local.isLoading
-          ? null
-          : error || local.error
-            ? undefined
-            : t("integrationsCount", { count: rows.length })
-      }
       fill
       contentClassName="flex min-h-0 flex-1 flex-col p-0"
       controls={

@@ -394,8 +394,6 @@ export default function DatasetPage({ params }: PageProps) {
                 namedByPage
                 contentClassName="p-0"
                 title={t("cases")}
-                // The header already counts the newest version's cases, by their split.
-                counted={version === null ? undefined : t("caseCount", { count: cases.total })}
                 controls={
                   <div data-case-controls className="flex min-w-0 flex-wrap items-center gap-2">
                     {versions.length > 1 && (

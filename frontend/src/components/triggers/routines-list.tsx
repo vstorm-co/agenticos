@@ -139,7 +139,6 @@ function RoutineResults({
         fill
         namedByPage
         title={t("activityTitle")}
-        counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
           !filtered ? (
             <SearchInput
@@ -176,7 +175,10 @@ function RoutineResults({
             className="my-6"
           />
         ) : loading ? (
-          <LoadingState variant="skeleton-list" rows={4} />
+          <LoadingState
+            rows={7}
+            className="max-md:[&>div]:bg-card max-md:space-y-2 max-md:divide-y-0 max-md:[&>div]:min-h-18 max-md:[&>div]:rounded-2xl max-md:[&>div]:px-4 md:[&>div]:min-h-20"
+          />
         ) : items.length === 0 ? (
           <ListCardEmpty
             icon={CalendarClock}

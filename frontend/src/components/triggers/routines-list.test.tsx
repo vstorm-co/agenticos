@@ -101,7 +101,6 @@ it("lists scheduled tasks and monitoring in the same searchable list", async () 
   render(<RoutinesList />);
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.getByText("Client mail")).toBeVisible();
-  expect(screen.getByText("2 routines")).toBeVisible();
   // Readiness is asked for the scheduled tasks on screen, never for a monitor.
   expect(readiness).toHaveBeenLastCalledWith(["task"]);
   await userEvent.type(screen.getByPlaceholderText("Search routines"), "urgent");
@@ -114,7 +113,6 @@ it("shows only the linked routine and can clear its URL filter", async () => {
   const { rerender } = render(<RoutinesList />);
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
-  expect(screen.getByText("1 routine")).toBeVisible();
 
   await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(window.location.search).toBe("");
@@ -131,7 +129,6 @@ it("looks up the chosen agent without requesting the organization-wide list", ()
   expect(state.agentQuery).toHaveBeenLastCalledWith("support");
   expect(screen.getByText("Morning handoff")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
-  expect(screen.getByText("1 routine")).toBeVisible();
 });
 
 it("does not show a watch or other routine when the linked routine is unavailable", () => {
@@ -170,8 +167,8 @@ it("loads as routine rows instead of a table with an unrelated header", () => {
   const loading = screen.getByRole("status", { name: "Loading" });
   expect(loading).toBeVisible();
   expect(loading.querySelector("table")).toBeNull();
-  expect(loading.children).toHaveLength(4);
-  expect(loading.querySelectorAll(".rounded-xl")).toHaveLength(4);
+  expect(loading.children).toHaveLength(7);
+  expect(loading.querySelectorAll(".min-h-14")).toHaveLength(7);
   expect(screen.queryByText("Weekly report")).not.toBeInTheDocument();
 });
 

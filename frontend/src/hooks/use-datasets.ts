@@ -1,5 +1,6 @@
 "use client";
 
+import { fromLists } from "@/lib/from-lists";
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -132,6 +133,7 @@ export function useDataset(datasetId: string) {
   const query = useQuery({
     queryKey: qk.datasets.detail(datasetId),
     queryFn: () => apiClient.get<Dataset>(`/datasets/${datasetId}`),
+    placeholderData: () => fromLists<Dataset>(queryClient, qk.datasets.lists(), datasetId),
     enabled: datasetId !== "",
   });
   const update = useMutation({

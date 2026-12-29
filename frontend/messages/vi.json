@@ -5494,7 +5494,6 @@
     "integrationDetails": "Kết nối / lịch",
     "integrationsDescription": "Các nguồn tái sử dụng cấp dữ liệu cho kho tri thức của bạn. Dịch vụ cục bộ cung cấp xử lý embedding và OCR trong mạng riêng của bạn.",
     "integrationsEmpty": "Chưa có tích hợp nào",
-    "integrationsCount": "{count, plural, other {# tích hợp}}",
     "reusableIntegrations": "Tích hợp",
     "save": "Lưu",
     "saving": "Đang lưu…",
@@ -8099,7 +8098,6 @@
       "newWorkflow": "Quy trình mới",
       "catalog": "Quy trình",
       "shownCount": "{count, plural, =1 {1 quy trình} other {# quy trình}}",
-      "shownOfTotal": "Hiển thị {visible} trên {total}",
       "noWorkflowsYet": "Chưa có quy trình nào",
       "createFirst": "Tạo một quy trình để nối các bước thành một tự động hoá.",
       "nobodyHasShared": "Chưa có quy trình nào được chia sẻ cho bạn.",
@@ -8227,7 +8225,6 @@
         "outlook": "Outlook",
         "app": "Một trang"
       },
-      "runsCount": "{count, plural, other {# run}}",
       "runsEmpty": "Chưa có run nào",
       "runsEmptyDetail": "Bắt đầu một run để thử bản nháp, hoặc xuất bản và để nó được kích hoạt.",
       "runTestDescription": "Một run kiểm thử của bản nháp như lúc nó bắt đầu.",
@@ -8435,7 +8432,6 @@
       "runsNoMatchDetail": "Xoá một bộ lọc để xem thêm run.",
       "logsTitle": "Nhật ký",
       "logsDescription": "Những gì nhật ký nhanh của quy trình này đã ghi qua các run, mới nhất trước.",
-      "logsCount": "{count, plural, =0 {Không có dòng nào} other {# dòng}}",
       "logColumns": {
         "time": "Thời gian",
         "step": "Bước",
@@ -8464,7 +8460,6 @@
       "logsFailedDetail": "Kiểm tra kết nối của bạn và thử lại.",
       "logsRetry": "Thử lại",
       "alertsTitle": "Cảnh báo",
-      "alertsCount": "{count, plural, =0 {Không có cảnh báo} other {# cảnh báo}}",
       "alertsFailed": "Không tải được các cảnh báo",
       "alertsFailedDetail": "Các quy tắc cảnh báo chưa tải được. Không mất gì cả; hãy thử lại.",
       "alertsEmptyDetail": "Thêm cảnh báo để báo cho mọi người khi có việc xảy ra quá thường xuyên trong nhật ký của quy trình này, ví dụ năm lần lỗi trong mười lăm phút.",
@@ -8841,7 +8836,6 @@
         "sourceLabel": "Nguồn",
         "recorded": "Đã ghi lúc",
         "count": "{count, plural, other {# ký ức}}",
-        "noteCount": "{count, plural, other {# ghi chú}}",
         "kind": {
           "all": "Mọi loại",
           "fact": "Sự kiện",
@@ -9056,7 +9050,6 @@
       "stateUnconfigured": "Chưa cấu hình",
       "stateUnhealthy": "Đang lỗi",
       "suspended": "Đã tạm khoá",
-      "totalCount": "Tổng {count, number}",
       "tryAgain": "Thử lại",
       "user": "Người dùng",
       "view": "Xem",
@@ -9290,7 +9283,6 @@
       "restore": "Khôi phục",
       "saving": "Đang lưu…",
       "searchAgents2": "Tìm agent",
-      "shownOfTotal": "Hiển thị {visible} trên {total}",
       "spendsWithoutCeilingIts": "Chi tiêu không có mức trần riêng",
       "squareImagesLookBest": "Ảnh vuông trông đẹp nhất. Tối đa 2MB.",
       "stopsAnsweringEverywhereAvailable": "Nó ngừng trả lời ở mọi nơi nó khả dụng. Các phiên bản, run và lịch sử của nó vẫn được giữ, và có thể khôi phục.",
@@ -9630,7 +9622,6 @@
       "whatsappLateTemplateUnlisted": "{name} · {language} (Meta không còn liệt kê mẫu này là khả dụng)",
       "whatsappNoLateTemplate": "Không có mẫu trả lời muộn",
       "whatsappNoLateTemplateHint": "Chưa đặt mẫu trả lời muộn. Câu trả lời hoàn tất sau khung 24 giờ sẽ được giữ lại cho đến khi khách hàng nhắn lại.",
-      "registeredCount": "{count, plural, =1 {Đã đăng ký 1 kênh} other {Đã đăng ký # kênh}}",
       "publicLineSwitch": "Trả lời người khác mà không có tài khoản",
       "publicLineHint": "Những khách hàng không liên kết một tài khoản sẽ nhận được câu trả lời từ đặc vụ chứ không phải đồng nghiệp.",
       "publicLineNoLimit": "Đường dây này cần giới hạn chi tiêu trước tiên: chi tiêu hàng tháng cho đại lý hoặc tổ chức mỗi tháng.",
@@ -9922,7 +9913,6 @@
       "serverDidNotReturn": "Máy chủ không trả về danh mục vai trò. Hãy thử tải lại trang.",
       "shareableLink": "Liên kết chia sẻ",
       "shared": "được chia sẻ",
-      "storedCount": "{count, plural, =1 {1 tổ chức} other {# tổ chức}}",
       "switch": "Rẽ nhánh",
       "switchBetweenWorkspacesManage": "Chuyển đổi giữa các tổ chức, quản lý thành viên và tạo tổ chức mới để cộng tác với nhóm của bạn.",
       "transferOwnership": "Chuyển quyền sở hữu",
@@ -10103,7 +10093,6 @@
       "anyVersion": "Mọi phiên bản",
       "approvalCount": "{count, plural, =1 {1 yêu cầu} other {# yêu cầu}}",
       "approvals": "Phê duyệt",
-      "approvalsCounted": "{waiting, plural, =0 {Không có gì đang chờ} =1 {1 đang chờ} other {# đang chờ}} · {decided, plural, =1 {1 đã quyết định trong khoảng này} other {# đã quyết định trong khoảng này}}",
       "approvalsTitle": "Phê duyệt",
       "approve": "Phê duyệt",
       "argumentSchema": "Schema đối số",
@@ -10333,7 +10322,6 @@
       "modalityVoiceCalls": "Cuộc gọi thoại",
       "reconnected": "{count, plural, other {Đã kết nối lại # lần}}",
       "stepApprovalsTitle": "Các bước quy trình đang chờ bạn",
-      "stepApprovalsCounted": "{count, plural, other {# đang chờ}}",
       "stepApprovalExpires": "hết hạn {at}",
       "stepApprovalNamed": "{count, plural, other {# người phê duyệt được chỉ định}}",
       "stepApprovalReview": "Xem đề xuất",
@@ -10484,7 +10472,6 @@
       "agentsCanStillKeep": "Agent vẫn lưu tệp khi không có. Hãy thêm kết nối khi agent cần một shell thật.",
       "noSandboxConnectionsYet": "Chưa có kết nối sandbox nào",
       "pageDescription": "Nơi agent lưu tệp và chạy mã, tách biệt với mọi thứ khác. Bản triển khai tiêu chuẩn tự thiết lập sandbox riêng; chỉ thêm kết nối ở đây nếu muốn chạy ở nơi khác. Key của mỗi kết nối được giữ trong vault.",
-      "registeredCount": "{count, plural, =1 {1 kết nối} other {# kết nối}}",
       "sandboxConnections": "Kết nối sandbox",
       "sandboxes2": "Sandbox",
       "tabConnections": "Kết nối",
@@ -10770,7 +10757,6 @@
       "accessTo": "Quyền truy cập {name}",
       "addKey": "Thêm key",
       "pageDescription": "Mọi key mà tổ chức này đã lưu. Được mã hoá, gắn với tổ chức này, và không bao giờ đọc lại được - key có thể được thay thế, không thể được tiết lộ.",
-      "storedCount": "{count, plural, =1 {Đã lưu 1 key} other {Đã lưu # key}}",
       "vault": "Vault",
       "whoCanBindKey": "Ai có thể gắn key này vào agent, và ai có thể xoay vòng hoặc xoá nó. Một key không ai chạm tới được là một capability không ai cấu hình được.",
       "connectedAccounts": {
@@ -11014,7 +11000,6 @@
         "week": "7 ngày"
       },
       "finishedFigure": "Đã hoàn tất",
-      "finishedCaption": "{window, select, day {trong 24 giờ qua} other {trong 7 ngày qua}}",
       "deadFigure": "Đã chết",
       "deadShare": "{share} số đã hoàn tất",
       "noneDead": "không có",
@@ -11023,7 +11008,6 @@
       "waitNone": "không có gì đến hạn đang chờ",
       "slowestFigure": "Nhận chậm nhất (p95)",
       "byKind": "Theo loại",
-      "kindsCount": "{count, plural, =0 {không có loại nào} =1 {1 loại} other {# loại}}",
       "columns": {
         "finished": "Đã hoàn tất",
         "dead": "Đã chết",
@@ -12189,7 +12173,6 @@
             "cancelled": "Đã kết thúc",
             "stopped": "Dừng mà không thay đổi"
           },
-          "countMore": "{count} mới nhất",
           "more": "Hiện các phiên cũ hơn"
         }
       },
@@ -16702,7 +16685,6 @@
     "deleted": "Đã xoá nhóm",
     "memberAdded": "Đã thêm vào nhóm",
     "memberRemoved": "Đã gỡ khỏi nhóm",
-    "groupCount": "{count, plural, =0 {Không có nhóm} =1 {1 nhóm} other {# nhóm}}",
     "membersOf": "Thành viên của {name}",
     "memberCount": "{count, plural, =1 {1 thành viên} other {# thành viên}}",
     "emptyTitle": "Chưa có nhóm nào",
@@ -16812,7 +16794,6 @@
     "ofCap": "trên giới hạn {cap} hằng tháng - còn {left}",
     "quality": {
       "title": "Chất lượng câu trả lời",
-      "ratingCount": "{count, plural, =0 {Chưa có đánh giá} =1 {1 đánh giá} other {# đánh giá}} · 30 ngày",
       "emptyTitle": "Chưa ai ở đây đánh giá câu trả lời",
       "emptyWhy": "Khi mọi người trong {name} đánh giá câu trả lời của agent bằng biểu tượng ngón tay, mức độ hữu ích của các câu trả lời sẽ hiện ở đây, cùng với những câu bị không thích.",
       "noRatings": "Không có đánh giá nào trong 30 ngày qua",
@@ -16856,7 +16837,6 @@
     "notYours": "Ánh xạ danh bạ dành cho người quản lý thành viên",
     "askAnAdmin": "Để xem chúng cần quyền quản lý thành viên. Hãy hỏi quản trị viên của tổ chức này.",
     "listTitle": "Ánh xạ",
-    "mappingCount": "{count, plural, =0 {Không có ánh xạ} =1 {1 ánh xạ} other {# ánh xạ}}",
     "externalGroup": "Nhóm danh bạ",
     "externalGroupHint": "DN của một nhóm LDAP, hoặc một giá trị của groups claim từ provider OIDC. Không phân biệt hoa thường.",
     "role": "Vai trò",
@@ -19081,7 +19061,6 @@
     "title": "Agent từ xa",
     "pageDescription": "Agent của nhà cung cấp khác mà agent của bạn có thể giao việc qua A2A.",
     "listTitle": "Các agent từ xa đã đăng ký",
-    "registeredCount": "{count, plural, =1 {1 đã đăng ký} other {# đã đăng ký}}",
     "emptyTitle": "Chưa có agent từ xa nào",
     "emptyDescription": "Đăng ký một agent bằng địa chỉ thẻ agent A2A của nó.",
     "register": "Đăng ký một agent",
@@ -20441,7 +20420,6 @@
   "knowledgeGaps": {
     "tab": "Khoảng trống tri thức",
     "title": "Khoảng trống tri thức",
-    "topicCount": "{count, plural, =0 {Không có chủ đề} =1 {1 chủ đề} other {# chủ đề}}",
     "descriptionCollection": "Các câu hỏi mà các agent đã tìm trong kho tri thức này nhưng không thấy gì liên quan, hoặc đã trả lời mà không biết, được nhóm theo chủ đề.",
     "descriptionAgent": "Các câu hỏi mà agent này đã tìm trong các kho tri thức của nó nhưng không thấy gì liên quan, hoặc đã trả lời mà không biết, được nhóm theo chủ đề.",
     "nothingAutomatic": "Không có gì được tự động thêm vào kho tri thức. Khi một chủ đề cần tài liệu, sẽ có người thêm vào.",
@@ -20884,7 +20862,6 @@
       "checkStage": "Giai đoạn kiểm tra skill · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {Chưa có run nào} =1 {1 run của 1 agent} other {# run của {agents, plural, =1 {1 agent} other {# agent}}}}",
       "emptyTitle": "Chưa có agent nào được kiểm thử trên dataset này",
       "emptyBody": "Hãy chạy một agent trên các trường hợp này để xem nó đạt những trường hợp nào, so với các phiên bản trước ra sao và tốn bao nhiêu.",
       "unnamedAgent": "Một agent bạn không thể xem"
@@ -33502,7 +33479,6 @@
       "spam": "Spam",
       "other": "Lý do khác"
     },
-    "reportCount": "{count, plural, other {# báo cáo}}",
     "emptyHint": "Khi thành viên báo cáo một tin nhắn, nó sẽ xuất hiện ở đây.",
     "retry": "Thử lại",
     "noteQuoted": "“{note}”",

@@ -68,7 +68,6 @@ describe("the reported messages", () => {
     state.dismiss.mockResolvedValue({});
     render(<ContentReportsSection />);
     expect(state.reports).toHaveBeenCalledWith("open", true);
-    expect(screen.getByText("1 report")).toBeInTheDocument();
     const row = screen.getByRole("listitem");
     expect(within(row).getByText("Anna")).toBeInTheDocument();
     expect(within(row).getByText("Harassment")).toBeInTheDocument();
@@ -153,7 +152,6 @@ describe("the reported messages", () => {
     const fetchNextPage = vi.fn();
     listed([REPORT], { total: 120, fetchNextPage });
     render(<ContentReportsSection />);
-    expect(screen.getByText("120 reports")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(fetchNextPage).toHaveBeenCalled();
   });

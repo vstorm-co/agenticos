@@ -1,5 +1,7 @@
 "use client";
 
+import { CatalogLoading } from "@/components/states/catalog-loading";
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { Network, Plus, Lock, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -8,7 +10,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { RegisterRemoteAgentDialog } from "@/components/remote-agents/register-remote-agent-dialog";
 import { RemoteAgentList } from "@/components/remote-agents/remote-agent-list";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button, ListCard, ListCardEmpty, Skeleton } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty } from "@/components/ui";
 import { useExternalAgents, usePermissions } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 import { Perm } from "@/types/permissions";
@@ -32,6 +34,7 @@ export default function RemoteAgentsPage() {
   } = usePermissions();
   const canRead = can(Perm.agentsView);
   const { agents, isLoading, error, retry, register, refresh, remove } = useExternalAgents(canRead);
+  useListSize("remote", isLoading || error !== null ? undefined : agents.length);
   const canManage = can(Perm.agentsCreate);
   const [registering, setRegistering] = useState(false);
 
@@ -61,22 +64,10 @@ export default function RemoteAgentsPage() {
         empty={!isLoading && error === null && agents.length === 0}
         data-tour="remote-agents-list"
         title={t("listTitle")}
-        counted={
-          isLoading || error !== null ? null : t("registeredCount", { count: agents.length })
-        }
         contentClassName="p-0"
       >
         {permissionsLoading || isLoading ? (
-          <div
-            role="status"
-            aria-busy="true"
-            aria-label={t("listTitle")}
-            className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-          >
-            {[0, 1, 2].map((card) => (
-              <Skeleton key={card} className="h-60 rounded-2xl" />
-            ))}
-          </div>
+          <CatalogLoading kind="remote" />
         ) : permissionsError ? (
           <ErrorState
             description={getErrorMessage(permissionsError, errors)}

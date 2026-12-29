@@ -330,7 +330,6 @@ export function CaseTable({
       <ListCard
         namedByPage
         title={t("title", { count: total })}
-        counted={isLoading || error ? null : t("title", { count: total })}
         contentClassName="space-y-3 px-0 py-3"
         controls={
           <>

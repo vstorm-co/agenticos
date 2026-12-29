@@ -1,5 +1,7 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
+import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useEffect, useRef, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -83,6 +85,7 @@ export default function TablesPage() {
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
   });
+  useListSize("table", isLoading || error || search !== "" ? undefined : total);
   const { templates } = useTableTemplates();
   const { can } = usePermissions();
   const { boards, ensure } = useDurableTasks();
@@ -149,7 +152,6 @@ export default function TablesPage() {
           layout="grid"
           aria-label={th("recent")}
           title={th("recent")}
-          counted={isLoading ? null : t("shownCount", { count: total })}
           controls={
             // Search beside the filters, as every other list has it: in the header,
             // a phone folded it into the page's menu.
@@ -208,7 +210,7 @@ export default function TablesPage() {
           data-tour="tables-catalog"
         >
           {isLoading && tables.length === 0 ? (
-            <RecentTables tables={[]} loading />
+            <CatalogLoading kind="table" />
           ) : error && tables.length === 0 ? (
             <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
           ) : tables.length === 0 ? (

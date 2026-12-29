@@ -1709,7 +1709,7 @@ describe("connected servers across catalog pages", () => {
     expect(screen.getByRole("group", { name: "Linear" })).toBeVisible();
     expect(screen.getByRole("group", { name: "Remote Registry" })).toBeVisible();
     expect(screen.getByRole("group", { name: "NetBox" })).toBeVisible();
-    expect(screen.getByText("4 servers")).toBeVisible();
+    expect(screen.getAllByRole("group")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     expect(
       listCalls().every((path) => new URLSearchParams(path.split("?")[1]).get("skip") === "0"),
@@ -1751,7 +1751,7 @@ describe("connected servers across catalog pages", () => {
 
     const card = await screen.findByRole("group", { name: "netbox" });
     expect(screen.getAllByRole("group", { name: "netbox" })).toHaveLength(1);
-    expect(screen.getByText("1 server")).toBeVisible();
+    expect(screen.getAllByRole("group")).toHaveLength(1);
     await userEvent.click(
       within(card).getByRole("button", { name: "Manage 3 connections on netbox" }),
     );
@@ -1794,7 +1794,6 @@ describe("connected servers across catalog pages", () => {
 
     expect(await screen.findByRole("group", { name: "GitHub" })).toBeVisible();
     expect(screen.getAllByRole("group")).toHaveLength(48);
-    expect(screen.getByText("48 servers")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     expect(screen.queryByRole("group", { name: last.name })).toBeNull();
   });
@@ -1830,7 +1829,6 @@ describe("connected servers across catalog pages", () => {
     expect(dialog.queryByRole("button", { name: "More for netbox" })).toBeNull();
     await userEvent.keyboard("{Escape}");
     expect(screen.getAllByRole("group")).toHaveLength(1);
-    expect(screen.getByText("1 server")).toBeVisible();
   });
 
   it("opens an off-page custom bookmark and refreshes its account group after a disconnect", async () => {
@@ -1953,11 +1951,11 @@ describe("connected servers across catalog pages", () => {
     await userEvent.type(screen.getByLabelText("Search servers…"), "netbox");
 
     expect(await screen.findByRole("group", { name: "netbox" })).toBeVisible();
-    expect(screen.getByText("1 server")).toBeVisible();
+    expect(screen.getAllByRole("group")).toHaveLength(1);
     expect(screen.queryByRole("group", { name: "Grafana" })).toBeNull();
     await filterBy("Connection state", "Not connected");
     await waitFor(() => expect(screen.queryByRole("group", { name: "netbox" })).toBeNull());
-    expect(screen.getByText("0 servers")).toBeVisible();
+    expect(screen.queryAllByRole("group")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 });

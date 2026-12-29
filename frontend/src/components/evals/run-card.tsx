@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { Meter } from "@/components/ui/meter";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -113,5 +114,35 @@ export function EvalRunCard({ run, agentName }: { run: EvalRun; agentName?: stri
         </Button>
       </div>
     </Card>
+  );
+}
+
+/** The cards' place while the runs are read. */
+export function EvalCardsLoading({ cards = 6 }: { cards?: number }) {
+  const t = useTranslations("states");
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={t("loading")}
+      className="grid grid-cols-1 gap-3 lg:grid-cols-2"
+    >
+      {Array.from({ length: cards }, (_, index) => (
+        <Card key={index} aria-hidden="true" className="flex h-36 flex-col rounded-2xl p-5">
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2.5">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-3.5 w-1/2" />
+            </div>
+            <Skeleton className="h-5.5 w-32 rounded-full" />
+          </div>
+          <div className="mt-auto flex items-center justify-between">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
+          </div>
+        </Card>
+      ))}
+    </div>
   );
 }

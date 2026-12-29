@@ -1,5 +1,8 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { fromLists } from "@/lib/from-lists";
+import { PageLoading } from "@/components/states/page-loading";
 import { regroupConfig } from "@/components/tables/kanban-regroup";
 import { TABLE_SYSTEM_COLUMNS } from "@/lib/table-system-columns";
 
@@ -50,7 +53,7 @@ import { HiddenColumnsPopover } from "@/components/tables/hidden-columns-popover
 import { ViewSettingsPopover } from "@/components/tables/view-settings-popover";
 import { TableDisplayContext } from "@/components/tables/table-display-context";
 import { DEFAULT_TABLE_DISPLAY, orderedTableColumns, viewColumnKey } from "@/lib/table-display";
-import type { TableDisplay } from "@/types/tables";
+import type { TableListItem, TableDisplay } from "@/types/tables";
 import { useFormulaProblem } from "@/components/tables/formula-problem";
 import { SplitView } from "@/components/ui/side-panel";
 import { RecordDetailSheet } from "@/components/tables/record-detail-sheet";
@@ -215,15 +218,13 @@ export function TableDetail({
   id,
   embedded = false,
   actionsSlot = null,
-  loadingAs = "pending",
 }: {
   id: string;
   embedded?: boolean;
-  /** What stands in while the table loads: a task board shows lanes, not a spinner. */
-  loadingAs?: "pending" | "skeleton-board";
   /** Where an embedded board puts its primary action: the page header that hosts it. */
   actionsSlot?: HTMLElement | null;
 }) {
+  const queryClient = useQueryClient();
   const t = useTranslations("pages.tables.detail");
   const phone = usePhoneLayout();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -444,8 +445,23 @@ export function TableDetail({
   });
   const matching = useTableRecordCount(id, { filters: applied, search });
 
-  if (isLoading || (!!effectiveViewId && effectiveViewId !== ALL_RECORDS_VIEW_ID && viewsLoading))
-    return <LoadingState variant={loadingAs} />;
+  if (isLoading || (!!effectiveViewId && effectiveViewId !== ALL_RECORDS_VIEW_ID && viewsLoading)) {
+    const known = fromLists<TableListItem>(queryClient, ["tables", "list"], id);
+    const board = tab === "kanban" || (tabParam === null && known?.view_kinds[0] === "kanban");
+    return embedded ? (
+      <LoadingState variant="skeleton-board" />
+    ) : (
+      <PageLoading
+        section={{ label: tp("title"), href: ROUTES.TABLES }}
+        name={known?.name}
+        icon="square"
+        summary
+        className="flex min-h-0 flex-1 flex-col gap-4"
+      >
+        <LoadingState variant={board ? "skeleton-board" : "skeleton-table"} className="flex-1" />
+      </PageLoading>
+    );
+  }
   if (error || !table)
     return (
       <ErrorState

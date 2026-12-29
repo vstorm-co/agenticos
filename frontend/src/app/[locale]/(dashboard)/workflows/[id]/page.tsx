@@ -217,7 +217,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
           title={t("notFound")}
           breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: t("notFound") }]}
         />
-        <ListCard title={t("notFound")} counted={null}>
+        <ListCard title={t("notFound")}>
           <ListCardEmpty icon={Workflow} title={t("notFound")} description={t("notFoundDetail")} />
         </ListCard>
       </div>

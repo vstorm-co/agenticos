@@ -214,9 +214,7 @@ describe("KnowledgeIntegrations", () => {
     serve("owner", [UNASSIGNED], true, [server]);
     render(<KnowledgeIntegrations targets={TARGETS} />, { wrapper });
 
-    // Counted once both lists are read: the source alone.
-    expect(await screen.findByText("1 integration")).toBeVisible();
-    expect(screen.getByText("Handbook drive")).toBeVisible();
+    expect(await screen.findByText("Handbook drive")).toBeVisible();
     expect(screen.queryByText("Whisper")).not.toBeInTheDocument();
   });
 
@@ -236,7 +234,6 @@ describe("KnowledgeIntegrations", () => {
     await userEvent.keyboard("{Escape}");
     const source = await openRowActions("Handbook drive");
     expect(source.getByRole("menuitem", { name: "Use in knowledge base" })).toBeVisible();
-    expect(screen.getByText("2 integrations")).toBeVisible();
   });
 
   it("lets one integration be used in a second knowledge base", async () => {

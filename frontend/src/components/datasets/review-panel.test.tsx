@@ -109,7 +109,6 @@ describe("ReviewPanel", () => {
   it("shows all results immediately without a queue policy or review-state segments", () => {
     state.answer = { total: 1, scores: [SCORE] };
     render(<ReviewPanel dataset={dataset()} />);
-    expect(screen.getByText("1 result")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /How long is the return window/ }),
     ).toBeInTheDocument();

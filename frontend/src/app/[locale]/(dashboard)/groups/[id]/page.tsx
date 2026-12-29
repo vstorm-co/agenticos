@@ -1,5 +1,7 @@
 "use client";
 
+import { CatalogLoading } from "@/components/states/catalog-loading";
+import { PageLoading } from "@/components/states/page-loading";
 import { use, useState } from "react";
 import Link from "next/link";
 import {
@@ -68,7 +70,6 @@ const KINDS: readonly {
 export default function GroupPage({ params }: PageProps) {
   const t = useTranslations("groups");
   const tErrors = useTranslations("errors");
-  const ts = useTranslations("states");
   const tc = useTranslations("common");
   const { id } = use(params);
   const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
@@ -93,19 +94,20 @@ export default function GroupPage({ params }: PageProps) {
 
   if (groupsLoading)
     return (
-      <div className="space-y-6" role="status" aria-label={ts("loading")}>
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-9 w-64" />
-        </div>
+      <PageLoading
+        section={{ label: t("departmentsTitle"), href: ROUTES.GROUPS }}
+        icon="square"
+        actions={3}
+        className="space-y-8"
+      >
+        <ResourceSkeleton />
         {(seesRuns || leads) && (
           <div className="grid gap-4 lg:grid-cols-2">
             <Skeleton className="h-64 w-full rounded-2xl" />
             <Skeleton className="h-64 w-full rounded-2xl" />
           </div>
         )}
-        <ResourceSkeleton />
-      </div>
+      </PageLoading>
     );
   if (groupError)
     return (
@@ -289,10 +291,9 @@ function GroupResources({ resources, onAdd }: { resources: GroupResource[]; onAd
 
 function ResourceSkeleton() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-hidden>
-      {[0, 1, 2].map((card) => (
-        <Skeleton key={card} className="h-56 w-full rounded-2xl max-md:h-16" />
-      ))}
+    <div className="space-y-4">
+      <Skeleton className="h-6 w-44" />
+      <CatalogLoading kind="explore" count={3} />
     </div>
   );
 }

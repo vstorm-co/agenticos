@@ -5494,7 +5494,6 @@
     "integrationDetails": "Koppeling / planning",
     "integrationsDescription": "Herbruikbare bronnen voeden je kennisbanken. Dienstverbindingen zijn de embedding- en OCR-eindpunten die je collecties gebruiken.",
     "integrationsEmpty": "Nog geen integraties",
-    "integrationsCount": "{count, plural, one {# integratie} other {# integraties}}",
     "reusableIntegrations": "Integraties",
     "save": "Opslaan",
     "saving": "Opslaan…",
@@ -7983,7 +7982,6 @@
       "newWorkflow": "Nieuwe workflow",
       "catalog": "Workflows",
       "shownCount": "{count, plural, =1 {1 workflow} other {# workflows}}",
-      "shownOfTotal": "{visible} van {total} getoond",
       "noWorkflowsYet": "Nog geen workflows",
       "createFirst": "Maak een workflow aan om stappen aan elkaar te koppelen tot een automatisering.",
       "nobodyHasShared": "Er is nog geen workflow met je gedeeld.",
@@ -8111,7 +8109,6 @@
         "outlook": "Outlook",
         "app": "Een pagina"
       },
-      "runsCount": "{count, plural, one {# run} other {# runs}}",
       "runsEmpty": "Nog geen runs",
       "runsEmptyDetail": "Start een run om het concept te proberen, of publiceer hem en laat hem door een trigger starten.",
       "runTestDescription": "Een testrun van het concept zoals het was bij de start van de run.",
@@ -8317,7 +8314,6 @@
       "runsNoMatchDetail": "Wis een filter om meer runs te zien.",
       "logsTitle": "Logs",
       "logsDescription": "Wat de quick logs van deze workflow in al zijn runs schreven, nieuwste eerst.",
-      "logsCount": "{count, plural, =0 {Geen regels} one {# regel} other {# regels}}",
       "logColumns": {
         "time": "Tijd",
         "step": "Stap",
@@ -8346,7 +8342,6 @@
       "logsFailedDetail": "Controleer je verbinding en probeer het opnieuw.",
       "logsRetry": "Opnieuw proberen",
       "alertsTitle": "Waarschuwingen",
-      "alertsCount": "{count, plural, =0 {Geen waarschuwingen} one {# waarschuwing} other {# waarschuwingen}}",
       "alertsFailed": "Kon de waarschuwingen niet laden",
       "alertsFailedDetail": "De waarschuwingsregels zijn niet geladen. Er is niets verloren; probeer het opnieuw.",
       "alertsEmptyDetail": "Voeg een waarschuwing toe om mensen te laten weten wanneer iets te vaak gebeurt in het log van deze workflow, zoals vijf fouten in vijftien minuten.",
@@ -8725,7 +8720,6 @@
         "sourceLabel": "Bron",
         "recorded": "Vastgelegd",
         "count": "{count, plural, one {# herinnering} other {# herinneringen}}",
-        "noteCount": "{count, plural, one {# notitie} other {# notities}}",
         "kind": {
           "all": "Alle soorten",
           "fact": "Feiten",
@@ -8940,7 +8934,6 @@
       "stateUnconfigured": "Niet geconfigureerd",
       "stateUnhealthy": "Falend",
       "suspended": "Geschorst",
-      "totalCount": "{count, number} totaal",
       "tryAgain": "Opnieuw proberen",
       "user": "Gebruiker",
       "view": "Bekijken",
@@ -9174,7 +9167,6 @@
       "restore": "Herstellen",
       "saving": "Opslaan…",
       "searchAgents2": "Agents zoeken",
-      "shownOfTotal": "{visible} van {total} getoond",
       "spendsWithoutCeilingIts": "Geeft uit zonder eigen plafond",
       "squareImagesLookBest": "Vierkante afbeeldingen zien er het best uit. Tot 2MB.",
       "stopsAnsweringEverywhereAvailable": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld.",
@@ -9528,7 +9520,6 @@
       "publicLineTableGrant": "{name}: {operations}",
       "publicLineVoiceCap": "Spraakberichten tot {mb} MB worden getranscribeerd",
       "publicLineVoiceNeedsCap": "Voor spraakberichten is een organisatielimiet vereist. Zolang die ontbreekt, weigert de bot spraakberichten.",
-      "registeredCount": "{count, plural, =1 {1 kanaal geregistreerd} other {# kanalen geregistreerd}}",
       "someone": "Iemand",
       "whatsappAccountId": "WhatsApp Business-account-ID",
       "whatsappAccountIdHint": "Het account waartoe het nummer behoort. Je vindt het naast het nummer onder API setup.",
@@ -9806,7 +9797,6 @@
       "serverDidNotReturn": "De server gaf de rollencatalogus niet terug. Probeer de pagina te herladen.",
       "shareableLink": "Deelbare link",
       "shared": "gedeeld",
-      "storedCount": "{count, plural, =1 {1 organisatie} other {# organisaties}}",
       "switch": "Wisselen",
       "switchBetweenWorkspacesManage": "Wissel tussen organisaties, beheer leden en zet nieuwe op om met je team samen te werken.",
       "transferOwnership": "Eigendom overdragen",
@@ -9988,7 +9978,6 @@
       "anyVersion": "Elke versie",
       "approvalCount": "{count, plural, =1 {1 verzoek} other {# verzoeken}}",
       "approvals": "Goedkeuringen",
-      "approvalsCounted": "{waiting, plural, =0 {Er wacht niets} =1 {1 verzoek wacht} other {# verzoeken wachten}} · {decided, plural, =1 {1 verzoek afgehandeld in deze periode} other {# verzoeken afgehandeld in deze periode}}",
       "approvalsTitle": "Goedkeuringen",
       "approve": "Goedkeuren",
       "argumentSchema": "Argumentschema",
@@ -10218,7 +10207,6 @@
       "modalityVoiceCalls": "Spraakgesprekken",
       "reconnected": "{count, plural, one {Eén keer opnieuw verbonden} other {# keer opnieuw verbonden}}",
       "stepApprovalsTitle": "Workflowstappen die op jou wachten",
-      "stepApprovalsCounted": "{count, plural, one {# wacht} other {# wachten}}",
       "stepApprovalExpires": "verloopt {at}",
       "stepApprovalNamed": "{count, plural, one {# genoemde goedkeurder} other {# genoemde goedkeurders}}",
       "stepApprovalReview": "Voorstel beoordelen",
@@ -10368,7 +10356,6 @@
       "agentsCanStillKeep": "Agents bewaren bestanden ook zonder. Voeg een verbinding toe als een agent een echte shell nodig heeft.",
       "noSandboxConnectionsYet": "Nog geen sandboxkoppelingen",
       "pageDescription": "Waar agents bestanden bewaren en code uitvoeren, afgeschermd van al het andere. Een standaardinstallatie richt een eigen sandbox in; voeg hier alleen een koppeling toe als sandboxes ergens anders moeten draaien. De sleutel van elke koppeling blijft in de vault.",
-      "registeredCount": "{count, plural, =1 {1 koppeling} other {# koppelingen}}",
       "sandboxConnections": "Sandboxkoppelingen",
       "sandboxes2": "Sandboxes",
       "tabConnections": "Koppelingen",
@@ -10654,7 +10641,6 @@
       "accessTo": "Toegang tot {name}",
       "addKey": "Sleutel toevoegen",
       "pageDescription": "Elke sleutel die deze organisatie heeft opgeslagen. Versleuteld, gebonden aan deze organisatie en nooit meer leesbaar - een sleutel kan worden vervangen, niet onthuld.",
-      "storedCount": "{count, plural, =1 {1 sleutel opgeslagen} other {# sleutels opgeslagen}}",
       "vault": "Vault",
       "whoCanBindKey": "Wie deze sleutel aan een agent kan koppelen, en wie hem kan roteren of verwijderen. Een sleutel die niemand kan bereiken, is een capability die niemand kan configureren.",
       "connectedAccounts": {
@@ -10898,7 +10884,6 @@
         "week": "7 dagen"
       },
       "finishedFigure": "Afgerond",
-      "finishedCaption": "{window, select, day {in de afgelopen 24 uur} other {in de afgelopen 7 dagen}}",
       "deadFigure": "Definitief mislukt",
       "deadShare": "{share} van de afgeronde",
       "noneDead": "geen",
@@ -10907,7 +10892,6 @@
       "waitNone": "er wacht niets dat aan de beurt is",
       "slowestFigure": "Langste wachttijd (p95)",
       "byKind": "Per soort",
-      "kindsCount": "{count, plural, =0 {geen soorten} =1 {1 soort} other {# soorten}}",
       "columns": {
         "finished": "Afgerond",
         "dead": "Definitief mislukt",
@@ -12073,7 +12057,6 @@
             "cancelled": "Beëindigd",
             "stopped": "Gestopt zonder wijziging"
           },
-          "countMore": "Nieuwste {count}",
           "more": "Oudere sessies tonen"
         }
       },
@@ -16587,7 +16570,6 @@
     "deleted": "Groep verwijderd",
     "memberAdded": "Toegevoegd aan de groep",
     "memberRemoved": "Verwijderd uit de groep",
-    "groupCount": "{count, plural, =0 {Geen groepen} =1 {1 groep} other {# groepen}}",
     "membersOf": "Leden van {name}",
     "memberCount": "{count, plural, =1 {1 lid} other {# leden}}",
     "emptyTitle": "Nog geen groepen",
@@ -16697,7 +16679,6 @@
     "ofCap": "van de maandlimiet van {cap} - nog {left}",
     "quality": {
       "title": "Kwaliteit van antwoorden",
-      "ratingCount": "{count, plural, =0 {Geen beoordelingen} =1 {1 beoordeling} other {# beoordelingen}} · 30 dagen",
       "emptyTitle": "Hier heeft nog niemand een antwoord beoordeeld",
       "emptyWhy": "Als mensen in {name} het antwoord van een agent met een duim beoordelen, verschijnt hier hoe nuttig de antwoorden waren, met de antwoorden die ze niet goed vonden.",
       "noRatings": "Geen beoordelingen in de afgelopen 30 dagen",
@@ -16741,7 +16722,6 @@
     "notYours": "Directorykoppelingen zijn voor ledenbeheerders",
     "askAnAdmin": "Om ze te lezen, heb je het recht nodig om leden te beheren. Vraag het aan een beheerder van deze organisatie.",
     "listTitle": "Koppelingen",
-    "mappingCount": "{count, plural, =0 {Geen koppelingen} =1 {1 koppeling} other {# koppelingen}}",
     "externalGroup": "Directorygroep",
     "externalGroupHint": "Een LDAP-groeps-DN, of een waarde van de groups-claim van de OIDC-provider. Hoofdletters maken niet uit.",
     "role": "Rol",
@@ -18966,7 +18946,6 @@
     "title": "Externe agents",
     "pageDescription": "Agents van andere leveranciers waaraan je agents werk kunnen overdragen via A2A.",
     "listTitle": "Geregistreerde externe agents",
-    "registeredCount": "{count, plural, =1 {1 geregistreerd} other {# geregistreerd}}",
     "emptyTitle": "Nog geen externe agents",
     "emptyDescription": "Registreer er een via het adres van zijn A2A-agentkaart.",
     "register": "Een agent registreren",
@@ -20326,7 +20305,6 @@
   "knowledgeGaps": {
     "tab": "Kennislacunes",
     "title": "Kennislacunes",
-    "topicCount": "{count, plural, =0 {Geen onderwerpen} =1 {1 onderwerp} other {# onderwerpen}}",
     "descriptionCollection": "Vragen waarvoor agents in deze kennisbank zochten en niets relevants vonden, of die ze beantwoordden zonder het te weten, gegroepeerd per onderwerp.",
     "descriptionAgent": "Vragen waarvoor deze agent in zijn kennisbanken zocht en niets relevants vond, of die hij beantwoordde zonder het te weten, gegroepeerd per onderwerp.",
     "nothingAutomatic": "Er wordt niets automatisch aan een kennisbank toegevoegd. Wanneer een onderwerp een document nodig heeft, voegt een persoon het toe.",
@@ -20769,7 +20747,6 @@
       "checkStage": "Fase van skillcontrole · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {Nog geen runs} =1 {1 run van 1 agent} other {# runs van {agents, plural, =1 {1 agent} other {# agents}}}}",
       "emptyTitle": "Er is nog geen agent op deze dataset getest",
       "emptyBody": "Laat een agent deze testgevallen doorlopen om te zien voor welke hij slaagt, hoe hij zich verhoudt tot zijn eerdere versies, en wat het kost.",
       "unnamedAgent": "Een agent die je niet kunt zien"
@@ -33387,7 +33364,6 @@
       "spam": "Spam",
       "other": "Iets anders"
     },
-    "reportCount": "{count, plural, one {# melding} other {# meldingen}}",
     "emptyHint": "Als een lid een bericht meldt, verschijnt het hier.",
     "retry": "Opnieuw proberen",
     "noteQuoted": "‘{note}’",

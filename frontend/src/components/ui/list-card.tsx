@@ -3,7 +3,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePageToolbarSlot } from "@/components/ui/page-toolbar-slot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -17,12 +17,6 @@ import { cn } from "@/lib/utils";
  * list still reaches the bottom of the screen rather than ending halfway down.
  */
 const FILL = "flex flex-col max-md:shrink-0 max-md:grow md:min-h-0 md:flex-1";
-
-/**
- * A list with nothing in it yet says so in its empty state; a "0 skills" count
- * over it said it twice. A list filtered to nothing keeps its count.
- */
-const NO_COUNT_WHEN_EMPTY = "[&:has([data-empty=none])_[data-slot=list-count]]:hidden";
 
 export {
   ListCardEmpty,
@@ -39,7 +33,6 @@ export {
  */
 export function ListCard({
   title,
-  counted,
   controls,
   action,
   namedByPage = false,
@@ -56,7 +49,7 @@ export function ListCard({
 }: ListCardProps) {
   return namedByPage ? (
     <PageList
-      {...{ title, counted, controls, action, layout, fill, empty, contentClassName, headerTour }}
+      {...{ title, controls, action, layout, fill, empty, contentClassName, headerTour }}
       framed={framed}
       className={className}
       {...rest}
@@ -65,7 +58,7 @@ export function ListCard({
     </PageList>
   ) : (
     <SectionList
-      {...{ title, counted, controls, action, bare, layout, fill, empty, contentClassName }}
+      {...{ title, controls, action, bare, layout, fill, empty, contentClassName }}
       {...{ headerTour, className }}
       {...rest}
     >
@@ -77,14 +70,6 @@ export function ListCard({
 type ListCardProps = {
   ref?: import("react").Ref<HTMLDivElement>;
   title: string;
-  /**
-   * The count line, already formatted through the caller's ICU plural
-   * ("40 skills", "1 key stored") - the noun declines with the number, so no
-   * parameter can carry it (#362). `null` while the request is in flight
-   * draws a skeleton. Omit when the table needs no count line. Rendering "0 skills" before the answer would state
-   * something about the organization nothing has said yet.
-   */
-  counted?: string | null;
   /** The header's right side - a search box, a view toggle. */
   controls?: ReactNode;
   /**
@@ -137,7 +122,6 @@ type ListParts = Omit<ListCardProps, "namedByPage" | "framed">;
 /** A page's own list: a toolbar over the rows, the title for a screen reader. */
 function PageList({
   title,
-  counted,
   controls,
   action,
   layout = "panel",
@@ -162,7 +146,7 @@ function PageList({
       <Frame
         data-list-layout={layout}
         data-list-frame={framed ? "card" : "page"}
-        className={cn("min-w-0", fill && FILL, NO_COUNT_WHEN_EMPTY, className)}
+        className={cn("min-w-0", fill && FILL, className)}
         {...rest}
       >
         {inHeader ? (
@@ -170,7 +154,7 @@ function PageList({
         ) : (
           <CardHeader
             data-list-toolbar
-            hidden={empty || (counted === undefined && !controls && !action)}
+            hidden={empty || (!controls && !action)}
             data-tour={headerTour}
             className={cn(
               // A column narrowed by an open side panel puts the count on a second line
@@ -188,21 +172,10 @@ function PageList({
                 {controls}
               </div>
             )}
-            {counted !== undefined && (
-              <div
-                data-slot="list-count"
-                className="text-muted-foreground shrink-0 text-xs tabular-nums sm:ml-auto"
-              >
-                {counted === null ? <Skeleton className="h-4 w-24" /> : counted}
-              </div>
-            )}
             {action && (
               <div
                 data-slot="list-action"
-                className={cn(
-                  "flex shrink-0 flex-wrap items-center gap-2",
-                  counted === undefined && "sm:ml-auto",
-                )}
+                className={cn("flex shrink-0 flex-wrap items-center gap-2", "sm:ml-auto")}
               >
                 {action}
               </div>
@@ -217,14 +190,6 @@ function PageList({
               data-tour={headerTour}
               className="flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden md:[&_[role=combobox]]:h-(--field-height)"
             >
-              {counted !== undefined && (
-                <div
-                  data-slot="list-count"
-                  className="text-muted-foreground mr-1 shrink-0 text-xs tabular-nums"
-                >
-                  {counted === null ? <Skeleton className="h-4 w-16" /> : counted}
-                </div>
-              )}
               {controls}
               {action && (
                 <div data-slot="list-action" className="flex shrink-0 items-center gap-2">
@@ -256,7 +221,6 @@ function PageList({
 /** A list that is one section among others: its card, or none when `bare`. */
 function SectionList({
   title,
-  counted,
   controls,
   action,
   bare = false,
@@ -277,11 +241,6 @@ function SectionList({
           className="flex flex-wrap items-baseline gap-x-3 gap-y-2 px-(--card-pad) pt-6 pb-1"
         >
           <h2 className="console-section-title leading-6">{title}</h2>
-          {counted !== undefined && (
-            <span data-slot="list-count" className="text-muted-foreground text-xs tabular-nums">
-              {counted === null ? <Skeleton className="h-3 w-16" /> : counted}
-            </span>
-          )}
           {(controls || action) && (
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {controls}
@@ -295,7 +254,7 @@ function SectionList({
       </div>
     );
   return (
-    <Card className={cn(fill && FILL, NO_COUNT_WHEN_EMPTY, className)} {...rest}>
+    <Card className={cn(fill && FILL, className)} {...rest}>
       {/* A column on a phone: beside a search box and three filters the title
           was squeezed to "Catalo", and it is the one thing in the header that
           says what the card is. */}
@@ -305,11 +264,6 @@ function SectionList({
       >
         <div className="shrink-0 space-y-1">
           <CardTitle className="console-section-title leading-6">{title}</CardTitle>
-          {!empty && counted !== undefined && (
-            <CardDescription data-slot="list-count" className="text-xs">
-              {counted === null ? <Skeleton className="h-3 w-24" /> : counted}
-            </CardDescription>
-          )}
         </div>
         {!empty && (controls || action) && (
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">

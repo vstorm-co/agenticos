@@ -81,7 +81,6 @@ describe("SkillUsageCard", () => {
     expect(row("Gift shop counter").querySelector("[data-agent-avatar='a1']")).not.toBeNull();
     expect(screen.getByRole("img", { name: "Loads per day, one line per agent" })).toBeVisible();
     expect(screen.getByText("1 agent you can't see opened it 4 times.")).toBeInTheDocument();
-    expect(screen.getByText("Opened 16 times")).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith("/skills/s1/usage?days=30");
   });
 

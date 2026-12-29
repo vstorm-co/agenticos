@@ -222,16 +222,6 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await expect(search).toBeVisible();
     const add = page.locator("[data-phone-create]");
     await expect(add).toBeVisible();
-    const count = page.locator('[data-list-toolbar] [data-slot="list-count"]');
-    await expect(count).toBeHidden();
-    if (path === "/skills") {
-      await search.fill(seed);
-      await expect(count).toBeVisible();
-      await search.clear();
-      await expect(count).toBeHidden();
-      await search.blur();
-      await expect(add).toBeVisible();
-    }
     const filters = page.getByRole("button", { name: /^Filters/ }).first();
     const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {

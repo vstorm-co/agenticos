@@ -245,7 +245,6 @@ export default function AdminUsersPage() {
         fill
         namedByPage
         title={t("usersCard")}
-        counted={isLoading && users.length === 0 ? null : t("totalCount", { count: total })}
         controls={
           <SearchInput
             phoneDock

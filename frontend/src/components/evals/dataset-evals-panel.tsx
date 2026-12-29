@@ -83,20 +83,11 @@ export function DatasetEvalsPanel({
   const { agents } = useEveryAgent();
   const known = new Map(agents.map((agent) => [agent.id, agent]));
   const groups = byAgent(runs);
-  // Past one page the agents on it are not every agent measured, so only the runs are counted.
-  const counted = isLoading
-    ? null
-    : error
-      ? ""
-      : total > RUN_PAGE
-        ? t("runCount", { count: total })
-        : t("dataset.counted", { runs: total, agents: groups.length });
   return (
     <ListCard
       fill
       namedByPage
       title={title}
-      counted={counted}
       contentClassName="p-0"
       controls={
         onReview && runs.some((run) => run.status === "completed") ? (

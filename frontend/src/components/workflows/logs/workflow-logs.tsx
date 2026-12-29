@@ -286,8 +286,6 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
         fill
         namedByPage
         title={t("logsTitle")}
-        // Nothing to count while the read is failing: a number there would be a claim.
-        counted={isLoading ? null : error !== null ? "" : t("logsCount", { count: total })}
         data-tour="workflow-logs"
         controls={
           <div className="flex flex-wrap items-center gap-2">

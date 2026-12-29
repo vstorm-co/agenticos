@@ -6,8 +6,8 @@ import { FlaskConical, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
-import { EvalRunCard } from "@/components/evals/run-card";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { EvalCardsLoading, EvalRunCard } from "@/components/evals/run-card";
+import { EmptyState, ErrorState } from "@/components/states";
 import { ListCard, ListCardEmpty, Pager } from "@/components/ui";
 import { useAgents, usePermissions } from "@/hooks";
 import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
@@ -87,11 +87,10 @@ export default function EvalRunsPage() {
         headerTour="evals-all"
         namedByPage
         title={t("title")}
-        counted={error || isLoading ? null : tEvals("runCount", { count: total })}
         empty={!isLoading && !isLoadingPermissions && !error && total === 0}
       >
         {isLoading || isLoadingPermissions ? (
-          <LoadingState variant="skeleton-list" rows={4} />
+          <EvalCardsLoading />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

@@ -64,12 +64,7 @@ export function RecordActivity({
   };
 
   return (
-    <ListCard
-      bare
-      title={t("title")}
-      counted={isLoading ? null : t("count", { count: revisions.length })}
-      empty={!!error || (!isLoading && revisions.length === 0)}
-    >
+    <ListCard bare title={t("title")} empty={!!error || (!isLoading && revisions.length === 0)}>
       {error ? (
         <ListCardEmpty error={error} onRetry={() => void refetch()} />
       ) : !isLoading && revisions.length === 0 ? (

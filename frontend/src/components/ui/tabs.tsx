@@ -98,9 +98,17 @@ TabsList.displayName = TabsPrimitive.List.displayName;
 const TabsTrigger = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
+>(({ className, onFocus, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
+    onFocus={(event) => {
+      onFocus?.(event);
+      // Focus selects a tab only as the arrow keys bring it from the one beside it.
+      // Handed back by a dialog that closed, it would ask again for the tab the
+      // reader has just decided not to open.
+      const strip = event.currentTarget.closest('[role="tablist"]');
+      if (!strip?.contains(event.relatedTarget)) event.preventDefault();
+    }}
     className={cn(
       // The active tab carries the ink on a filled pill; the shared marker
       // takes the fill over once it has measured the strip.

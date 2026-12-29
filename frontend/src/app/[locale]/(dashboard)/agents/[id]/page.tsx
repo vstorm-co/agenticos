@@ -1,5 +1,9 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { fromLists } from "@/lib/from-lists";
+import { LoadingState } from "@/components/states/loading-state";
+import { FieldsLoading, PageLoading } from "@/components/states/page-loading";
 import { AgentAccessPage } from "@/components/agents/agent-access-page";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
@@ -222,7 +226,7 @@ import { toolsForBinding } from "@/lib/binding-tools";
 import { ROUTES } from "@/lib/constants";
 import { useAgentSelectionStore, useConversationStore } from "@/stores";
 import { cn, setUrlParam } from "@/lib/utils";
-import type { AgentSpec, CapabilityBindingSpec, McpServerRef } from "@/types/agents";
+import type { Agent, AgentSpec, CapabilityBindingSpec, McpServerRef } from "@/types/agents";
 import type { OrgMcpConnectionRecord } from "@/lib/org-mcp-connections-api";
 import { forSystemAgent, isSystemAgent } from "@/lib/system-agents";
 // The module, not the `@/stores` barrel, which this page's tests stub in part.
@@ -275,7 +279,7 @@ export default function AgentPage({ params }: PageProps) {
   const { id } = use(params);
   useMcpOAuthOutcome();
   return (
-    <AgentAccessPage agentId={id}>
+    <AgentAccessPage agentId={id} loading={<BuilderSkeleton agentId={id} />}>
       <AgentBuilderPage params={params} />
     </AgentAccessPage>
   );
@@ -1085,7 +1089,7 @@ function AgentBuilderPage({ params }: PageProps) {
     [capabilities],
   );
 
-  if (isLoading) return <BuilderSkeleton tab={tab} />;
+  if (isLoading) return <BuilderSkeleton agentId={id} />;
   if (agentError instanceof ApiError && (agentError.status === 404 || agentError.status === 403))
     return (
       <div role="alert" className="flex min-h-0 flex-1 flex-col gap-3">
@@ -1104,7 +1108,7 @@ function AgentBuilderPage({ params }: PageProps) {
         cta={{ label: tAgents("retryLoad"), onClick: () => void refetchAgent() }}
       />
     );
-  if (!spec) return <BuilderSkeleton tab={tab} />;
+  if (!spec) return <BuilderSkeleton agentId={id} />;
   if (isSystem) return <ResourceUnavailable back={ROUTES.AGENTS} label={t("backToAgents")} />;
 
   const isPublished = agent.status === "published";
@@ -2667,76 +2671,46 @@ function AgentBuilderPage({ params }: PageProps) {
  * moment the agent arrived, which is the jump the skeleton exists to prevent.
  * `ConversationSkeleton` in `chat-container.tsx` is the same argument.
  */
-function BuilderSkeleton({ tab }: { tab: string }) {
+function BuilderSkeleton({ agentId }: { agentId: string }) {
   const t = useTranslations("pages.agents");
+  const phone = usePhoneLayout();
+  const [tabParam] = useUrlState("tab");
+  const tab = tabParam ?? "build";
+  // A phone opens an agent on the list of its sections, not on the first of them.
+  const listing = phone && tabParam === null;
+  const known = fromLists<Agent>(useQueryClient(), ["agents", "list"], agentId);
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      aria-label={t("loading")}
-      className="min-w-0 space-y-6"
+    <PageLoading
+      section={{ label: t("agents"), href: ROUTES.AGENTS }}
+      name={known?.name}
+      icon="round"
+      badge
+      actions={4}
+      tabs={listing ? 0 : 9}
+      className="min-w-0 space-y-4"
     >
-      <PageHeader
-        title={
-          <span className="flex items-center gap-3">
-            <Skeleton className="size-12 rounded-full" />
-            <Skeleton className="h-8 w-52 max-w-full" />
-          </span>
-        }
-        breadcrumbs={[{ label: t("agents"), href: ROUTES.AGENTS }, { label: "…" }]}
-        badges={
-          <>
-            <Skeleton className="h-5 w-20 rounded-full" />
-            <Skeleton className="h-5 w-40 rounded-full" />
-          </>
-        }
-        actions={
-          <div aria-hidden="true" className="flex flex-wrap gap-2">
-            {["w-20", "w-36", "w-56", "w-32", "w-24", "w-9", "w-28"].map((width, index) => (
-              <Skeleton
-                key={index}
-                className={cn(
-                  "touch:min-h-10 h-10 rounded-lg",
-                  width,
-                  index > 1 && "hidden md:block",
-                )}
-              />
-            ))}
-          </div>
-        }
-      />
-
-      {/* Tab strip - one placeholder per tab, at the width its label takes.
-          Keyed by position rather than by the width class: the classes repeat,
-          which React reported as duplicate keys on every load of this page. */}
-      <div className="border-border touch:min-h-10 flex h-9 max-w-full min-w-0 items-center gap-3 overflow-hidden border-b px-2">
-        {["w-12", "w-20", "w-28", "w-16", "w-24", "w-24", "w-16", "w-28", "w-16"].map(
-          (width, index) => (
-            <div
-              key={index}
-              className={cn("bg-foreground/10 h-4 shrink-0 animate-pulse rounded-md", width)}
-            />
-          ),
-        )}
-      </div>
-
-      {tab === "build" ? (
-        <Card aria-hidden="true">
-          <CardContent className="space-y-2 p-(--card-pad)">
+      {listing ? (
+        <div className="space-y-2">
+          {Array.from({ length: 9 }, (_, row) => (
+            <Skeleton key={row} className="h-18 w-full rounded-2xl" />
+          ))}
+        </div>
+      ) : tab === "build" ? (
+        <>
+          <Card className="space-y-2 rounded-2xl p-5">
             <div className="flex h-9 items-center justify-between">
               <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-8 w-24 rounded-lg" />
+              <Skeleton className="h-4 w-20" />
             </div>
-            <Skeleton className="border-input h-64 w-full rounded-xl border" />
-          </CardContent>
-        </Card>
+            <Skeleton className="h-58 w-full rounded-lg" />
+          </Card>
+          <FieldsLoading fields={4} />
+        </>
+      ) : tab === "evals" ? (
+        <LoadingState variant="skeleton-cards" className="lg:grid-cols-2 xl:grid-cols-2" rows={2} />
       ) : (
-        <div aria-hidden="true" className="border-border bg-card min-h-96 rounded-xl border p-6">
-          <div className="bg-muted h-5 w-36 animate-pulse rounded" />
-          <div className="bg-muted mt-6 h-32 w-full animate-pulse rounded-lg" />
-        </div>
+        <FieldsLoading />
       )}
-    </div>
+    </PageLoading>
   );
 }

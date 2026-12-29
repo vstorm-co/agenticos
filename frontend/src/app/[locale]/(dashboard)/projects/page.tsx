@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { ImportResourceDialog } from "@/components/portability/resource-import-dialog";
 import { Upload, Lock, Plus } from "lucide-react";
@@ -55,6 +56,7 @@ export default function ProjectsPage() {
   const { can, isLoading: isLoadingPermissions } = usePermissions();
   const canCreate = can(Perm.projectsCreate);
   const isSearching = search.trim() !== "";
+  useListSize("project", isLoading || error || isSearching ? undefined : total);
 
   const header = (
     <PageHeader
@@ -102,10 +104,9 @@ export default function ProjectsPage() {
         data-tour="projects-list"
         namedByPage
         title={t("title")}
-        counted={error || isLoading ? null : t("projectCount", { count: total })}
         empty={!isLoading && !error && !isSearching && total === 0}
         controls={
-          isSearching || total > 0 ? (
+          isLoading || isSearching || total > 0 ? (
             <SearchInput
               phoneDock
               value={query}
@@ -120,7 +121,7 @@ export default function ProjectsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="preview" />
+          <CatalogLoading kind="project" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

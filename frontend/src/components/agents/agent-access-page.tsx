@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { LoadingState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Button } from "@/components/ui";
 import { useAgentCard } from "@/hooks/use-agent-card";
@@ -18,7 +18,16 @@ import { useAgentSelectionStore } from "@/stores/agent-selection-store";
 import { useConversationStore } from "@/stores/conversation-store";
 
 /** Mount the Builder only after the server has authorized configuration access. */
-export function AgentAccessPage({ agentId, children }: { agentId: string; children: ReactNode }) {
+export function AgentAccessPage({
+  agentId,
+  loading,
+  children,
+}: {
+  agentId: string;
+  /** The Builder's own skeleton: most who open an agent get that page next. */
+  loading: ReactNode;
+  children: ReactNode;
+}) {
   const { data: card, isPending, error, refetch } = useAgentCard(agentId);
   const t = useTranslations("pages.agents");
   const common = useTranslations("common");
@@ -38,7 +47,7 @@ export function AgentAccessPage({ agentId, children }: { agentId: string; childr
   }
   if (error && !card)
     return <ErrorState cta={{ label: common("retry"), onClick: () => void refetch() }} />;
-  if (isPending || !card) return <LoadingState variant="pending" />;
+  if (isPending || !card) return loading;
   if (card.can_view_configuration) return children;
 
   function openChat() {

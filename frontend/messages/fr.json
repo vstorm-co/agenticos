@@ -5334,7 +5334,6 @@
     "integrationDetails": "Connexion / planification",
     "integrationsDescription": "Les sources réutilisables alimentent vos bases de connaissances. Les connexions de service sont les points d’accès d’embedding et d’OCR utilisés par vos collections.",
     "integrationsEmpty": "Aucune intégration pour l’instant",
-    "integrationsCount": "{count, plural, one {# intégration} other {# intégrations}}",
     "reusableIntegrations": "Intégrations",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
@@ -7780,7 +7779,6 @@
       "newWorkflow": "Nouveau workflow",
       "catalog": "Workflows",
       "shownCount": "{count, plural, =1 {1 workflow} other {# workflows}}",
-      "shownOfTotal": "{visible} sur {total} affichés",
       "noWorkflowsYet": "Aucun workflow pour l’instant",
       "createFirst": "Créez un workflow pour enchaîner des étapes en une automatisation.",
       "nobodyHasShared": "Aucun workflow n’a encore été partagé avec vous.",
@@ -7908,7 +7906,6 @@
         "outlook": "Outlook",
         "app": "Une page"
       },
-      "runsCount": "{count, plural, one {# run} other {# runs}}",
       "runsEmpty": "Aucun run pour l’instant",
       "runsEmptyDetail": "Démarrez un run pour essayer le brouillon, ou publiez et laissez un déclencheur le lancer.",
       "runTestDescription": "Un run de test du brouillon tel qu’il était au démarrage.",
@@ -8114,7 +8111,6 @@
       "runsNoMatchDetail": "Effacez un filtre pour voir plus de runs.",
       "logsTitle": "Journaux",
       "logsDescription": "Ce que les journaux rapides de ce workflow ont écrit sur ses runs, du plus récent au plus ancien.",
-      "logsCount": "{count, plural, =0 {Aucune ligne} one {# ligne} other {# lignes}}",
       "logColumns": {
         "time": "Heure",
         "step": "Étape",
@@ -8143,7 +8139,6 @@
       "logsFailedDetail": "Vérifiez votre connexion et réessayez.",
       "logsRetry": "Réessayer",
       "alertsTitle": "Alertes",
-      "alertsCount": "{count, plural, =0 {Aucune alerte} one {# alerte} other {# alertes}}",
       "alertsFailed": "Impossible de charger les alertes",
       "alertsFailedDetail": "Les règles d’alerte ne se sont pas chargées. Rien n’est perdu ; réessayez.",
       "alertsEmptyDetail": "Ajoutez une alerte pour prévenir les personnes quand quelque chose se produit trop souvent dans le journal de ce workflow, comme cinq échecs en quinze minutes.",
@@ -8522,7 +8517,6 @@
         "sourceLabel": "Source",
         "recorded": "Consigné",
         "count": "{count, plural, one {# mémoire} other {# mémoires}}",
-        "noteCount": "{count, plural, one {# note} other {# notes}}",
         "kind": {
           "all": "Tous les types",
           "fact": "Faits",
@@ -8737,7 +8731,6 @@
       "stateUnconfigured": "Non configuré",
       "stateUnhealthy": "En échec",
       "suspended": "Suspendu",
-      "totalCount": "{count, number} au total",
       "tryAgain": "Réessayer",
       "user": "Utilisateur",
       "view": "Voir",
@@ -8971,7 +8964,6 @@
       "restore": "Restaurer",
       "saving": "Enregistrement…",
       "searchAgents2": "Rechercher des agents",
-      "shownOfTotal": "{visible} sur {total} affichés",
       "spendsWithoutCeilingIts": "Dépense sans plafond propre",
       "squareImagesLookBest": "Les images carrées rendent mieux. Jusqu’à 2 Mo.",
       "stopsAnsweringEverywhereAvailable": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré.",
@@ -9494,7 +9486,6 @@
       "serverDidNotReturn": "Le serveur n’a pas renvoyé le catalogue des rôles. Essayez de recharger la page.",
       "shareableLink": "Lien partageable",
       "shared": "partagées",
-      "storedCount": "{count, plural, =1 {1 organisation} other {# organisations}}",
       "switch": "Changer",
       "switchBetweenWorkspacesManage": "Passez d’une organisation à l’autre, gérez les membres et créez-en de nouvelles pour collaborer avec votre équipe.",
       "transferOwnership": "Transférer la propriété",
@@ -9672,7 +9663,6 @@
       "anyVersion": "Toutes les versions",
       "approvalCount": "{count, plural, =1 {1 demande} other {# demandes}}",
       "approvals": "Approbations",
-      "approvalsCounted": "{waiting, plural, =0 {Aucune en attente} =1 {1 en attente} other {# en attente}} · {decided, plural, =1 {1 tranchée sur cette période} other {# tranchées sur cette période}}",
       "approvalsTitle": "Approbations",
       "approve": "Approuver",
       "argumentSchema": "Schéma des arguments",
@@ -9902,7 +9892,6 @@
       "modalityVoiceCalls": "Appels vocaux",
       "reconnected": "{count, plural, one {Reconnecté une fois} other {Reconnecté # fois}}",
       "stepApprovalsTitle": "Étapes de workflow en attente de vous",
-      "stepApprovalsCounted": "{count, plural, one {# en attente} other {# en attente}}",
       "stepApprovalExpires": "expire {at}",
       "stepApprovalNamed": "{count, plural, one {# approbateur désigné} other {# approbateurs désignés}}",
       "stepApprovalReview": "Examiner la proposition",
@@ -10046,7 +10035,6 @@
       "agentsCanStillKeep": "Les agents gardent leurs fichiers sans cela. Ajoutez une connexion quand un agent a besoin d’un vrai shell.",
       "noSandboxConnectionsYet": "Aucune connexion de sandbox pour l’instant",
       "pageDescription": "Là où les agents conservent des fichiers et exécutent du code, isolés de tout le reste. Un déploiement standard configure sa propre sandbox ; n’ajoutez une connexion ici que pour les exécuter ailleurs. La clé de chaque connexion reste dans le vault.",
-      "registeredCount": "{count, plural, =1 {1 connexion} other {# connexions}}",
       "sandboxConnections": "Connexions de sandbox",
       "sandboxes2": "Sandboxes",
       "tabConnections": "Connexions",
@@ -10328,7 +10316,6 @@
       "accessTo": "Accès à {name}",
       "addKey": "Ajouter une clé",
       "pageDescription": "Toutes les clés stockées par cette organisation. Chiffrées, liées à cette organisation et jamais relisibles - une clé peut être remplacée, pas révélée.",
-      "storedCount": "{count, plural, =1 {1 clé stockée} other {# clés stockées}}",
       "vault": "Vault",
       "whoCanBindKey": "Qui peut lier cette clé à un agent, et qui peut la renouveler ou la supprimer. Une clé que personne ne peut atteindre est une capability que personne ne peut configurer.",
       "connectedAccounts": {
@@ -10472,7 +10459,6 @@
         "week": "7 jours"
       },
       "finishedFigure": "Terminées",
-      "finishedCaption": "{window, select, day {au cours des dernières 24 heures} other {au cours des 7 derniers jours}}",
       "deadFigure": "Mortes",
       "deadShare": "{share} des terminées",
       "noneDead": "aucune",
@@ -10481,7 +10467,6 @@
       "waitNone": "aucune tâche due n’attend",
       "slowestFigure": "Prise en charge la plus lente (p95)",
       "byKind": "Par type",
-      "kindsCount": "{count, plural, =0 {aucun type} =1 {1 type} other {# types}}",
       "columns": {
         "finished": "Terminées",
         "dead": "Mortes",
@@ -11632,7 +11617,6 @@
             "cancelled": "Terminée",
             "stopped": "Arrêtée sans changement"
           },
-          "countMore": "{count} plus récentes",
           "more": "Afficher les sessions plus anciennes"
         }
       },
@@ -16016,7 +16000,6 @@
     "deleted": "Groupe supprimé",
     "memberAdded": "Ajouté au groupe",
     "memberRemoved": "Retiré du groupe",
-    "groupCount": "{count, plural, =0 {Aucun groupe} =1 {1 groupe} other {# groupes}}",
     "membersOf": "Membres de {name}",
     "memberCount": "{count, plural, =1 {1 membre} other {# membres}}",
     "emptyTitle": "Aucun groupe pour l’instant",
@@ -16126,7 +16109,6 @@
     "ofCap": "sur le plafond mensuel de {cap} - {left} restants",
     "quality": {
       "title": "Qualité des réponses",
-      "ratingCount": "{count, plural, =0 {Aucune note} =1 {1 note} other {# notes}} · 30 jours",
       "emptyTitle": "Personne ici n’a encore noté de réponse",
       "emptyWhy": "Quand les membres de {name} notent la réponse d’un agent avec un pouce, l’utilité des réponses s’affiche ici, avec celles qu’ils n’ont pas aimées.",
       "noRatings": "Aucune note au cours des 30 derniers jours",
@@ -16170,7 +16152,6 @@
     "notYours": "Les mappages d’annuaire sont réservés aux gestionnaires de membres",
     "askAnAdmin": "Les consulter requiert la permission de gérer les membres. Demandez à un administrateur de cette organisation.",
     "listTitle": "Mappages",
-    "mappingCount": "{count, plural, =0 {Aucun mappage} =1 {1 mappage} other {# mappages}}",
     "externalGroup": "Groupe d’annuaire",
     "externalGroupHint": "Un DN de groupe LDAP, ou une valeur du claim groups du provider OIDC. La casse n’a pas d’importance.",
     "role": "Rôle",
@@ -17653,7 +17634,6 @@
     "title": "Agents distants",
     "pageDescription": "Les agents d’autres fournisseurs auxquels vos agents peuvent confier du travail via A2A.",
     "listTitle": "Agents distants enregistrés",
-    "registeredCount": "{count, plural, =1 {1 enregistré} other {# enregistrés}}",
     "emptyTitle": "Aucun agent distant pour le moment",
     "emptyDescription": "Enregistrez-en un par l’adresse de sa carte d’agent A2A.",
     "register": "Enregistrer un agent",
@@ -18960,7 +18940,6 @@
   "knowledgeGaps": {
     "tab": "Lacunes de connaissances",
     "title": "Lacunes de connaissances",
-    "topicCount": "{count, plural, =0 {Aucun sujet} =1 {1 sujet} other {# sujets}}",
     "descriptionCollection": "Questions pour lesquelles les agents ont cherché dans cette base de connaissances sans rien trouver de pertinent, ou auxquelles ils ont répondu sans savoir, regroupées par sujet.",
     "descriptionAgent": "Questions pour lesquelles cet agent a cherché dans ses bases de connaissances sans rien trouver de pertinent, ou auxquelles il a répondu sans savoir, regroupées par sujet.",
     "nothingAutomatic": "Rien n’est ajouté automatiquement à une base de connaissances. Quand un sujet a besoin d’un document, une personne l’ajoute.",
@@ -19382,7 +19361,6 @@
       "checkStage": "Étape de vérification du skill · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {Aucun run pour le moment} =1 {1 run d’1 agent} other {# runs de {agents, plural, =1 {1 agent} other {# agents}}}}",
       "emptyTitle": "Aucun agent n’a encore été testé sur ce dataset",
       "emptyBody": "Exécutez un agent sur ces cas pour voir ceux qu’il réussit, comment il se compare à ses versions précédentes et ce que cela coûte.",
       "unnamedAgent": "Un agent que vous ne pouvez pas voir"
@@ -31583,7 +31561,6 @@
       "spam": "Spam",
       "other": "Autre chose"
     },
-    "reportCount": "{count, plural, one {# signalement} other {# signalements}}",
     "emptyHint": "Quand un membre signale un message, il apparaît ici.",
     "retry": "Réessayer",
     "noteQuoted": "« {note} »",

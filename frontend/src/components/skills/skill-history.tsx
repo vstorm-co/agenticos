@@ -73,7 +73,6 @@ export function SkillHistory({
     <div className="space-y-4">
       <ListCard
         title={t("title", { line })}
-        counted={isLoading ? null : t("versionCount", { count: total, line })}
         controls={
           forks.length > 0 && (
             <div

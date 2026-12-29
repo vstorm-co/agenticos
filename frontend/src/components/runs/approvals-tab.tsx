@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/states/loading-state";
 import type { ReactNode } from "react";
 
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { DecidedApproval, PendingApproval } from "@/components/runs/approval-car
 import { DecidedWorkflowApproval } from "@/components/runs/workflow-approvals-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { ErrorState } from "@/components/states";
-import { Button, ListCard, ListCardEmpty, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty, ListCardFootRow, Pager } from "@/components/ui";
 import {
   useApprovalHistory,
   useApprovals,
@@ -131,15 +132,6 @@ export function ApprovalsTab({
       namedByPage
       fill
       title={t("approvalsTitle")}
-      // An empty queue with no record says so once, in the body; a count of
-      // "Nothing waiting" over "No approvals pending" said it twice.
-      counted={
-        isLoading || history.isLoading || stepQueue.isLoading
-          ? null
-          : quiet || !stepCountKnown || history.error
-            ? undefined
-            : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
-      }
       controls={periodControl}
       action={
         <ExportMenu
@@ -174,10 +166,7 @@ export function ApprovalsTab({
               of what was answered, as lines - one card for both, because they
               are the same calls in two states. */}
           {isLoading ? (
-            <div className="space-y-3 p-6">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
+            <LoadingState rows={4} />
           ) : approvals.length === 0 ? (
             // Not while the card above has steps waiting on the same person:
             // "nothing waiting" under "waiting on you" contradicts itself. Nor
@@ -245,7 +234,7 @@ export function ApprovalsTab({
             </ListCardFootRow>
           )}
           {/* The record is one page of the same fifty, newest first - the
-              counted line above reports the window's total, so without this
+              pager reports the window's total, so without this
               the gap between "214 decided" and fifty rows goes unexplained. */}
           {history.total > history.shown && (
             <ListCardFootRow>

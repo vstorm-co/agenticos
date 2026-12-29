@@ -12,7 +12,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
   ConfirmDialog,
   Tabs,
@@ -400,9 +399,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           >
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
-            <Badge variant="secondary" aria-hidden className="shrink-0 px-1.5 tabular-nums">
-              {collectionTotal}
-            </Badge>
           </TabsTrigger>
           <TabsTrigger value="search" data-tour="kb-tab-search">
             <Search className="size-4 shrink-0" aria-hidden />

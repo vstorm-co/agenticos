@@ -231,7 +231,6 @@ describe("the directory mappings page", () => {
       await userEvent.clear(search);
       await userEvent.type(search, query);
       expect(screen.getByText(result)).toBeVisible();
-      expect(screen.getByText("1 mapping")).toBeVisible();
     }
 
     await userEvent.clear(search);
@@ -242,7 +241,6 @@ describe("the directory mappings page", () => {
     await userEvent.type(search, "no-such-group");
     expect(screen.getByRole("button", { name: "Add mapping" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(screen.getByText("3 mappings")).toBeVisible();
   });
 
   it("tells a caller without members:manage whose page this is, and asks nothing", async () => {

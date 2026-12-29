@@ -1,5 +1,6 @@
 "use client";
 
+import { MyDayLoading } from "@/components/dashboard/my-day/my-day";
 import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -8,7 +9,6 @@ import { ChevronDown, ChevronRight, LayoutGrid, MessageSquarePlus } from "lucide
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { Spinner } from "@/components/ui/spinner";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardPresetMenu } from "@/components/dashboard/dashboard-preset-menu";
 import { PeriodControl } from "@/components/dashboard/period-control";
@@ -180,11 +180,7 @@ export default function DashboardPage() {
         ) : (
           <DashboardHeader description={t("views.me.description")} />
         )}
-        <div className="flex min-h-56 items-center justify-center">
-          <div role="status" aria-busy="true" aria-label={t("states.loading")}>
-            <Spinner className="text-muted-foreground size-5" aria-hidden />
-          </div>
-        </div>
+        <MyDayLoading />
       </div>
     );
   }

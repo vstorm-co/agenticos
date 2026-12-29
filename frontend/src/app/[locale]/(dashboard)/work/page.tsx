@@ -1,5 +1,8 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CatalogLoading } from "@/components/states/catalog-loading";
 import { BackgroundIcon } from "@/components/icons/product-icons";
 
 import Link from "next/link";
@@ -7,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { ListCardEmpty } from "@/components/ui/list-card-empty";
 import { FinishedCard, WorkingCard } from "@/components/work/work-cards";
@@ -23,6 +26,7 @@ export default function WorkPage() {
   const { can } = usePermissions();
   const active = tasks.data?.filter(taskIsActive) ?? [];
   const history = tasks.data?.filter((task) => !taskIsActive(task)) ?? [];
+  useListSize("work", tasks.data && history.length);
   return (
     <div className="flex w-full flex-1 flex-col gap-6">
       <PageHeader
@@ -46,7 +50,16 @@ export default function WorkPage() {
         className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto"
       >
         {tasks.isPending ? (
-          <LoadingState variant="skeleton-list" rows={3} />
+          <div className="space-y-8">
+            <div aria-hidden="true" className="space-y-3">
+              <Skeleton className="my-0.5 h-4 w-24" />
+              <Skeleton className="h-18 w-full rounded-2xl md:w-1/2 xl:w-1/3" />
+            </div>
+            <div className="space-y-3">
+              <Skeleton className="my-0.5 h-4 w-20" />
+              <CatalogLoading kind="work" />
+            </div>
+          </div>
         ) : tasks.error ? (
           <ErrorState cta={{ label: t("retry"), onClick: () => void tasks.refetch() }} />
         ) : active.length + history.length === 0 ? (

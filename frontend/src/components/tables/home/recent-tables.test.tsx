@@ -73,12 +73,3 @@ it("says which views a table has and what changed it last", () => {
   rerender(<RecentTables tables={[{ ...orders, view_kinds: [] }]} />);
   expect(screen.queryByRole("img", { name: "Table" })).toBeNull();
 });
-
-it("holds the shape of the list while it loads", ({ onTestFinished }) => {
-  const { rerender } = render(<RecentTables tables={[]} loading />);
-  expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
-  const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
-  onTestFinished(() => phone.mockRestore());
-  rerender(<RecentTables tables={[]} loading />);
-  expect(screen.getByRole("list").children).toHaveLength(3);
-});

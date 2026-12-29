@@ -148,3 +148,25 @@ it("starts one crossfade for a press, though the press and its focus both ask", 
     Reflect.deleteProperty(document, "startViewTransition");
   }
 });
+
+it("does not ask again for a tab when a dialog hands focus back to it", async () => {
+  const onValueChange = vi.fn();
+  render(
+    <>
+      <Tabs value="cases" onValueChange={onValueChange}>
+        <TabsList>
+          <TabsTrigger value="cases">Cases</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <button>Stay</button>
+    </>,
+  );
+  const settings = screen.getByRole("tab", { name: "Settings" });
+  screen.getByRole("button", { name: "Stay" }).focus();
+  settings.focus();
+  expect(onValueChange).not.toHaveBeenCalled();
+  screen.getByRole("tab", { name: "Cases" }).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await waitFor(() => expect(onValueChange).toHaveBeenCalledWith("settings"));
+});

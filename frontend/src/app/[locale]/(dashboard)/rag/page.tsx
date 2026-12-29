@@ -1,5 +1,7 @@
 "use client";
 
+import { CatalogLoading } from "@/components/states/catalog-loading";
+import { useListSize } from "@/hooks/use-list-size";
 import { PhoneResourceRow, PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
@@ -14,24 +16,16 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/states";
 import {
   ResourceCard,
-  ResourceCardHeader,
   ResourceCardDescription,
-  ResourceCardFooter,
   Button,
   ListCard,
   ListCardEmpty,
-  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
-import {
-  FilePreview,
-  PreviewBand,
-  PreviewBandLoading,
-  PreviewChip,
-} from "@/components/ui/preview-band";
+import { FilePreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { useGroups, useKnowledgeBases, usePermissions, useUrlState } from "@/hooks";
@@ -86,6 +80,7 @@ export default function RAGPage() {
       : sorted.filter((kb) => groupName !== undefined && kb.shared_groups?.includes(groupName));
 
   const loading = isLoading && kbs.length === 0;
+  useListSize("knowledge", loading || listError ? undefined : kbs.length);
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -143,35 +138,13 @@ export default function RAGPage() {
             title={t("bases")}
             empty={!loading && !listError && kbs.length === 0}
             controls={
-              !listError && kbs.length > 0 && groups.length > 0 ? (
+              !listError && (loading || kbs.length > 0) && groups.length > 0 ? (
                 <GroupFilter value={groupId} onChange={setGroupId} />
               ) : undefined
             }
           >
             {loading ? (
-              // The same tiles the populated grid draws, as skeletons - a skeleton
-              // that draws a different shape is a layout jump on every load.
-              <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {[0, 1, 2].map((tile) => (
-                  <ResourceCard key={tile} aria-hidden="true" className="max-md:min-h-0">
-                    <PreviewBandLoading />
-                    <ResourceCardHeader>
-                      <Skeleton className="size-10 shrink-0 rounded-xl" />
-                      <div className="flex-1 space-y-2">
-                        <Skeleton className="h-4 w-32" />
-                        <Skeleton className="h-3 w-24" />
-                      </div>
-                    </ResourceCardHeader>
-                    <div className="my-3 flex-1 space-y-2 sm:my-4">
-                      <Skeleton className="h-3 w-full" />
-                      <Skeleton className="h-3 w-4/5" />
-                    </div>
-                    <ResourceCardFooter>
-                      <Skeleton className="h-3 w-24" />
-                    </ResourceCardFooter>
-                  </ResourceCard>
-                ))}
-              </div>
+              <CatalogLoading kind="knowledge" />
             ) : listError ? (
               // Not the empty state: "you have no bases" and "the request failed"
               // are different facts, and only one of them offers a create button.

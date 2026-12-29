@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { FlaskConical, Lock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -54,6 +55,7 @@ export default function DatasetsPage() {
   const { agents } = useAgents({ enabled: can(Perm.agentsView) });
   const agentNames = new Map(agents.map((agent) => [agent.id, agent.name]));
   const isFiltering = search.trim() !== "";
+  useListSize("dataset", isLoading || error || isFiltering ? undefined : total);
 
   const header = (
     <PageHeader
@@ -89,9 +91,8 @@ export default function DatasetsPage() {
         namedByPage
         empty={!isLoading && !error && !isFiltering && total === 0}
         title={t("title")}
-        counted={error || isLoading ? null : t("datasetCount", { count: total })}
         controls={
-          isFiltering || total > 0 ? (
+          isLoading || isFiltering || total > 0 ? (
             <SearchInput
               phoneDock
               value={query}
@@ -106,7 +107,7 @@ export default function DatasetsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="preview" />
+          <CatalogLoading kind="dataset" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

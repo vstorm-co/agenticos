@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { useState, type ReactNode } from "react";
 import { Search, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -46,6 +47,7 @@ export function GroupList({
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const [query, setQuery] = useState("");
+  useListSize("group", isLoading || error ? undefined : groups.length);
   const needle = query.trim().toLowerCase();
   const visible = groups.filter(
     (group) =>
@@ -60,7 +62,6 @@ export function GroupList({
       fill
       namedByPage
       title={t("title")}
-      counted={isLoading || error ? null : t("groupCount", { count: groups.length })}
       empty={!isLoading && !error && groups.length === 0}
       action={groups.length > 0 && action}
       controls={
@@ -82,7 +83,7 @@ export function GroupList({
           cta={onRetry ? { label: tc("retry"), onClick: onRetry } : undefined}
         />
       ) : isLoading ? (
-        <CatalogLoading kind="preview" />
+        <CatalogLoading kind="group" />
       ) : groups.length === 0 ? (
         <ListCardEmpty
           icon={Users}

@@ -53,7 +53,6 @@ export function ProposedCases({ datasetId, canEdit, onGenerate }: ProposedCasesP
     <ListCard
       fill
       title={t("proposedCases")}
-      counted={proposals.isLoading ? null : t("proposalCount", { count: proposals.total })}
       controls={
         <div className="flex flex-wrap items-center gap-2">
           {onPage.length > 0 && (

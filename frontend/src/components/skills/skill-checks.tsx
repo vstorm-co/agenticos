@@ -47,7 +47,7 @@ export function SkillChecks({
   const { checks, total, isLoading, error } = useSkillCheckHistory(skillId, forkId, page);
   const [opened, overlay] = useUrlOverlay("check");
   return (
-    <ListCard title={t("title")} counted={checks ? t("count", { count: total }) : null}>
+    <ListCard title={t("title")}>
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading || !checks ? (

@@ -124,16 +124,13 @@ function keys(count: number): number[] {
   return Array.from({ length: count }, (_, i) => i);
 }
 
-/** Bordered rows with a leading icon square. Vault, integrations, activity lists. */
+/** Rows as the lists draw them: a mark, a name over a line about it, and a rule between. */
 function RowList({ count, className }: { count: number; className?: string }) {
   return (
-    <Shell className={cn("space-y-3", className)}>
+    <Shell className={cn("divide-border divide-y", className)}>
       {keys(count).map((i) => (
-        <div
-          key={i}
-          className="border-border bg-card flex items-center gap-3 rounded-xl border p-4"
-        >
-          <Bar className="h-9 w-9 shrink-0 rounded-lg" />
+        <div key={i} className="flex min-h-14 items-center gap-3 py-3">
+          <Bar className="size-8 shrink-0 rounded-lg" />
           <div className="flex-1 space-y-2">
             <Bar className="h-3 w-1/3" />
             <Bar className="bg-foreground/8 h-3 w-2/3" />

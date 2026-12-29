@@ -343,11 +343,6 @@ export default function OrgMembersPage({ params }: PageProps) {
               </ListFilters>
             </div>
           }
-          counted={
-            isLoading || permissionsLoading || error
-              ? null
-              : t("memberCount", { count: visibleMembers.length })
-          }
           contentClassName="p-0"
         >
           {rolesError && !error && (

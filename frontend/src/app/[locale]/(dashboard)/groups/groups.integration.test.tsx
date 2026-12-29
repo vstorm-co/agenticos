@@ -322,7 +322,6 @@ describe("one group's page", () => {
 
     expect(await screen.findByText("$41.50")).toBeInTheDocument();
     expect(screen.getByText("of the $50.00 monthly cap - $8.50 left")).toBeInTheDocument();
-    expect(screen.getByText("12 runs")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
     await waitFor(() =>
       expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "Finance-spend.csv"),

@@ -5494,7 +5494,6 @@
     "integrationDetails": "Connection / schedule",
     "integrationsDescription": "Reusable sources feed your knowledge bases. Service connections are the embedding and OCR endpoints your collections use.",
     "integrationsEmpty": "No integrations yet",
-    "integrationsCount": "{count, plural, one {# integration} other {# integrations}}",
     "reusableIntegrations": "Integrations",
     "save": "Save",
     "saving": "Saving…",
@@ -8099,7 +8098,6 @@
       "newWorkflow": "New workflow",
       "catalog": "Workflows",
       "shownCount": "{count, plural, =1 {1 workflow} other {# workflows}}",
-      "shownOfTotal": "{visible} of {total} shown",
       "noWorkflowsYet": "No workflows yet",
       "createFirst": "Create a workflow to chain steps into an automation.",
       "nobodyHasShared": "No workflow has been shared with you yet.",
@@ -8227,7 +8225,6 @@
         "outlook": "Outlook",
         "app": "A page"
       },
-      "runsCount": "{count, plural, one {# run} other {# runs}}",
       "runsEmpty": "No runs yet",
       "runsEmptyDetail": "Start a run to try the draft, or publish and let it be triggered.",
       "runTestDescription": "A test run of the draft as it was when it started.",
@@ -8435,7 +8432,6 @@
       "runsNoMatchDetail": "Clear a filter to see more runs.",
       "logsTitle": "Logs",
       "logsDescription": "What this workflow's quick logs wrote across its runs, newest first.",
-      "logsCount": "{count, plural, =0 {No lines} one {# line} other {# lines}}",
       "logColumns": {
         "time": "Time",
         "step": "Step",
@@ -8464,7 +8460,6 @@
       "logsFailedDetail": "Check your connection and try again.",
       "logsRetry": "Try again",
       "alertsTitle": "Alerts",
-      "alertsCount": "{count, plural, =0 {No alerts} one {# alert} other {# alerts}}",
       "alertsFailed": "Could not load the alerts",
       "alertsFailedDetail": "The alert rules did not load. Nothing is lost; try again.",
       "alertsEmptyDetail": "Add an alert to tell people when something happens too often in this workflow's log, such as five failures in fifteen minutes.",
@@ -8841,7 +8836,6 @@
         "sourceLabel": "Source",
         "recorded": "Recorded",
         "count": "{count, plural, one {# memory} other {# memories}}",
-        "noteCount": "{count, plural, one {# note} other {# notes}}",
         "kind": {
           "all": "All types",
           "fact": "Facts",
@@ -9056,7 +9050,6 @@
       "stateUnconfigured": "Not configured",
       "stateUnhealthy": "Failing",
       "suspended": "Suspended",
-      "totalCount": "{count, number} total",
       "tryAgain": "Try again",
       "user": "User",
       "view": "View",
@@ -9290,7 +9283,6 @@
       "restore": "Restore",
       "saving": "Saving…",
       "searchAgents2": "Search agents",
-      "shownOfTotal": "{visible} of {total} shown",
       "spendsWithoutCeilingIts": "Spends without a ceiling of its own",
       "squareImagesLookBest": "Square images look best. Up to 2MB.",
       "stopsAnsweringEverywhereAvailable": "It stops answering everywhere it is available. Its versions, runs and history are kept, and it can be restored.",
@@ -9630,7 +9622,6 @@
       "whatsappLateTemplateUnlisted": "{name} · {language} (Meta no longer lists it as usable)",
       "whatsappNoLateTemplate": "No late-answer template",
       "whatsappNoLateTemplateHint": "No late-answer template is set. An answer that is ready after the customer's 24-hour window has closed is held until they write again.",
-      "registeredCount": "{count, plural, =1 {1 channel registered} other {# channels registered}}",
       "publicLineSwitch": "Answer people with no account",
       "publicLineHint": "Customers who have not linked an account get answers from the agent itself, not as a colleague. WhatsApp private chats only.",
       "publicLineNoLimit": "This line needs a spending limit first: give the agent a monthly budget or the organization a monthly cap.",
@@ -9922,7 +9913,6 @@
       "serverDidNotReturn": "The server did not return the role catalog. Try reloading the page.",
       "shareableLink": "Shareable link",
       "shared": "shared",
-      "storedCount": "{count, plural, =1 {1 organization} other {# organizations}}",
       "switch": "Switch",
       "switchBetweenWorkspacesManage": "Switch between organizations, manage members, and spin up new ones to collaborate with your team.",
       "transferOwnership": "Transfer ownership",
@@ -10103,7 +10093,6 @@
       "anyVersion": "Any version",
       "approvalCount": "{count, plural, =1 {1 request} other {# requests}}",
       "approvals": "Approvals",
-      "approvalsCounted": "{waiting, plural, =0 {Nothing waiting} =1 {1 waiting} other {# waiting}} · {decided, plural, =1 {1 decided in this window} other {# decided in this window}}",
       "approvalsTitle": "Approvals",
       "approve": "Approve",
       "argumentSchema": "Argument schema",
@@ -10333,7 +10322,6 @@
       "modalityVoiceCalls": "Voice calls",
       "reconnected": "{count, plural, one {Reconnected once} other {Reconnected # times}}",
       "stepApprovalsTitle": "Workflow steps waiting on you",
-      "stepApprovalsCounted": "{count, plural, one {# waiting} other {# waiting}}",
       "stepApprovalExpires": "expires {at}",
       "stepApprovalNamed": "{count, plural, one {# named approver} other {# named approvers}}",
       "stepApprovalReview": "Review proposal",
@@ -10484,7 +10472,6 @@
       "agentsCanStillKeep": "Agents keep files without one. Add a connection when an agent needs a real shell.",
       "noSandboxConnectionsYet": "No sandbox connections yet",
       "pageDescription": "Where agents keep files and run code, isolated from everything else. A standard deployment sets up its own sandbox; add a connection here only to run them somewhere else. Each connection's key stays in the vault.",
-      "registeredCount": "{count, plural, =1 {1 connection} other {# connections}}",
       "sandboxConnections": "Sandbox connections",
       "sandboxes2": "Sandboxes",
       "tabConnections": "Connections",
@@ -10770,7 +10757,6 @@
       "accessTo": "Access to {name}",
       "addKey": "Add key",
       "pageDescription": "Every key this organization has stored. Encrypted, bound to this organization, and never readable again - a key can be replaced, not revealed.",
-      "storedCount": "{count, plural, =1 {1 key stored} other {# keys stored}}",
       "vault": "Vault",
       "whoCanBindKey": "Who can bind this key to an agent, and who can rotate or delete it. A key nobody can reach is a capability nobody can configure.",
       "connectedAccounts": {
@@ -11014,7 +11000,6 @@
         "week": "7 days"
       },
       "finishedFigure": "Finished",
-      "finishedCaption": "{window, select, day {in the last 24 hours} other {in the last 7 days}}",
       "deadFigure": "Dead",
       "deadShare": "{share} of finished",
       "noneDead": "none",
@@ -11023,7 +11008,6 @@
       "waitNone": "nothing due is waiting",
       "slowestFigure": "Slowest pickup (p95)",
       "byKind": "By kind",
-      "kindsCount": "{count, plural, =0 {no kinds} =1 {1 kind} other {# kinds}}",
       "columns": {
         "finished": "Finished",
         "dead": "Dead",
@@ -12189,7 +12173,6 @@
             "cancelled": "Ended",
             "stopped": "Stopped without a change"
           },
-          "countMore": "Newest {count}",
           "more": "Show older sessions"
         }
       },
@@ -16703,7 +16686,6 @@
     "deleted": "Group deleted",
     "memberAdded": "Added to the group",
     "memberRemoved": "Removed from the group",
-    "groupCount": "{count, plural, =0 {No groups} =1 {1 group} other {# groups}}",
     "membersOf": "Members of {name}",
     "memberCount": "{count, plural, =1 {1 member} other {# members}}",
     "emptyTitle": "No groups yet",
@@ -16813,7 +16795,6 @@
     "ofCap": "of the {cap} monthly cap - {left} left",
     "quality": {
       "title": "Answer quality",
-      "ratingCount": "{count, plural, =0 {No ratings} =1 {1 rating} other {# ratings}} · 30 days",
       "emptyTitle": "Nobody here has rated an answer yet",
       "emptyWhy": "When people in {name} rate an agent's answer with a thumb, how helpful the answers were shows up here, with the ones they disliked.",
       "noRatings": "No ratings in the last 30 days",
@@ -16857,7 +16838,6 @@
     "notYours": "Directory mappings are for member managers",
     "askAnAdmin": "Reading them takes the permission to manage members. Ask an administrator of this organization.",
     "listTitle": "Mappings",
-    "mappingCount": "{count, plural, =0 {No mappings} =1 {1 mapping} other {# mappings}}",
     "externalGroup": "Directory group",
     "externalGroupHint": "An LDAP group DN, or a value of the OIDC provider's groups claim. Case does not matter.",
     "role": "Role",
@@ -19082,7 +19062,6 @@
     "title": "Remote agents",
     "pageDescription": "Other vendors' agents your agents can hand work to over A2A.",
     "listTitle": "Registered remote agents",
-    "registeredCount": "{count, plural, =1 {1 registered} other {# registered}}",
     "emptyTitle": "No remote agents yet",
     "emptyDescription": "Register one by its A2A agent card address.",
     "register": "Register an agent",
@@ -20442,7 +20421,6 @@
   "knowledgeGaps": {
     "tab": "Knowledge gaps",
     "title": "Knowledge gaps",
-    "topicCount": "{count, plural, =0 {No topics} =1 {1 topic} other {# topics}}",
     "descriptionCollection": "Questions agents searched this knowledge base for and found nothing relevant to, or answered without knowing, grouped by topic.",
     "descriptionAgent": "Questions this agent searched its knowledge bases for and found nothing relevant to, or answered without knowing, grouped by topic.",
     "nothingAutomatic": "Nothing is added to a knowledge base automatically. When a topic needs a document, a person adds it.",
@@ -20885,7 +20863,6 @@
       "checkStage": "Skill check stage · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {No runs yet} =1 {1 run of 1 agent} other {# runs of {agents, plural, =1 {1 agent} other {# agents}}}}",
       "emptyTitle": "No agent has been tested on this dataset yet",
       "emptyBody": "Run an agent over these cases to see which it passes, how it compares with its earlier versions, and what it costs.",
       "unnamedAgent": "An agent you cannot see"
@@ -33503,7 +33480,6 @@
       "spam": "Spam",
       "other": "Something else"
     },
-    "reportCount": "{count, plural, one {# report} other {# reports}}",
     "emptyHint": "When a member reports a message, it appears here.",
     "retry": "Try again",
     "noteQuoted": "“{note}”",

@@ -30,7 +30,7 @@ export function ProjectApps({ project }: { project: Project }) {
     limit: PAGE_SIZE,
   });
 
-  if (isLoading) return <CatalogLoading kind="preview" />;
+  if (isLoading) return <CatalogLoading kind="app" count={3} />;
   if (error) return <ErrorState description={getErrorMessage(error, tErrors)} />;
   if (artifacts.length === 0) {
     return (

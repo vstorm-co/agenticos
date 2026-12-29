@@ -8,6 +8,7 @@ import { stripLocale } from "@/lib/active-route";
 import { directionFor } from "@/lib/navigation-direction";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
 import { isSwapping, pageArrived, swapOnClick } from "@/lib/page-swap";
+import { settleSkeletons } from "@/lib/settle";
 import { cn } from "@/lib/utils";
 
 /**
@@ -68,6 +69,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("click", swapOnClick, true);
   }, []);
 
+  useEffect(() => (frame.current ? settleSkeletons(frame.current) : undefined), []);
+
   // The entrance of a page no swap is drawing: one opened from code or by Back,
   // one that took too long, or a browser without view transitions.
   // The shared layout survives navigation. A CSS entrance alone would only play
@@ -94,10 +97,11 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       [
         phone
           ? { opacity: 0.88, transform: aside }
-          : { opacity: 0, transform: `translateY(${direction === "back" ? "-8px" : "8px"})` },
+          : // The page before it is gone already: from nothing, this read as a blink.
+            { opacity: 0.35, transform: "none" },
         { opacity: 1, transform: "none" },
       ],
-      { duration: 260, easing: "cubic-bezier(0.2, 0.75, 0.18, 1)" },
+      { duration: phone ? 260 : 180, easing: "cubic-bezier(0.2, 0.75, 0.18, 1)" },
     );
     return () => motion.cancel();
   }, [pathname, direction]);

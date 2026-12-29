@@ -20,7 +20,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
 } from "@/components/ui";
 import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
@@ -927,18 +926,6 @@ export function McpServerList({
                   </div>
                 </ListFilters>
                 {actionSlot ? createPortal(actions, actionSlot) : actions}
-              </div>
-              <div
-                data-slot="list-count"
-                className="text-muted-foreground order-1 text-xs tabular-nums max-md:basis-full md:order-first md:mr-1"
-              >
-                {loading || loadError || loadingBuiltIn ? (
-                  <Skeleton className="h-4 w-24" />
-                ) : includeBuiltIn ? (
-                  integrationText("integrationCount", { count: total })
-                ) : (
-                  t("serverCount", { count: total })
-                )}
               </div>
             </div>
           )

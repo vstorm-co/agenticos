@@ -33,7 +33,6 @@ export function LogAlerts({
     <>
       <ListCard
         title={t("alertsTitle")}
-        counted={isLoading ? null : error !== null ? "" : t("alertsCount", { count: rules.length })}
         headerTour="workflow-log-alerts"
         contentClassName={rules.length === 0 && !isLoading ? "px-6 py-4" : undefined}
         controls={

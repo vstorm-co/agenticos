@@ -1,5 +1,8 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { fromLists } from "@/lib/from-lists";
+import { DocumentLoading, PageLoading } from "@/components/states/page-loading";
 import { useState, useTransition } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Bot, FileText, History } from "lucide-react";
@@ -26,7 +29,7 @@ import { SkillChecks } from "@/components/skills/skill-checks";
 import { SkillPageHeader, type Merges } from "@/components/skills/skill-page-header";
 import { SkillTestQuestions } from "@/components/skills/skill-test-questions";
 import { SkillUsageCard } from "@/components/skills/skill-usage";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useSkill } from "@/hooks";
@@ -93,7 +96,7 @@ export function SkillDetails({ id }: { id: string }) {
       />
     );
   if (skill === undefined || lines.isLoading || mainVersions.isLoading) {
-    return <LoadingState variant="pending" />;
+    return <SkillLoading id={id} />;
   }
   const { forks } = lines;
 
@@ -312,4 +315,21 @@ function mergesOf(skillId: string, fork: SkillFork | null): Merges | null {
     catchUp: fork.behind_main > 0 ? href("catch_up") : null,
     toMain: href("to_main"),
   };
+}
+
+function SkillLoading({ id }: { id: string }) {
+  const tPages = useTranslations("pages.skills");
+  const known = fromLists<{ id: string; name: string }>(useQueryClient(), ["skills"], id);
+  return (
+    <PageLoading
+      section={{ label: tPages("skills"), href: ROUTES.SKILLS }}
+      name={known?.name}
+      badge
+      summary
+      tabs={3}
+      className="space-y-6"
+    >
+      <DocumentLoading />
+    </PageLoading>
+  );
 }

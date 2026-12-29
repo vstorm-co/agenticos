@@ -75,7 +75,6 @@ it("filters memberships by name or slug without requesting other organizations",
   await userEvent.type(input, " NORTHWIND ");
   expect(screen.getByRole("link", { name: "Open Northwind Labs" })).toBeVisible();
   expect(screen.queryByRole("link", { name: "Open Personal" })).toBeNull();
-  expect(screen.getByText("1 organization")).toBeVisible();
   await userEvent.clear(input);
   await userEvent.type(input, "jordan");
   expect(screen.getByRole("link", { name: "Open Personal" })).toBeVisible();
@@ -91,7 +90,6 @@ it("clears an unmatched query without treating memberships as empty", async () =
   expect(screen.queryByText("No organizations yet")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(screen.getByRole("link", { name: "Open Personal" })).toBeVisible();
-  expect(screen.getByText("2 organizations")).toBeVisible();
 });
 
 it("retains switching for a filtered organization", async () => {

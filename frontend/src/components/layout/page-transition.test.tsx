@@ -61,11 +61,11 @@ describe("the page transition wrapper", () => {
     Object.defineProperty(view.container.firstElementChild!, "animate", { value: animate });
     pathname = "/tables";
     view.rerender(<PageTransition>Tables</PageTransition>);
-    expect(animate.mock.calls[0]![0][0]).toEqual({ opacity: 0, transform: "translateY(8px)" });
+    expect(animate.mock.calls[0]![0][0]).toEqual({ opacity: 0.35, transform: "none" });
     window.dispatchEvent(new PopStateEvent("popstate"));
     pathname = "/agents";
     view.rerender(<PageTransition>Agents</PageTransition>);
-    expect(animate.mock.calls[1]![0][0]).toEqual({ opacity: 0, transform: "translateY(-8px)" });
+    expect(animate.mock.calls[1]![0][0]).toEqual({ opacity: 0.35, transform: "none" });
     root.dataset.pageSwap = "slide";
     pathname = "/skills";
     view.rerender(<PageTransition>Skills</PageTransition>);

@@ -56,11 +56,7 @@ export function WorkflowApprovalsCard() {
   if (total === 0 && !error) return null;
 
   return (
-    <ListCard
-      title={t("stepApprovalsTitle")}
-      counted={error ? undefined : t("stepApprovalsCounted", { count: total })}
-      contentClassName="space-y-2 pt-0"
-    >
+    <ListCard title={t("stepApprovalsTitle")} contentClassName="space-y-2 pt-0">
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <p role="alert" className="flex min-w-0 items-center gap-2 text-sm">

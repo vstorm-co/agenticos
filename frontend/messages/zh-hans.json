@@ -5310,7 +5310,6 @@
     "integrationDetails": "连接 / 计划",
     "integrationsDescription": "可复用的源为你的知识库提供数据。服务连接是集合使用的嵌入和 OCR 端点。",
     "integrationsEmpty": "尚无集成",
-    "integrationsCount": "{count, plural, other {# 个集成}}",
     "reusableIntegrations": "集成",
     "save": "保存",
     "saving": "正在保存…",
@@ -7684,7 +7683,6 @@
       "newWorkflow": "新建工作流",
       "catalog": "工作流",
       "shownCount": "{count, plural, =1 {1 个工作流} other {# 个工作流}}",
-      "shownOfTotal": "已显示 {visible} / {total}",
       "noWorkflowsYet": "还没有工作流",
       "createFirst": "创建工作流，将各步骤串联成自动化。",
       "nobodyHasShared": "还没有工作流与你共享。",
@@ -7812,7 +7810,6 @@
         "outlook": "Outlook",
         "app": "页面"
       },
-      "runsCount": "{count, plural, other {# 个 run}}",
       "runsEmpty": "还没有 run",
       "runsEmptyDetail": "启动一次 run 来试用草稿，或者发布并让它被触发。",
       "runTestDescription": "草稿在启动时状态的测试 run。",
@@ -8020,7 +8017,6 @@
       "runsNoMatchDetail": "清除筛选条件可查看更多 run。",
       "logsTitle": "日志",
       "logsDescription": "此工作流的快速日志在各次 run 中写入的内容，最新的在前。",
-      "logsCount": "{count, plural, =0 {没有日志行} other {# 行}}",
       "logColumns": {
         "time": "时间",
         "step": "步骤",
@@ -8049,7 +8045,6 @@
       "logsFailedDetail": "请检查网络连接后重试。",
       "logsRetry": "重试",
       "alertsTitle": "告警",
-      "alertsCount": "{count, plural, =0 {没有告警} other {# 条告警}}",
       "alertsFailed": "无法加载告警",
       "alertsFailedDetail": "告警规则未能加载，没有任何内容丢失，请重试。",
       "alertsEmptyDetail": "添加告警，当此工作流的日志中某件事发生得过于频繁时通知相关人员，例如 15 分钟内失败 5 次。",
@@ -8426,7 +8421,6 @@
         "sourceLabel": "来源",
         "recorded": "记录时间",
         "count": "{count, plural, other {# 条记忆}}",
-        "noteCount": "{count, plural, other {# 条笔记}}",
         "kind": {
           "all": "所有类型",
           "fact": "事实",
@@ -8641,7 +8635,6 @@
       "stateUnconfigured": "未配置",
       "stateUnhealthy": "异常",
       "suspended": "已停用",
-      "totalCount": "共 {count, number} 个",
       "tryAgain": "重试",
       "user": "用户",
       "view": "查看",
@@ -8875,7 +8868,6 @@
       "restore": "恢复",
       "saving": "正在保存…",
       "searchAgents2": "搜索 agent",
-      "shownOfTotal": "显示 {visible} / {total}",
       "spendsWithoutCeilingIts": "自身没有支出上限",
       "squareImagesLookBest": "方形图片效果最好。最大 2 MB。",
       "stopsAnsweringEverywhereAvailable": "它将在所有可用的位置停止应答。其版本、run 和历史会保留，并且可以恢复。",
@@ -9179,7 +9171,6 @@
       "whatsappLateTemplateUnlisted": "{name} · {language}（Meta 已不再将其列为可用）",
       "whatsappNoLateTemplate": "无延迟回复模板",
       "whatsappNoLateTemplateHint": "尚未设置延迟回复模板。在客户的 24 小时窗口关闭后才就绪的答案，会保留到客户再次发消息时再发送。",
-      "registeredCount": "{count, plural, =1 {已注册 1 个渠道} other {已注册 # 个渠道}}",
       "publicLineSwitch": "回复没有账户的用户",
       "publicLineHint": "尚未关联账户的客户会得到 agent 本身的回复，而不是以同事身份回复。仅限 WhatsApp 私聊。",
       "publicLineNoLimit": "此线路需要先设置支出上限：为 agent 设置每月 budget，或为组织设置每月上限。",
@@ -9507,7 +9498,6 @@
       "serverDidNotReturn": "服务器未返回角色目录。请尝试刷新页面。",
       "shareableLink": "可分享链接",
       "shared": "共享的",
-      "storedCount": "{count, plural, =1 {1 个组织} other {# 个组织}}",
       "switch": "切换",
       "switchBetweenWorkspacesManage": "在组织之间切换、管理成员，并创建新组织，与团队协作。",
       "uploadFailed": "上传失败",
@@ -9688,7 +9678,6 @@
       "anyVersion": "任意版本",
       "approvalCount": "{count, plural, =1 {1 个请求} other {# 个请求}}",
       "approvals": "审批",
-      "approvalsCounted": "{waiting, plural, =0 {无等待中} =1 {1 个等待中} other {# 个等待中}} · {decided, plural, =1 {此时间窗口内已处理 1 个} other {此时间窗口内已处理 # 个}}",
       "approvalsTitle": "审批",
       "approve": "批准",
       "argumentSchema": "参数 schema",
@@ -9917,7 +9906,6 @@
       "modalityVoiceCalls": "语音通话",
       "reconnected": "{count, plural, other {重新连接 # 次}}",
       "stepApprovalsTitle": "等你处理的工作流步骤",
-      "stepApprovalsCounted": "{count, plural, other {# 个等待中}}",
       "stepApprovalExpires": "{at} 过期",
       "stepApprovalNamed": "{count, plural, other {# 位指定审批人}}",
       "stepApprovalReview": "审阅提案",
@@ -10069,7 +10057,6 @@
       "agentsCanStillKeep": "没有连接时，agent 也会保存文件。当 agent 需要真正的 shell 时再添加连接。",
       "noSandboxConnectionsYet": "暂无 sandbox 连接",
       "pageDescription": "agent 保存文件和运行代码的地方，与其他一切隔离。标准部署会自行配置 sandbox；仅当要在别处运行时，才在此添加连接。每个连接的密钥都保存在 vault 中。",
-      "registeredCount": "{count, plural, =1 {1 个连接} other {# 个连接}}",
       "sandboxConnections": "Sandbox 连接",
       "sandboxes2": "Sandbox",
       "tabConnections": "连接",
@@ -10355,7 +10342,6 @@
       "accessTo": "{name} 的访问权限",
       "addKey": "添加密钥",
       "pageDescription": "此组织存储的所有密钥。已加密，绑定到此组织，且无法再次读取——密钥可以替换，但无法查看。",
-      "storedCount": "{count, plural, =1 {已存储 1 个密钥} other {已存储 # 个密钥}}",
       "vault": "Vault",
       "whoCanBindKey": "谁可以把此密钥绑定到 agent，谁可以轮换或删除它。没有人能访问的密钥，意味着没有人能配置的 capability。",
       "connectedAccounts": {
@@ -10599,7 +10585,6 @@
         "week": "7 天"
       },
       "finishedFigure": "已完成",
-      "finishedCaption": "{window, select, day {过去 24 小时内} other {过去 7 天内}}",
       "deadFigure": "已终止",
       "deadShare": "占已完成的 {share}",
       "noneDead": "无",
@@ -10608,7 +10593,6 @@
       "waitNone": "没有到期任务在等待",
       "slowestFigure": "最慢领取（p95）",
       "byKind": "按类型",
-      "kindsCount": "{count, plural, =0 {没有类型} =1 {1 种类型} other {# 种类型}}",
       "columns": {
         "finished": "已完成",
         "dead": "已终止",
@@ -11774,7 +11758,6 @@
             "cancelled": "已结束",
             "stopped": "已停止，未做更改"
           },
-          "countMore": "最新 {count} 个",
           "more": "显示更早的会话"
         }
       },
@@ -16274,7 +16257,6 @@
     "deleted": "群组已删除",
     "memberAdded": "已添加到群组",
     "memberRemoved": "已从群组中移除",
-    "groupCount": "{count, plural, =0 {没有群组} =1 {1 个群组} other {# 个群组}}",
     "membersOf": "{name} 的成员",
     "memberCount": "{count, plural, =1 {1 位成员} other {# 位成员}}",
     "emptyTitle": "还没有群组",
@@ -16384,7 +16366,6 @@
     "ofCap": "月度上限 {cap}，剩余 {left}",
     "quality": {
       "title": "回答质量",
-      "ratingCount": "{count, plural, =0 {没有评分} =1 {1 个评分} other {# 个评分}} · 30 天",
       "emptyTitle": "这里还没有人给回答评分",
       "emptyWhy": "{name} 中的成员用点赞或点踩给 agent 的回答评分后，回答的有用程度和被点踩的回答会显示在这里。",
       "noRatings": "过去 30 天没有评分",
@@ -16428,7 +16409,6 @@
     "notYours": "目录映射仅供成员管理者使用",
     "askAnAdmin": "查看它们需要管理成员的权限。请联系此组织的管理员。",
     "listTitle": "映射",
-    "mappingCount": "{count, plural, =0 {没有映射} =1 {1 条映射} other {# 条映射}}",
     "externalGroup": "目录群组",
     "externalGroupHint": "LDAP 群组 DN，或 OIDC provider 的 groups claim 中的某个值。不区分大小写。",
     "role": "角色",
@@ -18653,7 +18633,6 @@
     "title": "远程 agent",
     "pageDescription": "你的 agent 可通过 A2A 把工作交给的其他厂商的 agent。",
     "listTitle": "已注册的远程 agent",
-    "registeredCount": "{count, plural, =1 {已注册 1 个} other {已注册 # 个}}",
     "emptyTitle": "还没有远程 agent",
     "emptyDescription": "通过其 A2A agent card 地址注册。",
     "register": "注册 agent",
@@ -20013,7 +19992,6 @@
   "knowledgeGaps": {
     "tab": "知识缺口",
     "title": "知识缺口",
-    "topicCount": "{count, plural, =0 {没有主题} =1 {1 个主题} other {# 个主题}}",
     "descriptionCollection": "agent 在此知识库中搜索却没有找到相关内容、或在不知道答案的情况下作答的问题，按主题分组。",
     "descriptionAgent": "此 agent 在其知识库中搜索却没有找到相关内容、或在不知道答案的情况下作答的问题，按主题分组。",
     "nothingAutomatic": "不会自动向知识库添加任何内容。某个主题需要文档时，由人来添加。",
@@ -20456,7 +20434,6 @@
       "checkStage": "skill 检查阶段 · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {还没有 run} =1 {1 个 agent 的 1 个 run} other {# 个 run，涉及 {agents, plural, =1 {1 个 agent} other {# 个 agent}}}}",
       "emptyTitle": "还没有 agent 在此 dataset 上测试过",
       "emptyBody": "让 agent 运行这些用例，即可看到它通过了哪些、与早期版本相比如何，以及成本多少。",
       "unnamedAgent": "你无权查看的 agent"
@@ -33074,7 +33051,6 @@
       "spam": "垃圾信息",
       "other": "其他"
     },
-    "reportCount": "{count, plural, other {# 条举报}}",
     "emptyHint": "成员举报消息后，会显示在这里。",
     "retry": "重试",
     "noteQuoted": "“{note}”",

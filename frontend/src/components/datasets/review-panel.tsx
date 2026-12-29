@@ -162,7 +162,6 @@ export function ReviewPanel({ dataset }: { dataset: Dataset }) {
       <ListCard
         fill
         title={t("scores")}
-        counted={t("scoreCount", { count: scores.total })}
         contentClassName="p-0"
         controls={
           <ReviewFilters

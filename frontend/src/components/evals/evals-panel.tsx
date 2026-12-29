@@ -1,10 +1,11 @@
 "use client";
 
+import { EvalCardsLoading } from "@/components/evals/run-card";
 import { type ReactNode, useState } from "react";
 import { FlaskConical, Play } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { EmptyState, ErrorState } from "@/components/states";
 import { ContextHelp } from "@/components/ui/context-help";
 import { Button, Card, CardContent, CardHeader, CardTitle, Pager } from "@/components/ui";
 import { useDatasets } from "@/hooks/use-datasets";
@@ -64,7 +65,7 @@ export function EvalsPanel({
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col gap-6">
         {waiting ? (
-          <LoadingState variant="skeleton-list" rows={3} />
+          <EvalCardsLoading cards={2} />
         ) : failed ? (
           <ErrorState
             description={getErrorMessage(failed, tErrors)}

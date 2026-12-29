@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { FILTER_CONTROL } from "@/components/ui/control-styles";
 
@@ -104,6 +105,7 @@ export default function SkillsPage() {
   }
 
   const isBusy = isLoading || isLoadingPermissions;
+  useListSize("skill", isBusy || error || isFiltering ? undefined : total);
 
   const header = (
     <PageHeader
@@ -294,14 +296,11 @@ export default function SkillsPage() {
         data-tour="skills-list"
         namedByPage
         title={t("skills")}
-        // The count is a claim about the organization, and a failed request has
-        // made none - so an error draws the skeleton, not "0 skills".
-        counted={isBusy || error ? null : t("skillCount", { count: total })}
         controls={controls}
       >
         <div className="space-y-4">
           {isBusy ? (
-            <CatalogLoading kind="library" />
+            <CatalogLoading kind="skill" />
           ) : error ? (
             // Not the empty state: "no skills yet" and "the request failed" are
             // different facts, and only one of them offers a create button.

@@ -449,12 +449,7 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
   );
 
   return (
-    <ListCard
-      bare
-      title={t("title")}
-      counted={isLoading ? null : t("count", { count: comments.length })}
-      data-tour="record-comments"
-    >
+    <ListCard bare title={t("title")} data-tour="record-comments">
       <div className="space-y-4 p-4 sm:px-6">
         {/* On top, with the newest thread under it: writing is what the card is
             for, and a long discussion pushed the box below the fold. */}

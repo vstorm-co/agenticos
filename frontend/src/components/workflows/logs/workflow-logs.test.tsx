@@ -168,7 +168,6 @@ describe("WorkflowLogs", () => {
     render(<WorkflowLogs workflowId="wf" />);
 
     expect(screen.getByText("Fetched 3 leads")).toBeTruthy();
-    expect(screen.getByText("2 lines")).toBeTruthy();
     expect(screen.getByText("test")).toBeTruthy();
     await userEvent.click(screen.getByText("Timed out"));
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r2");

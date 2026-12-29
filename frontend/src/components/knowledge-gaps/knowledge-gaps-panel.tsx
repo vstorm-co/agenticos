@@ -70,7 +70,6 @@ export function KnowledgeGapsPanel({
         fill
         aria-label={t("title")}
         title={t("title")}
-        counted={isLoading ? null : t("topicCount", { count: total })}
         controls={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ContextHelp>

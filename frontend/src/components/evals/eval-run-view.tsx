@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoading } from "@/components/states/page-loading";
 import { useEffect, useRef, useState } from "react";
 import { ReviewReevaluationNote } from "@/components/evals/review-reevaluation-note";
 import Link from "next/link";
@@ -119,7 +122,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
     router.replace(`${ROUTES.AGENTS}/${owner}/evals/${runId}${query ? `?${query}` : ""}`);
   }, [misplaced, owner, runId, params, router]);
 
-  if (isLoading || misplaced) return <LoadingState variant="pending" />;
+  if (isLoading || misplaced) return <EvalRunLoading />;
   if (error instanceof ApiError && error.status === 403) {
     return <EmptyState icon={Lock} title={t("noAccess.title")} description={t("noAccess.body")} />;
   }
@@ -380,5 +383,34 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         </section>
       </Tabs>
     </div>
+  );
+}
+
+/** The verdict over its two scores, then the questions under it. */
+function EvalRunLoading() {
+  const t = useTranslations("nav");
+  return (
+    <PageLoading
+      section={{ label: t("agents"), href: ROUTES.AGENTS }}
+      actions={0}
+      summary
+      className="w-full min-w-0 space-y-4 pb-6"
+    >
+      <Card className="space-y-5 rounded-2xl p-5">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-3.5 w-56" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+        </div>
+        <Skeleton className="h-9 w-28 rounded-lg" />
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="mt-6 h-4 w-24" />
+      </Card>
+      <Skeleton className="h-16 w-full rounded-2xl" />
+      <LoadingState rows={5} />
+    </PageLoading>
   );
 }

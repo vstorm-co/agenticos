@@ -65,7 +65,6 @@ describe("DatasetEvalsPanel", () => {
     };
     render(<DatasetEvalsPanel datasetId="ds-1" title="Evals" />);
 
-    expect(screen.getByText("3 runs of 2 agents")).toBeInTheDocument();
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Pass rate" })).toBeInTheDocument();
     expect(
@@ -93,7 +92,6 @@ describe("DatasetEvalsPanel", () => {
 
   it("offers the first run when no agent was tested on it", async () => {
     render(<DatasetEvalsPanel datasetId="ds-1" title="Evals" />);
-    expect(screen.getByText("No runs yet")).toBeInTheDocument();
     expect(screen.getByText("No agent has been tested on this dataset yet")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Run evals" }));
@@ -108,9 +106,8 @@ describe("DatasetEvalsPanel", () => {
     const refetch = vi.fn();
     state.runs = { runs: [], isLoading: false, error: new Error("boom"), refetch };
     const { container } = render(<DatasetEvalsPanel datasetId="ds-1" title="Evals" />);
-    // The header's count line resolves to nothing rather than waiting forever.
     expect(container.querySelector(".animate-pulse")).toBeNull();
-    expect(screen.queryByText("No runs yet")).toBeNull();
+    expect(screen.queryByText("No agent has been tested on this dataset yet")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalled();
   });

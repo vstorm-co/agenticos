@@ -71,11 +71,7 @@ export function SkillUsageCard({ skillId }: { skillId: string }) {
       new Date(day).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
     );
   return (
-    <ListCard
-      title={t("title", { days: DAYS })}
-      counted={usage ? t("loads", { count: usage.loads + usage.hidden_loads }) : null}
-      headerTour="skill-usage"
-    >
+    <ListCard title={t("title", { days: DAYS })} headerTour="skill-usage">
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading || !usage ? (

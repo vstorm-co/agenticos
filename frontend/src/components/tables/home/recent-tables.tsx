@@ -18,9 +18,9 @@ import {
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
 import { TableCorner } from "@/components/tables/home/table-preview";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
-import { PreviewBand, PreviewBandLoading } from "@/components/ui/preview-band";
+import { PreviewBand } from "@/components/ui/preview-band";
 import { ResourceIcon } from "@/components/ui/resource-icon";
-import { ResourceCard, ResourceCardFooter, ResourceCardHeader, Skeleton } from "@/components/ui";
+import { ResourceCard, ResourceCardFooter, ResourceCardHeader } from "@/components/ui";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
@@ -124,33 +124,17 @@ function LastChange({ change }: { change: NonNullable<TableListItem["last_change
 
 const CARD = "min-w-0 gap-3 [&>[data-slot=preview-band]]:mb-1";
 
-export function RecentTables({
-  tables,
-  loading = false,
-}: {
-  tables: TableListItem[];
-  loading?: boolean;
-}) {
+export function RecentTables({ tables }: { tables: TableListItem[] }) {
   const t = useTranslations("pages.tables.home");
   const onPhone = usePhoneLayout();
   if (onPhone) {
     return (
-      <ul className="phone-catalog grid" aria-label={t("recent")} aria-busy={loading}>
-        {loading
-          ? [0, 1, 2].map((key) => (
-              <li key={key} aria-hidden className="flex items-center gap-3 py-3">
-                <Skeleton className="size-9 rounded-xl" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
-              </li>
-            ))
-          : tables.map((table) => (
-              <li key={table.id}>
-                <TableRow table={table} />
-              </li>
-            ))}
+      <ul className="phone-catalog grid" aria-label={t("recent")}>
+        {tables.map((table) => (
+          <li key={table.id}>
+            <TableRow table={table} />
+          </li>
+        ))}
       </ul>
     );
   }
@@ -158,32 +142,12 @@ export function RecentTables({
     <ul
       className="grid auto-rows-fr grid-cols-1 gap-4 pb-2 sm:grid-cols-2 md:min-h-0 md:overflow-y-auto lg:grid-cols-3"
       aria-label={t("recent")}
-      aria-busy={loading}
     >
-      {loading
-        ? [0, 1, 2].map((key) => (
-            <li key={key} aria-hidden className="min-w-0">
-              <ResourceCard className={CARD}>
-                <PreviewBandLoading />
-                <ResourceCardHeader>
-                  <Skeleton className="size-10 rounded-xl" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                </ResourceCardHeader>
-                <Skeleton className="h-4 w-24" />
-                <ResourceCardFooter className="pt-3">
-                  <Skeleton className="h-6 w-1/2" />
-                </ResourceCardFooter>
-              </ResourceCard>
-            </li>
-          ))
-        : tables.map((table) => (
-            <li key={table.id} className="min-w-0">
-              <TableCard table={table} />
-            </li>
-          ))}
+      {tables.map((table) => (
+        <li key={table.id} className="min-w-0">
+          <TableCard table={table} />
+        </li>
+      ))}
     </ul>
   );
 }

@@ -56,7 +56,6 @@ export function ScheduledTab() {
       fill
       namedByPage
       title={t("activityTitle")}
-      counted={isLoading ? null : t("routineCount", { count: triggers.length })}
       contentClassName="p-0"
       controls={
         triggers.length > 0 && (

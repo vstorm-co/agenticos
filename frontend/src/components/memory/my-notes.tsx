@@ -31,7 +31,6 @@ export function MyNotes({
       fill
       title={view("notes")}
       namedByPage
-      counted={isLoading || !page ? null : view("noteCount", { count: page.total })}
       contentClassName="p-0"
       headerTour="my-memory"
       onClickCapture={(event) => {

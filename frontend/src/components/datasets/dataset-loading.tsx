@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/states";
 import { ClipboardCheck, ListChecks, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -21,7 +22,9 @@ export function DatasetLoading() {
         <PageHeader
           title={<Skeleton className="h-7 w-56 max-w-full" />}
           breadcrumbs={[{ label: t("title"), href: ROUTES.DATASETS }, { label: states("loading") }]}
-          actions={<Skeleton className="size-9 rounded-lg" />}
+          actions={[0, 1, 2].map((key) => (
+            <Skeleton key={key} className="h-9 w-28 rounded-lg max-md:hidden" />
+          ))}
         />
         <Tabs value="cases" className="flex flex-1 flex-col gap-4">
           <TabsList>
@@ -38,10 +41,8 @@ export function DatasetLoading() {
               {t("settingsTab")}
             </TabsTrigger>
           </TabsList>
-          <ListCard fill namedByPage title={t("cases")} counted={null}>
-            <div className="flex min-h-72 flex-1 items-center justify-center">
-              <Skeleton className="size-6 rounded-full" />
-            </div>
+          <ListCard fill namedByPage title={t("cases")}>
+            <LoadingState variant="skeleton-table" columns={4} rows={10} />
           </ListCard>
         </Tabs>
       </div>

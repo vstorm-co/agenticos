@@ -38,11 +38,7 @@ export function ActivityCards() {
   );
   return (
     <div className="space-y-6">
-      <ListCard
-        title={t("activity")}
-        counted={activity.data ? t("finishedCaption", { window: span }) : null}
-        controls={switcher}
-      >
+      <ListCard title={t("activity")} controls={switcher}>
         {activity.error ? (
           <p className="text-destructive text-sm">{t("activityCouldNotBeRead")}</p>
         ) : !activity.data ? (
@@ -65,10 +61,7 @@ export function ActivityCards() {
           </div>
         )}
       </ListCard>
-      <ListCard
-        title={t("byKind")}
-        counted={activity.data ? t("kindsCount", { count: activity.data.kinds.length }) : null}
-      >
+      <ListCard title={t("byKind")}>
         {activity.data ? (
           <KindActivityTable kinds={activity.data.kinds} />
         ) : !activity.error ? (

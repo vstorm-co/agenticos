@@ -14,24 +14,18 @@ const page = (
     <PageToolbar>
       <button>Mine</button>
     </PageToolbar>
-    <ListCard
-      namedByPage
-      title="Tables"
-      counted="3 tables"
-      controls={<input aria-label="Search" />}
-    >
+    <ListCard namedByPage title="Tables" controls={<input aria-label="Search" />}>
       rows
     </ListCard>
   </>
 );
 const header = () => document.querySelector<HTMLElement>("[data-page-heading]")!;
 
-it("draws tabs, search and the count on the title's line, before the page's action", () => {
+it("draws tabs and search on the title's line, before the page's action", () => {
   render(page);
   const line = within(header());
   const search = line.getByRole("textbox", { name: "Search" });
   expect(line.getByRole("button", { name: "Mine" })).toBeInTheDocument();
-  expect(line.getByText("3 tables")).toBeInTheDocument();
   expect(
     search.compareDocumentPosition(line.getByRole("button", { name: "New table" })) &
       Node.DOCUMENT_POSITION_FOLLOWING,

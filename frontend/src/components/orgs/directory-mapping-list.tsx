@@ -130,7 +130,6 @@ export function DirectoryMappingList({
       namedByPage
       fill
       empty={!isLoading && !error && mappings.length === 0}
-      counted={isLoading || error ? null : t("mappingCount", { count: visible.length })}
       contentClassName="p-0"
       action={
         canEdit &&

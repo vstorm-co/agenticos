@@ -5494,7 +5494,6 @@
     "integrationDetails": "Conexiune / programare",
     "integrationsDescription": "Sursele reutilizabile alimentează bazele tale de cunoștințe. Conexiunile de servicii sunt endpoint-urile de embedding și OCR pe care le folosesc colecțiile tale.",
     "integrationsEmpty": "Nicio integrare încă",
-    "integrationsCount": "{count, plural, one {# integrare} few {# integrări} other {# de integrări}}",
     "reusableIntegrations": "Integrări",
     "save": "Salvează",
     "saving": "Se salvează…",
@@ -7868,7 +7867,6 @@
       "newWorkflow": "Workflow nou",
       "catalog": "Workflow-uri",
       "shownCount": "{count, plural, =1 {1 workflow} few {# workflow-uri} other {# de workflow-uri}}",
-      "shownOfTotal": "{visible} din {total} afișate",
       "noWorkflowsYet": "Încă nu există workflow-uri",
       "createFirst": "Creează un workflow pentru a înlănțui pașii într-o automatizare.",
       "nobodyHasShared": "Încă nu a fost partajat niciun workflow cu tine.",
@@ -7996,7 +7994,6 @@
         "outlook": "Outlook",
         "app": "O pagină"
       },
-      "runsCount": "{count, plural, one {# run} few {# run-uri} other {# de run-uri}}",
       "runsEmpty": "Încă nu există run-uri",
       "runsEmptyDetail": "Pornește un run pentru a încerca ciorna sau publică pentru a permite declanșarea lui.",
       "runTestDescription": "Un run de test al ciornei așa cum era când a pornit.",
@@ -8204,7 +8201,6 @@
       "runsNoMatchDetail": "Șterge un filtru pentru a vedea mai multe run-uri.",
       "logsTitle": "Jurnale",
       "logsDescription": "Ce au scris jurnalele rapide ale acestui workflow în run-urile sale, cele mai noi primele.",
-      "logsCount": "{count, plural, =0 {Nicio linie} one {# linie} few {# linii} other {# de linii}}",
       "logColumns": {
         "time": "Oră",
         "step": "Pas",
@@ -8233,7 +8229,6 @@
       "logsFailedDetail": "Verifică conexiunea și încearcă din nou.",
       "logsRetry": "Reîncearcă",
       "alertsTitle": "Alerte",
-      "alertsCount": "{count, plural, =0 {Nicio alertă} one {# alertă} few {# alerte} other {# de alerte}}",
       "alertsFailed": "Alertele nu au putut fi încărcate",
       "alertsFailedDetail": "Regulile de alertă nu s-au încărcat. Nimic nu s-a pierdut; încearcă din nou.",
       "alertsEmptyDetail": "Adaugă o alertă pentru a anunța persoanele când ceva se întâmplă prea des în jurnalul acestui workflow, de exemplu cinci eșecuri în cincisprezece minute.",
@@ -8610,7 +8605,6 @@
         "sourceLabel": "Sursă",
         "recorded": "Înregistrată",
         "count": "{count, plural, one {# memorie} few {# memorii} other {# de memorii}}",
-        "noteCount": "{count, plural, one {# notă} few {# note} other {# de note}}",
         "kind": {
           "all": "Toate tipurile",
           "fact": "Fapte",
@@ -8825,7 +8819,6 @@
       "stateUnconfigured": "Neconfigurat",
       "stateUnhealthy": "Cu erori",
       "suspended": "Suspendat",
-      "totalCount": "{count, number} în total",
       "tryAgain": "Încearcă din nou",
       "user": "Utilizator",
       "view": "Vizualizează",
@@ -9059,7 +9052,6 @@
       "restore": "Restaurează",
       "saving": "Se salvează…",
       "searchAgents2": "Caută agenți",
-      "shownOfTotal": "{visible} din {total} afișați",
       "spendsWithoutCeilingIts": "Cheltuiește fără un plafon propriu",
       "squareImagesLookBest": "Imaginile pătrate arată cel mai bine. Până la 2 MB.",
       "stopsAnsweringEverywhereAvailable": "Nu mai răspunde nicăieri unde este disponibil. Versiunile, run-urile și istoricul său sunt păstrate, iar agentul poate fi restaurat.",
@@ -9399,7 +9391,6 @@
       "whatsappLateTemplateUnlisted": "{name} · {language} (Meta nu îl mai listează ca utilizabil)",
       "whatsappNoLateTemplate": "Fără șablon pentru răspuns întârziat",
       "whatsappNoLateTemplateHint": "Nu este setat niciun șablon pentru răspuns întârziat. Un răspuns gata după închiderea ferestrei de 24 de ore a clientului este reținut până când acesta scrie din nou.",
-      "registeredCount": "{count, plural, =1 {1 canal înregistrat} few {# canale înregistrate} other {# de canale înregistrate}}",
       "publicLineSwitch": "Răspunde persoanelor fără cont",
       "publicLineHint": "Clienții care nu și-au asociat un cont primesc răspunsuri direct de la agent, nu ca de la un coleg. Doar pentru conversații private pe WhatsApp.",
       "publicLineNoLimit": "Această linie are nevoie mai întâi de o limită de cheltuieli: acordă agentului un budget lunar sau organizației un plafon lunar.",
@@ -9691,7 +9682,6 @@
       "serverDidNotReturn": "Serverul nu a returnat catalogul de roluri. Încearcă să reîncarci pagina.",
       "shareableLink": "Link de partajare",
       "shared": "partajate",
-      "storedCount": "{count, plural, =1 {1 organizație} few {# organizații} other {# de organizații}}",
       "switch": "Comută",
       "switchBetweenWorkspacesManage": "Comută între organizații, gestionează membrii și creează altele noi pentru a colabora cu echipa ta.",
       "transferOwnership": "Transferă proprietatea",
@@ -9872,7 +9862,6 @@
       "anyVersion": "Orice versiune",
       "approvalCount": "{count, plural, =1 {1 solicitare} few {# solicitări} other {# de solicitări}}",
       "approvals": "Aprobări",
-      "approvalsCounted": "{waiting, plural, =0 {Nimic în așteptare} =1 {1 în așteptare} other {# în așteptare}} · {decided, plural, =1 {1 decisă în acest interval} few {# decise în acest interval} other {# decise în acest interval}}",
       "approvalsTitle": "Aprobări",
       "approve": "Aprobă",
       "argumentSchema": "Schema argumentelor",
@@ -10102,7 +10091,6 @@
       "modalityVoiceCalls": "Apeluri vocale",
       "reconnected": "{count, plural, one {Reconectat o dată} few {Reconectat de # ori} other {Reconectat de # de ori}}",
       "stepApprovalsTitle": "Pași de workflow care așteaptă de la tine",
-      "stepApprovalsCounted": "{count, plural, one {# în așteptare} other {# în așteptare}}",
       "stepApprovalExpires": "expiră {at}",
       "stepApprovalNamed": "{count, plural, one {# aprobator desemnat} few {# aprobatori desemnați} other {# de aprobatori desemnați}}",
       "stepApprovalReview": "Revizuiește propunerea",
@@ -10253,7 +10241,6 @@
       "agentsCanStillKeep": "Agenții păstrează fișiere și fără una. Adaugă o conexiune când un agent are nevoie de un shell real.",
       "noSandboxConnectionsYet": "Nicio conexiune de sandbox încă",
       "pageDescription": "Locul în care agenții păstrează fișiere și rulează cod, izolat de restul. O implementare standard își configurează propriul sandbox; adaugă o conexiune aici doar pentru a le rula în altă parte. Cheia fiecărei conexiuni rămâne în vault.",
-      "registeredCount": "{count, plural, =1 {1 conexiune} few {# conexiuni} other {# de conexiuni}}",
       "sandboxConnections": "Conexiuni sandbox",
       "sandboxes2": "Sandbox-uri",
       "tabConnections": "Conexiuni",
@@ -10539,7 +10526,6 @@
       "accessTo": "Acces la {name}",
       "addKey": "Adaugă cheie",
       "pageDescription": "Fiecare cheie pe care această organizație a stocat-o. Criptată, legată de această organizație și niciodată lizibilă din nou – o cheie poate fi înlocuită, nu dezvăluită.",
-      "storedCount": "{count, plural, =1 {1 cheie stocată} few {# chei stocate} other {# de chei stocate}}",
       "vault": "Vault",
       "whoCanBindKey": "Cine poate lega această cheie de un agent și cine o poate roti sau șterge. O cheie la care nu poate ajunge nimeni este o capability pe care nu o poate configura nimeni.",
       "connectedAccounts": {
@@ -10783,7 +10769,6 @@
         "week": "7 zile"
       },
       "finishedFigure": "Finalizate",
-      "finishedCaption": "{window, select, day {în ultimele 24 de ore} other {în ultimele 7 zile}}",
       "deadFigure": "Eșuate definitiv",
       "deadShare": "{share} din finalizate",
       "noneDead": "niciuna",
@@ -10792,7 +10777,6 @@
       "waitNone": "nimic scadent nu așteaptă",
       "slowestFigure": "Cea mai lentă preluare (p95)",
       "byKind": "După tip",
-      "kindsCount": "{count, plural, =0 {niciun tip} =1 {1 tip} few {# tipuri} other {# de tipuri}}",
       "columns": {
         "finished": "Finalizate",
         "dead": "Eșuate",
@@ -11958,7 +11942,6 @@
             "cancelled": "Încheiat",
             "stopped": "Oprit fără modificări"
           },
-          "countMore": "Cele mai noi {count}",
           "more": "Arată sesiunile mai vechi"
         }
       },
@@ -16471,7 +16454,6 @@
     "deleted": "Grup șters",
     "memberAdded": "Adăugat în grup",
     "memberRemoved": "Eliminat din grup",
-    "groupCount": "{count, plural, =0 {Niciun grup} =1 {1 grup} one {# grup} few {# grupuri} other {# de grupuri}}",
     "membersOf": "Membrii grupului {name}",
     "memberCount": "{count, plural, =1 {1 membru} one {# membru} few {# membri} other {# de membri}}",
     "emptyTitle": "Niciun grup încă",
@@ -16581,7 +16563,6 @@
     "ofCap": "din plafonul lunar de {cap} — {left} disponibil",
     "quality": {
       "title": "Calitatea răspunsurilor",
-      "ratingCount": "{count, plural, =0 {Nicio evaluare} =1 {1 evaluare} one {# evaluare} few {# evaluări} other {# de evaluări}} · 30 de zile",
       "emptyTitle": "Nimeni de aici nu a evaluat un răspuns încă",
       "emptyWhy": "Când membrii din {name} evaluează răspunsul unui agent cu un vot pozitiv sau negativ, aici apare cât de utile au fost răspunsurile, împreună cu cele evaluate negativ.",
       "noRatings": "Nicio evaluare în ultimele 30 de zile",
@@ -16625,7 +16606,6 @@
     "notYours": "Mapările de director sunt pentru administratorii de membri",
     "askAnAdmin": "Vizualizarea lor necesită permisiunea de a gestiona membri. Solicită ajutorul unui administrator al acestei organizații.",
     "listTitle": "Mapări",
-    "mappingCount": "{count, plural, =0 {Nicio mapare} =1 {1 mapare} one {# mapare} few {# mapări} other {# de mapări}}",
     "externalGroup": "Grup de director",
     "externalGroupHint": "Un DN de grup LDAP sau o valoare a claim-ului de grupuri al providerului OIDC. Nu contează majusculele.",
     "role": "Rol",
@@ -18850,7 +18830,6 @@
     "title": "Agenți la distanță",
     "pageDescription": "Agenți ai altor furnizori cărora agenții tăi le pot delega sarcini prin A2A.",
     "listTitle": "Agenți la distanță înregistrați",
-    "registeredCount": "{count, plural, =1 {1 înregistrat} few {# înregistrați} other {# înregistrați}}",
     "emptyTitle": "Niciun agent la distanță încă",
     "emptyDescription": "Înregistrează unul după adresa cardului său de agent A2A.",
     "register": "Înregistrează un agent",
@@ -20210,7 +20189,6 @@
   "knowledgeGaps": {
     "tab": "Lacune de cunoștințe",
     "title": "Lacune de cunoștințe",
-    "topicCount": "{count, plural, =0 {Niciun subiect} =1 {1 subiect} few {# subiecte} other {# de subiecte}}",
     "descriptionCollection": "Întrebări pentru care agenții au căutat în această bază de cunoștințe fără a găsi nimic relevant sau la care au răspuns fără să știe, grupate pe subiecte.",
     "descriptionAgent": "Întrebări pentru care acest agent a căutat în bazele sale de cunoștințe fără a găsi nimic relevant sau la care a răspuns fără să știe, grupate pe subiecte.",
     "nothingAutomatic": "Nimic nu este adăugat automat într-o bază de cunoștințe. Când un subiect are nevoie de un document, o persoană îl adaugă.",
@@ -20653,7 +20631,6 @@
       "checkStage": "Etapă de verificare a skill-ului · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {Niciun run încă} =1 {1 run al unui agent} few {# run-uri ale {agents, plural, =1 {unui agent} few {a # agenți} other {a # de agenți}}} other {# de run-uri ale {agents, plural, =1 {unui agent} few {a # agenți} other {a # de agenți}}}}",
       "emptyTitle": "Niciun agent nu a fost testat încă pe acest dataset",
       "emptyBody": "Rulează un agent pe aceste cazuri pentru a vedea pe care le trece, cum se compară cu versiunile anterioare și cât costă.",
       "unnamedAgent": "Un agent pe care nu îl poți vedea"
@@ -33271,7 +33248,6 @@
       "spam": "Spam",
       "other": "Altceva"
     },
-    "reportCount": "{count, plural, one {# raport} few {# rapoarte} other {# de rapoarte}}",
     "emptyHint": "Când un membru raportează un mesaj, acesta apare aici.",
     "retry": "Reîncearcă",
     "noteQuoted": "„{note}”",

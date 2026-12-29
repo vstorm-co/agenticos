@@ -123,6 +123,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- While a page loads it already has its own shape: the same cards, header, tabs and
+  rows, in the size and number they will have, on a desktop and on a phone. A
+  project or a dataset opened from a list shows its name and tabs at once, and
+  content fades in where its placeholder was, without moving the page.
+- Lists no longer say how many things they hold above the first one; a list of
+  several pages still says which part you see.
 - **Workflow runs** opens with a card per workflow: its last 30 days, one tile a day,
   the share that finished and the last run. The same counts are at
   `GET /api/v1/workflows/run-days`.
@@ -238,6 +244,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **Stay** in the unsaved-changes question keeps you on the tab you were editing;
+  the question no longer comes straight back.
+- A group's **This month** card no longer shows $0.00 while its spend is read.
 - On phones, the first tap after typing is no longer lost: Save, Cancel or Revoke
   answered only to a second one while the navigation bar was coming back.
 - On phones, the foot of an organization's **Roles** page scrolls clear of the

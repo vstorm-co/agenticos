@@ -249,7 +249,6 @@ export function PortalCatalog({
         namedByPage={compact}
         layout={compact ? "grid" : undefined}
         title={t("title")}
-        counted={t("portalCount", { count: items.length })}
         controls={
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <SearchInput

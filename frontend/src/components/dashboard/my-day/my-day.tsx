@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -99,7 +100,11 @@ function Waiting() {
   const proposed = useSuggestions(can(Perm.agentsRun));
   const workflowQuestions = useStackedWorkflowQuestions(asked.items);
   const count = pending.count + questions.count + asked.count + proposed.suggestions.length;
-  if (count === 0) return null;
+  if (count === 0) {
+    const reading =
+      pending.isLoading || questions.isLoading || asked.isLoading || proposed.isLoading;
+    return reading ? <WaitingLoading /> : null;
+  }
   return (
     <Section title={t("waiting")} count={count} href={ROUTES.INBOX} action={t("openInbox")}>
       <InboxCards
@@ -115,6 +120,55 @@ function Waiting() {
         }}
       />
     </Section>
+  );
+}
+
+/** Requests in the size the Inbox's cards take, so the figures under them stay put. */
+function WaitingLoading() {
+  const t = useTranslations("states");
+  return (
+    <div role="status" aria-busy="true" aria-label={t("loading")} className="space-y-3">
+      <div aria-hidden="true" className="flex h-8 items-center">
+        <Skeleton className="h-4 w-28" />
+      </div>
+      <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
+        {[0, 1].map((card) => (
+          <div key={card} className="bg-card flex h-60 flex-col gap-4 rounded-2xl border p-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-8 rounded-full" />
+              <Skeleton className="h-3.5 w-32" />
+            </div>
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3.5 w-1/2" />
+            <div className="mt-auto grid grid-cols-2 gap-2">
+              <Skeleton className="h-9 rounded-lg" />
+              <Skeleton className="h-9 rounded-lg" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The whole view before anybody knows whose arrangement it is. */
+export function MyDayLoading() {
+  return (
+    <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <WaitingLoading />
+        <Skeleton className="h-60 rounded-2xl" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="flex flex-col gap-5 max-xl:hidden xl:w-72 xl:border-s xl:ps-6"
+      >
+        <Skeleton className="my-2 h-4 w-20" />
+        {[0, 1, 2, 3, 4].map((task) => (
+          <Skeleton key={task} className="h-9 w-full rounded-lg" />
+        ))}
+      </div>
+    </div>
   );
 }
 

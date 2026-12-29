@@ -154,18 +154,17 @@ describe("the Documents tab", () => {
     serve();
   });
 
-  it("shows a single numeric total beside the tab name across pages", async () => {
+  it("pages the documents, with their total said to a screen reader alone", async () => {
     await mount();
     const tab = screen.getByRole("tab", { name: "Documents" });
     expect(tab).toHaveAccessibleDescription("57 documents");
-    expect(tab).toHaveTextContent("57");
+    expect(tab).toHaveTextContent(/^Documents$/);
     expect(screen.queryByText("57 documents")).toBeNull();
     expect(screen.queryByText(/vectors/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(await screen.findByText("handbook-5.pdf")).toBeVisible();
     expect(screen.queryByText("handbook-0.pdf")).toBeNull();
     expect(screen.getByText("2 / 3")).toBeVisible();
-    expect(tab).toHaveTextContent("57");
   });
 
   it("keeps the count on the tab when every document fits on one page", async () => {

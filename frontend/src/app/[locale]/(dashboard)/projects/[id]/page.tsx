@@ -21,7 +21,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProjectTrackingControl } from "@/components/projects/project-tracking-control";
 import { ProjectResources } from "@/components/projects/project-resources";
-import { ProjectHome } from "@/components/projects/project-home";
+import { ProjectHome, ProjectHomeLoading } from "@/components/projects/project-home";
 import { ProjectApps } from "@/components/projects/project-apps";
 import { ProjectChats } from "@/components/projects/project-chats";
 import { ProjectWorkflowRuns } from "@/components/projects/project-workflow-runs";
@@ -233,11 +233,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           </TabsTrigger>
         </TabsList>
         <TabsContent value="home" className="min-h-0 flex-1 overflow-auto">
-          {project ? (
-            <ProjectHome project={project} onOpen={show} />
-          ) : (
-            <LoadingState variant="skeleton-cards" />
-          )}
+          {project ? <ProjectHome project={project} onOpen={show} /> : <ProjectHomeLoading />}
         </TabsContent>
         <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (

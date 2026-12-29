@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { ProjectFilter } from "@/components/projects/project-filter";
 
 import { CatalogLoading } from "@/components/states/catalog-loading";
@@ -87,6 +88,7 @@ export default function WorkflowsPage() {
   });
 
   const loading = isLoading || permissionsLoading;
+  useListSize("workflow", loading || error ? undefined : workflows.length);
   const actions = useWorkflowActions();
   const canEdit = can(Perm.workflowsEdit);
 
@@ -292,17 +294,10 @@ export default function WorkflowsPage() {
         namedByPage
         layout="grid"
         title={t("catalog")}
-        counted={
-          loading
-            ? null
-            : list.matched === list.total
-              ? t("shownCount", { count: list.total })
-              : t("shownOfTotal", { visible: list.matched, total: list.total })
-        }
         controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
         {loading ? (
-          <CatalogLoading kind="preview" />
+          <CatalogLoading kind="workflow" />
         ) : error && workflows.length === 0 ? (
           <ListCardEmpty error={error} onRetry={() => void refetch()} />
         ) : list.matched === 0 ? (

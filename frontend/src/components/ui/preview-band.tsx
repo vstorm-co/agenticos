@@ -55,8 +55,8 @@ export function PreviewBand({
 }
 
 /** The band's place while the list loads. */
-export function PreviewBandLoading() {
-  return <Skeleton data-slot="preview-band" className={cn(BAND, "rounded-b-none max-md:hidden")} />;
+export function PreviewBandLoading({ className }: { className?: string }) {
+  return <Skeleton data-slot="preview-band" className={cn(BAND, "rounded-b-none", className)} />;
 }
 
 /** A state or a count on the band's corner; `tone` puts a dot before a state. */

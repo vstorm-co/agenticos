@@ -231,7 +231,6 @@ describe("WatchesCard", () => {
     ];
     render(<WatchesCard onNew={onNew} />);
 
-    expect(screen.getByText("3 watches")).toBeInTheDocument();
     expect(screen.getAllByText("GitHub")).toHaveLength(1);
     expect(screen.getByText("Every hour · looked just now")).toBeInTheDocument();
     expect(screen.getByText("Our wiki")).toBeInTheDocument();

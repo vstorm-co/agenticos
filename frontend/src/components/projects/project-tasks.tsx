@@ -30,15 +30,7 @@ export function ProjectTasks({
     (entry) => entry.scope_kind === "project" && entry.scope_id === project.id,
   );
 
-  if (board)
-    return (
-      <TableDetail
-        id={board.table_id}
-        embedded
-        actionsSlot={actionsSlot}
-        loadingAs="skeleton-board"
-      />
-    );
+  if (board) return <TableDetail id={board.table_id} embedded actionsSlot={actionsSlot} />;
   // A project's board is a Kanban one: lanes stand in for it while boards load.
   if (boards.isLoading) return <LoadingState variant="skeleton-board" />;
   const canStart = project.can_use && can(Perm.tablesCreate) && can(Perm.tablesEdit);

@@ -1,10 +1,10 @@
 "use client";
 
+import { TextLoading } from "@/components/states/page-loading";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
-import { Skeleton } from "@/components/ui";
 import { useSkillVersion } from "@/hooks/use-skill-versions";
 import { getErrorMessage } from "@/lib/api-error";
 import { VersionDocument, VersionFiles } from "./version-sections";
@@ -38,7 +38,7 @@ export function SkillContent({
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : version === undefined ? (
-        <Skeleton className="h-72 w-full" />
+        <TextLoading />
       ) : (
         <VersionDocument key={version.id} version={version} label={label} />
       )}

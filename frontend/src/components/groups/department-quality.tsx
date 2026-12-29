@@ -35,10 +35,7 @@ export function DepartmentQuality({ orgId, group }: { orgId: string; group: Grou
   const total = (quality?.likes ?? 0) + (quality?.dislikes ?? 0);
 
   return (
-    <ListCard
-      title={t("title")}
-      counted={isLoading || error ? null : t("ratingCount", { count: total })}
-    >
+    <ListCard title={t("title")}>
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading || !quality ? (

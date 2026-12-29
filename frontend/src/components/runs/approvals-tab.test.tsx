@@ -314,14 +314,6 @@ describe("the decided record in the same table", () => {
     expect(screen.getByText(/board@acme\.test/)).toBeVisible();
   });
 
-  it("counts both halves over the table, waiting beside decided", async () => {
-    backend({ queue: [PARKED], decided: [DECIDED] });
-
-    render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
-
-    expect(await screen.findByText("1 waiting · 1 decided in this window")).toBeVisible();
-  });
-
   it("opens the run behind a row when the row is clicked", async () => {
     backend({ decided: [DECIDED] });
     const onFocusRun = vi.fn();
@@ -401,7 +393,7 @@ const STEP: WorkflowApprovalRead = {
 };
 
 describe("the workflow steps beside the tool calls", () => {
-  it("keeps a decided step in the record and counts it", async () => {
+  it("keeps a decided step in the record", async () => {
     backend({ stepDecided: [STEP] });
 
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
@@ -410,7 +402,6 @@ describe("the workflow steps beside the tool calls", () => {
     expect(screen.getByText("Refunds")).toBeVisible();
     expect(screen.getByText("Approved")).toBeVisible();
     expect(screen.getByText("Looks right")).toBeVisible();
-    expect(screen.getByText(/1 decided in this window/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
 
@@ -438,8 +429,8 @@ describe("the workflow steps beside the tool calls", () => {
 
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
-    expect(await screen.findByText(/1 waiting/)).toBeVisible();
-    expect(screen.queryByText("Nothing waiting")).toBeNull();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/workflow-approvals"));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.queryByText("Agents are running without needing you.")).toBeNull();
   });
 

@@ -34,13 +34,11 @@ export function ContentReportsSection() {
   const [status, setStatus] = useState<ReportStatus>("open");
   const reports = useContentReports(status, true);
   const items = reports.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = reports.data?.pages[0]?.total ?? 0;
   return (
     <ListCard
       fill
       headerTour="org-reports"
       title={t("reportsTitle")}
-      counted={reports.data ? t("reportCount", { count: total }) : null}
       controls={
         <div className="flex items-center gap-2">
           <ContextHelp>{t("reportsDescription")}</ContextHelp>

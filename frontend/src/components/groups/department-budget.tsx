@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState } from "react";
@@ -28,6 +29,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   const tErrors = useTranslations("errors");
+  const tStates = useTranslations("states");
   const { spend, isLoading, error } = useGroupSpend(orgId);
   const [saving, setSaving] = useState(false);
   const row = spend?.items.find((item) => item.group_id === group.id);
@@ -48,7 +50,6 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   return (
     <ListCard
       title={t("thisMonth")}
-      counted={isLoading || error ? null : t("runCount", { count: row?.run_count ?? 0 })}
       controls={
         <Button variant="outline" size="sm" disabled={saving} onClick={() => void download()}>
           <Download className="size-3.5" aria-hidden />
@@ -58,6 +59,11 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
     >
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
+      ) : isLoading ? (
+        <div role="status" aria-busy="true" aria-label={tStates("loading")} className="space-y-2">
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-4 w-48" />
+        </div>
       ) : (
         <div className="space-y-3">
           <Figure

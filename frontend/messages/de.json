@@ -5448,7 +5448,6 @@
     "integrationDetails": "Verbindung / Zeitplan",
     "integrationsDescription": "Wiederverwendbare Quellen versorgen deine Wissensbasen. Dienstverbindungen sind die Embedding- und OCR-Endpunkte, die deine Collections nutzen.",
     "integrationsEmpty": "Noch keine Integrationen",
-    "integrationsCount": "{count, plural, one {# Integration} other {# Integrationen}}",
     "reusableIntegrations": "Integrationen",
     "save": "Speichern",
     "saving": "Wird gespeichert …",
@@ -8028,7 +8027,6 @@
         "sourceLabel": "Quelle",
         "recorded": "Erfasst",
         "count": "{count, plural, one {# Erinnerung} other {# Erinnerungen}}",
-        "noteCount": "{count, plural, one {# Notiz} other {# Notizen}}",
         "kind": {
           "all": "Alle Arten",
           "fact": "Fakten",
@@ -8243,7 +8241,6 @@
       "stateUnconfigured": "Nicht konfiguriert",
       "stateUnhealthy": "Fehlerhaft",
       "suspended": "Gesperrt",
-      "totalCount": "{count, number} insgesamt",
       "tryAgain": "Erneut versuchen",
       "user": "Benutzer",
       "view": "Ansehen",
@@ -8477,7 +8474,6 @@
       "restore": "Wiederherstellen",
       "saving": "Wird gespeichert …",
       "searchAgents2": "Agents suchen",
-      "shownOfTotal": "{visible} von {total} angezeigt",
       "spendsWithoutCeilingIts": "Gibt ohne eigene Obergrenze aus",
       "squareImagesLookBest": "Quadratische Bilder wirken am besten. Bis zu 2 MB.",
       "stopsAnsweringEverywhereAvailable": "Er hört überall dort auf zu antworten, wo er verfügbar ist. Seine Versionen, Runs und seine Historie bleiben erhalten, und er lässt sich wiederherstellen.",
@@ -8817,7 +8813,6 @@
       "whatsappLateTemplateUnlisted": "{name} · {language} (Meta listet sie nicht mehr als nutzbar auf)",
       "whatsappNoLateTemplate": "Keine Vorlage für späte Antworten",
       "whatsappNoLateTemplateHint": "Es ist keine Vorlage für späte Antworten gesetzt. Eine Antwort, die nach Ablauf des 24-Stunden-Fensters fertig wird, wird zurückgehalten, bis der Kunde wieder schreibt.",
-      "registeredCount": "{count, plural, =1 {1 Kanal registriert} other {# Kanäle registriert}}",
       "publicLineSwitch": "Personen ohne Konto antworten",
       "publicLineHint": "Kunden, die kein Konto verknüpft haben, bekommen Antworten vom Agent selbst und nicht als Kollege. Nur private WhatsApp-Chats.",
       "publicLineNoLimit": "Für diese Leitung braucht es zuerst ein Ausgabenlimit: Geben Sie dem Agent ein Monatsbudget oder der Organisation ein Monatslimit.",
@@ -9107,7 +9102,6 @@
       "serverDidNotReturn": "Der Server hat den Rollenkatalog nicht zurückgegeben. Versuchen Sie, die Seite neu zu laden.",
       "shareableLink": "Teilbarer Link",
       "shared": "geteilte",
-      "storedCount": "{count, plural, =1 {1 Organisation} other {# Organisationen}}",
       "switch": "Wechseln",
       "switchBetweenWorkspacesManage": "Wechseln Sie zwischen Organisationen, verwalten Sie Mitglieder und legen Sie neue an, um mit Ihrem Team zusammenzuarbeiten.",
       "transferOwnership": "Eigentum übertragen",
@@ -9289,7 +9283,6 @@
       "anyVersion": "Beliebige Version",
       "approvalCount": "{count, plural, =1 {1 Anfrage} other {# Anfragen}}",
       "approvals": "Freigaben",
-      "approvalsCounted": "{waiting, plural, =0 {Nichts wartet} =1 {1 wartet} other {# warten}} · {decided, plural, =1 {1 in diesem Zeitraum entschieden} other {# in diesem Zeitraum entschieden}}",
       "approvalsTitle": "Freigaben",
       "approve": "Freigeben",
       "argumentSchema": "Argumentschema",
@@ -9519,7 +9512,6 @@
       "modalityVoiceCalls": "Sprachanrufe",
       "reconnected": "{count, plural, one {Einmal neu verbunden} other {# Mal neu verbunden}}",
       "stepApprovalsTitle": "Workflow-Schritte, die auf dich warten",
-      "stepApprovalsCounted": "{count, plural, one {# wartet} other {# warten}}",
       "stepApprovalExpires": "läuft ab {at}",
       "stepApprovalNamed": "{count, plural, one {# benannte Freigabe} other {# benannte Freigaben}}",
       "stepApprovalReview": "Vorschlag prüfen",
@@ -9669,7 +9661,6 @@
       "agentsCanStillKeep": "Agenten speichern Dateien auch ohne. Fügen Sie eine Verbindung hinzu, wenn ein Agent eine echte Shell braucht.",
       "noSandboxConnectionsYet": "Noch keine Sandbox-Verbindungen",
       "pageDescription": "Wo Agents Dateien aufbewahren und Code ausführen, abgeschottet von allem anderen. Ein Standard-Deployment richtet seine eigene Sandbox ein; fügen Sie hier nur eine Verbindung hinzu, um sie anderswo laufen zu lassen. Der Schlüssel jeder Verbindung bleibt im Vault.",
-      "registeredCount": "{count, plural, =1 {1 Verbindung} other {# Verbindungen}}",
       "sandboxConnections": "Sandbox-Verbindungen",
       "sandboxes2": "Sandboxes",
       "tabConnections": "Verbindungen",
@@ -9955,7 +9946,6 @@
       "accessTo": "Zugriff auf {name}",
       "addKey": "Schlüssel hinzufügen",
       "pageDescription": "Jeder Schlüssel, den diese Organisation gespeichert hat. Verschlüsselt, an diese Organisation gebunden und nie wieder lesbar – ein Schlüssel lässt sich ersetzen, nicht offenlegen.",
-      "storedCount": "{count, plural, =1 {1 Schlüssel gespeichert} other {# Schlüssel gespeichert}}",
       "vault": "Vault",
       "whoCanBindKey": "Wer diesen Schlüssel an einen Agent binden und wer ihn rotieren oder löschen darf. Ein Schlüssel, den niemand erreicht, ist eine Capability, die niemand konfigurieren kann.",
       "connectedAccounts": {
@@ -10199,7 +10189,6 @@
         "week": "7 Tage"
       },
       "finishedFigure": "Beendet",
-      "finishedCaption": "{window, select, day {in den letzten 24 Stunden} other {in den letzten 7 Tagen}}",
       "deadFigure": "Tot",
       "deadShare": "{share} der beendeten",
       "noneDead": "keine",
@@ -10208,7 +10197,6 @@
       "waitNone": "nichts Fälliges wartet",
       "slowestFigure": "Langsamste Abholung (p95)",
       "byKind": "Nach Art",
-      "kindsCount": "{count, plural, =0 {keine Arten} =1 {1 Art} other {# Arten}}",
       "columns": {
         "finished": "Beendet",
         "dead": "Tot",
@@ -10643,7 +10631,6 @@
         "outlook": "Outlook",
         "app": "Eine Seite"
       },
-      "runsCount": "{count, plural, one {# Run} other {# Runs}}",
       "runsEmpty": "Noch keine Runs",
       "runsEmptyDetail": "Starten Sie einen Run, um den Entwurf zu testen, oder veröffentlichen Sie ihn und lassen Sie ihn auslösen.",
       "runTestDescription": "Ein Test-Run des Entwurfs, so wie er beim Start war.",
@@ -10707,7 +10694,6 @@
       "runFileDownload": "{name} herunterladen",
       "catalog": "Workflows",
       "shownCount": "{count, plural, =1 {1 Workflow} other {# Workflows}}",
-      "shownOfTotal": "{visible} von {total} angezeigt",
       "noWorkflowsYet": "Noch keine Workflows",
       "createFirst": "Legen Sie einen Workflow an, um Schritte zu einer Automatisierung zu verketten.",
       "nobodyHasShared": "Mit Ihnen wurde noch kein Workflow geteilt.",
@@ -10877,7 +10863,6 @@
       "runsNoMatchDetail": "Entfernen Sie einen Filter, um mehr Läufe zu sehen.",
       "logsTitle": "Logs",
       "logsDescription": "Was die schnellen Logs dieses Workflows über seine Runs hinweg geschrieben haben, die neuesten zuerst.",
-      "logsCount": "{count, plural, =0 {Keine Zeilen} one {# Zeile} other {# Zeilen}}",
       "logColumns": {
         "time": "Zeit",
         "step": "Schritt",
@@ -10906,7 +10891,6 @@
       "logsFailedDetail": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "logsRetry": "Erneut versuchen",
       "alertsTitle": "Warnungen",
-      "alertsCount": "{count, plural, =0 {Keine Warnungen} one {# Warnung} other {# Warnungen}}",
       "alertsFailed": "Die Warnungen konnten nicht geladen werden",
       "alertsFailedDetail": "Die Warnregeln wurden nicht geladen. Es geht nichts verloren; versuchen Sie es erneut.",
       "alertsEmptyDetail": "Fügen Sie eine Warnung hinzu, die Personen informiert, wenn im Protokoll dieses Workflows etwas zu oft passiert, etwa fünf Fehler in fünfzehn Minuten.",
@@ -12008,7 +11992,6 @@
             "cancelled": "Beendet",
             "stopped": "Ohne Änderung gestoppt"
           },
-          "countMore": "Neueste {count}",
           "more": "Ältere Sitzungen zeigen"
         }
       },
@@ -16334,7 +16317,6 @@
     "deleted": "Gruppe gelöscht",
     "memberAdded": "Zur Gruppe hinzugefügt",
     "memberRemoved": "Aus der Gruppe entfernt",
-    "groupCount": "{count, plural, =0 {Keine Gruppen} =1 {1 Gruppe} other {# Gruppen}}",
     "membersOf": "Mitglieder von {name}",
     "memberCount": "{count, plural, =1 {1 Mitglied} other {# Mitglieder}}",
     "emptyTitle": "Noch keine Gruppen",
@@ -16444,7 +16426,6 @@
     "ofCap": "vom monatlichen Limit von {cap} - {left} übrig",
     "quality": {
       "title": "Antwortqualität",
-      "ratingCount": "{count, plural, =0 {Keine Bewertungen} =1 {1 Bewertung} other {# Bewertungen}} · 30 Tage",
       "emptyTitle": "Hier hat noch niemand eine Antwort bewertet",
       "emptyWhy": "Sobald Personen in {name} eine Antwort eines Agents mit dem Daumen bewerten, steht hier, wie hilfreich die Antworten waren, samt denen, die nicht gefielen.",
       "noRatings": "Keine Bewertungen in den letzten 30 Tagen",
@@ -16488,7 +16469,6 @@
     "notYours": "Verzeichniszuordnungen sind Sache der Mitgliederverwaltung",
     "askAnAdmin": "Sie zu lesen erfordert die Berechtigung, Mitglieder zu verwalten. Fragen Sie einen Admin dieser Organisation.",
     "listTitle": "Zuordnungen",
-    "mappingCount": "{count, plural, =0 {Keine Zuordnungen} =1 {1 Zuordnung} other {# Zuordnungen}}",
     "externalGroup": "Verzeichnisgruppe",
     "externalGroupHint": "Ein LDAP-Gruppen-DN oder ein Wert aus dem Gruppen-Claim des OIDC-Providers. Groß- und Kleinschreibung spielt keine Rolle.",
     "role": "Rolle",
@@ -18701,7 +18681,6 @@
     "title": "Remote Agents",
     "pageDescription": "Agenten anderer Anbieter, an die Ihre Agenten über A2A Arbeit abgeben können.",
     "listTitle": "Registrierte Remote Agents",
-    "registeredCount": "{count, plural, =1 {1 registriert} other {# registriert}}",
     "emptyTitle": "Noch keine Remote Agents",
     "emptyDescription": "Registrieren Sie einen über die Adresse seiner A2A-Agent-Card.",
     "register": "Agent registrieren",
@@ -20061,7 +20040,6 @@
   "knowledgeGaps": {
     "tab": "Wissenslücken",
     "title": "Wissenslücken",
-    "topicCount": "{count, plural, =0 {Keine Themen} =1 {1 Thema} other {# Themen}}",
     "descriptionCollection": "Fragen, zu denen Agents diese Wissensbasis durchsucht und nichts Passendes gefunden oder ohne Wissen geantwortet haben, nach Themen gruppiert.",
     "descriptionAgent": "Fragen, zu denen dieser Agent seine Wissensbasen durchsucht und nichts Passendes gefunden oder ohne Wissen geantwortet hat, nach Themen gruppiert.",
     "nothingAutomatic": "Nichts wird automatisch zu einer Wissensbasis hinzugefügt. Braucht ein Thema ein Dokument, fügt ein Mensch es hinzu.",
@@ -20504,7 +20482,6 @@
       "checkStage": "Etappe einer Skill-Prüfung · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {Noch keine Runs} =1 {1 Run von 1 Agent} other {# Runs von {agents, plural, =1 {1 Agent} other {# Agents}}}}",
       "emptyTitle": "Auf diesem Dataset wurde noch kein Agent getestet",
       "emptyBody": "Lass einen Agenten diese Fälle beantworten, um zu sehen, welche er besteht, wie er im Vergleich zu früheren Versionen abschneidet und was es kostet.",
       "unnamedAgent": "Ein Agent, den du nicht sehen kannst"
@@ -32854,7 +32831,6 @@
       "spam": "Spam",
       "other": "Etwas anderes"
     },
-    "reportCount": "{count, plural, one {# Meldung} other {# Meldungen}}",
     "emptyHint": "Meldet ein Mitglied eine Nachricht, erscheint sie hier.",
     "retry": "Erneut versuchen",
     "noteQuoted": "„{note}“",

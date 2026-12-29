@@ -1,5 +1,6 @@
 "use client";
 
+import { fromLists } from "@/lib/from-lists";
 import { useCallback, useRef, useState } from "react";
 import {
   skipToken,
@@ -37,7 +38,7 @@ import { useTenantId } from "@/hooks/use-organizations";
 import { qk } from "@/lib/query-keys";
 import { toastDone } from "@/lib/toast";
 import { useOrgStore } from "@/stores/org-store";
-import type { ProjectCreate, ProjectUpdate } from "@/types/projects";
+import type { Project, ProjectCreate, ProjectUpdate } from "@/types/projects";
 
 export interface ProjectsQuery {
   search?: string;
@@ -96,6 +97,8 @@ export function useProject(projectId: string) {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.projects.detail(projectId),
     queryFn: () => getProject(projectId),
+    placeholderData: () =>
+      fromLists<Project>(queryClient, [...qk.projects.all(), "list"], projectId),
     refetchInterval: (query) =>
       ["queued", "running"].includes(query.state.data?.workspace_move?.status ?? "") ? 1500 : false,
     retry: false,

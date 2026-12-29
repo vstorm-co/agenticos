@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Lock } from "lucide-react";
@@ -70,6 +71,7 @@ export default function ArtifactsPage() {
     groupId,
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
+  useListSize("app", isLoading || error ? undefined : total);
   const { agents, isLoading: agentsLoading } = useArtifactAgents(
     !isLoadingPermissions && can(Perm.artifactsView),
   );
@@ -114,15 +116,14 @@ export default function ArtifactsPage() {
         namedByPage
         layout="grid"
         title={t("title")}
-        counted={error || isLoading ? null : t("count", { count: total })}
         // Which pages to show is always offered: when every page is archived the
         // live list is empty, and this is the one way to reach them.
         controls={
           <div
-            data-phone-search={isFiltering || total > 0 || undefined}
+            data-phone-search={isLoading || isFiltering || total > 0 || undefined}
             className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
           >
-            {(isFiltering || total > 0) && (
+            {(isLoading || isFiltering || total > 0) && (
               <SearchInput
                 value={query}
                 onChange={(next) => {
@@ -138,7 +139,7 @@ export default function ArtifactsPage() {
             <ListFilters
               active={Number(groupId !== null) + Number(agentId !== null) + Number(shown === "all")}
             >
-              {(isFiltering || total > 0) && (
+              {(isLoading || isFiltering || total > 0) && (
                 <>
                   <GroupFilter
                     value={groupId}
@@ -181,7 +182,7 @@ export default function ArtifactsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="preview" />
+          <CatalogLoading kind="app" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

@@ -297,10 +297,10 @@ describe("SkillHistory", () => {
     });
     mount();
 
-    expect(await screen.findByText("Newest 20")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show older sessions" }));
-    expect(await screen.findByText("23 sessions")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Show older sessions" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Show older sessions" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Show older sessions" })).toBeNull(),
+    );
     expect(apiClient.get).toHaveBeenCalledWith("/skills/s1/improvements", {
       params: { main: "true", skip: "20", limit: "20" },
     });

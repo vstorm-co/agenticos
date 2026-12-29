@@ -4761,15 +4761,6 @@ button[data-press-feedback="surface"]:active {
     min-height: 0;
     border: 0;
   }
-  /* Page totals repeat the heading on phones. A narrowed result still
-     needs a count, and pagination keeps its own range. */
-  [data-list-toolbar]:not(:has([data-search-input]:not(:placeholder-shown), [data-filters-active]))
-    [data-slot="list-count"] {
-    display: none;
-  }
-  [data-list-toolbar]:has([data-phone-search]) [data-slot="list-count"] {
-    padding-top: 0.25rem;
-  }
   [data-phone-search] {
     flex: 1 1 100%;
     width: 100%;
@@ -5070,9 +5061,4 @@ button[data-press-feedback="surface"]:active {
     opacity: 0;
     transform: translateY(1.75rem);
   }
-}
-
-/* A count beside an empty list's own words would say "none" twice. */
-#main:has([data-empty="none"]) [data-page-toolbar] [data-slot="list-count"] {
-  display: none;
 }

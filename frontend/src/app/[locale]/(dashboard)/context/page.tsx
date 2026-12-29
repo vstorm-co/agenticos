@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -175,6 +176,7 @@ export default function ContextPage() {
   const draft = dropped[0] ?? null;
 
   const isBusy = isLoading || isLoadingPermissions;
+  useListSize("context", isBusy || error || isFiltering ? undefined : total);
 
   const header = (
     <PageHeader
@@ -204,12 +206,59 @@ export default function ContextPage() {
     );
   }
 
+  const controls =
+    isBusy || isFiltering || total > 0 ? (
+      <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
+        <SearchInput
+          value={query}
+          onChange={(next) => {
+            setQuery(next);
+            setPage(0);
+          }}
+          placeholder={t("searchContext")}
+          className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
+        />
+        <ListFilters active={Number(groupId !== null) + Number(sort !== "name")}>
+          <div className="flex flex-col gap-3">
+            <GroupFilter
+              value={groupId}
+              onChange={(next) => {
+                setGroupId(next);
+                setPage(0);
+              }}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground text-xs">{t("sort")}</span>
+              <FilterChip
+                active={sort === "name"}
+                onClick={() => {
+                  setSort("name");
+                  setPage(0);
+                }}
+              >
+                {t("name")}
+              </FilterChip>
+              <FilterChip
+                active={sort === "updated"}
+                onClick={() => {
+                  setSort("updated");
+                  setPage(0);
+                }}
+              >
+                {t("recentlyUpdated")}
+              </FilterChip>
+            </div>
+          </div>
+        </ListFilters>
+      </div>
+    ) : undefined;
+
   if (isBusy) {
     return (
       <div className="flex flex-1 flex-col space-y-4">
         {header}
-        <ListCard layout="grid" fill namedByPage title={t("contextFiles")} counted={null}>
-          <CatalogLoading kind="library" />
+        <ListCard layout="grid" fill namedByPage title={t("contextFiles")} controls={controls}>
+          <CatalogLoading kind="context" />
         </ListCard>
       </div>
     );
@@ -293,53 +342,6 @@ export default function ContextPage() {
     );
   }
 
-  const controls =
-    isFiltering || total > 0 ? (
-      <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
-        <SearchInput
-          value={query}
-          onChange={(next) => {
-            setQuery(next);
-            setPage(0);
-          }}
-          placeholder={t("searchContext")}
-          className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
-        />
-        <ListFilters active={Number(groupId !== null) + Number(sort !== "name")}>
-          <div className="flex flex-col gap-3">
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-muted-foreground text-xs">{t("sort")}</span>
-              <FilterChip
-                active={sort === "name"}
-                onClick={() => {
-                  setSort("name");
-                  setPage(0);
-                }}
-              >
-                {t("name")}
-              </FilterChip>
-              <FilterChip
-                active={sort === "updated"}
-                onClick={() => {
-                  setSort("updated");
-                  setPage(0);
-                }}
-              >
-                {t("recentlyUpdated")}
-              </FilterChip>
-            </div>
-          </div>
-        </ListFilters>
-      </div>
-    ) : undefined;
-
   return (
     <div className="flex flex-1 flex-col space-y-4">
       {header}
@@ -352,7 +354,6 @@ export default function ContextPage() {
         data-tour="context-list"
         namedByPage
         title={t("contextFiles")}
-        counted={error ? null : t("contextCount", { count: total })}
         empty={!error && !isFiltering && total === 0}
         controls={controls}
       >

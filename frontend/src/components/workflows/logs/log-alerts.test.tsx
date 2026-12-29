@@ -135,7 +135,6 @@ describe("LogAlerts", () => {
     ];
     view();
 
-    expect(screen.getByText("2 alerts")).toBeTruthy();
     expect(
       screen.getByText(
         "At least 5 occurrences with outcome error, Done in Fetch lead containing “timeout” within 15 minutes",
@@ -170,7 +169,6 @@ describe("LogAlerts", () => {
 
   it("says there are no alerts, differently to someone who can add one", () => {
     const { unmount } = view();
-    expect(screen.getByText("No alerts")).toBeTruthy();
     expect(screen.getByText(/Add an alert to tell people/)).toBeTruthy();
     unmount();
     view(false);

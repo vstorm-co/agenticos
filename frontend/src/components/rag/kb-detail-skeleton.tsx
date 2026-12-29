@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading } from "@/components/states/page-loading";
+import { ROUTES } from "@/lib/constants";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui";
 import { DocumentsTable } from "./documents-table";
@@ -15,35 +17,13 @@ export function KBDetailSkeleton({
   showGaps?: boolean;
 }) {
   const t = useTranslations("pages.kb");
-  const gaps = useTranslations("knowledgeGaps");
   return (
-    <div aria-busy="true" className="flex min-w-0 flex-1 flex-col">
-      <div aria-hidden="true" className="mb-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 space-y-3">
-          <Skeleton className="h-3 w-40 max-w-full" />
-          <Skeleton className="h-8 w-56 max-w-full" />
-          <Skeleton className="h-4 w-72 max-w-full" />
-        </div>
-        <div className="flex gap-2">
-          <Skeleton className="size-9 rounded-lg" />
-          <Skeleton className="h-9 w-24 rounded-lg" />
-        </div>
-      </div>
-      <div
-        aria-hidden="true"
-        className="border-border mb-2 flex min-w-0 gap-4 overflow-hidden border-b"
-      >
-        {[t("documents"), t("search"), t("syncSources"), ...(showGaps ? [gaps("tab")] : [])].map(
-          (label) => (
-            <span
-              key={label}
-              className="text-muted-foreground shrink-0 px-3 py-2 text-sm font-medium"
-            >
-              {label}
-            </span>
-          ),
-        )}
-      </div>
+    <PageLoading
+      section={{ label: t("knowledgeBases"), href: ROUTES.RAG }}
+      actions={4}
+      tabs={showGaps ? 4 : 3}
+      className="flex min-w-0 flex-1 flex-col gap-4"
+    >
       {tab === "documents" ? (
         <DocumentsTable
           kbId=""
@@ -70,6 +50,6 @@ export function KBDetailSkeleton({
           <Skeleton className="h-32 w-full rounded-lg" />
         </div>
       )}
-    </div>
+    </PageLoading>
   );
 }

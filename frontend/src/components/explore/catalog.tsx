@@ -1,5 +1,7 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
+import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useRef, useState } from "react";
 import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import { ListFilters } from "@/components/ui/list-filters";
@@ -100,6 +102,7 @@ export function ExploreCatalog() {
   const t = useTranslations("explore");
   const common = useTranslations("common");
   const { items, shortcuts, loading, error, retry } = useExplore();
+  useListSize("explore", loading || error ? undefined : items.length);
   const [query, search] = useState("");
   const [type, setType] = useState("");
   const [department, setDepartment] = useState("");
@@ -239,7 +242,7 @@ export function ExploreCatalog() {
         </p>
       )}
       {loading ? (
-        <p role="status">{common("loading")}</p>
+        <CatalogLoading kind="explore" />
       ) : !error && !visible.length ? (
         <div className="flex flex-col items-center gap-3 py-12">
           <p role="status" className="text-muted-foreground text-center text-sm">

@@ -54,7 +54,7 @@ describe("the remote agents page", () => {
     expect(screen.getByRole("dialog", { name: "Register a remote agent" })).toBeVisible();
   });
 
-  it("lists what is registered, with its count", () => {
+  it("lists what is registered", () => {
     state.agents = [
       {
         id: "ea-1",
@@ -73,7 +73,6 @@ describe("the remote agents page", () => {
     render(<RemoteAgentsPage />);
 
     expect(screen.getByText("Contract Reviewer")).toBeVisible();
-    expect(screen.getByText("1 registered")).toBeVisible();
   });
 
   it("shows a refusal where the list would be, and a skeleton while it loads", () => {

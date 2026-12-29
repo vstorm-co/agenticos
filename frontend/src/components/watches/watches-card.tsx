@@ -87,13 +87,6 @@ export function WatchesCard({
     <ListCard
       fill={!!watchId}
       title={t(watchId ? "watchCard" : "title")}
-      counted={
-        watchId || error || (!isLoading && watches.length === 0)
-          ? undefined
-          : isLoading
-            ? null
-            : t("count", { count: watches.length })
-      }
       contentClassName="p-0"
       headerTour="routines-watches"
       controls={
