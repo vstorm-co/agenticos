@@ -434,7 +434,7 @@ export function useProviderModels(
   const nextRefresh = useRef(false);
   const canRefresh =
     providerId !== "" &&
-    !(["openai_chatgpt", "xindu"].includes(providerId) && !secretId) &&
+    !(providerId === "openai_chatgpt" && !secretId) &&
     !(LISTED_ONLY_AT_ENDPOINT.includes(providerId) && !baseUrl) &&
     !([...LISTED_WITH_KEY, ...KEYED_LISTINGS].includes(providerId) && baseUrl && !secretId);
   const { data, isFetching, refetch, error } = useQuery({

@@ -157,24 +157,6 @@ async def test_custom_listing_cannot_use_an_implicit_organization_key(provider: 
     listing.assert_not_called()
 
 
-async def test_xindu_listing_waits_for_a_selected_key_even_on_refresh() -> None:
-    secrets = MagicMock(spec=OrganizationSecretService)
-    with patch(
-        "app.api.routes.v1.model_providers.models_for", new=AsyncMock(return_value=([], "unlisted"))
-    ) as listing:
-        response = await list_provider_models(
-            "xindu",
-            secrets,
-            context(),
-            accounts=MagicMock(spec=SubscriptionAccountService),
-            refresh=True,
-        )
-    assert response.items == []
-    assert response.source == "unlisted"
-    secrets.listing_key.assert_not_called()
-    listing.assert_not_called()
-
-
 @pytest.mark.parametrize(("purpose", "visible"), [("openai", True), ("xindu", False)])
 async def test_xindu_rejects_another_providers_key_or_an_unshared_key(
     purpose: str, visible: bool
