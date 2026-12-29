@@ -279,7 +279,8 @@ export function SpendTab({
       key: "platform",
       header: t("platformWork"),
       align: "right",
-      className: "pr-5",
+      // A phone has no room for the longer translations of this heading on one line.
+      className: "pr-5 max-sm:whitespace-normal",
       cell: (row) => (
         <CostCell
           cost={row.platformCost}

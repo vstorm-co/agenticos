@@ -391,6 +391,16 @@ describe("platform work on the agent facet", () => {
     expect(screen.getByRole("columnheader", { name: "Share" })).toHaveClass("sm:table-cell");
   });
 
+  it("breaks its heading on a phone, where a long translation would push the amount off", async () => {
+    serve({ by_agent: [clerk] });
+
+    render(<Tab />, { wrapper });
+
+    expect(await screen.findByRole("columnheader", { name: "Platform work" })).toHaveClass(
+      "max-sm:whitespace-normal",
+    );
+  });
+
   it.each<[SpendFacet, number]>([
     ["agent", 5],
     ["provider", 4],
