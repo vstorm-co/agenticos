@@ -559,9 +559,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # Only an agent run acts as the person who approved, and only for this call.
         decider = decision.decided_by if ctx.deps.acts_as_agent else None
         answered = (
-            approved_by_a_person(call.tool_call_id, approved)
-            if decision.by_person
-            else nullcontext()
+            approved_by_a_person(call.tool_call_id, args) if decision.by_person else nullcontext()
         )
         with acting_decider(call.tool_call_id, decider), answered:
             if decision.on_result is None:

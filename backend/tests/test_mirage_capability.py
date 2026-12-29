@@ -28,6 +28,7 @@ from app.agents.approval import (
     approved_by_a_person,
 )
 from app.agents.capabilities._registry import CapabilityBinding, build, load_builtins
+from app.agents.capabilities.approval import ApprovalGate
 from app.agents.capabilities.mirage import (
     MIRAGE_CAPABILITY_ID,
     MIRAGE_MOUNTS_RESOURCE,
@@ -42,6 +43,8 @@ from app.agents.capabilities.mirage import (
 )
 from app.agents.capabilities.mirage._capability import Mirage, instructions
 from app.agents.deps import AgentDeps
+from app.agents.organization_rules import OrganizationRules, RuleBook
+from app.agents.tool_rules import RuleInForce, ToolRule
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -635,6 +638,52 @@ async def test_a_person_who_allowed_the_call_at_the_gate_is_not_asked_again() ->
 
     assert allowed is None
     ask.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("edited", "written"),
+    [(None, "hi"), ({"command": "echo bye > /ask/a.txt && cat /ask/a.txt"}, "bye")],
+    ids=["as-asked", "edited"],
+)
+async def test_one_yes_at_the_gate_is_enough_for_a_folder_that_asks_too(
+    edited: dict[str, Any] | None, written: str
+) -> None:
+    def once(req: ApprovalRequest) -> ApprovalGranted | ApprovalPending:
+        if len(asked) > 1:
+            return ApprovalPending()
+        return ApprovalGranted(tool_args=edited or req.tool_args, by_person=True)
+
+    request, asked = _gate(once)
+    about_the_terminal = {"source": "capability", "capability_id": MIRAGE_CAPABILITY_ID}
+    rule = ToolRule.model_validate(
+        {"decision": "ask", "tool": {**about_the_terminal, "tool": None}}
+    )
+    book = RuleBook([RuleInForce(rule)])
+    gate = ApprovalGate(
+        rules=OrganizationRules(book, read=AsyncMock(return_value=book), refused=MagicMock())
+    )
+    [terminal] = build(
+        [
+            CapabilityBinding(
+                capability_id=MIRAGE_CAPABILITY_ID,
+                config={"mounts": [{"path": "/ask/", "backend": "ram"}]},
+            )
+        ],
+        resources={MIRAGE_MOUNTS_RESOURCE: ResolvedTerminal((_ram("/ask/", approve=True),), ())},
+    )
+    agent = Agent(
+        FunctionModel(
+            _calls(("mirage_execute", {"command": "echo hi > /ask/a.txt && cat /ask/a.txt"}))
+        ),
+        deps_type=AgentDeps,
+        capabilities=[gate, terminal],
+        output_type=[str, DeferredToolRequests],
+    )
+
+    run = await agent.run("go", deps=AgentDeps(request_approval=request))
+
+    assert isinstance(run.output, str) and written in run.output
+    assert len(asked) == 1
 
 
 async def test_scratch_files_survive_a_serialized_approval_and_a_fresh_agent() -> None:
