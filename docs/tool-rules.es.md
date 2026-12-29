@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "ca4bf4cacaf0"
+source_sha: "8d29b704576f"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -243,6 +243,10 @@ puedes esperar.
 Solo un miembro que tiene `approvals:decide` **en el momento de decidir**. En un workflow la
 solicitud va a quienes el paso nombra para aprobar, o a todos los que tienen ese permiso si
 no nombra a nadie. Una persona nombrada que perdió el permiso ya no puede decidir.
+
+Si se escribe una regla cuando un paso ya espera una respuesta, esa respuesta cuenta para la
+regla solo si la da alguien con el permiso. Si no, el paso pregunta otra vez: a las personas
+que nombra y tienen el permiso, o a todos los que lo tienen cuando ninguna de ellas lo tiene.
 
 La solicitud dice que la organización la exige. Su respuesta cuenta una vez:
 

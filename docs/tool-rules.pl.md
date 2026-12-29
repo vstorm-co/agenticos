@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "ca4bf4cacaf0"
+source_sha: "8d29b704576f"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -244,6 +244,11 @@ Tylko członek, który ma `approvals:decide` **w chwili decyzji**. W workflow pr
 do osób zatwierdzających wskazanych w kroku albo, gdy krok nikogo nie wskazuje, do
 wszystkich z tym uprawnieniem. Wskazana osoba, która straciła uprawnienie, nie może już
 zdecydować.
+
+Gdy reguła powstaje, a krok już czeka na odpowiedź, ta odpowiedź liczy się dla reguły
+tylko wtedy, gdy udziela jej osoba z uprawnieniem. W innym razie krok pyta jeszcze raz:
+wskazane w nim osoby, które mają uprawnienie, albo wszystkich, którzy je mają, gdy nie ma
+go żadna z nich.
 
 Prośba mówi, że wymaga jej organizacja. Odpowiedź liczy się raz:
 

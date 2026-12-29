@@ -8,7 +8,7 @@ workflow's published version. The rules are read on every attempt, right before 
 """
 
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
@@ -23,6 +23,7 @@ from app.repositories import member as member_repo
 from app.repositories import workflow_approval as approval_repo
 from app.services.tool_rule_consents import rules_now
 from app.services.workflow_execution import context
+from app.services.workflow_execution.approval_audience import group_approvers
 from app.workflows.contracts.results import Failed, Waiting, WorkflowError
 from app.workflows.nodes._approvals import notify_approvers
 
@@ -110,9 +111,17 @@ async def clear(
     if approval is not None and not approval.standing:
         # Whoever the step names may answer its own request. A rule written since then
         # needs somebody who decides approvals.
-        if not ruled or approval.required_by_org or await _by_a_decider(db, approval):
+        if not ruled or approval.required_by_org:
             return Cleared(by_person=True)
-        return await ask(ruled)
+        deciders = await member_repo.list_member_ids_holding(
+            db,
+            organization_id=approval.organization_id,
+            perm=Perm.APPROVALS_DECIDE,
+            with_app_admins=True,
+        )
+        if approval.decided_by_user_id in deciders:
+            return Cleared(by_person=True)
+        return await _ask_for_the_rule(db, call, approval, deciders)
     if ruled or step_asks:
         return await ask(ruled)
     return Cleared(
@@ -153,11 +162,12 @@ async def request(
 ) -> Waiting:
     """Ask a person about the call, and tell whoever may answer.
 
-    A step has one request. One recorded under a consent that no longer holds becomes the
-    question it had answered.
+    A step has one request. One whose answer no longer holds, a consent's or a person's,
+    becomes the question again.
     """
     current = context.current()
     recorded = await approval_repo.get_for_node_run_for_update(db, current.node_run_id)
+    answered_at = None if recorded is None or recorded.standing else recorded.decided_at
     if recorded is not None:
         await approval_repo.update(
             db,
@@ -168,6 +178,7 @@ async def request(
                 "required_by_org": required_by_org,
                 "decided_by_user_id": None,
                 "decided_at": None,
+                "note": None,
                 "approver_user_ids": [str(user_id) for user_id in approvers],
                 "approver_group_ids": [str(group_id) for group_id in approver_groups],
             },
@@ -187,17 +198,31 @@ async def request(
             required_by_org=required_by_org,
         )
     await notify_approvers(
-        db, title=call.title, approvers=approvers, approver_groups=approver_groups
+        db,
+        title=call.title,
+        approvers=approvers,
+        approver_groups=approver_groups,
+        answered_at=answered_at,
     )
     return waiting()
 
 
-async def _by_a_decider(db: AsyncSession, approval: WorkflowApproval) -> bool:
-    return approval.decided_by_user_id in await member_repo.list_member_ids_holding(
+async def _ask_for_the_rule(
+    db: AsyncSession, call: StepCall, approval: WorkflowApproval, deciders: Collection[UUID]
+) -> Waiting:
+    """Ask those the step names who decide approvals, or everybody who does when none do.
+
+    The step's own question has its answer, so only the rule's is left.
+    """
+    named = (UUID(user_id) for user_id in approval.approver_user_ids)
+    groups = [UUID(group_id) for group_id in approval.approver_group_ids]
+    reached = await group_approvers(db, organization_id=approval.organization_id, group_ids=groups)
+    return await request(
         db,
-        organization_id=approval.organization_id,
-        perm=Perm.APPROVALS_DECIDE,
-        with_app_admins=True,
+        call,
+        required_by_org=True,
+        approvers=tuple(user_id for user_id in named if user_id in deciders),
+        approver_groups=tuple(groups) if reached else (),
     )
 
 

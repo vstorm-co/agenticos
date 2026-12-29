@@ -8,7 +8,7 @@ and what the run records.
 import uuid
 from collections.abc import AsyncIterator, Coroutine, Iterator
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock
@@ -22,6 +22,7 @@ from app.agents.tool_rules import server_address
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.group import Group, GroupMember
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
@@ -95,6 +96,8 @@ class Workflow:
     mail: McpConnection
     wakes: list[Coroutine[Any, Any, None]]
     sent: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    named: list[AuthContext] = field(default_factory=list)
+    """The approvers the step names."""
     fails: int = 0
     """How many calls the server breaks off before it answers one."""
 
@@ -163,12 +166,14 @@ class Workflow:
                 )
             ).scalar_one_or_none()
 
-    async def answer(self, *, approved: bool, ctx: AuthContext | None = None) -> None:
+    async def answer(
+        self, *, approved: bool, ctx: AuthContext | None = None, note: str | None = None
+    ) -> None:
         request = await self.asked()
         assert request is not None
         async with self.seeded.factory() as db:
             await WorkflowApprovalService(db).decide(
-                ctx or self.seeded.ctx, request.id, approved=approved
+                ctx or self.seeded.ctx, request.id, approved=approved, note=note
             )
             await db.commit()
         while self.wakes:
@@ -208,9 +213,14 @@ def wakes(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Coroutine[Any, Any, 
 def workflow(engine: AsyncEngine, wakes: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     """Seeds a run whose step calls `send` on the organization's mail server, or Gmail."""
 
-    async def seed(*, native: bool = False, python: bool = False, **config: Any) -> Workflow:
+    async def seed(
+        *, native: bool = False, python: bool = False, named: int = 0, **config: Any
+    ) -> Workflow:
         member = await seed_member_with_mail(engine)
         principal, org, mail = member
+        approvers = await _admins(engine, org, named)
+        if approvers:
+            config["approvers"] = [str(approver.user_id) for approver in approvers]
         call = {"connection_id": str(mail.id), "tool": "send", "approval": "none", **config}
         if native:
             step = _node("integration.gmail.search_threads", {"account": "personal"})
@@ -243,7 +253,7 @@ def workflow(engine: AsyncEngine, wakes: Any, monkeypatch: pytest.MonkeyPatch) -
             ),
             member=(principal, org),
         )
-        state = Workflow(seeded, step, after, mail, wakes)
+        state = Workflow(seeded, step, after, mail, wakes, named=approvers)
 
         class _Session:
             async def list_tools(self) -> ListToolsResult:
@@ -297,6 +307,21 @@ async def seed_member_with_mail(
         db.add(mail)
         await db.commit()
     return principal, org, mail
+
+
+async def _admins(engine: AsyncEngine, org: Organization, count: int) -> list[AuthContext]:
+    async with async_sessionmaker(engine, expire_on_commit=False)() as db:
+        users = [
+            User(email=f"{uuid.uuid4().hex}@example.com", is_active=True) for _ in range(count)
+        ]
+        db.add_all(users)
+        await db.flush()
+        db.add_all(
+            OrganizationMember(organization_id=org.id, user_id=user.id, role="admin")
+            for user in users
+        )
+        await db.commit()
+    return [AuthContext(user_id=user.id, organization_id=org.id, role="admin") for user in users]
 
 
 GMAIL = {"source": "capability", "capability_id": "gmail", "tool": "gmail_search_threads"}
@@ -574,22 +599,104 @@ async def test_a_members_own_request_is_not_theirs_to_answer_when_a_rule_asks(wo
     assert flow.sent == []
 
 
-async def test_a_rule_written_while_the_step_waits_needs_somebody_who_decides(workflow):
-    flow = await workflow(approval="all")
-    await flow.run()
-    theirs = await _named_who_no_longer_decides(flow)
-    await flow.rule()
+async def _demote(flow: Workflow, person: AuthContext) -> AuthContext:
+    async with flow.seeded.factory() as db:
+        await db.execute(
+            update(OrganizationMember)
+            .where(OrganizationMember.user_id == person.user_id)
+            .values(role="member")
+        )
+        await db.commit()
+    return replace(person, role="member")
 
-    await flow.answer(approved=True, ctx=theirs)
+
+async def _told(flow: Workflow, person: AuthContext) -> int:
+    async with flow.seeded.factory() as db:
+        return await db.scalar(
+            select(func.count())
+            .select_from(Notification)
+            .where(
+                Notification.recipient_user_id == person.user_id,
+                Notification.event_type == "workflow_input_requested",
+            )
+        )
+
+
+@pytest.mark.parametrize("answered", ["before-the-rule", "after-the-rule"])
+async def test_a_rule_written_while_the_step_waits_needs_somebody_who_decides(workflow, answered):
+    flow = await workflow(approval="all", named=1)
+    await flow.run()
+    theirs = await _demote(flow, flow.named[0])
+    if answered == "after-the-rule":
+        await flow.rule()
+    await flow.answer(approved=True, ctx=theirs, note="Fine by me")
+    if answered == "before-the-rule":
+        await flow.rule()
 
     assert (await flow.run())[flow.step.id] == "waiting"
+
     assert flow.sent == []
     request = await flow.asked()
     assert request is not None
     assert (request.status, request.required_by_org) == ("pending", True)
+    assert (request.decided_by_user_id, request.decided_at, request.note) == (None, None, None)
+    assert request.approver_user_ids == []
+    assert await _told(flow, flow.seeded.ctx) == 1
+    async with flow.seeded.factory() as db:
+        service = WorkflowApprovalService(db)
+        assert (await service.queue(theirs, statuses=[])).total == 0
+        [shown] = (await service.queue(flow.seeded.ctx, statuses=[], decidable=True)).items
+        assert shown.can_decide
+    with pytest.raises(NotFoundError):
+        await flow.answer(approved=True, ctx=theirs)
+
     await flow.answer(approved=True)
     assert (await flow.run())[flow.step.id] == "succeeded"
     assert len(flow.sent) == 1
+
+
+async def test_the_rule_asks_those_named_who_still_decide(workflow):
+    flow = await workflow(approval="all", named=2)
+    await flow.run()
+    theirs = await _demote(flow, flow.named[0])
+    await flow.rule()
+    await flow.answer(approved=True, ctx=theirs)
+
+    await flow.run()
+
+    request = await flow.asked()
+    assert request is not None
+    assert request.approver_user_ids == [str(flow.named[1].user_id)]
+    assert await _told(flow, flow.named[1]) == 2
+    assert await _told(flow, flow.seeded.ctx) == 0
+
+
+@pytest.mark.parametrize("role", ["admin", "member"])
+async def test_the_rule_asks_a_named_group_only_while_somebody_in_it_decides(workflow, role):
+    flow = await workflow(approval="all", named=1)
+    await flow.run()
+    theirs = await _demote(flow, flow.named[0])
+    async with flow.seeded.factory() as db:
+        lead = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
+        group = Group(organization_id=flow.seeded.org.id, name="Reviewers")
+        db.add_all([lead, group])
+        await db.flush()
+        db.add_all(
+            [
+                OrganizationMember(organization_id=flow.seeded.org.id, user_id=lead.id, role=role),
+                GroupMember(group_id=group.id, user_id=lead.id, source="manual"),
+            ]
+        )
+        await db.execute(update(WorkflowApproval).values(approver_group_ids=[str(group.id)]))
+        await db.commit()
+    await flow.rule()
+    await flow.answer(approved=True, ctx=theirs)
+
+    await flow.run()
+
+    request = await flow.asked()
+    assert request is not None and request.status == "pending"
+    assert request.approver_group_ids == ([str(group.id)] if role == "admin" else [])
 
 
 async def test_a_rule_written_while_the_step_waits_is_answered_by_who_decides(workflow):
