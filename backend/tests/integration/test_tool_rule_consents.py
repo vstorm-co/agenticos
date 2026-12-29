@@ -468,8 +468,9 @@ class TestWhatTheListShows:
             own.is_enabled = switched_on
             await world.db.flush()
 
-            assert [*(await world.admitted()).mcp_sources] == ([own.id] if switched_on else [])
+            # Admitting a run records what it reached, so the list is read first.
             assert len((await world.review()).items) == switched_on
+            assert [*(await world.admitted()).mcp_sources] == ([own.id] if switched_on else [])
 
     async def test_a_reviewed_account_whose_tools_nobody_knows_now(self, world: World) -> None:
         own = await world.own_account()
