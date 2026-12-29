@@ -180,5 +180,8 @@ it("links a change's quote to the conversation it came from", () => {
     }),
   ];
   render(<AttemptChanges session={atStop(["h1"])} editable />);
-  expect(screen.getByRole("link", { name: "Conversation 1" })).toHaveAttribute("href", "/chat/c1");
+  expect(screen.getByRole("link", { name: "Conversation 1" })).toHaveAttribute(
+    "href",
+    "/chat?id=c1",
+  );
 });

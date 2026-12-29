@@ -3852,7 +3852,7 @@
           "description": "Führen Sie irgendeinen Agent aus – Ihre eigene Historie erscheint hier, und nur für Sie.",
           "title": "Noch keine Runs von Ihnen"
         },
-        "pending": "{count} Ihrer Runs warten auf die Entscheidung von jemandem",
+        "pending": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem",
         "title": "Ihre Aktivität",
         "unit": "Runs von Ihnen in diesem Zeitraum",
         "description": "Ihre eigenen Runs und was auf eine Entscheidung wartet."
@@ -4711,6 +4711,7 @@
       "eveningNamed": "Guten Abend, {name}",
       "ran": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>.",
       "nothingWaiting": "Nichts wartet auf Sie.",
+      "runsWaiting": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem.",
       "waitingOn": "Sie haben <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# offene Frage} other {# offene Fragen}}",
