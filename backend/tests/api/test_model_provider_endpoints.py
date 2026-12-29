@@ -175,6 +175,34 @@ async def test_xindu_listing_waits_for_a_selected_key_even_on_refresh() -> None:
     listing.assert_not_called()
 
 
+@pytest.mark.parametrize(("purpose", "visible"), [("openai", True), ("xindu", False)])
+async def test_xindu_rejects_another_providers_key_or_an_unshared_key(
+    purpose: str, visible: bool
+) -> None:
+    secret = MagicMock(purpose=purpose, kind="api_key")
+    with (
+        patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=secret),
+        ),
+        patch(
+            "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=visible)
+        ),
+        patch("app.services.organization_secret.unseal_kind") as unseal,
+        patch("app.api.routes.v1.model_providers.models_for", new=AsyncMock()) as listing,
+        pytest.raises(BadRequestError),
+    ):
+        await list_provider_models(
+            "xindu",
+            OrganizationSecretService(AsyncMock()),
+            context("builder"),
+            secret_id=uuid4(),
+            accounts=MagicMock(spec=SubscriptionAccountService),
+        )
+    unseal.assert_not_called()
+    listing.assert_not_called()
+
+
 async def test_otari_listing_without_a_destination_does_not_open_a_key() -> None:
     secrets = MagicMock(spec=OrganizationSecretService)
     with patch("app.api.routes.v1.model_providers.models_for", new=AsyncMock()) as listing:

@@ -106,7 +106,6 @@ def _from_providers() -> tuple[SecretPurpose, ...]:
             label=spec.name,
             category=PurposeCategory.MODEL_PROVIDER,
             kind=spec.secret_kind,
-            help_url=spec.key_help_url,
             description=f"Run models on {spec.name}.",
         )
         for spec in PROVIDERS.values()

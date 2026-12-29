@@ -73,25 +73,6 @@ describe("the inline vault form's button", () => {
     expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeInTheDocument();
   });
 
-  it("offers the provider's key link only when its key form is open", async () => {
-    render(
-      <InlineSecret
-        kind="api_key"
-        purpose="xindu"
-        suggestedName="Xindu"
-        helpUrl="https://xindu.xyz"
-        onCreated={vi.fn()}
-      />,
-    );
-    const help = { name: "Where do I get one?" };
-    expect(screen.queryByRole("link", help)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Add a key: Xindu" }));
-    const link = screen.getByRole("link", help);
-    expect(link).toHaveAttribute("href", "https://xindu.xyz");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noreferrer noopener");
-  });
-
   it("does not repeat a word the caller's name already carries", () => {
     // `connection-dialog.tsx` suggests "Daytona API key" and the observability
     // card suggests "Logfire write token" - names that finish the noun

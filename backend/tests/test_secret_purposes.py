@@ -59,12 +59,6 @@ class TestTheCatalog:
         assert keyed <= ids
         assert "subscription_accounts" not in ids
 
-    def test_xindu_key_help_is_available_in_the_vault(self) -> None:
-        purpose = secret_purposes.get("xindu")
-        assert purpose is not None
-        assert purpose.kind is SecretKind.API_KEY
-        assert purpose.help_url == "https://xindu.xyz"
-
     def test_each_purpose_declares_the_shape_it_takes(self):
         """The form follows from the service. A purpose with the wrong kind
         would ask for an API key and store something Bedrock cannot use."""

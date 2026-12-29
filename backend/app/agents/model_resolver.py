@@ -197,7 +197,6 @@ class ProviderSpec:
     # Its servers number tool calls per response, so Pydantic AI stores each id
     # qualified by its response and sends the server its own id back.
     response_scoped_tool_call_ids: bool = False
-    key_help_url: str | None = None
 
     @property
     def prefix(self) -> str:
@@ -441,7 +440,6 @@ def _api_key(
     native_api: ModelApi | None = None,
     api_prefix: str = "",
     response_scoped_tool_call_ids: bool = False,
-    key_help_url: str | None = None,
 ) -> ProviderSpec:
     """A provider whose whole credential is one token."""
     return ProviderSpec(
@@ -455,7 +453,6 @@ def _api_key(
         native_api=native_api,
         api_prefix=api_prefix,
         response_scoped_tool_call_ids=response_scoped_tool_call_ids,
-        key_help_url=key_help_url,
     )
 
 
@@ -596,7 +593,6 @@ PROVIDERS: dict[str, ProviderSpec] = {
             base_url_param="base_url",
             model_prefix="openai-chat",
             native_api="responses",
-            key_help_url="https://xindu.xyz",
         ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),

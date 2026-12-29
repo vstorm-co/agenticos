@@ -106,7 +106,8 @@ export function ChatModelPicker({
   // through `t` above asked for `chat.modelPicker.pickProviderFirst`, which does
   // not exist - the copy lives under `agents`, where the Builder's form reads it.
   const tRoot = useTranslations();
-  const { can } = usePermissions();
+  const { can, isLoading: permissionsLoading } = usePermissions();
+  const mayManageModels = !permissionsLoading && can(Perm.modelsManage);
   const {
     profiles,
     catalog = [],
@@ -166,7 +167,7 @@ export function ChatModelPicker({
   const savedKey = providerKeys.find((key) => key.id === inheritedProfile?.secret_id);
   const keyedGateway = KEYED_LISTINGS.includes(providerId);
   // Replacing an unavailable key is a choice even if only one key is visible.
-  const replacingKey = keyedGateway && !!inheritedProfile && !savedKey;
+  const replacingKey = keyedGateway && !!inheritedProfile && !savedKey && providerKeys.length > 0;
   const effectiveKey = explicitKey ?? savedKey ?? (replacingKey ? undefined : providerKeys[0]);
   const matchesKey = (profile: ModelProfile, key = effectiveKey) =>
     !key || profile.secret_id === key.id;
@@ -199,12 +200,16 @@ export function ChatModelPicker({
   const region = regions.length > 0 ? (inheritedProfile?.region ?? regions[0]) : null;
   const matchesRegion = (profile: Pick<ModelProfile, "region">) =>
     region === null || (profile.region ?? regions[0]) === region;
-  // The published model names the provider before its profile reveals the endpoint.
-  // Wait for the profile and its key, even if another key is already visible.
+  // A published model can arrive before its endpoint. Once the reads finish,
+  // a deleted profile or a vault with no visible keys leaves no choice to wait for.
   const awaitingProfile =
     keyedGateway &&
-    ((value !== null && !currentProfile) ||
-      (current?.provider === providerId && (!inheritedProfile || !effectiveKey)));
+    (loadingProfiles ||
+      profilesStatus === "failed" ||
+      loadingSecrets ||
+      (replacingKey && !effectiveKey));
+  const listingEndpoint = profileListingEndpoint(providerId, endpoint);
+  const mayList = !listingEndpoint || mayManageModels;
   const {
     models: suggestions,
     refused,
@@ -215,8 +220,8 @@ export function ChatModelPicker({
     error: catalogError,
     canRefresh,
   } = useProviderModels(
-    subscription || awaitingProfile ? "" : providerId,
-    profileListingEndpoint(providerId, endpoint),
+    subscription || awaitingProfile || !mayList ? "" : providerId,
+    listingEndpoint,
     effectiveKey?.id,
     false,
     region,
@@ -529,7 +534,7 @@ export function ChatModelPicker({
     );
 
   const Library = providerView?.component ?? ChatModelLibrary;
-  if (presentation === "library" && can(Perm.modelsManage))
+  if (presentation === "library" && mayManageModels)
     return (
       <Library
         pane={
@@ -644,7 +649,7 @@ export function ChatModelPicker({
 
   return (
     <div className="space-y-4">
-      {current && !can(Perm.modelsManage) && (
+      {current && !mayManageModels && (
         <p
           data-tour="chat-model-picker"
           className="bg-background/60 flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs"
@@ -656,7 +661,7 @@ export function ChatModelPicker({
         </p>
       )}
 
-      {!can(Perm.modelsManage) ? (
+      {!mayManageModels ? (
         <p className="text-muted-foreground text-xs">{t("needsModelsManage")}</p>
       ) : (
         <div>
