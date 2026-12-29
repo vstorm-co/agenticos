@@ -1,7 +1,7 @@
 ---
-title: Tool-Regeln
-description: Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz.
-source_sha: "ec7fc9eac91b"
+title: "Tool-Regeln"
+description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
+source_sha: "a967efcd657f"
 ---
 
 # Tool-Regeln { #tool-rules }

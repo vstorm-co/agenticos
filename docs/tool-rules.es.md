@@ -1,7 +1,7 @@
 ---
-title: Reglas de herramientas
-description: Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent.
-source_sha: "ec7fc9eac91b"
+title: "Reglas de herramientas"
+description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
+source_sha: "a967efcd657f"
 ---
 
 # Reglas de herramientas { #tool-rules }

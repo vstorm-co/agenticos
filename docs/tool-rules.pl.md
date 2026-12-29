@@ -1,7 +1,7 @@
 ---
-title: Reguły narzędzi
-description: Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta.
-source_sha: "ec7fc9eac91b"
+title: "Reguły narzędzi"
+description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
+source_sha: "a967efcd657f"
 ---
 
 # Reguły narzędzi { #tool-rules }
