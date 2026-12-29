@@ -959,6 +959,8 @@ async def get_spend(
                 agent_id=row.agent_id,
                 agent_slug=row.agent_slug,
                 agent_name=row.agent_name,
+                agent_has_avatar=row.agent_has_avatar,
+                agent_avatar_color=row.agent_avatar_color,
                 cost_usd=row.cost_usd,
                 run_count=row.run_count,
                 partial_run_count=row.partial_run_count,
@@ -1000,8 +1002,10 @@ async def get_spend(
                 expiries=expiries,
                 missed_tokens=missed,
                 run_count=runs,
+                agent_has_avatar=has_avatar,
+                agent_avatar_color=color,
             )
-            for agent_id, name, slug, model, busts, expiries, missed, runs in (
+            for agent_id, name, slug, model, busts, expiries, missed, runs, has_avatar, color in (
                 await service.cache_collapses(ctx, since=since, until=to_date)
             )
         ],

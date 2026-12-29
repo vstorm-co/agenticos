@@ -659,6 +659,14 @@ class CostByAgent(BaseSchema):
             "groups by agent *and model* and carries `model_label` instead"
         ),
     )
+    agent_has_avatar: bool = Field(
+        default=False,
+        description="Whether `GET /agents/{id}/avatar` answers with a picture of the agent's own",
+    )
+    agent_avatar_color: int | None = Field(
+        default=None,
+        description="The colour slot, 1-10, chosen for the generated face. Null is automatic",
+    )
     model_label: str | None = Field(
         default=None,
         description=(
@@ -767,6 +775,14 @@ class CacheByAgentModel(BaseSchema):
         description="Tokens earlier requests had cached that these requests did not read back"
     )
     run_count: int = Field(description="Runs with at least one bust or expiry")
+    agent_has_avatar: bool = Field(
+        default=False,
+        description="Whether `GET /agents/{id}/avatar` answers with a picture of the agent's own",
+    )
+    agent_avatar_color: int | None = Field(
+        default=None,
+        description="The colour slot, 1-10, chosen for the generated face. Null is automatic",
+    )
 
 
 class CostByDay(BaseSchema):

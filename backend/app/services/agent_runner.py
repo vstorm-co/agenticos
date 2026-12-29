@@ -12575,7 +12575,7 @@ class AgentRunnerService:
 
     async def cache_collapses(
         self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
-    ) -> list[tuple[UUID, str, str, str | None, int, int, int, int]]:
+    ) -> list[tuple[UUID, str, str, str | None, int, int, int, int, bool, int | None]]:
         """Prompt-cache busts and expiries per agent and model, over the Spend tab's window."""
         return await agent_run_repo.cache_collapses(
             self.db, organization_id=ctx.organization_id, since=since, until=until

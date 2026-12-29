@@ -897,7 +897,7 @@ async def test_each_tool_is_one_public_api_call(
     if tool == "report_run_outcome":
         api.request.return_value = {"id": str(KB), "run_id": str(RUN), "label": "deal_won"}
     if tool == "get_spend":
-        api.request.return_value = {"by_agent": []}
+        api.request.return_value = {"by_agent": [], "cache_by_agent_model": []}
     await server.call_tool(tool, arguments)
 
     method, path, kwargs = call
@@ -979,16 +979,22 @@ async def test_an_agents_spend_carries_no_empty_fields(server: FastMCP, api: Mag
     """Each one counts toward the size past which an answer keeps only its totals."""
     own = {"agent_id": str(AGENT), "cost_usd": "1.50", "run_count": 0}
     capped = {**own, "monthly_cap_usd": "5", "background_usd": "0.25", "background_run_count": 2}
+    face = {"agent_has_avatar": True, "agent_avatar_color": 4}
     empty = {"model_label": None, "background_partial_run_count": 0}
     without = {"monthly_cap_usd": None, "background_usd": "0.000000", "background_run_count": 0}
     api.request.return_value = {
         "month_to_date_usd": "1.50",
-        "by_agent": [{**capped, **empty}, {**own, **empty, **without}],
+        "by_agent": [{**capped, **empty, **face}, {**own, **empty, **without}],
+        "cache_by_agent_model": [{"agent_id": str(AGENT), "busts": 2, **face}],
     }
 
     answer = await server.call_tool("get_spend", {})
 
-    assert answer.structured_content == {"month_to_date_usd": "1.50", "by_agent": [capped, own]}
+    assert answer.structured_content == {
+        "month_to_date_usd": "1.50",
+        "by_agent": [capped, own],
+        "cache_by_agent_model": [{"agent_id": str(AGENT), "busts": 2}],
+    }
 
 
 class TestSpendInALargeOrganization:
@@ -1022,6 +1028,7 @@ class TestSpendInALargeOrganization:
                     }
                     for number, name in enumerate(self.AGENTS)
                 ],
+                "cache_by_agent_model": [],
             }
 
         api.request.side_effect = answer
