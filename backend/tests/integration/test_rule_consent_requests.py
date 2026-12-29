@@ -2,9 +2,11 @@
 
 import uuid
 from dataclasses import replace
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core.config import settings
 from app.core.exceptions import (
@@ -14,16 +16,23 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.custom_role import CustomRole
 from app.db.models.notification import Notification
-from app.db.models.organization import OrganizationMember
+from app.db.models.notification_delivery import NotificationDelivery
+from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
-from app.db.models.workflow import WorkflowVersion
+from app.db.models.workflow import Workflow, WorkflowVersion
 from app.schemas.tool_rules import RuleConsentRequested
+from app.services import notification_delivery
+from app.services.authz import PrincipalService
 from app.services.notification_center import NotificationCenterService
+from app.services.notification_delivery import NotificationDeliveryService
 from app.services.rule_consent_requests import RuleConsentRequestService
+from app.services.web_push import PushOutcome
+from tests.integration.test_notification_delivery import _sent
 from tests.integration.test_tool_rule_reach import OUTSIDE, READING, World
 from tests.integration.test_tool_rule_reach import _builtins_loaded as _builtins_loaded
 from tests.integration.test_tool_rule_reach import world as world
@@ -57,11 +66,152 @@ async def _notices(world: World) -> dict[uuid.UUID, Notification]:
     return {row.recipient_user_id: row for row in rows}
 
 
+async def _approver(world: World, *permissions: Perm) -> tuple[uuid.UUID, CustomRole]:
+    """A member who decides approvals, and holds these as well."""
+    held = (Perm.APPROVALS_DECIDE, *permissions)
+    role = CustomRole(
+        organization_id=world.org.id,
+        name="Approver",
+        permissions={perm.value: Scope.ALL.value for perm in held},
+    )
+    user = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
+    world.db.add_all([role, user])
+    await world.db.flush()
+    world.db.add(
+        OrganizationMember(
+            organization_id=world.org.id,
+            user_id=user.id,
+            role=CUSTOM_ROLE,
+            custom_role_id=role.id,
+        )
+    )
+    await world.db.flush()
+    return user.id, role
+
+
+async def _asked_for(world: World, kind: str) -> Agent | Workflow:
+    """Ask for a consent to a tool of this. Answers what its list is opened through."""
+    await world.rule()
+    if kind == "routine":
+        ctx = await _creator(world)
+        await _ask(world, ctx, await world.routine(creator=ctx.user_id))
+        return world.agent
+    editor = await world.holding(Perm.WORKFLOWS_VIEW, Perm.WORKFLOWS_EDIT)
+    version = await world.workflow()
+    await _ask_about(world, editor, version)
+    workflow = await world.db.get(Workflow, version.workflow_id)
+    assert workflow is not None
+    return workflow
+
+
+async def _inbox(
+    world: World, reader: uuid.UUID, organization: Organization | None = None
+) -> list[str]:
+    ctx = await PrincipalService(world.db).for_member(
+        organization_id=(organization or world.org).id, user_id=reader
+    )
+    assert ctx is not None
+    rows, _gates, _cursor = await NotificationCenterService(world.db).list_inbox(
+        ctx, after=None, limit=10
+    )
+    return [row.event_type for row in rows]
+
+
 async def _audited(world: World) -> list[AppAdminAuditLog]:
     rows = await world.db.scalars(
         select(AppAdminAuditLog).where(AppAdminAuditLog.action == "tool_rule.consent_requested")
     )
     return list(rows)
+
+
+async def _send(world: World, reader: uuid.UUID, channel: str) -> str:
+    """Deliver the reader's notice through this channel, and say what came of it."""
+    notice = (await _notices(world))[reader]
+    await world.db.execute(
+        delete(NotificationDelivery).where(NotificationDelivery.notification_id == notice.id)
+    )
+    now = datetime.now(UTC)
+    delivery = NotificationDelivery(
+        notification_id=notice.id, channel=channel, attempts=1, claimed_at=now
+    )
+    world.db.add(delivery)
+    await world.db.flush()
+    push = AsyncMock(return_value=PushOutcome(sent=1, gone=0, failed=0))
+    with (
+        patch.object(notification_delivery, "get_email_service", new=_sent()),
+        patch.object(notification_delivery.PushService, "send", new=push),
+        patch.object(
+            notification_delivery.NotificationRouteService,
+            "deliver",
+            new=AsyncMock(return_value="sent"),
+        ),
+    ):
+        return await NotificationDeliveryService(world.db).send_and_settle(
+            delivery.id, claimed_at=now
+        )
+
+
+@pytest.mark.parametrize("kind", ["routine", "workflow"])
+class TestWhoReadsIt:
+    """Whoever was asked, for as long as they could still answer."""
+
+    async def test_who_still_can(self, world: World, kind: str) -> None:
+        reader, _role = await _approver(world, Perm.AGENTS_VIEW, Perm.WORKFLOWS_VIEW)
+
+        await _asked_for(world, kind)
+
+        assert await _inbox(world, reader) == ["rule_consent_requested"]
+        for channel in ("email", "push", "slack"):
+            assert await _send(world, reader, channel) == "sent"
+
+    @pytest.mark.parametrize("lost", ["the-decision", "the-resource"])
+    async def test_not_who_lost(self, world: World, kind: str, lost: str) -> None:
+        held = (Perm.APPROVALS_DECIDE, Perm.AGENTS_VIEW, Perm.WORKFLOWS_VIEW)
+        reader, role = await _approver(world, *held[1:])
+        await _asked_for(world, kind)
+
+        opens = Perm.AGENTS_VIEW if kind == "routine" else Perm.WORKFLOWS_VIEW
+        gone = Perm.APPROVALS_DECIDE if lost == "the-decision" else opens
+        role.permissions = {perm.value: Scope.ALL.value for perm in held if perm is not gone}
+        await world.db.flush()
+
+        assert await _inbox(world, reader) == []
+        for channel in ("email", "push", "slack"):
+            assert await _send(world, reader, channel) == "skipped"
+
+    async def test_nobody_once_it_is_gone(self, world: World, kind: str) -> None:
+        await world.db.delete(await _asked_for(world, kind))
+        await world.db.flush()
+
+        assert world.ctx.user_id is not None
+        assert await _inbox(world, world.ctx.user_id) == []
+
+    async def test_an_app_admin_from_any_organization(self, world: World, kind: str) -> None:
+        admin = await world.person("member")
+        account = await world.db.get(User, admin)
+        assert account is not None
+        account.is_app_admin = True
+        await _asked_for(world, kind)
+        other = Organization(
+            name="Other", slug=f"other-{uuid.uuid4().hex[:8]}", created_by_user_id=admin
+        )
+        world.db.add(other)
+        await world.db.flush()
+        world.db.add(OrganizationMember(organization_id=other.id, user_id=admin, role="member"))
+        await world.db.flush()
+
+        assert await _inbox(world, admin) == ["rule_consent_requested"]
+        assert await _inbox(world, admin, other) == ["rule_consent_requested"]
+
+
+async def test_a_notice_that_names_nothing_is_not_shown(world: World) -> None:
+    assert world.ctx.user_id is not None
+    await _asked_for(world, "routine")
+    notice = (await _notices(world))[world.ctx.user_id]
+    notice.render_context = {**(notice.render_context or {}), "resource_id": "unknown"}
+    await world.db.flush()
+
+    assert await _inbox(world, world.ctx.user_id) == []
 
 
 class TestWhoIsAsked:
@@ -121,23 +271,7 @@ class TestWhoIsAsked:
         assert "in the routine Reporter: send" in notice.summary
 
     async def test_not_who_decides_approvals_but_cannot_open_the_agent(self, world: World) -> None:
-        role = CustomRole(
-            organization_id=world.org.id,
-            name="Approver",
-            permissions={Perm.APPROVALS_DECIDE.value: Scope.ALL.value},
-        )
-        user = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
-        world.db.add_all([role, user])
-        await world.db.flush()
-        world.db.add(
-            OrganizationMember(
-                organization_id=world.org.id,
-                user_id=user.id,
-                role=CUSTOM_ROLE,
-                custom_role_id=role.id,
-            )
-        )
-        await world.db.flush()
+        await _approver(world)
         ctx = await _creator(world)
         trigger = await world.routine(creator=ctx.user_id)
         await world.rule()
@@ -145,20 +279,6 @@ class TestWhoIsAsked:
         await _ask(world, ctx, trigger)
 
         assert (await _notices(world)).keys() == {world.ctx.user_id}
-
-    async def test_only_who_still_decides_approvals_reads_it(self, world: World) -> None:
-        ctx = await _creator(world)
-        trigger = await world.routine(creator=ctx.user_id)
-        await world.rule()
-        await _ask(world, ctx, trigger)
-        center = NotificationCenterService(world.db)
-
-        async def read(reader: AuthContext) -> list[str]:
-            rows, _gates, _cursor = await center.list_inbox(reader, after=None, limit=10)
-            return [row.event_type for row in rows]
-
-        assert await read(world.ctx) == ["rule_consent_requested"]
-        assert await read(replace(world.ctx, role="builder")) == []
 
     async def test_nobody_who_could_answer(self, world: World) -> None:
         ctx = await _creator(world)

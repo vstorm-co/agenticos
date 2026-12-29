@@ -61,7 +61,7 @@ class TestContentGate:
             NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
             NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
             NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
-            NotificationEventType.RULE_CONSENT_REQUESTED: ContentGate.APPROVALS_DECIDE,
+            NotificationEventType.RULE_CONSENT_REQUESTED: ContentGate.RULE_CONSENT,
         }
         for event_type, gate in expected.items():
             assert content_gate_for(event_type) is gate

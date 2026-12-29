@@ -143,6 +143,7 @@ class RuleConsentRequestService:
             raise _refused("nobody", "Nobody else who decides approvals can open this.")
         requester = await user_repo.get_by_id(self.db, ctx.subject_id)
         assert requester is not None  # signed in
+        resource: Literal["agent", "workflow"] = "agent" if asked.kind == "routine" else "workflow"
         told = await NotificationService(self.db).rule_consent_requested(
             organization_id=ctx.organization_id,
             recipients=people,
@@ -150,6 +151,8 @@ class RuleConsentRequestService:
             tools=[*tools],
             kind=asked.kind,
             name=asked.name,
+            resource_kind=resource,
+            resource_id=asked.opened_through.id,
             path=asked.path,
             # The same list is asked about once a day, whoever asks.
             occurrence=f"{asked.id}:{datetime.now(UTC).date()}:{review.token}",
@@ -160,7 +163,7 @@ class RuleConsentRequestService:
                 actor_user_id=ctx.subject_id,
                 organization_id=ctx.organization_id,
                 action="tool_rule.consent_requested",
-                target_type="agent" if asked.kind == "routine" else "workflow",
+                target_type=resource,
                 target_id=str(asked.opened_through.id),
                 details={**asked.audited, "tools": [*tools], "asked": told},
             )
