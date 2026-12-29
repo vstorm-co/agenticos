@@ -32,11 +32,17 @@ from app.repositories import (
     organization_tool_rule_repo,
 )
 from app.repositories.organization_tool_rule import ConsentWithServer
+from app.schemas.routine_sources import RoutineSourcePolicy
 from app.schemas.tool_rules import RoutineRuleConsents, RuleConsentCreate
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.routine_access import RoutineAccessService
-from app.services.routine_sources import routine_intent
+from app.services.routine_sources import (
+    RoutineSourcesRequired,
+    read_policy,
+    reviewed_tools,
+    routine_intent,
+)
 from app.services.rule_consent_reviews import (
     AgentTools,
     ConsentedWork,
@@ -47,6 +53,29 @@ from app.services.rule_consent_reviews import (
     waivers_allowed,
 )
 from app.services.tool_rules import rules_in_force
+
+
+def within_review(reached: AgentTools, policy: RoutineSourcePolicy | None) -> AgentTools:
+    """What is left of these without the creator's own accounts and tools nobody reviewed.
+
+    A run goes without them, or does not start until the creator reviews them.
+    """
+    approved = None if policy is None else policy.approved_ceiling or policy
+    covered = {
+        key: tools
+        for key, account in reached.personal.items()
+        if approved is not None and (tools := reviewed_tools(approved, key, account)) is not None
+    }
+    left_out = reached.personal.keys() - covered.keys()
+    return reached._replace(
+        tools=[
+            tool
+            for tool in reached.tools
+            if tool.connection_id not in reached.personal
+            or tool.target.tool in covered.get(tool.connection_id, ())
+        ],
+        unlisted={key: source for key, source in reached.unlisted.items() if key not in left_out},
+    )
 
 
 async def rules_now(
@@ -193,7 +222,11 @@ class RoutineRuleConsentService:
     async def _reviewed(
         self, ctx: AuthContext, trigger: AgentTrigger
     ) -> tuple[RoutineRuleConsents, RuleReview]:
-        offered = await self.tools_of(trigger)
+        try:
+            policy = read_policy(trigger.approved_sources)
+        except RoutineSourcesRequired:
+            policy = None
+        offered = within_review(await self.tools_of(trigger), policy)
         intent = routine_intent(trigger)
         own = trigger.created_by_user_id == ctx.subject_id
         review = await RuleConsentReviews(self.db, ctx).review(
@@ -214,12 +247,13 @@ class RoutineRuleConsentService:
         ), review
 
     async def tools_of(self, trigger: AgentTrigger) -> AgentTools:
-        """Every tool a run of the routine can reach, as its creator.
+        """Every tool the routine's agent can reach as its creator, reviewed or not.
 
-        A routine that cannot run reaches nothing: its creator is gone, or its agent is
-        gone or is one that this deployment cannot read.
+        :func:`within_review` leaves what a run of it has. A routine that cannot run
+        reaches nothing: its creator is gone, or its agent is gone or is one that this
+        deployment cannot read.
         """
-        nothing = AgentTools([], {})
+        nothing = AgentTools([], {}, {})
         if trigger.created_by_user_id is None:
             return nothing
         owner = await PrincipalService(self.db).for_deferred_member(

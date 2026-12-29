@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "e5c8e5e931a6"
+source_sha: "8c0a8faeb7f0"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -167,7 +167,7 @@ ich nigdy nie spełnić.
     "tool": "send_email"
   },
   "keep": [
-    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "token": "..."}
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
   ]
 }
 ```
@@ -327,7 +327,7 @@ Twórca rutyny albo osoba edytująca workflow często nie może wyrazić zgody. 
 poprosić tych, którzy mogą: `POST` na adres listy z `/request` na końcu, z zalogowanej
 sesji w konsoli. Każdy, kto ma `approvals:decide` i może otworzyć agenta albo workflow,
 dostaje powiadomienie. Mówi ono, kto prosi, o jakie narzędzia i w której rutynie albo
-workflow. Nie pokazuje warunków reguły.
+workflow. Nie pokazuje warunków reguły. Kto straci jedno z tych uprawnień, już go nie widzi.
 
 O tę samą listę można poprosić raz dziennie, a jedna osoba może prosić 10 razy na godzinę.
 Gdy nie ma na co się zgodzić albo nie ma kogo poprosić, prośba jest odrzucana, a `reason`
@@ -348,6 +348,10 @@ Zgoda nie kończy się, gdy odchodzi osoba, która jej udzieliła. W
 
 Lista pokazuje host serwera także dla prywatnego konta twórcy, żeby osoba decydująca
 wiedziała, dokąd trafiają dane. Nie pokazuje nazwy konta.
+
+[Przegląd dostępu](governance.md#routine-access) rutyny mówi, których prywatnych kont twórcy
+i których ich narzędzi może ona używać. Pozostałych nie ma na liście ani w podglądzie, bo
+żadne uruchomienie ich nie wywoła.
 
 ## Co jest zapisywane { #what-is-recorded }
 

@@ -49,6 +49,7 @@ from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.db.models.user import User
 from app.schemas.mcp_connection import McpConnectionUpdate, OrgMcpConnectionUpdate
 from app.schemas.routine_access import RoutineAccessUpdate
+from app.schemas.routine_sources import RoutineSourcePolicy
 from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
     RoutineRuleConsents,
@@ -144,6 +145,45 @@ class World:
         )
         self.mail.last_tools = [SEND]
         await self.db.flush()
+
+    async def own_account(self, **fields: Any) -> McpConnection:
+        """An account of the creator's own on GitHub, which the routine's agent uses."""
+        account = _connection(
+            **{
+                "scope": "user",
+                "user_id": self.ctx.user_id,
+                "name": "GitHub",
+                "catalog_key": "github",
+                "url": "https://github.example/mcp",
+                "last_tools": [SEND],
+                **fields,
+            }
+        )
+        self.db.add(account)
+        self.trigger.runs_as_creator = True
+        await self.publish(
+            mcp_servers=[PersonalMcpServerRef(account="personal", catalog_key="github")]
+        )
+        return account
+
+    async def reviewed(self, mode: str = "reviewed") -> None:
+        """Have the creator review what the routine may reach, as it is now."""
+        self.org.routines_may_trust_agent = True
+        await self.db.flush()
+        triggers = AgentTriggerService(self.db)
+        at = (self.ctx, self.agent.id, self.trigger.id)
+        token = (await triggers.access(*at)).review_token
+        await triggers.set_access(
+            *at,
+            RoutineAccessUpdate.model_validate({"review_token": token, "mode": mode, "tools": []}),
+        )
+
+    async def admitted(self) -> RoutineSourcePolicy:
+        """What a run of the routine that starts now may reach."""
+        reviewed = read_policy(self.trigger.approved_sources).id
+        return await RoutineSourceService(self.db).require_current(
+            self.ctx, self.trigger, expected_id=reviewed
+        )
 
     async def publish(self, **spec: Any) -> AgentVersion:
         version = AgentVersion(
@@ -361,19 +401,8 @@ class TestWhatTheListShows:
         assert (item.source, item.tool, item.connection_id) == ("platform", "list_projects", None)
 
     async def test_somebody_elses_personal_account_is_not_named(self, world: World) -> None:
-        own = _connection(
-            scope="user",
-            user_id=world.ctx.user_id,
-            name="GitHub",
-            label="jan@acme.com",
-            catalog_key="github",
-            url="https://github.example/mcp",
-        )
-        world.db.add(own)
-        world.trigger.runs_as_creator = True
-        await world.publish(
-            mcp_servers=[PersonalMcpServerRef(account="personal", catalog_key="github")]
-        )
+        await world.own_account(label="jan@acme.com")
+        await world.reviewed()
         await world.rule({"source": "mcp", "catalog_key": "github", "tool": "send"})
 
         [mine] = (await world.review()).items
@@ -381,6 +410,75 @@ class TestWhatTheListShows:
 
         assert mine.account_name is not None and "jan@acme.com" in mine.account_name
         assert theirs.account_name is None
+
+    async def test_the_creators_own_account_as_far_as_they_reviewed_it(self, world: World) -> None:
+        for tool in ("send", "delete"):
+            await world.rule({"source": "mcp", "catalog_key": "github", "tool": tool})
+        own = await world.own_account(last_tools=[SEND])
+        assert (await world.review()).items == []
+
+        await world.reviewed("trust_agent")
+        own.last_tools = [SEND, {"name": "delete", "description": "Delete"}]
+        await world.db.flush()
+
+        assert (await world.admitted()).mcp_sources[own.id].tool_ids == ("send",)
+        assert [item.tool for item in (await world.review()).items] == ["send"]
+
+    async def test_an_account_connected_after_the_review(self, world: World) -> None:
+        await world.rule({"source": "mcp", "catalog_key": "github", "tool": "send"})
+        own = await world.own_account(is_default=True)
+        await world.reviewed("trust_agent")
+        for name, tools in (("Second", [SEND]), ("Never checked", None)):
+            world.db.add(
+                _connection(
+                    scope="user",
+                    user_id=world.ctx.user_id,
+                    name=name,
+                    catalog_key="github",
+                    url="https://github.example/mcp",
+                    last_tools=tools,
+                )
+            )
+        await world.db.flush()
+
+        assert [*(await world.admitted()).mcp_sources] == [own.id]
+        review = await world.review()
+        assert [item.connection_id for item in review.items] == [own.id]
+        assert review.unlisted_accounts == 0
+
+    @pytest.mark.parametrize("signed_in_as", ["the-same", "somebody-else"])
+    async def test_an_account_signed_in_again(self, world: World, signed_in_as: str) -> None:
+        await world.rule({"source": "mcp", "catalog_key": "github", "tool": "send"})
+        own = await world.own_account(account_email="jan@acme.com")
+        await world.reviewed("trust_agent")
+        own.authorization_generation = uuid.uuid4()
+        if signed_in_as == "somebody-else":
+            own.account_email = "ewa@acme.com"
+        await world.db.flush()
+
+        reached = [*(await world.admitted()).mcp_sources]
+        assert reached == ([own.id] if signed_in_as == "the-same" else [])
+        assert [item.connection_id for item in (await world.review()).items] == reached
+
+    async def test_an_account_switched_off_for_a_while(self, world: World) -> None:
+        await world.rule({"source": "mcp", "catalog_key": "github", "tool": "send"})
+        own = await world.own_account()
+        await world.reviewed("trust_agent")
+        for switched_on in (False, True):
+            own.is_enabled = switched_on
+            await world.db.flush()
+
+            # Admitting a run records what it reached, so the list is read first.
+            assert len((await world.review()).items) == switched_on
+            assert [*(await world.admitted()).mcp_sources] == ([own.id] if switched_on else [])
+
+    async def test_a_reviewed_account_whose_tools_nobody_knows_now(self, world: World) -> None:
+        own = await world.own_account()
+        await world.reviewed()
+        own.last_tools = None
+        await world.db.flush()
+
+        assert (await world.review()).unlisted_accounts == 1
 
     async def test_an_account_never_checked_is_counted(self, world: World) -> None:
         world.mail.last_tools = None
@@ -691,24 +789,14 @@ class TestWhatEndsOne:
 
     async def test_a_move_in_a_routine_that_trusts_its_agent(self, world: World) -> None:
         """Its access follows the connection to the new server with nobody reviewing it."""
-        world.org.routines_may_trust_agent = True
-        await world.db.flush()
-        triggers = AgentTriggerService(world.db)
-        at = (world.ctx, world.agent.id, world.trigger.id)
-        token = (await triggers.access(*at)).review_token
-        await triggers.set_access(
-            *at, RoutineAccessUpdate(review_token=token, mode="trust_agent", tools=[])
-        )
+        await world.reviewed("trust_agent")
         await world.rule()
         await world.give()
         assert await world.released()
 
         await world.change(url="https://elsewhere.example/mcp")
 
-        reviewed = read_policy(world.trigger.approved_sources).id
-        await RoutineSourceService(world.db).require_current(
-            world.ctx, world.trigger, expected_id=reviewed
-        )
+        assert world.mail.id in (await world.admitted()).mcp_sources
         assert not await world.released()
 
     async def test_another_path_of_an_ordinary_host_is_another_server(self, world: World) -> None:
@@ -756,18 +844,8 @@ class TestWhatEndsOne:
         assert not await world.released(source=started)
 
     async def test_the_creators_own_account_leading_to_another_server(self, world: World) -> None:
-        own = _connection(
-            scope="user",
-            user_id=world.ctx.user_id,
-            name="GitHub",
-            catalog_key="github",
-            url="https://github.example/mcp",
-        )
-        world.db.add(own)
-        world.trigger.runs_as_creator = True
-        await world.publish(
-            mcp_servers=[PersonalMcpServerRef(account="personal", catalog_key="github")]
-        )
+        own = await world.own_account()
+        await world.reviewed()
         await world.rule({"source": "mcp", "catalog_key": "github", "tool": "send"})
         await world.give()
         assert await world.released(source=rule_source(own))

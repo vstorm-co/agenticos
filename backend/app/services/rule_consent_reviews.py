@@ -8,6 +8,7 @@ rule meets a tool, what the caller is shown, and what a consent takes is the sam
 import contextlib
 import hashlib
 import json
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from typing import NamedTuple
@@ -22,6 +23,7 @@ from app.agents.mcp import approval_needed
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
+    OrgMcpServerRef,
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
@@ -47,6 +49,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.repositories import agent_repo, organization_repo, organization_tool_rule_repo
 from app.repositories.organization_tool_rule import ConsentWithServer
+from app.schemas.routine_sources import RoutineSourceAccount
 from app.schemas.routine_tool_keys import AllowBlockedReason
 from app.schemas.tool_rules import (
     RuleConsentCreate,
@@ -55,7 +58,7 @@ from app.schemas.tool_rules import (
     RuledTool,
 )
 from app.services.agent_registry import inline_specialists
-from app.services.mcp_connection import rule_source
+from app.services.mcp_connection import reviewed_personal_sources, rule_source
 from app.services.routine_access import (
     INBOX_FINDING,
     RoutineAccessService,
@@ -65,7 +68,7 @@ from app.services.routine_access import (
     platform_tool_options,
     routine_effect,
 )
-from app.services.routine_sources import MAX_DELEGATE_VERSIONS
+from app.services.routine_sources import MAX_DELEGATE_VERSIONS, source_account
 from app.services.tool_rules import catalog_hosts, rules_in_force
 
 
@@ -132,10 +135,16 @@ class OfferedTool:
 
 
 class AgentTools(NamedTuple):
-    """The tools an agent and its delegates reach, and the accounts whose tools nobody knows."""
+    """The tools an agent and its delegates reach.
+
+    Attributes:
+        unlisted: The accounts whose tools nobody knows.
+        personal: The person's own accounts among those reached.
+    """
 
     tools: list[OfferedTool]
     unlisted: dict[UUID, ToolSource]
+    personal: dict[UUID, RoutineSourceAccount]
 
 
 async def agent_tools(
@@ -165,6 +174,7 @@ async def agent_tools(
     """
     found: dict[OfferedTool, None] = {}
     unlisted: dict[UUID, ToolSource] = {}
+    personal: dict[UUID, RoutineSourceAccount] = {}
     replaced = stand_ins or {}
 
     for spec in await _agents_reached(db, root, owner.organization_id):
@@ -176,9 +186,9 @@ async def agent_tools(
                 continue
             raise
         found.update(dict.fromkeys(own))
-        for ref, bound in await RoutineAccessService(db).accounts(
-            owner, spec, as_creator=as_person
-        ):
+        accounts = await RoutineAccessService(db).accounts(owner, spec, as_creator=as_person)
+        personal.update(_personal(accounts))
+        for ref, bound in accounts:
             connection = replaced.get(bound.id, bound)
             if connection is None:
                 continue
@@ -204,7 +214,22 @@ async def agent_tools(
                     by_delegate=by_delegate,
                 )
                 found[tool] = None
-    return AgentTools([*found], unlisted)
+    return AgentTools([*found], unlisted, personal)
+
+
+def _personal(
+    accounts: Iterable[tuple[OrgMcpServerRef | PersonalMcpServerRef, McpConnection]],
+) -> dict[UUID, RoutineSourceAccount]:
+    """The person's own accounts, each as a routine's review records it."""
+    services: defaultdict[str, dict[UUID, McpConnection]] = defaultdict(dict)
+    for ref, connection in accounts:
+        if isinstance(ref, PersonalMcpServerRef):
+            services[ref.catalog_key][connection.id] = connection
+    found: dict[UUID, RoutineSourceAccount] = {}
+    for catalog_key, held in services.items():
+        for key, identity in reviewed_personal_sources(catalog_key, [*held.values()]).items():
+            found[key] = source_account(held[key], identity, personal=True)
+    return found
 
 
 class RuleReview(NamedTuple):

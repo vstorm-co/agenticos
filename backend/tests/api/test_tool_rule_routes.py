@@ -160,7 +160,7 @@ async def test_a_preview_says_what_the_rule_would_change(
                 name="Report",
                 agent_id=uuid4(),
                 agent_name="Reporter",
-                token="a" * 64,
+                review_token="a" * 64,
                 suggested=False,
                 not_suggested_reason="some_calls_ask_today",
                 follows_published_agent=True,
@@ -186,8 +186,8 @@ async def test_a_preview_says_what_the_rule_would_change(
 @pytest.mark.parametrize(
     "keep",
     [
-        [{"kind": "watch", "id": str(uuid4()), "token": "a" * 64}],
-        [{"kind": "routine", "id": str(uuid4()), "token": "short"}],
+        [{"kind": "watch", "id": str(uuid4()), "review_token": "a" * 64}],
+        [{"kind": "routine", "id": str(uuid4()), "review_token": "short"}],
         [{"kind": "routine", "id": str(uuid4())}],
     ],
 )

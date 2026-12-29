@@ -88,6 +88,7 @@ from app.services.tool_rule_consents import (
     given_for_routine,
     routine_work,
     with_consents,
+    within_review,
 )
 from app.services.tool_rules import (
     BoundServers,
@@ -246,7 +247,7 @@ class ToolRuleReachService:
         changed: list[KeptWork] = []
         for item in dict.fromkeys(keep):
             one = listed.get((item.kind, item.id))
-            if one is None or one.token != item.token:
+            if one is None or one.token != item.review_token:
                 changed.append(item)
             else:
                 kept.append(one)
@@ -385,7 +386,7 @@ class ToolRuleReachService:
                 may_allow[creator] = await allow_holds(
                     self.db, organization_id=ctx.organization_id, user_id=creator
                 )
-            tools = read[same]
+            tools = within_review(read[same], policy)
             unlisted.update(tools.unlisted)
             routines.append(
                 _Work(
@@ -665,7 +666,7 @@ def _item(ctx: AuthContext, reached: _Reached) -> ReachedWork:
         agent_id=None if work.agent is None else work.agent.id,
         agent_name=None if work.agent is None else work.agent.name,
         workflow_id=None if work.workflow is None else work.workflow.id,
-        token=reached.token,
+        review_token=reached.token,
         suggested=reached.reason is None,
         not_suggested_reason=reached.reason,
         follows_published_agent=work.follows_published_agent,

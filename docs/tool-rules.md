@@ -161,7 +161,7 @@ To let some of it go on, name those items in `keep` when you save:
     "tool": "send_email"
   },
   "keep": [
-    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "token": "..."}
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
   ]
 }
 ```
@@ -314,7 +314,7 @@ A routine's creator or a workflow's editor often may not consent. They can ask t
 may: `POST` to the address of the list with `/request` at the end, from a signed-in
 console session. Everybody who holds `approvals:decide` and can open the agent or the
 workflow gets a notification that names who asks, the tools and the routine or workflow.
-It does not show the rule's conditions.
+It does not show the rule's conditions. A member who loses either right no longer sees it.
 
 The same list is asked about once a day, and one member can ask 10 times an hour. When
 there is nothing to consent to, or nobody to ask, the request is refused and `reason`
@@ -335,6 +335,10 @@ It does not end when the person who gave it leaves. In an
 
 The list shows the host of the server even for a creator's personal account, so that the
 person deciding knows where the data goes. It does not show the account's name.
+
+The routine's [access review](governance.md#routine-access) says which of the creator's
+personal accounts, and which tools of them, the routine may use. The others are not in the
+list or in a preview, because a run never calls them.
 
 ## What is recorded
 

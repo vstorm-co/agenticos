@@ -45,7 +45,7 @@ class ContentGate(enum.Enum):
     CHANNELS_MANAGE = "channels_manage"
     MEMBERS_MANAGE = "members_manage"
     TABLES_VIEW = "tables_view"
-    APPROVALS_DECIDE = "approvals_decide"
+    RULE_CONSENT = "rule_consent"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
 
 
@@ -92,8 +92,8 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # table is shown the row.
     NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
     # Names who asked, a routine or a workflow, and tools: only someone who may still
-    # answer is shown the row.
-    NotificationEventType.RULE_CONSENT_REQUESTED: ContentGate.APPROVALS_DECIDE,
+    # answer, and still open the routine's agent or the workflow, is shown the row.
+    NotificationEventType.RULE_CONSENT_REQUESTED: ContentGate.RULE_CONSENT,
     NotificationEventType.MEMORY_DEADLINE_CHANGE: ContentGate.SHARED_MEMORY,
 }
 

@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "e5c8e5e931a6"
+source_sha: "8c0a8faeb7f0"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -172,7 +172,7 @@ Damit ein Teil davon weiterläuft, nennen Sie diese Einträge beim Speichern in 
     "tool": "send_email"
   },
   "keep": [
-    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "token": "..."}
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
   ]
 }
 ```
@@ -336,7 +336,8 @@ Er kann die bitten, die es dürfen: `POST` an die Adresse der Liste mit `/reques
 aus einer angemeldeten Sitzung in der Konsole. Alle, die `approvals:decide` haben und den
 Agent oder den Workflow öffnen können, bekommen eine Benachrichtigung, die nennt, wer
 bittet, um welche Tools es geht und um welche Routine oder welchen Workflow. Die
-Bedingungen der Regel zeigt sie nicht.
+Bedingungen der Regel zeigt sie nicht. Wer eines der beiden Rechte verliert, sieht sie
+nicht mehr.
 
 Um dieselbe Liste wird einmal am Tag gebeten, und ein Mitglied kann 10-mal pro Stunde
 bitten. Gibt es nichts, dem man zustimmen könnte, oder niemanden, den man bitten könnte,
@@ -359,6 +360,10 @@ Verbindung.
 
 Die Liste zeigt den Host des Servers auch beim persönlichen Konto eines Erstellers, damit
 die entscheidende Person weiß, wohin die Daten gehen. Den Namen des Kontos zeigt sie nicht.
+
+Die [Zugriffsprüfung](governance.md#routine-access) der Routine sagt, welche persönlichen
+Konten des Erstellers und welche ihrer Tools die Routine benutzen darf. Die anderen stehen
+weder in der Liste noch in einer Vorschau, weil kein Lauf sie aufruft.
 
 ## Was festgehalten wird { #what-is-recorded }
 
