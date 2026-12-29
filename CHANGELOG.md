@@ -161,6 +161,14 @@ Two things are versioned separately from this file and worth knowing about:
 - In **Activity**, the **+** beside the cost of a run or an agent explains
   itself on a tap, with the keyboard and to a screen reader, not only under a
   mouse. It means that part of the cost could not be priced. (#4412)
+- The AgenticOS plugin for Claude Code has a new version, 0.4.0. It had stayed
+  at 0.3.0 since November, and Claude Code replaces an installed plugin only
+  when its version changes, so people who had installed it never got the changes
+  made to it since. To get them, run
+  `claude plugin marketplace update agenticos`, then
+  `claude plugin update agenticos@agenticos`, and restart Claude Code. The
+  `operating-agenticos` skill now leaves platform work out when it looks for a
+  failed run or compares what agents cost. (#4386, #4494)
 
 ### Upgrading
 
