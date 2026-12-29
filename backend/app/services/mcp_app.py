@@ -14,6 +14,8 @@ for the connection are granted. MCP requests are relayed through here:
   the pages already in conversations at once. A call needing a person waits in
   the existing approval queue. Its exact arguments are approved once before
   dispatch; the source agent run is never resumed by that decision.
+  The organization's tool rules are read before every call: one that refuses
+  refuses, also after an approval, and one that asks makes the approval needed.
 - **Its resource reads** (:meth:`McpAppService.read_resource`), `ui://` only.
 
 Everything is decided per request against a stored call the reader may see. A
@@ -53,6 +55,7 @@ from app.agents.mcp_apps import (
     visible_to_model,
 )
 from app.agents.spec import AgentSpec, ApprovalMode, McpApproval
+from app.agents.tool_rules import RuleTarget, ToolSource
 from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import (
     AppException,
@@ -79,9 +82,10 @@ from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
-from app.services.mcp_connection import resolve_auth_headers
+from app.services.mcp_connection import resolve_auth_headers, rule_source
 from app.services.mcp_identity import McpIdentityDispatch, McpIdentitySubject
 from app.services.mcp_policy import require_connection
+from app.services.tool_rule_consents import rules_now
 from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
@@ -94,6 +98,7 @@ PAGE_ADDRESS_LIFETIME = timedelta(minutes=5)
 
 _GONE = "This page is not available"
 _REFUSED = "This page may not use that tool"
+_DENIED = "The organization does not allow this call"
 
 
 @dataclass(frozen=True)
@@ -255,7 +260,8 @@ class McpAppService:
             NotFoundError: As for :meth:`frame`, or the person may read but not
                 take part in the conversation.
             AuthorizationError: The tool is not one the page may call: not offered
-                to pages or outside the run's or the connection's tool list.
+                to pages, outside the run's or the connection's tool list, or refused
+                by one of the organization's rules.
             ConflictError: An exact action is waiting for a decision, or its
                 approved execution was already dispatched.
             ExternalServiceError: The server could not be reached.
@@ -274,6 +280,7 @@ class McpAppService:
         if current is not None:
             bindings.append(current)
 
+        source = await self._rule_source(record, connection)
         dispatched_attempt: UUID | None = None
 
         async def relay(toolset: MCPToolset[Any]) -> dict[str, Any]:
@@ -289,13 +296,19 @@ class McpAppService:
                 meta=tool.meta,
                 read_only=_read_only(tool.annotations),
             )
+            ruling = (await rules_now(self.db, ctx.organization_id)).ruling(
+                RuleTarget(source, name), arguments, parameters=tool.input_schema
+            )
+            if ruling is not None and ruling.decision == "deny":
+                raise AuthorizationError(message=_DENIED, details={"tool": name})
             await authorize_app_action(
                 ctx,
                 call=call,
                 agent_id=record["agent_id"],
                 name=name,
                 arguments=arguments,
-                required=required,
+                required=required or ruling is not None,
+                required_by_org=ruling is not None,
                 approval_id=approval_id,
                 account=connection.name,
             )
@@ -689,6 +702,16 @@ class McpAppService:
             await require_connection(self.db, ceiling, organization_id)
         await require_connection(self.db, connection, organization_id)
         return connection
+
+    async def _rule_source(self, record: McpAppRecord, connection: McpConnection) -> ToolSource:
+        """The connection as tool rules know it, with the one a test account stands in for."""
+        ceiling_id = record["ceiling_connection_id"]
+        return rule_source(
+            connection,
+            stands_in_for=None
+            if ceiling_id is None
+            else await mcp_connection_repo.get_by_id(self.db, UUID(ceiling_id)),
+        )
 
     async def _relay[T](
         self,
