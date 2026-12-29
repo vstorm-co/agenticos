@@ -4,21 +4,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
+import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import type { Period } from "@/lib/dashboard/period";
 import type { CostBlock } from "@/types/stats";
 
 import { SpendWidget } from "./spend";
 
 const useUsageStatsMock = vi.fn();
+const useSpendMock = vi.fn();
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
   useProviderCatalog: () => ({ data: undefined }),
-  useSpend: () => ({ spend: undefined }),
+  useAgents: () => ({ agents: [] }),
+  useMembers: () => ({ members: [] }),
+  useSpend: (...args: unknown[]) => useSpendMock(...args),
 }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-12-01", to: "2026-12-28" };
 
-function renderWidget(totalRuns: number, cost: Partial<CostBlock>) {
+function renderWidget(totalRuns: number, cost: Partial<CostBlock>, options?: WidgetOptions) {
   useUsageStatsMock.mockReturnValue({
     usage: {
       total_runs: totalRuns,
@@ -42,13 +46,16 @@ function renderWidget(totalRuns: number, cost: Partial<CostBlock>) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <SpendWidget title="Spend" hint="" period={PERIOD} />
+        <SpendWidget title="Spend" hint="" period={PERIOD} options={options} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
 }
 
-beforeEach(() => useUsageStatsMock.mockReset());
+beforeEach(() => {
+  useUsageStatsMock.mockReset();
+  useSpendMock.mockReset().mockReturnValue({ spend: undefined });
+});
 
 describe("what the period cost", () => {
   it("names every part of the bill something was spent on, the platform's work among them", () => {
@@ -92,5 +99,30 @@ describe("what the period cost", () => {
     renderWidget(0, {});
 
     expect(screen.getByText(messages.dashboard.widgets.spend.empty.title)).toBeInTheDocument();
+  });
+});
+
+describe("the month so far", () => {
+  beforeEach(() => useSpendMock.mockReturnValue({ spend: { month_to_date_usd: "21.10" } }));
+
+  it.each([
+    ["with nothing chosen", undefined],
+    ["with its own period", { period: "7d" as const }],
+  ])("stands under the organization's bill %s", (_, options) => {
+    renderWidget(12, { period_usd: "5.00" }, options);
+
+    expect(screen.getByText("This month so far: $21.10")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a group", { groupId: "g-1" }],
+    ["an agent", { agentId: "a-1" }],
+    ["a person", { userId: "u-1" }],
+  ])("is left out for %s, whose month nobody counted", (_, options) => {
+    renderWidget(12, { period_usd: "2.22" }, options);
+
+    expect(screen.getByText("$2.22 spent")).toBeInTheDocument();
+    expect(screen.queryByText(/This month so far/)).toBeNull();
+    expect(useSpendMock).toHaveBeenLastCalledWith(30, { enabled: false });
   });
 });

@@ -25,7 +25,9 @@ function costNothing(usage: UsageStats): boolean {
  * providers are the period's, from the composed stats response, and move with
  * the filter. The fine-print line is the calendar month-to-date from GET
  * /spend - it reconciles against an invoice and must not move with a dashboard
- * filter. The delta's tone is inverted: rising spend is the red direction.
+ * filter. That figure exists only for the whole organization, so a card narrowed
+ * to a group, an agent or a person leaves the line out. The delta's tone is
+ * inverted: rising spend is the red direction.
  *
  * The headline is the **whole** bill: model requests plus what the worker spent
  * indexing documents. It was model spend alone while the month-to-date line
@@ -41,7 +43,8 @@ export function SpendWidget({ title, hint, period, seeAll, options }: DashboardW
   const { format: formatMoney } = useMoney();
   const { data: catalog } = useProviderCatalog();
   const providerNames = new Map((catalog?.items ?? []).map((entry) => [entry.id, entry.name]));
-  const { spend } = useSpend();
+  const narrowed = Boolean(options?.groupId || options?.agentId || options?.userId);
+  const { spend } = useSpend(30, { enabled: !narrowed });
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
@@ -105,7 +108,7 @@ export function SpendWidget({ title, hint, period, seeAll, options }: DashboardW
                     ),
                 }))}
               />
-              {spend ? (
+              {spend && !narrowed ? (
                 <p className="text-muted-foreground border-foreground/8 border-t pt-3 text-xs">
                   {t("monthToDate", { amount: formatMoney(spend.month_to_date_usd, locale) })}
                 </p>

@@ -4073,7 +4073,7 @@
         "notRecorded": "não registrado",
         "title": "Gastos",
         "unit": "neste período",
-        "description": "Quanto o período custou e o acumulado deste mês civil até hoje. O valor do mês confere com a fatura, por isso ignora deliberadamente o filtro de período.",
+        "description": "Quanto o período custou. Para toda a organização, também o acumulado deste mês civil até hoje; esse valor confere com a fatura e por isso ignora o filtro de período.",
         "split": "{models} em modelos{evals, select, none {} other { · {evals} em avaliações}}{improving, select, none {} other { · {improving} em melhorias}}{platform, select, none {} other { · {platform} em trabalho da plataforma}}{ingestion, select, none {} other { · {ingestion} em indexação}}",
         "spentLabel": "{amount} gastos"
       },

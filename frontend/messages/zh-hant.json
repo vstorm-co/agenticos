@@ -3872,7 +3872,7 @@
         "notRecorded": "未記錄",
         "title": "支出",
         "unit": "本週期內",
-        "description": "本週期的成本，以及本自然月累計成本。月度數字與帳單對帳，因此特意不受週期篩選影響。",
+        "description": "本週期的成本。對整個組織還顯示本自然月累計成本；該數字與帳單對帳，因此不受週期篩選影響。",
         "split": "模型 {models}{evals, select, none {} other { · 評估 {evals}}}{improving, select, none {} other { · 改進 {improving}}}{platform, select, none {} other { · 平台工作 {platform}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
         "spentLabel": "已支出 {amount}"
       },

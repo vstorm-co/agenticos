@@ -4073,7 +4073,7 @@
         "notRecorded": "niet vastgelegd",
         "title": "Uitgaven",
         "unit": "in deze periode",
-        "description": "Wat de periode kostte, en deze kalendermaand tot nu toe. Het maandbedrag sluit aan op de factuur, dus het negeert bewust het periodefilter.",
+        "description": "Wat de periode kostte. Voor de hele organisatie ook deze kalendermaand tot nu toe; dat bedrag sluit aan op de factuur en negeert daarom het periodefilter.",
         "split": "{models} aan modellen{evals, select, none {} other { · {evals} aan evals}}{improving, select, none {} other { · {improving} aan verbeteringen}}{platform, select, none {} other { · {platform} aan werk van het platform}}{ingestion, select, none {} other { · {ingestion} aan indexeren}}",
         "spentLabel": "{amount} uitgegeven"
       },
