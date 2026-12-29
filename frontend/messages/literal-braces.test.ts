@@ -6,7 +6,6 @@ import {
   type SelectElement,
 } from "@formatjs/icu-messageformat-parser";
 import { describe, expect, it } from "vitest";
-import { createTranslator } from "next-intl";
 
 import en from "./en.json";
 import { loadCatalog, translator } from "../src/test-utils/catalogs";
