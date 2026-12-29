@@ -592,12 +592,16 @@ export function useApprovalHistory(
  * `enabled` is how a caller without `runs:view` opts out, the same bargain
  * `useApprovals` strikes: the route refuses that caller, so asking is a 403
  * whose empty rendering would read as nothing spent.
+ *
+ * `isStale` is true while `spend` is still the last range's answer. A caller whose
+ * range moves marks its figures with `heldFigures`; one that always asks for the
+ * same days never sees it.
  */
 export function useSpend(
   range: number | { from: string; to: string } = 30,
   options?: { enabled?: boolean },
 ) {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.runs.spend(range),
     queryFn: () =>
       readThrough(`spend:${typeof range === "number" ? range : `${range.from}..${range.to}`}`, () =>
@@ -611,5 +615,5 @@ export function useSpend(
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { spend: data, isLoading, error, refetch };
+  return { spend: data, isLoading, isStale: isPlaceholderData, error, refetch };
 }

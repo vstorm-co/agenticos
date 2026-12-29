@@ -38,6 +38,7 @@ import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
+import { heldFigures } from "@/lib/query-freshness";
 import { cn, formatDate } from "@/lib/utils";
 import { agentSpend, type AgentSpend } from "@/lib/runs/agent-spend";
 import { SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
@@ -190,7 +191,7 @@ export function SpendTab({
   const canView = can(Perm.runsView);
   const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
-  const { spend, isLoading, error, refetch } = useSpend(range, { enabled: canView });
+  const { spend, isLoading, isStale, error, refetch } = useSpend(range, { enabled: canView });
 
   if (!canView) {
     return (
@@ -370,7 +371,7 @@ export function SpendTab({
           in its toolbar - where Runs keeps it - rather than in the third card. */}
       <Card>
         {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
-        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+        <CardContent {...heldFigures(isStale, "grid grid-cols-2 gap-5 p-5 lg:grid-cols-4")}>
           <Figure
             label={t("spendWindow")}
             value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
@@ -407,7 +408,7 @@ export function SpendTab({
       {/* The bill's shape over the window, a bar a day: when the money went,
           which the totals above cannot say - a spike on one afternoon and a
           steady drip read the same as a sum. */}
-      <Card>
+      <Card {...heldFigures(isStale)}>
         <CardHeader className="space-y-1 px-5 pt-4 pb-2">
           <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
         </CardHeader>
@@ -429,7 +430,7 @@ export function SpendTab({
           the provider and key facets without measuring them, and measures the
           agent facet - see `CostSummary.partial_run_count` for which is which. */}
       {spend.partial_run_count > 0 && (
-        <p className="text-muted-foreground text-sm" role="note">
+        <p {...heldFigures(isStale, "text-muted-foreground text-sm")} role="note">
           {t("someRunsCouldNotBePriced", { count: spend.partial_run_count })}
         </p>
       )}
@@ -445,7 +446,9 @@ export function SpendTab({
                 sent - `runs.py` refuses to answer "30 days" and a range at once -
                 and a default in its place renders "Last 30 days" over a range that
                 is nothing of the sort. Silently, which is what a fallback buys. */}
-            <CardDescription className="text-xs">{windowLabel(spend, t, locale)}</CardDescription>
+            <CardDescription {...heldFigures(isStale, "text-xs")}>
+              {windowLabel(spend, t, locale)}
+            </CardDescription>
           </div>
           <ExportMenu
             permission={Perm.runsView}
@@ -495,7 +498,7 @@ export function SpendTab({
             </div>
           </ListCardControlsRow>
           {facet === "agent" && (
-            <div className="space-y-2 pb-4">
+            <div {...heldFigures(isStale, "space-y-2 pb-4")}>
               <DataTable<AgentSpend>
                 columns={agentColumns}
                 rows={agents}
@@ -512,28 +515,32 @@ export function SpendTab({
             </div>
           )}
           {facet === "provider" && (
-            <DataTable<CostByProvider>
-              columns={providerColumns}
-              rows={spend.by_provider}
-              getRowKey={(row) => row.provider ?? "unrecorded"}
-              empty={t("nothingSpentYet")}
-              className="rounded-none border-0 bg-transparent"
-            />
+            <div {...heldFigures(isStale)}>
+              <DataTable<CostByProvider>
+                columns={providerColumns}
+                rows={spend.by_provider}
+                getRowKey={(row) => row.provider ?? "unrecorded"}
+                empty={t("nothingSpentYet")}
+                className="rounded-none border-0 bg-transparent"
+              />
+            </div>
           )}
           {facet === "key" && (
-            <DataTable<CostByKey>
-              columns={keyColumns}
-              rows={spend.by_key}
-              getRowKey={(row) => row.secret_id ?? "deleted"}
-              empty={t("nothingSpentYet")}
-              className="rounded-none border-0 bg-transparent"
-            />
+            <div {...heldFigures(isStale)}>
+              <DataTable<CostByKey>
+                columns={keyColumns}
+                rows={spend.by_key}
+                getRowKey={(row) => row.secret_id ?? "deleted"}
+                empty={t("nothingSpentYet")}
+                className="rounded-none border-0 bg-transparent"
+              />
+            </div>
           )}
           {facet === "person" && <SpendByPerson from={period.from} to={period.to} />}
         </CardContent>
       </Card>
 
-      <CacheBustsCard rows={spend.cache_by_agent_model} />
+      <CacheBustsCard rows={spend.cache_by_agent_model} isStale={isStale} />
     </div>
   );
 }

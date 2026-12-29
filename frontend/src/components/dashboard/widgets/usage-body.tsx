@@ -19,7 +19,7 @@ import { useUsageStats } from "@/hooks";
 import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import type { Period } from "@/lib/dashboard/period";
 import type { UsageStats } from "@/types/stats";
-import { cn } from "@/lib/utils";
+import { heldFigures } from "@/lib/query-freshness";
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 
 const EMPTY_ICON: Record<string, LucideIcon> = {
@@ -80,20 +80,6 @@ export function UsageBody({
       />
     );
   }
-  // Picking a new window holds the old answer rather than blanking ten cards
-  // at once, and dims it so the numbers on screen are visibly the ones being
-  // replaced. `aria-busy` says the same thing to a screen reader, which cannot
-  // see the opacity.
   // Preserve the content minimum so the frame scrolls the whole body, bottom padding included.
-  return (
-    <div
-      aria-busy={isStale || undefined}
-      className={cn(
-        "flex flex-1 flex-col transition-opacity",
-        isStale && "pointer-events-none opacity-50",
-      )}
-    >
-      {children(usage)}
-    </div>
-  );
+  return <div {...heldFigures(isStale, "flex flex-1 flex-col")}>{children(usage)}</div>;
 }

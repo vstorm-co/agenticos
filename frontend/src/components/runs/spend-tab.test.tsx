@@ -45,11 +45,11 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 /** The tab with its slice held outside it, as the page's address holds it. */
-function Tab({ periodControl }: { periodControl?: ReactNode }) {
+function Tab({ period = PERIOD, periodControl }: { period?: Period; periodControl?: ReactNode }) {
   const [slice, setSlice] = useState<SpendFacet>("agent");
   return (
     <SpendTab
-      period={PERIOD}
+      period={period}
       periodControl={periodControl}
       facet={slice}
       onFacetChange={setSlice}
@@ -566,6 +566,72 @@ describe("the window these figures cover", () => {
     render(<Tab />, { wrapper });
 
     expect(await screen.findByText("Jul 1, 2026 to now.")).toBeVisible();
+  });
+});
+
+describe("another period on its way", () => {
+  const WEEK: Period = { preset: "7d", from: "2026-08-08", to: "2026-08-14" };
+  const busy = (node: HTMLElement) => node.closest("[aria-busy='true']");
+
+  it("marks every figure of the last one, and leaves the choices within reach", async () => {
+    serve({
+      period_days: null,
+      month_to_date_usd: "9.00",
+      partial_run_count: 2,
+      by_provider: [{ provider: "openai", cost_usd: "3.00", run_count: 2 }],
+      by_key: [{ secret_id: "s1", label: "Main key", cost_usd: "3.00", run_count: 2 }],
+      by_agent: [
+        {
+          agent_id: "a1",
+          agent_slug: "helper",
+          agent_name: "Helper",
+          model_label: null,
+          cost_usd: "3.00",
+          run_count: 2,
+          partial_run_count: 0,
+          month_to_date_usd: "9.00",
+          monthly_cap_usd: null,
+        },
+      ],
+      cache_by_agent_model: [
+        {
+          agent_id: "a1",
+          agent_slug: "helper",
+          agent_name: "Helper",
+          model_label: "a-model",
+          busts: 4,
+          expiries: 1,
+          missed_tokens: 900,
+          run_count: 2,
+        },
+      ],
+    });
+    const control = <button type="button">Period</button>;
+    const view = render(<Tab periodControl={control} />, { wrapper });
+    const figures = () => [
+      screen.getByText("Month to date"),
+      screen.getByText("Spend over time"),
+      screen.getByRole("note"),
+      screen.getByText(/to now\.$/),
+      row("Helper"),
+      screen.getByText("a-model"),
+    ];
+    await screen.findByRole("note");
+    for (const figure of figures()) expect(busy(figure)).toBeNull();
+
+    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
+    view.rerender(<Tab period={WEEK} periodControl={control} />);
+
+    for (const figure of figures()) {
+      expect(busy(figure)).toHaveClass("opacity-50", "pointer-events-none");
+    }
+    expect(busy(screen.getByRole("button", { name: "Period" }))).toBeNull();
+    expect(busy(screen.getByRole("radio", { name: "By provider" }))).toBeNull();
+
+    await facet("By provider");
+    expect(busy(row("openai"))).toHaveClass("opacity-50");
+    await facet("By key");
+    expect(busy(row("Main key"))).toHaveClass("opacity-50");
   });
 });
 
