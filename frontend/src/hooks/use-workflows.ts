@@ -29,7 +29,6 @@ import {
   restoreWorkflowVersion,
   updateWorkflowDraft,
 } from "@/lib/workflows/workflows-api";
-import { toastDone } from "@/lib/toast";
 
 /** Create a workflow, optionally seeding its draft graph — a template, or a copy. */
 export interface WorkflowSeed extends WorkflowCreate {
@@ -183,7 +182,6 @@ export interface WorkflowRestoreInput {
  * fight it. `publish` toasts because it is an explicit, one-off action.
  */
 export function useWorkflow(workflowId: string | null) {
-  const t = useTranslations("workflows");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
 
@@ -216,10 +214,7 @@ export function useWorkflow(workflowId: string | null) {
 
   const publish = useMutation({
     mutationFn: (input: WorkflowPublish) => publishWorkflow(workflowId as string, input),
-    onSuccess: async (version) => {
-      await invalidate();
-      toastDone(t("publishedVersion", { version: version.version }));
-    },
+    onSuccess: invalidate,
     onError: (err) => toast.error(getErrorMessage(err, tErrors)),
   });
 

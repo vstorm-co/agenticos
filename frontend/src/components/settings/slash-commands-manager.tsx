@@ -1,5 +1,6 @@
 "use client";
 
+import { useRemovalStore } from "@/stores/removal-store";
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useId, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -8,7 +9,6 @@ import styles from "./settings-tables.module.css";
 
 import {
   Button,
-  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -66,8 +66,7 @@ export function SlashCommandsManager() {
   const [draftPrompt, setDraftPrompt] = useState("");
   const [draftEnabled, setDraftEnabled] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [removing, setRemoving] = useState<UserSlashCommandRecord | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
   const [initial, setInitial] = useState({ name: "", prompt: "", enabled: true });
   const [pendingToggles, setPendingToggles] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -166,19 +165,15 @@ export function SlashCommandsManager() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!removing || deleting) return;
-    setDeleting(true);
-    try {
-      await remove(removing.id);
-      toast.success(t("commandDeleted", { name: removing.name }));
-      setRemoving(null);
-    } catch (e) {
-      toast.error(getErrorMessage(e, tErrors, t("failedDelete3")));
-    } finally {
-      setDeleting(false);
-    }
-  };
+  const removeCommand = (record: UserSlashCommandRecord) =>
+    undoable(`command:${record.id}`, async () => {
+      try {
+        await remove(record.id);
+      } catch (e) {
+        toast.error(getErrorMessage(e, tErrors, t("failedDelete3")));
+        throw e;
+      }
+    });
 
   const editorTitle =
     editingId === "new" ? t("newCustomCommand") : tc("editNamed", { name: `/${initial.name}` });
@@ -252,7 +247,7 @@ export function SlashCommandsManager() {
                 label: tc("delete"),
                 icon: Trash2,
                 destructive: true,
-                onSelect: () => setRemoving(row.record),
+                onSelect: () => row.record && removeCommand(row.record),
               },
             ]}
           />
@@ -291,6 +286,10 @@ export function SlashCommandsManager() {
           className={styles.commands}
           rows={rows}
           getRowKey={(row) => row.name}
+          removal={(row) => ({
+            key: `command:${row.record?.id ?? row.name}`,
+            name: `/${row.name}`,
+          })}
           loading={isLoading}
           stackOnNarrow
           empty={
@@ -383,18 +382,6 @@ export function SlashCommandsManager() {
           </form>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setRemoving(null);
-        }}
-        title={tc("deleteNamedConfirm", { name: `/${removing?.name ?? ""}` })}
-        description={t("confirmDeleteCommand")}
-        confirmLabel={tc("delete")}
-        destructive
-        loading={deleting}
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }

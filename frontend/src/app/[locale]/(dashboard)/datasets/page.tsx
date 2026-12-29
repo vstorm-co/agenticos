@@ -1,5 +1,7 @@
 "use client";
 
+import { UndoRow } from "@/components/ui/undo-row";
+import { useRemovalStore } from "@/stores/removal-store";
 import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { FlaskConical, Lock, Plus } from "lucide-react";
@@ -12,7 +14,6 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
   Button,
-  ConfirmDialog,
   ListCard,
   ListCardEmpty,
   PAGE_SIZE,
@@ -25,7 +26,6 @@ import { useDatasets } from "@/hooks/use-datasets";
 import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
 import { datasetResults } from "@/lib/dataset-results";
-import type { Dataset } from "@/types/datasets";
 import { Perm } from "@/types/permissions";
 
 /** How many of the newest runs the cards read their results from: the API's ceiling. */
@@ -46,7 +46,7 @@ export default function DatasetsPage() {
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
   const [createOpen, setCreateOpen] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<Dataset | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
   const canCreate = can(Perm.datasetsCreate);
   // Results are the reader's to see only with `runs:view`; without it a card says
   // how far the dataset is from a run, as it does before the first one.
@@ -142,13 +142,16 @@ export default function DatasetsPage() {
           <div className="flex flex-1 flex-col gap-4">
             <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {datasets.map((dataset) => (
-                <DatasetCard
-                  key={dataset.id}
-                  dataset={dataset}
-                  result={results.get(dataset.id)}
-                  agentName={agentNames.get(results.get(dataset.id)?.agentId ?? "")}
-                  onDelete={() => setPendingDelete(dataset)}
-                />
+                <UndoRow key={dataset.id} removalKey={`dataset:${dataset.id}`} name={dataset.name}>
+                  <DatasetCard
+                    dataset={dataset}
+                    result={results.get(dataset.id)}
+                    agentName={agentNames.get(results.get(dataset.id)?.agentId ?? "")}
+                    onDelete={() =>
+                      undoable(`dataset:${dataset.id}`, () => remove.mutateAsync(dataset.id))
+                    }
+                  />
+                </UndoRow>
               ))}
             </div>
             <Pager
@@ -164,22 +167,6 @@ export default function DatasetsPage() {
       </ListCard>
 
       <CreateDatasetDialog open={createOpen} onOpenChange={setCreateOpen} />
-
-      {pendingDelete !== null && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setPendingDelete(null)}
-          title={tc("deleteNamedConfirm", { name: pendingDelete.name })}
-          description={t("deleteBody")}
-          confirmLabel={tc("delete")}
-          destructive
-          loading={remove.isPending}
-          onConfirm={async () => {
-            await remove.mutateAsync(pendingDelete.id);
-            setPendingDelete(null);
-          }}
-        />
-      )}
     </div>
   );
 }

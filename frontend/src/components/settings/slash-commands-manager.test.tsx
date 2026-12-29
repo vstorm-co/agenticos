@@ -1,4 +1,5 @@
 import { chooseRowAction } from "@/test-utils/row-actions";
+import { useRemovalStore } from "@/stores/removal-store";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -132,21 +133,23 @@ describe("command editing and removal", () => {
     );
   });
 
-  it("confirms removal, keeps a refusal open and allows a retry", async () => {
+  it("holds a removal for Undo, and brings the row back when it is refused", async () => {
     state.records = [savedCommand()];
     state.remove.mockRejectedValueOnce(new Error("Cannot remove"));
     render(<SlashCommandsManager />);
     await chooseRowAction("/daily-review", "Delete");
+    await userEvent.click(screen.getByRole("button", { name: /\/daily-review deleted/ }));
+    act(() => useRemovalStore.getState().flush());
     expect(state.remove).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(state.remove).not.toHaveBeenCalled();
+
     await chooseRowAction("/daily-review", "Delete");
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Cannot remove"));
-    expect(screen.getByRole("dialog")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await act(async () => useRemovalStore.getState().flush());
+    expect(toast.error).toHaveBeenCalledWith("Cannot remove");
+    expect(await screen.findByText("/daily-review")).toBeVisible();
+    await chooseRowAction("/daily-review", "Delete");
+    await act(async () => useRemovalStore.getState().flush());
     expect(state.remove).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("/daily-review")).toBeNull();
   });
 
   it("blocks repeated toggles and conflicting edits until the write settles", async () => {

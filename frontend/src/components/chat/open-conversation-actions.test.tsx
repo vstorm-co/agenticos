@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { useRemovalStore } from "@/stores/removal-store";
+import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -10,8 +12,9 @@ const actions = vi.hoisted(() => ({
   setFavourite: vi.fn(),
   archiveConversation: vi.fn(),
   unarchiveConversation: vi.fn(),
-  deleteConversation: vi.fn(),
+  deleteConversation: vi.fn(async () => undefined),
 }));
+vi.mock("sonner", () => ({ toast: vi.fn() }));
 vi.mock("@/hooks", () => ({ useConversations: () => actions }));
 const setStatus = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-conversation-board", async (importOriginal) => ({
@@ -144,6 +147,8 @@ it("stars, archives, restores and deletes, and lets the menu close after each", 
   expect(actions.unarchiveConversation).toHaveBeenCalledWith("c1");
 
   await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(actions.deleteConversation).not.toHaveBeenCalled();
+  act(() => useRemovalStore.getState().flush());
   expect(actions.deleteConversation).toHaveBeenCalledWith("c1");
   expect(onDone).toHaveBeenCalledTimes(4);
 });
@@ -184,4 +189,17 @@ it("keeps phone sharing and status in reach and reveals other actions on demand"
   expect(screen.getByRole("button", { name: "Rename" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
   expect(actions.archiveConversation).toHaveBeenCalledWith("c1");
+});
+
+it("offers to take a delete back, for a list that is out of sight", async () => {
+  render(<Actions />);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  const [said, options] = vi.mocked(toast).mock.lastCall as unknown as [
+    string,
+    { action: { onClick: () => void } },
+  ];
+  expect(said).toMatch(/deleted$/);
+  act(() => options.action.onClick());
+  act(() => useRemovalStore.getState().flush());
+  expect(actions.deleteConversation).not.toHaveBeenCalled();
 });

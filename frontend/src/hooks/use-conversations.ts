@@ -998,7 +998,6 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           setCurrentConversationId(null);
           if (!scoped) setUrlParam("id", null);
         }
-        toast.success(t("conversationDeleted"));
       } catch (err) {
         const fallback = t("failedDeleteConversation");
         const message =
@@ -1007,6 +1006,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
             : getErrorMessage(err, tErrors, fallback);
         setError(message);
         toast.error(message);
+        return false;
       }
     },
     [

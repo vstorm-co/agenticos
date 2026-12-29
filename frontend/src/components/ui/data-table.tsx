@@ -1,5 +1,7 @@
 "use client";
 
+import { UndoButton, UndoRow } from "@/components/ui/undo-row";
+import { useRemovalStore } from "@/stores/removal-store";
 import { Search } from "lucide-react";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 
@@ -93,6 +95,8 @@ interface DataTableProps<T> {
    */
   error?: ReactNode;
   onRowClick?: (row: T) => void;
+  /** A row that a delete can be taken back on: the key it is deleted under, and its name. */
+  removal?: (row: T) => { key: string; name: string };
   /**
    * Which row is the one currently open somewhere else - a detail panel beside
    * the table, usually.
@@ -196,6 +200,7 @@ export function DataTable<T>({
   empty,
   error,
   onRowClick,
+  removal,
   isRowActive,
   isRowSelected,
   fillHeight = false,
@@ -241,6 +246,7 @@ export function DataTable<T>({
     return result;
   }, [rows, columns, serverSorted, clientSort]);
 
+  const removals = useRemovalStore((state) => state.phases);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(0);
@@ -320,7 +326,15 @@ export function DataTable<T>({
           </div>
         )}
         {pageRows?.map((row, i) => (
-          <Fragment key={getRowKey(row, i)}>{phoneRow(row)}</Fragment>
+          <Fragment key={getRowKey(row, i)}>
+            {removal ? (
+              <UndoRow removalKey={removal(row).key} name={removal(row).name}>
+                {phoneRow(row)}
+              </UndoRow>
+            ) : (
+              phoneRow(row)
+            )}
+          </Fragment>
         ))}
         {pager}
       </div>
@@ -465,70 +479,84 @@ export function DataTable<T>({
               <tr aria-hidden="true" style={{ height: first * (rowHeight as number) }} />
             )}
             {!loading &&
-              drawn?.map((row, offset) => (
-                <tr
-                  role={stackOnNarrow ? "row" : undefined}
-                  key={getRowKey(row, pageOffset + first + offset)}
-                  style={rowHeight ? { height: rowHeight } : undefined}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  onKeyDown={
-                    onRowClick
-                      ? (event) => {
-                          // A control inside the row keeps its own keyboard action.
-                          if (event.target !== event.currentTarget) return;
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            onRowClick(row);
+              drawn?.map((row, offset) => {
+                const removed = removal?.(row);
+                const phase = removed && removals[removed.key];
+                if (phase === "sent") return null;
+                const opens = phase === undefined ? onRowClick : undefined;
+                return (
+                  <tr
+                    role={stackOnNarrow ? "row" : undefined}
+                    key={getRowKey(row, pageOffset + first + offset)}
+                    style={rowHeight ? { height: rowHeight } : undefined}
+                    onClick={opens ? () => opens(row) : undefined}
+                    tabIndex={opens ? 0 : undefined}
+                    onKeyDown={
+                      opens
+                        ? (event) => {
+                            // A control inside the row keeps its own keyboard action.
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              opens(row);
+                            }
                           }
-                        }
-                      : undefined
-                  }
-                  // `aria-selected` as well as the tint, because "which row is
-                  // open" is an answer a screen reader needs too, and a colour
-                  // is not one.
-                  aria-selected={
-                    isRowActive || isRowSelected
-                      ? Boolean(isRowActive?.(row) || isRowSelected?.(row))
-                      : undefined
-                  }
-                  data-selected={isRowSelected?.(row) || undefined}
-                  data-open={isRowActive?.(row) || undefined}
-                  className={cn(
-                    // `group/row`: a cell can answer the row's hover or focus -
-                    // a row number that turns into its checkbox, say.
-                    "group/row border-border/60 border-b transition-colors last:border-0 motion-reduce:transition-none",
-                    onRowClick &&
-                      "hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
-                    isRowSelected?.(row) && "bg-primary/5 hover:bg-primary/[0.07]",
-                    isRowActive?.(row) && "bg-control-active hover:bg-control-active",
-                  )}
-                >
-                  {columns.map((col) => (
-                    <td
-                      role={stackOnNarrow ? "cell" : undefined}
-                      key={col.key}
-                      data-column={stackOnNarrow ? col.key : undefined}
-                      className={cn(
-                        "text-foreground px-3 py-1 @max-md/table:py-2",
-                        alignClass[col.align ?? "left"],
-                        col.hideBelow && hideBelowClass[col.hideBelow],
-                        col.className,
-                      )}
-                    >
-                      {stackOnNarrow && col.header && (
-                        <span
-                          data-slot="stacked-column-label"
-                          className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
-                        >
-                          {col.stackedLabel ?? col.header}
-                        </span>
-                      )}
-                      {col.cell(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+                        : undefined
+                    }
+                    // `aria-selected` as well as the tint, because "which row is
+                    // open" is an answer a screen reader needs too, and a colour
+                    // is not one.
+                    aria-selected={
+                      isRowActive || isRowSelected
+                        ? Boolean(isRowActive?.(row) || isRowSelected?.(row))
+                        : undefined
+                    }
+                    data-selected={isRowSelected?.(row) || undefined}
+                    data-open={isRowActive?.(row) || undefined}
+                    className={cn(
+                      // `group/row`: a cell can answer the row's hover or focus -
+                      // a row number that turns into its checkbox, say.
+                      "group/row border-border/60 border-b transition-colors last:border-0 motion-reduce:transition-none",
+                      phase === "held" && "relative [&>td]:static! [&>td>*]:invisible",
+                      opens &&
+                        "hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
+                      isRowSelected?.(row) && "bg-primary/5 hover:bg-primary/[0.07]",
+                      isRowActive?.(row) && "bg-control-active hover:bg-control-active",
+                    )}
+                  >
+                    {columns.map((col, index) => (
+                      <td
+                        role={stackOnNarrow ? "cell" : undefined}
+                        key={col.key}
+                        data-column={stackOnNarrow ? col.key : undefined}
+                        className={cn(
+                          "text-foreground px-3 py-1 @max-md/table:py-2",
+                          alignClass[col.align ?? "left"],
+                          col.hideBelow && hideBelowClass[col.hideBelow],
+                          col.className,
+                        )}
+                      >
+                        {stackOnNarrow && col.header && (
+                          <span
+                            data-slot="stacked-column-label"
+                            className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
+                          >
+                            {col.stackedLabel ?? col.header}
+                          </span>
+                        )}
+                        {col.cell(row)}
+                        {index === 0 && removed && phase === "held" && (
+                          <UndoButton
+                            removalKey={removed.key}
+                            name={removed.name}
+                            className="visible! rounded-none"
+                          />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
             {!loading && last < total && (
               <tr aria-hidden="true" style={{ height: (total - last) * (rowHeight as number) }} />
             )}

@@ -364,6 +364,13 @@ def drop_first(fill: TableColumnFill) -> None:
     fill.pending = fill.pending[1:]
 
 
+def asked_record(fill: TableColumnFill) -> UUID | None:
+    """The record whose cell is with the agent now; none between two cells."""
+    if fill.state != FillState.RUNNING or not fill.pending or not fill.pending[0].get("asked"):
+        return None
+    return UUID(fill.pending[0]["record"])
+
+
 def mark_asked(fill: TableColumnFill) -> None:
     """Note that the first queued cell went to the agent, until :func:`answered` clears it."""
     first, *rest = fill.pending

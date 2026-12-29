@@ -1,5 +1,5 @@
 ---
-source_sha: "66affdd0b41e"
+source_sha: "4e05a9f13bee"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -242,6 +242,8 @@ Metadane linków do plików zapisują dla lokalnych tur tylko niejawny identyfik
 **Mapa** (Visual map) w builderze agenta dopasowuje całą konfigurację po otwarciu i zmianie rozmiaru obszaru. **Zresetuj widok** (Reset view) ponownie dopasowuje mapę po przesunięciu lub przybliżeniu. Duże grupy pokazują sześć elementów i liczbę pozostałych; wybierz grupę, aby otworzyć pełną, przewijaną listę. Minimapa workflow pokazuje cały graf i pozwala przejść do innego miejsca bez zmiany przybliżenia.
 
 Panel testowania w builderze można rozwinąć na cały obszar bez resetowania rozmowy ani niewysłanego tekstu. Porównanie dwóch wersji automatycznie otwiera ten widok; przycisk pełnego ekranu lub Escape przywraca builder. Wybór wersji ma osobny wiersz, dzięki czemu kontrolki testu mieszczą się w wąskim panelu. Na telefonie przełączaj porównywane chaty przyciskami wersji; obie rozmowy nadal działają i zachowują szkice. Wspólny prompt nadal trafia do obu naraz.
+
+Usunięcie jednej rzeczy z listy, na przykład dokumentu, czatu, rutyny albo komentarza, nie wymaga potwierdzenia. Jej wiersz zmienia się na cztery sekundy w **Cofnij** (Undo), a usunięcie jest wysyłane dopiero potem albo od razu, gdy zamkniesz stronę. Usunięcia o większym zasięgu, takie jak organizacja, agent, członek czy klucz w sejfie, nadal wymagają potwierdzenia.
 
 Nawigacja zachowuje wspólne układy stron bez wygaszania treści ani animowania statycznych sekcji ustawień przy wejściu. Górny pasek postępu obejmuje też przejścia uruchamiane przyciskami akcji. Podkreślenie zakładek przesuwa się między rzeczywistymi etykietami; ograniczony ruch pozostawia je statyczne. Widżety czekają na zapisany układ, strony zależne od uprawnień na ich odczyt, a listy administracyjne zaczynają od ładowania zamiast twierdzić, że są puste. Filtry grup i autorów Apps rezerwują miejsce podczas ładowania.
 

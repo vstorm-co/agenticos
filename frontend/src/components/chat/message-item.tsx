@@ -2,7 +2,7 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { isMe, MentionChip } from "./mention-chip";
@@ -38,6 +38,7 @@ import { ASK_ALL_OWNER_LOST_CONFIGURATION } from "@/hooks/use-saved-chat-control
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
+import { landMessage } from "@/lib/message-flight";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
@@ -334,6 +335,12 @@ export const MessageItem = memo(function MessageItem({
     <MessageMeta timestamp={message.timestamp} usage={isUser ? undefined : footerUsage} />
   );
   const [measured, tall] = useTall(reachable && !isUser);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const sentText = isUser ? message.content : null;
+  useLayoutEffect(() => {
+    const body = rowRef.current?.querySelector<HTMLElement>(".chat-gesture-body");
+    return sentText !== null && body ? landMessage(sentText, body) : undefined;
+  }, [sentText]);
   const asking =
     canShowActions &&
     !isUser &&
@@ -420,6 +427,7 @@ export const MessageItem = memo(function MessageItem({
       // The anchor the turn rail scrolls to. On the row rather than on a wrapper
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
+      ref={rowRef}
       data-message-id={message.id}
       data-room-row={flat || undefined}
       data-room-follow-up={followUp || undefined}

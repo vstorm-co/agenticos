@@ -705,7 +705,6 @@
     "publishCallerMoveGone": "Chuyển {name} sang v{version} - phiên bản nó đang ghim không còn tồn tại",
     "publishCallerLocked": "Bạn không được xuất bản lại {name}, nên nó giữ nguyên phiên bản đang ghim.",
     "publishCallersHidden": "{count, plural, other {Còn # agent bạn không xem được cũng giao việc cho agent này và giữ nguyên phiên bản đang ghim.}}",
-    "publishedVersionWithCallers": "Đã xuất bản v{version} và chuyển {callers} sang phiên bản này",
     "publishFirstCreatesProduction": "Đây là lần xuất bản đầu tiên, nên nó tạo production trên v{version} - agent cần có nơi để chạy.",
     "publishFreezesDraft": "Bản nháp được cố định thành v{version} - phiên bản đã xuất bản không bao giờ thay đổi.",
     "publishMovesFollower": "{name} theo mọi lần xuất bản, nên nó chuyển sang v{version}.",
@@ -1495,7 +1494,8 @@
     },
     "startChat": "Bắt đầu trò chuyện",
     "chatWith": "Bắt đầu trò chuyện với {name}",
-    "chatShort": "Trò chuyện"
+    "chatShort": "Trò chuyện",
+    "versionLive": "Phiên bản {version} đã hoạt động"
   },
   "auth": {
     "mfa": {
@@ -1929,7 +1929,6 @@
       }
     },
     "conversationArchived": "Hội thoại này đã được lưu trữ",
-    "conversationDeleted": "Đã xoá hội thoại",
     "conversationRenamed": "Đã đổi tên hội thoại",
     "conversationRestored": "Đã khôi phục hội thoại",
     "conversationShared": "Đã chia sẻ hội thoại",
@@ -8506,9 +8505,6 @@
       "alertToggle": "Cảnh báo {name} đang bật",
       "alertEditNamed": "Sửa cảnh báo {name}",
       "alertDeleteNamed": "Xoá cảnh báo {name}",
-      "alertDeleteTitle": "Xoá cảnh báo này?",
-      "alertDeleteDetail": "{name} sẽ ngừng báo cho mọi người về nhật ký của quy trình này. Các thông báo đã gửi vẫn được giữ.",
-      "alertDelete": "Xoá cảnh báo",
       "runRetry": "Thử lại từ bước bị lỗi",
       "runRetried": "Đã bắt đầu thử lại",
       "runStepResolve": "Xử lý",
@@ -9778,8 +9774,6 @@
       "refreshFailedTitle": "Không thể làm mới kho tri thức này",
       "remove": "Gỡ",
       "removeDocument": "Gỡ tài liệu",
-      "removeDocumentTitle": "Gỡ {filename}?",
-      "removeDocumentWarning": "Tệp và mọi thứ được lập chỉ mục từ tệp sẽ bị gỡ khỏi kho tri thức này.",
       "removeSource": "Gỡ nguồn",
       "removeSource2": "Gỡ nguồn",
       "retry": "Thử lại",
@@ -9829,7 +9823,8 @@
       "showFailed": "Hiển thị",
       "fullView": "Xem đầy đủ",
       "keepInSync": "Giữ tệp đồng bộ",
-      "keepInSyncWhy": "Kết nối Drive, SharePoint hoặc một trang web và tệp mới sẽ tự động được thêm."
+      "keepInSyncWhy": "Kết nối Drive, SharePoint hoặc một trang web và tệp mới sẽ tự động được thêm.",
+      "readingPage": "Đang đọc trang {page, number}/{total, number}"
     },
     "mcp-servers": {
       "integrations": "Tích hợp",
@@ -10906,7 +10901,6 @@
       "nobodyHasAddedContext": "Chưa ai thêm tệp ngữ cảnh nào cho tổ chức này.",
       "newContext2": "Tệp ngữ cảnh mới",
       "nameHowItIsReferred": "Tên là cách gọi tệp này và không thể đổi. Mọi thứ khác ở đây đều có thể đổi.",
-      "agentsBoundContextWill": "Các agent gắn với tệp này sẽ chạy mà không có nó từ run tiếp theo. Không thể hoàn tác.",
       "delete": "Xoá"
     },
     "maintenance": {
@@ -11314,8 +11308,6 @@
           "delete": "Xóa",
           "edited": "đã sửa",
           "deleteTitle": "Xóa bình luận này?",
-          "deleteThread": "Các trả lời của nó cũng bị xóa.",
-          "deleteOne": "Không thể hoàn tác thao tác này.",
           "unreached": "Không được báo vì họ không thể mở bảng này: {names}",
           "answering": "{agent} đang trả lời…",
           "notAnswered": "{agent} không thể trả lời.",
@@ -11880,8 +11872,6 @@
     "toggleCommand": "Bật /{name}",
     "commandCreated": "Đã tạo /{name}.",
     "commandUpdated": "Đã cập nhật /{name}.",
-    "commandDeleted": "Đã xoá /{name}.",
-    "confirmDeleteCommand": "Thao tác này gỡ lệnh và prompt đã lưu của nó. Các hội thoại hiện có được giữ nguyên.",
     "noCustomCommandsYet": "Chưa có lệnh tuỳ chỉnh nào",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt không được để trống.",
@@ -12823,7 +12813,9 @@
     "pageNotFound": {
       "title": "Không tìm thấy trang",
       "description": "Địa chỉ này không dẫn đến trang nào. Trang có thể đã được chuyển đi, hoặc liên kết bị gõ sai."
-    }
+    },
+    "undoRemoval": "Hoàn tác",
+    "removedNamed": "Đã xoá {name}"
   },
   "vault": {
     "webhookCredentials": "Thông tin xác thực webhook",
@@ -13262,7 +13254,6 @@
     "createdSecretNote": "Hãy sao chép ngay - nó sẽ không hiện lại sau này. Provider ký mỗi lần gửi bằng nó.",
     "done": "Xong",
     "deleteTitle": "Xoá trình kích hoạt này?",
-    "deleteConfirm": "Agent sẽ ngừng tự chạy. Không thể hoàn tác.",
     "linearSecretRotation": "Nếu Linear đổi bí mật ký, hãy tạo trình kích hoạt mới với bí mật mới và cập nhật URL webhook trong Linear.",
     "rotateSecretTitle": "Bí mật ký",
     "rotateSecretHelp": "Xoay vòng sẽ thay bí mật xác thực các lần gửi. Bí mật cũ ngừng hoạt động ngay khi bạn xoay vòng.",
@@ -20961,7 +20952,6 @@
       "resume": "Tiếp tục",
       "delete": "Xoá",
       "deleteTitle": "Xoá bộ kiểm tra này?",
-      "deleteConfirm": "{name} và các kết quả của nó sẽ bị gỡ. Các run đánh giá mà nó đã bắt đầu vẫn được giữ.",
       "resultsCouldNotBeRead": "Không đọc được các kết quả.",
       "noResults": "Chưa có kết quả. Kết quả sẽ xuất hiện khi bộ kiểm tra chạy lần tới.",
       "resultCount": "{count, plural, =1 {1 kết quả} other {# kết quả}}",

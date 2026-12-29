@@ -705,7 +705,6 @@
     "publishCallerMoveGone": "Mută {name} la v{version} - versiunea pe care o fixează nu mai există",
     "publishCallerLocked": "Nu ai permisiunea să republici {name}, deci își păstrează versiunea fixată.",
     "publishCallersHidden": "{count, plural, one {Încă # agent pe care nu îl poți vedea deleagă de asemenea către acesta și își păstrează versiunea fixată.} few {Încă # agenți pe care nu îi poți vedea deleagă de asemenea către acesta și își păstrează versiunile fixate.} other {Încă # de agenți pe care nu îi poți vedea deleagă de asemenea către acesta și își păstrează versiunile fixate.}}",
-    "publishedVersionWithCallers": "Publicat v{version} și mutați {callers} pe ea",
     "publishFirstCreatesProduction": "Aceasta este prima publicare, deci creează producția pe v{version} - acest agent trebuie să aibă un loc unde să ruleze.",
     "publishFreezesDraft": "Ciorna este înghețată ca v{version} - o versiune publicată nu se schimbă niciodată.",
     "publishMovesFollower": "{name} urmărește fiecare publicare, deci trece la v{version}.",
@@ -1495,7 +1494,8 @@
     },
     "startChat": "Începe un chat",
     "chatWith": "Începe un chat cu {name}",
-    "chatShort": "Chat"
+    "chatShort": "Chat",
+    "versionLive": "Versiunea {version} este activă"
   },
   "auth": {
     "mfa": {
@@ -1929,7 +1929,6 @@
       }
     },
     "conversationArchived": "Această conversație este arhivată",
-    "conversationDeleted": "Conversație ștearsă",
     "conversationRenamed": "Conversație redenumită",
     "conversationRestored": "Conversație restaurată",
     "conversationShared": "Conversație partajată",
@@ -8275,9 +8274,6 @@
       "alertToggle": "Alerta {name} este activă",
       "alertEditNamed": "Editează alerta {name}",
       "alertDeleteNamed": "Șterge alerta {name}",
-      "alertDeleteTitle": "Ștergi această alertă?",
-      "alertDeleteDetail": "{name} nu va mai notifica persoanele despre jurnalul acestui workflow. Notificările anterioare rămân.",
-      "alertDelete": "Șterge alerta",
       "runRetry": "Reîncearcă de la pasul eșuat",
       "runRetried": "Reîncercarea a pornit",
       "runStepResolve": "Rezolvă",
@@ -9547,8 +9543,6 @@
       "refreshFailedTitle": "Nu s-a putut reîmprospăta această bază de cunoștințe",
       "remove": "Elimină",
       "removeDocument": "Elimină documentul",
-      "removeDocumentTitle": "Elimini {filename}?",
-      "removeDocumentWarning": "Fișierul și tot ce a fost indexat din el sunt eliminate din această bază de cunoștințe.",
       "removeSource": "Elimină sursa",
       "removeSource2": "Elimină sursa",
       "retry": "Reîncearcă",
@@ -9598,7 +9592,8 @@
       "showFailed": "Arată-le",
       "fullView": "Vizualizare completă",
       "keepInSync": "Păstrează fișierele sincronizate",
-      "keepInSyncWhy": "Conectează Drive, SharePoint sau un site web, iar fișierele noi vin singure."
+      "keepInSyncWhy": "Conectează Drive, SharePoint sau un site web, iar fișierele noi vin singure.",
+      "readingPage": "Citește pagina {page, number} din {total, number}"
     },
     "mcp-servers": {
       "integrations": "Integrări",
@@ -10675,7 +10670,6 @@
       "nobodyHasAddedContext": "Nimeni nu a adăugat încă un fișier de context pentru această organizație.",
       "newContext2": "Fișier de context nou",
       "nameHowItIsReferred": "Numele este modul în care se face referire la acest fișier și nu poate fi schimbat. Tot restul de aici poate fi modificat.",
-      "agentsBoundContextWill": "Agenții legați de acest fișier vor rula fără el începând cu următorul lor run. Această acțiune nu poate fi anulată.",
       "delete": "Șterge"
     },
     "maintenance": {
@@ -11083,8 +11077,6 @@
           "delete": "Șterge",
           "edited": "editat",
           "deleteTitle": "Ștergi acest comentariu?",
-          "deleteThread": "Răspunsurile lui vor fi șterse odată cu el.",
-          "deleteOne": "Această acțiune nu poate fi anulată.",
           "unreached": "Nu au fost notificați, deoarece nu pot deschide acest tabel: {names}",
           "answering": "{agent} răspunde…",
           "notAnswered": "{agent} nu a putut răspunde.",
@@ -11649,8 +11641,6 @@
     "toggleCommand": "Activează /{name}",
     "commandCreated": "/{name} a fost creată.",
     "commandUpdated": "/{name} a fost actualizată.",
-    "commandDeleted": "/{name} a fost ștearsă.",
-    "confirmDeleteCommand": "Aceasta elimină comanda și promptul său salvat. Conversațiile existente sunt păstrate.",
     "noCustomCommandsYet": "Nicio comandă personalizată încă",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Promptul nu poate fi gol.",
@@ -12592,7 +12582,9 @@
     "pageNotFound": {
       "title": "Pagină negăsită",
       "description": "Această adresă nu duce la nicio pagină. Este posibil să fi fost mutată sau ca linkul să fie scris greșit."
-    }
+    },
+    "undoRemoval": "Anulează",
+    "removedNamed": "Șters: {name}"
   },
   "vault": {
     "webhookCredentials": "Date de autentificare webhook",
@@ -13031,7 +13023,6 @@
     "createdSecretNote": "Copiază-l acum — nu va mai fi afișat după aceasta. Providerul semnează fiecare livrare cu el.",
     "done": "Gata",
     "deleteTitle": "Ștergi acest declanșator?",
-    "deleteConfirm": "Agentul nu va mai rula singur. Această acțiune nu poate fi anulată.",
     "linearSecretRotation": "Dacă Linear își schimbă secretul de semnare, creează un declanșator nou cu noul secret și actualizează URL-ul webhook-ului în Linear.",
     "rotateSecretTitle": "Secret de semnare",
     "rotateSecretHelp": "Rotirea înlocuiește secretul care autentifică livrările. Cel vechi nu mai funcționează din momentul rotirii.",
@@ -20730,7 +20721,6 @@
       "resume": "Reia",
       "delete": "Șterge",
       "deleteTitle": "Ștergi această suită?",
-      "deleteConfirm": "{name} și rezultatele sale sunt eliminate. Run-urile de evaluare pe care le-a pornit rămân.",
       "resultsCouldNotBeRead": "Rezultatele nu au putut fi citite.",
       "noResults": "Încă nu există rezultate. Un rezultat va apărea la următoarea rulare a suitei.",
       "resultCount": "{count, plural, =1 {1 rezultat} few {# rezultate} other {# de rezultate}}",

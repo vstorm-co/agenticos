@@ -10,6 +10,7 @@
  * used to sit there counted the pages fetched so far, so "Active 8 · Archived 2"
  * was what a deployment holding hundreds reported.
  */
+import { useRemovalStore } from "@/stores/removal-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -1179,6 +1180,17 @@ describe("the favourites band", () => {
       expect(myMenu.getByRole("menuitem", { name: "Rename" })).toBeVisible();
       expect(myMenu.getByRole("menuitem", { name: archiveAction })).toBeVisible();
       await userEvent.click(myMenu.getByRole("menuitem", { name: "Delete" }));
+      // Held where the row was, and only then sent.
+      const undo = await within(list()).findByRole("button", { name: /My plan deleted/ });
+      expect(apiClient.delete).not.toHaveBeenCalled();
+      await userEvent.click(undo);
+      expect(within(list()).getByRole("button", { name: "My plan" })).toBeVisible();
+      act(() => useRemovalStore.getState().flush());
+      expect(apiClient.delete).not.toHaveBeenCalled();
+
+      await userEvent.click(within(myRow).getByRole("button", { name: "Conversation actions" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+      await act(async () => useRemovalStore.getState().flush());
       expect(apiClient.delete).toHaveBeenCalledWith("/conversations/mine");
     },
   );

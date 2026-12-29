@@ -20,6 +20,7 @@ import {
 import { SetupAction, useSetupLaterLabel, type SetupStep } from "@/components/inbox/setup-steps";
 import { suggestionChatUrl } from "@/components/inbox/suggestion-rows";
 import { Button } from "@/components/ui";
+import { SwipeToDecide } from "@/components/ui/swipe-to-decide";
 import { useDecideApproval } from "@/hooks/use-runs";
 import { useDecideWorkflowApproval } from "@/hooks/use-workflow-approvals";
 import { useActionPhrase } from "@/hooks/use-approval-action";
@@ -169,7 +170,8 @@ function StepCard({ step }: { step: WorkflowApprovalRead }) {
   const decide = useDecideWorkflowApproval();
   return (
     <StepApprovalRow
-      className={cn("rounded-none border-0 bg-transparent p-0", styles.step)}
+      className={cn("min-h-full rounded-none border-0 p-4", styles.step)}
+      frameClassName={styles.swipe}
       approval={step}
       deciding={decide.isPending}
       onDecide={(approved, final, choice, note) =>
@@ -196,50 +198,61 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
   const give = (approved: boolean) =>
     answer.hold(approved, () => decide.mutate({ id: approval.id, approved }));
   return (
-    <HeldRow answer={answer} className={styles.held}>
-      <Head
-        mark={<AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />}
-        from={
-          approval.created_at ? `${actor}, ${timeAgo(approval.created_at, tTime, locale)}` : actor
-        }
-      />
-      {(words.ask || quote !== null) && (
-        <h2 className={styles.title}>{words.ask ?? phrase(approval.tool_id)}</h2>
-      )}
-      {approval.content_hidden && (
-        <p className="text-muted-foreground text-sm">{runs("contentHidden")}</p>
-      )}
-      {quote !== null && !whole ? (
-        <RequestQuote text={quote} onOpen={() => setWhole(true)} className={styles.quote} />
-      ) : (
-        <RequestSubject action={request} />
-      )}
-      {!mayApprove && (
-        <p className="text-muted-foreground text-sm">
-          {runs(hidden ? "approveNeedsTheRun" : "approveNeedsItsPerson")}
-        </p>
-      )}
-      <div className={styles.answers}>
-        {answer.held !== null ? (
-          <UndoAnswer answer={answer} />
-        ) : (
-          <>
-            {mayApprove && (
-              <Button size="lg" disabled={decide.isPending} onClick={() => give(true)}>
-                {words.approve}
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="lg"
-              disabled={decide.isPending}
-              onClick={() => give(false)}
-            >
-              {words.reject}
-            </Button>
-          </>
+    <HeldRow answer={answer}>
+      <SwipeToDecide
+        onApprove={() => give(true)}
+        onReject={() => give(false)}
+        approveLabel={words.approve}
+        rejectLabel={words.reject}
+        disabled={decide.isPending || answer.held !== null}
+        rejectOnly={!mayApprove}
+        className={styles.held}
+        frameClassName={styles.swipe}
+      >
+        <Head
+          mark={<AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />}
+          from={
+            approval.created_at ? `${actor}, ${timeAgo(approval.created_at, tTime, locale)}` : actor
+          }
+        />
+        {(words.ask || quote !== null) && (
+          <h2 className={styles.title}>{words.ask ?? phrase(approval.tool_id)}</h2>
         )}
-      </div>
+        {approval.content_hidden && (
+          <p className="text-muted-foreground text-sm">{runs("contentHidden")}</p>
+        )}
+        {quote !== null && !whole ? (
+          <RequestQuote text={quote} onOpen={() => setWhole(true)} className={styles.quote} />
+        ) : (
+          <RequestSubject action={request} />
+        )}
+        {!mayApprove && (
+          <p className="text-muted-foreground text-sm">
+            {runs(hidden ? "approveNeedsTheRun" : "approveNeedsItsPerson")}
+          </p>
+        )}
+        <div className={styles.answers}>
+          {answer.held !== null ? (
+            <UndoAnswer answer={answer} />
+          ) : (
+            <>
+              {mayApprove && (
+                <Button size="lg" disabled={decide.isPending} onClick={() => give(true)}>
+                  {words.approve}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="lg"
+                disabled={decide.isPending}
+                onClick={() => give(false)}
+              >
+                {words.reject}
+              </Button>
+            </>
+          )}
+        </div>
+      </SwipeToDecide>
     </HeldRow>
   );
 }

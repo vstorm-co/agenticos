@@ -243,3 +243,6 @@ vi.mock("next-intl", async (importOriginal) => {
     },
   };
 });
+
+/** A delete held for Undo outlives the component it was asked for in, so also the test. */
+afterEach(async () => (await import("@/stores/removal-store")).useRemovalStore.getState().reset());

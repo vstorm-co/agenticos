@@ -31,8 +31,6 @@ vi.mock("@/lib/workflows/workflows-api", () => ({
   exportWorkflow: vi.fn(),
   importWorkflow: vi.fn(),
 }));
-/** The options a routine confirmation goes out with (`toastDone`). */
-const routine = expect.objectContaining({ position: "bottom-center" });
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -383,7 +381,7 @@ describe("useWorkflow", () => {
     expect(keys).not.toContainEqual(["workflows", "wf-1"]);
   });
 
-  it("publishes and toasts the version", async () => {
+  it("publishes, and leaves saying so to the button", async () => {
     vi.mocked(api.getWorkflow).mockResolvedValue({ id: "wf-1" } as never);
     vi.mocked(api.publishWorkflow).mockResolvedValue({ id: "v1", version: 2 } as never);
     const { result } = renderHook(() => useWorkflow("wf-1"), { wrapper });
@@ -393,7 +391,8 @@ describe("useWorkflow", () => {
       await result.current.publish.mutateAsync({ note: null, expected_revision: 3 });
     });
 
-    expect(toast.success).toHaveBeenCalledWith("Published version 2", routine);
+    expect(api.publishWorkflow).toHaveBeenCalledWith("wf-1", { note: null, expected_revision: 3 });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("toasts a publish failure", async () => {

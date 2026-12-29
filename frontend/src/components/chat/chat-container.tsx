@@ -5,6 +5,7 @@ import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useWorkingStore } from "@/stores/working-store";
 
+import { endedWithAnswer } from "@/lib/answer-mood";
 import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
 import {
@@ -2796,6 +2797,7 @@ function ChatUIContent({
                                   !!pendingQuestions?.length ||
                                   !!pendingConnection
                                 }
+                                answered={endedWithAnswer(messages.at(-1))}
                                 onStop={onStop}
                                 stopDisabled={isStopping}
                                 isFollowingOtherTurn={isFollowingOtherTurn}

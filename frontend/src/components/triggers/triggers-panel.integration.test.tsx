@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { useRemovalStore } from "@/stores/removal-store";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -241,18 +242,17 @@ describe("TriggersPanel", () => {
     expect(apiClient.post).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1/run`, {});
   });
 
-  it("removes a trigger, but only after the delete is confirmed", async () => {
+  it("removes a trigger, but only once it can no longer be undone", async () => {
     const user = userEvent.setup();
     serve([trigger()]);
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    // A destructive one-click delete is a trap; the row asks first.
+    expect(await screen.findByRole("button", { name: /Undo/ })).toBeVisible();
     expect(apiClient.delete).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
+    act(() => useRemovalStore.getState().flush());
     await waitFor(() =>
       expect(apiClient.delete).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`),
     );

@@ -120,9 +120,28 @@ Two things are versioned separately from this file and worth knowing about:
   [Xindu](docs/models.md#hosted) as model providers with a vault key, at their
   default endpoint or your own URL. Set token prices on the profile to use a
   spending limit. (#4414, #4423, #4392)
+- Deleting a document, chat, dataset, context file, eval suite, routine, slash
+  command, log alert or record comment no longer asks first: its row turns into
+  **Undo** for four seconds, then the delete is sent. Closing the page sends it too.
+  Deletes that cannot be taken in so quickly, such as an organization, an agent or a
+  vault key, still ask.
+- While an agent fills a table's column, its cursor with its face and name is on the
+  cell it is filling. `GET /tables/{id}/columns/{column}/fill` names that record as
+  `asking_record_id`.
+- On phones, a card in **Inbox** can be swiped: right approves, left rejects.
 
 ### Changed
 
+- A file being added to a knowledge base has its row in the list from the start, and
+  the row fills as it is uploaded and read. While its pages are read they are drawn
+  in the row, with the page being read.
+- **Publish** fills while the version is published and ends with "Version 13 is
+  live" on the button itself, with no separate message.
+- A sent message flies from the composer to its place, and the send button becomes
+  Stop with a running ring, then a tick. In the list of chats the ring closes into a
+  tick, and the finished chat glides to the top.
+- Pulling a page down on a phone brings the agent out from behind its edge; it reads
+  while the page is refreshed.
 - An answer to a request in **Inbox**, **Activity** or a workflow run can be taken
   back for four seconds: **Undo** fills up where the buttons were, and only then is
   the decision sent. The answered row closes up and the next one is outlined.

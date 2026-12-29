@@ -567,6 +567,8 @@ export interface FillRead {
   failed: number;
   skipped: number;
   queued: number;
+  /** The record whose cell the agent is filling right now, if any. */
+  asking_record_id?: string | null;
   cost_usd: string;
   created_at: string;
   finished_at: string | null;

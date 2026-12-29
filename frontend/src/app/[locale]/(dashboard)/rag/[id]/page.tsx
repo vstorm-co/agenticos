@@ -1,5 +1,6 @@
 "use client";
 
+import { useRemovalStore } from "@/stores/removal-store";
 import { RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
@@ -161,7 +162,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
    * either, until #395 started reading a call's arguments.
    */
   const [deletingCollection, setDeletingCollection] = useState(false);
-  const [removingDocument, setRemovingDocument] = useState<KBDocument | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
   const [disconnectingSource, setDisconnectingSource] = useState<SyncSourceRead | null>(null);
   /**
    * Whether a granted one is still in the air. One flag for all three, because
@@ -380,7 +381,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </div>
       )}
 
-      {staged.items.length === 0 && <UploadProgressList uploads={uploadProgress} />}
+      {staged.items.length === 0 && tab !== "documents" && (
+        <UploadProgressList uploads={uploadProgress} />
+      )}
 
       {/* One `Tabs` root around the strip *and* the panels: a trigger points at
           its panel with `aria-controls`, so a root that closed after the list
@@ -480,6 +483,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               key={`${id}:${documentsPage}`}
               onParse={parseDocuments}
               kbId={id}
+              uploads={staged.items.length === 0 ? uploadProgress : []}
               documents={documents}
               documentsTotal={documentsTotal}
               query={documentQuery}
@@ -490,7 +494,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               mayEdit={mayEdit}
               onPage={(page) => void goToDocumentsPage(page)}
               onPreview={setViewerDoc}
-              onRemove={setRemovingDocument}
+              onRemove={(doc) => undoable(`document:${doc.id}`, () => deleteDocument(doc.id))}
               onRetry={(doc) =>
                 retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
               }
@@ -574,30 +578,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           router.push(ROUTES.RAG);
         }}
       />
-
-      {removingDocument && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setRemovingDocument(null)}
-          title={t("removeDocumentTitle", { filename: removingDocument.filename })}
-          description={t("removeDocumentWarning")}
-          confirmLabel={t("remove")}
-          destructive
-          loading={confirmBusy}
-          onConfirm={async () => {
-            setConfirmBusy(true);
-            // `finally`, though `deleteDocument` toasts rather than throwing:
-            // the day it stops swallowing, the alternative is a dialog with
-            // both buttons dead and an unhandled rejection behind it.
-            try {
-              await deleteDocument(removingDocument.id);
-            } finally {
-              setConfirmBusy(false);
-              setRemovingDocument(null);
-            }
-          }}
-        />
-      )}
 
       {disconnectingSource && (
         <ConfirmDialog

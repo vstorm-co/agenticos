@@ -702,7 +702,6 @@
     "publishCallerMoveGone": "{name} naar v{version} verplaatsen - de vastgezette versie bestaat niet meer",
     "publishCallerLocked": "Je mag {name} niet opnieuw publiceren, dus die houdt zijn vastgezette versie.",
     "publishCallersHidden": "{count, plural, one {Nog # agent die je niet kunt zien delegeert ook aan deze en houdt zijn vastgezette versie.} other {Nog # agents die je niet kunt zien delegeren ook aan deze en houden hun vastgezette versies.}}",
-    "publishedVersionWithCallers": "v{version} gepubliceerd en {callers} ernaartoe verplaatst",
     "publishFirstCreatesProduction": "Dit is de eerste publicatie, dus die maakt productie aan op v{version} - de agent moet ergens kunnen draaien.",
     "publishFreezesDraft": "Het concept wordt bevroren als v{version} - een gepubliceerde versie verandert nooit.",
     "publishMovesFollower": "{name} volgt elke publicatie, dus die gaat naar v{version}.",
@@ -1495,7 +1494,8 @@
     },
     "startChat": "Start een chat",
     "chatWith": "Start een chat met {name}",
-    "chatShort": "Chat"
+    "chatShort": "Chat",
+    "versionLive": "Versie {version} is live"
   },
   "auth": {
     "mfa": {
@@ -1929,7 +1929,6 @@
       }
     },
     "conversationArchived": "Dit gesprek is gearchiveerd",
-    "conversationDeleted": "Gesprek verwijderd",
     "conversationRenamed": "Gesprek hernoemd",
     "conversationRestored": "Gesprek hersteld",
     "conversationShared": "Gesprek gedeeld",
@@ -8388,9 +8387,6 @@
       "alertToggle": "Waarschuwing {name} staat aan",
       "alertEditNamed": "Waarschuwing {name} bewerken",
       "alertDeleteNamed": "Waarschuwing {name} verwijderen",
-      "alertDeleteTitle": "Deze waarschuwing verwijderen?",
-      "alertDeleteDetail": "{name} laat mensen niet meer weten wat er in het log van deze workflow gebeurt. Eerdere meldingen blijven bestaan.",
-      "alertDelete": "Waarschuwing verwijderen",
       "runRetry": "Opnieuw proberen vanaf mislukte stap",
       "runRetried": "Nieuwe poging gestart",
       "runStepResolve": "Afhandelen",
@@ -9662,8 +9658,6 @@
       "refreshFailedTitle": "Kon deze kennisbank niet vernieuwen",
       "remove": "Verwijderen",
       "removeDocument": "Document verwijderen",
-      "removeDocumentTitle": "{filename} verwijderen?",
-      "removeDocumentWarning": "Het bestand en alles wat ervan is geïndexeerd, worden uit deze kennisbank verwijderd.",
       "removeSource": "Bron verwijderen",
       "removeSource2": "Bron verwijderen",
       "retry": "Opnieuw proberen",
@@ -9713,7 +9707,8 @@
       "showFailed": "Tonen",
       "fullView": "Volledige weergave",
       "keepInSync": "Bestanden synchroon houden",
-      "keepInSyncWhy": "Koppel Drive, SharePoint of een website en nieuwe bestanden komen vanzelf binnen."
+      "keepInSyncWhy": "Koppel Drive, SharePoint of een website en nieuwe bestanden komen vanzelf binnen.",
+      "readingPage": "Leest pagina {page, number} van {total, number}"
     },
     "mcp-servers": {
       "integrations": "Integraties",
@@ -10790,7 +10785,6 @@
       "nobodyHasAddedContext": "Nog niemand heeft een contextbestand voor deze organisatie toegevoegd.",
       "newContext2": "Nieuw contextbestand",
       "nameHowItIsReferred": "De naam is hoe naar dit bestand wordt verwezen, en die kan niet veranderen. Al het andere hier wel.",
-      "agentsBoundContextWill": "Agents die aan dit bestand zijn gekoppeld, draaien vanaf hun volgende run zonder dit bestand. Dit kan niet ongedaan worden gemaakt.",
       "delete": "Verwijderen"
     },
     "maintenance": {
@@ -11198,8 +11192,6 @@
           "delete": "Verwijderen",
           "edited": "bewerkt",
           "deleteTitle": "Deze opmerking verwijderen?",
-          "deleteThread": "De antwoorden worden mee verwijderd.",
-          "deleteOne": "Dit kan niet ongedaan worden gemaakt.",
           "unreached": "Niet ingelicht, want ze kunnen deze tabel niet openen: {names}",
           "answering": "{agent} antwoordt…",
           "notAnswered": "{agent} kon niet antwoorden.",
@@ -11764,8 +11756,6 @@
     "toggleCommand": "/{name} inschakelen",
     "commandCreated": "/{name} aangemaakt.",
     "commandUpdated": "/{name} bijgewerkt.",
-    "commandDeleted": "/{name} verwijderd.",
-    "confirmDeleteCommand": "Dit verwijdert het commando en de opgeslagen prompt. Bestaande gesprekken blijven bewaard.",
     "noCustomCommandsYet": "Nog geen eigen commando's",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "De prompt mag niet leeg zijn.",
@@ -12707,7 +12697,9 @@
     "pageNotFound": {
       "title": "Pagina niet gevonden",
       "description": "Dit adres leidt niet naar een pagina. Misschien is die verplaatst, of bevat de link een typfout."
-    }
+    },
+    "undoRemoval": "Ongedaan maken",
+    "removedNamed": "{name} verwijderd"
   },
   "vault": {
     "webhookCredentials": "Webhook-inloggegevens",
@@ -13144,7 +13136,6 @@
     "createdSecretNote": "Kopieer het nu - het wordt hierna niet meer getoond. De provider ondertekent er elke levering mee.",
     "done": "Klaar",
     "deleteTitle": "Deze trigger verwijderen?",
-    "deleteConfirm": "De agent draait niet meer vanzelf. Dit kan niet ongedaan worden gemaakt.",
     "linearSecretRotation": "Als Linear zijn ondertekeningsgeheim wijzigt, maak dan een nieuwe trigger aan met het nieuwe geheim en werk de webhook-URL in Linear bij.",
     "rotateSecretTitle": "Ondertekeningsgeheim",
     "rotateSecretHelp": "Roteren vervangt het geheim dat leveringen authenticeert. Het oude werkt niet meer zodra je roteert.",
@@ -20846,7 +20837,6 @@
       "resume": "Hervatten",
       "delete": "Verwijderen",
       "deleteTitle": "Deze suite verwijderen?",
-      "deleteConfirm": "{name} en de resultaten ervan worden verwijderd. De eval-runs die ze startte, blijven.",
       "resultsCouldNotBeRead": "De resultaten konden niet worden gelezen.",
       "noResults": "Nog geen resultaten. Een resultaat verschijnt wanneer de suite de volgende keer draait.",
       "resultCount": "{count, plural, =1 {1 resultaat} other {# resultaten}}",

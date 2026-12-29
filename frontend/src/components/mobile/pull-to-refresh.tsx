@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { RefreshCw } from "lucide-react";
 
+import { AvatarFace } from "@/components/ui/avatar-face";
 import { useMounted } from "@/hooks/use-mounted";
 import { isMobileShell, readShellInfo } from "@/lib/desktop/shell";
 import { haptic } from "@/lib/mobile/haptics";
@@ -49,9 +49,11 @@ export function PullToRefresh() {
   const queryClient = useQueryClient();
   const [visible, setVisible] = useState(false);
   const distance = useMotionValue(0);
-  const y = useTransform(distance, (value) => value - PULL_THRESHOLD / 2);
-  const opacity = useTransform(distance, (value) => Math.min(1, value / PULL_THRESHOLD));
-  const rotate = useTransform(distance, (value) => value * 4);
+  // Out by the point where letting go refreshes; past it, it can only stretch.
+  const y = useTransform(distance, (value) => Math.min(value, PULL_THRESHOLD) - PULL_THRESHOLD);
+  const stretch = useTransform(distance, (value) => Math.max(0, value - PULL_THRESHOLD));
+  const scaleX = useTransform(stretch, (value) => 1 - value / 220);
+  const scaleY = useTransform(stretch, (value) => 1 + value / 90);
   const reduced = useReducedMotion();
   const reducedRef = useRef(reduced);
   useEffect(() => {
@@ -59,6 +61,8 @@ export function PullToRefresh() {
     if (reduced) distance.jump(0);
   }, [reduced, distance]);
   const [refreshing, setRefreshing] = useState(false);
+  // Pleased for as long as it takes to go back behind the edge.
+  const [read, setRead] = useState(false);
 
   useEffect(() => {
     const scroller = document.getElementById("main");
@@ -88,6 +92,7 @@ export function PullToRefresh() {
       if (busy || event.touches.length !== 1 || !atTop(event.target, scroller)) return;
       if (event.target instanceof Element && event.target.closest("[data-chat-home-inbox]")) return;
       distance.stop();
+      setRead(false);
       start = { x: event.touches[0]!.clientX, y: event.touches[0]!.clientY };
       pulling = false;
       past = false;
@@ -138,6 +143,7 @@ export function PullToRefresh() {
         if (!active) return;
         busy = false;
         setRefreshing(false);
+        setRead(true);
         settle();
       });
     };
@@ -166,27 +172,19 @@ export function PullToRefresh() {
     <div
       aria-hidden
       data-testid="pull-to-refresh"
-      className="pointer-events-none fixed inset-x-0 top-[var(--shell-inset-top,0px)] z-50 flex justify-center"
+      // Clipped at the page's top edge, so the agent leans out from behind it.
+      className="pointer-events-none fixed inset-x-0 top-[var(--shell-inset-top,0px)] z-50 flex h-28 justify-center overflow-hidden"
     >
       <motion.span
-        className="bg-card text-foreground mt-2 rounded-full border p-2 shadow-sm"
-        style={{ y, opacity }}
+        className="size-16 drop-shadow-md"
+        style={{ y, scaleX, scaleY, transformOrigin: "50% 0" }}
+        data-refreshing={refreshing || undefined}
       >
-        {refreshing ? (
-          <span className="flex h-4 items-center gap-1" data-refreshing>
-            {[0, 1, 2].map((step) => (
-              <span
-                key={step}
-                className="size-1.5 rounded-full bg-current"
-                style={{ animationDelay: step * 110 + "ms" }}
-              />
-            ))}
-          </span>
-        ) : (
-          <motion.span className="block" style={{ rotate }}>
-            <RefreshCw className="size-4" />
-          </motion.span>
-        )}
+        <AvatarFace
+          seed="agenticos"
+          background={false}
+          mood={refreshing ? "reading" : read ? "done" : undefined}
+        />
       </motion.span>
     </div>
   );

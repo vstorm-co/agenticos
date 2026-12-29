@@ -16,16 +16,6 @@
   overflow: hidden;
 }
 
-/* The undo's time, filling the button it is on. */
-.time {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
-  transform-origin: 0 50%;
-}
-.time:dir(rtl) {
-  transform-origin: 100% 50%;
-}
 .mark {
   fill: none;
   stroke: var(--color-card);
@@ -40,20 +30,9 @@
     margin-block-end 280ms var(--ease-out),
     opacity 200ms ease-out;
 }
-:global(:root:not([data-motion="reduce"])) .time {
-  animation: held-time linear both;
-}
 :global(:root:not([data-motion="reduce"])) .mark {
   stroke-dasharray: 1;
   animation: held-mark 320ms ease-out 80ms both;
-}
-:global(:root[data-motion="reduce"]) .time {
-  display: none;
-}
-@keyframes held-time {
-  from {
-    transform: scaleX(0);
-  }
 }
 @keyframes held-mark {
   from {

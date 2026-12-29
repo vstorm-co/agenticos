@@ -1707,3 +1707,16 @@ class TestAChangedFillStopsTheRunningOne:
         )
 
         assert (locked.state, locked.stop_reason) == ("done", None)
+
+
+def test_a_fill_names_the_record_whose_cell_is_with_the_agent():
+    first, second = uuid.uuid4(), uuid.uuid4()
+    fill = _fill(pending=_queued(first, second))
+    assert module._read(fill).asking_record_id is None
+
+    module.fill_repo.mark_asked(fill)
+    assert module._read(fill).asking_record_id == first
+
+    fill.state = "stopped"
+    assert module._read(fill).asking_record_id is None
+    assert module._read(_fill()).asking_record_id is None

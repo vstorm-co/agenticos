@@ -1,0 +1,56 @@
+.row {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.fold {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* The row keeps its height: what was in it stays, unseen, under the button. */
+.held > .fold {
+  visibility: hidden;
+}
+
+.sent {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.sent > .fold {
+  overflow: hidden;
+}
+
+/* The time left, filling the button it is on. */
+.time {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  transform-origin: 0 50%;
+}
+
+.time:dir(rtl) {
+  transform-origin: 100% 50%;
+}
+
+:global(:root:not([data-motion="reduce"])) .row {
+  transition:
+    grid-template-rows 280ms var(--ease-out),
+    opacity 200ms ease-out;
+}
+
+:global(:root:not([data-motion="reduce"])) .time {
+  animation: time linear both;
+}
+
+:global(:root[data-motion="reduce"]) .time {
+  display: none;
+}
+
+@keyframes time {
+  from {
+    transform: scaleX(0);
+  }
+}

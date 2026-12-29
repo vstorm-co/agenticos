@@ -153,30 +153,29 @@ test("phone command editing guards drafts, serializes writes and confirms remova
       await route.continue();
     });
     await chooseRowAction(page, `/${name}`, "Delete", row);
-    await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+    // The row itself is Undo until the delete is sent.
+    const undo = page.getByRole("button", { name: `/${name} deleted Undo`, exact: true });
+    await undo.click();
+    await expect(undo).toHaveCount(0);
     expect(deletes).toBe(0);
+    const answered = () =>
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "DELETE" &&
+          response.url().endsWith(`/api/me/slash-commands/${id}`),
+      );
+    const denied = answered();
     await chooseRowAction(page, `/${name}`, "Delete", row);
-    const confirm = page.getByRole("dialog");
+    await expect(undo).toBeVisible();
     if (process.env.UI_AUDIT_SHOTS)
       await page.screenshot({
         path: join(process.env.UI_AUDIT_SHOTS, "command-delete-mobile-after.png"),
       });
-    const denied = page.waitForResponse(
-      (response) =>
-        response.request().method() === "DELETE" &&
-        response.url().endsWith(`/api/me/slash-commands/${id}`),
-    );
-    await confirm.getByRole("button", { name: "Delete", exact: true }).click();
     expect((await denied).status()).toBe(403);
-    await expect(confirm).toBeVisible();
-    const removed = page.waitForResponse(
-      (response) =>
-        response.request().method() === "DELETE" &&
-        response.url().endsWith(`/api/me/slash-commands/${id}`),
-    );
-    await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(undo).toHaveCount(0);
+    const removed = answered();
+    await chooseRowAction(page, `/${name}`, "Delete", row);
     expect((await removed).ok()).toBe(true);
-    await expect(confirm).toHaveCount(0);
     await expect(row).toHaveCount(0);
     id = undefined;
   } finally {

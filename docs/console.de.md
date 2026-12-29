@@ -1,5 +1,5 @@
 ---
-source_sha: "66affdd0b41e"
+source_sha: "4e05a9f13bee"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -250,6 +250,8 @@ Dateilink-Metadaten speichern für lokale Schritte nur eine opake Herkunftskennu
 Die **Visuelle Karte** (Visual map) im Agenten-Builder passt die gesamte Konfiguration beim Öffnen und bei Größenänderungen ein. **Ansicht zurücksetzen** (Reset view) passt sie nach Verschieben oder Zoomen erneut ein. Große Gruppen zeigen sechs Einträge und die verbleibende Anzahl; wählen Sie eine Gruppe für die vollständige, scrollbare Liste. Die Workflow-Minimap zeigt den gesamten Graphen und wechselt den Ausschnitt, ohne den Zoom zu ändern.
 
 Das Testpanel im Builder lässt sich auf den ganzen Arbeitsbereich erweitern, ohne Unterhaltung oder ungesendeten Text zurückzusetzen. Der Vergleich zweier Versionen öffnet diesen Bereich automatisch; die Vollbild-Schaltfläche oder Escape führt zum Builder zurück. Die Versionsauswahl hat eine eigene Zeile, damit die Teststeuerung auch in schmalen Panels nutzbar bleibt. Auf dem Telefon wechseln die Versionsschaltflächen zwischen den verglichenen Chats; beide Gespräche laufen weiter und behalten ihre Entwürfe. Der gemeinsame Prompt erreicht weiterhin beide gleichzeitig.
+
+Das Löschen eines einzelnen Eintrags aus einer Liste, etwa eines Dokuments, eines Chats, einer Routine oder eines Kommentars, fragt nicht nach. Seine Zeile wird vier Sekunden lang zu **Rückgängig** (Undo); erst danach wird das Löschen gesendet, oder sofort, wenn Sie die Seite schließen. Weiter reichende Löschungen, etwa einer Organisation, eines Agenten, eines Mitglieds oder eines Vault-Schlüssels, fragen weiterhin nach.
 
 Die Navigation erhält gemeinsame Seitenlayouts ohne Überblenden oder Einblenden statischer Einstellungsabschnitte. Der obere Fortschrittsbalken erfasst auch Navigation über Aktionsschaltflächen. Die Unterstreichung der Tabs bewegt sich zwischen den tatsächlichen Beschriftungen; bei reduzierter Bewegung bleibt sie statisch. Dashboard-Karten warten auf die gespeicherte Anordnung, berechtigungsabhängige Seiten auf deren Prüfung. Verwaltungslisten beginnen mit einem Ladezustand statt einer vermeintlich leeren Liste. Gruppen- und App-Autorenfilter reservieren ihren Platz beim Laden.
 

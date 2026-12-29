@@ -185,7 +185,9 @@ describe("TriggerRow run list", () => {
       expect(summary).not.toContainElement(action);
     }
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: /Weekly planning and priorities deleted/ }),
+    ).toBeVisible();
     expect(apiClient.delete).not.toHaveBeenCalled();
     view.unmount();
     useAuthStore.setState({ user: previousUser });

@@ -1,5 +1,7 @@
 "use client";
 
+import { UndoRow } from "@/components/ui/undo-row";
+import { useRemovalStore } from "@/stores/removal-store";
 import { useListSize } from "@/hooks/use-list-size";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { useState } from "react";
@@ -30,7 +32,6 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
   Button,
-  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -96,7 +97,12 @@ export default function ContextPage() {
   const selected = dialogFile ?? files.find((entry) => entry.id === fileId) ?? null;
   const access = useAudienceAccess(selected?.visibility, selected?.shared_groups);
   const dismiss = () => (dialogFile ? setDialogFile(null) : detail.close());
-  const [pendingDelete, setPendingDelete] = useState<ContextFileSummary | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
+  // The row it was opened from is where it can be taken back.
+  const removeFile = ({ id }: ContextFileSummary) => {
+    undoable(`context:${id}`, () => remove.mutateAsync(id));
+    dismiss();
+  };
   const {
     file,
     error: fileError,
@@ -264,22 +270,6 @@ export default function ContextPage() {
     );
   }
 
-  const confirmDelete = pendingDelete !== null && (
-    <ConfirmDialog
-      open
-      onOpenChange={() => setPendingDelete(null)}
-      title={tc("deleteNamedConfirm", { name: pendingDelete.name })}
-      description={t("agentsBoundContextWill")}
-      confirmLabel={t("delete")}
-      destructive
-      loading={remove.isPending}
-      onConfirm={async () => {
-        await remove.mutateAsync(pendingDelete.id);
-        if (selected?.id === pendingDelete.id) dismiss();
-        setPendingDelete(null);
-      }}
-    />
-  );
   const renderHeading =
     selected && !dialogFile
       ? (commands: ReactNode) => (
@@ -305,7 +295,7 @@ export default function ContextPage() {
                 label: tc("deleteNamed", { name: selected.name }),
                 destructive: true,
                 disabled: save.isPending,
-                onSelect: () => setPendingDelete(selected),
+                onSelect: () => removeFile(selected),
               },
             ]}
           />
@@ -329,7 +319,7 @@ export default function ContextPage() {
         onSave={handleSave}
         onCancel={closeEditor}
         renderHeading={renderHeading}
-        onDelete={() => setPendingDelete(selected)}
+        onDelete={() => removeFile(selected)}
       />
     ));
   if (selected && !dialogFile) {
@@ -337,7 +327,6 @@ export default function ContextPage() {
       <section className="flex min-h-0 flex-1 flex-col gap-3">
         {(fileError || file === undefined) && renderHeading?.(null)}
         {editor}
-        {confirmDelete}
       </section>
     );
   }
@@ -404,11 +393,12 @@ export default function ContextPage() {
             <>
               <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {files.map((entry) => (
-                  <ContextCard
-                    key={entry.id}
-                    file={entry}
-                    onOpen={() => (phone ? detail.open(entry.id) : setDialogFile(entry))}
-                  />
+                  <UndoRow key={entry.id} removalKey={`context:${entry.id}`} name={entry.name}>
+                    <ContextCard
+                      file={entry}
+                      onOpen={() => (phone ? detail.open(entry.id) : setDialogFile(entry))}
+                    />
+                  </UndoRow>
                 ))}
               </div>
               <Pager
@@ -470,8 +460,6 @@ export default function ContextPage() {
         title={tCtx("dropToCreate")}
         hint={tCtx("dropWhatIsTaken", { max: formatBytes(MAX_DROP_BYTES) })}
       />
-
-      {confirmDelete}
     </div>
   );
 }

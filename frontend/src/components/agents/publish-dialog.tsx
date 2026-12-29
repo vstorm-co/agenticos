@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -15,6 +15,7 @@ import {
   Label,
 } from "@/components/ui";
 import type { AgentCallerList, AgentEnvironment } from "@/types/agents";
+import { PublishButton } from "@/components/ui/publish-button";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 
 /** How many callers one publish may move: the backend's `MAX_UPDATE_CALLERS`. */
@@ -44,8 +45,10 @@ interface PublishDialogProps {
    * Left out where no agent can pin this one.
    */
   callers?: PublishCallers;
-  /** Called with the ids of the callers left ticked. */
-  onConfirm: (updateCallers: string[]) => void | Promise<void>;
+  /** Called with the ids of the callers left ticked; answers whether the version went live. */
+  onConfirm: (updateCallers: string[]) => Promise<boolean>;
+  /** Called once the button has said so, or the dialog was closed on it: what comes next. */
+  onPublished: (version: number) => void;
   /** What the evals said about this draft, said before it goes live. */
   children?: ReactNode;
 }
@@ -59,13 +62,40 @@ interface PublishDialogProps {
  * A breaking draft test makes retesting the primary action, while publishing
  * remains an explicit choice.
  */
-export function PublishDialog({ open, onOpenChange, ...body }: PublishDialogProps) {
+export function PublishDialog({
+  open,
+  onOpenChange,
+  onConfirm,
+  onPublished,
+  version,
+  ...body
+}: PublishDialogProps) {
+  // Kept from the click: once it is out, the next version is another one.
+  const [live, setLive] = useState<number | null>(null);
+  const finish = useCallback(() => {
+    if (live === null) return;
+    setLive(null);
+    onOpenChange(false);
+    onPublished(live);
+  }, [live, onOpenChange, onPublished]);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => (live !== null && !next ? finish() : onOpenChange(next))}
+    >
       <DialogContent className={DIALOG_CONFIRM}>
         {/* Mounted only while open, so the choices of a cancelled dialog do not
           carry over into the next publish. */}
-        <PublishDialogBody onOpenChange={onOpenChange} {...body} />
+        <PublishDialogBody
+          onOpenChange={onOpenChange}
+          version={live ?? version}
+          live={live}
+          onSettled={finish}
+          onConfirm={async (callers) => {
+            if (await onConfirm(callers)) setLive(version);
+          }}
+          {...body}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -81,8 +111,14 @@ function PublishDialogBody({
   guardNames = {},
   callers,
   onConfirm,
+  live,
+  onSettled,
   children,
-}: Omit<PublishDialogProps, "open">) {
+}: Omit<PublishDialogProps, "open" | "onConfirm" | "onPublished"> & {
+  onConfirm: (updateCallers: string[]) => Promise<void>;
+  live: number | null;
+  onSettled: () => void;
+}) {
   const t = useTranslations("agents");
   const tUi = useTranslations("ui");
   const defaultEnvironment = environments?.find((environment) => environment.is_default);
@@ -189,23 +225,30 @@ function PublishDialogBody({
         </fieldset>
       )}
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={publishing}>
+        <Button
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+          disabled={publishing || live !== null}
+        >
           {tUi("cancel")}
         </Button>
         {draftBreaks && onTest && (
-          <Button disabled={publishing} onClick={onTest}>
+          <Button disabled={publishing || live !== null} onClick={onTest}>
             {t("publishTestDraft")}
           </Button>
         )}
-        <Button
+        <PublishButton
+          publishing={publishing}
+          live={live}
+          onSettled={onSettled}
           variant={draftBreaks ? "outline" : "default"}
           // Not before the callers are known: publishing then would move none
           // of them, without the person having decided that.
-          disabled={publishing || callers?.status === "loading"}
+          disabled={callers?.status === "loading"}
           onClick={() => void onConfirm(ticked)}
         >
-          {publishing ? "…" : t(draftBreaks ? "publishAnyway" : "publishConfirm")}
-        </Button>
+          {t(draftBreaks ? "publishAnyway" : "publishConfirm")}
+        </PublishButton>
       </DialogFooter>
     </>
   );

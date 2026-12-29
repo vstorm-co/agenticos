@@ -521,7 +521,6 @@
     "publishCallerMoveGone": "將 {name} 移到 v{version}——它固定的版本已不存在",
     "publishCallerLocked": "你無權重新發布 {name}，因此它保持原有固定版本。",
     "publishCallersHidden": "{count, plural, other {另有 # 個你看不到的 agent 也委派給此 agent，並保持其固定版本。}}",
-    "publishedVersionWithCallers": "已發布 v{version}，並將 {callers} 移到該版本",
     "publishFirstCreatesProduction": "這是首次發布，因此會在 v{version} 上建立 production——agent 需要有可執行的地方。",
     "publishFreezesDraft": "草稿被凍結為 v{version}——已發布的版本永不改變。",
     "publishMovesFollower": "{name} 跟隨每次發布，因此會移到 v{version}。",
@@ -1311,7 +1310,8 @@
     },
     "chatShort": "聊天",
     "chatWith": "與 {name} 開始聊天",
-    "startChat": "開始聊天"
+    "startChat": "開始聊天",
+    "versionLive": "版本 {version} 已上線"
   },
   "auth": {
     "mfa": {
@@ -1740,7 +1740,6 @@
       }
     },
     "conversationArchived": "此對話已封存",
-    "conversationDeleted": "對話已刪除",
     "conversationRenamed": "對話已重新命名",
     "conversationRestored": "對話已恢復",
     "conversationShared": "對話已分享",
@@ -8091,9 +8090,6 @@
       "alertToggle": "告警 {name} 已啟用",
       "alertEditNamed": "編輯告警 {name}",
       "alertDeleteNamed": "刪除告警 {name}",
-      "alertDeleteTitle": "刪除此告警？",
-      "alertDeleteDetail": "{name} 將不再就此工作流的日誌通知相關人員。已發出的通知會保留。",
-      "alertDelete": "刪除告警",
       "runRetry": "從失敗的步驟重試",
       "runRetried": "已開始重試",
       "runStepResolve": "處理",
@@ -9363,8 +9359,6 @@
       "refreshFailedTitle": "無法重新整理此知識庫",
       "remove": "移除",
       "removeDocument": "移除文件",
-      "removeDocumentTitle": "移除 {filename}？",
-      "removeDocumentWarning": "該檔案及其所有已索引的內容都將從此知識庫中移除。",
       "removeSource": "移除來源",
       "removeSource2": "移除來源",
       "retry": "重試",
@@ -9414,7 +9408,8 @@
       "fullView": "完整檢視",
       "keepInSync": "保持檔案同步",
       "keepInSyncWhy": "連接 Drive、SharePoint 或網站，新檔案會自動送達。",
-      "showFailed": "顯示這些檔案"
+      "showFailed": "顯示這些檔案",
+      "readingPage": "正在閱讀第 {page, number} 頁，共 {total, number} 頁"
     },
     "mcp-servers": {
       "integrations": "整合",
@@ -10491,7 +10486,6 @@
       "nobodyHasAddedContext": "還沒有人為此組織新增上下文件案。",
       "newContext2": "新建上下文件案",
       "nameHowItIsReferred": "名稱是引用此檔案的方式，無法更改。這裡的其他內容都可以修改。",
-      "agentsBoundContextWill": "繫結到此檔案的 agent 將從下一次 run 起在沒有它的情況下執行。此操作無法撤銷。",
       "delete": "刪除"
     },
     "maintenance": {
@@ -10899,8 +10893,6 @@
           "delete": "刪除",
           "edited": "已編輯",
           "deleteTitle": "刪除此評論？",
-          "deleteThread": "其回覆也會一併刪除。",
-          "deleteOne": "此操作無法撤銷。",
           "unreached": "未通知，因其無法開啟此表：{names}",
           "answering": "{agent} 正在回答…",
           "notAnswered": "{agent} 無法回答。",
@@ -11465,8 +11457,6 @@
     "toggleCommand": "啟用 /{name}",
     "commandCreated": "/{name} 已建立。",
     "commandUpdated": "/{name} 已更新。",
-    "commandDeleted": "/{name} 已刪除。",
-    "confirmDeleteCommand": "這會移除該命令及其儲存的 prompt。現有對話會保留。",
     "noCustomCommandsYet": "還沒有自訂命令",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt 不能為空。",
@@ -12395,7 +12385,9 @@
     "pageNotFound": {
       "title": "頁面未找到",
       "description": "此地址沒有對應的頁面。它可能已移動，或連結輸入有誤。"
-    }
+    },
+    "undoRemoval": "撤銷",
+    "removedNamed": "已刪除 {name}"
   },
   "vault": {
     "webhookCredentials": "Webhook 憑證",
@@ -12834,7 +12826,6 @@
     "createdSecretNote": "請立即複製，之後將不再顯示。提供方會用它為每次投遞簽名。",
     "done": "完成",
     "deleteTitle": "刪除此觸發器？",
-    "deleteConfirm": "agent 將不再自行執行。此操作無法撤銷。",
     "linearSecretRotation": "如果 Linear 更改了簽名金鑰，請用新金鑰建立新的觸發器，並更新 Linear 中的 webhook URL。",
     "rotateSecretTitle": "簽名金鑰",
     "rotateSecretHelp": "輪換會替換用於驗證投遞的金鑰。輪換後，舊金鑰立即失效。",
@@ -20533,7 +20524,6 @@
       "resume": "繼續",
       "delete": "刪除",
       "deleteTitle": "刪除此套件？",
-      "deleteConfirm": "將移除 {name} 及其結果。它啟動的評估 run 會保留。",
       "resultsCouldNotBeRead": "無法讀取結果。",
       "noResults": "還沒有結果。套件下次執行時會出現結果。",
       "resultCount": "{count, plural, =1 {1 條結果} other {# 條結果}}",

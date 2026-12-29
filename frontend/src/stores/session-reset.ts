@@ -11,6 +11,7 @@ import { useDraftCorrectionsStore } from "./draft-corrections-store";
 import { useFilePreviewStore } from "./file-preview-store";
 import { useOnboardingStore } from "./onboarding-store";
 import { useOrgStore } from "./org-store";
+import { useRemovalStore } from "./removal-store";
 import { useRoomCallStore } from "./room-call-store";
 import { useStepUpStore } from "./step-up-store";
 import { useSourcesPanelStore } from "./sources-panel-store";
@@ -36,6 +37,8 @@ import { useWorkingStore } from "./working-store";
 export function resetTenantState(): void {
   // A sensitive action belongs to the context in which the person requested it.
   useStepUpStore.getState().settle(false);
+  // Sent now it would ask the new organization to delete the old one's things.
+  useRemovalStore.getState().reset();
   // Nobody keeps listening to one organization's room from inside another.
   useRoomCallStore.getState().leave();
   useConversationStore.getState().reset();

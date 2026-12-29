@@ -60,6 +60,15 @@ describe("ChatInput in the phone app", () => {
   it("sizes the context ring from the visible face inside the larger touch target", () => {
     render(
       <MainChatContext.Provider value>
+        <ChatInput onSend={vi.fn()} primaryRing={<svg data-testid="ring" />} />
+      </MainChatContext.Provider>,
+    );
+    expect(screen.getByTestId("ring").parentElement).toHaveClass("composer-action-face");
+  });
+
+  it("turns a ring round Stop while the answer is written", () => {
+    render(
+      <MainChatContext.Provider value>
         <ChatInput
           onSend={vi.fn()}
           onStop={vi.fn()}
@@ -68,7 +77,10 @@ describe("ChatInput in the phone app", () => {
         />
       </MainChatContext.Provider>,
     );
-    expect(screen.getByTestId("ring").parentElement).toHaveClass("composer-action-face");
+    expect(document.querySelector('[data-run-ring="running"]')?.parentElement).toHaveClass(
+      "composer-action-face",
+    );
+    expect(screen.queryByTestId("ring")).toBeNull();
   });
 
   it("uploads what the attach sheet hands back, and names what it could not read", async () => {

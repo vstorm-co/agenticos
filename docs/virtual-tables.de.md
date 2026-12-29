@@ -1,5 +1,5 @@
 ---
-source_sha: "f5b4696e783a"
+source_sha: "76382dbd3fc7"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -676,7 +676,8 @@ letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every ce
 überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
 laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
 beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
-**Stoppen** (Stop).
+**Stoppen** (Stop). Der Cursor des Agenten steht mit Gesicht und Namen auf der Zelle, die er
+gerade füllt; die API nennt diesen Datensatz als `asking_record_id`.
 
 Eine Füllung arbeitet ihre Zellen in Stapeln von höchstens zwanzig ab und beginnt
 Zellen nicht länger als die Hälfte des Zeitlimits des Workers; scheitert jeder Versuch eines

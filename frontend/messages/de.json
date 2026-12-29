@@ -704,7 +704,6 @@
     "publishCallerMoveGone": "{name} auf v{version} umstellen - die gepinnte Version gibt es nicht mehr",
     "publishCallerLocked": "Sie dürfen {name} nicht neu veröffentlichen, daher behält er seinen Pin.",
     "publishCallersHidden": "{count, plural, one {# weiterer Agent, den Sie nicht sehen, delegiert ebenfalls an diesen und behält seinen Pin.} other {# weitere Agents, die Sie nicht sehen, delegieren ebenfalls an diesen und behalten ihre Pins.}}",
-    "publishedVersionWithCallers": "v{version} veröffentlicht und {callers} darauf umgestellt",
     "publishFirstCreatesProduction": "Dies ist die erste Veröffentlichung, sie legt also die Produktion auf v{version} an – der Agent muss irgendwo laufen.",
     "publishFreezesDraft": "Der Entwurf wird als v{version} eingefroren – eine veröffentlichte Version ändert sich nie.",
     "publishMovesFollower": "{name} folgt jeder Veröffentlichung und rückt deshalb auf v{version}.",
@@ -1494,7 +1493,8 @@
     },
     "startChat": "Chat starten",
     "chatWith": "Chat mit {name} starten",
-    "chatShort": "Chat"
+    "chatShort": "Chat",
+    "versionLive": "Version {version} ist live"
   },
   "auth": {
     "mfa": {
@@ -1925,7 +1925,6 @@
       }
     },
     "conversationArchived": "Diese Unterhaltung ist archiviert",
-    "conversationDeleted": "Unterhaltung gelöscht",
     "conversationRenamed": "Unterhaltung umbenannt",
     "conversationRestored": "Unterhaltung wiederhergestellt",
     "conversationShared": "Unterhaltung geteilt",
@@ -8970,8 +8969,6 @@
       "refreshFailedTitle": "Diese Wissensdatenbank konnte nicht aktualisiert werden",
       "remove": "Entfernen",
       "removeDocument": "Dokument entfernen",
-      "removeDocumentTitle": "{filename} entfernen?",
-      "removeDocumentWarning": "Die Datei und alles, was daraus indexiert wurde, werden aus dieser Wissensdatenbank entfernt.",
       "removeSource": "Quelle entfernen",
       "removeSource2": "Quelle entfernen",
       "retry": "Erneut versuchen",
@@ -9018,7 +9015,8 @@
       "showFailed": "Anzeigen",
       "fullView": "Vollansicht",
       "keepInSync": "Dateien synchron halten",
-      "keepInSyncWhy": "Verbinden Sie Drive, SharePoint oder eine Website, und neue Dateien kommen von selbst."
+      "keepInSyncWhy": "Verbinden Sie Drive, SharePoint oder eine Website, und neue Dateien kommen von selbst.",
+      "readingPage": "Liest Seite {page, number} von {total, number}"
     },
     "mcp-servers": {
       "integrations": "Integrationen",
@@ -10095,7 +10093,6 @@
       "nobodyHasAddedContext": "Noch hat niemand eine Kontextdatei für diese Organisation hinzugefügt.",
       "newContext2": "Neue Kontextdatei",
       "nameHowItIsReferred": "Der Name ist, wie auf diese Datei verwiesen wird, und er lässt sich nicht ändern. Alles andere hier schon.",
-      "agentsBoundContextWill": "An diese Datei gebundene Agents laufen ab ihrem nächsten Run ohne sie. Das lässt sich nicht rückgängig machen.",
       "delete": "Löschen"
     },
     "maintenance": {
@@ -10503,8 +10500,6 @@
           "delete": "Löschen",
           "edited": "bearbeitet",
           "deleteTitle": "Diesen Kommentar löschen?",
-          "deleteThread": "Seine Antworten werden mit ihm gelöscht.",
-          "deleteOne": "Dies kann nicht rückgängig gemacht werden.",
           "unreached": "Nicht benachrichtigt, da sie diese Tabelle nicht öffnen können: {names}",
           "answering": "{agent} antwortet…",
           "notAnswered": "{agent} konnte nicht antworten.",
@@ -10938,9 +10933,6 @@
       "alertToggle": "Warnung {name} ist aktiv",
       "alertEditNamed": "Warnung {name} bearbeiten",
       "alertDeleteNamed": "Warnung {name} löschen",
-      "alertDeleteTitle": "Diese Warnung löschen?",
-      "alertDeleteDetail": "{name} informiert nicht mehr über das Protokoll dieses Workflows. Bisherige Benachrichtigungen bleiben.",
-      "alertDelete": "Warnung löschen",
       "runRetry": "Ab dem fehlgeschlagenen Schritt wiederholen",
       "runRetried": "Wiederholung gestartet",
       "runStepResolve": "Klären",
@@ -11699,8 +11691,6 @@
     "toggleCommand": "/{name} aktivieren",
     "commandCreated": "/{name} erstellt.",
     "commandUpdated": "/{name} aktualisiert.",
-    "commandDeleted": "/{name} gelöscht.",
-    "confirmDeleteCommand": "Der Befehl und sein gespeicherter Prompt werden gelöscht. Bestehende Gespräche bleiben erhalten.",
     "noCustomCommandsYet": "Noch keine eigenen Befehle",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Der Prompt darf nicht leer sein.",
@@ -12641,7 +12631,9 @@
     "pageNotFound": {
       "title": "Seite nicht gefunden",
       "description": "Diese Adresse führt zu keiner Seite. Sie wurde vielleicht verschoben, oder der Link enthält einen Tippfehler."
-    }
+    },
+    "undoRemoval": "Rückgängig",
+    "removedNamed": "{name} gelöscht"
   },
   "vault": {
     "webhookCredentials": "Webhook-Zugangsdaten",
@@ -13070,7 +13062,6 @@
     "createdSecretNote": "Kopieren Sie es jetzt – danach wird es nicht mehr angezeigt. Der Provider signiert jede Zustellung damit.",
     "done": "Fertig",
     "deleteTitle": "Diesen Trigger löschen?",
-    "deleteConfirm": "Der Agent hört auf, sich selbst auszuführen. Das lässt sich nicht rückgängig machen.",
     "linearSecretRotation": "Wenn Linear das Signing Secret ändert, erstellen Sie einen neuen Trigger mit dem neuen Secret und aktualisieren Sie die Webhook-URL in Linear.",
     "rotateSecretTitle": "Signatur-Secret",
     "rotateSecretHelp": "Das Rotieren ersetzt das Secret, das Zustellungen authentifiziert. Das alte funktioniert ab dem Rotieren nicht mehr.",
@@ -20581,7 +20572,6 @@
       "resume": "Fortsetzen",
       "delete": "Löschen",
       "deleteTitle": "Diese Suite löschen?",
-      "deleteConfirm": "{name} und ihre Ergebnisse werden entfernt. Die Eval-Runs, die sie gestartet hat, bleiben.",
       "resultsCouldNotBeRead": "Die Ergebnisse konnten nicht gelesen werden.",
       "noResults": "Noch keine Ergebnisse. Ein Ergebnis erscheint beim nächsten Lauf der Suite.",
       "resultCount": "{count, plural, =1 {1 Ergebnis} other {# Ergebnisse}}",

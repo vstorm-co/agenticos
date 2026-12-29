@@ -25,3 +25,15 @@ export function answerMood(message: ChatMessage): AvatarMood | undefined {
   if (last?.toolCall) return callMood(last.toolCall);
   return last?.type === "text" && last.content ? "writing" : "thinking";
 }
+
+/** Whether the conversation's last message is an answer that came whole. */
+export function endedWithAnswer(last: ChatMessage | undefined): boolean {
+  return (
+    last?.role === "assistant" &&
+    !last.isStreaming &&
+    !last.wasStopped &&
+    !last.runFailed &&
+    !last.runError &&
+    !last.runWaitingFor
+  );
+}

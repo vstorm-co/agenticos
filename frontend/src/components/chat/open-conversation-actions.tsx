@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import {
   Dialog,
@@ -29,6 +30,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { useConversations } from "@/hooks";
 import { BOARD_COLUMNS, useSetWorkStatus } from "@/hooks/use-conversation-board";
 import { cn } from "@/lib/utils";
+import { conversationRemoval, REMOVAL_UNDO_MS, useRemovalStore } from "@/stores/removal-store";
 import type { Conversation, WorkStatus } from "@/types";
 import { RenameConversationForm } from "./conversation-sidebar";
 import { ShareDialog } from "./share-dialog";
@@ -120,6 +122,9 @@ export function OpenConversationActions({
   const t = useTranslations("chat");
   const { setFavourite, archiveConversation, unarchiveConversation, deleteConversation } =
     useConversations();
+  const tUi = useTranslations("ui");
+  const remove = useRemovalStore((state) => state.remove);
+  const undo = useRemovalStore((state) => state.undo);
   const favourite = conversation.is_favourite === true;
   const setStatus = useSetWorkStatus();
   const status = conversation.work_status ?? null;
@@ -150,6 +155,15 @@ export function OpenConversationActions({
   const act = (run: () => void) => () => {
     onDone?.();
     run();
+  };
+  // Its row may be out of sight, on a phone or with the list closed: undone from here too.
+  const removeConversation = () => {
+    const key = conversationRemoval(conversation.id);
+    remove(key, () => deleteConversation(conversation.id));
+    toast(tUi("removedNamed", { name: conversation.title || t("newConversation") }), {
+      duration: REMOVAL_UNDO_MS,
+      action: { label: tUi("undoRemoval"), onClick: () => undo(key) },
+    });
   };
   const statusName = status ? t(`workStatus.${status}`) : t("workStatus.label");
 
@@ -213,12 +227,7 @@ export function OpenConversationActions({
           onClick={act(() => void archiveConversation(conversation.id))}
         />
       )}
-      <Tile
-        icon={Trash2}
-        label={t("delete")}
-        destructive
-        onClick={act(() => void deleteConversation(conversation.id))}
-      />
+      <Tile icon={Trash2} label={t("delete")} destructive onClick={act(removeConversation)} />
     </>
   );
 

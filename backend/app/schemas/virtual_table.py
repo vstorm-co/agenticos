@@ -1007,6 +1007,9 @@ class FillRead(_Schema):
     failed: int
     skipped: int
     queued: int = Field(description="Cells still waiting.")
+    asking_record_id: UUID | None = Field(
+        default=None, description="The record whose cell the agent is filling right now, if any."
+    )
     cost_usd: Decimal
     created_at: datetime
     finished_at: datetime | None

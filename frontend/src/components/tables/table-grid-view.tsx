@@ -37,6 +37,8 @@ import { EmptyState } from "@/components/states";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
 import { cellProblem, isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
 import { recordCellText } from "@/lib/format-cell-value";
+import { FillCursor } from "./fill-cursor";
+import { useFillCursors } from "@/hooks/use-fill-cursors";
 import { cn } from "@/lib/utils";
 import { useTableViewStore } from "@/stores";
 import {
@@ -242,6 +244,8 @@ export function TableGridView({
   const setConflict = useTableViewStore((state) => state.setConflict);
   const aggregates = useAggregateChoices(tableId, viewId);
 
+  const cursors = useFillCursors(tableId, columns);
+
   const [editing, setEditing] = useState<EditingCell | null>(null);
   const [shown, setShown] = useState<CellAt | null>(null);
   const editingRecord = shown?.recordId;
@@ -441,7 +445,17 @@ export function TableGridView({
 
   /** A cell, with the mark of the agent that filled it beside it, if one did. */
   const renderCell = (column: ColumnDef, record: RecordRead) => {
-    const cell = renderValueCell(column, record);
+    const cursor = cursors[column.id];
+    const value = renderValueCell(column, record);
+    const cell =
+      cursor?.recordId === record.id ? (
+        <div className="relative">
+          {value}
+          <FillCursor columnId={column.id} cursor={cursor} />
+        </div>
+      ) : (
+        value
+      );
     const meta = record.cell_meta?.[column.id];
     if (meta === undefined) return cell;
     return (

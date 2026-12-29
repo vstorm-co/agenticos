@@ -835,7 +835,6 @@
       }
     },
     "conversationArchived": "Ta rozmowa jest zarchiwizowana",
-    "conversationDeleted": "Rozmowa usunięta",
     "conversationRenamed": "Nazwa rozmowy zmieniona",
     "conversationRestored": "Rozmowa przywrócona",
     "conversationShared": "Konwersacja udostępniona",
@@ -4464,8 +4463,6 @@
       "refreshFailedTitle": "Nie udało się odświeżyć tej bazy wiedzy",
       "remove": "Usuń",
       "removeDocument": "Usuń dokument",
-      "removeDocumentTitle": "Usunąć {filename}?",
-      "removeDocumentWarning": "Plik i wszystko, co z niego zaindeksowano, zostaną usunięte z tej bazy wiedzy.",
       "removeSource": "Usuń źródło",
       "removeSource2": "Usuń źródło",
       "retry": "Spróbuj ponownie",
@@ -4512,7 +4509,8 @@
       "showFailed": "Pokaż je",
       "fullView": "Pełny widok",
       "keepInSync": "Synchronizuj pliki",
-      "keepInSyncWhy": "Połącz Drive, SharePoint lub stronę, a nowe pliki pojawią się same."
+      "keepInSyncWhy": "Połącz Drive, SharePoint lub stronę, a nowe pliki pojawią się same.",
+      "readingPage": "Czytam stronę {page, number} z {total, number}"
     },
     "mcp-servers": {
       "integrations": "Integracje",
@@ -5672,8 +5670,6 @@
           "delete": "Usuń",
           "edited": "edytowano",
           "deleteTitle": "Usunąć ten komentarz?",
-          "deleteThread": "Odpowiedzi zostaną usunięte razem z nim.",
-          "deleteOne": "Tego nie da się cofnąć.",
           "unreached": "Bez powiadomienia, bo nie mogą otworzyć tej tabeli: {names}",
           "answering": "{agent} odpowiada…",
           "notAnswered": "{agent} nie zdołał odpowiedzieć.",
@@ -6107,9 +6103,6 @@
       "alertToggle": "Alert {name} jest włączony",
       "alertEditNamed": "Edytuj alert {name}",
       "alertDeleteNamed": "Usuń alert {name}",
-      "alertDeleteTitle": "Usunąć ten alert?",
-      "alertDeleteDetail": "{name} przestaje powiadamiać o dzienniku tego workflow. Dotychczasowe powiadomienia zostają.",
-      "alertDelete": "Usuń alert",
       "runRetry": "Ponów od nieudanego kroku",
       "runRetried": "Ponowienie uruchomione",
       "runStepResolve": "Rozstrzygnij",
@@ -6672,7 +6665,6 @@
       "nobodyHasAddedContext": "Nikt jeszcze nie dodał pliku kontekstu w tej organizacji.",
       "newContext2": "Nowy plik kontekstu",
       "nameHowItIsReferred": "Nazwa to sposób odwoływania się do pliku i nie może się zmienić. Wszystko inne tutaj może.",
-      "agentsBoundContextWill": "Agenci powiązani z tym plikiem będą działać bez niego od następnego runu. Tego nie da się cofnąć.",
       "delete": "Usuń"
     },
     "maintenance": {
@@ -8195,7 +8187,9 @@
     "pageNotFound": {
       "title": "Nie ma takiej strony",
       "description": "Ten adres nie prowadzi do żadnej strony. Mogła zostać przeniesiona albo link ma literówkę."
-    }
+    },
+    "undoRemoval": "Cofnij",
+    "removedNamed": "Usunięto: {name}"
   },
   "states": {
     "loading": "Wczytywanie"
@@ -11305,8 +11299,6 @@
     "toggleCommand": "Włącz /{name}",
     "commandCreated": "Utworzono /{name}.",
     "commandUpdated": "Zaktualizowano /{name}.",
-    "commandDeleted": "Usunięto /{name}.",
-    "confirmDeleteCommand": "Usuniesz komendę i zapisany prompt. Istniejące rozmowy zostaną zachowane.",
     "noCustomCommandsYet": "Nie ma jeszcze własnych poleceń",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt nie może być pusty.",
@@ -11806,7 +11798,6 @@
     "createdSecretNote": "Skopiuj go teraz - po zamknięciu nie zostanie już pokazany. Dostawca podpisuje nim każdą dostawę.",
     "done": "Gotowe",
     "deleteTitle": "Usunąć ten wyzwalacz?",
-    "deleteConfirm": "Agent przestanie uruchamiać się sam. Tej operacji nie można cofnąć.",
     "linearSecretRotation": "Jeśli Linear zmieni signing secret, utwórz nowy trigger z nowym sekretem i zaktualizuj URL webhooka w Linear.",
     "rotateSecretTitle": "Sekret podpisujący",
     "rotateSecretHelp": "Rotacja zastępuje sekret uwierzytelniający dostarczenia. Poprzedni przestaje działać w momencie rotacji.",
@@ -12544,7 +12535,6 @@
     "publishCallerMoveGone": "Przenieś {name} na v{version} - przypięta wersja już nie istnieje",
     "publishCallerLocked": "Nie możesz ponownie opublikować {name}, więc zachowuje swoją przypiętą wersję.",
     "publishCallersHidden": "{count, plural, one {Jeszcze # agent, którego nie widzisz, deleguje do tego agenta i zachowuje przypiętą wersję.} few {Jeszcze # agenci, których nie widzisz, delegują do tego agenta i zachowują przypięte wersje.} many {Jeszcze # agentów, których nie widzisz, deleguje do tego agenta i zachowuje przypięte wersje.} other {Jeszcze # agenta, których nie widzisz, deleguje do tego agenta i zachowuje przypięte wersje.}}",
-    "publishedVersionWithCallers": "Opublikowano v{version} i przeniesiono na nią: {callers}",
     "publishFirstCreatesProduction": "To pierwsza publikacja, więc tworzy produkcję na v{version} - agent musi mieć gdzie działać.",
     "publishFreezesDraft": "Wersja robocza zostaje zamrożona jako v{version} - opublikowana wersja nigdy się nie zmienia.",
     "publishMovesFollower": "{name} podąża za każdą publikacją, więc przechodzi na v{version}.",
@@ -13334,7 +13324,8 @@
     },
     "startChat": "Zacznij rozmowę",
     "chatWith": "Zacznij rozmowę z: {name}",
-    "chatShort": "Czat"
+    "chatShort": "Czat",
+    "versionLive": "Wersja {version} działa"
   },
   "steps": {
     "skills-gallery": {
@@ -20729,7 +20720,6 @@
       "resume": "Wznów",
       "delete": "Usuń",
       "deleteTitle": "Usunąć tę suitę?",
-      "deleteConfirm": "{name} i jej wyniki zostaną usunięte. Runy ewaluacji, które uruchomiła, zostają.",
       "resultsCouldNotBeRead": "Nie udało się odczytać wyników.",
       "noResults": "Brak wyników. Wynik pojawi się przy następnym uruchomieniu suity.",
       "resultCount": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",

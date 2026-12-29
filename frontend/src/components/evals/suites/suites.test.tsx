@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { useRemovalStore } from "@/stores/removal-store";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -245,9 +246,9 @@ describe("EvalSuitesCard", () => {
     });
 
     await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
-    const confirm = screen.getByRole("dialog", { name: "Delete this suite?" });
-    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
-    expect((hooks.remove as Mutation).mutate).toHaveBeenCalledWith("suite-1");
+    expect(screen.getByRole("button", { name: /Undo/ })).toBeVisible();
+    await act(async () => useRemovalStore.getState().flush());
+    expect((hooks.remove as Mutation).mutateAsync).toHaveBeenCalledWith("suite-1");
   });
 });
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { UserPlus } from "lucide-react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -132,4 +132,24 @@ it("ends with a setup step, put off until its reminder", async () => {
   expect(screen.getByRole("link")).toHaveAttribute("href", step.href);
   await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
   expect(later).toHaveBeenCalledOnce();
+});
+
+it("answers a card swiped aside: right approves, left rejects, and only rejects what it may not approve", async () => {
+  const swipe = (name: string, to: number) => {
+    const card = screen
+      .getByText(name)
+      .closest("li")!
+      .querySelector("[data-held-row] > div > div")!;
+    const row = card.querySelector(".touch-pan-y") ?? card;
+    fireEvent.pointerDown(row, { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(row, { pointerId: 1, pointerType: "touch", clientX: to, clientY: 0 });
+    fireEvent.pointerUp(row, { pointerId: 1, pointerType: "touch" });
+  };
+  show({ tools: [invite("ann"), invite("bob"), invite("cat", { may_approve: false })] });
+  swipe("ann@example.com", 160);
+  await waitFor(() => expect(decide).toHaveBeenCalledWith({ id: "ann", approved: true }));
+  swipe("bob@example.com", -160);
+  await waitFor(() => expect(decide).toHaveBeenCalledWith({ id: "bob", approved: false }));
+  swipe("cat@example.com", 160);
+  expect(decide).toHaveBeenCalledTimes(2);
 });

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRemovalStore } from "@/stores/removal-store";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -832,14 +833,13 @@ describe("RecordComments", () => {
     );
   });
 
-  it("deletes a comment after asking", async () => {
+  it("deletes a comment, its replies with it, once it can no longer be undone", async () => {
     comments = [comment()];
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/replies are deleted with it/i)).toBeTruthy();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(apiClient.delete).not.toHaveBeenCalled();
+    act(() => useRemovalStore.getState().flush());
     await waitFor(() =>
       expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/k1"),
     );
@@ -904,9 +904,8 @@ describe("RecordComments", () => {
     expect(screen.getAllByRole("combobox", { name: "Comment" })).toHaveLength(1);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]!);
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: /Done deleted/ }));
+    act(() => useRemovalStore.getState().flush());
     expect(apiClient.delete).not.toHaveBeenCalled();
   });
 

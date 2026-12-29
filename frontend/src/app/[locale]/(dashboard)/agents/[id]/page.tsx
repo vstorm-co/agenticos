@@ -1736,14 +1736,16 @@ function AgentBuilderPage({ params }: PageProps) {
           onConfirm={async (updateCallers) => {
             try {
               await publish.mutateAsync({ updateCallers });
-              setPublishOpen(false);
-              // Once others use it, a publish is an update and needs no next step.
-              if (!isSystem && (nextVersion === 1 || agent.visibility !== "org"))
-                setPublished(nextVersion);
+              return true;
             } catch {
               // The hook already toasts the refusal; the dialog stays open so
               // the retry is one click rather than a re-run of validation.
+              return false;
             }
+          }}
+          onPublished={(version) => {
+            // Once others use it, a publish is an update and needs no next step.
+            if (!isSystem && (version === 1 || agent.visibility !== "org")) setPublished(version);
           }}
         >
           {canViewRuns && (

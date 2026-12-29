@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { UndoTime } from "@/components/ui/undo-row";
 import { Button } from "@/components/ui";
 import { ANSWER_UNDO_MS } from "@/lib/answer-undo";
 import { cn } from "@/lib/utils";
@@ -137,11 +138,7 @@ export function UndoAnswer({ answer, className }: { answer: HeldAnswer; classNam
       onClick={answer.undo}
       className={cn("relative overflow-hidden", className)}
     >
-      <span
-        aria-hidden
-        className={styles.time}
-        style={{ animationDuration: `${ANSWER_UNDO_MS}ms` }}
-      />
+      <UndoTime ms={ANSWER_UNDO_MS} />
       <span role="status" className="relative inline-flex items-center gap-1.5">
         <svg
           viewBox="0 0 20 20"

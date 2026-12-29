@@ -1,6 +1,12 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { qk } from "@/lib/query-keys";
 import {
@@ -28,10 +34,14 @@ function settled(status: FillStatus | undefined): number {
  * the grid shows them as they land rather than when the person reloads.
  */
 export function useColumnFill(tableId: string, columnId: string) {
-  const queryClient = useQueryClient();
-  return useQuery({
+  return useQuery(fillQuery(tableId, columnId));
+}
+
+/** The query itself, for a grid that reads several columns' fills at once. */
+export function fillQuery(tableId: string, columnId: string) {
+  return queryOptions({
     queryKey: qk.tables.fill(tableId, columnId),
-    queryFn: async () => {
+    queryFn: async ({ client: queryClient }) => {
       const before = queryClient.getQueryData<FillStatus>(qk.tables.fill(tableId, columnId));
       const status = await getFillStatus(tableId, columnId);
       if (before !== undefined && settled(status) !== settled(before)) {

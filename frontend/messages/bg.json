@@ -705,7 +705,6 @@
     "publishCallerMoveGone": "Преместване на {name} на v{version}: фиксираната версия вече не съществува",
     "publishCallerLocked": "Нямате право да публикувате отново {name}, затова той запазва фиксираната си версия.",
     "publishCallersHidden": "{count, plural, one {Още # agent, който не виждате, също делегира на този и запазва фиксираната си версия.} other {Още # agent-а, които не виждате, също делегират на този и запазват фиксираните си версии.}}",
-    "publishedVersionWithCallers": "Публикувана е v{version} и {callers} са преместени на нея",
     "publishFirstCreatesProduction": "Това е първото публикуване, затова се създава production на v{version}: agent-ът трябва да има къде да работи.",
     "publishFreezesDraft": "Черновата се замразява като v{version}. Публикуваната версия никога не се променя.",
     "publishMovesFollower": "{name} следва всяко публикуване, затова преминава на v{version}.",
@@ -1495,7 +1494,8 @@
     },
     "startChat": "Започнете чат",
     "chatWith": "Започнете чат с {name}",
-    "chatShort": "Чат"
+    "chatShort": "Чат",
+    "versionLive": "Версия {version} е активна"
   },
   "auth": {
     "mfa": {
@@ -1929,7 +1929,6 @@
       }
     },
     "conversationArchived": "Този разговор е архивиран",
-    "conversationDeleted": "Разговорът е изтрит",
     "conversationRenamed": "Разговорът е преименуван",
     "conversationRestored": "Разговорът е възстановен",
     "conversationShared": "Разговорът е споделен",
@@ -8506,9 +8505,6 @@
       "alertToggle": "Предупреждението {name} е включено",
       "alertEditNamed": "Редактиране на предупреждението {name}",
       "alertDeleteNamed": "Изтриване на предупреждението {name}",
-      "alertDeleteTitle": "Да се изтрие ли това предупреждение?",
-      "alertDeleteDetail": "{name} спира да известява хората за журнала на този работен процес. Минали известия остават.",
-      "alertDelete": "Изтриване на предупреждението",
       "runRetry": "Повторен опит от неуспешната стъпка",
       "runRetried": "Повторният опит е стартиран",
       "runStepResolve": "Решаване",
@@ -9778,8 +9774,6 @@
       "refreshFailedTitle": "Базата знания не можа да бъде опреснена",
       "remove": "Премахване",
       "removeDocument": "Премахване на документа",
-      "removeDocumentTitle": "Да се премахне ли {filename}?",
-      "removeDocumentWarning": "Файлът и всичко индексирано от него се премахват от тази база знания.",
       "removeSource": "Премахване на източника",
       "removeSource2": "Премахване на източника",
       "retry": "Нов опит",
@@ -9829,7 +9823,8 @@
       "showFailed": "Показване",
       "fullView": "Пълен изглед",
       "keepInSync": "Синхронизиране на файловете",
-      "keepInSyncWhy": "Свържете Drive, SharePoint или уебсайт и новите файлове ще идват сами."
+      "keepInSyncWhy": "Свържете Drive, SharePoint или уебсайт и новите файлове ще идват сами.",
+      "readingPage": "Чете страница {page, number} от {total, number}"
     },
     "mcp-servers": {
       "integrations": "Интеграции",
@@ -10906,7 +10901,6 @@
       "nobodyHasAddedContext": "Все още никой не е добавил файл с контекст за тази организация.",
       "newContext2": "Нов файл с контекст",
       "nameHowItIsReferred": "Името е начинът, по който се посочва този файл, и не може да се променя. Всичко останало тук може.",
-      "agentsBoundContextWill": "Agent-ите, свързани с този файл, ще работят без него от следващия си run. Действието е необратимо.",
       "delete": "Изтриване"
     },
     "maintenance": {
@@ -11314,8 +11308,6 @@
           "delete": "Изтриване",
           "edited": "редактиран",
           "deleteTitle": "Да се изтрие ли този коментар?",
-          "deleteThread": "Отговорите към него се изтриват заедно с него.",
-          "deleteOne": "Действието е необратимо.",
           "unreached": "Не са уведомени, защото не могат да отворят тази таблица: {names}",
           "answering": "{agent} отговаря…",
           "notAnswered": "{agent} не успя да отговори.",
@@ -11880,8 +11872,6 @@
     "toggleCommand": "Включване на /{name}",
     "commandCreated": "Командата /{name} е създадена.",
     "commandUpdated": "Командата /{name} е обновена.",
-    "commandDeleted": "Командата /{name} е изтрита.",
-    "confirmDeleteCommand": "Това премахва командата и запазения ѝ prompt. Съществуващите разговори се запазват.",
     "noCustomCommandsYet": "Все още няма потребителски команди",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt-ът не може да е празен.",
@@ -12823,7 +12813,9 @@
     "pageNotFound": {
       "title": "Страницата не е намерена",
       "description": "Този адрес не води до страница. Може да е преместена или връзката да е сгрешена."
-    }
+    },
+    "undoRemoval": "Отмяна",
+    "removedNamed": "Изтрито: {name}"
   },
   "vault": {
     "webhookCredentials": "Данни за достъп за webhook",
@@ -13262,7 +13254,6 @@
     "createdSecretNote": "Копирайте го сега: след това не се показва повече. Provider-ът подписва с него всяка доставка.",
     "done": "Готово",
     "deleteTitle": "Да се изтрие ли този тригер?",
-    "deleteConfirm": "Agent-ът спира да се изпълнява сам. Това не може да се отмени.",
     "linearSecretRotation": "Ако Linear смени своя секрет за подписване, създайте нов тригер с новия секрет и обновете webhook URL в Linear.",
     "rotateSecretTitle": "Секрет за подписване",
     "rotateSecretHelp": "Подмяната заменя секрета, който удостоверява доставките. Старият спира да работи в момента на подмяната.",
@@ -20962,7 +20953,6 @@
       "resume": "Възобновяване",
       "delete": "Изтриване",
       "deleteTitle": "Изтриване на този комплект?",
-      "deleteConfirm": "{name} и резултатите му се премахват. Стартираните от него run-ове на оценяване остават.",
       "resultsCouldNotBeRead": "Резултатите не можаха да се прочетат.",
       "noResults": "Още няма резултати. Резултат се появява при следващото пускане на комплекта.",
       "resultCount": "{count, plural, =1 {1 резултат} one {# резултат} other {# резултата}}",

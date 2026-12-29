@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { ChatMessage, MessagePart, ToolCall } from "@/types";
 
-import { answerMood } from "./answer-mood";
+import { answerMood, endedWithAnswer } from "./answer-mood";
 
 const answer = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   id: "m-1",
@@ -49,4 +49,12 @@ it("droops over a run that failed, and wears its plain face once done", () => {
   expect(answerMood(answer({ isStreaming: false, runFailed: true }))).toBe("stopped");
   expect(answerMood(answer({ isStreaming: false, runError: "Out of budget" }))).toBe("stopped");
   expect(answerMood(answer({ isStreaming: false }))).toBeUndefined();
+});
+
+it("ended with an answer only when nothing cut it short", () => {
+  expect(endedWithAnswer(undefined)).toBe(false);
+  expect(endedWithAnswer(answer({ role: "user", isStreaming: false }))).toBe(false);
+  expect(endedWithAnswer(answer())).toBe(false);
+  expect(endedWithAnswer(answer({ isStreaming: false, wasStopped: true }))).toBe(false);
+  expect(endedWithAnswer(answer({ isStreaming: false }))).toBe(true);
 });

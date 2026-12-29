@@ -716,7 +716,9 @@
     "pageNotFound": {
       "title": "Sayfa bulunamadı",
       "description": "Bu adres bir sayfaya götürmüyor. Sayfa taşınmış olabilir ya da bağlantıda yazım hatası var."
-    }
+    },
+    "undoRemoval": "Geri al",
+    "removedNamed": "{name} silindi"
   },
   "notifications": {
     "outcome": {
@@ -4097,8 +4099,6 @@
       "refreshFailedTitle": "Bilgi tabanı yenilenemedi",
       "remove": "Kaldır",
       "removeDocument": "Belgeyi kaldır",
-      "removeDocumentTitle": "{filename} kaldırılsın mı?",
-      "removeDocumentWarning": "Dosya ve dosyadan dizine eklenen her şey bu bilgi tabanından kaldırılır.",
       "removeSource": "Kaynağı kaldır",
       "removeSource2": "Kaynağı kaldır",
       "retry": "Yeniden dene",
@@ -4136,7 +4136,8 @@
       "revertPendingChanges": "Geri al",
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
-      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
+      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir.",
+      "readingPage": "Sayfa okunuyor: {page, number} / {total, number}"
     },
     "orgs": {
       "memberDetails": "{name} kişisinin ayrıntıları",
@@ -5134,8 +5135,6 @@
           "delete": "Sil",
           "edited": "düzenlendi",
           "deleteTitle": "Bu yorum silinsin mi?",
-          "deleteThread": "Yanıtları da onunla birlikte silinir.",
-          "deleteOne": "Bu işlem geri alınamaz.",
           "unreached": "Bu tabloyu açamadıkları için bildirilmedi: {names}",
           "answering": "{agent} yanıtlıyor…",
           "notAnswered": "{agent} yanıt veremedi.",
@@ -5564,7 +5563,6 @@
       "nobodyHasAddedContext": "Bu kuruluş için henüz kimse bağlam dosyası eklemedi.",
       "newContext2": "Yeni bağlam dosyası",
       "nameHowItIsReferred": "Dosyanın adı, ona nasıl başvurulacağını belirler ve değiştirilemez. Buradaki diğer her şey değiştirilebilir.",
-      "agentsBoundContextWill": "Bu dosyaya bağlı agentlar, sonraki runlarından itibaren dosya olmadan çalışır. Bu işlem geri alınamaz.",
       "delete": "Sil"
     },
     "adminUpdates": {
@@ -6090,9 +6088,6 @@
       "alertToggle": "{name} uyarısı açık",
       "alertEditNamed": "{name} uyarısını düzenle",
       "alertDeleteNamed": "{name} uyarısını sil",
-      "alertDeleteTitle": "Bu uyarı silinsin mi?",
-      "alertDeleteDetail": "{name}, bu workflowun loguyla ilgili bildirimleri durdurur. Önceki bildirimler korunur.",
-      "alertDelete": "Uyarıyı sil",
       "runRetry": "Başarısız adımdan yeniden dene",
       "runRetried": "Yeniden deneme başlatıldı",
       "runStepResolve": "Çözümle",
@@ -9239,7 +9234,6 @@
     "publishCallerMoveGone": "{name} agent'ını v{version} sürümüne taşı - sabitlediği sürüm artık yok",
     "publishCallerLocked": "{name} agent'ını yeniden yayınlayamazsınız, bu yüzden sabitlediği sürümde kalır.",
     "publishCallersHidden": "{count, plural, other {Göremediğiniz # agent daha bu agent'a görev devrediyor ve sabitlediği sürümde kalıyor.}}",
-    "publishedVersionWithCallers": "v{version} yayınlandı ve {callers} bu sürüme taşındı",
     "publishFirstCreatesProduction": "Bu ilk yayın; dolayısıyla v{version} sürümünü production olarak oluşturur. Agent'ın çalışacağı bir yer olmalıdır.",
     "publishFreezesDraft": "Taslak v{version} olarak sabitlenir; yayınlanmış sürüm değişmez.",
     "publishMovesFollower": "{name} her yayını izlediğinden v{version} sürümüne geçer.",
@@ -9910,7 +9904,8 @@
       "checkHint": "Şimdi birkaç soru, sonraki sürümlerle karşılaştırmak için",
       "chat": "Sohbette aç",
       "close": "Kapat"
-    }
+    },
+    "versionLive": "Sürüm {version} yayında"
   },
   "dashboard": {
     "edit": {
@@ -12333,7 +12328,6 @@
       }
     },
     "conversationArchived": "Bu konuşma arşivlendi",
-    "conversationDeleted": "Konuşma silindi",
     "conversationRenamed": "Konuşmanın adı değiştirildi",
     "conversationRestored": "Konuşma geri yüklendi",
     "conversationShared": "Konuşma paylaşıldı",
@@ -14415,8 +14409,6 @@
     "toggleCommand": "/{name} etkinleştir",
     "commandCreated": "/{name} oluşturuldu.",
     "commandUpdated": "/{name} güncellendi.",
-    "commandDeleted": "/{name} silindi.",
-    "confirmDeleteCommand": "Komut ve kayıtlı istemi silinir. Mevcut konuşmalar korunur.",
     "noCustomCommandsYet": "Henüz özel komut yok",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt boş olamaz.",
@@ -15196,7 +15188,6 @@
     "createdSecretNote": "Şimdi kopyalayın; daha sonra yeniden gösterilmez. Provider her isteği bununla imzalar.",
     "done": "Bitti",
     "deleteTitle": "Bu trigger silinsin mi?",
-    "deleteConfirm": "Agent artık kendi kendine çalışmaz. Bu işlem geri alınamaz.",
     "rotateSecretTitle": "İmzalama secret’ı",
     "rotateSecretHelp": "Secret’ı yenilemek, istekleri doğrulayan secret’ı değiştirir. Yenilediğiniz anda eski secret çalışmaz.",
     "rotateSecret": "İmzalama secret’ını yenile",
@@ -29302,7 +29293,6 @@
       "resume": "Sürdür",
       "delete": "Sil",
       "deleteTitle": "Bu test paketi silinsin mi?",
-      "deleteConfirm": "{name} ve sonuçları kaldırılır. Başlattığı eval run'ları kalır.",
       "resultsCouldNotBeRead": "Sonuçlar okunamadı.",
       "noResults": "Henüz sonuç yok. Test paketi bir sonraki çalıştığında bir sonuç görünür.",
       "resultCount": "{count, plural, =1 {1 sonuç} other {# sonuç}}",

@@ -705,7 +705,6 @@
     "publishCallerMoveGone": "Sposta {name} alla v{version}: la versione fissata non esiste più",
     "publishCallerLocked": "Non puoi ripubblicare {name}, quindi mantiene la versione fissata.",
     "publishCallersHidden": "{count, plural, one {Anche un altro agent che non puoi vedere delega a questo e mantiene la versione fissata.} other {Anche altri # agent che non puoi vedere delegano a questo e mantengono le versioni fissate.}}",
-    "publishedVersionWithCallers": "Pubblicata la v{version}. Ora la usano anche: {callers}",
     "publishFirstCreatesProduction": "Questa è la prima pubblicazione, quindi crea la produzione sulla v{version}: l'agent deve avere un posto in cui essere eseguito.",
     "publishFreezesDraft": "La bozza viene congelata come v{version}: una versione pubblicata non cambia mai.",
     "publishMovesFollower": "{name} segue ogni pubblicazione, quindi passa alla v{version}.",
@@ -1495,7 +1494,8 @@
     },
     "startChat": "Avvia una chat",
     "chatWith": "Avvia una chat con {name}",
-    "chatShort": "Chat"
+    "chatShort": "Chat",
+    "versionLive": "La versione {version} è attiva"
   },
   "auth": {
     "mfa": {
@@ -1929,7 +1929,6 @@
       }
     },
     "conversationArchived": "Questa conversazione è archiviata",
-    "conversationDeleted": "Conversazione eliminata",
     "conversationRenamed": "Conversazione rinominata",
     "conversationRestored": "Conversazione ripristinata",
     "conversationShared": "Conversazione condivisa",
@@ -8275,9 +8274,6 @@
       "alertToggle": "L'avviso {name} è attivo",
       "alertEditNamed": "Modifica avviso {name}",
       "alertDeleteNamed": "Elimina avviso {name}",
-      "alertDeleteTitle": "Eliminare questo avviso?",
-      "alertDeleteDetail": "{name} smetterà di inviare notifiche sul log di questo workflow. Le notifiche passate restano.",
-      "alertDelete": "Elimina avviso",
       "runRetry": "Riprova dal passaggio fallito",
       "runRetried": "Nuovo tentativo avviato",
       "runStepResolve": "Risolvi",
@@ -9547,8 +9543,6 @@
       "refreshFailedTitle": "Impossibile aggiornare questa base di conoscenza",
       "remove": "Rimuovi",
       "removeDocument": "Rimuovi documento",
-      "removeDocumentTitle": "Rimuovere {filename}?",
-      "removeDocumentWarning": "Il file e tutto ciò che ne è stato indicizzato vengono rimossi da questa base di conoscenza.",
       "removeSource": "Rimuovi fonte",
       "removeSource2": "Rimuovi fonte",
       "retry": "Riprova",
@@ -9598,7 +9592,8 @@
       "showFailed": "Mostrali",
       "fullView": "Vista completa",
       "keepInSync": "Mantieni i file sincronizzati",
-      "keepInSyncWhy": "Collega Drive, SharePoint o un sito web e i nuovi file arrivano da soli."
+      "keepInSyncWhy": "Collega Drive, SharePoint o un sito web e i nuovi file arrivano da soli.",
+      "readingPage": "Lettura della pagina {page, number} di {total, number}"
     },
     "mcp-servers": {
       "integrations": "Integrazioni",
@@ -10675,7 +10670,6 @@
       "nobodyHasAddedContext": "Nessuno ha ancora aggiunto un file di contesto per questa organizzazione.",
       "newContext2": "Nuovo file di contesto",
       "nameHowItIsReferred": "Il nome identifica questo file e non può essere modificato. Tutto il resto sì.",
-      "agentsBoundContextWill": "Gli agent collegati a questo file non lo avranno più a partire dal prossimo run. L'operazione non può essere annullata.",
       "delete": "Elimina"
     },
     "maintenance": {
@@ -11083,8 +11077,6 @@
           "delete": "Elimina",
           "edited": "modificato",
           "deleteTitle": "Eliminare questo commento?",
-          "deleteThread": "Verranno eliminate anche le risposte.",
-          "deleteOne": "Questa azione non può essere annullata.",
           "unreached": "Non avvisati perché non possono aprire questa tabella: {names}",
           "answering": "{agent} sta rispondendo…",
           "notAnswered": "{agent} non ha potuto rispondere.",
@@ -11649,8 +11641,6 @@
     "toggleCommand": "Abilita /{name}",
     "commandCreated": "/{name} creato.",
     "commandUpdated": "/{name} aggiornato.",
-    "commandDeleted": "/{name} eliminato.",
-    "confirmDeleteCommand": "Il comando e il suo prompt salvato verranno rimossi. Le conversazioni esistenti restano.",
     "noCustomCommandsYet": "Ancora nessun comando personalizzato",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Il prompt non può essere vuoto.",
@@ -12592,7 +12582,9 @@
     "pageNotFound": {
       "title": "Pagina non trovata",
       "description": "Questo indirizzo non porta a una pagina. Forse la pagina è stata spostata o il link contiene un errore."
-    }
+    },
+    "undoRemoval": "Annulla",
+    "removedNamed": "Eliminato: {name}"
   },
   "vault": {
     "webhookCredentials": "Credenziali webhook",
@@ -13031,7 +13023,6 @@
     "createdSecretNote": "Copialo ora: non verrà mostrato di nuovo. Il provider lo usa per firmare ogni invio.",
     "done": "Fatto",
     "deleteTitle": "Eliminare questo trigger?",
-    "deleteConfirm": "L'agent non si avvierà più da solo. L'operazione non può essere annullata.",
     "linearSecretRotation": "Se Linear cambia il segreto di firma, crea un nuovo trigger con il nuovo segreto e aggiorna l'URL del webhook in Linear.",
     "rotateSecretTitle": "Segreto di firma",
     "rotateSecretHelp": "La rotazione sostituisce il segreto che autentica gli invii. Quello vecchio smette di funzionare subito dopo la rotazione.",
@@ -20730,7 +20721,6 @@
       "resume": "Riprendi",
       "delete": "Elimina",
       "deleteTitle": "Eliminare questa suite?",
-      "deleteConfirm": "{name} e i suoi risultati verranno rimossi. I run di valutazione avviati resteranno.",
       "resultsCouldNotBeRead": "Impossibile leggere i risultati.",
       "noResults": "Nessun risultato ancora. Apparirà alla prossima esecuzione della suite.",
       "resultCount": "{count, plural, =1 {1 risultato} other {# risultati}}",

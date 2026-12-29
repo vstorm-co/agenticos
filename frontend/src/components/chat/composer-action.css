@@ -27,6 +27,33 @@
   opacity: 1;
   transform: scale(1);
 }
+.composer-running-ring {
+  position: absolute;
+  inset: -0.5rem;
+  /* Around the button, not the size of an icon in it: the circle takes four fifths of the box. */
+  inline-size: calc(100% + 1rem);
+  block-size: calc(100% + 1rem);
+  stroke-width: 0.8;
+  color: var(--color-foreground);
+}
+:root:not([data-motion="reduce"]) .composer-answer-tick {
+  animation: answer-tick 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes answer-tick {
+  0% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  25%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .composer-action-icon {
     transition: none;

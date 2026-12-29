@@ -9,6 +9,7 @@ import { MarkdownContent } from "@/components/chat/markdown-content";
 import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { LoadingState } from "@/components/states";
+import { SwipeToDecide } from "@/components/ui/swipe-to-decide";
 import { Badge, Button, LineDiff, ListCard, MarkdownEditor, Textarea } from "@/components/ui";
 import {
   Dialog,
@@ -113,8 +114,11 @@ export function StepApprovalRow({
   deciding,
   onDecide,
   className,
+  frameClassName,
 }: {
   className?: string;
+  /** The box the row moves in when it is swiped. */
+  frameClassName?: string;
   approval: WorkflowApprovalRead;
   deciding: boolean;
   /** Called once the answer can no longer be undone. */
@@ -185,7 +189,15 @@ export function StepApprovalRow({
 
   return (
     <HeldRow answer={answer}>
-      <div
+      <SwipeToDecide
+        onApprove={() => decide(true, edit)}
+        onReject={() => decide(false)}
+        approveLabel={t("approve")}
+        rejectLabel={t("reject")}
+        disabled={deciding || notYours || answer.held !== null}
+        // Which choice a swipe would take is not a guess to make.
+        rejectOnly={approveDisabled || approval.choices.length > 0}
+        frameClassName={frameClassName}
         className={cn(
           styles.card,
           "bg-card @container/approval flex flex-col gap-3 rounded-2xl border px-4 py-3.5",
@@ -289,7 +301,7 @@ export function StepApprovalRow({
           </div>
         </div>
         {!hasProposal && assignment}
-      </div>
+      </SwipeToDecide>
     </HeldRow>
   );
 }

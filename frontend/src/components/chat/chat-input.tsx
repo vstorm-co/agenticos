@@ -14,7 +14,7 @@ import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { Button, Spinner } from "@/components/ui";
-import { ArrowUp, Mic, MicOff } from "lucide-react";
+import { ArrowUp, Check, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
@@ -32,6 +32,9 @@ import { useChatStore, useOrgStore } from "@/stores";
 import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
+import { RunRing } from "@/components/ui/run-ring";
+import { useAnswerTick } from "@/hooks/use-answer-tick";
+import { launchMessage } from "@/lib/message-flight";
 import {
   ComposerSheet,
   type AttachSource,
@@ -205,6 +208,8 @@ interface ChatInputProps {
   isProcessing?: boolean;
   /** A live or parked run can be stopped even while the composer is disabled. */
   canStop?: boolean;
+  /** The latest turn ended with an answer, not stopped or failed: a tick stands where Stop was. */
+  answered?: boolean;
   stopDisabled?: boolean;
   isFollowingOtherTurn?: boolean;
   /** When set, a stop control replaces the send button for a stoppable run. */
@@ -363,6 +368,7 @@ export function ChatInput({
   disabled,
   isProcessing,
   canStop = isProcessing,
+  answered = false,
   stopDisabled = false,
   isFollowingOtherTurn = false,
   onStop,
@@ -843,9 +849,12 @@ export function ChatInput({
     // A long paste becomes a file, but it is what the person wrote: sent on its
     // own it is the request, not a document to analyse.
     const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
+    const words = e.currentTarget.querySelector("[contenteditable]");
     const send = (sent: Mentionable[]) => {
+      const text = roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles");
+      launchMessage(text, words);
       onSend(
-        roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
+        text,
         files?.map((f) => f.id),
         files,
         sent.length > 0 ? sent : undefined,
@@ -1324,6 +1333,7 @@ export function ChatInput({
   const hasDraft = message.trim().length > 0 || attachedFiles.length > 0;
   const showPrimary = canStop || isProcessing || hasDraft;
   const primary = canStop && onStop ? "stop" : isProcessing ? "busy" : showPrimary ? "send" : "mic";
+  const answerTick = useAnswerTick(Boolean(canStop), undoScope) && answered && !hasDraft;
   const showCall = mainChat && primary === "mic" && Boolean(idleSlot) && !disabled && !isUploading;
   const showDictate = mainChat && (showCall || primary === "send");
   const toggleDictation = recorder ? startDictation : toggleMic;
@@ -1574,7 +1584,7 @@ export function ChatInput({
             </div>
           ) : null}
 
-          <div className="chat-input-send ml-auto flex shrink-0 items-center gap-1">
+          <div className="chat-input-send relative ml-auto flex shrink-0 items-center gap-1">
             {actionsSlot}
             {showDictate && (
               <Button
@@ -1633,7 +1643,11 @@ export function ChatInput({
                   className={cn(PRIMARY_ACTION_FACE, "composer-action-face rounded-full")}
                   aria-hidden
                 >
-                  {primaryRing}
+                  {primary === "stop" && !stopDisabled ? (
+                    <RunRing className="composer-running-ring" />
+                  ) : (
+                    primaryRing
+                  )}
                   <span className="composer-action-icon" data-active={primary === "mic"}>
                     {isListening ? (
                       <MicOff className="composer-primary-glyph stroke-[2.25]" />
@@ -1684,11 +1698,14 @@ export function ChatInput({
                     className="chat-input-primary group h-9 w-9 shrink-0 rounded-lg hover:bg-transparent active:bg-transparent"
                     title={stopLabel}
                   >
-                    <span className={PRIMARY_ACTION_FACE} aria-hidden>
+                    <span className={cn(PRIMARY_ACTION_FACE, "relative")} aria-hidden>
                       {stopDisabled ? (
                         <Spinner className="size-4" />
                       ) : (
-                        <span className="size-3 rounded-[3px] bg-current" />
+                        <>
+                          <RunRing className="composer-running-ring" />
+                          <span className="size-3 rounded-[3px] bg-current" />
+                        </>
                       )}
                     </span>
                     <span className="sr-only">{stopLabel}</span>
@@ -1718,6 +1735,21 @@ export function ChatInput({
                   </Button>
                 )}
               </>
+            )}
+            {answerTick && (
+              // Over the button, not in its place: whatever stands there next can
+              // already be pressed.
+              <span
+                aria-hidden
+                data-answer-tick
+                className={cn(
+                  PRIMARY_ACTION_FACE,
+                  "composer-answer-tick pointer-events-none absolute right-0 bottom-0",
+                  minimal && "rounded-full",
+                )}
+              >
+                <Check className="composer-primary-glyph stroke-[2.5]" />
+              </span>
             )}
           </div>
         </div>

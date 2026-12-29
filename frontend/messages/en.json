@@ -705,7 +705,6 @@
     "publishCallerMoveGone": "Move {name} to v{version} - the version it pins no longer exists",
     "publishCallerLocked": "You may not republish {name}, so it keeps its pin.",
     "publishCallersHidden": "{count, plural, one {# more agent you cannot see also delegates to this one and keeps its pin.} other {# more agents you cannot see also delegate to this one and keep their pins.}}",
-    "publishedVersionWithCallers": "Published v{version} and moved {callers} onto it",
     "publishFirstCreatesProduction": "This is the first publish, so it creates production on v{version} - the agent has to have somewhere to run.",
     "publishFreezesDraft": "The draft is frozen as v{version} - a published version never changes.",
     "publishMovesFollower": "{name} follows every publish, so it moves to v{version}.",
@@ -1495,7 +1494,8 @@
     },
     "startChat": "Start a chat",
     "chatWith": "Start a chat with {name}",
-    "chatShort": "Chat"
+    "chatShort": "Chat",
+    "versionLive": "Version {version} is live"
   },
   "auth": {
     "mfa": {
@@ -1929,7 +1929,6 @@
       }
     },
     "conversationArchived": "This conversation is archived",
-    "conversationDeleted": "Conversation deleted",
     "conversationRenamed": "Conversation renamed",
     "conversationRestored": "Conversation restored",
     "conversationShared": "Conversation shared",
@@ -8506,9 +8505,6 @@
       "alertToggle": "Alert {name} is on",
       "alertEditNamed": "Edit alert {name}",
       "alertDeleteNamed": "Delete alert {name}",
-      "alertDeleteTitle": "Delete this alert?",
-      "alertDeleteDetail": "{name} stops telling people about this workflow's log. Past notifications stay.",
-      "alertDelete": "Delete alert",
       "runRetry": "Retry from failed step",
       "runRetried": "Retry started",
       "runStepResolve": "Resolve",
@@ -9778,8 +9774,6 @@
       "refreshFailedTitle": "Couldn't refresh this knowledge base",
       "remove": "Remove",
       "removeDocument": "Remove document",
-      "removeDocumentTitle": "Remove {filename}?",
-      "removeDocumentWarning": "The file and everything indexed from it are removed from this knowledge base.",
       "removeSource": "Remove source",
       "removeSource2": "Remove source",
       "retry": "Try again",
@@ -9829,7 +9823,8 @@
       "showFailed": "Show them",
       "fullView": "Full view",
       "keepInSync": "Keep files in sync",
-      "keepInSyncWhy": "Connect Drive, SharePoint or a website and new files arrive on their own."
+      "keepInSyncWhy": "Connect Drive, SharePoint or a website and new files arrive on their own.",
+      "readingPage": "Reading page {page, number} of {total, number}"
     },
     "mcp-servers": {
       "integrations": "Integrations",
@@ -10906,7 +10901,6 @@
       "nobodyHasAddedContext": "Nobody has added a context file for this organization yet.",
       "newContext2": "New context file",
       "nameHowItIsReferred": "The name is how this file is referred to, and it cannot change. Everything else here can.",
-      "agentsBoundContextWill": "Agents bound to this file will run without it from their next run. This cannot be undone.",
       "delete": "Delete"
     },
     "maintenance": {
@@ -11314,8 +11308,6 @@
           "delete": "Delete",
           "edited": "edited",
           "deleteTitle": "Delete this comment?",
-          "deleteThread": "Its replies are deleted with it.",
-          "deleteOne": "This cannot be undone.",
           "unreached": "Not told, as they cannot open this table: {names}",
           "answering": "{agent} is answering…",
           "notAnswered": "{agent} could not answer.",
@@ -11880,8 +11872,6 @@
     "toggleCommand": "Enable /{name}",
     "commandCreated": "/{name} created.",
     "commandUpdated": "/{name} updated.",
-    "commandDeleted": "/{name} deleted.",
-    "confirmDeleteCommand": "This removes the command and its saved prompt. Existing conversations are kept.",
     "noCustomCommandsYet": "No custom commands yet",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt cannot be empty.",
@@ -12823,7 +12813,9 @@
     "pageNotFound": {
       "title": "Page not found",
       "description": "This address does not lead to a page. It may have moved, or the link is mistyped."
-    }
+    },
+    "undoRemoval": "Undo",
+    "removedNamed": "{name} deleted"
   },
   "vault": {
     "webhookCredentials": "Webhook credentials",
@@ -13262,7 +13254,6 @@
     "createdSecretNote": "Copy it now - it is not shown again after this. The provider signs each delivery with it.",
     "done": "Done",
     "deleteTitle": "Delete this trigger?",
-    "deleteConfirm": "The agent stops running itself. This cannot be undone.",
     "linearSecretRotation": "If Linear changes its signing secret, create a new trigger with the new secret and update the webhook URL in Linear.",
     "rotateSecretTitle": "Signing secret",
     "rotateSecretHelp": "Rotating replaces the secret that authenticates deliveries. The old one stops working the moment you rotate.",
@@ -20962,7 +20953,6 @@
       "resume": "Resume",
       "delete": "Delete",
       "deleteTitle": "Delete this suite?",
-      "deleteConfirm": "{name} and its results are removed. The eval runs it started stay.",
       "resultsCouldNotBeRead": "The results could not be read.",
       "noResults": "No results yet. A result appears when the suite next runs.",
       "resultCount": "{count, plural, =1 {1 result} other {# results}}",

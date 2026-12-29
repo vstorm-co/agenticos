@@ -38,6 +38,9 @@ import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar
 import { DocumentColumnMenu } from "./document-column-menu";
 import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { DocumentProvenance } from "@/components/rag/document-cells";
+import { pagesOf, ReadingPages } from "@/components/rag/reading-pages";
+import { DocumentFill, UploadingRows } from "@/components/rag/uploading-rows";
+import type { UploadProgress } from "@/hooks/use-knowledge-bases";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
 import { cn, formatBytes, formatDateTimeSeconds } from "@/lib/utils";
@@ -52,14 +55,17 @@ function DocumentProgress({
   const locale = useLocale();
   const { stage, completed, total, milestone_at, may_be_stuck } = progress;
   const step = t("ingestionStage", { stage });
+  const pages = pagesOf(progress);
   return (
     <>
       <span>
-        {completed !== null && total !== null && total > 0
-          ? t("ingestionCount", { step, completed, total, fraction: completed / total })
-          : step}
+        {pages
+          ? t("readingPage", { page: Math.min(pages.read + 1, pages.of), total: pages.of })
+          : completed !== null && total !== null && total > 0
+            ? t("ingestionCount", { step, completed, total, fraction: completed / total })
+            : step}
       </span>
-      {stage !== "waiting" && (
+      {may_be_stuck && (
         <time dateTime={milestone_at} className="text-muted-foreground">
           {t("ingestionLastProgress", { date: formatDateTimeSeconds(milestone_at, locale) })}
         </time>
@@ -162,6 +168,7 @@ function VersionMark({
  */
 export function DocumentsTable({
   kbId,
+  uploads = [],
   documents,
   documentsTotal,
   query = {},
@@ -181,6 +188,8 @@ export function DocumentsTable({
   onNotAVersion,
 }: {
   kbId: string;
+  /** Files on their way here, drawn above the ones that have arrived. */
+  uploads?: UploadProgress[];
   documents: KBDocument[];
   query?: KBDocumentQuery;
   onQuery?: (next: KBDocumentQuery) => void;
@@ -280,6 +289,7 @@ export function DocumentsTable({
         "min-w-0 ps-4 @max-md/table:w-auto @max-md/table:pb-0 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
         <div className="flex min-w-0 items-center gap-2 py-1.5">
+          <DocumentFill doc={doc} />
           {checkable.length > 0 &&
             (checkable.includes(doc) ? (
               <Checkbox
@@ -306,6 +316,7 @@ export function DocumentsTable({
           />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
             <DocumentName doc={doc} onPreview={onPreview} />
+            <ReadingPages progress={doc.status === "processing" ? doc.ingestion_progress : null} />
             {doc.edition && (
               <VersionMark
                 edition={doc.edition}
@@ -502,25 +513,29 @@ export function DocumentsTable({
           <div className="@md/documents:hidden">{header("status", t("status2"))}</div>
         </div>
       )}
-      <DataTable<KBDocument>
-        fillHeight
-        stackOnNarrow
-        columns={columns}
-        rows={documents}
-        isRowSelected={(doc) => chosen.includes(doc)}
-        getRowKey={(doc) => doc.id}
-        loading={isLoading && documents.length === 0}
-        empty={
-          <ListCardEmpty
-            icon={Upload}
-            onClearFilters={filtered && onQuery ? () => onQuery({}) : undefined}
-            title={t("noDocumentsYet")}
-            description={mayEdit ? t("dragFilesAnywherePage") : t("nothingHasBeenUploaded")}
-            cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
-          />
-        }
-        className="[&_table]:table-fixed"
-      />
+      <UploadingRows uploads={uploads} />
+      {(uploads.length === 0 || documents.length > 0 || filtered) && (
+        <DataTable<KBDocument>
+          fillHeight
+          stackOnNarrow
+          columns={columns}
+          rows={documents}
+          isRowSelected={(doc) => chosen.includes(doc)}
+          getRowKey={(doc) => doc.id}
+          removal={(doc) => ({ key: `document:${doc.id}`, name: doc.filename })}
+          loading={isLoading && documents.length === 0}
+          empty={
+            <ListCardEmpty
+              icon={Upload}
+              onClearFilters={filtered && onQuery ? () => onQuery({}) : undefined}
+              title={t("noDocumentsYet")}
+              description={mayEdit ? t("dragFilesAnywherePage") : t("nothingHasBeenUploaded")}
+              cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
+            />
+          }
+          className="[&_table]:table-fixed [&_tbody_td]:static! [&_tbody_tr]:relative"
+        />
+      )}
       {onGroup && chosen.length > 0 && (
         <ListCardFootRow className="flex min-h-12 flex-wrap items-center justify-end gap-2 px-4">
           <Button size="sm" variant="outline" onClick={() => onGroup(chosen)}>

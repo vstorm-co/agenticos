@@ -1,11 +1,13 @@
 "use client";
 
+import { UndoRow } from "@/components/ui/undo-row";
+import { useRemovalStore } from "@/stores/removal-store";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
-import { Button, ConfirmDialog, ListCard, Switch } from "@/components/ui";
+import { Button, ListCard, Switch } from "@/components/ui";
 import { useWorkflowLogAlerts } from "@/hooks";
 import { formatDateTimeSeconds } from "@/lib/utils";
 import type { LogAlertRule } from "@/lib/workflows/types";
@@ -27,7 +29,7 @@ export function LogAlerts({
     useWorkflowLogAlerts(workflowId);
   // `undefined` is closed, `null` is a new rule, a rule is that rule being changed.
   const [editing, setEditing] = useState<LogAlertRule | null | undefined>(undefined);
-  const [deleting, setDeleting] = useState<LogAlertRule | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
 
   return (
     <>
@@ -57,17 +59,22 @@ export function LogAlerts({
         ) : (
           <ul className="divide-border divide-y">
             {rules.map((rule) => (
-              <RuleRow
-                key={rule.id}
-                rule={rule}
-                choices={choices}
-                canEdit={canEdit}
-                onToggle={(enabled) =>
-                  update.mutate({ ruleId: rule.id, patch: { enabled } }, { onError: failed })
-                }
-                onEdit={() => setEditing(rule)}
-                onDelete={() => setDeleting(rule)}
-              />
+              <li key={rule.id}>
+                <UndoRow removalKey={`log-alert:${rule.id}`} name={rule.name}>
+                  <RuleRow
+                    rule={rule}
+                    choices={choices}
+                    canEdit={canEdit}
+                    onToggle={(enabled) =>
+                      update.mutate({ ruleId: rule.id, patch: { enabled } }, { onError: failed })
+                    }
+                    onEdit={() => setEditing(rule)}
+                    onDelete={() =>
+                      undoable(`log-alert:${rule.id}`, () => remove.mutateAsync(rule.id))
+                    }
+                  />
+                </UndoRow>
+              </li>
             ))}
           </ul>
         )}
@@ -78,25 +85,6 @@ export function LogAlerts({
           rule={editing}
           choices={choices}
           onClose={() => setEditing(undefined)}
-        />
-      )}
-      {deleting !== null && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setDeleting(null)}
-          title={t("alertDeleteTitle")}
-          description={t("alertDeleteDetail", { name: deleting.name })}
-          confirmLabel={t("alertDelete")}
-          destructive
-          loading={remove.isPending}
-          onConfirm={async () => {
-            try {
-              await remove.mutateAsync(deleting.id);
-            } catch {
-              // The hook has said why in a toast; the question has been answered.
-            }
-            setDeleting(null);
-          }}
         />
       )}
     </>

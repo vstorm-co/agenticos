@@ -118,7 +118,11 @@ describe("PublishDialog", () => {
     await waitFor(() =>
       expect(publish).toHaveBeenCalledWith({ note: "Ship it", expected_revision: 2 }),
     );
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // The button says so itself, and the dialog closes after it.
+    expect(await screen.findByRole("status")).toHaveTextContent(/^Version \d+ is live$/);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
   });
 
   it("lists what is worth a look without stopping the publish, and opens the step", async () => {
