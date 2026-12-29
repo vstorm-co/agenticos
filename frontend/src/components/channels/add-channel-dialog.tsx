@@ -215,7 +215,8 @@ export function AddChannelDialog({
             pair_source: "organization",
             language_source: org.speech_to_text_language ? "organization" : null,
             agent_name: null,
-            has_key: org.speech_to_text_secret_id !== null || Boolean(org.speech_to_text_service_id),
+            has_key:
+              org.speech_to_text_secret_id !== null || Boolean(org.speech_to_text_service_id),
           }
         : null;
   const [errors, setErrors] = useState<Record<string, string>>({});
