@@ -241,7 +241,10 @@ test("agent gallery keeps its height after filtering to no matches", async ({ pa
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.locator("main").evaluate((element) => element.scrollTo(0, 0));
-    const gallery = page.locator("[data-list-layout]").filter({ has: search }).first();
+    const gallery = page
+      .locator("[data-list-layout]")
+      .filter({ has: page.getByText("Nothing matches", { exact: true }) })
+      .first();
     await expect.poll(() => gallery.evaluate(listHeightGap)).toBeLessThanOrEqual(1);
     await fitsPage(page);
     await page.screenshot({

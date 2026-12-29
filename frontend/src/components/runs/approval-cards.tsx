@@ -8,6 +8,7 @@ import { OperatorPlanProposal } from "@/components/chat/operator-plan";
 import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval-dialog";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
+import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
@@ -104,6 +105,7 @@ export function PendingApproval({
   review?: boolean;
   /** A message going out reads as its first lines until somebody opens it. */
   quoted?: boolean;
+  /** Called once the answer can no longer be undone. */
   onDecide: (approved: boolean, note?: string) => void;
   /** Absent where the reader may not open the run's page. */
   onOpenRun?: () => void;
@@ -130,6 +132,11 @@ export function PendingApproval({
   const hiddenFromThem = Boolean(approval.always_asks && approval.content_hidden);
   const mayApprove = approval.may_approve ?? !hiddenFromThem;
   const [unfolded, setUnfolded] = useState(review);
+  const answer = useHeldAnswer(deciding);
+  const decide = (approved: boolean, note?: string) =>
+    answer.hold(approved, () =>
+      note === undefined ? onDecide(approved) : onDecide(approved, note),
+    );
   const call = requestOf(approval);
   const words = useRequestWords(call);
   const message = quoted ? quoteOf(approval) : null;
@@ -167,105 +174,123 @@ export function PendingApproval({
 
   return (
     <li className="@container/approval">
-      <SwipeToDecide
-        onApprove={() => onDecide(true)}
-        onReject={() => onDecide(false)}
-        approveLabel={t("approve")}
-        rejectLabel={t("reject")}
-        disabled={deciding || review}
-        rejectOnly={!mayApprove}
-        className={cn("bg-card flex items-start gap-3 rounded-2xl border px-4 py-3.5", className)}
-      >
-        <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
-        <div className={cn("grid min-w-0 flex-1 gap-3", styles.body)} data-approval-body>
-          <div className="min-w-0 space-y-2">
-            <div>
-              {/* The request itself unfolds the call's arguments, in the inbox
+      <HeldRow answer={answer}>
+        <SwipeToDecide
+          onApprove={() => decide(true)}
+          onReject={() => decide(false)}
+          approveLabel={t("approve")}
+          rejectLabel={t("reject")}
+          disabled={deciding || review || answer.held !== null}
+          rejectOnly={!mayApprove}
+          className={cn(
+            styles.card,
+            "bg-card flex items-start gap-3 rounded-2xl border px-4 py-3.5",
+            className,
+          )}
+        >
+          <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
+          <div className={cn("grid min-w-0 flex-1 gap-3", styles.body)} data-approval-body>
+            <div className="min-w-0 space-y-2">
+              <div>
+                {/* The request itself unfolds the call's arguments, in the inbox
                   and in Activity alike: a Details button beside it was one
                   more control on every card. */}
-              {asksInWords ? (
-                words.ask !== null ? (
-                  <p className="text-sm leading-5 font-medium wrap-anywhere">
-                    {approvalKind([call]) === "invite" ? (
-                      <InviteQuestion args={call.args} />
-                    ) : (
-                      words.ask
-                    )}
-                  </p>
-                ) : (
-                  <RequestSubject action={call} meta={meta} row />
-                )
-              ) : (
-                <button
-                  type="button"
-                  aria-expanded={unfolded}
-                  onClick={() => setUnfolded((shown) => !shown)}
-                  className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  {request}
-                </button>
-              )}
-              {!(asksInWords && words.ask === null) && meta}
-            </div>
-            {folded && <RequestQuote text={message} onOpen={() => setUnfolded(true)} />}
-            {summary !== null && !asksInWords && !folded && (
-              <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
-                {summary}
-              </p>
-            )}
-            <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
-            {folded ? null : spoken ? (
-              words.ask !== null && <RequestSubject action={call} row />
-            ) : plan !== null ? (
-              <OperatorPlanProposal plan={plan} />
-            ) : (
-              <ApprovalDetails
-                toolName={approval.tool_id}
-                args={approval.tool_args}
-                platformCall={approval.platform_call}
-                channelMessage={channelMessage}
-                open={unfolded}
-                fallback={
-                  tableLine !== null && (
-                    <p className="text-foreground/80 truncate text-sm" title={tableLine}>
-                      {tableLine}
+                {asksInWords ? (
+                  words.ask !== null ? (
+                    <p className="text-sm leading-5 font-medium wrap-anywhere">
+                      {approvalKind([call]) === "invite" ? (
+                        <InviteQuestion args={call.args} />
+                      ) : (
+                        words.ask
+                      )}
                     </p>
+                  ) : (
+                    <RequestSubject action={call} meta={meta} row />
                   )
-                }
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded={unfolded}
+                    onClick={() => setUnfolded((shown) => !shown)}
+                    className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    {request}
+                  </button>
+                )}
+                {!(asksInWords && words.ask === null) && meta}
+              </div>
+              {folded && <RequestQuote text={message} onOpen={() => setUnfolded(true)} />}
+              {summary !== null && !asksInWords && !folded && (
+                <p
+                  className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere"
+                  title={summary}
+                >
+                  {summary}
+                </p>
+              )}
+              <ApprovalDelegate
+                name={approval.subagent_name}
+                agentId={approval.subagent_agent_id}
               />
-            )}
+              {folded ? null : spoken ? (
+                words.ask !== null && <RequestSubject action={call} row />
+              ) : plan !== null ? (
+                <OperatorPlanProposal plan={plan} />
+              ) : (
+                <ApprovalDetails
+                  toolName={approval.tool_id}
+                  args={approval.tool_args}
+                  platformCall={approval.platform_call}
+                  channelMessage={channelMessage}
+                  open={unfolded}
+                  fallback={
+                    tableLine !== null && (
+                      <p className="text-foreground/80 truncate text-sm" title={tableLine}>
+                        {tableLine}
+                      </p>
+                    )
+                  }
+                />
+              )}
+            </div>
+            <div data-approval-actions className={cn("touch:[&>button]:min-h-11!", styles.actions)}>
+              {answer.held !== null ? (
+                <UndoAnswer answer={answer} />
+              ) : (
+                <>
+                  {mayApprove ? (
+                    <Button size="sm" disabled={deciding} onClick={() => decide(true)}>
+                      {asksInWords ? words.approve : t("approve")}
+                    </Button>
+                  ) : (
+                    <p className="text-muted-foreground text-xs">
+                      {hiddenFromThem
+                        ? t("approveNeedsTheRun")
+                        : approval.tool_id === "agenticos_change_deployment"
+                          ? t("approveNeedsItsAdminPerson")
+                          : t("approveNeedsItsPerson")}
+                    </p>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={deciding}
+                    onClick={() => decide(false)}
+                  >
+                    {asksInWords ? words.reject : t("reject")}
+                  </Button>
+                  <RejectionFeedback
+                    requests={[{ id: approval.id }]}
+                    disabled={deciding}
+                    onReject={([note]) => decide(false, note)}
+                    compact
+                  />
+                </>
+              )}
+            </div>
           </div>
-          <div data-approval-actions className={cn("touch:[&>button]:min-h-11!", styles.actions)}>
-            {mayApprove ? (
-              <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
-                {asksInWords ? words.approve : t("approve")}
-              </Button>
-            ) : (
-              <p className="text-muted-foreground text-xs">
-                {hiddenFromThem
-                  ? t("approveNeedsTheRun")
-                  : approval.tool_id === "agenticos_change_deployment"
-                    ? t("approveNeedsItsAdminPerson")
-                    : t("approveNeedsItsPerson")}
-              </p>
-            )}
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={deciding}
-              onClick={() => onDecide(false)}
-            >
-              {asksInWords ? words.reject : t("reject")}
-            </Button>
-            <RejectionFeedback
-              requests={[{ id: approval.id }]}
-              disabled={deciding}
-              onReject={([note]) => onDecide(false, note)}
-              compact
-            />
-          </div>
-        </div>
-      </SwipeToDecide>
+        </SwipeToDecide>
+      </HeldRow>
     </li>
   );
 }

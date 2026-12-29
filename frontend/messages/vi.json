@@ -10463,7 +10463,8 @@
       "monthSoFar": "{spent} trong tháng này",
       "changeBudget": "Thay đổi ngân sách",
       "setBudget": "Đặt ngân sách",
-      "averageRun": "Trung bình {amount} mỗi lần chạy"
+      "averageRun": "Trung bình {amount} mỗi lần chạy",
+      "undoAnswer": "Hoàn tác"
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",

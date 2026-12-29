@@ -1844,6 +1844,8 @@ The approval card also offers **Allow this tool in this chat** and **Always allo
 
 Remembered choices are stored on the server. **Chat controls → Preferences → Remembered tool approvals → Ask again** withdraws one without erasing the original approval. Current membership, approval permission and organization policy are checked again before each remembered grant. **Ask about everything** overrides remembered choices. Each automatic grant still records who consented and the actual call arguments.
 
+An answer given in Inbox, **Activity** or a workflow run can be taken back for four seconds: **Undo** fills the place the buttons had, and the decision is sent only when that time runs out. Leaving the page sends it at once. Approving inside a chat answer takes effect immediately.
+
 The approvals queue is the organization's, but some calls quote what their run's person reads - the fact `share_memory` would share. That quote reaches only somebody who may see the run: the person it ran for, or a member who reads every run and may view the agent. Everyone else sees the tool and the audience, and a note that the content is hidden. A call that asks every time is approved only by somebody who can read what it quotes: anyone else may reject it, and an approval from them is refused.
 
 When a delegate asks for a gated tool, the chat card names it ("Asked by …"), as the Approvals tab and the run page do. A published delegate links to its agent for someone who may view agents; an inline specialist is labelled as one.

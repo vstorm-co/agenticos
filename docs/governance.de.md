@@ -1,5 +1,5 @@
 ---
-source_sha: "24bec7f4366c"
+source_sha: "4749323b56a9"
 ---
 
 # Governance { #governance }
@@ -2072,6 +2072,8 @@ Fünf Eigenschaften, die man kennen sollte:
 Die Freigabekarte bietet auch **Dieses Tool in diesem Chat erlauben** und **Dieses Tool für diesen Agenten immer erlauben**. Die Auswahl gilt nur für das benannte Tool und Konto, die zustimmende Person und die veröffentlichte Agentenversion. Sie erfordert dieselbe Berechtigung und Organisationseinstellung wie die Freigabe aller Aktionen. Sie autorisiert weder Delegierte noch unbeaufsichtigte Ausführungen. Eine neue Agentenversion erfordert eine neue Auswahl. Für Tools wie `share_memory`, die eine persönliche Freigabe erfordern, speichert der Server keine Einzelentscheidungen.
 
 Die Auswahl wird auf dem Server gespeichert. **Chat controls → Preferences → Gespeicherte Tool-Freigaben → Erneut fragen** widerruft eine Zustimmung, ohne die ursprüngliche Entscheidung zu löschen. Vor jeder automatischen Freigabe werden Mitgliedschaft, Freigabeberechtigung und Organisationsrichtlinie erneut geprüft. Der Modus zum Nachfragen bei jeder Aktion hat Vorrang. Jede automatische Freigabe protokolliert weiterhin die zustimmende Person und die tatsächlichen Aufrufargumente.
+
+Eine Antwort im Posteingang, unter **Aktivität** oder auf der Seite eines Workflow-Runs lässt sich vier Sekunden lang zurücknehmen: **Rückgängig** steht dort, wo die Schaltflächen waren, und die Entscheidung wird erst nach Ablauf dieser Zeit gesendet. Beim Verlassen der Seite wird sie sofort gesendet. Eine Freigabe in einer Chat-Antwort gilt sofort.
 
 Die Freigabe-Warteschlange gehört der Organisation, aber manche Aufrufe zitieren, was die Person ihres Runs liest - den Fakt, den `share_memory` teilen würde. Dieses Zitat sieht nur, wer den Run sehen darf: die Person, für die er lief, oder ein Mitglied, das jeden Run liest und den Agent sehen darf. Alle anderen sehen das Tool, den Leserkreis und einen Hinweis, dass der Inhalt verborgen ist. Einen Aufruf, der jedes Mal fragt, gibt nur frei, wer lesen kann, was er zitiert: Alle anderen können ihn ablehnen, und ihre Freigabe wird abgewiesen.
 

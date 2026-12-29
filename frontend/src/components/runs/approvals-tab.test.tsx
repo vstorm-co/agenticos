@@ -22,6 +22,7 @@ import type { ToolApproval } from "@/types/runs";
  * of the things the platform refuses.
  */
 
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
@@ -217,7 +218,7 @@ describe("deciding a parked call", () => {
     expect(screen.getByText("Approvals", { exact: true })).toHaveClass("sr-only");
   });
 
-  it("disables both buttons while a decision is in flight, so a double-click sends one POST", async () => {
+  it("puts the undo where the answers were, so a double-click sends one POST", async () => {
     backend({ queue: [PARKED] });
     // A decision that never settles, so the in-flight state is observable.
     let settle: (value: unknown) => void = () => {};
@@ -229,15 +230,11 @@ describe("deciding a parked call", () => {
 
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
     const approve = await screen.findByRole("button", { name: "Approve" });
-    await userEvent.click(approve);
+    await userEvent.dblClick(approve);
 
-    // Both buttons disable the moment the mutation is pending, and a second click
-    // on the disabled button does nothing - so the backend never sees a second
-    // decision to refuse.
-    await waitFor(() => expect(approve).toBeDisabled());
-    expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await userEvent.click(approve);
-    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
 
     settle({ ...PARKED, status: "approved" });
   });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { UserPlus } from "lucide-react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { InboxCards, type InboxQueues } from "./inbox-cards";
 
 const decide = vi.hoisted(() => vi.fn());
 const actions = vi.hoisted(() => ({ take: vi.fn(), notNow: vi.fn() }));
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/hooks/use-runs", () => ({
   useDecideApproval: () => ({ mutate: decide, isPending: false }),
 }));
@@ -81,13 +82,17 @@ it("asks about everything that waits in the approval card's words, and records t
   expect(screen.getByText("nina@example.com")).toBeVisible();
   expect(screen.getByText("piotr@example.com")).toBeVisible();
   await userEvent.click(screen.getAllByRole("button", { name: "Invite" })[1]!);
-  expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "piotr", approved: true });
+  await waitFor(() =>
+    expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "piotr", approved: true }),
+  );
 });
 
 it("records a refusal", async () => {
   show({ tools: [invite("nina")] });
   await userEvent.click(screen.getByRole("button", { name: "Don’t invite" }));
-  expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "nina", approved: false });
+  await waitFor(() =>
+    expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "nina", approved: false }),
+  );
 });
 
 it.each([

@@ -191,7 +191,6 @@ function WithoutModel({ agent, children }: { agent: Agent; children: ReactNode }
       title={name ? t("almostReadyNamed", { name }) : t("almostReady")}
       lead={t("almostReadyLead")}
       suggestions={[]}
-      onPick={() => {}}
     />
   );
 }

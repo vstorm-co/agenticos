@@ -10347,7 +10347,8 @@
       "monthSoFar": "{spent} neste mês",
       "changeBudget": "Alterar orçamento",
       "setBudget": "Definir orçamento",
-      "averageRun": "Média de {amount} por execução"
+      "averageRun": "Média de {amount} por execução",
+      "undoAnswer": "Desfazer"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",

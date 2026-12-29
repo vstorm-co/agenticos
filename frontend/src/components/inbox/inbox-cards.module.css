@@ -107,3 +107,38 @@
     font-size: 0.875rem;
   }
 }
+
+/* An answer that can still be undone fills the row the answers had. */
+.answers > [data-undo],
+.step [data-approval-actions] > [data-undo] {
+  grid-column: 1 / -1;
+}
+
+.held {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.cards > li {
+  --held-gap: 0;
+}
+.cards > li > [data-held-row] {
+  flex: 1;
+}
+/* An answered card folds to nothing, its padding and the list's gap with it. */
+.cards > li:has([data-sent]) {
+  margin-block-end: -0.75rem;
+  padding-block: 0;
+  border-color: transparent;
+  background: transparent;
+}
+:global(:root:not([data-motion="reduce"])) .cards > li:has([data-held-row]) {
+  transition:
+    margin-block-end 280ms var(--ease-out),
+    padding-block 280ms var(--ease-out),
+    border-color 200ms ease-out,
+    background-color 200ms ease-out;
+}
+.cards > li:has([data-answered]) + li:not(:has([data-answered])) {
+  border-color: color-mix(in oklab, var(--color-foreground) 55%, transparent);
+}

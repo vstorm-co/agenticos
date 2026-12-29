@@ -6,6 +6,7 @@ import { CircleAlert, FileText, GitCompare, Undo2, UserCheck } from "lucide-reac
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
+import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { LoadingState } from "@/components/states";
 import { Badge, Button, LineDiff, ListCard, MarkdownEditor, Textarea } from "@/components/ui";
@@ -116,8 +117,12 @@ export function StepApprovalRow({
   className?: string;
   approval: WorkflowApprovalRead;
   deciding: boolean;
+  /** Called once the answer can no longer be undone. */
   onDecide: (approved: boolean, final?: string, choice?: string, note?: string) => void;
 }) {
+  const answer = useHeldAnswer(deciding);
+  const decide = (...given: Parameters<typeof onDecide>) =>
+    answer.hold(given[0], () => onDecide(...given));
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -146,13 +151,13 @@ export function StepApprovalRow({
             key={choice.id}
             size="sm"
             disabled={approveDisabled}
-            onClick={() => onDecide(true, edit, choice.id)}
+            onClick={() => decide(true, edit, choice.id)}
           >
             {choice.label}
           </Button>
         ))
       ) : (
-        <Button size="sm" disabled={approveDisabled} onClick={() => onDecide(true, edit)}>
+        <Button size="sm" disabled={approveDisabled} onClick={() => decide(true, edit)}>
           {t("approve")}
         </Button>
       )}
@@ -160,7 +165,7 @@ export function StepApprovalRow({
         size="sm"
         variant="secondary"
         disabled={deciding || notYours}
-        onClick={() => onDecide(false)}
+        onClick={() => decide(false)}
       >
         {t("reject")}
       </Button>
@@ -168,7 +173,7 @@ export function StepApprovalRow({
         <RejectionFeedback
           requests={[{ id: approval.id }]}
           disabled={deciding}
-          onReject={([note]) => onDecide(false, undefined, undefined, note)}
+          onReject={([note]) => decide(false, undefined, undefined, note)}
           compact={listed}
         />
       )}
@@ -179,108 +184,113 @@ export function StepApprovalRow({
   );
 
   return (
-    <div
-      className={cn(
-        "bg-card @container/approval flex flex-col gap-3 rounded-2xl border px-4 py-3.5",
-        className,
-      )}
-    >
-      <div className={cn("grid gap-3", styles.body)} data-approval-body>
-        <div className="relative min-w-0 space-y-0.5 ps-12">
-          <span
-            aria-hidden
-            className="bg-muted text-muted-foreground absolute start-0 top-0 grid size-9 place-items-center rounded-full"
-          >
-            <UserCheck className="size-4" />
-          </span>
-          <p id={titleId} className="text-sm leading-5 font-medium break-words">
-            {approval.title}
-          </p>
-          {approval.details !== null && (
-            <p
-              className={cn(
-                "text-foreground/80 text-sm break-words whitespace-pre-wrap",
-                hasProposal && "line-clamp-2",
-              )}
+    <HeldRow answer={answer}>
+      <div
+        className={cn(
+          styles.card,
+          "bg-card @container/approval flex flex-col gap-3 rounded-2xl border px-4 py-3.5",
+          className,
+        )}
+      >
+        <div className={cn("grid gap-3", styles.body)} data-approval-body>
+          <div className="relative min-w-0 space-y-0.5 ps-12">
+            <span
+              aria-hidden
+              className="bg-muted text-muted-foreground absolute start-0 top-0 grid size-9 place-items-center rounded-full"
             >
-              {approval.details}
+              <UserCheck className="size-4" />
+            </span>
+            <p id={titleId} className="text-sm leading-5 font-medium break-words">
+              {approval.title}
             </p>
-          )}
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <Link
-              href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
-              className="hover:text-foreground underline-offset-2 hover:underline"
-            >
-              {approval.workflow_name}
-            </Link>
-            <span>{formatDate(approval.created_at, locale)}</span>
-            {approval.expires_at !== null && (
-              <span>
-                {t("stepApprovalExpires", { at: formatDate(approval.expires_at, locale) })}
-              </span>
+            {approval.details !== null && (
+              <p
+                className={cn(
+                  "text-foreground/80 text-sm break-words whitespace-pre-wrap",
+                  hasProposal && "line-clamp-2",
+                )}
+              >
+                {approval.details}
+              </p>
             )}
-            {named && (
-              <Badge variant="outline">
-                {t("stepApprovalNamed", { count: approval.approver_user_ids.length })}
-              </Badge>
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <Link
+                href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
+                className="hover:text-foreground underline-offset-2 hover:underline"
+              >
+                {approval.workflow_name}
+              </Link>
+              <span>{formatDate(approval.created_at, locale)}</span>
+              {approval.expires_at !== null && (
+                <span>
+                  {t("stepApprovalExpires", { at: formatDate(approval.expires_at, locale) })}
+                </span>
+              )}
+              {named && (
+                <Badge variant="outline">
+                  {t("stepApprovalNamed", { count: approval.approver_user_ids.length })}
+                </Badge>
+              )}
+            </div>
+          </div>
+          <div className={styles.actions} data-approval-actions>
+            {answer.held !== null ? (
+              <UndoAnswer answer={answer} />
+            ) : hasProposal ? (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline" aria-describedby={titleId}>
+                    <FileText aria-hidden />
+                    {t("stepApprovalReview")}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className={cn(DIALOG_BROAD, DIALOG_COLUMN)} dismissible={!deciding}>
+                  <DialogHeader>
+                    <DialogTitle tabIndex={-1} data-initial-focus>
+                      {approval.title}
+                    </DialogTitle>
+                    <DialogDescription>{approval.workflow_name}</DialogDescription>
+                  </DialogHeader>
+                  <div className={cn(DIALOG_BODY, "space-y-4")}>
+                    {approval.details !== null && (
+                      <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
+                        {approval.details}
+                      </p>
+                    )}
+                    {assignment}
+                    {approval.editable ? (
+                      <WorkflowProposalEditor
+                        heading={heading}
+                        format={approval.proposal_format}
+                        original={original}
+                        draft={draft}
+                        onDraftChange={setDraft}
+                        disabled={notYours}
+                      />
+                    ) : (
+                      <div className="space-y-1">
+                        <h3 className="text-sm font-medium">{heading}</h3>
+                        {approval.proposal_format === "markdown" ? (
+                          <MarkdownContent content={original} inertImages />
+                        ) : (
+                          <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
+                            {original}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <DialogFooter>{actions(false)}</DialogFooter>
+                </DialogContent>
+              </Dialog>
+            ) : (
+              actions(true)
             )}
           </div>
         </div>
-        <div className={styles.actions} data-approval-actions>
-          {hasProposal ? (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="sm" variant="outline" aria-describedby={titleId}>
-                  <FileText aria-hidden />
-                  {t("stepApprovalReview")}
-                </Button>
-              </DialogTrigger>
-              <DialogContent className={cn(DIALOG_BROAD, DIALOG_COLUMN)} dismissible={!deciding}>
-                <DialogHeader>
-                  <DialogTitle tabIndex={-1} data-initial-focus>
-                    {approval.title}
-                  </DialogTitle>
-                  <DialogDescription>{approval.workflow_name}</DialogDescription>
-                </DialogHeader>
-                <div className={cn(DIALOG_BODY, "space-y-4")}>
-                  {approval.details !== null && (
-                    <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
-                      {approval.details}
-                    </p>
-                  )}
-                  {assignment}
-                  {approval.editable ? (
-                    <WorkflowProposalEditor
-                      heading={heading}
-                      format={approval.proposal_format}
-                      original={original}
-                      draft={draft}
-                      onDraftChange={setDraft}
-                      disabled={notYours}
-                    />
-                  ) : (
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-medium">{heading}</h3>
-                      {approval.proposal_format === "markdown" ? (
-                        <MarkdownContent content={original} inertImages />
-                      ) : (
-                        <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
-                          {original}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <DialogFooter>{actions(false)}</DialogFooter>
-              </DialogContent>
-            </Dialog>
-          ) : (
-            actions(true)
-          )}
-        </div>
+        {!hasProposal && assignment}
       </div>
-      {!hasProposal && assignment}
-    </div>
+    </HeldRow>
   );
 }
 

@@ -10048,7 +10048,8 @@
       "changeBudget": "變更預算",
       "monthSoFar": "本月 {spent}",
       "readWhole": "閱讀完整訊息",
-      "setBudget": "設定預算"
+      "setBudget": "設定預算",
+      "undoAnswer": "撤銷"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",

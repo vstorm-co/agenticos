@@ -807,6 +807,13 @@ describe("EvalRunView", () => {
     expect(state.casesArgs.at(-1)).toEqual(["run-1", expect.objectContaining({ caseIds: null })]);
   });
 
+  it("closes the case beside the list", async () => {
+    renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+    const beside = screen.getByRole("complementary");
+    await userEvent.click(within(beside).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
   it("shows no verdict for a run with no candidate to give one about", () => {
     state.run = { ...state.run, run: evalRun({ arms: [] }) };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);

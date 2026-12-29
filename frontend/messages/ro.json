@@ -10232,7 +10232,8 @@
       "monthSoFar": "{spent} luna aceasta",
       "changeBudget": "Schimbă bugetul",
       "setBudget": "Stabilește un buget",
-      "averageRun": "{amount} pe run, în medie"
+      "averageRun": "{amount} pe run, în medie",
+      "undoAnswer": "Anulează"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",

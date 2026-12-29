@@ -8,6 +8,7 @@ import { Clock, MessageCircleQuestionMark, Workflow } from "lucide-react";
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval-dialog";
 import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
+import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { StepApprovalRow } from "@/components/runs/workflow-approvals-card";
 import { SuggestionPriority } from "@/components/chat/suggestion-priority";
 import {
@@ -191,9 +192,11 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
   const [whole, setWhole] = useState(false);
   const quote = quoteOf(approval);
   const phrase = useActionPhrase();
-  const answer = (approved: boolean) => decide.mutate({ id: approval.id, approved });
+  const answer = useHeldAnswer(decide.isPending);
+  const give = (approved: boolean) =>
+    answer.hold(approved, () => decide.mutate({ id: approval.id, approved }));
   return (
-    <>
+    <HeldRow answer={answer} className={styles.held}>
       <Head
         mark={<AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />}
         from={
@@ -217,21 +220,27 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
         </p>
       )}
       <div className={styles.answers}>
-        {mayApprove && (
-          <Button size="lg" disabled={decide.isPending} onClick={() => answer(true)}>
-            {words.approve}
-          </Button>
+        {answer.held !== null ? (
+          <UndoAnswer answer={answer} />
+        ) : (
+          <>
+            {mayApprove && (
+              <Button size="lg" disabled={decide.isPending} onClick={() => give(true)}>
+                {words.approve}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="lg"
+              disabled={decide.isPending}
+              onClick={() => give(false)}
+            >
+              {words.reject}
+            </Button>
+          </>
         )}
-        <Button
-          variant="secondary"
-          size="lg"
-          disabled={decide.isPending}
-          onClick={() => answer(false)}
-        >
-          {words.reject}
-        </Button>
       </div>
-    </>
+    </HeldRow>
   );
 }
 

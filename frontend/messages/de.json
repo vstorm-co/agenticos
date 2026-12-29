@@ -9652,7 +9652,8 @@
       "monthSoFar": "{spent} in diesem Monat",
       "changeBudget": "Budget ändern",
       "setBudget": "Budget festlegen",
-      "averageRun": "Im Schnitt {amount} pro Lauf"
+      "averageRun": "Im Schnitt {amount} pro Lauf",
+      "undoAnswer": "Rückgängig"
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",

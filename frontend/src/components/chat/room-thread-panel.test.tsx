@@ -30,6 +30,12 @@ function Kept() {
 }
 vi.mock("./chat-input", () => ({ ChatInput: () => <textarea aria-label="Reply" /> }));
 
+const workspace = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("./chat-workspace-context", () => ({ useChatWorkspace: () => workspace.value }));
+vi.mock("@/hooks/use-room-activity", () => ({
+  useRoomActivity: () => ({ tasks: [{ id: "t-1" }], readers: [] }),
+}));
+
 const root: ChatMessage = { id: "m-1", role: "user", content: "Friday?", timestamp: new Date(0) };
 
 function thread(contained = false, replies: ChatMessage[] = []) {
@@ -92,4 +98,25 @@ it("stops at the start of an answer being written, for a reader who does not fol
   thread(false, [{ ...answer, isStreaming: false }]);
   expect(stop()).toBeNull();
   useChatReadingStore.getState().set({ followAnswers: true });
+});
+
+it("opens the room's tasks and files from the thread", async () => {
+  const openPanel = vi.fn();
+  workspace.value = { room: { id: "r-1" }, openPanel, activePanel: null };
+  render(
+    <RoomThreadPanel
+      root={root}
+      replies={[]}
+      contained
+      onClose={vi.fn()}
+      onAnswer={vi.fn()}
+      composer={{ onSend: vi.fn() } as unknown as ComponentProps<typeof ChatInput>}
+      present={new Set()}
+      roomAccess={{ roomId: "r-1" }}
+    />,
+  );
+  const tasks = screen.getByRole("button", { name: /^Tasks/ });
+  await userEvent.click(tasks);
+  expect(openPanel).toHaveBeenCalledWith("tasks", tasks);
+  workspace.value = null;
 });

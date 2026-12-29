@@ -123,6 +123,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- An answer to a request in **Inbox**, **Activity** or a workflow run can be taken
+  back for four seconds: **Undo** fills up where the buttons were, and only then is
+  the decision sent. The answered row closes up and the next one is outlined.
+- An agent's eyes show the step it is at: it looks up while it thinks, runs along
+  lines while it reads, looks down while it writes, looks at you when it waits for
+  you, and smiles when it is done.
+- On a list with nothing on it yet, an agent looks over the edge of the card.
 - While a page loads it already has its own shape: the same cards, header, tabs and
   rows, in the size and number they will have, on a desktop and on a phone. A
   project or a dataset opened from a list shows its name and tabs at once, and

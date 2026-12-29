@@ -8,6 +8,7 @@ import { qk } from "@/lib/query-keys";
 import type { ToolApproval } from "@/types/runs";
 import { LinkedApproval } from "./linked-approval";
 
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/lib/api-client", async (original) => ({
   ...(await original<typeof import("@/lib/api-client")>()),
   apiClient: { get: vi.fn(), post: vi.fn() },
@@ -79,10 +80,12 @@ describe("opening a link from an approval activity", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("target@example.test");
     expect(post).not.toHaveBeenCalled();
     await userEvent.click(approve);
-    expect(post).toHaveBeenCalledExactlyOnceWith("/approvals/target", {
-      approved: true,
-      note: undefined,
-    });
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledExactlyOnceWith("/approvals/target", {
+        approved: true,
+        note: undefined,
+      }),
+    );
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
   });
 

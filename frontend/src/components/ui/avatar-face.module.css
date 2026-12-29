@@ -18,6 +18,8 @@
 .face:hover .eyes,
 :global(:is(a, button, [data-slot="resource-card"]):hover) .face .eyes,
 .thinking .eyes,
+.reading .eyes,
+.writing .eyes,
 .alive .eyes {
   animation: avatar-blink 5.2s ease-in-out infinite;
 }
@@ -32,11 +34,34 @@
   animation: avatar-bob 2.6s ease-in-out infinite;
 }
 
-/* An agent at work, for the person it works for (`mood`). Working bounces,
+/* An agent at work, for the person it works for (`mood`). Reading runs its eyes
+   along lines, writing keeps them down on the page, working bounces,
    quicker than thinking's bob; waiting sways and looks straight out, at the
-   person it waits on; stopped slumps with its eyes down; done squints, pleased.
-   The last two are poses rather than motion, so they hold under reduced motion
+   person it waits on; stopped slumps with its eyes down; done smiles
+   after one hop. The last two are poses rather than motion, so they hold under reduced motion
    too, where the ring round the face says the rest. */
+.reading .gaze {
+  transform: translateY(4px);
+}
+
+.reading .look {
+  animation: avatar-read 1.9s linear infinite;
+}
+
+.writing .gaze {
+  transform: translate(-3px, 8px);
+}
+
+.writing .look {
+  animation: avatar-write 0.55s ease-in-out infinite;
+}
+
+.waiting .gaze {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1.18);
+}
+
 .working .bob {
   animation: avatar-work 0.9s ease-in-out infinite;
 }
@@ -75,8 +100,29 @@
   }
 }
 
-.done .eyes {
-  transform: translateY(8%) scaleY(0.3);
+.done .bob {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: avatar-hop 0.8s ease-out 1;
+}
+
+@keyframes avatar-read {
+  0% {
+    transform: translateX(-18%);
+  }
+  78% {
+    transform: translateX(20%);
+  }
+  90%,
+  100% {
+    transform: translateX(-18%);
+  }
+}
+
+@keyframes avatar-write {
+  50% {
+    transform: translate(9%, 4%);
+  }
 }
 
 @keyframes avatar-work {

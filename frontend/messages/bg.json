@@ -10463,7 +10463,8 @@
       "monthSoFar": "{spent} този месец",
       "changeBudget": "Промяна на бюджета",
       "setBudget": "Задаване на бюджет",
-      "averageRun": "Средно {amount} на run"
+      "averageRun": "Средно {amount} на run",
+      "undoAnswer": "Отмяна"
     },
     "sandboxes": {
       "noAccess": "Нямате достъп до връзките със sandbox-ове",

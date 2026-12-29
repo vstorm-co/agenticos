@@ -10048,7 +10048,8 @@
       "changeBudget": "更改预算",
       "monthSoFar": "本月 {spent}",
       "readWhole": "阅读完整消息",
-      "setBudget": "设置预算"
+      "setBudget": "设置预算",
+      "undoAnswer": "撤销"
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",

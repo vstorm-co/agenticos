@@ -7,6 +7,12 @@ import { DEFAULT_SCORING } from "@/lib/scoring";
 import type { Dataset } from "@/types/datasets";
 import { DatasetCard } from "./dataset-card";
 
+vi.mock("@/components/evals/start-eval-dialog", () => ({
+  StartEvalDialog: ({ datasetId }: { datasetId: string }) => (
+    <p>{`Start an eval of ${datasetId}`}</p>
+  ),
+}));
+
 const DATASET: Dataset = {
   id: "d1",
   import_max_bytes: 10_485_760,
@@ -126,6 +132,12 @@ describe("DatasetCard", () => {
       expect(screen.getByText(label)).toBeVisible();
     },
   );
+});
+
+it("starts an eval run from the card of a dataset that is ready for one", async () => {
+  render(<DatasetCard dataset={DATASET} onDelete={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Run evals on refunds" }));
+  expect(screen.getByText("Start an eval of d1")).toBeVisible();
 });
 
 describe("a measured dataset's card", () => {

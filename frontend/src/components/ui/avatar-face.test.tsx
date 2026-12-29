@@ -87,6 +87,22 @@ describe("AvatarFace", () => {
     expect(idle.querySelector("g.mo-expr")).toBeNull();
   });
 
+  it.each(["thinking", "reading", "writing", "working", "waiting"] as const)(
+    "moves on its own while its run is %s",
+    (mood) => {
+      const { container } = render(<AvatarFace seed="u-1" mood={mood} />);
+      expect(svg(container)).toHaveClass("mo-always");
+    },
+  );
+
+  it("smiles once its run is done, and holds still", () => {
+    const eyes = (mood?: "done") =>
+      render(<AvatarFace seed="u-1" mood={mood} />).container.querySelectorAll("path[stroke]");
+    expect(eyes("done").length).toBe(eyes().length + 1);
+    const { container } = render(<AvatarFace seed="u-1" mood="done" />);
+    expect(svg(container)).not.toHaveClass("mo-always");
+  });
+
   it("fills the circle it is put in", () => {
     const { container } = render(<AvatarFace seed="u-1" />);
 

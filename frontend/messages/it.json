@@ -10232,7 +10232,8 @@
       "monthSoFar": "{spent} questo mese",
       "changeBudget": "Cambia budget",
       "setBudget": "Imposta un budget",
-      "averageRun": "{amount} in media per run"
+      "averageRun": "{amount} in media per run",
+      "undoAnswer": "Annulla"
     },
     "sandboxes": {
       "noAccess": "Nessun accesso alle connessioni sandbox",

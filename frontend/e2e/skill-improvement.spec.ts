@@ -337,11 +337,11 @@ async function bindingOf(
   return row ? record(row.binding) : null;
 }
 
-/** An agent's row in the skill page's table, by its name. */
 /** An agent's row in the agents table; the usage table under it names its agents too. */
 function agentRow(page: Page, agent: Record<string, unknown>) {
   return page
-    .locator("table:not([aria-label='Use per agent'])")
+    .getByRole("table")
+    .first()
     .getByRole("row")
     .filter({ hasText: String(agent.name) });
 }

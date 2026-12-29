@@ -6636,7 +6636,8 @@
         "subject": "Konu",
         "channel": "Kanal",
         "body": "Mesaj"
-      }
+      },
+      "undoAnswer": "Geri al"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",

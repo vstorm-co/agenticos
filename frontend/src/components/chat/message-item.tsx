@@ -15,6 +15,7 @@ import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TextBubble, TurnParts } from "./turn-parts";
 import type { PinnedPrompts } from "./chat-container";
+import { useAnswerMood } from "@/hooks/use-answer-mood";
 import { useOwnSession } from "@/hooks/use-own-session";
 import { AnswerResults } from "./result-cards/answer-results";
 import { MessageSources } from "./message-sources";
@@ -181,6 +182,7 @@ export const MessageItem = memo(function MessageItem({
   const locale = useLocale();
   const tInput = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const mood = useAnswerMood(message);
   // Asked under the answer whether it helped: on the latest answer until it is
   // rated, and on any answer somebody chose "Rate this answer" for. Kept once
   // shown, so the rating's own dialogs are not unmounted by the rating.
@@ -381,7 +383,7 @@ export const MessageItem = memo(function MessageItem({
           hasAvatar={agent.has_avatar}
           colorSlot={agent.avatar_color}
           size="md"
-          thinking={Boolean(message.isStreaming)}
+          mood={mood}
           className="h-full w-full border-0"
         />
       ) : (

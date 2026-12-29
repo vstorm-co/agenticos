@@ -13,6 +13,7 @@ import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 
 import { DecidedWorkflowApproval, WorkflowApprovalsCard } from "./workflow-approvals-card";
 
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return { ...actual, apiClient: { ...actual.apiClient, get: vi.fn(), post: vi.fn() } };
@@ -203,7 +204,7 @@ describe("WorkflowApprovalsCard", () => {
     expect(screen.queryByText(/expires/)).toBeNull();
 
     vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("already decided"));
-    await userEvent.click(screen.getByRole("button", { name: /Approve/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
@@ -618,6 +619,8 @@ describe("a step that offers choices", () => {
       }),
     );
 
+    await screen.findByRole("button", { name: "Review proposal" });
+    await openProposal();
     await userEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-approvals/wa-1", {

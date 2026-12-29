@@ -302,7 +302,7 @@ for (const platform of ["ios", "android"] as const) {
       await expectTouchTarget(copy);
       await expect(desktopTabs).toBeHidden();
       const main = page.getByRole("main");
-      await expect(main.getByRole("combobox").filter({ hasText: "Claude Code" })).toBeVisible();
+      await expect(main.getByRole("radio", { name: "Claude Code", exact: true })).toBeVisible();
       await expect(main.getByRole("tab", { name: "Claude Code", exact: true })).toHaveCount(0);
       await copy.scrollIntoViewIfNeeded();
       await expect(copy).toBeInViewport({ ratio: 1 });
@@ -572,7 +572,7 @@ for (const platform of ["ios", "android"] as const) {
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(href);
-        await expect(page.getByRole("tab", { name: "Chats", exact: true })).toHaveAttribute(
+        await expect(page.getByRole("tab", { name: "Home", exact: true })).toHaveAttribute(
           "aria-selected",
           "true",
         );
@@ -868,6 +868,8 @@ for (const platform of ["ios", "android"] as const) {
         await expectContained(page);
         if (!skill) {
           await page.getByRole("button", { name: "More page actions", exact: true }).tap();
+        } else {
+          await page.getByRole("tab", { name: "Agents", exact: true }).tap();
         }
         const surface = skill
           ? page.getByRole("tabpanel", { name: "Agents", exact: true })
@@ -944,7 +946,9 @@ for (const platform of ["ios", "android"] as const) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("/runs");
         for (const name of [/^Runs/, /^Approvals/, /^Spend/]) {
-          await page.getByRole("tab", { name }).tap();
+          const tab = page.getByRole("tab", { name });
+          await tab.tap();
+          await expect(tab).toHaveAttribute("aria-selected", "true");
           const csv = page.getByRole("button", { name: "Export CSV", exact: true });
           await csv.scrollIntoViewIfNeeded();
           await expectTouchTarget(csv);
@@ -967,11 +971,12 @@ for (const platform of ["ios", "android"] as const) {
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
           }
           if (name.source === "^Spend") {
-            const cost = await page
-              .getByRole("columnheader", { name: "Cost", exact: true })
-              .first()
-              .boundingBox();
-            if (!cost) throw new Error("Expected the spend cost column");
+            const agent = page
+              .getByRole("listitem")
+              .filter({ hasText: "E2E layout spend" })
+              .getByText("$1.25", { exact: true });
+            const cost = await agent.boundingBox();
+            if (!cost) throw new Error("Expected what the agent spent");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
           }
         }

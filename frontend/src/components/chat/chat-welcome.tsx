@@ -26,7 +26,8 @@ interface ChatWelcomeProps {
   title: string;
   lead: ReactNode;
   suggestions: readonly WelcomeSuggestion[];
-  onPick: (prompt: string) => void;
+  /** Absent where no suggestions are offered. */
+  onPick?: (prompt: string) => void;
   /** In place of the suggestions: something to settle before the first message. */
   before?: ReactNode;
   /** Under the cards: hints, a note. */
@@ -117,7 +118,7 @@ export function ChatWelcome({
                     )
                       event.preventDefault();
                   }}
-                  onClick={() => onPick(suggestion.prompt)}
+                  onClick={() => onPick?.(suggestion.prompt)}
                   // A filled card rather than a hairline box: four outlines on a
                   // blank page read as a form to fill in, not as places to start.
                   className={cn(

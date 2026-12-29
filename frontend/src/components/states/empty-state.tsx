@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Inbox, type LucideIcon } from "lucide-react";
 
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
+import { PeekingAgent, waitsForFirst } from "@/components/illustrations/peeking-agent";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -30,15 +31,9 @@ export function EmptyState({
   className,
   fill,
 }: EmptyStateProps) {
-  return (
-    <div
-      className={cn(
-        "border-border bg-card flex flex-col items-center justify-center rounded-xl border text-center",
-        fill ? "h-full px-6 py-6" : "px-6 py-6 sm:px-6 sm:py-8",
-        className,
-      )}
-    >
-      <EmptyIllustration icon={Icon ?? Inbox} className="mb-3" />
+  const shown = Icon ?? Inbox;
+  const words = (
+    <>
       <h3 className="text-foreground max-w-full text-base font-semibold tracking-tight break-words">
         {title}
       </h3>
@@ -53,6 +48,30 @@ export function EmptyState({
           {secondaryCta && <CtaButton variant="outline" {...secondaryCta} />}
         </div>
       )}
+    </>
+  );
+  if (waitsForFirst(shown))
+    return (
+      <div
+        className={cn(
+          "flex flex-col items-center justify-center text-center",
+          fill && "h-full",
+          className,
+        )}
+      >
+        <PeekingAgent>{words}</PeekingAgent>
+      </div>
+    );
+  return (
+    <div
+      className={cn(
+        "border-border bg-card flex flex-col items-center justify-center rounded-xl border text-center",
+        fill ? "h-full px-6 py-6" : "px-6 py-6 sm:px-6 sm:py-8",
+        className,
+      )}
+    >
+      <EmptyIllustration icon={shown} className="mb-3" />
+      {words}
     </div>
   );
 }

@@ -41,9 +41,12 @@ test("an edit left without saving asks first, and comes back when the page is op
   expect(added.ok(), await added.text()).toBeTruthy();
 
   await page.goto(`/datasets/${id}`);
-  await page.getByRole("button", { name: /How long is the return window\?/ }).click();
+  await page.getByRole("button", { name: "How long is the return window?", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Case" })
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
   const editor = page.getByRole("dialog", { name: "Case" });
-  await editor.getByRole("button", { name: "Edit", exact: true }).click();
   const input = editor.getByLabel(/^User message/);
   await input.fill("How long is the return window for shoes?");
 

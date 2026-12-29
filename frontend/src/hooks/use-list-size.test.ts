@@ -1,4 +1,6 @@
+import { createElement } from "react";
 import { renderHook } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { useListSize } from "./use-list-size";
@@ -32,4 +34,10 @@ it("falls back to one screen where the browser refuses storage", () => {
   vi.spyOn(localStorage, "getItem").mockImplementation(refuse);
   vi.spyOn(localStorage, "setItem").mockImplementation(refuse);
   expect(size(3)).toBe(6);
+});
+
+it("is one screen on the server, which cannot know what this browser saw", () => {
+  size(3);
+  const Rows = () => String(useListSize("app", undefined));
+  expect(renderToString(createElement(Rows))).toBe("6");
 });

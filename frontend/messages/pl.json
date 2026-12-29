@@ -5145,7 +5145,8 @@
       "monthSoFar": "{spent} w tym miesiącu",
       "changeBudget": "Zmień budżet",
       "setBudget": "Ustaw budżet",
-      "averageRun": "Średnio {amount} za uruchomienie"
+      "averageRun": "Średnio {amount} za uruchomienie",
+      "undoAnswer": "Cofnij"
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",

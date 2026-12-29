@@ -23,7 +23,7 @@ beforeEach(() => {
     usage: {
       cost: { period_usd: "5" },
       granularity: "day",
-      timeline: [{ start: "2026-12-01", runs: 1, cost_usd: "5" }],
+      timeline: { buckets: [{ start: "2026-12-01", runs: 1, cost_usd: "5" }] },
     },
   };
 });

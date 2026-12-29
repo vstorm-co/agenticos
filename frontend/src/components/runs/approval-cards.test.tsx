@@ -12,6 +12,7 @@ import { getTable } from "@/lib/tables-api";
 import type { ToolApproval } from "@/types/runs";
 import type { TableRead } from "@/types/tables";
 
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/components/dashboard/agent-face", () => ({
   AgentFace: ({ agentId }: { agentId: string }) => <span>{`face ${agentId}`}</span>,
 }));
@@ -73,7 +74,7 @@ describe("PendingApproval - a request a person reads", () => {
     await userEvent.click(
       screen.getByRole("button", { name: messages.chat.approvals.invite.approve }),
     );
-    expect(onDecide).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(onDecide).toHaveBeenCalledWith(true));
   });
 
   it("keeps the general request for a reader who may not see the arguments", () => {
@@ -133,7 +134,7 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
     expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
-    expect(onDecide).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(onDecide).toHaveBeenCalledWith(true));
   });
 
   it("keeps a channel message and its destination visible once when unfolded", async () => {
@@ -284,7 +285,10 @@ describe("PendingApproval - a request a person reads", () => {
 });
 
 describe("PendingApproval - decided with a swipe on a phone", () => {
-  it("approves on a swipe right and rejects on a swipe left", () => {
+  it.each([
+    ["right", 200, true],
+    ["left", -200, false],
+  ])("decides on a swipe %s", async (_way, to, approved) => {
     const onDecide = vi.fn();
     inIntl(
       <PendingApproval
@@ -295,13 +299,11 @@ describe("PendingApproval - decided with a swipe on a phone", () => {
       />,
     );
     const row = screen.getByText("MEMORY.md").closest("[class*=touch-pan-y]")!;
-    for (const to of [200, -200]) {
-      fireEvent.pointerDown(row, { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 });
-      fireEvent.pointerMove(row, { pointerId: 1, pointerType: "touch", clientX: to, clientY: 0 });
-      fireEvent.pointerUp(row, { pointerId: 1, pointerType: "touch" });
-    }
+    fireEvent.pointerDown(row, { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(row, { pointerId: 1, pointerType: "touch", clientX: to, clientY: 0 });
+    fireEvent.pointerUp(row, { pointerId: 1, pointerType: "touch" });
 
-    expect(onDecide.mock.calls).toEqual([[true], [false]]);
+    await waitFor(() => expect(onDecide.mock.calls).toEqual([[approved]]));
   });
 });
 
@@ -690,7 +692,7 @@ it("offers rejection but not approval when the reader cannot see what the call q
     screen.getByText("Only somebody who can see the run can approve this. You can reject it."),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reject" }));
-  expect(onDecide).toHaveBeenCalledWith(false);
+  await waitFor(() => expect(onDecide).toHaveBeenCalledWith(false));
 });
 
 it("includes a tool rejection comment in the decision and its history", async () => {
@@ -714,7 +716,7 @@ it("includes a tool rejection comment in the decision and its history", async ()
   expect(onDecide).not.toHaveBeenCalled();
   await userEvent.type(field, note);
   await userEvent.click(screen.getByRole("button", { name: "Reject and send feedback" }));
-  expect(onDecide).toHaveBeenCalledWith(false, note);
+  await waitFor(() => expect(onDecide).toHaveBeenCalledWith(false, note));
 
   unmount();
   inIntl(<DecidedApproval approval={approval({ status: "rejected", note })} onOpenRun={vi.fn()} />);
@@ -762,7 +764,7 @@ it("offers rejection but not approval on a platform call that runs as somebody e
     screen.getByText("Only the person this run acts for can approve this. You can reject it."),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reject" }));
-  expect(onDecide).toHaveBeenCalledWith(false);
+  await waitFor(() => expect(onDecide).toHaveBeenCalledWith(false));
 });
 
 it("explains the application administration requirement for deployment changes", () => {

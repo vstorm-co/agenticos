@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Lock } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ListCard, ListCardEmpty, ListCardFootRow } from "./list-card";
@@ -151,11 +151,21 @@ describe("ListCard's content padding", () => {
 });
 
 describe("ListCardEmpty", () => {
+  it("has an agent look over a list with nothing yet, and an icon over one without matches", () => {
+    const { container, rerender } = render(<ListCardEmpty icon={BookOpen} title="No skills yet" />);
+    expect(container.querySelector("[data-peeking-agent]")).toHaveTextContent("No skills yet");
+
+    rerender(<ListCardEmpty icon={BookOpen} title="No matches" onClearFilters={vi.fn()} />);
+    expect(container.querySelector("[data-peeking-agent]")).toBeNull();
+    rerender(<ListCardEmpty icon={Lock} title="Not yours" />);
+    expect(container.querySelector("[data-peeking-agent]")).toBeNull();
+  });
+
   it("keeps the fading icon row around the section icon at all widths", () => {
-    const { container } = render(<ListCardEmpty icon={BookOpen} title="Nothing here" />);
+    const { container } = render(<ListCardEmpty icon={Lock} title="Nothing here" />);
     const icons = Array.from(container.querySelectorAll("svg"));
     expect(icons).toHaveLength(5);
-    expect(icons[2]).toHaveClass("lucide-book-open");
+    expect(icons[2]).toHaveClass("lucide-lock");
     for (const [index, icon] of icons.entries()) {
       expect(icon.parentElement).not.toHaveClass("md:hidden");
       if (index !== 2)
@@ -244,7 +254,7 @@ describe("ListCardEmpty", () => {
       </ListCard>,
     );
 
-    const empty = screen.getByText("No skills yet").parentElement;
+    const empty = screen.getByText("No skills yet").closest("[data-slot]");
     expect(empty).toHaveAttribute("data-slot", "list-empty");
     expect(empty).toHaveClass("flex-1", "justify-center");
     expect(container.firstElementChild).toHaveClass("md:flex-1");

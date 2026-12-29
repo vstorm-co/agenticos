@@ -31,6 +31,7 @@ const toastError = vi.hoisted(() => vi.fn());
 const decideTool = vi.hoisted(() => vi.fn());
 const decideStep = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
     suggestions: state.open,
@@ -613,7 +614,7 @@ describe("approvals waiting on the reader", () => {
     const [own] = section.querySelectorAll("li");
     expect(within(own as HTMLElement).queryByRole("button", { name: "Open the run" })).toBeNull();
     await userEvent.click(within(own as HTMLElement).getByRole("button", { name: "Reject" }));
-    expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false });
+    await waitFor(() => expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false }));
   });
 
   it("decides requests through the same actions as the approvals queue", async () => {
@@ -629,13 +630,15 @@ describe("approvals waiting on the reader", () => {
       within(tool as HTMLElement).getByRole("button", { name: "Open the run" }),
     );
 
-    expect(decideStep).toHaveBeenCalledWith({
-      id: "s1",
-      approved: true,
-      final: undefined,
-      choice: undefined,
-    });
-    expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false });
+    await waitFor(() =>
+      expect(decideStep).toHaveBeenCalledWith({
+        id: "s1",
+        approved: true,
+        final: undefined,
+        choice: undefined,
+      }),
+    );
+    await waitFor(() => expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false }));
     expect(state.push).toHaveBeenCalledWith("/runs?tab=approvals&run=run-1");
   });
 
@@ -659,12 +662,14 @@ describe("approvals waiting on the reader", () => {
     const dialog = screen.getByRole("dialog", { name: "Send the refund?" });
     expect(await within(dialog).findByRole("heading", { name: "Refund policy" })).toBeVisible();
     await userEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
-    expect(decideStep).toHaveBeenCalledWith({
-      id: "s1",
-      approved: true,
-      final: undefined,
-      choice: undefined,
-    });
+    await waitFor(() =>
+      expect(decideStep).toHaveBeenCalledWith({
+        id: "s1",
+        approved: true,
+        final: undefined,
+        choice: undefined,
+      }),
+    );
   });
 
   it("leads approvals with the action and keeps request JSON behind Details", () => {

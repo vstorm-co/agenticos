@@ -10026,7 +10026,8 @@
       "monthSoFar": "{spent} ce mois-ci",
       "changeBudget": "Modifier le budget",
       "setBudget": "Définir un budget",
-      "averageRun": "{amount} par exécution en moyenne"
+      "averageRun": "{amount} par exécution en moyenne",
+      "undoAnswer": "Annuler"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",

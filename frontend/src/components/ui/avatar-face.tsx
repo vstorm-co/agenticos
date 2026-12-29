@@ -10,6 +10,7 @@ import {
   BLOB_LEFT_EYE,
   BLOB_RIGHT_EYE,
   BLOB_SHEEN,
+  BLOB_SMILING_EYES,
   EYE_SIZE_TRANSFORM,
   THINKING_EYES,
   blobLook,
@@ -22,7 +23,17 @@ import { cn } from "@/lib/utils";
 import styles from "./avatar-face.module.css";
 
 /** What an agent's run is doing for the person looking, drawn as a pose or a motion. */
-export type AvatarMood = "working" | "waiting" | "stopped" | "done";
+export type AvatarMood =
+  "thinking" | "reading" | "writing" | "working" | "waiting" | "stopped" | "done";
+
+/** The moods of a run still going, which move on their own rather than under the pointer. */
+const MOVING: ReadonlySet<AvatarMood> = new Set([
+  "thinking",
+  "reading",
+  "writing",
+  "working",
+  "waiting",
+]);
 
 export interface AvatarFaceProps {
   /** The stable id the face is generated from, so one entity keeps its face. */
@@ -31,7 +42,7 @@ export interface AvatarFaceProps {
   colorSlot?: number | null;
   /** Draws the face mid-thought, for an agent that is working right now. */
   thinking?: boolean;
-  /** Working, waiting on the person, stopped, or done with an unopened result. */
+  /** Which step a run is at, waiting on the person, stopped, or done. */
   mood?: AvatarMood;
   /** Omit the backdrop for compact agent portraits in chat. */
   background?: boolean;
@@ -104,8 +115,20 @@ export function AvatarFace({
         <g className={styles.gaze}>
           <g className={styles.look}>
             <g className={styles.eyes}>
-              <path d={BLOB_LEFT_EYE} />
-              <path d={BLOB_RIGHT_EYE} />
+              {mood === "done" ? (
+                <path
+                  d={BLOB_SMILING_EYES}
+                  fill="none"
+                  stroke={BLOB_INK}
+                  strokeWidth={4.5}
+                  strokeLinecap="round"
+                />
+              ) : (
+                <>
+                  <path d={BLOB_LEFT_EYE} />
+                  <path d={BLOB_RIGHT_EYE} />
+                </>
+              )}
             </g>
           </g>
         </g>
@@ -123,7 +146,7 @@ export function AvatarFace({
         "mo-avatar h-full w-full",
         styles.face,
         thinking && cn(styles.thinking, "mo-always"),
-        mood && cn(styles[mood], (mood === "working" || mood === "waiting") && "mo-always"),
+        mood && cn(styles[mood], MOVING.has(mood) && "mo-always"),
         alive && styles.alive,
         className,
       )}
@@ -135,7 +158,7 @@ export function AvatarFace({
           <path d={BLOB_SHEEN} fill="#fff" fillOpacity={0.4} />
           {/* Thinking looks up and to the side, the pose of somebody working
               something out, on a creature already moving. */}
-          {thinking ? (
+          {thinking || mood === "thinking" ? (
             <g className="mo-expr" transform={THINKING_EYES}>
               {eyes}
             </g>

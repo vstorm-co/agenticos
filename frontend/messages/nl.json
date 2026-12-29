@@ -10347,7 +10347,8 @@
       "monthSoFar": "{spent} deze maand",
       "changeBudget": "Budget wijzigen",
       "setBudget": "Budget instellen",
-      "averageRun": "Gemiddeld {amount} per run"
+      "averageRun": "Gemiddeld {amount} per run",
+      "undoAnswer": "Ongedaan maken"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",

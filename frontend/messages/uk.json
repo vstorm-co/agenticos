@@ -10232,7 +10232,8 @@
       "monthSoFar": "{spent} цього місяця",
       "changeBudget": "Змінити бюджет",
       "setBudget": "Установити бюджет",
-      "averageRun": "{amount} за запуск у середньому"
+      "averageRun": "{amount} за запуск у середньому",
+      "undoAnswer": "Вернути"
     },
     "sandboxes": {
       "noAccess": "Немає доступу до sandbox з’єднань",

@@ -10463,7 +10463,8 @@
       "monthSoFar": "{spent} this month",
       "changeBudget": "Change budget",
       "setBudget": "Set a budget",
-      "averageRun": "{amount} per run on average"
+      "averageRun": "{amount} per run on average",
+      "undoAnswer": "Undo"
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",

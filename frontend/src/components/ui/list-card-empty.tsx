@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
+import { PeekingAgent, waitsForFirst } from "@/components/illustrations/peeking-agent";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
@@ -128,19 +129,12 @@ function Frame({
   className?: string;
   role?: "alert";
 }) {
-  return (
-    <div
-      data-slot="list-empty"
-      data-empty={state}
-      data-empty-create={action?.repeatsPageCreate || undefined}
-      role={role}
-      className={cn(
-        "flex min-h-56 shrink-0 flex-col items-center justify-center px-6 py-8 text-center",
-        className,
-      )}
-    >
-      <EmptyIllustration icon={icon} />
-      <p className="text-foreground mt-3 text-base font-semibold tracking-tight">{title}</p>
+  const peeks = state === "none" && waitsForFirst(icon);
+  const words = (
+    <>
+      <p className={cn(!peeks && "mt-3", "text-foreground text-base font-semibold tracking-tight")}>
+        {title}
+      </p>
       {description && (
         <p className="text-muted-foreground mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-pretty">
           {description}
@@ -159,6 +153,27 @@ function Frame({
             {action.label}
           </Button>
         )
+      )}
+    </>
+  );
+  return (
+    <div
+      data-slot="list-empty"
+      data-empty={state}
+      data-empty-create={action?.repeatsPageCreate || undefined}
+      role={role}
+      className={cn(
+        "flex min-h-56 shrink-0 flex-col items-center justify-center px-6 py-8 text-center",
+        className,
+      )}
+    >
+      {peeks ? (
+        <PeekingAgent>{words}</PeekingAgent>
+      ) : (
+        <>
+          <EmptyIllustration icon={icon} />
+          {words}
+        </>
       )}
     </div>
   );
