@@ -165,6 +165,7 @@ class TestTheChat:
         (message,) = await thread.read()
 
         assert _names(message) == ("Nora Lind", "nora.l")
+        assert message.author is not None and message.author.user_id == nora.id
 
     @pytest.mark.parametrize("as_agent", [False, True])
     async def test_an_account_nobody_had_linked_keeps_its_own_name(self, db, as_agent) -> None:
@@ -202,11 +203,14 @@ class TestTheChat:
         thread = await _Thread.open(db)
         elsewhere = await _organization(db, thread.owner)
         stranger = await _member(db, elsewhere, "Someone Elsewhere")
-        await thread.say(await _account(db, "sam", user=stranger))
+        account = await _account(db, "sam", user=stranger)
+        await thread.say(account)
 
         (message,) = await thread.read()
 
         assert _names(message) == (None, "sam")
+        assert message.author is not None and message.author.user_id is None
+        assert account.user_id == stranger.id
 
     async def test_what_was_typed_in_the_console_names_no_account(self, db) -> None:
         thread = await _Thread.open(db)

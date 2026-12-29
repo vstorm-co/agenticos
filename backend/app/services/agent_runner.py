@@ -374,7 +374,6 @@ from app.db.models.agent_run import (
     RunSurface,
     winning_partial_reason,
 )
-from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.credential import ModelProfile
@@ -12466,9 +12465,12 @@ class AgentRunnerService:
                 and (sees_members or starter.user_id == ctx.user_id)
             },
         )
+        authors = await conversation_repo.authors_of(
+            self.db, [m.channel_identity_id for m in unsigned if m.channel_identity_id is not None]
+        )
         for message in unsigned:
             starter = None if message.run_id is None else starters[message.run_id]
-            author: ChannelIdentity | None = getattr(message, "author", None)
+            author = authors.get(message.channel_identity_id)
             if starter is not None and starter.for_a_visitor:
                 account = accounts.get(message.run_id)
                 named[message.id] = {"asked_in_chat": account, "asked_by_visitor": account is None}

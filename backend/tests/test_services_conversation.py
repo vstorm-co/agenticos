@@ -15,12 +15,14 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, SystemP
 from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm, Scope
+from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.conversation import ToolCall
 from app.repositories import conversation_repo, conversation_share_repo
 from app.repositories.conversation import RunOutcome
 from app.schemas.conversation import (
     ConversationUpdate,
     HistoryCheckpointFrontier,
+    MessageAuthor,
     ToolCallCreate,
 )
 from app.services.conversation import ConversationService
@@ -187,7 +189,9 @@ class TestConversationServiceGetConversation:
         """A thread several people spoke in renders as several people, or it reads
         as one person talking to themselves."""
         identity_id = uuid4()
-        identity = MagicMock(id=identity_id, platform_username="kacper.wlodarczyk", user_id=None)
+        identity = ChannelIdentity(
+            id=identity_id, platform="slack", platform_user_id="U1", platform_username="ada"
+        )
         conversation = MockConversation()
         wrote = MagicMock(
             id=uuid4(),
@@ -218,7 +222,7 @@ class TestConversationServiceGetConversation:
                 conversation.id, include_messages=True, organization_id=TEST_ORG_ID
             )
 
-        assert wrote.author is identity
+        assert wrote.author == MessageAuthor(platform="slack", platform_username="ada")
         assert typed.author is None, "nothing typed into the dashboard has a chat account"
         mock_repo.authors_of.assert_awaited_once_with(service.db, [identity_id])
 
@@ -226,7 +230,9 @@ class TestConversationServiceGetConversation:
     async def test_a_thread_deleted_while_it_is_read_still_names_the_account(
         self, service: ConversationService
     ):
-        account = MagicMock(id=uuid4(), user_id=uuid4())
+        account = ChannelIdentity(
+            id=uuid4(), platform="slack", platform_user_id="U1", user_id=uuid4()
+        )
         wrote = MagicMock(
             id=uuid4(), run_id=None, channel_identity_id=account.id, author=None, sender=None
         )
@@ -236,7 +242,7 @@ class TestConversationServiceGetConversation:
 
             await service.attach_authors([wrote])
 
-        assert (wrote.author, wrote.sender) == (account, None)
+        assert (wrote.author, wrote.sender) == (MessageAuthor(platform="slack"), None)
 
     @pytest.mark.anyio
     async def test_a_dashboard_thread_asks_for_no_authors_at_all(

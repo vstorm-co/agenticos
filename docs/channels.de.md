@@ -3205,7 +3205,7 @@ Die Diagnose persönlicher Dienste umfasst MCP-Bindungen und native Produkte wie
     wird genannt, wenn der Run es vermerkt hat oder, bei einem Beitrag ohne Run,
     wenn das Konto mit einem aktiven Mitglied der Organisation verknüpft ist. Jedes
     andere Konto behält den Namen, den sein Inhaber eingetragen hat, mit dem Hinweis
-    **Unbestätigt**. „Du“ steht nur über deinen eigenen Nachrichten.
+    **Unbestätigt**. „Sie“ steht nur über Ihren eigenen Nachrichten.
 
     **Die `/chat`-Liste lässt Kanal-Threads standardmäßig weg.** `GET /conversations` nimmt `hide_channels` an, standardmäßig wahr, damit sich die Seitenleiste nicht mit Threads füllt, in denen ein Bot antwortet; sie öffnen sich weiter über ihren Link, und `hide_channels=false` listet sie wieder auf.
 

@@ -84,6 +84,7 @@ from app.schemas.conversation import (
     HistoryCheckpointFrontier,
     HistoryProvenance,
     HistorySource,
+    MessageAuthor,
     MessageCreate,
     MessageRead,
     MessageReplyRef,
@@ -1669,8 +1670,10 @@ class ConversationService:
         export - would otherwise render a room full of anonymous "hej".
 
         `author` is the account, and `sender` the member behind it where one is
-        known. For a caller that has authorized the read itself; the messages are
-        one conversation's.
+        known. Accounts are shared by every organization of a deployment, so
+        `author.user_id` is left out unless that person is an active member of this
+        one. For a caller that has authorized the read itself; the messages are one
+        conversation's.
         """
         account_ids = [m.channel_identity_id for m in messages if m.channel_identity_id]
         if not account_ids:
@@ -1682,42 +1685,49 @@ class ConversationService:
             if msg.channel_identity_id is not None
             and (account := accounts.get(msg.channel_identity_id)) is not None
         ]
-        members = await self._members_behind(posts)
+        if not posts:
+            return
+        conversation = await conversation_repo.get_conversation_by_id(
+            self.db, posts[0][0].conversation_id
+        )
+        linked: Collection[UUID] = ()
+        members: dict[UUID, User] = {}
+        if conversation is not None:
+            linked = await member_repo.get_active_ids(
+                self.db,
+                organization_id=conversation.organization_id,
+                user_ids=[account.user_id for _, account in posts if account.user_id is not None],
+            )
+            members = await self._members_behind(
+                posts, organization_id=conversation.organization_id, linked=linked
+            )
         for msg, account in posts:
-            msg.author = account  # ty: ignore[missing-attribute]
+            author = MessageAuthor.model_validate(account)
+            if account.user_id not in linked:
+                author = author.model_copy(update={"user_id": None})
+            msg.author = author  # ty: ignore[missing-attribute]
             member = members.get(msg.id)
             if member is not None:
                 msg.sender = ChatPerson.of(member)  # ty: ignore[missing-attribute]
 
     async def _members_behind(
-        self, posts: Sequence[tuple[Message, ChannelIdentity]]
+        self,
+        posts: Sequence[tuple[Message, ChannelIdentity]],
+        *,
+        organization_id: UUID,
+        linked: Collection[UUID],
     ) -> dict[UUID, User]:
         """The member who wrote each channel post, keyed by message; absent where unknown.
 
         A post that a run answered belongs to the member the run ran as, and to
         nobody where it ran as its publisher or as the agent: the account was not
-        linked then. A post without a run goes by the account's link. Accounts are
-        shared by every organization of a deployment, so a link counts only for an
-        active member of this one.
+        linked then. A post without a run goes by the account's link, where it is to
+        one of `linked`, the active members of this organization.
         """
-        conversation = await conversation_repo.get_conversation_by_id(
-            self.db, posts[0][0].conversation_id
-        )
-        if conversation is None:
-            return {}
         starters = await agent_run_repo.run_starters(
             self.db,
-            organization_id=conversation.organization_id,
+            organization_id=organization_id,
             run_ids={msg.run_id for msg, _ in posts if msg.run_id is not None},
-        )
-        linked = await member_repo.get_active_ids(
-            self.db,
-            organization_id=conversation.organization_id,
-            user_ids=[
-                account.user_id
-                for msg, account in posts
-                if msg.run_id is None and account.user_id is not None
-            ],
         )
         behind: dict[UUID, UUID] = {}
         for msg, account in posts:
