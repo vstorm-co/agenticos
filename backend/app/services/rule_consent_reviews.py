@@ -54,7 +54,6 @@ from app.schemas.tool_rules import (
 )
 from app.services.agent_registry import inline_specialists
 from app.services.mcp_connection import rule_source
-from app.services.platform_mcp import agent_platform_tool_catalog
 from app.services.routine_access import (
     INBOX_FINDING,
     RoutineAccessService,
@@ -495,6 +494,9 @@ def _platform_tools(spec: AgentSpec, *, by_delegate: bool) -> list[OfferedTool]:
     ref = next((ref for ref in spec.mcp_servers if isinstance(ref, PlatformMcpServerRef)), None)
     if ref is None:
         return []
+    # Imported here: the platform's tools load the agent runtime.
+    from app.services.platform_mcp import agent_platform_tool_catalog
+
     asking = {
         option.tool_id
         for option in platform_tool_options(spec, as_creator=True)

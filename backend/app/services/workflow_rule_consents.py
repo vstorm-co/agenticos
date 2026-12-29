@@ -9,7 +9,7 @@ A step that asks for a person by its own settings still does. The list says whic
 
 import re
 from collections.abc import Iterator
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -45,13 +45,15 @@ from app.services.rule_consent_reviews import (
 from app.workflows._registry import get as node_definition
 from app.workflows.contracts.definition import NodeDefinition
 from app.workflows.graph.model import NodeInstance, WorkflowGraph
-from app.workflows.nodes.agent_run._handler import AgentRunConfig
-from app.workflows.nodes.mcp_call._handler import McpCallConfig, recorded_read_only
 from app.workflows.python_actions import PYTHON_ACTIONS, PythonActionsConfig
+
+if TYPE_CHECKING:
+    from app.workflows.nodes.agent_run._handler import AgentRunConfig
+    from app.workflows.nodes.mcp_call._handler import McpCallConfig
 
 type _ToolKey = tuple[RuleTarget, UUID | None]
 
-_PICKS: dict[str, type[BaseModel]] = {"agent.run": AgentRunConfig, "mcp.call": McpCallConfig}
+_PICKS = frozenset({"agent.run", "mcp.call"})
 """The steps whose settings say which tool or agent they run."""
 
 
@@ -259,6 +261,10 @@ class WorkflowRuleConsentService:
         A run somebody else starts by hand acts as them. A tool of an account of their own
         is not in this list, and asks.
         """
+        # Imported here: the steps' handlers load the agent runtime.
+        from app.workflows.nodes.agent_run._handler import AgentRunConfig
+        from app.workflows.nodes.mcp_call._handler import McpCallConfig
+
         offered: list[OfferedTool] = []
         asking: dict[_ToolKey, dict[UUID, tuple[NodeInstance, bool]]] = {}
         unlisted: dict[UUID, ToolSource] = {}
@@ -347,6 +353,8 @@ class WorkflowRuleConsentService:
         )
 
     async def _mcp_tool(self, ctx: AuthContext, config: McpCallConfig) -> OfferedTool | None:
+        from app.workflows.nodes.mcp_call._handler import recorded_read_only
+
         connection = await mcp_connection_repo.get_org_scoped_by_id(
             self.db, connection_id=config.connection_id, organization_id=ctx.organization_id
         )
@@ -371,7 +379,7 @@ def _calls(graph: WorkflowGraph) -> Iterator[_Call]:
             continue
         definition = node_definition(node.definition_id, node.definition_version)
         if node.definition_id != PYTHON_ACTIONS:
-            picks = _PICKS.get(definition.id)
+            picks = definition.config_schema if definition.id in _PICKS else None
             config = None if picks is None else picks.model_validate(node.config)
             yield _Call(node, definition, config)
             continue
