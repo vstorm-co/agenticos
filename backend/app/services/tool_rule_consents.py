@@ -82,33 +82,56 @@ from app.services.tool_rules import catalog_hosts, rules_in_force
 
 
 async def rules_now(
-    db: AsyncSession, organization_id: UUID, *, trigger_id: UUID | None = None
+    db: AsyncSession,
+    organization_id: UUID,
+    *,
+    trigger_id: UUID | None = None,
+    workflow_version_id: UUID | None = None,
 ) -> RuleBook:
-    """The organization's rules, and the consents that hold for a run of this routine."""
+    """The organization's rules, and the consents that hold for the work being done.
+
+    Args:
+        trigger_id: The routine a run was started by.
+        workflow_version_id: The published workflow version a step belongs to.
+    """
     rules = await rules_in_force(db, organization_id)
     consentable = {
         rule.rule_id for rule in rules if rule.rule.decision == "ask" and not rule.every_time
     }
-    if trigger_id is None or not consentable:
+    if not consentable or (trigger_id is None and workflow_version_id is None):
         return RuleBook(rules)
-    trigger = await agent_trigger_repo.get(db, trigger_id, organization_id=organization_id)
-    if trigger is None or not await _waivers_allowed(db, organization_id):
+    if not await _waivers_allowed(db, organization_id):
         return RuleBook(rules)
-    intent = routine_intent(trigger)
+    given: list[ConsentWithServer] = []
+    if trigger_id is not None:
+        trigger = await agent_trigger_repo.get(db, trigger_id, organization_id=organization_id)
+        if trigger is not None:
+            intent = routine_intent(trigger)
+            given = [
+                found
+                for found in await organization_tool_rule_repo.routine_consents(db, trigger.id)
+                if found.consent.intent_hash == intent
+            ]
+    if workflow_version_id is not None:
+        given += await organization_tool_rule_repo.workflow_consents(
+            db, workflow_version_id, organization_id=organization_id
+        )
     return RuleBook(
-        rules,
-        [
-            _standing(consent)
-            for consent, _url in await organization_tool_rule_repo.routine_consents(db, trigger.id)
-            if consent.rule_id in consentable and consent.intent_hash == intent
-        ],
+        rules, [_standing(found.consent) for found in given if found.consent.rule_id in consentable]
     )
 
 
-async def read_rules(organization_id: UUID, trigger_id: UUID | None) -> RuleBook:
+async def read_rules(
+    organization_id: UUID,
+    *,
+    trigger_id: UUID | None = None,
+    workflow_version_id: UUID | None = None,
+) -> RuleBook:
     """`rules_now` on a session of its own, for a run whose session must not be awaited."""
     async with get_db_context() as db:
-        return await rules_now(db, organization_id, trigger_id=trigger_id)
+        return await rules_now(
+            db, organization_id, trigger_id=trigger_id, workflow_version_id=workflow_version_id
+        )
 
 
 async def _waivers_allowed(db: AsyncSession, organization_id: UUID) -> bool:

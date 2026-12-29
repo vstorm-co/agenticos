@@ -184,21 +184,24 @@ def _built_in_platform_name(
 
 @pytest.fixture(autouse=True)
 def _no_tool_rules(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run the unit tests' agents in an organization that wrote no tool rules.
+    """Run the unit tests' agents and steps in an organization that wrote no tool rules.
 
     Every run reads them, first from the session those tests mock and then on one of its
-    own. The integration tests keep the real read.
+    own, and a step that calls a tool reads them before the call. The integration tests
+    keep the real read.
     """
     if "integration" in request.node.path.parts:
         return
     from app.agents.organization_rules import RuleBook
     from app.services import agent_runner
+    from app.workflows.nodes import _tool_rules
 
     async def none(*_args: object, **_options: object) -> RuleBook:
         return RuleBook()
 
     monkeypatch.setattr(agent_runner, "rules_now", none)
     monkeypatch.setattr(agent_runner, "read_rules", none)
+    monkeypatch.setattr(_tool_rules, "rules_now", none)
 
 
 @pytest.fixture

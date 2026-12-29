@@ -39,6 +39,8 @@ class StepDecision(NamedTuple):
     status: str
     decided_at: datetime | None
     decided_by_name: str | None
+    required_by_org: bool
+    standing: bool
 
 
 async def create(
@@ -58,6 +60,7 @@ async def create(
     proposal_format: ProposalFormat = "text",
     proposal_label: str | None = None,
     choices: list[dict[str, str]] | None = None,
+    required_by_org: bool = False,
 ) -> WorkflowApproval:
     row = WorkflowApproval(
         organization_id=organization_id,
@@ -74,6 +77,39 @@ async def create(
         proposal_format=proposal_format,
         proposal_label=proposal_label,
         choices=choices,
+        required_by_org=required_by_org,
+    )
+    db.add(row)
+    await db.flush()
+    await db.refresh(row)
+    return row
+
+
+async def create_standing(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    workflow_id: UUID,
+    workflow_run_id: UUID,
+    node_run_id: UUID,
+    title: str,
+    details: str,
+    consented_by_user_id: UUID | None,
+    at: datetime,
+) -> WorkflowApproval:
+    """Record a call that runs under a consent given in advance to an organization's rule."""
+    row = WorkflowApproval(
+        organization_id=organization_id,
+        workflow_id=workflow_id,
+        workflow_run_id=workflow_run_id,
+        node_run_id=node_run_id,
+        title=title,
+        details=details,
+        status=WorkflowApprovalStatus.APPROVED.value,
+        decided_by_user_id=consented_by_user_id,
+        decided_at=at,
+        required_by_org=True,
+        standing=True,
     )
     db.add(row)
     await db.flush()
@@ -140,8 +176,9 @@ async def list_with_workflow(
     within `created_from` .. `created_to` when given, and to one run's requests
     with `workflow_run_id`. `decidable_by` keeps the
     requests that person may decide: those naming them, those naming one of
-    `through_groups`, and those naming nobody if `include_unassigned` is set.
-    The page and the count are narrowed alike.
+    `through_groups`, and those naming nobody if `include_unassigned` is set. Without
+    it the person decides no approvals of the organization's, so a request its rule
+    needs is left out even if it names them. The page and the count are narrowed alike.
     """
     where = [
         WorkflowApproval.organization_id == organization_id,
@@ -165,6 +202,8 @@ async def list_with_workflow(
                 WorkflowApproval.approver_group_ids.has_any(array(sorted(through_groups)))
             )
         where.append(or_(*audience))
+        if not include_unassigned:
+            where.append(WorkflowApproval.required_by_org.is_(False))
     ordering = (
         (WorkflowApproval.created_at, WorkflowApproval.id)
         if oldest_first
@@ -198,6 +237,8 @@ async def step_decisions(
             WorkflowApproval.status,
             WorkflowApproval.decided_at,
             func.coalesce(func.nullif(User.full_name, ""), User.email),
+            WorkflowApproval.required_by_org,
+            WorkflowApproval.standing,
         )
         .outerjoin(User, User.id == WorkflowApproval.decided_by_user_id)
         .where(
@@ -383,6 +424,7 @@ async def outcome_figures(
             approval.organization_id == organization_id,
             WorkflowRun.organization_id == organization_id,
             WorkflowRun.mode == "real",
+            approval.standing.is_(False),
             approval.created_at >= since,
         )
     )
@@ -437,6 +479,7 @@ async def outcome_days(
             WorkflowApproval.workflow_id == workflow_id,
             WorkflowRun.organization_id == organization_id,
             WorkflowRun.mode == "real",
+            WorkflowApproval.standing.is_(False),
             WorkflowApproval.created_at >= since,
         )
         .group_by(day, WorkflowApproval.status, WorkflowApproval.edited)

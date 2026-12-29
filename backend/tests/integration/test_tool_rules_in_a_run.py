@@ -34,9 +34,16 @@ from app.agents.capabilities.approval import ApprovalGate
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, SubagentRef
 from app.core.background import drain
 from app.db.models.agent import Agent
-from app.db.models.agent_run import AgentRun, ApprovalDecidedVia, RunStatus, ToolApproval
+from app.db.models.agent_run import (
+    AgentRun,
+    ApprovalDecidedVia,
+    RunStatus,
+    RunSurface,
+    ToolApproval,
+)
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
+from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo, conversation_repo
 from app.schemas.agent_trigger import TriggerCreate
@@ -47,6 +54,7 @@ from app.services.agent_trigger import AgentTriggerService
 from app.services.approvals import ApprovalService
 from app.services.tool_rule_consents import RoutineRuleConsentService
 from app.services.tool_rules import ToolRuleService
+from app.services.workflow_execution import context
 from tests.integration.test_platform_flows import (
     Tenant,
     _keyed_model_profile,
@@ -371,6 +379,75 @@ async def test_a_chat_in_the_routines_conversation_still_asks(
     assert run.conversation_id == fired.conversation_id
     assert posts.sent == ["ann"]
     assert run.status == RunStatus.AWAITING_APPROVAL.value
+
+
+async def _published_workflow(db: AsyncSession, tenant: Tenant) -> WorkflowVersion:
+    tenant.organization.chat_may_waive_approvals = True
+    workflow = Workflow(
+        organization_id=tenant.organization.id,
+        owner_user_id=tenant.user.id,
+        slug=f"wf-{uuid.uuid4().hex[:8]}",
+        name="Posting",
+        draft_graph={},
+    )
+    db.add(workflow)
+    await db.flush()
+    version = WorkflowVersion(
+        workflow_id=workflow.id,
+        organization_id=tenant.organization.id,
+        version=1,
+        graph={},
+    )
+    db.add(version)
+    await db.flush()
+    return version
+
+
+@pytest.mark.parametrize("delegating", [False, True], ids=["own", "delegates"])
+@pytest.mark.parametrize("again", [False, True], ids=["as-it-began", "read-again"])
+@pytest.mark.parametrize("draft", [False, True], ids=["published", "draft"])
+async def test_an_agent_in_a_workflow_step_uses_the_consent_of_its_version(
+    db: AsyncSession,
+    posts: _Posts,
+    delegating: bool,
+    again: bool,
+    draft: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if again:
+        monkeypatch.setattr(ApprovalGate.ruling, "__kwdefaults__", {"max_age": 0})
+    tenant, agent = await _poster(db, delegating=delegating)
+    rule_id = await _rule(db, tenant, "ask")
+    version = await _published_workflow(db, tenant)
+    db.add(
+        ToolRuleConsent(
+            organization_id=tenant.organization.id,
+            rule_id=rule_id,
+            workflow_version_id=version.id,
+            tool=SEND,
+            consented_by_user_id=tenant.user.id,
+        )
+    )
+    await db.commit()
+    step = context.DispatchContext(
+        organization_id=tenant.organization.id,
+        workflow_run_id=uuid.uuid4(),
+        node_run_id=uuid.uuid4(),
+        node_instance_id=uuid.uuid4(),
+        attempt_no=1,
+        auth=tenant.ctx,
+        resumed_agent_run_id=None,
+        workflow_id=version.workflow_id,
+        workflow_version_id=None if draft else version.id,
+    )
+
+    with context.dispatching_as(step):
+        _said, run = await AgentRunnerService(db).execute(
+            tenant.ctx, agent.id, "post it", surface=RunSurface.WORKFLOW
+        )
+
+    assert posts.sent == ([] if draft else ["ann"])
+    assert run.status == (RunStatus.AWAITING_APPROVAL.value if draft else RunStatus.COMPLETED.value)
 
 
 class _SearchEngine:

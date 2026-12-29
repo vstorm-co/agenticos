@@ -882,7 +882,9 @@ async def test_a_run_reads_them_on_a_session_of_its_own(
     monkeypatch.setattr(tool_rule_consents, "get_db_context", own)
     target = RuleTarget(rule_source(world.mail), "send")
 
-    ruling = (await read_rules(world.org.id, world.trigger.id)).ruling(target, {}, parameters=None)
+    ruling = (await read_rules(world.org.id, trigger_id=world.trigger.id)).ruling(
+        target, {}, parameters=None
+    )
 
     assert ruling is not None and ruling.consent is not None
     assert ruling.consent.given_by == world.ctx.user_id

@@ -1219,6 +1219,7 @@ async def begin_attempt(
         resumed_agent_run_id=node_run.waiting_agent_run_id,
         claim=claim if claim is not None else context.ClaimState(),
         workflow_id=run.workflow_id,
+        workflow_version_id=run.workflow_version_id,
         run_input=run.input,
         triggered_by=run.triggered_by,
         timezone=run.timezone,

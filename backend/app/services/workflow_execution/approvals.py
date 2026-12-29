@@ -103,6 +103,8 @@ def _read(
             for entry in approval.choices or []
         ],
         choice=approval.choice,
+        required_by_org=approval.required_by_org,
+        standing=approval.standing,
     )
 
 
@@ -207,7 +209,8 @@ class WorkflowApprovalService:
         approval only with one of them as `choice`, and the step leaves by it.
 
         Raises:
-            NotFoundError: The request is not in this organization.
+            NotFoundError: The request is not in this organization, or its rule needs
+                somebody who decides approvals and the caller does not.
             AuthorizationError: The step names approvers and the caller is not
                 one of them.
             ValidationError: `final` came with a step that is not editable, or
@@ -224,7 +227,8 @@ class WorkflowApprovalService:
             self.db, approval_id, organization_id=ctx.organization_id
         )
         if approval is None or (
-            not operates_queue and str(ctx.user_id) not in approval.approver_user_ids
+            not operates_queue
+            and (approval.required_by_org or str(ctx.user_id) not in approval.approver_user_ids)
         ):
             raise NotFoundError(
                 message="Approval not found", details={"approval_id": str(approval_id)}
@@ -337,6 +341,7 @@ class WorkflowApprovalService:
                 "edited": edited,
                 "edit_ratio": edit_ratio,
                 "choice": choice,
+                "required_by_org": approval.required_by_org,
                 "proposal_length": None if proposal is None else len(proposal),
                 "final_length": None if decided_final is None else len(decided_final),
             },

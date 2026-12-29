@@ -7158,9 +7158,20 @@ class AgentRunnerService:
             nobody_waits=spec.unattended_approval == "continue"
             and _unattended(ctx, surface=surface, routine=routine is not None),
         )
+        # What somebody may have consented for in advance: the routine, or the published
+        # workflow version whose step this run is. Read here because the later reads happen
+        # in tasks that no longer run inside the dispatch.
+        consenting = {
+            "trigger_id": run.trigger_id,
+            "workflow_version_id": (
+                dispatching.workflow_version_id
+                if surface is RunSurface.WORKFLOW and dispatching is not None
+                else None
+            ),
+        }
         organization_rules = OrganizationRules(
-            await rules_now(self.db, ctx.organization_id, trigger_id=run.trigger_id),
-            read=partial(read_rules, ctx.organization_id, run.trigger_id),
+            await rules_now(self.db, ctx.organization_id, **consenting),
+            read=partial(read_rules, ctx.organization_id, **consenting),
             refused=channel.record_ruled_refusal,
         )
 

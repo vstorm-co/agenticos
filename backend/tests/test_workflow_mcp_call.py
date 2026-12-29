@@ -27,6 +27,7 @@ from app.repositories import mcp_connection_repo
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, Uncertain, Waiting
 from app.workflows.nodes import _approvals as approvals
+from app.workflows.nodes import _tool_rules as step_rules
 from app.workflows.nodes.mcp_call import _handler as node
 
 pytestmark = pytest.mark.anyio
@@ -65,6 +66,8 @@ class _Server:
 
     connection: Any = field(
         default_factory=lambda: SimpleNamespace(
+            id=CONNECTION,
+            catalog_key=None,
             url="https://mcp.example.com/mcp",
             name="crm",
             label="Acme CRM",
@@ -148,11 +151,11 @@ def server(monkeypatch: pytest.MonkeyPatch) -> _Server:
         node, "resolve_auth_headers", AsyncMock(side_effect=lambda _c: state.headers)
     )
     monkeypatch.setattr(
-        node.approval_repo,
+        step_rules.approval_repo,
         "get_for_node_run_for_update",
         AsyncMock(side_effect=lambda _db, _id: state.approval),
     )
-    monkeypatch.setattr(node.approval_repo, "create", create)
+    monkeypatch.setattr(step_rules.approval_repo, "create", create)
     monkeypatch.setattr(
         approvals, "NotificationCenterService", lambda _db: SimpleNamespace(write=write)
     )
@@ -177,7 +180,7 @@ async def _run(config: Any, arguments: dict[str, Any] | None = None, *, key: str
 
 
 def _decided(status: WorkflowApprovalStatus) -> Any:
-    return SimpleNamespace(status=status.value)
+    return SimpleNamespace(status=status.value, standing=False)
 
 
 async def test_a_read_only_tool_is_called_with_its_arguments_and_answers(server):

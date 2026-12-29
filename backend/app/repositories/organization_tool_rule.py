@@ -3,7 +3,7 @@
 from typing import Any, NamedTuple, TypedDict
 from uuid import UUID
 
-from sqlalchemy import and_, case, cast, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, cast, func, or_, select
 from sqlalchemy import delete as sql_delete
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -223,10 +223,25 @@ async def lock_for_org(db: AsyncSession, organization_id: UUID) -> None:
 
 async def routine_consents(db: AsyncSession, routine_id: UUID) -> list[ConsentWithServer]:
     """Every consent recorded for a routine, whether or not it holds now."""
+    return await _consents(db, ToolRuleConsent.routine_id == routine_id)
+
+
+async def workflow_consents(
+    db: AsyncSession, workflow_version_id: UUID, *, organization_id: UUID
+) -> list[ConsentWithServer]:
+    """Every consent recorded for a published workflow version, whether or not it holds now."""
+    return await _consents(
+        db,
+        ToolRuleConsent.workflow_version_id == workflow_version_id,
+        ToolRuleConsent.organization_id == organization_id,
+    )
+
+
+async def _consents(db: AsyncSession, *where: ColumnElement[bool]) -> list[ConsentWithServer]:
     result = await db.execute(
         select(ToolRuleConsent, McpConnection.url)
         .outerjoin(McpConnection, McpConnection.id == ToolRuleConsent.connection_id)
-        .where(ToolRuleConsent.routine_id == routine_id)
+        .where(*where)
         .order_by(ToolRuleConsent.created_at, ToolRuleConsent.id)
     )
     return [ConsentWithServer(*row) for row in result.all()]

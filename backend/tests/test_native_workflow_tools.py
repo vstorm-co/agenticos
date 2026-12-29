@@ -18,6 +18,7 @@ from app.core.permissions import AuthContext
 from app.services.integrations import AccountSelection, IntegrationService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed
+from app.workflows.nodes import _tool_rules as step_rules
 from app.workflows.nodes.integration_action import _handler as nodes
 
 pytestmark = pytest.mark.anyio
@@ -31,6 +32,9 @@ def native_calls(monkeypatch):
 
     monkeypatch.setattr(tools, "get_db_context", session)
     monkeypatch.setattr(nodes, "get_worker_db_context", session)
+    monkeypatch.setattr(
+        step_rules.approval_repo, "get_for_node_run_for_update", AsyncMock(return_value=None)
+    )
     call = AsyncMock(return_value={"id": "remote-result"})
     monkeypatch.setattr(IntegrationService, "run", call)
     return call
