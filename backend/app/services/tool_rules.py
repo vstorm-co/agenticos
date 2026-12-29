@@ -56,7 +56,6 @@ from app.services.access import MCP_CONNECTION, resolve_access
 from app.services.agent_registry import AgentRegistryService, bound_capability_ids
 from app.services.capability_contracts import tool_contracts
 from app.services.mcp_catalog import CatalogEntry
-from app.services.platform_mcp import agent_platform_tool_catalog
 
 MAX_RULES = 200
 """How many rules one organization may have. Every tool call is held against all of them."""
@@ -149,6 +148,10 @@ class _Target:
 @cache
 def _platform_tools() -> Mapping[str, JsonSchema]:
     """The platform's own tools with the arguments each takes. Fixed for a process."""
+    # Imported here: the platform's tools load the agent runtime, and the worker that only
+    # reads documents imports this module.
+    from app.services.platform_mcp import agent_platform_tool_catalog
+
     return {
         tool.name: Tool.from_function(tool.function).parameters
         for tool in agent_platform_tool_catalog()
