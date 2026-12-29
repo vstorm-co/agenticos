@@ -10,7 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from functools import cache
+from functools import cache, partial
 from typing import Literal, Self
 from uuid import UUID
 
@@ -645,15 +645,15 @@ class RoutineAuthority:
                 # The normal ApprovalGate still enforces the agent, connection,
                 # mandatory platform and native consent floors.
                 return RoutineToolDecision()
+            chosen = partial(chose_to_ask, policy, setting=setting, root=root)
+            if outcome == "ask" and chosen(can_allow=True) == chosen(can_allow=False):
+                return RoutineToolDecision(required=True, asks_by_choice=chosen(can_allow=False))
             can_allow = await allow_holds(
                 db, organization_id=self.organization_id, user_id=self.user_id
             )
             if outcome == "ask" or not can_allow:
                 return RoutineToolDecision(
-                    required=True,
-                    asks_by_choice=chose_to_ask(
-                        policy, setting=setting, root=root, can_allow=can_allow
-                    ),
+                    required=True, asks_by_choice=chosen(can_allow=can_allow)
                 )
             return RoutineToolDecision(required=True, consented_by=self.user_id)
 
