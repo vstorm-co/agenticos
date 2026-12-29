@@ -3833,7 +3833,7 @@
           "description": "Hãy chạy một agent bất kỳ - lịch sử của riêng bạn sẽ hiển thị ở đây, và chỉ mình bạn thấy.",
           "title": "Bạn chưa có run nào"
         },
-        "pending": "{count} run của bạn đang chờ quyết định của ai đó",
+        "pending": "{count, plural, other {# run của bạn}} đang chờ quyết định của ai đó",
         "title": "Hoạt động của bạn",
         "unit": "run do bạn thực hiện trong kỳ này",
         "description": "Các run của riêng bạn, và những gì đang chờ quyết định."
@@ -4692,6 +4692,7 @@
       "eveningNamed": "Chào buổi tối, {name}",
       "ran": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này.",
       "nothingWaiting": "Không có gì đang chờ bạn.",
+      "runsWaiting": "{count, plural, other {# run của bạn}} đang chờ quyết định của ai đó.",
       "waitingOn": "Đang chờ bạn: <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, other {# câu hỏi}}",

@@ -3872,7 +3872,7 @@
           "description": "Run any agent - your own history shows here, and only to you.",
           "title": "No runs of yours yet"
         },
-        "pending": "{count} of your runs are waiting on someone's decision",
+        "pending": "{count, plural, one {# of your runs is} other {# of your runs are}} waiting on someone's decision",
         "title": "Your activity",
         "unit": "runs by you in this period",
         "description": "Your own runs, and what is waiting on a decision."
@@ -4731,6 +4731,7 @@
       "eveningNamed": "Good evening, {name}",
       "ran": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period.",
       "nothingWaiting": "Nothing is waiting on you.",
+      "runsWaiting": "{count, plural, one {# of your runs is} other {# of your runs are}} waiting on someone's decision.",
       "waitingOn": "You have <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# question to answer} other {# questions to answer}}",

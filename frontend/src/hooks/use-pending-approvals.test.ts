@@ -42,6 +42,7 @@ it("counts what the server says waits on the reader, past the rows it lists", as
   await waitFor(() => expect(result.current.isLoading).toBe(false));
 
   expect(result.current.count).toBe(3 + 60);
+  expect(result.current.toolsTotal).toBe(3);
   expect(result.current.decidesAll).toBe(true);
   expect(result.current.tools.map((call) => call.id)).toEqual(["t1"]);
   expect(result.current.steps.map((step) => step.id)).toEqual(["s1"]);

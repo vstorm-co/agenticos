@@ -3671,7 +3671,7 @@
           "description": "运行任意 agent，你自己的历史会显示在这里，且只有你能看到。",
           "title": "你还没有 run"
         },
-        "pending": "你的 run 中有 {count} 个正在等待他人的决定",
+        "pending": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定",
         "title": "你的活动",
         "unit": "你在本周期内的 run",
         "description": "你自己的 run，以及等待决定的内容。"
@@ -4547,6 +4547,7 @@
       "eveningNamed": "晚上好，{name}",
       "ran": "本周期内，你的 agent <b>{runs, plural, =0 {没有运行} =1 {运行了 1 次} other {运行了 # 次}}</b>。",
       "nothingWaiting": "没有等你处理的事项。",
+      "runsWaiting": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定。",
       "waitingOn": "你有 <b>{items}</b>。",
       "waiting": {
         "questions": "{count, plural, other {# 个问题待回答}}",

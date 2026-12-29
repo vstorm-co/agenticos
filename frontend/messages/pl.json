@@ -6875,7 +6875,7 @@
       "my-activity": {
         "title": "Twoja aktywność",
         "unit": "Twoich uruchomień w tym okresie",
-        "pending": "{count} Twoich uruchomień czeka na czyjąś decyzję",
+        "pending": "{count, plural, one {# Twoje uruchomienie czeka} few {# Twoje uruchomienia czekają} other {# Twoich uruchomień czeka}} na czyjąś decyzję",
         "empty": {
           "title": "Brak Twoich uruchomień",
           "description": "Uruchom dowolnego agenta - Twoja historia pokaże się tutaj, tylko Tobie."
@@ -7735,6 +7735,7 @@
       "eveningNamed": "Dobry wieczór, {name}",
       "ran": "Twoje agenty uruchomiono <b>{runs, plural, =0 {ani razu} =1 {raz} few {# razy} many {# razy} other {# razy}}</b> w tym okresie.",
       "nothingWaiting": "Nic nie czeka na Ciebie.",
+      "runsWaiting": "{count, plural, one {# Twoje uruchomienie czeka} few {# Twoje uruchomienia czekają} other {# Twoich uruchomień czeka}} na czyjąś decyzję.",
       "waitingOn": "Masz <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# pytanie do odpowiedzi} few {# pytania do odpowiedzi} other {# pytań do odpowiedzi}}",
