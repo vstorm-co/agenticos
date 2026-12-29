@@ -12419,36 +12419,38 @@ class AgentRunnerService:
 
         The account that signed the turn, as the chat shows it. A turn that no
         account signed belongs to whoever its run names: the person it ran as, the
-        channel account that asked through the publisher, or a visitor.
+        channel account that asked through the publisher, or a visitor. Where the run
+        names nobody, or there is none, the channel account on the turn itself does.
 
         A signed turn carries its `sender` already, so only the unsigned ones that
         can be named get an entry.
 
         A reader without `members:view` gets no other member's name: a signed turn
-        then gets an entry that takes its `sender` away. Their own questions keep it.
+        then gets an entry that takes away its `sender`, and the channel account of
+        a member with it. Their own questions keep both.
         """
         questions = [m for m in messages if isinstance(m, Message) and m.role == "user"]
         if run.conversation_id is None or not questions:
             return {}
-        await ConversationService(self.db).name_senders(questions, run.conversation_id)
+        conversations = ConversationService(self.db)
+        await conversations.name_senders(questions, run.conversation_id)
+        await conversations.attach_authors(questions)
         sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
         named: dict[UUID, dict[str, Any]] = {}
         if not sees_members:
             for m in questions:
                 sender = getattr(m, "sender", None)
                 if sender is not None and sender.user_id != ctx.user_id:
-                    named[m.id] = {"sender": None}
+                    named[m.id] = {"sender": None, "author": None}
         unsigned = [
-            (m.id, m.run_id)
+            m
             for m in questions
-            if m.run_id is not None
-            and getattr(m, "sender", None) is None
-            and not getattr(m, "sender_gone", False)
+            if getattr(m, "sender", None) is None and not getattr(m, "sender_gone", False)
         ]
         starters = await agent_run_repo.run_starters(
             self.db,
             organization_id=ctx.organization_id,
-            run_ids={run_id for _, run_id in unsigned},
+            run_ids={m.run_id for m in unsigned if m.run_id is not None},
         )
         accounts = await self.run_chat_askers(
             ctx, [run_id for run_id, starter in starters.items() if starter.for_a_visitor]
@@ -12463,13 +12465,24 @@ class AgentRunnerService:
                 and (sees_members or starter.user_id == ctx.user_id)
             },
         )
-        for message_id, run_id in unsigned:
-            starter = starters[run_id]
-            if starter.for_a_visitor:
-                account = accounts.get(run_id)
-                named[message_id] = {"asked_in_chat": account, "asked_by_visitor": account is None}
-            elif starter.user_id is not None and starter.user_id in people:
-                named[message_id] = {"sender": ChatPerson.of(people[starter.user_id])}
+        authors = await conversation_repo.authors_of(
+            self.db, [m.channel_identity_id for m in unsigned if m.channel_identity_id is not None]
+        )
+        for message in unsigned:
+            starter = None if message.run_id is None else starters[message.run_id]
+            author = authors.get(message.channel_identity_id)
+            if starter is not None and starter.for_a_visitor:
+                account = accounts.get(message.run_id)
+                named[message.id] = {"asked_in_chat": account, "asked_by_visitor": account is None}
+            elif starter is not None and starter.user_id is not None:
+                if starter.user_id in people:
+                    named[message.id] = {"sender": ChatPerson.of(people[starter.user_id])}
+            elif author is not None:
+                named[message.id] = {
+                    "asked_in_chat": ChatAskerRead(
+                        platform=author.platform, name=agent_run_repo.chat_account_name(author)
+                    )
+                }
         return named
 
     async def trace_url(self, ctx: AuthContext, run: AgentRun) -> str | None:
