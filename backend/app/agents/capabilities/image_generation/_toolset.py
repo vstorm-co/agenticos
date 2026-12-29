@@ -37,7 +37,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities._generated import admit, store_generated
 from app.agents.capabilities._metered import MeteredModel
-from app.agents.capabilities.budget import can_afford_ambient_call
+from app.agents.capabilities.budget import ambient_call_admission
 from app.agents.deps import AgentDeps
 from app.agents.observability import inherited_instrumentation
 
@@ -142,49 +142,50 @@ def build_image_toolset(
             # the preview and test paths that build without a key: the run
             # survives, and nothing is spent or stored.
             return steer(ctx, "Image generation has no API key configured.")
-        if not await can_afford_ambient_call():
-            return "Not made: this run has spent its budget."
-        slot = await admit(ctx, estimate_bytes=RESERVED_BYTES, verdict="Not made")
-        if isinstance(slot, str):
-            return slot
-        async with slot:
-            model = MeteredModel(_build_image_model(model_id, api_key))
-            agent: PydanticAgent[None, BinaryImage] = PydanticAgent(
-                model,
-                output_type=BinaryImage,
-                capabilities=[NativeTool(ImageGenerationTool(**tool_settings))],
-                instructions=_SUBAGENT_INSTRUCTIONS,
-            )
-            agent.instrument = inherited_instrumentation(ctx.agent)
-            try:
-                result = await agent.run(prompt)
-            except (UserError, UnexpectedModelBehavior) as exc:
-                # The image model refused or misbehaved - a bad prompt, an
-                # unsupported setting. Hand it back for the model to rephrase rather
-                # than ending the turn on an error string. Its own text does not
-                # travel: on the last attempt `steer` returns this rather than
-                # raising it, and a returned string is stored and streamed verbatim
-                # where a retry prompt is replaced with a notice (#681, #695).
-                logger.exception("Image generation failed")
-                return steer(
-                    ctx,
-                    f"Image generation failed ({type(exc).__name__}). "
-                    "Rephrase the prompt, or answer without an image.",
+        async with ambient_call_admission(wait_seconds=0) as admitted:
+            if not admitted:
+                return "Not made: this run has spent its budget."
+            slot = await admit(ctx, estimate_bytes=RESERVED_BYTES, verdict="Not made")
+            if isinstance(slot, str):
+                return slot
+            async with slot:
+                model = MeteredModel(_build_image_model(model_id, api_key))
+                agent: PydanticAgent[None, BinaryImage] = PydanticAgent(
+                    model,
+                    output_type=BinaryImage,
+                    capabilities=[NativeTool(ImageGenerationTool(**tool_settings))],
+                    instructions=_SUBAGENT_INSTRUCTIONS,
+                )
+                agent.instrument = inherited_instrumentation(ctx.agent)
+                try:
+                    result = await agent.run(prompt)
+                except (UserError, UnexpectedModelBehavior) as exc:
+                    # The image model refused or misbehaved - a bad prompt, an
+                    # unsupported setting. Hand it back for the model to rephrase rather
+                    # than ending the turn on an error string. Its own text does not
+                    # travel: on the last attempt `steer` returns this rather than
+                    # raising it, and a returned string is stored and streamed verbatim
+                    # where a retry prompt is replaced with a notice (#681, #695).
+                    logger.exception("Image generation failed")
+                    return steer(
+                        ctx,
+                        f"Image generation failed ({type(exc).__name__}). "
+                        "Rephrase the prompt, or answer without an image.",
+                    )
+
+                image = result.output
+                image_format = image.format or "png"
+                stored = await store_generated(
+                    ctx, image.data, filename=f"image.{image_format}", slot=slot
                 )
 
-            image = result.output
-            image_format = image.format or "png"
-            stored = await store_generated(
-                ctx, image.data, filename=f"image.{image_format}", slot=slot
-            )
-
-            return GeneratedImage(
-                filename=stored.filename,
-                url=stored.url,
-                media_type=image.media_type,
-                prompt=prompt,
-                workspace_path=stored.workspace_path,
-            ).model_dump_json()
+                return GeneratedImage(
+                    filename=stored.filename,
+                    url=stored.url,
+                    media_type=image.media_type,
+                    prompt=prompt,
+                    workspace_path=stored.workspace_path,
+                ).model_dump_json()
 
     toolset: FunctionToolset[Any] = FunctionToolset()
     toolset.add_function(generate_image, takes_ctx=True)

@@ -606,3 +606,19 @@ async def test_empty_lookups_ask_the_database_nothing(db: AsyncSession) -> None:
 
     assert await room_repo.others_in_direct(db, room_ids=[], user_id=world.id("ada")) == {}
     assert await room_activity_repo.votes(db, []) == []
+
+
+async def test_a_message_due_while_rooms_are_off_says_rooms_were_disabled(db: AsyncSession) -> None:
+    from app.repositories import organization_repo
+
+    world = await room_world(db)
+    service = RoomScheduleService(db)
+    room = world.room.id
+    [waiting] = await service.schedule(
+        world.ctx("grace"), room, RoomScheduledPostCreate(content="Later", send_at=_in(5))
+    )
+    await organization_repo.set_rooms_enabled(db, world.organization, enabled=False)
+    await service.send(waiting.id)
+    [refused] = await service.waiting(world.ctx("grace"), room)
+    assert refused.refusal == "Rooms were disabled when this was due"
+    assert await db.scalar(select(func.count()).select_from(Message)) == 0

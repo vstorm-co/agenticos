@@ -5514,6 +5514,9 @@ class TestStarterSetupReply:
             ("vi", "Tôi đã nhận yêu cầu"),
             ("zh-hans", "你的请求我已收到"),
             ("zh-hant", "你的請求我已收到"),
+            ("bg", "Получих заявката ви"),
+            ("it", "Ho la tua richiesta"),
+            ("ro", "Am cererea ta"),
             ("es", "I have your request"),
         ],
     )

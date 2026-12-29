@@ -20,6 +20,7 @@ from sqlalchemy import select
 
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.organization import Organization
+from app.db.models.service_connection import ServiceConnection
 from app.db.models.user import User
 from app.services import transcription_usage
 from app.services.transcription_usage import TranscriptionCall
@@ -90,3 +91,51 @@ async def test_a_row_for_a_vanished_agent_fails_alone_and_the_turn_still_commits
         .all()
     )
     assert [(row.input_bytes, row.audio_ms) for row in rows] == [(2048, 3000)]
+
+
+async def test_a_server_deleted_during_the_call_is_left_off_and_the_call_still_counted(
+    db,
+) -> None:
+    """The recording was sent, then its server deleted before the row was
+    written: the row is the one the deletion's `SET NULL` would have left."""
+    organization = await _organization(db)
+    server = ServiceConnection(
+        id=uuid.uuid4(),
+        organization_id=organization.id,
+        kind="speech",
+        provider="openai_compatible",
+        name="whisper",
+        base_url="http://whisper:8000/v1",
+        requires_key=False,
+    )
+    db.add(server)
+    await db.flush()
+    await db.delete(server)
+    await db.flush()
+
+    row = await transcription_usage.record(
+        db,
+        TranscriptionCall(
+            organization_id=organization.id,
+            surface="chat",
+            provider="openai_compatible",
+            model="whisper-large-v3",
+            service_id=server.id,
+        ),
+        input_bytes=1024,
+        audio_seconds=2.0,
+        duration_ms=300,
+    )
+    await db.commit()
+
+    assert row is not None
+    rows = (
+        (
+            await db.execute(
+                select(MLServiceCall).where(MLServiceCall.organization_id == organization.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert [(r.units, r.service_connection_id) for r in rows] == [(2, None)]

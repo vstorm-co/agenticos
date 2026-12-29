@@ -18,7 +18,7 @@ import { DraftSegment } from "./draft-segment";
 type Shape = "mail" | "translation" | "options" | "text";
 
 /** Short single-line parts a message is addressed and titled by. */
-const HEADER = /^(to|cc|bcc|from|subject|do|od|temat|dw)$/i;
+const HEADER = /^(to|cc|bcc|from|subject|do|od|temat|dw|до|от|тема|копие|скрито копие)$/i;
 
 function isHeader(field: DraftField): boolean {
   return (
@@ -34,8 +34,8 @@ function isHeader(field: DraftField): boolean {
 function shapeOf(card: DraftCard): Shape {
   const kind = card.kind.toLowerCase();
   const first = card.versions[0]!;
-  if (/mail|wiadomo/.test(kind) || first.fields.some(isHeader)) return "mail";
-  if (/translat|tłumacz|übersetz|traduc/.test(kind) && first.fields.length === 2)
+  if (/mail|wiadomo|мейл|писмо/.test(kind) || first.fields.some(isHeader)) return "mail";
+  if (/translat|tłumacz|übersetz|traduc|превод/.test(kind) && first.fields.length === 2)
     return "translation";
   if (card.versions.length > 1) return "options";
   return "text";

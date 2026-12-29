@@ -68,6 +68,7 @@ async def test_chat_responses_obey_the_readers_policy(
         [message],
         1,
         ConversationCost(input_tokens=10, output_tokens=2, cost_usd=Decimal("0.12")),
+        False,
     )
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=member))
     monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))

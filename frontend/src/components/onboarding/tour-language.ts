@@ -1,4 +1,4 @@
-import { getLocaleFlag, getLocaleLabel, locales, type Locale } from "@/i18n";
+import { getLocaleChoice, locales, type Locale } from "@/i18n";
 
 /**
  * The language row on the walkthrough's first card (#2072).
@@ -22,7 +22,7 @@ export function appendLanguageChoice(
   for (const locale of locales) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = `${getLocaleFlag(locale)} ${getLocaleLabel(locale)}`;
+    button.textContent = getLocaleChoice(locale);
     button.setAttribute("aria-pressed", String(locale === current));
     button.addEventListener("click", () => {
       if (locale !== current) choose(locale);

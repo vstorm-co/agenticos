@@ -1917,6 +1917,8 @@
         "keptBody": "Twoje nagranie ({duration}) poczeka, aż ponowisz próbę albo je odrzucisz.",
         "notSetUpTitle": "Dyktowanie nie jest skonfigurowane.",
         "notSetUpBody": "Provider zamiany mowy na tekst tego agenta nie ma już działającego klucza.",
+        "notJson": "<strong>Dyktowanie jest źle skonfigurowane.</strong> Serwer transkrypcji nie odpowiedział w formacie, który dyktowanie potrafi odczytać. Poproś admina organizacji o sprawdzenie serwera transkrypcji.",
+        "notJsonAdmin": "<strong>Dyktowanie jest źle skonfigurowane.</strong> Serwer transkrypcji nie odpowiedział w formacie JSON. Upewnij się, że jego połączenie prosi o format json (ustawiany przez API), i sprawdź adres połączenia.",
         "speechDenied": "Zezwól tej aplikacji na rozpoznawanie mowy w ustawieniach iOS i spróbuj ponownie."
       },
       "pill": "Dyktowanie",
@@ -4214,7 +4216,6 @@
       "botTokenHintImessage": "Hasło serwera BlueBubbles. Zostanie zapisane w sejfie; nie umieszczaj go w adresie serwera.",
       "imessageRegisterWebhook": "Zarejestruj webhook iMessage",
       "imessageWebhookHint": "Najpierw zapisz zmiany adresu lub hasła. Rejestracja utworzy uwierzytelniony callback na zapisanym serwerze BlueBubbles. Jeśli AgenticOS działa w sieci prywatnej, administrator BlueBubbles musi zezwolić webhookom API na dostęp do adresów lokalnych.",
-      "imessageWebhookRegistered": "Zarejestrowano webhook iMessage",
       "imessageReactionHint": "Opcjonalne. Reakcje iMessage wymagają Private API BlueBubbles; pozostaw wyłączone, jeśli używasz tylko AppleScript.",
       "botTokenHintDiscord": "Token z sekcji Bot w Discord Developer Portal. Włącz tam Message Content Intent, wyłącz Public Bot i zaproś bota z zakresami bot oraz applications.commands.",
       "botTokenHintMatrix": "Token dostępu konta Matrix bota: token zgodności z `mas-cli manage issue-compatibility-token` na homeserverze z MAS albo, bez MAS, token z logowania hasłem. Następnie zaproś bota do każdego pokoju, w którym ma odpowiadać.",
@@ -4389,6 +4390,10 @@
       "mattermostPluginInstructions": "Plugin i instrukcja instalacji",
       "mattermostPluginFinishHint": "Po połączeniu w Mattermoście odśwież tutaj listę kanałów. Przed rozmową każda osoba musi powiązać własne konto AgenticOS.",
       "mattermostPluginRefresh": "Odśwież kanały",
+      "botTokenHintZalo": "Token, który Zalo Bot Creator wysyła Ci w Zalo po utworzeniu bota. Po zapisaniu otwórz ustawienia bota i zarejestruj webhook.",
+      "zaloWebhookHint": "Zalo dostarcza wiadomości na publiczny adres tego wdrożenia. Zarejestruj webhook po zapisaniu bota i ponownie po każdej zmianie tokena. Zalo od razu sprawdza adres: zapora lub CDN musi przepuszczać jego żądania.",
+      "zaloRegisterWebhook": "Zarejestruj webhook Zalo",
+      "webhookRegistered": "Zarejestrowano webhook",
       "customers": "Klienci",
       "inspect": "Sprawdź",
       "discordRoles": "Role Discord"
@@ -4489,6 +4494,10 @@
       "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}",
       "indexDocument": "Indeksuj",
       "retryDocument": "Ponów",
+      "ingestionStage": "{stage, select, waiting {Oczekuje na rozpoczęcie} reading_pages {Odczytywanie stron} describing_pictures {Opisywanie obrazów} indexing {Indeksowanie} other {Przetwarzanie pliku}}",
+      "ingestionCount": "{step}, {completed, number} z {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Ostatni postęp: {date}",
+      "ingestionMayBeStuck": "Przetwarzanie mogło utknąć",
       "missingPictures": "Brak opisów obrazów",
       "indexDocumentNamed": "Indeksuj {name}",
       "retryPictures": "Ponów brakujące opisy",
@@ -5129,6 +5138,7 @@
         "context_summary": "Podsumowanie rozmowy",
         "inRunCost": "Wliczone już w koszt uruchomienia"
       },
+      "surfaceZalo": "Zalo",
       "argument": {
         "to": "Do",
         "cc": "DW",
@@ -7352,7 +7362,8 @@
           "follow_ups": "Następne kroki",
           "proactive": "Proaktywność",
           "table": "Tabela",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "empty": {
           "title": "Brak uruchomień w tym okresie",
@@ -7465,7 +7476,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "nasłuchuje",
         "polling": "odpytuje",
@@ -8366,6 +8378,9 @@
     "publicAttributionSaved": "Zapisano ustawienie oznaczenia stron",
     "publicAttributionFailed": "Nie udało się zapisać ustawienia oznaczenia stron",
     "publicLiveData": "Strony publiczne z danymi na żywo",
+    "roomsDescription": "Zezwalaj członkom na korzystanie z pokoi, w tym z pokoju Global i wiadomości bezpośrednich.",
+    "roomsSaved": "Zapisano ustawienie pokoi.",
+    "roomsSaveFailed": "Nie udało się zapisać ustawienia pokoi.",
     "publicLiveDataDescription": "Czy strony publiczne mogą pokazywać dane tabel osobom bez konta.",
     "publicLiveDataHint": "Domyślnie wyłączone. Gdy włączone, publiczny link i osadzenia strony pokazują jej dane tabel po potwierdzeniu przez właściciela. Wyłączenie ukrywa dane wszędzie, ale zachowuje potwierdzenia.",
     "publicLiveDataOn": "Strony publiczne mogą teraz pokazywać dane na żywo",
@@ -9765,6 +9780,10 @@
       "org-public-attribution": {
         "title": "AgenticOS na udostępnionych stronach",
         "body": "Pokazuj pływające oznaczenie AgenticOS z linkiem do GitHuba na publicznych aplikacjach, dashboardach i raportach oraz pod udostępnionymi rozmowami."
+      },
+      "org-rooms": {
+        "title": "Pokoje",
+        "body": "Przełącznik Pokoje włącza lub wyłącza pokoje, pokój Global i wiadomości bezpośrednie dla całej organizacji."
       },
       "org-public-live-data": {
         "title": "Dane na żywo na stronach publicznych",
@@ -14106,6 +14125,20 @@
         "description": "Konta organizacji dostępne dla tej capability. Przy wielu kontach agent dopyta, którego użyć, jeśli nie wynika to z prośby."
       }
     },
+    "http_files": {
+      "download_folder": {
+        "title": "Folder pobierania",
+        "description": "Adres HTTPS folderu zakończony ukośnikiem. Można pobierać tylko pliki z tego folderu."
+      },
+      "upload_url": {
+        "title": "Adres wysyłki",
+        "description": "Stały adres HTTPS przyjmujący plik w formacie multipart. Pozostaw pole puste, aby wyłączyć wysyłanie plików."
+      },
+      "scheme": {
+        "title": "Schemat autoryzacji",
+        "description": "Prefiks tokenu zapisanego w danych dostępowych HTTP."
+      }
+    },
     "google_drive": {
       "account": {
         "title": "Właściciel konta",
@@ -18343,6 +18376,14 @@
       "example2": "Przygotuj zmianę i poproś o zatwierdzenie",
       "needs": "Konto połączone w Vault z wymaganymi uprawnieniami produktu.",
       "never": "Nie odczytuje kont innych osób; zapis wymaga zatwierdzenia."
+    },
+    "http_files": {
+      "name": "Pliki HTTP",
+      "does": "Pobiera pliki do sandboxa wybranego projektu i wysyła zatwierdzone wyniki pod stały adres HTTPS.",
+      "example1": "Pobierz rysunek do sprawdzenia",
+      "example2": "Poproś o zatwierdzenie wysyłki sprawdzonego pliku",
+      "needs": "Wybrany projekt z sandboxem i dane dostępowe HTTP ze skarbca.",
+      "never": "Dane dostępowe nigdy nie trafiają do sandboxa. Wysyłka wymaga zatwierdzenia, chyba że w czacie wybrano Zatwierdzaj wszystko."
     },
     "google_drive": {
       "name": "Google Drive",
@@ -33415,6 +33456,7 @@
     "calendarMeetings": "Pokazuj spotkania z kalendarza"
   },
   "rooms": {
+    "disabled": "Pokoje są wyłączone w tej organizacji.",
     "mute": "Wycisz powiadomienia",
     "unmute": "Włącz powiadomienia",
     "muted": "Powiadomienia wyciszone",

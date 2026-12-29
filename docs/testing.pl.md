@@ -1,5 +1,5 @@
 ---
-source_sha: "c4eb6f6f1e15"
+source_sha: "6cdeb95c4828"
 ---
 
 # Testowanie { #testing }
@@ -684,7 +684,10 @@ Testy backendu działają w czterech odizolowanych jobach, każdy z własnym
 PostgreSQL, Redisem i magazynem obiektów. Każdy plik testowy trafia dokładnie do
 jednego joba. Podział równoważy shardy na podstawie czasów wykonania poszczególnych
 plików z raportów JUnit. Każda część używa do czterech workerów pytest i zbiera
-coverage bez progu dla niepełnej suity.
+coverage bez progu dla niepełnej suity. Workery biorą po jednym teście naraz
+(`--maxschedchunk 1`), więc plik z wolnymi testami rozkłada się na wszystkie
+cztery.
+
 Wymagany check `test` odrzuca nieudany job oraz brakujące, nadmiarowe, puste lub
 uszkodzone dane, scala cztery raporty i stosuje niezmieniony **próg 100% pokrycia
 platformy**. Względne ścieżki umożliwiają scalanie danych z różnych checkoutów.

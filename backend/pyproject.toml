@@ -771,6 +771,7 @@ include = [
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
     "app/services/file_limits.py",
+    "app/services/workspace_http.py",
     "app/services/workspace_upload.py",
     "app/services/rag/activity.py",
     "app/services/follow_ups.py",
@@ -920,6 +921,9 @@ include = [
     "app/services/channels/whatsapp_payload.py",
     "app/services/channels/whatsapp_templates.py",
     "app/services/channels/whatsapp_window.py",
+    "app/services/channels/zalo.py",
+    "app/services/channels/zalo_format.py",
+    "app/api/routes/v1/zalo_webhook.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     # Feishu / Lark: the signed webhook, the tenant token, what a message and a card
@@ -2026,6 +2030,7 @@ include = [
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
     "app/services/file_limits.py",
+    "app/services/workspace_http.py",
     "app/services/workspace_upload.py",
     "app/services/rag/activity.py",
     "app/services/follow_ups.py",
@@ -2178,6 +2183,9 @@ include = [
     "app/services/channels/whatsapp_payload.py",
     "app/services/channels/whatsapp_templates.py",
     "app/services/channels/whatsapp_window.py",
+    "app/services/channels/zalo.py",
+    "app/services/channels/zalo_format.py",
+    "app/api/routes/v1/zalo_webhook.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     # Feishu / Lark: the signed webhook, the tenant token, what a message and a card

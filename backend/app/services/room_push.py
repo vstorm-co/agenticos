@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.conversation import Conversation, Message
 from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import conversation_repo
+from app.repositories import organization as organization_repo
 from app.repositories import room as room_repo
 from app.repositories import user as user_repo
 from app.schemas.conversation import ChatPerson
@@ -80,6 +81,8 @@ class RoomPushService:
         self, organization_id: UUID, message_id: UUID
     ) -> tuple[Conversation, Message] | None:
         """A person's message still standing in a room still open, with its room."""
+        if not await organization_repo.rooms_enabled(self.db, organization_id):
+            return None
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None or message.room_removed or message.author_user_id is None:
             return None

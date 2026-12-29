@@ -18,9 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTranslator } from "next-intl";
 import en from "@/../messages/en.json";
-import pl from "@/../messages/pl.json";
-import de from "@/../messages/de.json";
-import tr from "@/../messages/tr.json";
 
 import type { Conversation } from "@/types/conversation";
 import type { User } from "@/types";
@@ -42,6 +39,11 @@ import {
   useWorkingStore,
   useOrgStore,
 } from "@/stores";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const pl = await loadCatalog("pl");
+const de = await loadCatalog("de");
+const tr = await loadCatalog("tr");
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },

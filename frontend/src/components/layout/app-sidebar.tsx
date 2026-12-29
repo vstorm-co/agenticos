@@ -1,5 +1,6 @@
 "use client";
 import { Spinner } from "@/components/ui/spinner";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { SidebarPins } from "@/components/explore/catalog";
 import { PhoneDestinations } from "@/components/layout/phone-destinations";
 
@@ -163,6 +164,7 @@ export function SidebarNav({
     };
   }, [chatOnly, collapsed, pathname]);
   const { can } = usePermissions();
+  const roomsEnabled = useRoomsEnabled();
   const t = useTranslations("nav");
 
   const phone = usePhoneLayout();
@@ -185,6 +187,7 @@ export function SidebarNav({
       ...group,
       items: group.items.filter(
         (item) =>
+          (roomsEnabled || item.labelKey !== "rooms") &&
           (!chatOnly ||
             (!embeddedChats && item.labelKey === "chat") ||
             item.labelKey === "rooms" ||

@@ -159,6 +159,7 @@ export function modelPlaceholder(providerId: string | undefined): { key: string 
   if (providerId === undefined) return { key: "agents.pickProviderFirst" };
   if (providerId === "openrouter") return "openai/gpt-5";
   if (providerId === "otari") return "anthropic:claude-sonnet-4-6";
+  if (providerId === "xindu") return "gpt-6.3-astra";
   // A model server names its models after what was pulled onto it.
   if (providerId === "ollama") return "llama3.2, qwen3:4b, gemma3…"; // i18n-exempt: example model ids
   return "gpt-5, claude-opus-5, gemini-3-pro…"; // i18n-exempt: example model ids

@@ -62,6 +62,7 @@ from app.repositories import (
     organization_repo,
     organization_secret_repo,
     personal_data_repo,
+    service_connection_repo,
     session_repo,
     user_repo,
 )
@@ -248,8 +249,24 @@ class UserService:
         to keep admins, since `delete` does not re-read the flag (#1139). The
         row lock is the deletion's own (`_lock_account`), not one taken before
         it: a user row held across that lock phase is one it cannot let go of
-        while it waits for the organization (#2682). The accounts already deleted
-        in this transaction stay locked to its end; nothing else writes for them.
+        while it waits for the organization (#2682).
+
+        What each account's lock phase took stays held to the end of this one
+        transaction, a skipped admin's included: the rows of the accounts already
+        deleted, which a write referencing one waits for and then fails on, and
+        every connection each person created, in any organization, held
+        `FOR NO KEY UPDATE` - a settings PATCH, an edit, a deletion or a purge
+        reaching one waits for the batch to commit. A later account's phase waits
+        for its own connections holding all of that, so a writer holding one of
+        them while waiting for an account already deleted closes a cycle, which
+        Postgres breaks by failing one of the two.
+
+        An account `_lock_account` still finds busy when it gives up - a user row,
+        a connection the person created, a name or the personal-data scope held by
+        another writer - raises `ConcurrentChangeError` out of the batch rather
+        than being skipped: the batch is one transaction, so nothing is deleted
+        and the command can be run again, where skipping would leave that account
+        beside the sample users `seed --clear` goes on to create.
         """
         removed = 0
         for candidate in await user_repo.list_non_admins(self.db):
@@ -1376,14 +1393,31 @@ class UserService:
            personal organizations' own bases, sorted - before the organization,
            because a claim takes the name and then the organization's foreign
            key (#1387);
-        2. the personal organizations `FOR UPDATE`, before anything under them is
+        2. the personal organizations' service connections and every connection
+           the person created, in any organization, sorted together and
+           `FOR NO KEY UPDATE` (`service_connection_repo.hold_owned_or_created`)
+           - before the organizations, because a settings PATCH naming a speech
+           server locks the connection and then the organization, as
+           `OrganizationService.purge` takes them, and no stronger, because a
+           PATCH that already wrote the organization's row may still reference one
+           of them. The `DELETE` of the user row nulls `created_by_user_id` on
+           each connection the person created; left to it, that waited for a
+           shared organization's deletion holding the connection, while holding
+           the person's memberships, which that deletion's cascade then waited
+           for;
+        3. the personal organizations `FOR UPDATE`, before anything under them is
            deleted: an ingest's spend takes the organization and then one of its
            documents, the order `OrganizationService.purge` locks them in, and
            deleting the documents first inverted it (#2638);
-        3. the user rows (`_lock_user_rows`), `NOWAIT`;
-        4. conversations the person owns or authored, `NOWAIT`, before their checkpoints
+        4. the user rows (`_lock_user_rows`), `NOWAIT`;
+        5. a connection the person created since step 2, `NOWAIT`
+           (`service_connection_repo.lock_created_nowait`): it cannot appear once
+           the user row is held, but one that did before may be held by something
+           this phase never ordered itself against. Busy, it starts the phase over as a busy
+           user row does, and step 2 then waits for it;
+        6. conversations the person owns or authored, `NOWAIT`, before their checkpoints
            are invalidated and their author references disappear;
-        5. the names of bases created while this waited (`_hold_late_names`).
+        7. the names of bases created while this waited (`_hold_late_names`).
 
         The user rows are never waited for while the organization is held, nor
         the organization while a user row is. A write for this person takes both
@@ -1404,9 +1438,9 @@ class UserService:
         Raises:
             NotFoundError: No such user.
             ConcurrentChangeError: A base created during the deletion has a name
-                something else is working on right now, or the user rows were
-                still being taken by other writers after `_ACCOUNT_LOCK_SECONDS`.
-                Nothing was deleted.
+                something else is working on right now, or the user rows or a
+                connection the person created were still being taken by other
+                writers after `_ACCOUNT_LOCK_SECONDS`. Nothing was deleted.
         """
         from app.repositories import telephony as phone_repo
 
@@ -1432,9 +1466,13 @@ class UserService:
                     names = await self._teardown_names(user_id, personal_orgs)
                     for collection in sorted(names):
                         await hold_name(self.db, LockScope.COLLECTION_TEARDOWN, collection)
+                    await service_connection_repo.hold_owned_or_created(
+                        self.db, [org.id for org in personal_orgs], user_id=user_id
+                    )
                     for org in sorted(personal_orgs, key=lambda org: org.id):
                         await organization_repo.get_by_id_for_update(self.db, org.id)
                     locked = await self._lock_user_rows(user_id, app_admins=app_admins, nowait=True)
+                    await service_connection_repo.lock_created_nowait(self.db, user_id=user_id)
                     # A message insert locks its conversation before its author FK.
                     # Never wait for that history while holding the user row.
                     await conversation_repo.lock_authored_histories(self.db, user_id=user_id)

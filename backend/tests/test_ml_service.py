@@ -26,7 +26,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, OrgRoleName
 from app.repositories.ml_service_call import CallFilters
-from app.services.ml import parsing
+from app.services.ml import audio_duration, parsing
 from app.services.ml import pcm_wav as pcm
 from app.services.ml.facade import (
     DICTATION_BYTES_PER_SECOND,
@@ -92,6 +92,7 @@ def api_org() -> Any:
                 speech_to_text_provider="openai",
                 speech_to_text_model="whisper-1",
                 speech_to_text_secret_id=_ORG_KEY,
+                speech_to_text_service_id=None,
             )
         ),
     ) as get:
@@ -452,7 +453,9 @@ async def test_a_pair_named_by_the_caller_is_checked_against_the_catalog(
     """A caller who names both is taken at their word once the catalog agrees."""
     del recorded
     service = MLService(_db())
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-large-v3"),))
+    offered = SimpleNamespace(
+        models=(SimpleNamespace(id="whisper-large-v3"),), via_connection=False
+    )
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
         patch("app.services.ml.facade.speech_to_text.is_offered", return_value=True),
@@ -488,7 +491,9 @@ async def test_naming_only_a_provider_uses_that_providers_first_model() -> None:
     default pair is a different engine, and on this surface that can mean a
     vendor rather than the self-hosted server they configured.
     """
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-large-v3"),))
+    offered = SimpleNamespace(
+        models=(SimpleNamespace(id="whisper-large-v3"),), via_connection=False
+    )
     service = MLService(_db())
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
@@ -576,7 +581,7 @@ async def test_a_recording_is_held_to_the_transcription_clients_own_ceiling() ->
 
 async def test_a_provider_and_model_the_catalog_does_not_offer_is_refused() -> None:
     service = MLService(_db())
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-1"),))
+    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-1"),), via_connection=False)
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
         patch("app.services.ml.facade.speech_to_text.is_offered", return_value=False),
@@ -597,7 +602,10 @@ async def test_a_provider_and_model_the_catalog_does_not_offer_is_refused() -> N
 
 async def test_a_deployment_that_offers_no_transcription_says_so(api_org: AsyncMock) -> None:
     api_org.return_value = SimpleNamespace(
-        speech_to_text_provider=None, speech_to_text_model=None, speech_to_text_secret_id=None
+        speech_to_text_provider=None,
+        speech_to_text_model=None,
+        speech_to_text_secret_id=None,
+        speech_to_text_service_id=None,
     )
     service = MLService(_db())
     with (
@@ -656,7 +664,10 @@ async def test_an_organization_with_no_default_falls_back_to_the_deployments_fir
     key has to be named, since there is no default key for it."""
     del recorded
     api_org.return_value = SimpleNamespace(
-        speech_to_text_provider=None, speech_to_text_model=None, speech_to_text_secret_id=None
+        speech_to_text_provider=None,
+        speech_to_text_model=None,
+        speech_to_text_secret_id=None,
+        speech_to_text_service_id=None,
     )
     with (
         patch(
@@ -686,7 +697,9 @@ async def test_an_organization_with_no_default_falls_back_to_the_deployments_fir
 async def test_another_provider_with_no_key_named_is_not_configured(recorded: Any) -> None:
     """The organization's key is for the provider it was chosen beside, and
     never carries over to another one."""
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-large-v3"),))
+    offered = SimpleNamespace(
+        models=(SimpleNamespace(id="whisper-large-v3"),), via_connection=False
+    )
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
         patch(
@@ -717,6 +730,7 @@ async def test_an_organization_pair_whose_key_was_deleted_is_not_configured(
         speech_to_text_provider="openai",
         speech_to_text_model="whisper-1",
         speech_to_text_secret_id=None,
+        speech_to_text_service_id=None,
     )
     with pytest.raises(ConfigurationError) as caught:
         await MLService(_db()).transcribe(
@@ -822,6 +836,7 @@ def _speech_org(**overrides: object) -> SimpleNamespace:
         "speech_to_text_provider": "openai",
         "speech_to_text_model": "gpt-4o-transcribe",
         "speech_to_text_secret_id": _ORG_KEY,
+        "speech_to_text_service_id": None,
         "speech_to_text_language": "pl",
         "dictation_max_seconds": 300,
     }
@@ -838,8 +853,9 @@ def _has_key(keyed: set[str]) -> AsyncMock:
         provider: str,
         secret_id: uuid.UUID | None,
         shared_key: bool,
+        service_id: uuid.UUID | None,
     ) -> bool:
-        del shared_key
+        del shared_key, service_id
         return secret_id is not None and provider in keyed
 
     return AsyncMock(side_effect=has_key)
@@ -1201,14 +1217,22 @@ async def test_a_members_recording_of_unknown_length_is_accepted_under_the_byte_
 
 
 @pytest.mark.parametrize("accept_unmeasured", [True, False], ids=["console", "embed"])
+@pytest.mark.parametrize(
+    "recording",
+    [
+        ogg_opus(10 + DICTATION_GRACE_SECONDS + 1),
+        # Chained: a second's stream first, so its own end is under the limit.
+        ogg_opus(1, serial=7) + ogg_opus(10 + DICTATION_GRACE_SECONDS, serial=8),
+    ],
+    ids=["one-stream", "chained"],
+)
 async def test_a_recording_measured_over_the_limit_is_refused_before_the_provider(
-    recorded: Any, compressed: AsyncMock, accept_unmeasured: bool
+    recorded: Any, compressed: AsyncMock, accept_unmeasured: bool, recording: bytes
 ) -> None:
     """Low-bitrate Opus: far under the byte cap, far over the length. Where
     compressed audio is accepted, the length its header states refuses it on
     every surface, and says what the limit is."""
     compressed.return_value = True
-    recording = ogg_opus(10 + DICTATION_GRACE_SECONDS + 1)
     assert len(recording) < 10 * DICTATION_BYTES_PER_SECOND
     call = TranscriptionCall(organization_id=_ORG, surface="chat", provider=None, model=None)
     with (
@@ -1252,7 +1276,7 @@ async def test_a_compressed_recording_a_tick_past_the_limit_is_transcribed(
         patch(
             "app.services.ml.facade.TranscriptionService.transcribe",
             new=AsyncMock(return_value=_heard("ok", 99.0)),
-        ),
+        ) as transcribe,
     ):
         text = await MLService(_db()).transcribe_dictation(
             call,
@@ -1267,6 +1291,9 @@ async def test_a_compressed_recording_a_tick_past_the_limit_is_transcribed(
     assert text == "ok"
     # Measured first: ahead of the provider's figure and the browser's.
     assert recorded.await_args.kwargs["audio_ms"] == 10_900
+    # And sent with the recording, which a self-hosted server's figures are held to;
+    # never the browser's, which a caller states.
+    assert transcribe.await_args.args[0].seconds == pytest.approx(10.9)
 
 
 async def test_a_shut_gate_is_not_configured_and_resolves_nothing(recorded: Any) -> None:
@@ -1533,6 +1560,7 @@ async def test_the_provider_is_sent_the_counted_samples_behind_a_header_of_our_o
     sent = transcribe.await_args.args[0]
     assert sent.content == pcm.wrap(samples)
     assert (sent.filename, sent.mime_type) == ("recording.wav", "audio/wav")
+    assert sent.seconds == 2.0
     written = recorded.await_args.kwargs
     assert written["audio_ms"] == 2000
     assert written["input_bytes"] == len(posted)
@@ -1876,3 +1904,410 @@ async def test_the_summary_reads_the_callers_organization_over_the_window() -> N
 
 def test_the_catalog_is_reachable_without_a_database() -> None:
     assert MLService(_db()).catalog()
+
+
+# -- a self-hosted transcription server ---------------------------------------
+
+_SERVER = uuid.uuid4()
+_NAMED = "app.services.ml.facade.ServiceConnectionService.get_visible"
+
+
+def _server_org(**overrides: object) -> SimpleNamespace:
+    fields: dict[str, object] = {
+        "speech_to_text_provider": "openai_compatible",
+        "speech_to_text_model": "whisper-large-v3",
+        "speech_to_text_secret_id": None,
+        "speech_to_text_service_id": _SERVER,
+    }
+    fields.update(overrides)
+    return SimpleNamespace(**fields)
+
+
+def _speech_row(**overrides: object) -> SimpleNamespace:
+    fields: dict[str, object] = {
+        "id": uuid.uuid4(),
+        "name": "Whisper",
+        "kind": "speech",
+        "provider": "openai_compatible",
+        "is_active": True,
+        "requires_key": False,
+    }
+    fields.update(overrides)
+    return SimpleNamespace(**fields)
+
+
+def _member() -> AuthContext:
+    return AuthContext(
+        user_id=_CALLER, organization_id=_ORG, role=OrgRoleName.MEMBER.value, is_app_admin=False
+    )
+
+
+async def _transcribe_on(ctx: AuthContext | None = None, **named: object) -> AsyncMock:
+    engine = AsyncMock(return_value=_heard("dzień dobry", 2.0))
+    arguments: dict[str, object] = {"provider": None, "model": None}
+    arguments.update(named)
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+    ):
+        await MLService(_db()).transcribe(
+            ctx or _ctx(),
+            content=b"audio",
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            **arguments,
+        )
+    return engine
+
+
+async def test_the_organizations_default_server_takes_the_place_of_its_key(
+    api_org: AsyncMock,
+) -> None:
+    api_org.return_value = _server_org()
+
+    engine = await _transcribe_on()
+
+    assert engine.await_args.kwargs["provider"] == "openai_compatible"
+    assert engine.await_args.kwargs["model"] == "whisper-large-v3"
+    assert engine.await_args.kwargs["service_id"] == _SERVER
+    assert engine.await_args.kwargs["secret_id"] is None
+    # Inherited: sent to only while the organization still names it.
+    assert engine.await_args.kwargs["server_named"] is False
+    assert engine.await_args.kwargs["server_keyless"] is False
+
+
+async def test_a_caller_names_a_server_of_the_organizations() -> None:
+    row = _speech_row()
+    with patch(_NAMED, new=AsyncMock(return_value=row)) as named:
+        engine = await _transcribe_on(
+            provider="openai_compatible", model="whisper-1", service_id=row.id
+        )
+
+    assert named.await_args.args[1] == row.id
+    assert engine.await_args.kwargs["service_id"] == row.id
+    assert engine.await_args.kwargs["server_named"] is True
+    # `connections:view` covers a key, should the server be given one before sending.
+    assert engine.await_args.kwargs["server_keyless"] is False
+
+
+async def test_a_member_names_a_keyless_server_on_an_authority_that_covers_no_key() -> None:
+    row = _speech_row()
+    with patch(_NAMED, new=AsyncMock(return_value=row)):
+        engine = await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=row.id
+        )
+
+    assert engine.await_args.kwargs["server_named"] is True
+    assert engine.await_args.kwargs["server_keyless"] is True
+
+
+async def test_the_api_sends_the_recordings_measured_length_along(api_org: AsyncMock) -> None:
+    """A minute of Opus in a few hundred bytes: its length is read off the file, so a
+    server's figure is held to that and not to a guess from the byte count."""
+    api_org.return_value = _server_org()
+    engine = AsyncMock(return_value=_heard("a quiet minute", 59.9))
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=ogg_opus(60),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    sent = engine.await_args.args[0]
+    assert len(sent.content) < 750 * 60
+    assert sent.seconds == pytest.approx(60.0)
+
+
+async def test_the_api_sends_a_chained_recordings_whole_length_along(api_org: AsyncMock) -> None:
+    """Two Ogg streams one after the other play one after the other: a server that
+    says eleven seconds for a second's stream followed by ten is held to eleven,
+    not to the first stream's one."""
+    api_org.return_value = _server_org()
+    engine = AsyncMock(return_value=_heard("one then ten", 11.0))
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=ogg_opus(1, serial=7) + ogg_opus(10, serial=8),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    assert engine.await_args.args[0].seconds == pytest.approx(11.0)
+
+
+async def test_a_recording_sent_to_a_vendor_is_not_measured() -> None:
+    """Only a server's answer is held to the length: a vendor's upload is not parsed
+    for one, so the engine is handed none even for a file whose length can be read."""
+    engine = AsyncMock(return_value=_heard("a quiet minute", 59.9))
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+        patch(
+            "app.services.ml.facade.audio_duration.measure", wraps=audio_duration.measure
+        ) as measure,
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=ogg_opus(60),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    assert engine.await_args.kwargs["provider"] == "openai"
+    assert engine.await_args.args[0].seconds is None
+    measure.assert_not_called()
+
+
+async def test_a_server_provider_takes_no_vendor_key() -> None:
+    with pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1", secret_id=_CALLER_KEY)
+
+    assert caught.value.details["fields"][0]["field"] == "secret_id"
+
+
+async def test_a_vendor_takes_no_server() -> None:
+    with pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai", model="whisper-1", service_id=_SERVER)
+
+    assert caught.value.details["fields"][0]["field"] == "service_id"
+
+
+async def test_a_server_provider_needs_the_model_named() -> None:
+    """It lists no models, so there is no first one to fall back to."""
+    with pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible")
+
+    assert caught.value.details["fields"][0]["field"] == "model"
+
+
+async def test_no_server_named_and_none_chosen_is_not_configured() -> None:
+    """The default `openai` pair's key is never carried over to a server either."""
+    with pytest.raises(ConfigurationError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1")
+
+    assert caught.value.details["reason"] == "not_configured"
+
+
+@pytest.mark.parametrize(
+    ("row", "says"),
+    [
+        pytest.param(_speech_row(kind="ocr"), "not a transcription server", id="another-kind"),
+        pytest.param(_speech_row(is_active=False), "turned off", id="turned-off"),
+    ],
+)
+async def test_a_server_that_may_not_be_named_is_refused(row: SimpleNamespace, says: str) -> None:
+    with patch(_NAMED, new=AsyncMock(return_value=row)), pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1", service_id=row.id)
+
+    field = caught.value.details["fields"][0]
+    assert field["field"] == "service_id"
+    assert says in field["message"]
+
+
+@pytest.mark.security
+async def test_a_keyed_server_needs_connections_view_unless_it_is_the_default(
+    api_org: AsyncMock,
+) -> None:
+    """Naming it spends its key; the organization's own default is already spent for all."""
+    keyed = _speech_row(requires_key=True)
+    with (
+        patch(_NAMED, new=AsyncMock(return_value=keyed)),
+        pytest.raises(AuthorizationError, match="connections:view"),
+    ):
+        await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=keyed.id
+        )
+
+    api_org.return_value = _server_org(speech_to_text_service_id=keyed.id)
+    with patch(_NAMED, new=AsyncMock(return_value=keyed)):
+        engine = await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=keyed.id
+        )
+    assert engine.await_args.kwargs["service_id"] == keyed.id
+    # Allowed as the default, so held to still being it when the recording is sent.
+    assert engine.await_args.kwargs["server_named"] is False
+    assert engine.await_args.kwargs["server_keyless"] is False
+
+
+@pytest.mark.security
+async def test_a_keyless_server_given_a_key_before_the_recording_is_sent_is_refused() -> None:
+    """A member without `connections:view` names a keyless server that is not the
+    default, and a key is added to it before the recording is sent. What allowed the
+    name covered no key: the server as read when sending has one, so nothing is opened
+    or sent - as it is refused when the key is already there at the first read."""
+    keyless = _speech_row()
+    keyed = SimpleNamespace(
+        **{
+            **vars(keyless),
+            "requires_key": True,
+            "secret_id": uuid.uuid4(),
+            "organization_id": _ORG,
+            "base_url": "http://whisper:8000/v1",
+            "response_format": None,
+        }
+    )
+    stored = SimpleNamespace(endpoints=["http://whisper:8000/v1"])
+    with (
+        patch(_NAMED, new=AsyncMock(return_value=keyless)),
+        patch(
+            "app.services.transcription.service_connection_repo.get_visible",
+            new=AsyncMock(return_value=keyed),
+        ),
+        patch(
+            "app.services.transcription.OrganizationSecretService.usable_transcription_key",
+            new=AsyncMock(return_value=stored),
+        ),
+        patch(
+            "app.services.transcription.OrganizationSecretService.transcription_key",
+            new=AsyncMock(return_value="sk-lent-1234"),
+        ) as opened,
+        patch("app.services.transcription.httpx.AsyncClient") as made,
+        patch(f"{_REPO}.record", new=AsyncMock()),
+        pytest.raises(ConfigurationError) as raised,
+    ):
+        await MLService(_db()).transcribe(
+            _member(),
+            content=ogg_opus(2),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider="openai_compatible",
+            model="whisper-1",
+            service_id=keyless.id,
+        )
+
+    assert raised.value.details["reason"] == "not_configured"
+    opened.assert_not_awaited()
+    made.assert_not_called()
+
+
+async def test_dictation_sends_the_organizations_server_along() -> None:
+    """The composer resolves the organization's pair, server and all."""
+    from app.services.speech_to_text_settings import ResolvedSpeechToText
+
+    resolved = ResolvedSpeechToText(
+        provider="openai_compatible",
+        model="whisper-1",
+        secret_id=None,
+        language=None,
+        pair_source="organization",
+        language_source=None,
+        service_id=_SERVER,
+    )
+    with (
+        patch(
+            "app.services.ml.facade.SpeechToTextSettingsService.for_agent",
+            new=AsyncMock(return_value=resolved),
+        ),
+        patch(
+            "app.services.ml.facade.TranscriptionService.has_key", new=AsyncMock(return_value=True)
+        ) as has_key,
+        patch(
+            "app.services.ml.facade.DeploymentSettingsService.accepts_compressed_dictation",
+            new=AsyncMock(return_value=False),
+        ),
+    ):
+        server = await MLService(_db()).server_dictation(SimpleNamespace(organization_id=_ORG))
+
+    assert server.available
+    assert has_key.await_args.kwargs["service_id"] == _SERVER
+
+
+async def test_the_usage_row_names_the_server_that_did_the_work(api_org: AsyncMock) -> None:
+    """In place of a key: whose server, and whose lent key, a recording spent."""
+    api_org.return_value = _server_org()
+    with (
+        patch(
+            "app.services.ml.facade.TranscriptionService.transcribe",
+            new=AsyncMock(return_value=_heard("dzień dobry", 2.0)),
+        ),
+        patch(f"{_REPO}.record", new=AsyncMock()) as recorded,
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=b"audio",
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    written = recorded.await_args.kwargs
+    assert written["service_connection_id"] == _SERVER
+    assert written["secret_id"] is None
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(_speech_row(name="Board room recorder", kind="ocr"), id="another-kind"),
+        pytest.param(_speech_row(name="Board room recorder", is_active=False), id="turned-off"),
+    ],
+)
+async def test_a_refusal_names_the_connection_only_to_who_may_list_it(
+    row: SimpleNamespace,
+) -> None:
+    """`ml:invoke` is not `connections:view`: a member learns a UUID is not usable,
+    not what the connection behind it is called."""
+    with patch(_NAMED, new=AsyncMock(return_value=row)), pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=row.id
+        )
+
+    message = caught.value.details["fields"][0]["message"]
+    assert "Board room recorder" not in message
+    assert message.startswith("That connection")
+
+    with patch(_NAMED, new=AsyncMock(return_value=row)), pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1", service_id=row.id)
+
+    assert "'Board room recorder'" in caught.value.details["fields"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    ("provider", "says"), [("openai_compatible", "no_server"), ("openai", "no_key")]
+)
+async def test_readiness_says_whether_a_key_or_a_server_is_missing(
+    provider: str, says: str
+) -> None:
+    """A card can say "choose a server" for a server pair, not "choose a key"."""
+    from app.services.speech_to_text_settings import ResolvedSpeechToText
+
+    resolved = ResolvedSpeechToText(
+        provider=provider,
+        model="whisper-1",
+        secret_id=None,
+        language=None,
+        pair_source="organization",
+        language_source=None,
+    )
+    with (
+        patch(
+            "app.services.ml.facade.SpeechToTextSettingsService.for_agent",
+            new=AsyncMock(return_value=resolved),
+        ),
+        patch(
+            "app.services.ml.facade.TranscriptionService.has_key",
+            new=AsyncMock(return_value=False),
+        ),
+        patch(
+            "app.services.ml.facade.DeploymentSettingsService.accepts_compressed_dictation",
+            new=AsyncMock(return_value=False),
+        ),
+    ):
+        server = await MLService(_db()).server_dictation(SimpleNamespace(organization_id=_ORG))
+
+    assert (server.available, server.unavailable) == (False, says)

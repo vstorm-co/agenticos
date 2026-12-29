@@ -44,6 +44,7 @@ import {
   useSecretPurposes,
   useSecrets,
 } from "@/hooks";
+import { KEYED_LISTINGS, profileListingEndpoint } from "@/hooks/use-model-providers";
 import { hasKey, modelName, runsAgents, usableForAgents } from "@/lib/model-profiles";
 import type { PublishedModel } from "@/types/agents";
 import { Perm } from "@/types/permissions";
@@ -105,7 +106,8 @@ export function ChatModelPicker({
   // through `t` above asked for `chat.modelPicker.pickProviderFirst`, which does
   // not exist - the copy lives under `agents`, where the Builder's form reads it.
   const tRoot = useTranslations();
-  const { can } = usePermissions();
+  const { can, isLoading: permissionsLoading } = usePermissions();
+  const mayManageModels = !permissionsLoading && can(Perm.modelsManage);
   const {
     profiles,
     catalog = [],
@@ -162,10 +164,11 @@ export function ChatModelPicker({
   const providerKeys = secrets.filter((secret) => secret.purpose === providerId);
   const explicitKey = providerKeys.find((secret) => secret.id === pickedKey);
   const inheritedProfile = currentProfile?.provider === providerId ? currentProfile : undefined;
-  const effectiveKey =
-    explicitKey ??
-    providerKeys.find((key) => key.id === inheritedProfile?.secret_id) ??
-    providerKeys[0];
+  const savedKey = providerKeys.find((key) => key.id === inheritedProfile?.secret_id);
+  const keyedGateway = KEYED_LISTINGS.includes(providerId);
+  // Replacing an unavailable key is a choice even if only one key is visible.
+  const replacingKey = keyedGateway && !!inheritedProfile && !savedKey && providerKeys.length > 0;
+  const effectiveKey = explicitKey ?? savedKey ?? (replacingKey ? undefined : providerKeys[0]);
   const matchesKey = (profile: ModelProfile, key = effectiveKey) =>
     !key || profile.secret_id === key.id;
   const [pickedEndpoint, setPickedEndpoint] = useState<{
@@ -197,6 +200,16 @@ export function ChatModelPicker({
   const region = regions.length > 0 ? (inheritedProfile?.region ?? regions[0]) : null;
   const matchesRegion = (profile: Pick<ModelProfile, "region">) =>
     region === null || (profile.region ?? regions[0]) === region;
+  // A published model can arrive before its endpoint. Once the reads finish,
+  // a deleted profile or a vault with no visible keys leaves no choice to wait for.
+  const awaitingProfile =
+    keyedGateway &&
+    (loadingProfiles ||
+      profilesStatus === "failed" ||
+      loadingSecrets ||
+      (replacingKey && !effectiveKey));
+  const listingEndpoint = profileListingEndpoint(providerId, endpoint);
+  const mayList = !listingEndpoint || mayManageModels;
   const {
     models: suggestions,
     refused,
@@ -207,8 +220,8 @@ export function ChatModelPicker({
     error: catalogError,
     canRefresh,
   } = useProviderModels(
-    subscription ? "" : providerId,
-    providerId === "openrouter" ? (endpoint ?? undefined) : undefined,
+    subscription || awaitingProfile || !mayList ? "" : providerId,
+    listingEndpoint,
     effectiveKey?.id,
     false,
     region,
@@ -229,6 +242,7 @@ export function ChatModelPicker({
 
   const canApply =
     provider !== undefined &&
+    !(replacingKey && !effectiveKey) &&
     model.trim() !== "" &&
     modelIdIsWellFormed(provider.id, model.trim()) &&
     !createProfile.isPending &&
@@ -359,7 +373,7 @@ export function ChatModelPicker({
         provider={provider}
         onCreated={() => {
           setFailure(null);
-          void refetchModels();
+          if (canRefresh) void refetchModels();
         }}
       />
     );
@@ -496,29 +510,31 @@ export function ChatModelPicker({
   const pickKey = (next: string) => {
     setPickedKey(next);
     const key = providerKeys.find((secret) => secret.id === next);
-    if (key && current?.provider === providerId && current.model) void apply(current.model, key);
+    if (!replacingKey && key && current?.provider === providerId && current.model)
+      void apply(current.model, key);
   };
 
-  const credentialPicker = !requiresEndpoint && providerKeys.length > 1 && (
-    <div className="grid gap-2">
-      <Label htmlFor="chat-model-key">{tRoot("vault.key")}</Label>
-      <Select value={effectiveKey?.id} onValueChange={pickKey}>
-        <SelectTrigger id="chat-model-key">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {providerKeys.map((key) => (
-            <SelectItem key={key.id} value={key.id} textValue={key.name}>
-              <ProviderRow provider={providerId} name={key.name} hint={key.hint} />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
+  const credentialPicker = !requiresEndpoint &&
+    (providerKeys.length > 1 || (replacingKey && providerKeys.length === 1)) && (
+      <div className="grid gap-2">
+        <Label htmlFor="chat-model-key">{tRoot("vault.key")}</Label>
+        <Select value={effectiveKey?.id ?? ""} onValueChange={pickKey}>
+          <SelectTrigger id="chat-model-key">
+            <SelectValue placeholder={tRoot("kb.chooseKey")} />
+          </SelectTrigger>
+          <SelectContent>
+            {providerKeys.map((key) => (
+              <SelectItem key={key.id} value={key.id} textValue={key.name}>
+                <ProviderRow provider={providerId} name={key.name} hint={key.hint} />
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
 
   const Library = providerView?.component ?? ChatModelLibrary;
-  if (presentation === "library" && can(Perm.modelsManage))
+  if (presentation === "library" && mayManageModels)
     return (
       <Library
         pane={
@@ -633,7 +649,7 @@ export function ChatModelPicker({
 
   return (
     <div className="space-y-4">
-      {current && !can(Perm.modelsManage) && (
+      {current && !mayManageModels && (
         <p
           data-tour="chat-model-picker"
           className="bg-background/60 flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs"
@@ -645,7 +661,7 @@ export function ChatModelPicker({
         </p>
       )}
 
-      {!can(Perm.modelsManage) ? (
+      {!mayManageModels ? (
         <p className="text-muted-foreground text-xs">{t("needsModelsManage")}</p>
       ) : (
         <div>

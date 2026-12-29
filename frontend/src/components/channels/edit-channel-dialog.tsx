@@ -9,6 +9,7 @@ import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon
 import { PublicLineField } from "@/components/channels/public-line-field";
 import { SlackTransport } from "@/components/channels/slack-transport";
 import { ImessageSetup } from "@/components/channels/imessage-setup";
+import { ZaloSetup } from "@/components/channels/zalo-setup";
 import { WhatsAppLateTemplateField } from "@/components/channels/whatsapp-late-template-field";
 import {
   Button,
@@ -62,6 +63,7 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   whatsapp: "WhatsApp",
   // i18n-exempt: a product's own name, written the same in every language
   google_chat: "Google Chat",
+  zalo: "Zalo",
   // i18n-exempt: a product's own name, written the same in every language
   feishu: "Feishu / Lark",
 };
@@ -528,6 +530,9 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
               unsaved={draft.serverUrl.trim() !== bot.api_base_url || draft.token.trim() !== ""}
             />
           )}
+          {bot.platform === "zalo" && (
+            <ZaloSetup botId={bot.id} unsaved={draft.token.trim() !== ""} />
+          )}
           {bot.platform === "sms" && <SmsSetup bot={bot} />}
           {bot.platform === "google_chat" && <GoogleChatSetup bot={bot} />}
           {bot.platform === "email" && (
@@ -713,7 +718,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
               onChange={(discordGuilds) => setDraft((current) => ({ ...current, discordGuilds }))}
             />
           )}
-          {!whatsapp && !feishu && (
+          {!whatsapp && !feishu && bot.platform !== "zalo" && (
             <MentionPolicyFields
               idPrefix="edit-channel"
               platform={bot.platform}

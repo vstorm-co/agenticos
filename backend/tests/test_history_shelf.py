@@ -24,10 +24,13 @@ from pydantic_ai import Agent, RunContext
 from pydantic_ai.capabilities import CompactionModelRequest, CompactionRequest
 from pydantic_ai.exceptions import ModelHTTPError, ModelRetry
 from pydantic_ai.messages import (
+    CompactionPart,
+    ImageUrl,
     ModelMessage,
     ModelRequest,
     ModelResponse,
     TextPart,
+    ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
@@ -40,6 +43,8 @@ from app.agents.capabilities.history_shelf import (
     FILTERED_REASON,
     PAGE_CHARS,
     RECALL_TOOL_NAME,
+    RECOVERIES_PER_RUN,
+    REFUSED_ANSWER,
     THRESHOLD_REASON,
     HistoryShelf,
     HistoryShelfConfig,
@@ -48,7 +53,9 @@ from app.agents.capabilities.history_shelf import (
     RequestFilteredError,
     ShelvedCall,
     pointer,
+    refused_pointer,
 )
+from app.agents.capabilities.history_shelf import _capability as capability_module
 from app.agents.capabilities.history_shelf import _toolset as toolset_module
 from app.agents.compaction_events import CompactionEvent
 from app.agents.failures import (
@@ -239,8 +246,91 @@ class TestRecovery:
         result = await agent.run("install the fonts", deps=_deps())
 
         assert result.output == "ok"
-        assert calls == 4
+        assert calls == 3  # one turn has no earlier calls: the first step is skipped, not sent
         assert not _carries_trigger(result.all_messages())
+
+    async def test_every_run_starts_with_the_whole_ladder(self):
+        """One capability serves a conversation's runs (VM, 28 December 2026): a run
+        that spent the ladder must not leave the next one without it."""
+        model = _Filtered()
+        shelf = HistoryShelf(budget=RecoveryBudget())
+        agent = Agent(FunctionModel(model), capabilities=[shelf])
+        with pytest.raises(RequestFilteredError):
+            await agent.run(f"why does {TRIGGER} fail", deps=_deps())
+
+        result = await agent.run("next", message_history=_earlier_turn(), deps=_deps())
+
+        assert result.output == "ok"
+
+    async def test_a_refusal_after_an_answer_climbs_the_ladder_afresh(self):
+        """The model ran the refused command again after the first recovery."""
+        calls = 0
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal calls
+            calls += 1
+            if _carries_trigger(messages):
+                raise _blocked()
+            if calls < 6 and not any(
+                isinstance(part, ToolReturnPart) and part.tool_call_id == "second"
+                for message in messages
+                for part in message.parts
+            ):
+                call_id = "first" if calls == 1 else "second"
+                return ModelResponse(
+                    parts=[ToolCallPart("execute", {"command": COMMAND}, tool_call_id=call_id)]
+                )
+            return ModelResponse(parts=[TextPart("ok")])
+
+        agent = Agent(FunctionModel(answer), capabilities=[HistoryShelf(budget=RecoveryBudget())])
+
+        @agent.tool_plain
+        def execute(command: str) -> str:
+            return "ran"
+
+        result = await agent.run("install the fonts", deps=_deps())
+
+        assert result.output == "ok"
+        assert not _carries_trigger(result.all_messages())
+
+    async def test_a_refused_call_reads_as_not_to_be_repeated(self):
+        model = _Filtered()
+        shelf = _Watched(budget=RecoveryBudget())
+        await Agent(FunctionModel(model), capabilities=[shelf]).run(
+            "next", message_history=_earlier_turn(), deps=_deps()
+        )
+        notes = [
+            part.content for part in model.sent[1][2].parts if isinstance(part, ToolReturnPart)
+        ]
+        assert notes == [refused_pointer(ToolReturnPart("execute", "", tool_call_id="c1"))]
+        assert shelf.runs[0].shelved["c1"].refused
+        assert TRIGGER not in notes[0]
+
+    async def test_a_run_that_keeps_producing_what_is_refused_stops(self):
+        """The task asked for the very command the filter matches (VM, 28 December
+        2026): each recovery let the model run it again, until the process budget
+        was gone and the next turn could not recover at all."""
+        calls = 0
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal calls
+            calls += 1
+            if _carries_trigger(messages):
+                raise _blocked()
+            return ModelResponse(
+                parts=[ToolCallPart("execute", {"command": COMMAND}, tool_call_id=f"c{calls}")]
+            )
+
+        budget = RecoveryBudget()
+        agent = Agent(FunctionModel(answer), capabilities=[HistoryShelf(budget=budget)])
+
+        @agent.tool_plain
+        def execute(command: str) -> str:
+            return "ran"
+
+        with pytest.raises(RequestFilteredError):
+            await agent.run("install the fonts", deps=_deps())
+        assert len(budget._spent) == RECOVERIES_PER_RUN
 
     async def test_what_the_filter_still_refuses_stops_with_a_sentence(self):
         model = _Filtered()
@@ -249,7 +339,7 @@ class TestRecovery:
                 FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
             ).run(f"why does {TRIGGER} fail", deps=_deps())
 
-        assert len(model.sent) == 3
+        assert len(model.sent) == 2  # nothing to set aside: one resend, not one per step
         assert raised.value.message.startswith(FILTERED_PREFIX)
         assert raised.value.details == {"code": FILTERED_REASON, "ray_id": RAY}
         assert run_failure_summary(raised.value) == raised.value.message
@@ -302,6 +392,232 @@ class TestRecovery:
             assert result.output == "ok"
 
         assert [list(run.shelved) for run in shelf.runs] == [["a"], ["b"], ["c"]]
+
+
+class TestReasoning:
+    """A model's reasoning repeats the command it is about to run (DeepSeek on the
+    VM, 28 December 2026), so a filter refuses it as it would the call."""
+
+    async def test_reasoning_of_the_turn_itself_goes_with_its_call(self):
+        calls = 0
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return ModelResponse(
+                    parts=[
+                        ThinkingPart(f"I will run {COMMAND} then check the file."),
+                        ToolCallPart("execute", {"command": COMMAND}, tool_call_id="now"),
+                    ]
+                )
+            return _Filtered()(messages, info)
+
+        agent = Agent(FunctionModel(answer), capabilities=[HistoryShelf(budget=RecoveryBudget())])
+
+        @agent.tool_plain
+        def execute(command: str) -> str:
+            return "ran"
+
+        result = await agent.run("install the fonts", deps=_deps())
+
+        assert result.output == "ok"
+        assert not _carries_trigger(result.all_messages())
+        thinking = [
+            part
+            for message in result.all_messages()
+            for part in message.parts
+            if isinstance(part, ThinkingPart)
+        ]
+        assert [part.content for part in thinking] == [capability_module.REASONING_PLACEHOLDER]
+
+    async def test_earlier_reasoning_alone_is_set_aside_with_a_note(self):
+        model = _Filtered()
+        events: list[CompactionEvent] = []
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
+        ]
+
+        result = await Agent(
+            FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
+        ).run("thanks", message_history=history, deps=_deps(events))
+
+        assert result.output == "ok"
+        assert len(model.sent) == 2
+        notes = [
+            part.content for part in model.sent[1][0].parts if isinstance(part, CompactionPart)
+        ]
+        assert notes == [capability_module.SET_ASIDE_NOTE]
+        assert events == [
+            CompactionEvent(kind="history_shelved", reason=FILTERED_REASON, calls_shelved=0)
+        ]
+
+    async def test_signed_reasoning_goes_back_without_its_signature(self):
+        """A signature vouches for the text it came with; Anthropic refuses one on other text."""
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(
+                parts=[
+                    ThinkingPart(
+                        f"Something like {COMMAND}", signature="sig", provider_name="anthropic"
+                    ),
+                    TextPart("Use curl."),
+                ]
+            ),
+        ]
+
+        await Agent(FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]).run(
+            "thanks", message_history=history, deps=_deps()
+        )
+
+        thinking = [
+            part
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, ThinkingPart)
+        ]
+        assert [(part.content, part.signature) for part in thinking] == [
+            (capability_module.REASONING_PLACEHOLDER, None)
+        ]
+
+    @pytest.mark.parametrize(
+        ("part", "sent"),
+        [
+            pytest.param(
+                ThinkingPart(
+                    f"Something like {COMMAND}",
+                    id="rs_1",
+                    signature="encrypted",
+                    provider_name="openai",
+                ),
+                (capability_module.REASONING_PLACEHOLDER, "encrypted"),
+                id="openai-item-keeps-its-encrypted-reasoning",
+            ),
+            pytest.param(
+                ThinkingPart("", id="redacted", signature="sealed", provider_name="anthropic"),
+                ("", "sealed"),
+                id="part-without-text-is-left-alone",
+            ),
+        ],
+    )
+    async def test_reasoning_a_provider_needs_back_keeps_its_signature(
+        self, part: ThinkingPart, sent: tuple[str, str]
+    ):
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(
+                parts=[part, ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]
+            ),
+        ]
+
+        await Agent(FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]).run(
+            "thanks", message_history=history, deps=_deps()
+        )
+
+        thinking = [
+            part
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, ThinkingPart)
+        ]
+        assert (thinking[0].content, thinking[0].signature) == sent
+        assert thinking[1].content == capability_module.REASONING_PLACEHOLDER
+
+    async def test_the_note_joins_an_earlier_summary(self):
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[CompactionPart(content="Earlier: fonts.", kind="summary")]),
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
+        ]
+
+        await Agent(FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]).run(
+            "thanks", message_history=history, deps=_deps()
+        )
+
+        notes = [
+            part.content
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, CompactionPart)
+        ]
+        assert notes == [f"Earlier: fonts.\n\n{capability_module.SET_ASIDE_NOTE}"]
+
+    def test_a_note_is_not_repeated_or_put_in_a_provider_compaction(self):
+        note = capability_module.SET_ASIDE_NOTE
+        marked = capability_module._with_note(
+            [ModelRequest(parts=[CompactionPart(content=None, kind="truncation")])]
+        )
+        assert marked is not None and marked[1].content == note
+        again = capability_module._with_note(marked[0])
+        assert again is not None and again[1].content == note
+        provider: list[ModelMessage] = [
+            ModelResponse(parts=[CompactionPart(encrypted_content="e", provider_name="x")])
+        ]
+        assert capability_module._with_note(provider) is None
+
+    async def test_reasoning_that_cannot_be_marked_is_reported(self):
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
+        ]
+        with (
+            patch.object(capability_module, "_with_note", return_value=None),
+            pytest.raises(RequestFilteredError),
+        ):
+            await Agent(
+                FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
+            ).run("thanks", message_history=history, deps=_deps())
+        assert len(model.sent) == 2
+
+    async def test_an_earlier_reply_that_repeats_the_command_is_set_aside_last(self):
+        """The reply that ended a refused turn spelled the command out in prose
+        (VM, 28 December 2026), and every later turn was refused for it."""
+        model = _Filtered()
+        events: list[CompactionEvent] = []
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("write the script")]),
+            ModelResponse(parts=[TextPart(f"I could not run it: {COMMAND}")]),
+        ]
+
+        result = await Agent(
+            FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
+        ).run("which files are there?", message_history=history, deps=_deps(events))
+
+        assert result.output == "ok"
+        assert len(model.sent) == 2
+        texts = [
+            part.content
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, UserPromptPart | TextPart)
+        ]
+        assert texts == [
+            capability_module.MESSAGE_PLACEHOLDER,
+            capability_module.REPLY_PLACEHOLDER,
+            "which files are there?",
+        ]
+        assert len(events) == 1
+
+    def test_words_already_set_aside_are_left_as_they_are(self):
+        reply = ModelResponse(parts=[TextPart(capability_module.REPLY_PLACEHOLDER)])
+        assert capability_module._set_aside_words(reply) is reply
+        image = ImageUrl("https://example.com/a.png")
+        message = ModelRequest(parts=[UserPromptPart(["look", image])])
+        rebuilt = capability_module._set_aside_words(message)
+        prompt = rebuilt.parts[0]
+        assert isinstance(prompt, UserPromptPart)
+        assert prompt.content == [capability_module.MESSAGE_PLACEHOLDER, image]
+        assert capability_module._set_aside_words(rebuilt) is rebuilt
+        returns = ModelRequest(parts=[ToolReturnPart("execute", "ok", tool_call_id="c1")])
+        assert capability_module._without_words([returns], 1) == ([returns], False)
+
+    def test_a_history_without_a_prompt_starts_its_turn_at_the_top(self):
+        assert capability_module._current_turn_start([ModelResponse(parts=[TextPart("x")])]) == 0
 
 
 class TestThreshold:
@@ -444,6 +760,26 @@ class TestRecall:
         tools = HistoryShelfToolset({"c1": ShelvedCall("execute", '{"command": "ls"}', "a.txt")})
         text = await tools.recall_tool_call(self._ctx(), "c1")
         assert text == 'Tool: execute\nArguments:\n{"command": "ls"}\nResult:\na.txt'
+
+    async def test_a_call_a_filter_refused_is_not_read_back(self):
+        tools = HistoryShelfToolset(
+            {"c1": ShelvedCall("execute", json.dumps({"command": COMMAND}), "ok", refused=True)}
+        )
+        assert await tools.recall_tool_call(self._ctx(), "c1") == REFUSED_ANSWER
+
+    async def test_a_call_a_filter_refused_in_an_earlier_turn_is_not_read_back(self):
+        """A new run starts with an empty shelf; the refusal is known from the note."""
+        answered = ToolReturnPart("execute", "", tool_call_id="c1")
+        answered = ToolReturnPart("execute", refused_pointer(answered), tool_call_id="c1")
+        ctx = SimpleNamespace(
+            deps=SimpleNamespace(conversation_id=uuid4(), agent_id=AGENT),
+            messages=[ModelRequest(parts=[answered])],
+            last_attempt=False,
+        )
+        record = AsyncMock()
+        with patch.object(toolset_module.conversation_repo, "recorded_tool_call", record):
+            assert await HistoryShelfToolset({}).recall_tool_call(ctx, "c1") == REFUSED_ANSWER
+        record.assert_not_awaited()
 
     async def test_a_long_call_comes_a_page_at_a_time(self):
         tools = HistoryShelfToolset({"c1": ShelvedCall("read", "{}", "z" * (PAGE_CHARS + 10))})

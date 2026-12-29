@@ -13,7 +13,9 @@ const env = vi.hoisted(() => ({
   search: "",
   can: (() => true) as (permission: string) => boolean,
   navigation: null as readonly string[] | null,
+  rooms: true,
 }));
+vi.mock("@/hooks/use-organizations", () => ({ useRoomsEnabled: () => env.rooms }));
 vi.mock("next/navigation", () => ({
   usePathname: () => env.pathname,
   useSearchParams: () => new URLSearchParams(env.search),
@@ -45,6 +47,7 @@ beforeEach(() => {
   env.search = "";
   env.can = () => true;
   env.navigation = null;
+  env.rooms = true;
   useConversationStore.setState({ currentConversationId: null });
   useSidebarStore.setState({ isOpen: false });
 });
@@ -84,6 +87,13 @@ describe("PhoneNavBar", () => {
     mount();
     expect(places()).toEqual(["/chat?new=workspace"]);
     expect(screen.getByRole("button", { name: "More" })).toBeVisible();
+  });
+
+  it("leaves out rooms where the organization has them off", () => {
+    env.rooms = false;
+    mount();
+    expect(screen.queryByRole("link", { name: /Rooms/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Inbox/ })).toBeVisible();
   });
 
   it("opens the navigation drawer from More", () => {

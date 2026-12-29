@@ -8,6 +8,7 @@ import { Ellipsis, SquarePen, type LucideIcon } from "lucide-react";
 import { InboxCount } from "@/components/inbox/inbox-count";
 import { UnreadChatsCount, UnreadRoomsCount } from "@/components/inbox/unread-count";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { usePermissions } from "@/hooks/use-permissions";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
@@ -61,6 +62,7 @@ export function PhoneNavBar() {
   const { isOpen, open } = useSidebarStore();
   const { can } = usePermissions();
   const { navigation } = useConsolePresentation();
+  const roomsEnabled = useRoomsEnabled();
   const t = useTranslations("nav");
   const home = useTranslations("workspaceHome");
   if (!phone || inRoom || (pathname === ROUTES.CHAT && reading)) return null;
@@ -72,7 +74,9 @@ export function PhoneNavBar() {
     ),
   );
   const entry = ({ labelKey, href, icon: Icon, permission, count }: (typeof BEFORE)[number]) =>
-    !presented.has(labelKey) || (permission && !can(permission)) ? null : (
+    !presented.has(labelKey) ||
+    (labelKey === "rooms" && !roomsEnabled) ||
+    (permission && !can(permission)) ? null : (
       <Link
         key={href}
         href={href}

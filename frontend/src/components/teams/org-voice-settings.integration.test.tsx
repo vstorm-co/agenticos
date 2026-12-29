@@ -534,6 +534,17 @@ describe("OrgVoiceSettings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("No key is chosen for deepgram.");
   });
 
+  it("does not call a self-hosted server's pair keyless: it names a server instead", async () => {
+    await mount({
+      speech_to_text_provider: "openai_compatible",
+      speech_to_text_model: "whisper-large-v3",
+    });
+
+    // The catalog has been read: a vendor pair with no key would be warned about by now.
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Provider" })).toBeEnabled());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("puts the server's refusal of the key under the key field", async () => {
     vi.mocked(apiClient.patch).mockRejectedValue(
       new ApiError(400, "Refused", {

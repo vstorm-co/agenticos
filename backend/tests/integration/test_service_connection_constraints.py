@@ -11,6 +11,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.user import User
+from app.repositories import organization_repo
 
 pytestmark = pytest.mark.anyio
 
@@ -176,3 +177,29 @@ async def test_connection_probe_excludes_legacy_references_from_other_providers(
         await knowledge_base_repo.list_by_endpoint(db, connection.id, provider=connection.provider)
         == []
     )
+
+
+@pytest.mark.security
+async def test_unnaming_a_transcription_server_keeps_each_organizations_pair(db):
+    """What a moved server leaves behind: the pair, waiting for a server to be chosen."""
+    org, bystander = await _org(db), await _org(db)
+    server = _connection(organization_id=None)
+    server.kind = "speech"
+    db.add(server)
+    await db.flush()
+    org.speech_to_text_provider = "openai_compatible"
+    org.speech_to_text_model = "whisper-large-v3"
+    org.speech_to_text_service_id = server.id
+    await db.flush()
+
+    unnamed = await organization_repo.forget_speech_server(db, server.id)
+
+    assert unnamed == [org.id]
+    await db.refresh(org)
+    assert org.speech_to_text_service_id is None
+    assert (org.speech_to_text_provider, org.speech_to_text_model) == (
+        "openai_compatible",
+        "whisper-large-v3",
+    )
+    await db.refresh(bystander)
+    assert bystander.speech_to_text_service_id is None

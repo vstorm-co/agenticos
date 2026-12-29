@@ -5,6 +5,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+import anyio
 import pytest
 from pydantic_ai._run_context import RunContext
 from pydantic_ai.exceptions import ModelRetry, UserError
@@ -21,6 +22,7 @@ from app.agents.capabilities._registry import CapabilityBinding
 from app.agents.capabilities.budget import (
     BudgetGuard,
     BudgetScope,
+    SpendEntry,
     SpendLedger,
     SpendLimit,
     guarded_by,
@@ -60,6 +62,7 @@ class _FakeAgent:
 
     raise_exc: Exception | None = None
     last_capabilities: Any = None
+    gate: anyio.Event | None = None
 
     def __init__(self, model: Model, **kwargs: Any) -> None:
         self.model = model
@@ -68,6 +71,8 @@ class _FakeAgent:
     async def run(self, prompt: str) -> _FakeResult:
         if _FakeAgent.raise_exc is not None:
             raise _FakeAgent.raise_exc
+        if _FakeAgent.gate is not None:
+            await _FakeAgent.gate.wait()
         await self.model.request([], None, ModelRequestParameters())
         return _FakeResult(_IMAGE, RunUsage(input_tokens=7, output_tokens=0))
 
@@ -96,6 +101,7 @@ def _fakes(monkeypatch: pytest.MonkeyPatch, tmp_path):
 
     monkeypatch.setattr(toolset_module, "_build_image_model", offline_model)
     _FakeAgent.raise_exc = None
+    _FakeAgent.gate = None
 
 
 def _ctx(
@@ -344,6 +350,38 @@ async def test_a_spent_budget_refuses_an_image_before_reserving_storage(
     assert result == "Not made: this run has spent its budget."
     assert generated_media_ledger == []
     assert generated_media_reservations == {}
+
+
+@pytest.mark.security
+async def test_images_asked_for_at_once_with_room_for_one_draw_one() -> None:
+    """An image has no price up front, so each holds the largest request booked so far."""
+    request = SpendEntry(
+        model_name="m", input_tokens=0, output_tokens=0, cost_usd=Decimal("2.00"), priced=True
+    )
+    guard = BudgetGuard(
+        ledger=SpendLedger(entries=[request]),
+        limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal("3.00"))],
+    )
+    _FakeAgent.gate = anyio.Event()
+    toolset = build_image_toolset(
+        model_id="openai-responses:gpt-5.4", api_key="k", tool_settings={}
+    )
+    results: list[str] = []
+
+    async def generate() -> None:
+        results.append(await _generate(toolset, _ctx(uuid4())))
+
+    with guarded_by(guard), metered_by(guard.ledger):
+        async with anyio.create_task_group() as tasks:
+            for _ in range(3):
+                tasks.start_soon(generate)
+            await anyio.wait_all_tasks_blocked()
+            _FakeAgent.gate.set()
+
+    assert results.count("Not made: this run has spent its budget.") == 2
+    assert len(guard.ledger.entries) == 2
+    assert guard.run_state.in_flight == 0
+    assert guard.run_state.reserved == 0
 
 
 async def test_without_a_key_it_refuses_before_spending_or_storing():

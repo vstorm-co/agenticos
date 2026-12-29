@@ -204,6 +204,9 @@ _SETUP_REPLY_CONNECT = {
     "vi": "Tôi đã nhận yêu cầu của bạn và sẽ bắt đầu ngay khi có mô hình. Tôi nên lấy mô hình từ đâu?",
     "zh-hans": "你的请求我已收到，有了模型就从它开始。我应该从哪里获取模型？",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "你的請求我已收到，有了模型就從它開始。我應該從哪裡取得模型？",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": "Получих заявката ви и ще започна с нея веднага щом имам модел. Откъде да го взема?",  # noqa: RUF001 - Bulgarian Cyrillic
+    "it": "Ho la tua richiesta e comincio appena avrò un modello. Dove lo prendo?",
+    "ro": "Am cererea ta și încep cu ea imediat ce am un model. De unde să îl iau?",
 }
 _SETUP_REPLY_ASK_ADMIN = {
     "en": "I have your request, but there is no model for me to work on yet. An administrator connects it here, and you can ask them from this chat.",
@@ -217,6 +220,9 @@ _SETUP_REPLY_ASK_ADMIN = {
     "vi": "Tôi đã nhận yêu cầu của bạn nhưng chưa có mô hình để làm việc. Ở đây quản trị viên kết nối mô hình, và bạn có thể nhờ họ ngay từ cuộc trò chuyện này.",
     "zh-hans": "你的请求我已收到，但我还没有可用的模型。这里由管理员连接模型，你可以直接在此聊天中向其提出请求。",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "你的請求我已收到，但我還沒有可用的模型。這裡由管理員連線模型，你可以直接在此聊天中向其提出請求。",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": "Получих заявката ви, но още нямам модел, с който да работя. Тук го свързва администратор и можете да го помолите от този чат.",  # noqa: RUF001 - Bulgarian Cyrillic
+    "it": "Ho la tua richiesta, ma non ho ancora un modello con cui lavorare. Qui lo collega un amministratore e puoi chiederglielo da questa chat.",
+    "ro": "Am cererea ta, dar nu am încă un model cu care să lucrez. Aici îl conectează un administrator și îl poți ruga din acest chat.",
 }
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
@@ -3098,8 +3104,9 @@ class AgentSession:
     async def _signal_call(self, data: dict[str, Any]) -> None:
         """Pass this browser's connection details to one other in the same call."""
         to, signal = data.get("to"), data.get("signal")
+        call = self._call
         if (
-            self._call is None
+            call is None
             or not isinstance(to, str)
             or not isinstance(signal, dict)
             or len(json.dumps(signal)) > CALL_SIGNAL_MAX_CHARS
@@ -3111,7 +3118,16 @@ class AgentSession:
         if self._signals_left <= 0:
             return
         self._signals_left -= 1
-        await chat_room.call_signal(self._call, sender=self._socket, to=to, signal=signal)
+        allowed = await self._still_reads(call)
+        if self._call != call:
+            return
+        if not allowed:
+            listener = self._room_task
+            await self._lose_room_access(call)
+            await _cancelled(listener)
+            await chat_room.leave(call, self.user.id, self._socket)
+            return
+        await chat_room.call_signal(call, sender=self._socket, to=to, signal=signal)
 
     async def _hear_call(self, conversation_id: str, event: dict[str, Any]) -> None:
         """Pass on what the call says to this browser: who came, who went, a peer's details."""
@@ -3224,12 +3240,13 @@ class AgentSession:
             in_call = event["type"] in (chat_room.CALL_PEER, chat_room.CALL_SIGNAL)
             if in_call and not self._concerns_call(event):
                 continue
-            # Only typing, reading, heartbeat and call notices can reuse a recent check.
+            # Typing, reading, presence and peer rosters can reuse a recent check.
+            # Connection details always require current access.
             # A departure also interrupts the active turn follower immediately.
             check = (
                 self._reads_lately
-                if in_call
-                or event["type"] in (chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
+                if event["type"]
+                in (chat_room.CALL_PEER, chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
                 else self._still_reads
             )
             if not await check(conversation_id):

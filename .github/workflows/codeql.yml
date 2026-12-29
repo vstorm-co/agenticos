@@ -75,12 +75,12 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
-    # Measured against default setup's own weekly runs, which finish the Python
-    # and JavaScript analyses in about six minutes each. Generous enough for a
-    # cold query-pack download, tight enough to end a stall - the same bargain
-    # `ci.yml` documents, and `backend/tests/test_codeql_workflow.py` holds the
-    # ceiling.
-    timeout-minutes: 20
+    # Sized for Python, the slowest language: 12 to 20 minutes depending on the
+    # runner (December 2026), about half reading the source files and half running
+    # the queries. A job that reaches the bound is cancelled, and `main` refuses a
+    # merge without its results, so the bound is there to end a stall and not to
+    # trim a slow runner. `backend/tests/test_codeql_workflow.py` holds the ceiling.
+    timeout-minutes: 30
     permissions:
       contents: read
       # What the analysis upload needs. Declared per job rather than at the top
