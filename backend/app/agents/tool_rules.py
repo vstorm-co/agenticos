@@ -704,7 +704,7 @@ class _Argument:
         self._declared = [False] * ends
         self._described = [True] + [False] * ends
         self._open = [False] * ends
-        self._defaults: dict[tuple[int, int], object] = {}
+        self._defaults: dict[tuple[int, int], list[object]] = {}
         self._schemas: list[list[JsonSchema]] = [[] for _ in range(ends + 1)]
         if parameters:
             self._schemas[0] = _variants([parameters], parameters, set())
@@ -726,7 +726,7 @@ class _Argument:
                 self._described[end] = self._described[end] or self._described[start]
                 found = properties[key]
                 if isinstance(found, Mapping) and not _blank(found.get("default")):
-                    self._defaults[start, end] = found["default"]
+                    self._defaults.setdefault((start, end), []).append(found["default"])
             elif _is_open(schema):
                 self._open[start] = True
                 found = extra if isinstance(extra, Mapping) else _ANYTHING
@@ -787,9 +787,10 @@ class _Argument:
         found: list[tuple[int, object]] = []
         for end in range(at + 1, len(self._parts) + 1):
             held = value.get(self._key(at, end))
-            if _blank(held):
-                held = self._defaults.get((at, end), held)
-            if held is not None or self._key(at, end) in value:
+            if _blank(held) and (at, end) in self._defaults:
+                # Nobody can tell which of the shapes the server will read the call as.
+                found.extend((end, default) for default in self._defaults[at, end])
+            elif held is not None or self._key(at, end) in value:
                 found.append((end, held))
         if found or self._declared[at] or self._open[at]:
             return found

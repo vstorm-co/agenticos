@@ -507,6 +507,26 @@ class TestWhatCannotBeTold:
         assert not _acts(inside, {"reply_to": None})
         assert _acts(outside, {})
 
+    @pytest.mark.parametrize("order", [1, -1])
+    def test_every_default_counts_where_the_tool_takes_several_shapes(self, order: int) -> None:
+        shapes = [
+            {"type": "object", "properties": {"to": {"type": "string", "default": default}}}
+            for default in ("me@acme.com", "x@other.com")
+        ][::order]
+        schema = {"type": "object", "properties": {"message": {"anyOf": shapes}}}
+        both = _condition("not_matches", "me@acme.com", "x@other.com", on="message.to")
+
+        for args in ({"message": {}}, {"message": {"to": None}}):
+            for domain in ("acme.com", "other.com"):
+                outside = _condition("emails_outside", domain, on="message.to")
+                assert _acts(outside, args, schema=schema)
+            for default in ("me@acme.com", "x@other.com"):
+                assert _acts(_condition("matches", default, on="message.to"), args, schema=schema)
+            assert not _acts(both, args, schema=schema)
+        given = {"message": {"to": "ann@acme.com"}}
+        inside = _condition("emails_outside", "acme.com", on="message.to")
+        assert not _acts(inside, given, schema=schema)
+
     @pytest.mark.parametrize("test", ["matches", "not_matches"])
     def test_an_argument_the_tool_no_longer_has_cannot_be_told(self, test: str) -> None:
         condition = _condition(test, "*", on=["to", "renamed"])
