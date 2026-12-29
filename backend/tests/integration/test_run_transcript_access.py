@@ -23,15 +23,17 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization
+from app.db.models.project import Project
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
+from app.schemas.agent_run import RunTranscriptMessage
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services.agent_runner import AgentRunnerService
 from app.services.conversation import ConversationService
@@ -345,6 +347,193 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
     }
     assert len(previews[asked.id]) == 80
     assert await AgentRunnerService(db).previews(ctx, [], questions={}) == {}
+
+
+class TestWhoAskedEachQuestion:
+    """The names a transcript puts on its questions, against the run list's own data."""
+
+    async def _thread(self, db) -> tuple[Organization, User, Conversation, AgentRun]:
+        organization, owner = await _org(db)
+        agent = await _agent(db, organization)
+        conversation = await _conversation(db, organization, owner)
+        return (
+            organization,
+            owner,
+            conversation,
+            await _run(db, organization, agent, conversation=conversation),
+        )
+
+    async def _asked(self, db, ctx: AuthContext, run: AgentRun) -> list[RunTranscriptMessage]:
+        service = AgentRunnerService(db)
+        got, messages, _ = await service.get_run_transcript(ctx, run.id, whole_conversation=True)
+        askers = await service.transcript_askers(ctx, got, messages)
+        return [
+            RunTranscriptMessage.model_validate(m).model_copy(update=askers.get(m.id, {}))
+            for m in messages
+        ]
+
+    async def test_a_question_names_the_member_who_signed_it(self, db) -> None:
+        organization, owner, conversation, run = await self._thread(db)
+        nora = await _user(db)
+        nora.full_name = "Nora Lind"
+        asked = await _turn(db, conversation, run, role="user", content="where is it?", at=_START)
+        asked.author_user_id = nora.id
+        # The run ran as somebody else: the account that signed the turn decides.
+        run.user_id = owner.id
+        await _turn(
+            db,
+            conversation,
+            run,
+            role="assistant",
+            content="on its way",
+            at=_START + timedelta(minutes=1),
+        )
+
+        question, answer = await self._asked(db, _operator(organization, owner.id), run)
+
+        assert question.sender is not None
+        assert (question.sender.user_id, question.sender.name) == (nora.id, "Nora Lind")
+        assert (answer.sender, answer.asked_in_chat, answer.asked_by_visitor) == (None, None, False)
+
+    async def test_an_unsigned_question_belongs_to_whoever_its_run_ran_as(self, db) -> None:
+        organization, owner, conversation, run = await self._thread(db)
+        nora = await _user(db)
+        run.user_id = nora.id
+        await _turn(db, conversation, run, role="user", content="and now?", at=_START)
+
+        (question,) = await self._asked(db, _operator(organization, owner.id), run)
+
+        assert question.sender is not None and question.sender.user_id == nora.id
+
+    async def test_a_channel_account_without_a_member_is_named_as_the_list_names_it(
+        self, db
+    ) -> None:
+        from app.db.models.channel_identity import ChannelIdentity
+
+        organization, owner, conversation, run = await self._thread(db)
+        identity = ChannelIdentity(
+            platform="slack", platform_user_id=uuid.uuid4().hex, platform_display_name="ada"
+        )
+        db.add(identity)
+        await db.flush()
+        run.channel_identity_id = identity.id
+        run.initiated_by_publisher_fallback = True
+        run.user_id = owner.id
+        asked = await _turn(db, conversation, run, role="user", content="hi", at=_START)
+        asked.channel_identity_id = identity.id
+        await db.flush()
+        ctx = _operator(organization, owner.id)
+
+        (question,) = await self._asked(db, ctx, run)
+
+        listed = await AgentRunnerService(db).run_chat_askers(ctx, [run.id])
+        assert question.asked_in_chat == listed[run.id] and listed[run.id].name == "ada"
+        assert question.sender is None and question.asked_by_visitor is False
+
+    async def test_a_visitor_is_not_the_publisher_the_run_acted_for(self, db) -> None:
+        organization, owner, conversation, run = await self._thread(db)
+        run.initiated_by_publisher_fallback = True
+        run.user_id = owner.id
+        await _turn(db, conversation, run, role="user", content="opening hours?", at=_START)
+
+        (question,) = await self._asked(db, _operator(organization, owner.id), run)
+
+        assert question.asked_by_visitor is True
+        assert question.sender is None and question.asked_in_chat is None
+
+    async def test_a_question_nobody_can_be_named_for_stays_unnamed(self, db) -> None:
+        organization, owner, conversation, run = await self._thread(db)
+        await _turn(db, conversation, run, role="user", content="by its own right", at=_START)
+        loose = await _turn(db, conversation, run, role="user", content="by hand", at=_START)
+        loose.run_id = None
+        await db.flush()
+
+        questions = await self._asked(db, _operator(organization, owner.id), run)
+
+        assert [(q.sender, q.asked_in_chat, q.asked_by_visitor) for q in questions] == [
+            (None, None, False)
+        ] * 2
+
+    async def test_a_project_question_whose_writer_left_says_so(self, db) -> None:
+        organization, owner, conversation, run = await self._thread(db)
+        project = Project(organization_id=organization.id, name="Launch", owner_user_id=owner.id)
+        db.add(project)
+        await db.flush()
+        conversation.project_id = project.id
+        run.user_id = owner.id
+        await _turn(db, conversation, run, role="user", content="who wrote this?", at=_START)
+
+        (question,) = await self._asked(db, _operator(organization, owner.id), run)
+
+        assert question.sender_gone is True and question.sender is None
+
+    @pytest.mark.security
+    async def test_a_reader_who_may_not_see_members_gets_no_other_members_name(self, db) -> None:
+        from app.db.models.channel_identity import ChannelIdentity
+
+        organization, reader, conversation, own_run = await self._thread(db)
+        nora = await _user(db)
+        agent = await _agent(db, organization)
+        identity = ChannelIdentity(
+            platform="slack", platform_user_id=uuid.uuid4().hex, platform_display_name="ada"
+        )
+        db.add(identity)
+        own_run.user_id = reader.id
+        noras_run = await _run(db, organization, agent, conversation=conversation)
+        noras_run.user_id = nora.id
+        channel_run = await _run(db, organization, agent, conversation=conversation)
+        channel_run.initiated_by_publisher_fallback = True
+        channel_run.user_id = nora.id
+        await db.flush()
+        channel_run.channel_identity_id = identity.id
+        questions = [
+            ("signed by Nora in the reader's run", own_run, nora.id),
+            ("signed by the reader in Nora's run", noras_run, reader.id),
+            ("unsigned in Nora's run", noras_run, None),
+            ("unsigned in the reader's run", own_run, None),
+            ("from the channel", channel_run, None),
+        ]
+        for minute, (content, run, author_id) in enumerate(questions):
+            turn = await _turn(
+                db,
+                conversation,
+                run,
+                role="user",
+                content=content,
+                at=_START + timedelta(minutes=minute),
+            )
+            turn.author_user_id = author_id
+        await db.flush()
+        ctx = AuthContext(
+            user_id=reader.id,
+            organization_id=organization.id,
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
+        )
+
+        asked = await self._asked(db, ctx, own_run)
+
+        assert [
+            (q.content, q.sender and q.sender.user_id, q.asked_in_chat and q.asked_in_chat.name)
+            for q in asked
+        ] == [
+            ("signed by Nora in the reader's run", None, None),
+            ("signed by the reader in Nora's run", reader.id, None),
+            ("unsigned in Nora's run", None, None),
+            ("unsigned in the reader's run", reader.id, None),
+            ("from the channel", None, "ada"),
+        ]
+        assert not any(q.sender_gone or q.asked_by_visitor for q in asked)
+
+    async def test_a_transcript_without_a_question_asks_nothing(self, db) -> None:
+        organization, owner, _, run = await self._thread(db)
+
+        assert (
+            await AgentRunnerService(db).transcript_askers(
+                _operator(organization, owner.id), run, []
+            )
+            == {}
+        )
 
 
 @pytest.mark.security

@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "a8a2b9e7435b"
 ---
 
 # Governance { #governance }
@@ -1131,6 +1131,13 @@ solo en la exportación de valoraciones del app admin.
 
 El comentario que se muestra es el de una valoración **negativa**, nunca el de una
 positiva, y el más reciente cuando un turno recibió más de una objeción.
+
+**Cada pregunta dice quién la hizo**, con los mismos datos que **Asked by** en la
+lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verificó, o
+un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
+Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
+cualquiera puede escribir el nombre que quiera. Quien no tiene `members:view` no ve el
+nombre de otros miembros: sobre esa pregunta aparece «Prompt».
 
 ### Qué muestran los agregados del dashboard { #what-the-dashboards-aggregates-show }
 
