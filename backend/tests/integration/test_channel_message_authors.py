@@ -345,3 +345,31 @@ class TestTheRunPanel:
         hidden = await self._asked(thread, run, may_not)
         assert shown(hidden) == [("nora.l", None), ("rita.r", reader.id)]
         assert [q.asked_in_chat and q.asked_in_chat.name for q in hidden] == ["nora.l", "rita.r"]
+
+    @pytest.mark.security
+    async def test_an_account_linked_after_the_run_gives_no_id_of_the_member(self, db) -> None:
+        thread = await _Thread.open(db)
+        reader = await _member(db, thread.organization, "Rita Reader")
+        nora = await _member(db, thread.organization, "Nora Lind")
+        account = await _account(db, "nora.l", user=None)
+        run = await thread.run(
+            account, user_id=thread.owner.id, initiated_by_publisher_fallback=True
+        )
+        await thread.say(account, run=run)
+        account.user_id = nora.id
+        await db.flush()
+
+        (question,) = await self._asked(
+            thread,
+            run,
+            AuthContext(
+                user_id=reader.id,
+                organization_id=thread.organization.id,
+                role=CUSTOM_ROLE,
+                role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
+            ),
+        )
+
+        assert question.author is not None and question.author.user_id is None
+        assert question.sender is None
+        assert question.asked_in_chat is not None and question.asked_in_chat.name == "nora.l"
