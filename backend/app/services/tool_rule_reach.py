@@ -2,6 +2,7 @@
 
 A rule that asks stops every routine and workflow that used its tool with nobody asked.
 So whoever writes one is first shown those, and the save consents to the ones they keep.
+The people behind the others are told.
 
 What runs with nobody asked is worked out with the functions that a run uses. It has to
 be right rather than close: a consent stands in for the creator's **Run freely**, so one
@@ -35,6 +36,7 @@ from app.db.models.workflow import Workflow
 from app.repositories import (
     agent_repo,
     agent_trigger_repo,
+    member_repo,
     organization_tool_rule_repo,
 )
 from app.repositories import workflow as workflow_repo
@@ -63,6 +65,7 @@ from app.schemas.tool_rules import (
 )
 from app.services.access import AGENT, WORKFLOW, visible_resource_ids
 from app.services.authz import PrincipalService
+from app.services.notifications import NotificationService
 from app.services.routine_access import (
     allow_blocked,
     allow_holds,
@@ -109,6 +112,7 @@ class _Work(NamedTuple):
     """A routine or a published workflow version, with what it does today.
 
     Attributes:
+        title: Its name, or its agent's for a routine nobody named.
         state: What it is now, so that a change to it makes its token stale.
         made_by: A routine's creator, a version's publisher.
         book: The rules in force, with the consents given for it.
@@ -118,6 +122,7 @@ class _Work(NamedTuple):
     kind: _Kind
     id: UUID
     name: str | None
+    title: str
     state: str
     made_by: UUID | None
     tools: Sequence[tuple[OfferedTool, _Alone]]
@@ -127,6 +132,12 @@ class _Work(NamedTuple):
     follows_published_agent: bool
     agent: Agent | None = None
     workflow: Workflow | None = None
+
+    @property
+    def answerable(self) -> list[UUID]:
+        """Who is told that it stops: the first of these who is still a member."""
+        owner = None if self.workflow is None else self.workflow.owner_user_id
+        return [person for person in (self.made_by, owner) if person is not None]
 
 
 @dataclass(frozen=True)
@@ -180,9 +191,11 @@ class ToolRuleReachService:
         """
         spec = data.rule()
         await self._lock(ctx, data.keep)
-        kept = await self._kept(ctx, await self.rules.created(ctx, spec), data.keep)
+        rule = await self.rules.created(ctx, spec)
+        everything = await self._everything(ctx, rule)
+        kept = await self._kept(ctx, rule, everything, data.keep)
         written = await self.rules.create(ctx, spec)
-        await self._consent(ctx, written.id, kept)
+        await self._settle(ctx, written, everything, kept)
         return written
 
     async def update(self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate) -> ToolRuleRead:
@@ -195,10 +208,13 @@ class ToolRuleReachService:
             ConflictError: Something they keep is not what they were shown.
         """
         await self._lock(ctx, data.keep)
-        rule, _changes = await self.rules.changed(ctx, rule_id, data)
-        kept = await self._kept(ctx, rule, data.keep)
+        rule, changes = await self.rules.changed(ctx, rule_id, data)
+        if not changes and data.keep is None:
+            return await self.rules.update(ctx, rule_id, data)
+        everything = await self._everything(ctx, rule)
+        kept = await self._kept(ctx, rule, everything, data.keep)
         written = await self.rules.update(ctx, rule_id, data)
-        await self._consent(ctx, rule_id, kept)
+        await self._settle(ctx, written, everything, kept)
         return written
 
     async def _lock(self, ctx: AuthContext, keep: Sequence[KeptWork] | None) -> None:
@@ -211,7 +227,11 @@ class ToolRuleReachService:
         await organization_tool_rule_repo.lock_for_org(self.db, ctx.organization_id)
 
     async def _kept(
-        self, ctx: AuthContext, rule: RuleInForce, keep: Sequence[KeptWork] | None
+        self,
+        ctx: AuthContext,
+        rule: RuleInForce,
+        everything: _Everything,
+        keep: Sequence[KeptWork] | None,
     ) -> list[_Reached]:
         """What the caller keeps, as they were shown it."""
         if not keep:
@@ -221,10 +241,7 @@ class ToolRuleReachService:
                 "keep", "A rule that refuses, or asks every time, lets nothing run without asking."
             )
         await RuleConsentReviews(self.db, ctx).require_consenter()
-        listed = {
-            (one.work.kind, one.work.id): one
-            for one in (await self._everything(ctx, rule)).shown[:MAX_REACHED]
-        }
+        listed = {(one.work.kind, one.work.id): one for one in everything.shown[:MAX_REACHED]}
         kept: list[_Reached] = []
         changed: list[KeptWork] = []
         for item in dict.fromkeys(keep):
@@ -240,7 +257,14 @@ class ToolRuleReachService:
             )
         return kept
 
-    async def _consent(self, ctx: AuthContext, rule_id: UUID, kept: Sequence[_Reached]) -> None:
+    async def _settle(
+        self,
+        ctx: AuthContext,
+        rule: ToolRuleRead,
+        everything: _Everything,
+        kept: Sequence[_Reached],
+    ) -> None:
+        """Consent to what goes on, and tell the people behind the rest."""
         reviews = RuleConsentReviews(self.db, ctx)
         for one in kept:
             for tool in one.tools:
@@ -248,10 +272,34 @@ class ToolRuleReachService:
                 await reviews.record(
                     one.work.consented,
                     RuleConsentTarget(
-                        rule_id=rule_id, tool=tool.target.tool, connection_id=tool.connection_id
+                        rule_id=rule.id, tool=tool.target.tool, connection_id=tool.connection_id
                     ),
                     None if account is None else account.address,
                 )
+        goes_on = {one.token for one in kept}
+        stopped = [one.work for one in everything.reached if one.token not in goes_on]
+        members = await member_repo.list_member_ids_for(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_ids=[person for work in stopped for person in work.answerable],
+        )
+        told: defaultdict[UUID, list[_Work]] = defaultdict(list)
+        for work in stopped:
+            person = next((person for person in work.answerable if person in members), None)
+            if person is not None and person != ctx.subject_id:
+                told[person].append(work)
+        notifications = NotificationService(self.db)
+        for person, theirs in told.items():
+            await notifications.tool_rule_applied(
+                organization_id=ctx.organization_id,
+                rule_id=rule.id,
+                decision=rule.decision,
+                recipient=person,
+                names=[work.title for work in theirs],
+                path="/routines"
+                if any(work.kind == "routine" for work in theirs)
+                else "/workflows",
+            )
 
     async def _preview(self, ctx: AuthContext, rule: RuleInForce) -> ToolRulePreview:
         everything = await self._everything(ctx, rule)
@@ -344,6 +392,7 @@ class ToolRuleReachService:
                     "routine",
                     trigger.id,
                     trigger.name,
+                    title=trigger.name or agent.name,
                     state=routine_intent(trigger),
                     made_by=creator,
                     consented=routine_work(trigger),
@@ -402,6 +451,7 @@ class ToolRuleReachService:
                     "workflow",
                     version.id,
                     workflow.name,
+                    title=workflow.name,
                     state=str(version.id),
                     made_by=version.published_by_user_id,
                     consented=version_work(version),

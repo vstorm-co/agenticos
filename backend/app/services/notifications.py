@@ -62,6 +62,7 @@ from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.budget import BudgetScope
 from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.agents.spec import AgentSpec, AlertAudience, AlertSpec
+from app.agents.tool_rules import ToolRuleDecision
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.currency import sum_usd
@@ -1317,6 +1318,44 @@ class NotificationService:
                 "run_url": absolute_context_url(path),
             },
             organization_id=trigger.organization_id,
+            use_savepoint=True,
+        )
+
+    async def tool_rule_applied(
+        self,
+        *,
+        organization_id: UUID,
+        rule_id: UUID,
+        decision: ToolRuleDecision,
+        recipient: UUID,
+        names: Sequence[str],
+        path: str,
+    ) -> None:
+        """An organization's rule now stops something the recipient made, which ran unasked.
+
+        One notice for one save, with the names of up to five of their routines and
+        workflows. It names no condition of the rule: those are the organization's.
+        """
+        named, more = ", ".join(names[:5]), len(names) - 5
+        context_url = self._link(path, organization_id)
+        does = "asks a person before" if decision == "ask" else "refuses"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.SHARED_CHANGE_APPLIED,
+            occurrence_id=f"tool-rule:{rule_id}:{uuid4()}",
+            summary=(
+                f"A rule of your organization now {does} some tool calls. It applies to: "
+                f"{named}{f' and {more} more' if more > 0 else ''}"
+            ),
+            context_url=context_url,
+            render_context={
+                "wording": "tool_rule_asks" if decision == "ask" else "tool_rule_refuses",
+                "names": named,
+                **({"more": more} if more > 0 else {}),
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(context_url),
+            },
+            organization_id=organization_id,
             use_savepoint=True,
         )
 

@@ -36,6 +36,7 @@ from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.db.models.user import User
@@ -161,7 +162,7 @@ class World:
 
     async def routine(
         self,
-        name: str = "Report",
+        name: str | None = "Report",
         *,
         send: str | None = "allow",
         policy: dict[str, Any] | None = None,
@@ -871,6 +872,93 @@ class TestSaving:
         await world.db.flush()
         with pytest.raises(AuthorizationError):
             await world.save(*items)
+
+
+class TestWhoIsTold:
+    async def _notices(self, world: World) -> dict[uuid.UUID, Notification]:
+        rows = (await world.db.scalars(select(Notification))).all()
+        found = {row.recipient_user_id: row for row in rows}
+        assert len(found) == len(rows)
+        return found
+
+    async def test_one_notice_to_each_person_for_what_stops(self, world: World) -> None:
+        ada, eve = await world.person("admin"), await world.person("admin")
+        for number in range(6):
+            await world.routine(f"Report {number}", creator=ada)
+        await world.routine(None, creator=eve)
+        await world.routine("Asks already", creator=await world.person("admin"), send="ask")
+        await world.routine("Mine")
+        await world.workflow("Mails", publisher=ada)
+
+        await world.save(when=OUTSIDE)
+
+        notices = await self._notices(world)
+        assert notices.keys() == {ada, eve}
+        notice = notices[ada]
+        assert notice.event_type == "shared_change_applied"
+        assert notice.summary == (
+            "A rule of your organization now asks a person before some tool calls. It applies "
+            "to: Report 0, Report 1, Report 2, Report 3, Report 4 and 2 more"
+        )
+        assert notice.context_url is not None and notice.context_url.startswith("/routines")
+        assert "acme.com" not in str(notice.render_context)
+        assert notices[eve].summary.endswith("It applies to: Reporter")
+
+    async def test_not_about_what_goes_on(self, world: World) -> None:
+        ada = await world.person("admin")
+        await world.routine("Kept", creator=ada)
+        await world.routine("Left", creator=ada)
+        [kept, _left] = (await world.preview()).items
+
+        await world.save(kept)
+
+        assert (await self._notices(world))[ada].summary.endswith("It applies to: Left")
+
+    async def test_what_the_caller_may_not_open_is_told_too(self, world: World) -> None:
+        await world.routine()
+        manager = await world.holding(Perm.TOOL_RULES_MANAGE)
+
+        await world.save(ctx=manager, decision="deny")
+
+        notice = (await self._notices(world))[world.agent.owner_user_id]
+        assert "now refuses some tool calls" in notice.summary
+
+    async def test_the_owner_when_the_publisher_has_left(self, world: World) -> None:
+        gone = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
+        world.db.add(gone)
+        await world.db.flush()
+        await world.workflow("Mails", publisher=gone.id)
+        manager = await world.holding(Perm.TOOL_RULES_MANAGE)
+
+        await world.save(ctx=manager)
+
+        [(person, notice)] = (await self._notices(world)).items()
+        assert person == world.ctx.user_id
+        assert notice.context_url is not None and notice.context_url.startswith("/workflows")
+
+    async def test_nobody_where_nobody_is_left(self, world: World) -> None:
+        gone = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
+        world.db.add(gone)
+        await world.db.flush()
+        version = await world.workflow("Mails", publisher=gone.id)
+        workflow = await world.db.get(Workflow, version.workflow_id)
+        assert workflow is not None
+        workflow.owner_user_id = None
+        await world.db.flush()
+
+        await world.save()
+
+        assert await self._notices(world) == {}
+
+    async def test_nobody_about_a_rule_saved_as_it_was(self, world: World) -> None:
+        await world.routine(creator=await world.person("admin"))
+        rule_id = await world.rule(when=OUTSIDE)
+
+        await ToolRuleReachService(world.db).update(
+            world.ctx, rule_id, ToolRuleUpdate(decision="ask")
+        )
+
+        assert await self._notices(world) == {}
 
 
 class TestTheToken:
