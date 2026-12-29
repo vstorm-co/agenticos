@@ -987,6 +987,10 @@ call; `none` never. The request goes to the **Approvals** tab, like
 `MCP_CALL_REJECTED`. A read-only mark is the server's own claim, so choose `all`
 for a server you do not trust to make it.
 
+The organization's [tool rules](../tool-rules.md) come on top, `none` included. A rule
+that asks needs a person holding `approvals:decide`, or a consent given for this
+published version; one that refuses fails the step with `TOOL_DENIED_BY_ORGANIZATION`.
+
 The output is the answer's `text`, its `structured` data when the tool returns
 some, and `is_error`. An error the tool answers with fails the step with
 `MCP_TOOL_ERROR` unless `on_tool_error` is `complete`.
@@ -1033,6 +1037,7 @@ the server:
 | The tool is not allowed on this connection | `MCP_TOOL_NOT_ALLOWED`, nothing sent |
 | A named approver can no longer decide approvals | `APPROVER_UNAVAILABLE`, nothing sent |
 | The call was not approved | `MCP_CALL_REJECTED`, nothing sent |
+| A tool rule of the organization refuses the call | `TOOL_DENIED_BY_ORGANIZATION`, nothing sent |
 
 ::: app.workflows.nodes.mcp_call._handler.McpCallConfig
 

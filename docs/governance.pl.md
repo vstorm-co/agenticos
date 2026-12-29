@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "f8cbae147c09"
 ---
 
 # Governance { #governance }
@@ -1715,6 +1715,9 @@ i **Nigdy nie pytaj** dla capability; pojedyncze narzędzia mogą też dziedzicz
 W Builderze **Wyszukiwanie wiedzy** (Knowledge search) i **Poprzednie rozmowy** (Past conversations) mają domyślnie ustawione **Nigdy nie pytaj**.
 Pozostałe nowe capability zaczynają od **Zawsze pytaj**. Istniejące bindingi,
 w tym pominięte approval i zapisane `default`, zachowują wcześniejszą politykę.
+
+Organizacja może pójść dalej niż autor i wymagać zatwierdzenia jednego narzędzia w każdym
+agencie i workflow albo go zabronić: zob. [Reguły narzędzi](tool-rules.md).
 
 Niektóre narzędzia pytają, choć nikt tego nie wybrał:
 

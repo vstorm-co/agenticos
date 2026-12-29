@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "a8fd79fd8a94"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -968,6 +968,10 @@ que el binding del agente le permite ahora:
   Solo un miembro con `approvals:decide` actual puede aprobarla; otro miembro
   puede dejar la página esperando mientras una persona autorizada decide en la
   cola.
+
+- Las [reglas de herramientas](tool-rules.md) de la organización también rigen estas
+  llamadas. Una que pregunta exige una aprobación, diga lo que diga la conexión, y una que
+  rechaza detiene la llamada, incluso ya aprobada.
 
 - La decisión está vinculada a la llamada de origen guardada, al miembro que la
   solicita, a la herramienta y a los argumentos exactos. Autoriza un único envío,

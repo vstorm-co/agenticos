@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "f8cbae147c09"
 ---
 
 # Governance { #governance }
@@ -1726,6 +1726,10 @@ Una herramienta con aprobación aparca el run y espera a una persona. El Builder
 individuales también pueden seguir su política. El Builder configura **Knowledge search** y **Past conversations** con **No preguntar nunca**.
 Las demás capabilities nuevas empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
 `default` almacenado, conservan su política anterior.
+
+Una organización puede ir más allá que el autor y exigir que una persona apruebe una
+herramienta en todos los agents y workflows, o prohibirla: consulta
+[Reglas de herramientas](tool-rules.md).
 
 Algunas herramientas preguntan sin que nadie lo elija:
 

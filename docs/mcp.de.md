@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "a8fd79fd8a94"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -984,6 +984,10 @@ Aufruf gemacht hat, und was das Binding des Agenten jetzt erlaubt:
   Nur ein Mitglied mit aktuellem `approvals:decide` darf zustimmen; andere
   Mitglieder können die Seite warten lassen, bis eine berechtigte Person in
   der Warteschlange entscheidet.
+
+- Auch die [Tool-Regeln](tool-rules.md) der Organisation gelten für diese Aufrufe. Eine
+  Regel, die fragt, verlangt eine Freigabe, was auch immer die Verbindung vorsieht. Eine
+  Regel, die ablehnt, stoppt den Aufruf, auch einen schon freigegebenen.
 
 - Die Entscheidung gilt für den gespeicherten Quellaufruf, das anfragende
   Mitglied, das Tool und die exakten Argumente. Sie erlaubt einen Versand und

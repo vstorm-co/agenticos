@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa9dcb1d5a6"
+source_sha: "42bef9102348"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1061,6 +1061,11 @@ der Schritt mit `MCP_CALL_REJECTED`. Eine Nur-lesen-Markierung ist die eigene
 Angabe des Servers, wählen Sie also `all` für einen Server, dem Sie diese Angabe
 nicht zutrauen.
 
+Dazu kommen die [Tool-Regeln](../tool-rules.md) der Organisation, auch bei `none`. Eine
+Regel, die fragt, braucht eine Person mit `approvals:decide` oder eine Zustimmung für
+diese veröffentlichte Version. Eine Regel, die ablehnt, lässt den Schritt mit
+`TOOL_DENIED_BY_ORGANIZATION` scheitern.
+
 Die Ausgabe ist der `text` der Antwort, ihre `structured` Daten, wenn das Tool
 welche liefert, und `is_error`. Ein Fehler, mit dem das Tool antwortet, lässt den
 Schritt mit `MCP_TOOL_ERROR` scheitern, außer `on_tool_error` ist `complete`.
@@ -1112,6 +1117,7 @@ kann:
 | Das Tool ist auf dieser Verbindung nicht erlaubt | `MCP_TOOL_NOT_ALLOWED`, nichts gesendet |
 | Ein genannter Genehmiger kann Freigaben nicht mehr entscheiden | `APPROVER_UNAVAILABLE`, nichts gesendet |
 | Der Aufruf wurde nicht genehmigt | `MCP_CALL_REJECTED`, nichts gesendet |
+| Eine Tool-Regel der Organisation lehnt den Aufruf ab | `TOOL_DENIED_BY_ORGANIZATION`, nichts gesendet |
 
 ::: app.workflows.nodes.mcp_call._handler.McpCallConfig
 

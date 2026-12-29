@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "f8cbae147c09"
 ---
 
 # Governance { #governance }
@@ -1815,6 +1815,10 @@ Ein gesperrtes Tool parkt den Run und wartet auf eine Person. Der Builder bietet
 der Capability folgen. Für **Wissenssuche** (Knowledge search) und **Frühere Gespräche** (Past conversations) gibt der Builder **Nie fragen** vor.
 Andere neue Capabilities beginnen mit **Immer fragen**.
 Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalten ihre Politik.
+
+Eine Organisation kann weiter gehen als der Autor und für ein Tool in jedem Agent und
+Workflow die Freigabe einer Person verlangen oder es verbieten: siehe
+[Tool-Regeln](tool-rules.md).
 
 Manche Tools fragen, ohne dass jemand es gewählt hat:
 

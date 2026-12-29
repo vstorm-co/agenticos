@@ -89,7 +89,7 @@ from `OrgRoleName`. This is where the great majority of decisions are made.
 Two kinds of permission, and they behave differently.
 
 **Global** permissions are binary and org-wide: `members:view`, `members:manage`, `roles:manage`,
-`org:settings`, `org:delete`, `budgets:manage`, `approvals:decide`,
+`org:settings`, `org:delete`, `budgets:manage`, [`tool_rules:manage`](tool-rules.md), `approvals:decide`,
 `promotions:override`, `connections:view`, `connections:manage`, `models:manage`, `channels:manage`,
 `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`, `rooms:create`.
 
