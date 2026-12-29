@@ -20060,7 +20060,7 @@
     "regroupStarted": "Grouping started. New topics appear in a minute or two.",
     "checkAnswers": "{count, plural, =1 {Check 1 answer} other {Check # answers}}",
     "checkAnswersHint": "A model reads recent answers, and the comments on thumbs-down ratings, for questions this knowledge base could not answer.",
-    "checkStarted": "Checking answers. New topics appear when it finishes. Its runs are in Activity, with evals included.",
+    "checkStarted": "Checking answers. New topics appear when it finishes. Its runs are in Activity. To find them, choose the source “System agents”.",
     "ungrouped": "{count, plural, =1 {1 question is} other {# questions are}} waiting to be grouped. Grouping runs every 15 minutes.",
     "questionCount": "{count, plural, =1 {Asked once} other {Asked # times}}",
     "lastAsked": "Last asked {ago}",

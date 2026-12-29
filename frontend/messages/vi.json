@@ -20021,7 +20021,7 @@
     "regroupStarted": "Đã bắt đầu nhóm. Các chủ đề mới sẽ xuất hiện sau một hai phút.",
     "checkAnswers": "{count, plural, =1 {Kiểm tra 1 câu trả lời} other {Kiểm tra # câu trả lời}}",
     "checkAnswersHint": "Một mô hình đọc các câu trả lời gần đây và bình luận của các đánh giá không hài lòng, cho những câu hỏi mà kho tri thức này không trả lời được.",
-    "checkStarted": "Đang kiểm tra các câu trả lời. Các chủ đề mới sẽ xuất hiện khi xong. Các run của nó nằm trong Hoạt động, gồm cả đánh giá.",
+    "checkStarted": "Đang kiểm tra các câu trả lời. Các chủ đề mới sẽ xuất hiện khi xong. Các run của nó nằm trong Hoạt động. Để tìm chúng, hãy chọn nguồn “Agent hệ thống”.",
     "ungrouped": "{count, plural, =1 {1 câu hỏi} other {# câu hỏi}} đang chờ được nhóm. Việc nhóm chạy mỗi 15 phút.",
     "questionCount": "{count, plural, =1 {Đã hỏi một lần} other {Đã hỏi # lần}}",
     "lastAsked": "Hỏi lần cuối {ago}",

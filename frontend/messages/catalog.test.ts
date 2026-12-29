@@ -479,6 +479,21 @@ describe.each([
   });
 });
 
+it.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+])("%s names a choice Activity has when a knowledge-gap check starts", (_locale, catalog) => {
+  expect(catalog.knowledgeGaps.checkStarted).toContain(catalog.pages.runs.sourceSystem);
+});
+
 describe("Turkish ICU contracts", () => {
   it("preserves the arguments, rich-text links and selector values supplied by callers", () => {
     const translated = new Map(entries(tr));
