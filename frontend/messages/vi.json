@@ -10052,7 +10052,7 @@
       "grading": "Chấm điểm: {input}",
       "sourceFilter": "Lọc theo nguồn",
       "anySource": "Mọi nguồn",
-      "sourceConversations": "Hội thoại",
+      "sourceConversations": "Công việc của agent",
       "sourceEvaluation": "Cải thiện và đánh giá",
       "sourceSystem": "Agent hệ thống",
       "source": {

@@ -10098,7 +10098,7 @@
       "grading": "Grading: {input}",
       "sourceFilter": "Filter by source",
       "anySource": "Any source",
-      "sourceConversations": "Conversations",
+      "sourceConversations": "Agent work",
       "sourceEvaluation": "Improve and evals",
       "sourceSystem": "System agents",
       "source": {

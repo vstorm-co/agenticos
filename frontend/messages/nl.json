@@ -9983,7 +9983,7 @@
       "grading": "Beoordeling: {input}",
       "sourceFilter": "Filteren op bron",
       "anySource": "Elke bron",
-      "sourceConversations": "Gesprekken",
+      "sourceConversations": "Werk van agents",
       "sourceEvaluation": "Verbeteren en evals",
       "sourceSystem": "Systeemagents",
       "source": {

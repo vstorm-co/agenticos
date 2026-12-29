@@ -9683,7 +9683,7 @@
       "grading": "评审：{input}",
       "sourceFilter": "按来源筛选",
       "anySource": "任意来源",
-      "sourceConversations": "对话",
+      "sourceConversations": "Agent 工作",
       "sourceEvaluation": "改进与评估",
       "sourceSystem": "系统 agent",
       "source": {
