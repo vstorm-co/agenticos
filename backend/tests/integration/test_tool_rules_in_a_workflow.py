@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from mcp.types import CallToolResult, ListToolsResult, TextContent, Tool, ToolAnnotations
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.agents.tool_rules import server_address
@@ -505,7 +505,7 @@ class TestConsent:
         async with flow.seeded.factory() as db:
             if revoked:
                 await db.execute(delete(ToolRuleConsent))
-            await db.execute(update(DispatchOutbox).values(available_at=datetime.now(UTC)))
+            await db.execute(update(DispatchOutbox).values(available_at=func.now()))
             await db.commit()
 
         statuses = await flow.run()
@@ -547,8 +547,8 @@ class TestConsent:
         assert flow.sent == []
 
 
-async def test_a_members_own_request_is_not_theirs_to_answer_when_a_rule_asks(workflow):
-    flow = await workflow()
+async def _named_who_no_longer_decides(flow: Workflow) -> AuthContext:
+    """A plain member the step's request names, from when they still decided approvals."""
     async with flow.seeded.factory() as db:
         member = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
         db.add(member)
@@ -556,20 +556,51 @@ async def test_a_members_own_request_is_not_theirs_to_answer_when_a_rule_asks(wo
         db.add(
             OrganizationMember(organization_id=flow.seeded.org.id, user_id=member.id, role="member")
         )
-        await db.commit()
-    await flow.rule()
-    await flow.run()
-    async with flow.seeded.factory() as db:
-        # Named while they decided approvals; their role has changed since.
         await db.execute(update(WorkflowApproval).values(approver_user_ids=[str(member.id)]))
         await db.commit()
-    theirs = AuthContext(user_id=member.id, organization_id=flow.seeded.org.id, role="member")
+    return AuthContext(user_id=member.id, organization_id=flow.seeded.org.id, role="member")
+
+
+async def test_a_members_own_request_is_not_theirs_to_answer_when_a_rule_asks(workflow):
+    flow = await workflow()
+    await flow.rule()
+    await flow.run()
+    theirs = await _named_who_no_longer_decides(flow)
 
     async with flow.seeded.factory() as db:
         assert (await WorkflowApprovalService(db).queue(theirs, statuses=[])).total == 0
     with pytest.raises(NotFoundError):
         await flow.answer(approved=True, ctx=theirs)
     assert flow.sent == []
+
+
+async def test_a_rule_written_while_the_step_waits_needs_somebody_who_decides(workflow):
+    flow = await workflow(approval="all")
+    await flow.run()
+    theirs = await _named_who_no_longer_decides(flow)
+    await flow.rule()
+
+    await flow.answer(approved=True, ctx=theirs)
+
+    assert (await flow.run())[flow.step.id] == "waiting"
+    assert flow.sent == []
+    request = await flow.asked()
+    assert request is not None
+    assert (request.status, request.required_by_org) == ("pending", True)
+    await flow.answer(approved=True)
+    assert (await flow.run())[flow.step.id] == "succeeded"
+    assert len(flow.sent) == 1
+
+
+async def test_a_rule_written_while_the_step_waits_is_answered_by_who_decides(workflow):
+    flow = await workflow(approval="all")
+    await flow.run()
+    await flow.rule()
+
+    await flow.answer(approved=True)
+
+    assert (await flow.run())[flow.step.id] == "succeeded"
+    assert len(flow.sent) == 1
 
 
 async def test_the_decision_is_audited_as_one_a_rule_needed(workflow):

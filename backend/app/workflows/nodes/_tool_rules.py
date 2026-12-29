@@ -17,7 +17,9 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.tool_rules import JsonSchema, RuleTarget, StandingConsent
-from app.db.models.workflow_approval import WorkflowApprovalStatus
+from app.core.permissions import Perm
+from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
+from app.repositories import member as member_repo
 from app.repositories import workflow_approval as approval_repo
 from app.services.tool_rule_consents import rules_now
 from app.services.workflow_execution import context
@@ -104,9 +106,13 @@ async def clear(
     ruling = book.ruling(call.target, call.sent, parameters=call.parameters)
     if ruling is not None and ruling.decision == "deny":
         return _refused(call, DENIED, "The organization does not allow this call")
-    if approval is not None and not approval.standing:
-        return Cleared(by_person=True)
     ruled = ruling is not None and ruling.consent is None
+    if approval is not None and not approval.standing:
+        # Whoever the step names may answer its own request. A rule written since then
+        # needs somebody who decides approvals.
+        if not ruled or approval.required_by_org or await _by_a_decider(db, approval):
+            return Cleared(by_person=True)
+        return await ask(ruled)
     if ruled or step_asks:
         return await ask(ruled)
     return Cleared(
@@ -184,6 +190,15 @@ async def request(
         db, title=call.title, approvers=approvers, approver_groups=approver_groups
     )
     return waiting()
+
+
+async def _by_a_decider(db: AsyncSession, approval: WorkflowApproval) -> bool:
+    return approval.decided_by_user_id in await member_repo.list_member_ids_holding(
+        db,
+        organization_id=approval.organization_id,
+        perm=Perm.APPROVALS_DECIDE,
+        with_app_admins=True,
+    )
 
 
 def waiting() -> Waiting:
