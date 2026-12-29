@@ -1,5 +1,5 @@
 ---
-source_sha: "24bec7f4366c"
+source_sha: "4d9be8e7b072"
 ---
 
 # Governance { #governance }
@@ -784,12 +784,17 @@ passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
   denn sie hat keine Antwort hinterlassen. Ein gesprochener Turn zeichnet kein
   Model auf, also bleibt er draußen, sobald sein Run weg ist.
 
-Routinen-Prompts werden mit der festgelegten Agent-Version, der Version der
-benannten Umgebung oder der aktuellen Agent-Version geprüft, wie beim Start
-der Routine. Ein fehlendes Ziel oder eine unlesbare Spec wird ausgelassen, ebenso
-eine Routine, deren letzter Lauf abgelehnt wurde. Eine bereits gestartete Routine,
-deren letzter Run durch die Aufbewahrung gelöscht wurde, wird ebenfalls ausgelassen:
-Ein unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
+Der Job liest auch die Routinen, die eine Person sehen kann: ihre eigenen und die
+anderer Personen. Er prüft jeden Prompt mit der festgelegten Agent-Version, der
+Version der benannten Umgebung oder der aktuellen Agent-Version, wie beim Start
+der Routine.
+
+Besteht ein Prompt die Prüfung nicht, bekommt der Job die Routine ohne ihn. Name
+und Zeitplan oder Ereignis bleiben, damit er dieselbe Routine nicht noch einmal
+vorschlägt. Der Prompt wird auch ausgelassen, wenn das Ziel fehlt, der Spec
+unlesbar ist oder der letzte Lauf der Routine abgelehnt wurde, und wenn der letzte
+Run einer bereits gestarteten Routine durch die Aufbewahrung gelöscht wurde: Ein
+unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
 
 Ein Prompt, den ein Guardrail geschwärzt hat, passiert, und der Job liest ihn so,
 wie er gespeichert ist, also ungeschwärzt

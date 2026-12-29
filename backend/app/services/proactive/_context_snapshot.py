@@ -11,6 +11,7 @@ from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, Perm
 from app.db.models.user import User
 from app.repositories import (
+    agent_trigger_repo,
     channel_bot_repo,
     mcp_connection_repo,
     memory_repo,
@@ -22,6 +23,7 @@ from app.schemas.personal_context import ContextPacket
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
+from app.services.proactive._nightly import _passes
 from app.services.project import ProjectService
 from app.services.tasks import TaskService
 from app.services.virtual_tables import VirtualTableService
@@ -81,6 +83,17 @@ async def current_packet(
     routine_rows, routine_total = await AgentTriggerService(db).list_for_organization(
         ctx, skip=0, limit=100
     )
+    # The proactivity model has no guardrails of its own, so a prompt the routine's agent would
+    # refuse stays out. The routine and what starts it stay in, or it would be proposed again.
+    screened = {
+        routine.id: routine.prompt
+        for routine in await agent_trigger_repo.routine_prompts_for_screening(
+            db,
+            organization_id=ctx.organization_id,
+            trigger_ids=[row.id for row in routine_rows],
+        )
+        if _passes(routine.spec, routine.prompt)
+    }
     routines = [
         json_record(
             row.model_dump(
@@ -88,7 +101,6 @@ async def current_packet(
                 include={
                     "id",
                     "name",
-                    "prompt",
                     "is_active",
                     "agent_id",
                     "created_by_user_id",
@@ -100,6 +112,15 @@ async def current_packet(
                     "auto_stopped_at",
                     "last_fired_at",
                 },
+            )
+            | (
+                {"prompt": screened[row.id]}
+                if row.id in screened
+                else {
+                    "prompt_withheld": True,
+                    "interval_seconds": row.interval_seconds,
+                    "event_source": row.event_source,
+                }
             )
         )
         for row in routine_rows

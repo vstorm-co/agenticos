@@ -1,5 +1,5 @@
 ---
-source_sha: "24bec7f4366c"
+source_sha: "4d9be8e7b072"
 ---
 
 # Governance { #governance }
@@ -751,11 +751,15 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
   Un turno hablado no registra el modelo, así que queda fuera cuando ya no existe
   su run.
 
-Los prompts de rutinas se comprueban con la versión fijada del agent, la versión
+La tarea también lee las rutinas que una persona puede ver: las suyas y las de
+otras personas. Comprueba cada prompt con la versión fijada del agent, la versión
 del entorno indicado o la versión actual del agent, como al ejecutar la rutina.
-Se omiten los destinos ausentes y las specs ilegibles, así como una rutina cuya
-última ejecución fue rechazada. También se omite una rutina ya ejecutada cuyo
-último run eliminó la retención: un resultado desconocido no puede anular un rechazo.
+
+Si un prompt no pasa, la tarea recibe la rutina sin él. El nombre y el horario o el
+evento se conservan, para que no vuelva a proponer la misma rutina. El prompt
+también se omite si falta el destino, si el spec es ilegible o si la última
+ejecución de la rutina fue rechazada, y también si la retención eliminó el último
+run de una rutina ya ejecutada: un resultado desconocido no puede anular un rechazo.
 
 Un prompt que un guardrail redactó pasa, y la tarea lo lee tal como está guardado,
 sin redactar ([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).

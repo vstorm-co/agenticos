@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Nightly suggestions no longer send the prompt of a routine to the suggestions
+  model when the input [guardrail](docs/reference/capabilities.md#guardrails) of
+  its agent refuses that prompt. That model has no guardrails of its own, and
+  since 1.90.0 it received such prompts. It now gets the routine's name and its
+  schedule or event, without the prompt. This covers every routine a person can
+  see, other people's included. See
+  [Proactive work](docs/governance.md#proactive-work). (#4499)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added

@@ -1893,6 +1893,224 @@ async def test_retention_cannot_make_a_refused_routine_look_unfired(db):
     assert json.loads(thinker.think.await_args.kwargs["prompt"])["their_routines"] == []
 
 
+def _weekly(org: Organization, agent: Agent, creator: User, **fields: Any) -> AgentTrigger:
+    return AgentTrigger(
+        **{
+            "id": uuid.uuid4(),
+            "organization_id": org.id,
+            "agent_id": agent.id,
+            "created_by_user_id": creator.id,
+            "trigger_type": "schedule",
+            "schedule_kind": "cron",
+            "cron_expression": "0 18 * * 4",
+            "time_zone": "Europe/Warsaw",
+            "next_fire_at": _NOW + timedelta(hours=1),
+            **fields,
+        }
+    )
+
+
+async def _sent_by_the_personal_look(
+    db, monkeypatch, org: Organization, reader: User
+) -> tuple[str, dict[str, dict[str, Any]]]:
+    """One look with a model that proposes nothing: all it was sent, and its routines by name."""
+    from app.services.proactive._personal import PersonalLook
+    from app.services.proactive._thinker import ProactiveThinker
+
+    sent: list[str] = []
+
+    async def think(self: ProactiveThinker, ctx: AuthContext, **kwargs: Any) -> object:
+        sent.append(kwargs["prompt"])
+        return kwargs["output_type"]()
+
+    monkeypatch.setattr(ProactiveThinker, "think", think)
+    assert await PersonalLook(db).look(org.id, reader.id) == 0
+    assert sent
+    routines = json.loads(sent[-1])["context"]["current_state"]["routines"]
+    return "".join(sent), {routine["name"]: routine for routine in routines}
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("creator", ["reader", "colleague"])
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "refused_by_the_current_version",
+        "refused_by_the_pinned_version",
+        "refused_by_the_environment_version",
+        "never_published",
+        "unreadable_spec",
+        "latest_fire_refused",
+        "last_run_pruned",
+    ],
+)
+async def test_the_personal_look_gets_a_routine_without_a_prompt_its_agent_would_refuse(
+    db, monkeypatch, reason, creator
+):
+    """The routine itself stays in what the model reads, or it would be proposed again."""
+    from app.db.models.agent_environment import AgentEnvironment
+    from app.repositories import personal_context as context_repo
+
+    reader = await _person(db)
+    org = await _organization(db, reader)
+    await _turned_on(db, org)
+    author = reader
+    if creator == "colleague":
+        author = await _person(db)
+        await _join(db, org, author)
+    starter = await _agent(db, org, spec=_GUARDED)
+    specs = {
+        "refused_by_the_current_version": _GUARDED,
+        "unreadable_spec": {},
+    }
+    agent = await _agent(
+        db,
+        org,
+        slug="reporter",
+        published=reason != "never_published",
+        spec=specs.get(reason, {**_GUARDED, "capabilities": []}),
+    )
+    starter.visibility = agent.visibility = "org"
+    guarded = AgentVersion(
+        id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=2, spec=_GUARDED
+    )
+    db.add(guarded)
+    await db.flush()
+    environment = AgentEnvironment(
+        id=uuid.uuid4(),
+        organization_id=org.id,
+        agent_id=agent.id,
+        name="guarded",
+        version_id=guarded.id,
+    )
+    db.add(environment)
+    await db.flush()
+    refused = await _turn(db, org, agent, author, status=RunStatus.GUARDRAIL_BLOCKED)
+    target: dict[str, dict[str, Any]] = {
+        "refused_by_the_pinned_version": {"pinned_version_id": guarded.id},
+        "refused_by_the_environment_version": {"environment_id": environment.id},
+        "latest_fire_refused": {"last_run_id": refused.id, "last_fired_at": _NOW},
+        "last_run_pruned": {"last_fired_at": _NOW},
+    }
+    db.add_all(
+        [
+            _weekly(org, agent, author, name="Budget", prompt=_BLOCKED, **target.get(reason, {})),
+            _weekly(org, starter, author, name="Sales", prompt=_CLEAN),
+        ]
+    )
+    await db.commit()
+
+    sent, routines = await _sent_by_the_personal_look(db, monkeypatch, org, reader)
+
+    assert _BLOCKED not in sent
+    assert routines.keys() == {"Budget", "Sales"}
+    assert routines["Sales"]["prompt"] == _CLEAN
+    assert "prompt" not in routines["Budget"] and routines["Budget"]["prompt_withheld"] is True
+    assert routines["Budget"]["cron_expression"] == "0 18 * * 4"
+    kept = await context_repo.load(db, organization_id=org.id, user_id=reader.id)
+    assert "reading" in kept
+
+
+@pytest.mark.security
+async def test_the_personal_look_knows_what_starts_a_routine_whose_prompt_it_does_not_get(
+    db, monkeypatch
+):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_GUARDED)
+    agent.visibility = "org"
+    hourly = {"schedule_kind": "interval", "interval_seconds": 3600, "cron_expression": None}
+    on_mail = {
+        "trigger_type": "event",
+        "event_source": "gmail",
+        "cron_expression": None,
+        "next_fire_at": None,
+    }
+    db.add_all(
+        [
+            _weekly(org, agent, person, name="Hourly", prompt=_BLOCKED, **hourly),
+            _weekly(org, agent, person, name="On mail", prompt=_BLOCKED, **on_mail),
+        ]
+    )
+    await db.commit()
+
+    sent, routines = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert _BLOCKED not in sent
+    assert routines["Hourly"]["interval_seconds"] == 3600
+    assert routines["On mail"]["event_source"] == "gmail"
+
+
+@pytest.mark.security
+async def test_the_personal_look_gets_a_prompt_its_agent_only_redacts_as_stored(db, monkeypatch):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    guardrails = {"id": "guardrails", "config": {"redact_pii_in": True}}
+    agent = await _agent(db, org, spec={**_GUARDED, "capabilities": [guardrails]})
+    agent.visibility = "org"
+    prompt = "Send the summary to sales@acme.test"
+    db.add(_weekly(org, agent, person, name="Summary", prompt=prompt))
+    await db.commit()
+
+    _, routines = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert routines["Summary"]["prompt"] == prompt
+
+
+async def test_routine_prompts_are_not_read_for_a_whole_organization(db):
+    with pytest.raises(ValueError, match="one person or for named routines"):
+        await agent_trigger_repo.routine_prompts_for_screening(db, organization_id=uuid.uuid4())
+
+
+@pytest.mark.security
+async def test_a_routine_refused_while_the_personal_look_reads_stops_its_delivery(db, monkeypatch):
+    from app.db.models.background_job import BackgroundJob
+    from app.repositories import personal_context as context_repo
+    from app.schemas.personal_context import PersonalReading
+    from app.services.proactive._personal import PersonalLook
+    from app.services.proactive._thinker import ProactiveThinker
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec={**_GUARDED, "capabilities": []})
+    agent.visibility = "org"
+    fire = await _turn(db, org, agent, person)
+    db.add(
+        _weekly(
+            org,
+            agent,
+            person,
+            name="Budget",
+            prompt=_BLOCKED,
+            last_run_id=fire.id,
+            last_fired_at=_NOW,
+        )
+    )
+    await db.commit()
+
+    sent: list[str] = []
+
+    async def think(self: ProactiveThinker, ctx: AuthContext, **kwargs: Any) -> PersonalReading:
+        sent.append(kwargs["prompt"])
+        fire.status = RunStatus.GUARDRAIL_BLOCKED.value
+        await db.commit()
+        return PersonalReading()
+
+    monkeypatch.setattr(ProactiveThinker, "think", think)
+    assert await PersonalLook(db).look(org.id, person.id) == 0
+
+    assert len(sent) == 1 and _BLOCKED in sent[0]
+    kept = await context_repo.load(db, organization_id=org.id, user_id=person.id)
+    assert "reading" not in kept
+    looks = await db.scalars(
+        select(BackgroundJob.kind).where(BackgroundJob.organization_id == org.id)
+    )
+    assert looks.all() == ["think-for-person"]
+
+
 @pytest.mark.security
 async def test_a_refusal_after_the_compacted_prefix_keeps_that_summary(db):
     person = await _person(db)

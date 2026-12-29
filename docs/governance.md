@@ -689,11 +689,15 @@ because the proactivity model has no guardrails of its own:
   an input guardrail's refusal, which left no answer, stays out. A spoken turn
   records no model, so it is left out once its run is gone.
 
-Routine prompts are screened with the pinned agent version, the named environment’s
-version or the agent’s current version, as the routine would run. A missing target
-or unreadable spec is left out, as is a routine whose latest fire was refused.
-A routine that fired but whose last run was pruned is also omitted: an unknown
-verdict cannot clear a refusal.
+The job also reads the routines a person can see, their own and other people's.
+It screens each prompt with the pinned agent version, the named environment's
+version or the agent's current version, as the routine would run.
+
+When a prompt does not pass, the job gets the routine without it. The name and the
+schedule or event stay, so that the job does not propose the same routine again.
+The prompt is also left out when the target is missing, the spec is unreadable or
+the routine's latest fire was refused, and when the routine fired but its last run
+was pruned: an unknown verdict cannot clear a refusal.
 
 A prompt a guardrail redacted passes, and the job reads it as stored, unredacted
 ([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).

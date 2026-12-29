@@ -1,5 +1,5 @@
 ---
-source_sha: "24bec7f4366c"
+source_sha: "4d9be8e7b072"
 ---
 
 # Governance { #governance }
@@ -737,12 +737,15 @@ bo model proaktywności nie ma własnych guardraili:
   odczytem. Tura mówiona nie zapisuje modelu, więc jest pomijana, gdy nie ma już
   jej runu.
 
-Prompty rutyn przechodzą sprawdzenie według przypiętej wersji agenta, wersji
-nazwanego środowiska lub bieżącej wersji agenta, zgodnie z konfiguracją rutyny.
-Brak celu lub nieczytelna specyfikacja oznacza pominięcie rutyny. Pomijana jest
-też rutyna, której ostatnie uruchomienie zostało odrzucone. Rutyna uruchomiona
-wcześniej, której ostatni run usunęła retencja, również jest pomijana: nieznany
-wynik nie może wycofać odmowy.
+Zadanie czyta też rutyny, które dana osoba widzi: własne i cudze. Każdy prompt
+sprawdza według przypiętej wersji agenta, wersji nazwanego środowiska lub
+bieżącej wersji agenta, zgodnie z konfiguracją rutyny.
+
+Gdy prompt nie przejdzie, zadanie dostaje rutynę bez niego. Nazwa i harmonogram
+albo zdarzenie zostają, żeby zadanie nie proponowało tej samej rutyny drugi raz.
+Prompt jest też pomijany, gdy brakuje celu, gdy spec jest nieczytelny albo gdy
+ostatnie uruchomienie rutyny zostało odrzucone, a także gdy ostatni run uruchomionej
+już rutyny usunęła retencja: nieznany wynik nie może wycofać odmowy.
 
 Prompt zredagowany przez guardrail przechodzi, a zadanie czyta go tak, jak jest
 zapisany, bez redakcji
