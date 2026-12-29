@@ -96,6 +96,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Every heading of a table is a menu that knows its column: it sorts in words that fit
+  ("Newest first", "Needs attention first"), filters by the values the column really
+  holds, groups by them and hides the column. Headings and faces are larger, statuses
+  are a dot and a word, and what is active shows as one line of chips above the rows.
+  On a phone the same choices open from the bottom of the screen. The separate filter
+  and column buttons of members, background jobs, the run history and a workflow's runs
+  and logs moved into the headings.
 - **Chat**, **Rooms** and **Inbox** in the navigation show a blinking dot instead of
   a number; pointing at it says how many wait.
 - Going from one room to the next keeps the screen still: only the name and the

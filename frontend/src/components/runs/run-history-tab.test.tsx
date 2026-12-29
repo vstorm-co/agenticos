@@ -149,8 +149,11 @@ function lastOptions() {
   return listing.mock.calls.at(-1)?.[1];
 }
 
-const tookHeader = () => screen.getByText("Took").closest("button")!;
-const startedHeader = () => screen.getByText("Started").closest("button")!;
+/** Opens a heading's menu and picks an order from it. */
+async function sortBy(heading: string, order: string) {
+  await userEvent.click(screen.getByRole("button", { name: heading }));
+  await userEvent.click(screen.getByRole("menuitemcheckbox", { name: order }));
+}
 
 beforeEach(() => {
   holdsEverything.value = true;
@@ -215,23 +218,20 @@ describe("run history controls", () => {
     expect(lastOptions()).not.toHaveProperty("tookOverMs");
   });
 
-  it("the Took header flips the duration sort each time it is used", async () => {
+  it("the Took header asks for either end of the duration sort", async () => {
     renderTab();
 
-    await userEvent.click(tookHeader());
+    await sortBy("Took", "Longest first");
     expect(lastOptions()).toMatchObject({ orderBy: "duration", descending: true });
 
-    await userEvent.click(tookHeader());
+    await sortBy("Took", "Shortest first");
     expect(lastOptions()).toMatchObject({ orderBy: "duration", descending: false });
-
-    await userEvent.click(tookHeader());
-    expect(lastOptions()).toMatchObject({ orderBy: "duration", descending: true });
   });
 
   it("the Started header reverses the feed without leaving it", async () => {
     renderTab();
 
-    await userEvent.click(startedHeader());
+    await sortBy("Started", "Oldest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "started_at", descending: false });
   });
@@ -239,7 +239,7 @@ describe("run history controls", () => {
   it("the Cost header asks for the most expensive of the whole set", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByText("Cost").closest("button")!);
+    await sortBy("Cost", "Highest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "cost", descending: true });
   });
@@ -250,7 +250,7 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Tokens" }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByText("Tokens").closest("button")!);
+    await sortBy("Tokens", "Highest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "tokens", descending: true });
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));
@@ -514,7 +514,7 @@ describe("run history controls", () => {
     window.history.replaceState({}, "", "/runs?sort=duration");
     renderTab({ initialDurationSort: true });
 
-    await userEvent.click(startedHeader());
+    await sortBy("Started", "Oldest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "started_at" });
     expect(new URL(window.location.href).searchParams.get("sort")).toBeNull();

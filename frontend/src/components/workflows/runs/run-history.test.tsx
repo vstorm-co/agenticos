@@ -320,10 +320,9 @@ describe("RunHistory", () => {
       page: 2,
     });
     expect(screen.queryByText("Workflow")).toBeNull();
-    expect(screen.getByText("No runs match")).toBeTruthy();
+    expect(screen.getByText("Nothing matches")).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
-    await userEvent.click(screen.getByRole("option", { name: "Any status" }));
+    await userEvent.click(screen.getByRole("button", { name: "Clear: Status" }));
     expect(url.set).toHaveBeenCalledWith("status", null);
     expect(url.set).toHaveBeenCalledWith("page", null);
   });
@@ -375,10 +374,10 @@ describe("RunHistory", () => {
     expect(history.query).toHaveBeenLastCalledWith(
       expect.objectContaining({ mode: "test", stepTest: true }),
     );
-    expect(screen.getByText("No runs match")).toBeTruthy();
+    expect(screen.getByText("Nothing matches")).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Version" }));
-    await userEvent.click(screen.getByRole("option", { name: "Published" }));
+    await userEvent.click(screen.getByRole("button", { name: "Version" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Published" }));
     expect(url.set).toHaveBeenCalledWith("mode", "real");
     unmount();
 
@@ -399,15 +398,15 @@ describe("RunHistory", () => {
     expect(history.query).toHaveBeenLastCalledWith(
       expect.objectContaining({ createdAfter: "2026-09-29T12:00:00.000Z" }),
     );
-    expect(screen.getByText("No runs match")).toBeTruthy();
+    expect(screen.getByText("Nothing matches")).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Started by" }));
-    expect(screen.getByRole("option", { name: "Another workflow" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "A failed run" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Started by" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Another workflow" })).toBeTruthy();
+    expect(screen.getByRole("menuitemcheckbox", { name: "A failed run" })).toBeTruthy();
     await userEvent.keyboard("{Escape}");
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Started" }));
-    await userEvent.click(screen.getByRole("option", { name: "Last 7 days" }));
+    await userEvent.click(screen.getByRole("button", { name: "Started" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Last 7 days" }));
     expect(url.set).toHaveBeenCalledWith("since", "7d");
     expect(url.set).toHaveBeenCalledWith("page", null);
     vi.restoreAllMocks();
@@ -426,7 +425,7 @@ describe("RunHistory", () => {
     history.error = new Error("boom");
     render(<RunHistory />);
 
-    expect(screen.queryByText("No runs match")).toBeNull();
+    expect(screen.queryByText("Nothing matches")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(history.refetch).toHaveBeenCalledOnce();

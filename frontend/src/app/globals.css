@@ -4831,6 +4831,11 @@ button[data-press-feedback="surface"]:active {
     min-height: 0;
     border: 0;
   }
+  /* The table's own button keeps its place at the end of that line. */
+  [data-list-toolbar]:has([data-phone-search]):has([data-table-sheet]) {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
   [data-phone-search] {
     flex: 1 1 100%;
     width: 100%;

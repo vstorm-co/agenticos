@@ -124,6 +124,10 @@ function ShareCell({ cost, total }: { cost: string; total: number }) {
   );
 }
 
+function sumOf<T>(rows: readonly T[], value: (row: T) => number): number {
+  return rows.reduce((sum, row) => sum + value(row), 0);
+}
+
 /** A share column for one breakdown, the total being that breakdown's own sum. */
 function shareColumn<T extends { cost_usd: string }>(
   header: string,
@@ -193,6 +197,8 @@ export function SpendTab({
   const providerColumns: Column<CostByProvider>[] = [
     {
       key: "provider",
+      kind: "text",
+      value: (row) => row.provider,
       header: t("providerColumn"),
       className: "pl-6",
       cell: (row) =>
@@ -207,6 +213,9 @@ export function SpendTab({
     },
     {
       key: "runs",
+      kind: "number",
+      value: (row) => row.run_count,
+      total: (all) => sumOf(all, (row) => row.run_count).toLocaleString(locale),
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -215,6 +224,13 @@ export function SpendTab({
     shareColumn<CostByProvider>(t("share"), spend.by_provider),
     {
       key: "cost",
+      kind: "number",
+      value: (row) => Number(row.cost_usd),
+      total: (all) =>
+        formatMoney(
+          sumOf(all, (row) => Number(row.cost_usd)),
+          locale,
+        ),
       header: t("cost"),
       align: "right",
       className: "pr-6",
@@ -225,6 +241,8 @@ export function SpendTab({
   const keyColumns: Column<CostByKey>[] = [
     {
       key: "key",
+      kind: "text",
+      value: (row) => row.label,
       header: t("keyColumn"),
       className: "pl-6",
       cell: (row) =>
@@ -239,6 +257,9 @@ export function SpendTab({
     },
     {
       key: "runs",
+      kind: "number",
+      value: (row) => row.run_count,
+      total: (all) => sumOf(all, (row) => row.run_count).toLocaleString(locale),
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -247,6 +268,13 @@ export function SpendTab({
     shareColumn<CostByKey>(t("share"), spend.by_key),
     {
       key: "cost",
+      kind: "number",
+      value: (row) => Number(row.cost_usd),
+      total: (all) =>
+        formatMoney(
+          sumOf(all, (row) => Number(row.cost_usd)),
+          locale,
+        ),
       header: t("cost"),
       align: "right",
       className: "pr-6",

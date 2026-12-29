@@ -254,13 +254,11 @@ export function PageHeader({
             "page-actions relative order-1 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:justify-end",
           )}
         >
-          {!phone && (
-            <div
-              ref={offerPageToolbar}
-              data-page-toolbar
-              className="flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden"
-            />
-          )}
+          <div
+            ref={offerPageToolbar}
+            data-page-toolbar
+            className="flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden"
+          />
           {folded &&
             (phone ? (
               <PhonePageActions entries={menuEntries}>{secondaryActions}</PhonePageActions>

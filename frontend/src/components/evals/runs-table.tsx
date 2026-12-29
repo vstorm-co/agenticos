@@ -26,6 +26,7 @@ export function RunsTable({
   const columns: Column<EvalRun>[] = [
     {
       key: "run",
+      kind: "text",
       header: t("table.run"),
       className: "w-[60%] min-w-0 sm:w-auto",
       cell: (run) => {
@@ -57,18 +58,21 @@ export function RunsTable({
     },
     {
       key: "status",
+      kind: "choice",
       header: t("table.status"),
       cell: (run) => <EvalStatusBadge status={run.status} />,
       hideBelow: "sm",
     },
     {
       key: "result",
+      kind: "choice",
       header: t("table.result"),
       cell: (run) => <VerdictChip run={run} />,
       hideBelow: "md",
     },
     {
       key: "model",
+      kind: "text",
       header: t("table.model"),
       hideBelow: "lg",
       cell: (run) => (
@@ -93,6 +97,7 @@ export function RunsTable({
     },
     {
       key: "passRate",
+      kind: "number",
       header: t("table.passRate"),
       align: "right",
       cell: (run) => {
@@ -146,6 +151,7 @@ export function RunsTable({
     },
     {
       key: "cost",
+      kind: "number",
       header: t("table.cost"),
       align: "right",
       cell: (run) => money.cost(run.cost_usd, locale),

@@ -102,6 +102,7 @@ export { QuestionPrompt } from "./question-prompt";
 export type { QuestionPromptProps } from "./question-prompt";
 
 export { DataTable, type Column, type TableSort } from "./data-table";
+export { StatusText, StatusToneDot, type StatusTone } from "./status-text";
 
 export {
   OptionalSetting,

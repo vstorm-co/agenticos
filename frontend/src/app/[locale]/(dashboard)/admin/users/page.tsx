@@ -98,6 +98,7 @@ export default function AdminUsersPage() {
     () => [
       {
         key: "email",
+        kind: "text",
         header: t("user"),
         className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-(--card-pad)",
         sortable: true,
@@ -109,7 +110,7 @@ export default function AdminUsersPage() {
               imageSrc={`/api/users/avatar/${u.id}`}
               hasImage={!!u.avatar_url}
               colorSlot={u.avatar_color}
-              className="h-8 w-8 shrink-0 text-xs"
+              className="size-9.5 shrink-0 text-sm"
               ariaHidden
             />
             <div className="min-w-0">
@@ -153,6 +154,7 @@ export default function AdminUsersPage() {
       },
       {
         key: "conversations",
+        kind: "number",
         align: "right",
         hideBelow: "md",
         header: t("conversations"),
@@ -162,12 +164,14 @@ export default function AdminUsersPage() {
       },
       {
         key: "mfa",
+        kind: "choice",
         header: mfa("columnHeading"),
         className: "whitespace-nowrap",
         cell: (u) => <MfaStatusBadge totp={u.totp_enabled} oidcVerified={u.oidc_mfa_verified_at} />,
       },
       {
         key: "last_seen_at",
+        kind: "date",
         hideBelow: "lg",
         header: ta("lastSeen"),
         // Relative, with the exact time on hover: "3h ago" is what the column
@@ -187,6 +191,7 @@ export default function AdminUsersPage() {
       },
       {
         key: "active_sessions",
+        kind: "number",
         hideBelow: "lg",
         header: ta("activeSessions"),
         align: "right",
@@ -194,6 +199,7 @@ export default function AdminUsersPage() {
       },
       {
         key: "created_at",
+        kind: "date",
         hideBelow: "md",
         header: t("joined"),
         sortable: true,

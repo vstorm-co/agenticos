@@ -308,7 +308,9 @@ describe("WorkflowStats", () => {
     expect(
       within(rows[0]!)
         .getAllByRole("columnheader")
-        .map((cell) => cell.textContent),
+        .map((cell) => cell.textContent)
+        // The last cell holds the columns menu alone.
+        .filter(Boolean),
     ).toEqual([
       "Step",
       "Requests",

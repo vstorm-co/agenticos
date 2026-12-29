@@ -100,13 +100,21 @@ export function VaultTable({
               ? "visibilityTeam"
               : "visibilityOrg",
         );
+  /** What the credential is for, in the words its form uses. */
+  const purpose = (row: VaultEntry) =>
+    row.kind === "account"
+      ? ta(`setup.provider.${row.account.provider}`)
+      : !row.secret.purpose || row.secret.purpose === "custom"
+        ? t("customService")
+        : (purposes.find((p) => p.id === row.secret.purpose)?.label ?? row.secret.purpose);
   const columns: Column<VaultEntry>[] = [
     {
       key: "name",
+      kind: "text",
+      value: (row) => row.name,
       header: t("name"),
       className: "w-full max-w-0 pl-6 sm:w-[30%]",
-      sortable: true,
-      sortValue: (row) => row.name,
+
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-3">
           {providerIcon(row)}
@@ -152,20 +160,16 @@ export function VaultTable({
     },
     {
       key: "for",
+      kind: "choice",
+      value: purpose,
       header: t("for"),
       hideBelow: "sm",
-      cell: (row) => (
-        <span className="text-muted-foreground text-sm">
-          {row.kind === "account"
-            ? ta(`setup.provider.${row.account.provider}`)
-            : !row.secret.purpose || row.secret.purpose === "custom"
-              ? t("customService")
-              : (purposes.find((p) => p.id === row.secret.purpose)?.label ?? row.secret.purpose)}
-        </span>
-      ),
+      cell: (row) => <span className="text-muted-foreground text-sm">{purpose(row)}</span>,
     },
     {
       key: "access",
+      kind: "choice",
+      value: access,
       header: t("access"),
       hideBelow: "sm",
       cell: (row) => (
@@ -183,10 +187,12 @@ export function VaultTable({
     },
     {
       key: "addedBy",
+      kind: "choice",
+      value: (row) => (row.kind === "key" ? row.secret.created_by_email : null),
+      missingLabel: t("notRecorded"),
       header: t("addedBy"),
       hideBelow: "lg",
-      sortable: true,
-      sortValue: (row) => (row.kind === "key" ? (row.secret.created_by_email ?? null) : null),
+
       cell: (row) =>
         row.kind === "account" ||
         (!row.secret.created_by_user_id && !row.secret.created_by_email) ? (
@@ -212,6 +218,10 @@ export function VaultTable({
     },
     {
       key: "usedBy",
+      kind: "text",
+      value: (row) =>
+        row.kind === "key" ? row.secret.used_by?.map((use) => use.name).join(", ") : null,
+      missingLabel: t("notRecorded"),
       header: t("usedBy"),
       hideBelow: "lg",
       cell: (row) => (
@@ -300,6 +310,7 @@ export function VaultTable({
       // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
       clientPagination
       fillHeight
+      pageList
       columns={columns}
       phoneRow={(row) => (
         <PhoneResourceDetails

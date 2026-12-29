@@ -56,6 +56,8 @@ export function SkillAgents({
   const columns: Column<SkillAgentUsage>[] = [
     {
       key: "agent",
+      kind: "text",
+      value: (usage) => usage.agent.name,
       header: t("agentsTable.agent"),
       cell: (usage) => (
         <div className="flex min-w-0 items-center gap-2 max-sm:max-w-36">

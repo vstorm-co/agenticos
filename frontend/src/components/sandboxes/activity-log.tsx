@@ -103,6 +103,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
     () => [
       {
         key: "when",
+        kind: "date",
         header: t("sessions.when"),
         className: "pl-6",
         cell: (row) => (
@@ -130,6 +131,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
       },
       {
         key: "target",
+        kind: "text",
         header: t("sessions.target"),
         cell: (row) => (
           <span className={cn("font-mono text-xs break-all", !row.ok && "text-destructive")}>
@@ -141,6 +143,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
         // The two facts the service's own log could never carry, and the two
         // somebody auditing a sandbox actually came for.
         key: "agent",
+        kind: "text",
         header: t("sessions.byAgent"),
         cell: (row) => (
           <span className="text-muted-foreground text-xs">
@@ -150,6 +153,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
       },
       {
         key: "detail",
+        kind: "text",
         header: t("sessions.detail"),
         cell: (row) => (
           <span className={cn("text-xs", row.ok ? "text-muted-foreground" : "text-destructive")}>
@@ -159,6 +163,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
       },
       {
         key: "duration",
+        kind: "duration",
         header: t("sessions.duration"),
         align: "right",
         className: "pr-6",

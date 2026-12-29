@@ -32,6 +32,8 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
   const columns: Column<CacheByAgentModel>[] = [
     {
       key: "agent",
+      kind: "text",
+      value: (row) => row.agent_name,
       header: t("agentAndModel"),
       className: "pl-6",
       cell: (row) => (
@@ -55,12 +57,18 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
     },
     {
       key: "busts",
+      kind: "number",
+      value: (row) => row.busts,
+      total: (all) => number(all.reduce((sum, row) => sum + row.busts, 0)),
       header: t("busts"),
       align: "right",
       cell: (row) => <span className="font-mono text-xs tabular-nums">{number(row.busts)}</span>,
     },
     {
       key: "expiries",
+      kind: "number",
+      value: (row) => row.expiries,
+      total: (all) => number(all.reduce((sum, row) => sum + row.expiries, 0)),
       header: t("expiries"),
       align: "right",
       cell: (row) => (
@@ -71,6 +79,9 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
     },
     {
       key: "missed",
+      kind: "number",
+      value: (row) => row.missed_tokens,
+      total: (all) => number(all.reduce((sum, row) => sum + row.missed_tokens, 0)),
       header: t("missedTokens"),
       align: "right",
       className: "pr-6",

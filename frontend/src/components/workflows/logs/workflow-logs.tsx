@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -19,11 +18,6 @@ import {
   ListCard,
   PaginationBar,
   SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Switch,
   useDebounced,
 } from "@/components/ui";
@@ -50,10 +44,6 @@ import {
   type WorkflowLogEntry,
 } from "@/lib/workflows/types";
 
-// Not port ids: a port may be called anything, and the NUL character is not a name.
-const ALL = "\u0000all";
-/** The outcome filter's value while the address names several outcomes. */
-const MANY = "\u0000many";
 /** The run filter that stands for the newest run; the server resolves it. */
 const LAST_RUN = "last";
 
@@ -192,21 +182,18 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
     return { steps: named, ports: [...ports], stepPorts, labels: labelOf, livePorts };
   }, [workflow, version, catalog, catalogLoading]);
   // A value the address carries stays an option when no graph has it any more, so
-  // the select never reads blank: named by a line that step wrote, else as it is.
+  // the filter never reads blank: named by a line that step wrote, else as it is.
   const selectedEntry = entries.find((entry) => entry.node_instance_id === step);
-  const stepOptions: [string, string][] =
-    step === null || steps.some(([id]) => id === step)
-      ? steps
-      : [...steps, [step, selectedEntry ? logStepName(selectedEntry, tNode) : step]];
-  // Values the address carries stay options when no graph has them. Several at once
-  // (an alert's link) read as one option naming them all, until another is chosen.
-  const single = outcomes.length === 1 ? (outcomes[0] as string) : null;
-  const outcomeOptions: [string, string][] = (
-    single === null || ports.includes(single) ? ports : [...ports, single]
-  ).map((port) => [port, labels.get(port) ?? port]);
-  if (outcomes.length > 1) {
-    outcomeOptions.push([MANY, outcomes.map((port) => labels.get(port) ?? port).join(", ")]);
-  }
+  const stepOptions = steps.map(([value, label]) => ({ value, label }));
+  if (step !== null && !steps.some(([id]) => id === step))
+    stepOptions.push({
+      value: step,
+      label: selectedEntry ? logStepName(selectedEntry, tNode) : step,
+    });
+  const outcomeOptions = [...new Set([...ports, ...outcomes])].map((value) => ({
+    value,
+    label: labels.get(value) ?? value,
+  }));
 
   // A run the server refused ("3f2" is too short to mean one): its own words on the
   // field, in place of the list, which would only read as empty.
@@ -220,12 +207,13 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
   };
 
   /** A filter changed: back to the first page, which is where its results start. */
-  const narrow = (set: (value: string | null) => void) => (value: string) => {
-    set(value === ALL ? null : value);
-    setPage(null);
-  };
+  const narrow =
+    (set: (value: string | null) => void) =>
+    ([value]: string[]) => {
+      set(value ?? null);
+      setPage(null);
+    };
 
-  const phone = usePhoneLayout();
   const runFilter = (entry: WorkflowLogEntry) => (
     <Button
       variant="ghost"
@@ -245,22 +233,48 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
   const columns: Column<WorkflowLogEntry>[] = [
     {
       key: "time",
+      kind: "date",
+      filter: {
+        options: Object.keys(SINCE_MS).map((value) => ({ value, label: t(`runSince.${value}`) })),
+        value: reach === undefined || since === null ? [] : [since],
+        onChange: (value) => {
+          setAnchor(Date.now());
+          narrow(setSince)(value);
+        },
+      },
       className: "whitespace-nowrap",
       header: t("logColumns.time"),
       cell: (entry) => formatDateTimeSeconds(entry.created_at, locale),
     },
     {
       key: "step",
+      kind: "choice",
+      filter: {
+        options: stepOptions,
+        value: step === null ? [] : [step],
+        onChange: narrow(setStep),
+      },
       header: t("logColumns.step"),
       cell: (entry) => logStepName(entry, tNode),
     },
     {
       key: "outcome",
+      kind: "choice",
+      filter: {
+        options: outcomeOptions,
+        value: outcomes,
+        multiple: true,
+        onChange: (value) => {
+          setOutcomes(value);
+          setPage(null);
+        },
+      },
       header: t("logColumns.outcome"),
       cell: (entry) => <LogOutcome entry={entry} label={labels.get(entry.outcome)} />,
     },
     {
       key: "message",
+      kind: "text",
       className: "min-w-40",
       header: t("logColumns.message"),
       cell: (entry) => <span className="break-words whitespace-pre-wrap">{entry.message}</span>,
@@ -317,47 +331,13 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
             <ListFilters
               open={filtersOpen || runProblem !== undefined}
               onOpenChange={setFiltersOpen}
-              active={
-                Number(step !== null) +
-                Number(outcomes.length > 0) +
-                Number(run !== null && run !== LAST_RUN) +
-                Number(reach !== undefined) +
-                Number(test === "0")
-              }
+              active={Number(run !== null && run !== LAST_RUN) + Number(test === "0")}
             >
               <RunFilter
                 value={run === LAST_RUN ? "" : (run ?? "")}
                 last={run === LAST_RUN}
                 onChange={setRunFilter}
                 problem={runProblem}
-              />
-              <Filter
-                label={t("logFilterStep")}
-                any={t("logFilterAnyStep")}
-                value={step ?? ALL}
-                onChange={narrow(setStep)}
-                options={stepOptions}
-              />
-              <Filter
-                label={t("logFilterOutcome")}
-                any={t("logFilterAnyOutcome")}
-                value={outcomes.length === 0 ? ALL : (single ?? MANY)}
-                onChange={(value) => {
-                  // Choosing the several again leaves them as they are.
-                  if (value !== MANY) setOutcomes(value === ALL ? [] : [value]);
-                  setPage(null);
-                }}
-                options={outcomeOptions}
-              />
-              <Filter
-                label={t("logFilterSince")}
-                any={t("logFilterAnySince")}
-                value={reach === undefined ? ALL : (since as string)}
-                onChange={(value) => {
-                  setAnchor(Date.now());
-                  narrow(setSince)(value);
-                }}
-                options={Object.keys(SINCE_MS).map((value) => [value, t(`runSince.${value}`)])}
               />
             </ListFilters>
           </div>
@@ -371,62 +351,57 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
           />
         ) : (
           <>
-            {phone && !isLoading && entries.length > 0 ? (
-              <ul className="divide-border min-h-0 flex-1 divide-y overflow-y-auto">
-                {entries.map((entry) => (
-                  <li key={entry.id} className="py-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere active:underline"
-                        href={ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id)}
-                        prefetch={false}
+            <DataTable
+              fillHeight
+              phoneRow={(entry) => (
+                <div className="border-b py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      className="min-w-0 flex-1 text-sm font-medium wrap-anywhere active:underline"
+                      href={ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id)}
+                      prefetch={false}
+                    >
+                      {logStepName(entry, tNode)}
+                      <time
+                        dateTime={entry.created_at}
+                        className="text-muted-foreground block text-xs"
                       >
-                        {logStepName(entry, tNode)}
-                        <time
-                          dateTime={entry.created_at}
-                          className="text-muted-foreground block text-xs"
-                        >
-                          {formatDateTimeSeconds(entry.created_at, locale)}
-                        </time>
-                      </Link>
-                      <LogOutcome entry={entry} label={labels.get(entry.outcome)} />
-                      {runFilter(entry)}
-                    </div>
-                    <details className="group/log bg-muted/50 rounded-xl px-3">
-                      <summary className="cursor-pointer truncate py-3 text-xs font-medium">
-                        <span className="font-mono group-open/log:hidden">
-                          {entry.message || t("logColumns.message")}
-                        </span>
-                        <span className="hidden group-open/log:inline">
-                          {t("logColumns.message")}
-                        </span>
-                      </summary>
-                      <pre className="pb-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
-                        {entry.message}
-                      </pre>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <DataTable
-                fillHeight
-                columns={columns}
-                rows={entries}
-                getRowKey={(entry) => entry.id}
-                loading={isLoading}
-                onRowClick={(entry) =>
-                  router.push(ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id))
-                }
-                empty={
-                  filtered ? (
-                    <EmptyState title={t("logsNoMatch")} description={t("logsNoMatchDetail")} />
-                  ) : (
-                    <EmptyState title={t("logsEmpty")} description={t("logsEmptyDetail")} />
-                  )
-                }
-              />
-            )}
+                        {formatDateTimeSeconds(entry.created_at, locale)}
+                      </time>
+                    </Link>
+                    <LogOutcome entry={entry} label={labels.get(entry.outcome)} />
+                    {runFilter(entry)}
+                  </div>
+                  <details className="group/log bg-muted/50 rounded-xl px-3">
+                    <summary className="cursor-pointer truncate py-3 text-xs font-medium">
+                      <span className="font-mono group-open/log:hidden">
+                        {entry.message || t("logColumns.message")}
+                      </span>
+                      <span className="hidden group-open/log:inline">
+                        {t("logColumns.message")}
+                      </span>
+                    </summary>
+                    <pre className="pb-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
+                      {entry.message}
+                    </pre>
+                  </details>
+                </div>
+              )}
+              columns={columns}
+              rows={entries}
+              getRowKey={(entry) => entry.id}
+              loading={isLoading}
+              onRowClick={(entry) =>
+                router.push(ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id))
+              }
+              empty={
+                filtered ? (
+                  <EmptyState title={t("logsNoMatch")} description={t("logsNoMatchDetail")} />
+                ) : (
+                  <EmptyState title={t("logsEmpty")} description={t("logsEmptyDetail")} />
+                )
+              }
+            />
             <div className="mt-auto shrink-0 pt-4">
               <PaginationBar
                 page={page}
@@ -535,36 +510,5 @@ export function LogOutcome({ entry, label }: { entry: WorkflowLogEntry; label?: 
       {entry.is_test && <Badge variant="outline">{t("logTest")}</Badge>}
       {entry.is_pinned && <Badge variant="outline">{t("logPinned")}</Badge>}
     </span>
-  );
-}
-
-function Filter({
-  label,
-  any,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  /** What the filter reads when it narrows nothing: "Any step". */
-  any: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: [string, string][];
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-8 w-auto min-w-32 text-xs" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{any}</SelectItem>
-        {options.map(([option, text]) => (
-          <SelectItem key={option} value={option}>
-            {text}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

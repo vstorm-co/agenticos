@@ -953,12 +953,13 @@ describe("organization settings tabs", () => {
     expect(screen.getByText("peer@acme.test")).toBeVisible();
     expect(screen.queryByText("builder@acme.test")).not.toBeInTheDocument();
     await userEvent.clear(search);
-    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by role" }));
-    await userEvent.click(screen.getByRole("option", { name: "builder" }));
+    await userEvent.click(screen.getByRole("button", { name: "Role" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: /^Builder/ }));
+    await userEvent.keyboard("{Escape}");
     expect(screen.getByText("builder@acme.test")).toBeVisible();
     expect(screen.queryByText("peer@acme.test")).not.toBeInTheDocument();
     await userEvent.type(search, "missing");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText("No members match your search.")).toBeVisible();
   });
 

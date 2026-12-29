@@ -1,24 +1,14 @@
 "use client";
 
 import { RowActions } from "@/components/ui/row-actions";
-import {
-  CheckCheck,
-  FileQuestion,
-  Hash,
-  ListChecks,
-  PanelRightOpen,
-  Pencil,
-  Tags,
-  Trash2,
-  Wrench,
-} from "lucide-react";
+import { PanelRightOpen, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, DataTable, type Column } from "@/components/ui";
 import type { LatestAnswer } from "@/hooks/use-latest-answers";
 import type { DatasetCase } from "@/types/datasets";
 import { AnswerMark } from "./case-answer";
-import { CaseSourceChip, CaseTag, DatasetChip } from "./dataset-chip";
+import { CaseSourceChip, CaseTag } from "./dataset-chip";
 
 export function CasesTable({
   cases,
@@ -46,15 +36,23 @@ export function CasesTable({
   const positions = new Map(cases.map((item, index) => [item.id, offset + index + 1]));
   const question = (item: DatasetCase) =>
     item.masked ? t("maskedConversation") : item.anonymised_at ? t("anonymisedInput") : item.input;
+  /** What an answer is held against, in one quiet line under the answer itself. */
+  const judgedBy = (item: DatasetCase) =>
+    [
+      item.reference_answer !== null && t("field.reference_answer"),
+      item.counter_example !== null && t("field.counter_example"),
+      item.checks.length > 0 && t("checkCount", { count: item.checks.length }),
+      item.expected_tool_calls.length > 0 &&
+        t("expectedCalls", { count: item.expected_tool_calls.length }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const columns: Column<DatasetCase>[] = [
     {
       key: "number",
-      header: (
-        <>
-          <Hash className="size-3.5" aria-hidden />
-          <span className="sr-only">{t("table.number")}</span>
-        </>
-      ),
+      kind: "number",
+      header: <span aria-label={t("table.number")}>#</span>,
+      stackedLabel: t("table.number"),
       className: "w-12 text-muted-foreground tabular-nums",
       hideBelow: "sm",
       cell: (item) => {
@@ -64,12 +62,8 @@ export function CasesTable({
     },
     {
       key: "input",
-      header: (
-        <span className="inline-flex items-center gap-2">
-          <FileQuestion className="size-3.5" aria-hidden />
-          {t("table.question")}
-        </span>
-      ),
+      kind: "text",
+      header: t("table.question"),
       className: compact ? "min-w-0" : "min-w-0 md:w-[34%]",
       cell: (item) => (
         <button
@@ -89,49 +83,27 @@ export function CasesTable({
     },
     {
       key: "expectations",
-      header: (
-        <span className="inline-flex items-center gap-2">
-          <CheckCheck className="size-3.5" aria-hidden />
-          {t("table.expectations")}
-        </span>
-      ),
+      kind: "text",
+      header: t("table.expectations"),
       hideBelow: "md",
       className: "min-w-0 md:w-[36%]",
       cell: (item) =>
         item.masked ? (
           <span className="text-muted-foreground text-xs">{t("maskedConversation")}</span>
         ) : (
-          <div className="max-w-md space-y-2">
-            <div className="flex flex-wrap gap-1">
-              {item.reference_answer !== null && (
-                <DatasetChip tone="green" icon={CheckCheck}>
-                  {t("field.reference_answer")}
-                </DatasetChip>
-              )}
-              {item.counter_example !== null && (
-                <DatasetChip tone="red">{t("field.counter_example")}</DatasetChip>
-              )}
-              {item.checks.length > 0 && (
-                <DatasetChip tone="blue" icon={ListChecks}>
-                  {t("checkCount", { count: item.checks.length })}
-                </DatasetChip>
-              )}
-              {item.expected_tool_calls.length > 0 && (
-                <DatasetChip tone="purple" icon={Wrench}>
-                  {t("expectedCalls", { count: item.expected_tool_calls.length })}
-                </DatasetChip>
-              )}
-            </div>
-            <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words">
+          <div className="max-w-md space-y-0.5">
+            <p className="line-clamp-1 text-sm break-words">
               {item.reference_answer ??
                 item.counter_example ??
                 (item.checks.length + item.expected_tool_calls.length === 0 ? "—" : null)}
             </p>
+            <p className="text-muted-foreground text-xs">{judgedBy(item)}</p>
           </div>
         ),
     },
     {
       key: "source",
+      kind: "choice",
       header: t("table.source"),
       hideBelow: "lg",
       className: "w-32",
@@ -139,12 +111,8 @@ export function CasesTable({
     },
     {
       key: "tags",
-      header: (
-        <span className="inline-flex items-center gap-2">
-          <Tags className="size-3.5" aria-hidden />
-          {t("table.tags")}
-        </span>
-      ),
+      kind: "text",
+      header: t("table.tags"),
       hideBelow: "lg",
       className: "w-28",
       cell: (item) => (

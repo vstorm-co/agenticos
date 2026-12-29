@@ -193,11 +193,15 @@ export function SlashCommandsManager() {
   const columns: Column<CommandRow>[] = [
     {
       key: "name",
+      kind: "text",
+      value: (row) => row.name,
       header: t("name"),
       cell: (row) => <code className="font-mono text-xs">/{row.name}</code>,
     },
     {
       key: "prompt",
+      kind: "text",
+      value: (row) => row.description,
       header: t("prompt"),
       cell: (row) => (
         <p className="text-muted-foreground line-clamp-2 text-sm">{row.description}</p>
@@ -205,6 +209,8 @@ export function SlashCommandsManager() {
     },
     {
       key: "kind",
+      kind: "choice",
+      value: (row) => (row.record ? t("customKind") : t("builtCommands")),
       header: t("commandKind"),
       cell: (row) => (
         <span className="text-muted-foreground text-xs">

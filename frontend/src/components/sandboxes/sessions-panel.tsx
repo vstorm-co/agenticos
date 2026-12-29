@@ -1,12 +1,12 @@
 "use client";
 
+import { StatusText } from "@/components/ui";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Activity } from "lucide-react";
 
 import { ContextHelp } from "@/components/ui/context-help";
 import { ActivityLog } from "@/components/sandboxes/activity-log";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -158,10 +158,11 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
     () => [
       {
         key: "session",
+        kind: "text",
+        value: (session) => nameOf(session) ?? session.session_id,
         className: "pl-6",
         header: t("session"),
-        sortable: true,
-        sortValue: (session) => nameOf(session) ?? session.session_id,
+
         // The agent, with the key underneath. A column of
         // `xc-40bfd3cc-ca1b1445-d9bdc4992aba470eb26e8716d3c77aaa` answers no
         // question anybody brought to this page: whose sandbox is this, and may
@@ -179,11 +180,15 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
       },
       {
         key: "runtime",
+        kind: "choice",
+        value: (session) => session.runtime,
         header: t("runtime"),
         cell: (session) => <span className="text-muted-foreground text-xs">{session.runtime}</span>,
       },
       {
         key: "sharedBy",
+        kind: "choice",
+        value: (session) => belongsTo(session, t),
         header: t("sharedBy"),
         // A link where there is one to give. "one conversation" is the scope; the
         // conversation itself is the thing an operator wants when a sandbox is
@@ -206,25 +211,27 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
       },
       {
         key: "state",
+        kind: "choice",
+        value: (session) => session.state,
         header: t("state"),
         cell: (session) => (
           // Hibernated is not dead: the sandbox was stopped to free a slot and its
           // files and log are still there. Said in words on hover, because the
           // state name alone reads as a failure to anybody who has not read the
           // service's documentation (#1039).
-          <Badge
-            variant={session.alive ? "secondary" : "outline"}
+          <StatusText
+            tone={session.alive ? "success" : "neutral"}
             title={session.alive ? t("stateRunningMeans") : t("stateHibernatedMeans")}
           >
             {session.state}
-          </Badge>
+          </StatusText>
         ),
       },
       {
         key: "idle",
+        kind: "duration",
+        value: (session) => session.idle_seconds,
         header: t("idle"),
-        sortable: true,
-        sortValue: (session) => session.idle_seconds,
         cell: (session) => {
           const left = reapsIn(session, policy?.idle_timeout ?? null);
           return (
@@ -246,9 +253,9 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
       },
       {
         key: "memory",
+        kind: "number",
+        value: (session) => session.usage?.memory_bytes,
         header: t("memory"),
-        sortable: true,
-        sortValue: (session) => session.usage?.memory_bytes ?? null,
         cell: (session) => <span className="text-muted-foreground text-xs">{memory(session)}</span>,
       },
       {

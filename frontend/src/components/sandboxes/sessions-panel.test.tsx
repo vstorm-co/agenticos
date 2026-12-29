@@ -284,6 +284,7 @@ describe("SessionsPanel", () => {
       render(<SessionsPanel connections={[connection()]} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Idle" }));
+      await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Longest first" }));
 
       const rows = screen.getAllByRole("row").slice(1);
       expect(within(rows[0]!).getByText("xc-stale")).toBeVisible();
@@ -295,6 +296,7 @@ describe("SessionsPanel", () => {
       render(<SessionsPanel connections={[connection()]} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Session" }));
+      await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Z to A" }));
 
       const rows = screen.getAllByRole("row").slice(1);
       expect(within(rows[0]!).getByText("xc-b")).toBeVisible();
@@ -316,6 +318,7 @@ describe("SessionsPanel", () => {
       render(<SessionsPanel connections={[connection()]} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Memory" }));
+      await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Highest first" }));
 
       const rows = screen.getAllByRole("row").slice(1);
       expect(within(rows[0]!).getByText("xc-big")).toBeVisible();

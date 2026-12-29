@@ -20,6 +20,8 @@ beforeEach(() => {
 const useApiKeysMock = vi.fn();
 let held: string[] = [];
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
 vi.mock("@/hooks", () => ({
   useApiKeys: (...args: unknown[]) => useApiKeysMock(...args),
   usePermissions: () => ({ can: (perm: string) => held.includes(perm) }),
@@ -238,8 +240,10 @@ it("keeps a phone card's complete identity and lets its revoke action open confi
   held = ["api_keys:create", "api_keys:view", "api_keys:revoke"];
   const name = "Customer-support knowledge synchronisation";
   useApiKeysMock.mockReturnValue(state({ keys: [key({ name })] }));
+  viewport.phone = true;
   render(<ApiKeysManager />);
-  const card = screen.getByRole("listitem");
+  viewport.phone = false;
+  const card = screen.getByRole("article");
   expect(within(card).getByRole("heading", { name })).toBeInTheDocument();
   expect(within(card).getByText("ada@example.com")).toBeInTheDocument();
   expect(within(card).getByText("Jan 1, 2027")).toBeInTheDocument();

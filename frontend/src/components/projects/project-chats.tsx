@@ -1,5 +1,6 @@
 "use client";
 
+import type { ColumnValue } from "@/components/ui/data-table-model";
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
@@ -38,7 +39,7 @@ export function ProjectChats({ project }: { project: Project }) {
     (chat: ProjectChat) => router.push(`${ROUTES.CHAT}?id=${chat.id}`),
     [router],
   );
-  const columns = useChatColumns();
+  const columns = useChatColumns(!hasMore);
 
   return (
     <ListCard
@@ -81,19 +82,22 @@ export function ProjectChats({ project }: { project: Project }) {
   );
 }
 
-function useChatColumns(): Column<ProjectChat>[] {
+/** `whole`: every chat is loaded, so the table may sort and filter what it holds. */
+function useChatColumns(whole: boolean): Column<ProjectChat>[] {
   const t = useTranslations("projects");
   const tChat = useTranslations("chat");
   const tTime = useTranslations("time");
   const locale = useLocale();
   return useMemo<Column<ProjectChat>[]>(() => {
+    const held = (value: (chat: ProjectChat) => ColumnValue) => (whole ? value : undefined);
     return [
       {
         key: "title",
+        kind: "text",
+        value: held((chat) => chat.title || t("untitledChat")),
         header: t("columnChat"),
         className: "w-1/2 max-w-0",
-        sortable: true,
-        sortValue: (chat) => (chat.title || "").toLowerCase(),
+
         cell: (chat) => (
           <Link
             title={chat.title || t("untitledChat")}
@@ -101,7 +105,7 @@ function useChatColumns(): Column<ProjectChat>[] {
             className="flex min-w-0 items-center gap-3"
             onClick={(event) => event.stopPropagation()}
           >
-            <span className="bg-muted text-muted-foreground relative grid size-8 shrink-0 place-items-center rounded-lg">
+            <span className="bg-muted text-muted-foreground relative grid size-9.5 shrink-0 place-items-center rounded-lg">
               <MessageSquare className="size-4" aria-hidden />
               {chat.unread === true && (
                 <span
@@ -132,6 +136,8 @@ function useChatColumns(): Column<ProjectChat>[] {
       },
       {
         key: "agents",
+        kind: "text",
+        value: held((chat) => (chat.agents ?? []).map((agent) => agent.name).join(", ")),
         header: t("columnAgents"),
         hideBelow: "lg",
         cell: (chat) =>
@@ -141,9 +147,10 @@ function useChatColumns(): Column<ProjectChat>[] {
       },
       {
         key: "activity",
+        kind: "date",
+        value: held((chat) => chat.updated_at ?? chat.created_at),
         header: t("columnActivity"),
-        sortable: true,
-        sortValue: (chat) => new Date(chat.updated_at ?? chat.created_at).getTime(),
+
         cell: (chat) =>
           chat.working ? (
             // Who is at work in it, before how long: in a shared project the
@@ -170,7 +177,7 @@ function useChatColumns(): Column<ProjectChat>[] {
         cell: (chat) => <SeenBy readers={chat.seen_by} here={chat.here} />,
       },
     ];
-  }, [t, tChat, tTime, locale]);
+  }, [whole, t, tChat, tTime, locale]);
 }
 
 /** Faces shown before the rest of the people fold into a count. */

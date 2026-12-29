@@ -1,23 +1,21 @@
 "use client";
 
+import { StatusText, StatusToneDot } from "@/components/ui";
+import type { ApiKeyStatus } from "@/types/api-keys";
 import { useMemo, useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
 
-import { ApiKeyCard, STATUS_VARIANT } from "@/components/settings/api-key-card";
+import { ApiKeyCard, STATUS_TONE } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
-  Badge,
   Button,
   ConfirmDialog,
   DataTable,
   ListCardEmpty,
-  Pager,
   SearchInput,
-  Skeleton,
-  useListControls,
   type Column,
 } from "@/components/ui";
 import { useApiKeys, usePermissions } from "@/hooks";
@@ -56,16 +54,17 @@ export function ApiKeysManager() {
     () => [...keys].sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active")),
     [keys],
   );
-  const list = useListControls({
-    items: ordered,
-    pageSize: 10,
-    matches: (key, query) =>
-      `${key.name} ${key.prefix} ${key.issuer_email}`.toLowerCase().includes(query),
-  });
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const found = ordered.filter((key) =>
+    `${key.name} ${key.prefix} ${key.issuer_email}`.toLowerCase().includes(needle),
+  );
 
   const columns: Column<ApiKey>[] = [
     {
       key: "name",
+      kind: "text",
+      value: (key) => key.name,
       header: t("name"),
       cell: (key) => (
         <div className="min-w-0">
@@ -76,6 +75,8 @@ export function ApiKeysManager() {
     },
     {
       key: "scopes",
+      kind: "number",
+      value: (key) => key.scopes.length,
       header: t("access"),
       cell: (key) => (
         <span className="text-muted-foreground font-mono text-xs" title={key.scopes.join(", ")}>
@@ -88,6 +89,8 @@ export function ApiKeysManager() {
       ? [
           {
             key: "issuer",
+            kind: "choice" as const,
+            value: (key: ApiKey) => key.issuer_email,
             header: t("issuer"),
             cell: (key: ApiKey) => (
               <span className="text-xs [overflow-wrap:anywhere]">{key.issuer_email}</span>
@@ -98,11 +101,21 @@ export function ApiKeysManager() {
       : []),
     {
       key: "status",
+      kind: "status",
+      value: (key) => key.status,
+      order: ["revoked", "expired", "active"],
+      optionLabel: (value) => t(`state.${value}`),
+      optionIcon: (value) => <StatusToneDot tone={STATUS_TONE[value as ApiKeyStatus]} />,
       header: t("status"),
-      cell: (key) => <Badge variant={STATUS_VARIANT[key.status]}>{t(`state.${key.status}`)}</Badge>,
+      cell: (key) => (
+        <StatusText tone={STATUS_TONE[key.status]}>{t(`state.${key.status}`)}</StatusText>
+      ),
     },
     {
       key: "used",
+      kind: "date",
+      value: (key) => key.last_used_at,
+      missingLabel: t("never"),
       header: t("lastUsed"),
       cell: (key) => (
         <span className="text-muted-foreground text-xs">
@@ -113,6 +126,9 @@ export function ApiKeysManager() {
     },
     {
       key: "expires",
+      kind: "date",
+      value: (key) => key.expires_at,
+      missingLabel: t("noExpiry"),
       header: t("expires"),
       cell: (key) => (
         <span className="text-muted-foreground text-xs">
@@ -169,8 +185,8 @@ export function ApiKeysManager() {
           <div className="flex min-h-0 flex-1 flex-col gap-4">
             {(isLoading || keys.length > 0) && !error && (
               <SearchInput
-                value={list.query}
-                onChange={list.setQuery}
+                value={query}
+                onChange={setQuery}
                 placeholder={t("search")}
                 className="w-full sm:max-w-sm"
               />
@@ -180,72 +196,33 @@ export function ApiKeysManager() {
                 title={t("couldNotLoad")}
                 cta={{ label: tc("retry"), onClick: () => void refetch() }}
               />
-            ) : isLoading ? (
-              <>
-                <DataTable
-                  fillHeight
-                  className="hidden rounded-none border-0 md:flex"
-                  columns={columns}
-                  rows={[]}
-                  getRowKey={apiKeyRowId}
-                  loading
-                />
-                <div aria-busy="true" className="space-y-3 md:hidden">
-                  {[0, 1, 2].map((row) => (
-                    <div key={row} aria-hidden="true" className="rounded-xl border p-4">
-                      <div className="flex justify-between gap-3">
-                        <Skeleton className="h-4 w-32" />
-                        <Skeleton className="h-5 w-16 rounded-full" />
-                      </div>
-                      <Skeleton className="mt-2 h-3 w-24" />
-                      <div className="mt-4 space-y-3">
-                        {Array.from({ length: manages ? 3 : 2 }, (_, index) => (
-                          <Skeleton key={index} className="h-3 w-full" />
-                        ))}
-                      </div>
-                      <Skeleton className="mt-4 h-8 w-full rounded-lg" />
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : list.visible.length === 0 ? (
-              <ListCardEmpty
-                onClearFilters={() => list.setQuery("")}
-                icon={Search}
-                title={t("noMatches")}
-                description={t("searchHint")}
-              />
             ) : (
-              <>
-                <DataTable
-                  fillHeight
-                  className="hidden rounded-none border-0 md:flex"
-                  columns={columns}
-                  rows={list.visible}
-                  getRowKey={apiKeyRowId}
-                />
-                <div className="min-h-0 flex-1 overflow-auto md:hidden">
-                  <ul className="space-y-3">
-                    {list.visible.map((key) => (
-                      <ApiKeyCard
-                        key={key.id}
-                        apiKey={key}
-                        manages={manages}
-                        canRevoke={mayRevoke(key)}
-                        onRevoke={setRevoking}
-                      />
-                    ))}
-                  </ul>
-                </div>
-                <Pager
-                  page={list.page}
-                  pageCount={list.pageCount}
-                  matched={list.matched}
-                  total={list.total}
-                  onPage={list.setPage}
-                  counted={t("keyCount", { count: list.total })}
-                />
-              </>
+              <DataTable
+                fillHeight
+                clientPagination
+                pageSize={10}
+                className="rounded-none border-0"
+                columns={columns}
+                rows={found}
+                getRowKey={apiKeyRowId}
+                loading={isLoading}
+                phoneRow={(key) => (
+                  <ApiKeyCard
+                    apiKey={key}
+                    manages={manages}
+                    canRevoke={mayRevoke(key)}
+                    onRevoke={setRevoking}
+                  />
+                )}
+                empty={
+                  <ListCardEmpty
+                    onClearFilters={() => setQuery("")}
+                    icon={Search}
+                    title={t("noMatches")}
+                    description={t("searchHint")}
+                  />
+                }
+              />
             )}
           </div>
         )}

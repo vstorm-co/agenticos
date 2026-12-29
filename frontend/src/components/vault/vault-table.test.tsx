@@ -422,8 +422,9 @@ it("sorts the combined inventory and preserves shared-key and usage metadata", a
   );
   expect(screen.getByText("Support")).toBeInTheDocument();
   expect(screen.getByText(/shared with 2/i)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: /^Name/ }));
-  await userEvent.click(screen.getByRole("button", { name: /^Added by/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Name" }));
+  await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Z to A" }));
+  expect(screen.getAllByRole("row")[1]).toHaveTextContent("Shared team key");
   expect(screen.getByText("Legacy key")).toBeInTheDocument();
 });
 

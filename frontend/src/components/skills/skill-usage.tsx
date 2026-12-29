@@ -112,6 +112,8 @@ function UsageTable({
         columns={[
           {
             key: "agent",
+            kind: "text",
+            value: (agent) => agent.agent_name,
             header: t("table.agent"),
             cell: (agent) => (
               <div className="flex min-w-0 items-center gap-2">
@@ -133,18 +135,25 @@ function UsageTable({
           },
           {
             key: "loads",
+            kind: "number",
+            value: (agent) => agent.loads,
             header: t("table.loads"),
             align: "right",
             cell: (agent) => agent.loads,
           },
           {
             key: "files",
+            kind: "number",
+            value: (agent) => agent.resource_reads,
             header: t("table.files"),
             align: "right",
             cell: (agent) => agent.resource_reads,
           },
           {
             key: "last",
+            kind: "date",
+            value: (agent) => agent.last_loaded_at,
+            missingLabel: t("never"),
             header: t("table.last"),
             align: "right",
             className: "text-muted-foreground",

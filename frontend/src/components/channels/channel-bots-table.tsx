@@ -10,7 +10,7 @@ import { BotAgentCell } from "./bot-agent-cell";
 import type { PublishAnswer } from "./unbind-slot";
 import { ChannelDiagnosticsDialog } from "./channel-diagnostics-dialog";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
-import { Badge, DataTable, type Column } from "@/components/ui";
+import { StatusText, DataTable, type Column } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { BotAgent, ChannelBot, ChannelPlatform } from "@/types/channels";
 import { useTranslations } from "next-intl";
@@ -142,10 +142,14 @@ export function ChannelBotsTable({
   const [diagnosticBot, setDiagnosticBot] = useState<ChannelBot | null>(null);
   const rows = useMemo(() => [...bots], [bots]);
 
-  const columns = useMemo<Column<ChannelBot>[]>(
-    () => [
+  const columns = useMemo<Column<ChannelBot>[]>(() => {
+    const transport = (bot: ChannelBot) =>
+      bot.webhook_mode ? t("webhook") : t(bot.platform === "feishu" ? "feishuSocket" : "polling");
+    return [
       {
         key: "bot",
+        kind: "text",
+        value: (bot) => bot.name,
         header: t("columnBot"),
         className: cn("pl-6", NARROW.bot, NARROW.label),
         cell: (bot) => (
@@ -169,6 +173,8 @@ export function ChannelBotsTable({
       },
       {
         key: "delivery",
+        kind: "choice",
+        value: transport,
         header: t("columnDelivery"),
         className: cn(NARROW.rest, NARROW.label),
         cell: (bot) => {
@@ -180,39 +186,37 @@ export function ChannelBotsTable({
                 paused(bot),
               )}
             >
-              <Badge variant="outline">
-                {bot.webhook_mode
-                  ? t("webhook")
-                  : t(bot.platform === "feishu" ? "feishuSocket" : "polling")}
-              </Badge>
-              {missing && <Badge variant="secondary">{t(missing)}</Badge>}
+              <span className="text-muted-foreground text-xs">{transport(bot)}</span>
+              {missing && <StatusText tone="warning">{t(missing)}</StatusText>}
               {/* A live WhatsApp bot with no template holds any answer that
                   is ready after the customer's 24-hour window (#2076). */}
               {bot.is_active && bot.platform === "whatsapp" && !bot.whatsapp_late_template && (
-                <Badge variant="secondary">{t("whatsappNoLateTemplate")}</Badge>
+                <StatusText tone="warning">{t("whatsappNoLateTemplate")}</StatusText>
               )}
               {/* Only "down", and only on a live bot. A paused one has no
                   connection by design and already says so on the next line, and
                   an unknown state is not a fault to report. A WhatsApp bot has
                   no socket: its "down" is Meta refusing a send. */}
               {bot.is_active && bot.connection?.state === "down" && (
-                <Badge variant="destructive" title={bot.connection.reason ?? undefined}>
+                <StatusText tone="destructive" title={bot.connection.reason ?? undefined}>
                   {bot.platform === "whatsapp" ? t("whatsappSendDown") : t("connectionDown")}
-                </Badge>
+                </StatusText>
               )}
               {/* Customers with no account are answered here. Whether a spending
                   limit stands behind it is not worked out per row: the edit
                   dialog's warning says so. */}
               {bot.platform === "whatsapp" && bot.access_policy.answer_unlinked_direct === true && (
-                <Badge variant="outline">{t("publicLineBadge")}</Badge>
+                <StatusText>{t("publicLineBadge")}</StatusText>
               )}
-              {!bot.is_active && <Badge variant="secondary">{t("paused")}</Badge>}
+              {!bot.is_active && <StatusText>{t("paused")}</StatusText>}
             </div>
           );
         },
       },
       {
         key: "answering",
+        kind: "text",
+        value: (bot) => bot.agents.map((agent) => agent.name).join(", "),
         header: t("columnAnswering"),
         className: cn(NARROW.rest, "@max-md/table:min-w-0 @max-md/table:basis-full", NARROW.label),
         cell: (bot) => (
@@ -294,21 +298,20 @@ export function ChannelBotsTable({
           );
         },
       },
-    ],
-    [
-      busy,
-      onEdit,
-      onToggleActive,
-      onDelete,
-      onMapRoles,
-      onCustomers,
-      onBind,
-      onUnbind,
-      mayPublish,
-      t,
-      tCommon,
-    ],
-  );
+    ];
+  }, [
+    busy,
+    onEdit,
+    onToggleActive,
+    onDelete,
+    onMapRoles,
+    onCustomers,
+    onBind,
+    onUnbind,
+    mayPublish,
+    t,
+    tCommon,
+  ]);
 
   return (
     <>
@@ -321,6 +324,7 @@ export function ChannelBotsTable({
         clientPagination
         empty={empty}
         fillHeight
+        pageList
         columns={columns}
         phoneRow={(bot) => (
           <PhoneResourceDetails
