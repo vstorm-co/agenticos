@@ -70,16 +70,22 @@ class ToolRuleRead(OrganizationToolRuleSpec):
     server_address: str | None = Field(
         default=None,
         description=(
-            "The host of the connection's server, and the port when it is not the web's own. "
-            "The rule also reaches other connections to it."
+            "The host of the MCP server, and the port when it is not the web's own: where it is, "
+            "or last was if the connection is gone. The rule also reaches other connections to it."
+        ),
+    )
+    former_addresses: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The other hosts where the server was since the rule was written. The rule still "
+            "reaches the connections to it there."
         ),
     )
     warnings: list[ToolRuleWarning] = Field(
         default_factory=list,
         description=(
             "`server_removed`: the connection is gone; the rule still covers other connections "
-            "to that host, for every tool there if it names none. `tool_unknown`: no such tool "
-            "is there now. `tool_unchecked`: the server's tools are not known, so the name was "
+            "to that server. `tool_unknown`: no such tool is there now. `tool_unchecked`: the server's tools are not known, so the name was "
             "not checked. `argument_unknown`: the "
             "tool no longer has an argument the rule names, so its condition cannot be told and "
             "does not narrow the rule. `arguments_unchecked`: nothing describes the arguments, "

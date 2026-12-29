@@ -18,11 +18,13 @@ rule acts: an ask asks, a deny denies.
 import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from fnmatch import fnmatchcase
+from functools import lru_cache
+from hashlib import sha256
 from posixpath import normpath
 from typing import Annotated, Literal, NamedTuple
-from urllib.parse import urlsplit
+from urllib.parse import unquote
 from uuid import UUID
 
 from pydantic import (
@@ -30,10 +32,12 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationError,
     ValidationInfo,
     field_validator,
     model_validator,
 )
+from pydantic_core import Url
 
 from app.core.sanitize import wire_spelling
 
@@ -79,8 +83,9 @@ class McpToolSelector(BaseModel):
         default=None,
         description=(
             "The organization's connection to the server. The rule also reaches every other "
-            "connection to the same host and port, a member's own included: there it covers "
-            "the tool it names, or each tool this connection is known to have."
+            "connection to the same host and port, a member's own included. A rule about every "
+            "tool takes at another path of the host only the tools this server is known to have, "
+            "unless the host belongs to a catalog service."
         ),
         json_schema_extra={"x-resource": "mcp_connection"},
     )
@@ -147,8 +152,9 @@ class ToolRuleCondition(BaseModel):
         min_length=1,
         max_length=50,
         description=(
-            "Patterns over the whole value, where `*` is any text; for `emails_outside`, "
-            "domains, where `*.example.com` is every subdomain."
+            "Patterns over the whole value, where `*` is any text and no other character is "
+            "special. In a URL's host, `*` in a `not_matches` pattern is only a part of the "
+            "host. For `emails_outside`, domains, where `*.example.com` is every subdomain."
         ),
     )
 
@@ -194,6 +200,38 @@ class ToolRule(BaseModel):
 
 
 @dataclass(frozen=True)
+class ServerAddress:
+    """Where an MCP server answers.
+
+    Attributes:
+        host: The host, and the port when it is not the web's own.
+        path: A hash of the path, because a path may hold a secret.
+    """
+
+    host: str
+    path: str
+
+
+class RuleServer(BaseModel):
+    """An MCP server a rule is about, at an address it has or had.
+
+    Attributes:
+        tools: The tools it is known to have, or `None` if every tool of its host counts.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    address: ServerAddress
+    tools: tuple[str, ...] | None = None
+
+    @classmethod
+    def at(cls, url: str, tools: Iterable[object] = ()) -> RuleServer:
+        """The server at a URL with the names of its tools. No names is not knowing them."""
+        names = {name for name in tools if isinstance(name, str)}
+        return cls(address=server_address(url), tools=tuple(sorted(names)) or None)
+
+
+@dataclass(frozen=True)
 class ToolSource:
     """Where a tool comes from, by what an agent cannot rename.
 
@@ -209,7 +247,7 @@ class ToolSource:
     kind: Literal["capability", "mcp", "platform"]
     capability_id: str | None = None
     connection_ids: frozenset[UUID] = frozenset()
-    addresses: frozenset[str] = frozenset()
+    addresses: frozenset[ServerAddress] = frozenset()
     catalog_key: str | None = None
 
 
@@ -226,14 +264,13 @@ class RuleInForce:
 
     Attributes:
         rule: What the rule says.
-        servers: The :func:`server_address` of each server, with the tools it is known
-            to have, or `None` when nobody knows them.
+        servers: Every address its server has or had.
         rule_id: What a standing consent names. A rule without one has none.
         every_time: The rule accepts no standing consent.
     """
 
     rule: ToolRule
-    servers: Mapping[str, frozenset[str] | None] = field(default_factory=dict)
+    servers: Sequence[RuleServer] = ()
     rule_id: UUID | None = None
     every_time: bool = False
 
@@ -241,9 +278,9 @@ class RuleInForce:
         """The tools of a source the rule is about. `None` among them is every tool.
 
         One host may serve several MCP servers under different paths, and one server
-        may answer at several paths, so an address alone does not tell the two apart.
-        A rule about a whole server therefore takes, from another connection to its
-        host, the tools that its own server has.
+        may answer at several paths, so another path does not tell the two apart. There
+        a rule about a whole server takes the tools that its own server has. At the same
+        path it takes every tool: another account may see more of them.
         """
         selector = self.rule.tool
         if selector.source != source.kind:
@@ -256,24 +293,36 @@ class RuleInForce:
             )
         else:
             named = True
-        shared = [self.servers[at] for at in source.addresses if at in self.servers]
+        hosts = {address.host for address in source.addresses}
+        shared = [server for server in self.servers if server.address.host in hosts]
         if named or (shared and selector.tool is not None):
             return frozenset({selector.tool})
-        return frozenset(tool for tools in shared for tool in (tools or {None}))
+        if any(server.tools is None or server.address in source.addresses for server in shared):
+            return frozenset({None})
+        return frozenset(tool for server in shared for tool in server.tools or ())
 
     def covers(self, source: ToolSource, tool: str) -> bool:
         return not self.tools_at(source).isdisjoint({None, tool})
 
 
-def server_address(url: str) -> str:
-    """The host a server is at, and the port when it is not the web's own.
+def server_address(url: str) -> ServerAddress:
+    """Where the server at a URL answers. URLs that cannot be read are all one address.
 
-    Without the path: many servers answer at two, and anybody may add a connection
-    through the other one.
+    A server's `/mcp` and `/sse` are two ways to the same tools, so they are one path.
     """
-    parts = urlsplit(url)
-    host = wire_spelling((parts.hostname or "").rstrip("."))
-    return host if parts.port in (None, 80, 443) else f"{host}:{parts.port}"
+    try:
+        parts = Url(url)
+    except ValidationError:
+        return ServerAddress("", "")
+    host = _host(parts) if parts.port in (80, 443) else f"{_host(parts)}:{parts.port}"
+    path = _path(unquote(parts.path or "")).casefold().strip("/").split("/")
+    while path and path[-1] in ("", "mcp", "sse"):
+        path.pop()
+    return ServerAddress(host, sha256("/".join(path).encode()).hexdigest())
+
+
+def _host(url: Url) -> str:
+    return (url.host or "").rstrip(".")
 
 
 def applying(
@@ -374,39 +423,89 @@ def _holds(
 def _test(condition: ToolRuleCondition, value: str) -> bool | None:
     if condition.test == "emails_outside":
         return _any_outside(value, condition.values)
-    forms = (value, _normalized(value))
+    seen = value.translate(_UNSEEN).strip()
+    is_url = _URL.match(seen) is not None
+    forms = (value, _opened(seen) if is_url else _path(value.strip()))
     if condition.test == "not_matches":
+        fits = _fits_url if is_url else _fits
         return not any(
-            all(fnmatchcase(form, pattern) for form in forms) for pattern in condition.values
+            all(any(fits(form, one) for one in _spellings(pattern)) for form in forms)
+            for pattern in condition.values
         )
     return any(
-        fnmatchcase(form, pattern) or fnmatchcase(form.casefold(), pattern.casefold())
+        _fits(form, one) or _fits(form.casefold(), one.casefold())
         for form in forms
         for pattern in condition.values
+        for one in _spellings(pattern)
     )
 
 
-_URL = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://[^/?#]*)([^?#]*)(.*)", re.DOTALL)
-_AS_IN_A_BROWSER = str.maketrans({"\\": "/", "\t": None, "\r": None, "\n": None})
-_ENCODED_DOT = re.compile("%2e", re.IGNORECASE)
+@lru_cache(maxsize=1024)
+def _spellings(pattern: str) -> tuple[str, ...]:
+    """A pattern as written, and for a URL also as a value is compared with it."""
+    return tuple({pattern, _opened(pattern)}) if _URL.match(pattern) else (pattern,)
 
 
-def _normalized(value: str) -> str:
-    """The value as the path it leads to: without `..`, `.` and doubled slashes.
+_ONLY_A_STAR = str.maketrans({"?": "[?]", "[": "[[]"})
 
-    A URL is read the way a browser reads it. Its host stays: no `..` leads out of it.
+
+def _fits(text: str, pattern: str) -> bool:
+    return fnmatchcase(text, pattern.translate(_ONLY_A_STAR))
+
+
+_URL_PARTS = re.compile(r"(?:([^/?#:]*)://)?([^/?#]*)(.*)", re.DOTALL)
+_NOT_IN_A_NAME = re.compile(r"[^\w.-]|_")
+
+
+def _fits_url(url: str, pattern: str) -> bool:
+    """As `_fits`, with a `*` in the host standing for a part of the host only.
+
+    Otherwise `https://*.acme.com/*` would take `https://other.com/x.acme.com/`. A pattern
+    that ends in the host with a `*` is about how the URL begins, so it takes every path.
     """
-    written = value.strip()
-    origin = rest = ""
-    if url := _URL.fullmatch(written.translate(_AS_IN_A_BROWSER)):
-        origin, written, rest = url.groups()
-        written = _ENCODED_DOT.sub(".", written)
-    path = normpath(written) if written else ""
+    scheme, host, rest = _URL_PARTS.findall(url)[0]
+    a_scheme, a_host, a_rest = _URL_PARTS.findall(pattern)[0]
+    if a_host.endswith("*") and not a_rest:
+        a_rest = "*"
+    # What is not a letter, a digit, `.` or `-` has to be in the pattern itself.
+    written = len(_NOT_IN_A_NAME.findall(a_host.replace("*", "")))
+    return (
+        (not a_scheme or _fits(scheme, a_scheme))
+        and _fits(host, a_host)
+        and len(_NOT_IN_A_NAME.findall(host)) == written
+        and _fits(rest or "/", a_rest or "/")
+    )
+
+
+_URL = re.compile(r"(https?|wss?|ftp|file):|[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+_UNSEEN = dict.fromkeys(range(32))
+_USUAL_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443, "ftp": 21}
+
+
+def _opened(text: str) -> str:
+    """A URL as a browser reads it, without the credentials, the usual port and encoding.
+
+    What no browser could open stays as it is written.
+    """
+    try:
+        url = Url(text)
+    except ValidationError:
+        return text
+    port = "" if url.port in (None, _USUAL_PORTS.get(url.scheme)) else f":{url.port}"
+    query = "" if url.query is None else f"?{unquote(url.query)}"
+    fragment = "" if url.fragment is None else f"#{unquote(url.fragment)}"
+    path = _path(unquote(url.path or ""))
+    return f"{url.scheme}://{_host(url)}{port}{path}{query}{fragment}"
+
+
+def _path(text: str) -> str:
+    """A path without `..`, `.` and doubled slashes."""
+    path = normpath(text) if text else ""
     if path.startswith("//"):
         path = path[1:]
-    if written.endswith("/") and not path.endswith("/"):
+    if text.endswith("/") and not path.endswith("/"):
         path += "/"
-    return origin + path + rest
+    return path
 
 
 _QUOTED = re.compile(r'"[^"]*"')

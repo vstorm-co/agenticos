@@ -6,9 +6,9 @@ conditions off a rule about every tool of a source, because arguments belong to 
 tool.
 
 `connection_id` is not a foreign key on purpose. A rule outlives the connection it
-was written about: `server_address`, the server's host and port, keeps it on every
-other connection to the same host, and a cascade or a `SET NULL` would quietly lift a
-restriction when somebody deletes a connection to make it again.
+was written about: `servers`, the addresses its server had, keeps it on every other
+connection to them, and a cascade or a `SET NULL` would quietly lift a restriction when
+somebody deletes a connection to make it again.
 
 `tool_rule_consents` lets one tool a rule asks about run by itself in one routine, or
 in one published version of a workflow. A routine's consent keeps the hash of what the
@@ -43,7 +43,12 @@ def upgrade() -> None:
         sa.Column("tool", sa.String(length=255), nullable=True),
         sa.Column("capability_id", sa.String(length=64), nullable=True),
         sa.Column("connection_id", postgresql.UUID(as_uuid=True), nullable=True),
-        sa.Column("server_address", sa.String(length=2048), nullable=True),
+        sa.Column(
+            "servers",
+            postgresql.JSONB(astext_type=sa.Text()),
+            server_default="[]",
+            nullable=False,
+        ),
         sa.Column("catalog_key", sa.String(length=64), nullable=True),
         sa.Column("server_name", sa.String(length=200), nullable=True),
         sa.Column("conditions", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
@@ -70,8 +75,9 @@ def upgrade() -> None:
             name=op.f("organization_tool_rules_ck_tool_rule_source_check"),
         ),
         sa.CheckConstraint(
-            "(connection_id IS NULL) = (server_address IS NULL)",
-            name=op.f("organization_tool_rules_ck_tool_rule_address_check"),
+            "(connection_id IS NULL OR servers <> '[]'::jsonb)"
+            " AND (source = 'mcp' OR servers = '[]'::jsonb)",
+            name=op.f("organization_tool_rules_ck_tool_rule_servers_check"),
         ),
         sa.CheckConstraint(
             "tool IS NOT NULL OR conditions = '[]'::jsonb",

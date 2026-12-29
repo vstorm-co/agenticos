@@ -77,7 +77,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.agents.tool_rules import ToolSource, server_address
+from app.agents.tool_rules import RuleServer, ToolSource, server_address
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -3742,10 +3742,11 @@ class McpConnectionService:
             )
             if locked is None or locked.oauth_state != state:
                 raise NotFoundError(message="OAuth session not found or already completed")
+            moved = locked.url != payload.server_url
+            if moved:
+                await self._leave_server(connection.organization_id, locked)
             connection = locked
-            identity_consent_cleared = bool(
-                connection.send_identity and connection.url != payload.server_url
-            )
+            identity_consent_cleared = bool(connection.send_identity and moved)
         connection = await mcp_connection_repo.update(
             self.db,
             db_connection=connection,
@@ -3969,6 +3970,16 @@ class McpConnectionService:
             templates[key] = candidate.model_dump(mode="json")
         else:
             del templates[key]
+        if current is not None:
+            left = StoredMcpTemplate.model_validate(current)
+            if data is None or data.url != left.url:
+                await organization_tool_rule_repo.leave_server(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    catalog_key=key,
+                    server=RuleServer.at(left.url).model_dump(mode="json"),
+                    server_name=left.name,
+                )
         await organization_repo.set_mcp_field_templates(self.db, org, templates)
         await record_audit(
             self.db,
@@ -4175,6 +4186,8 @@ class McpConnectionService:
 
         if not update_data:
             return db_connection
+        if moved:
+            await self._leave_server(ctx.organization_id, db_connection)
         connection = await mcp_connection_repo.update(
             self.db, db_connection=db_connection, update_data=update_data
         )
@@ -4203,6 +4216,20 @@ class McpConnectionService:
         )
         return connection
 
+    async def _leave_server(self, organization_id: UUID, connection: McpConnection) -> None:
+        """Keep the tool rules about a shared connection on the server it is leaving.
+
+        Whoever may move or delete a connection need not be allowed to lift a rule.
+        """
+        tools = (tool.get("name") for tool in connection.last_tools or ())
+        await organization_tool_rule_repo.leave_server(
+            self.db,
+            organization_id=organization_id,
+            connection_id=connection.id,
+            server=RuleServer.at(connection.url, tools).model_dump(mode="json"),
+            server_name=connection.name,
+        )
+
     async def delete_for_org(self, ctx: AuthContext, *, connection_id: UUID) -> None:
         db_connection = await self._get_org(ctx, connection_id)
         # Any trigger webhook this account registered is deregistered first,
@@ -4213,14 +4240,7 @@ class McpConnectionService:
         from app.services.agent_trigger import AgentTriggerService
 
         await AgentTriggerService(self.db).release_connection(ctx, connection_id)
-        # A rule about this connection keeps covering the others to the same server.
-        await organization_tool_rule_repo.follow_server(
-            self.db,
-            organization_id=ctx.organization_id,
-            connection_id=connection_id,
-            server_address=server_address(db_connection.url),
-            server_name=db_connection.name,
-        )
+        await self._leave_server(ctx.organization_id, db_connection)
         await mcp_connection_repo.delete(self.db, db_connection=db_connection)
         await resource_grant_repo.delete_for_resource(
             self.db,

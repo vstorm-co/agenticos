@@ -40,10 +40,17 @@ class OrganizationToolRule(Base, TimestampMixin):
 
     capability_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Not a foreign key: deleting a connection must not take its rule away, and the
-    # rule keeps covering other connections to the server through `server_address`.
+    # rule keeps covering other connections to the server through `servers`.
     connection_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
-    server_address: Mapped[str | None] = mapped_column(String(2048), nullable=True)
-    """The server's host and port when the rule was written - see `server_address`."""
+    servers: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+    """Where the MCP server was when the rule was written, then each address it left since.
+
+    Each is a :class:`app.agents.tool_rules.RuleServer`. The rule keeps covering them, or
+    moving a connection away would lift it, and whoever may move one need not be allowed
+    to write rules.
+    """
 
     catalog_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     server_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -73,7 +80,9 @@ class OrganizationToolRule(Base, TimestampMixin):
             name="ck_tool_rule_source",
         ),
         CheckConstraint(
-            "(connection_id IS NULL) = (server_address IS NULL)", name="ck_tool_rule_address"
+            "(connection_id IS NULL OR servers <> '[]'::jsonb)"
+            " AND (source = 'mcp' OR servers = '[]'::jsonb)",
+            name="ck_tool_rule_servers",
         ),
         CheckConstraint(
             "tool IS NOT NULL OR conditions = '[]'::jsonb", name="ck_tool_rule_conditions"

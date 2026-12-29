@@ -26,6 +26,8 @@ from app.agents.tool_rules import (
     McpToolSelector,
     PlatformToolSelector,
     RuleInForce,
+    RuleServer,
+    ToolSelector,
     ToolSource,
     argument_problems,
     arguments_unchecked,
@@ -79,22 +81,29 @@ async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleIn
     ]
 
 
-def _servers(
-    found: RuleWithServer, service: CatalogEntry | None
-) -> dict[str, frozenset[str] | None]:
-    """Where the server of a rule is, and the tools it is known to have there.
+def _servers(found: RuleWithServer, service: CatalogEntry | None) -> list[RuleServer]:
+    """Every address the server of a rule has or had, and the tools it is known to have there.
 
-    Both the host the rule was written for and the one its connection leads to since.
+    A host of the catalog is one service's own, so every tool there counts.
     """
-    servers: dict[str, frozenset[str] | None] = {}
-    if found.rule.server_address:
-        servers[found.rule.server_address] = None
+    servers = _kept(found.rule)
     if service is not None and service.url:
-        servers[server_address(service.url)] = None
+        servers.append(RuleServer.at(service.url))
     if found.server_url:
-        names = frozenset(name for name in found.server_tools or () if isinstance(name, str))
-        servers[server_address(found.server_url)] = names or None
-    return servers
+        servers.append(RuleServer.at(found.server_url, found.server_tools or ()))
+    return [
+        RuleServer(address=server.address) if server.address.host in _catalog_hosts() else server
+        for server in servers
+    ]
+
+
+@cache
+def _catalog_hosts() -> frozenset[str]:
+    return frozenset(server_address(entry.url).host for entry in mcp_catalog.CATALOG if entry.url)
+
+
+def _kept(rule: OrganizationToolRule) -> list[RuleServer]:
+    return [RuleServer.model_validate(server) for server in rule.servers]
 
 
 def stored_rule(row: OrganizationToolRule) -> OrganizationToolRuleSpec:
@@ -121,7 +130,7 @@ class _Server:
     """The MCP server a rule is about, as the row keeps it."""
 
     name: str
-    address: str | None = None
+    servers: Sequence[RuleServer] = ()
 
 
 @dataclass(frozen=True)
@@ -227,6 +236,20 @@ def _changed(rule: OrganizationToolRuleSpec, data: ToolRuleUpdate) -> Organizati
     return OrganizationToolRuleSpec(decision=decision, tool=tool, when=when, every_time=every_time)
 
 
+def _same_server(tool: ToolSelector, other: ToolSelector) -> bool:
+    return (
+        isinstance(tool, McpToolSelector)
+        and isinstance(other, McpToolSelector)
+        and (tool.connection_id, tool.catalog_key) == (other.connection_id, other.catalog_key)
+    )
+
+
+def _kept_with(row: OrganizationToolRule, server: _Server) -> list[RuleServer]:
+    """The addresses a rule keeps, with the tools that its server is known to have now."""
+    now = {one.address: one for one in server.servers}
+    return [now.get(one.address, one) for one in _kept(row)]
+
+
 def _columns(rule: OrganizationToolRuleSpec, server: _Server | None) -> RuleColumns:
     selector = rule.tool
     return RuleColumns(
@@ -238,20 +261,28 @@ def _columns(rule: OrganizationToolRuleSpec, server: _Server | None) -> RuleColu
         ),
         connection_id=selector.connection_id if isinstance(selector, McpToolSelector) else None,
         catalog_key=selector.catalog_key if isinstance(selector, McpToolSelector) else None,
-        server_address=server.address if server else None,
+        servers=[one.model_dump(mode="json") for one in server.servers] if server else [],
         server_name=server.name if server else None,
         conditions=[condition.model_dump(mode="json") for condition in rule.when],
         every_time=rule.every_time,
     )
 
 
-async def _read(row: OrganizationToolRule, connection: McpConnection | None) -> ToolRuleRead:
+async def _read(
+    row: OrganizationToolRule, connection: McpConnection | None, service: CatalogEntry | None
+) -> ToolRuleRead:
     rule = stored_rule(row)
+    hosts = [server.address.host for server in _kept(row)]
+    url = connection.url if connection else service.url if service else None
+    if url:
+        hosts.append(server_address(url).host)
+    current = hosts[-1] if hosts else None
     return ToolRuleRead(
         **dict(rule),
         id=row.id,
         server_name=connection.name if connection else row.server_name,
-        server_address=server_address(connection.url) if connection else row.server_address,
+        server_address=current,
+        former_addresses=[host for host in dict.fromkeys(hosts) if host != current],
         warnings=_warnings(
             rule,
             await _target(rule, connection),
@@ -261,6 +292,27 @@ async def _read(row: OrganizationToolRule, connection: McpConnection | None) -> 
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+async def _read_all(
+    db: AsyncSession, organization_id: UUID, rows: Sequence[OrganizationToolRule]
+) -> list[ToolRuleRead]:
+    connections = await mcp_connection_repo.get_org_scoped_by_ids(
+        db,
+        connection_ids=[row.connection_id for row in rows if row.connection_id is not None],
+        organization_id=organization_id,
+    )
+    services = await mcp_catalog.entries_for(
+        db, {row.catalog_key for row in rows if row.catalog_key}, organization_id=organization_id
+    )
+    return [
+        await _read(
+            row,
+            connections.get(row.connection_id) if row.connection_id else None,
+            services.get(row.catalog_key or ""),
+        )
+        for row in rows
+    ]
 
 
 async def _check_arguments(
@@ -289,21 +341,8 @@ class ToolRuleService:
 
     async def list(self, ctx: AuthContext) -> ToolRuleList:
         """The organization's rules, each with what could not be checked about it."""
-        rows = [
-            found.rule
-            for found in await organization_tool_rule_repo.list_for_org(
-                self.db, ctx.organization_id
-            )
-        ]
-        connections = await mcp_connection_repo.get_org_scoped_by_ids(
-            self.db,
-            connection_ids=[row.connection_id for row in rows if row.connection_id is not None],
-            organization_id=ctx.organization_id,
-        )
-        items = [
-            await _read(row, connections.get(row.connection_id) if row.connection_id else None)
-            for row in rows
-        ]
+        found = await organization_tool_rule_repo.list_for_org(self.db, ctx.organization_id)
+        items = await _read_all(self.db, ctx.organization_id, [rule.rule for rule in found])
         return ToolRuleList(items=items, total=len(items))
 
     async def create(self, ctx: AuthContext, rule: OrganizationToolRuleSpec) -> ToolRuleRead:
@@ -334,7 +373,8 @@ class ToolRuleService:
             "tool_rule.created",
             {"rule": rule.model_dump(mode="json"), "server_name": row.server_name},
         )
-        return await _read(row, connection)
+        [created] = await _read_all(self.db, ctx.organization_id, [row])
+        return created
 
     async def update(self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate) -> ToolRuleRead:
         """Change a rule, and end the standing consents to it.
@@ -345,13 +385,16 @@ class ToolRuleService:
         row = await self._get(ctx, rule_id)
         before = stored_rule(row)
         rule = _changed(before, data)
-        connection = await self._connection(ctx, rule)
         if rule == before:
-            return await _read(row, connection)
+            [unchanged] = await _read_all(self.db, ctx.organization_id, [row])
+            return unchanged
+        connection = await self._connection(ctx, rule)
         named = row.server_name
-        server = None if named is None else _Server(named, row.server_address)
+        server = None if named is None else _Server(named, _kept(row))
         if rule.tool != before.tool:
             server = await self._checked_server(ctx, rule, connection)
+            if server is not None and _same_server(rule.tool, before.tool):
+                server = _Server(server.name, _kept_with(row, server))
         if (rule.tool, rule.when) != (before.tool, before.when):
             await _check_arguments(rule, connection, conditions_sent=data.when is not None)
         row = await organization_tool_rule_repo.replace(
@@ -370,7 +413,8 @@ class ToolRuleService:
                 "consents_ended": ended,
             },
         )
-        return await _read(row, connection)
+        [changed] = await _read_all(self.db, ctx.organization_id, [row])
+        return changed
 
     async def delete(self, ctx: AuthContext, rule_id: UUID) -> None:
         """Lift a rule. The standing consents to it go with it."""
@@ -471,14 +515,17 @@ class ToolRuleService:
                     raise refused_field(
                         "tool.mcp.catalog_key", "No service in the catalog has this key."
                     )
-                return _Server(entry.name)
+                return _Server(entry.name, [RuleServer.at(entry.url)] if entry.url else [])
             # A connection the caller cannot open is answered like one that does not
             # exist, so a guessed id tells nothing.
             if connection is None or not await self._reachable(ctx, connection):
                 raise refused_field(
                     "tool.mcp.connection_id", "The organization has no such connection."
                 )
-            return _Server(connection.name, server_address(connection.url))
+            # Which tools the server has matters only to a rule about all of them.
+            tools = connection.last_tools or () if selector.tool is None else ()
+            names = [tool.get("name") for tool in tools]
+            return _Server(connection.name, [RuleServer.at(connection.url, names)])
         target = await _target(rule, None)
         if not target.exists:
             if isinstance(selector, CapabilityToolSelector) and selector.capability_id not in {
