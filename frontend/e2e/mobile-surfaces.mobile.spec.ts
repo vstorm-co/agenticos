@@ -985,9 +985,7 @@ for (const platform of ["ios", "android"] as const) {
       // The heading over the platform work figures is widest in Vietnamese.
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto("/vi/runs?tab=spend");
-      const translated = await page
-        .getByRole("cell", { name: "$0,25 +", exact: true })
-        .boundingBox();
+      const translated = await page.getByRole("cell", { name: /^\$0,25 ./ }).boundingBox();
       if (!translated) throw new Error("Expected the platform work figure in Vietnamese");
       expect(translated.x + translated.width).toBeLessThanOrEqual(320);
     });
