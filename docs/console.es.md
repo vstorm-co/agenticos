@@ -1,5 +1,5 @@
 ---
-source_sha: "d07845fb24a8"
+source_sha: "48969ce4fca7"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1169,8 +1169,16 @@ Los avisos del dictado aparecen sobre el editor: la petición de permiso, un mic
 ausente, los últimos 30 segundos, cinco segundos sin sonido, una grabación de
 menos de un segundo (no se envía), una grabación detenida en el límite y cada
 fallo. Cuántas palabras se insertaron se anuncia al lector de pantalla en lugar
-de mostrarse, porque las palabras están en el cuadro. Una grabación que no se
-pudo transcribir se guarda hasta que pulses **Retry** o **Discard**.
+de mostrarse, porque las palabras están en el cuadro.
+
+Una grabación que falló por un motivo que reenviarla puede resolver - un error o
+un tiempo de espera agotado del proveedor, la red, el límite por minuto - se
+guarda hasta que pulses **Retry** o **Discard**. Cualquier otro fallo no guarda
+nada. La mayoría fallaría de la misma forma otra vez: no se oyó voz, una
+grabación demasiado grande, el dictado sin configurar o mal configurado, como
+cuando un servidor de transcripción no responde en JSON. Una grabación rechazada
+porque se cerró tu sesión o no puedes dictar a ese agente tampoco se guarda:
+vuelve a grabar cuando hayas iniciado sesión o tengas acceso.
 
 El brillo alrededor del cuadro de una página alojada mientras hablas sigue a **Voice glow** en
 **Settings → Profile → Appearance**, junto al tema y a **Motion**: **Vivid**,

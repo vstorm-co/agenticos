@@ -18,8 +18,17 @@ def wav_chunk(kind: bytes, body: bytes, *, declared: int | None = None) -> bytes
     return kind + struct.pack("<I", size) + body + (b"\x00" if len(body) % 2 else b"")
 
 
-def wav_fmt(*, tag: int = 1, channels: int = 1, rate: int = 16_000, bits: int = 16) -> bytes:
-    block_align = channels * bits // 8
+def wav_fmt(
+    *,
+    tag: int = 1,
+    channels: int = 1,
+    rate: int = 16_000,
+    bits: int = 16,
+    block_align: int | None = None,
+) -> bytes:
+    """A `fmt ` chunk; `block_align` overrides the frame size its channels and width make."""
+    if block_align is None:
+        block_align = channels * ((bits + 7) // 8)
     body = struct.pack("<HHIIHH", tag, channels, rate, rate * block_align, block_align, bits)
     return wav_chunk(b"fmt ", body)
 
@@ -31,7 +40,7 @@ def wav(*chunks: bytes) -> bytes:
 
 def pcm_wav(seconds: float, *, rate: int = 16_000, channels: int = 1, bits: int = 16) -> bytes:
     """Silence of `seconds`, as the composer's WAV encoder writes it."""
-    frames = round(seconds * rate) * channels * bits // 8
+    frames = round(seconds * rate) * channels * ((bits + 7) // 8)
     return wav(
         wav_fmt(channels=channels, rate=rate, bits=bits), wav_chunk(b"data", b"\x00" * frames)
     )
@@ -40,19 +49,51 @@ def pcm_wav(seconds: float, *, rate: int = 16_000, channels: int = 1, bits: int 
 # -- Ogg ----------------------------------------------------------------------
 
 
+OGG_BEGINS = 0x02
+"""The header-type flag on the first page of a logical stream."""
+
+
+def _ogg_crc_table() -> tuple[int, ...]:
+    table = []
+    for byte in range(256):
+        remainder = byte << 24
+        for _ in range(8):
+            remainder = (remainder << 1) ^ 0x04C11DB7 if remainder & 0x80000000 else remainder << 1
+        table.append(remainder & 0xFFFFFFFF)
+    return tuple(table)
+
+
+_OGG_CRC_TABLE = _ogg_crc_table()
+
+
+def ogg_checksum(page: bytes) -> int:
+    """Ogg's CRC-32 the way libogg computes it, a byte at a time from a table.
+
+    Written out rather than taken from the reader, which gets the same figure
+    from `zlib` by reversing bits: the two agreeing is the test of that trick.
+    """
+    crc = 0
+    for byte in page:
+        crc = ((crc << 8) & 0xFFFFFFFF) ^ _OGG_CRC_TABLE[(crc >> 24) ^ byte]
+    return crc
+
+
 def ogg_page(
-    payload: bytes, *, granule: int, serial: int = 7, sequence: int = 0, version: int = 0
+    payload: bytes,
+    *,
+    granule: int,
+    serial: int = 7,
+    sequence: int = 0,
+    version: int = 0,
+    flags: int = 0,
+    bad_checksum: bool = False,
 ) -> bytes:
-    """One Ogg page. The CRC is left zero: nothing that measures a length checks it."""
+    """One Ogg page, its checksum the one its bytes make - or one bit off it."""
     lacing = [255] * (len(payload) // 255) + [len(payload) % 255]
-    header = (
-        b"OggS"
-        + bytes([version, 0])
-        + struct.pack("<qIII", granule, serial, sequence, 0)
-        + bytes([len(lacing)])
-        + bytes(lacing)
-    )
-    return header + payload
+    head = b"OggS" + bytes([version, flags]) + struct.pack("<qII", granule, serial, sequence)
+    tail = bytes([len(lacing)]) + bytes(lacing) + payload
+    checksum = ogg_checksum(head + bytes(4) + tail) ^ (1 if bad_checksum else 0)
+    return head + struct.pack("<I", checksum) + tail
 
 
 def opus_head(*, pre_skip: int = 312) -> bytes:
@@ -66,7 +107,7 @@ def vorbis_id(*, rate: int = 44_100) -> bytes:
 def ogg_opus(seconds: float, *, pre_skip: int = 312, serial: int = 7) -> bytes:
     """An Opus stream ending `seconds` after its pre-skip, as a browser writes it."""
     return (
-        ogg_page(opus_head(pre_skip=pre_skip), granule=0, serial=serial)
+        ogg_page(opus_head(pre_skip=pre_skip), granule=0, serial=serial, flags=OGG_BEGINS)
         + ogg_page(b"OpusTags", granule=0, serial=serial, sequence=1)
         + ogg_page(
             b"\x00" * 300,
@@ -140,23 +181,71 @@ def header_box(kind: bytes, timescale: int, duration: int, *, version: int = 0) 
     return full_box(kind, fields + b"\x00" * 8, version=version)
 
 
-def trak(media_timescale: int | None) -> bytes:
-    """A track whose media header states `media_timescale`, or has no `mdhd` for `None`."""
+def tkhd(track_id: int, *, version: int = 0) -> bytes:
+    """A track header: its times, then the track ID, which is all anything here reads."""
+    times = struct.pack(">QQ" if version == 1 else ">II", 0, 0)
+    return full_box(b"tkhd", times + struct.pack(">II", track_id, 0), version=version)
+
+
+def stts(runs: Sequence[tuple[int, int]]) -> bytes:
+    """A time-to-sample table of `(count, delta)` runs."""
+    entries = b"".join(struct.pack(">II", *run) for run in runs)
+    return full_box(b"stts", struct.pack(">I", len(runs)) + entries)
+
+
+def stsz(count: int, *, compact: bool = False) -> bytes:
+    """A sample size table stating `count` samples: `stsz`, or `stz2` for `compact`."""
+    if compact:
+        return full_box(b"stz2", struct.pack(">II", 16, count))
+    return full_box(b"stsz", struct.pack(">II", 0, count))
+
+
+def trak(
+    media_timescale: int | None,
+    *,
+    track_id: int = 1,
+    header_version: int = 0,
+    timed: Sequence[tuple[int, int]] | None = None,
+    sized: int | None = None,
+    sample_table: bytes | None = None,
+    media_extra: bytes = b"",
+) -> bytes:
+    """A track whose media header states `media_timescale`, or has no `mdhd` for `None`.
+
+    `timed` is its time-to-sample table, `(count, delta)` runs; `sized` the sample
+    count its sample size table states, which defaults to the samples `timed` times.
+    `sample_table` replaces both with the `stbl` children given. Without any, the
+    track has no sample table. `media_extra` is appended inside `mdia`.
+    """
     media = box(b"hdlr")
     if media_timescale is not None:
         media += header_box(b"mdhd", media_timescale, 0)
-    return box(b"trak", box(b"tkhd") + box(b"mdia", media))
+    if sample_table is None and (timed is not None or sized is not None):
+        runs = timed or []
+        sample_table = stts(runs) + stsz(sum(run[0] for run in runs) if sized is None else sized)
+    if sample_table is not None:
+        media += box(b"minf", box(b"smhd") + box(b"stbl", box(b"stsd") + sample_table))
+    header = tkhd(track_id, version=header_version)
+    # An edit list and a sound media header, as an encoder writes them, which nothing reads.
+    return box(b"trak", header + box(b"edts") + box(b"mdia", media + media_extra))
 
 
-def mvex(*, trex_duration: int = 0, mehd: int | None = None) -> bytes:
+def mvex(
+    *, trex_duration: int = 0, mehd: int | None = None, defaults: dict[int, int] | None = None
+) -> bytes:
+    """Movie extends: `defaults` maps track IDs to their `trex` sample duration,
+    `{1: trex_duration}` unless given."""
     body = b"" if mehd is None else full_box(b"mehd", struct.pack(">I", mehd))
-    body += full_box(b"trex", struct.pack(">IIIII", 1, 1, trex_duration, 0, 0))
+    for track_id, duration in (defaults or {1: trex_duration}).items():
+        body += full_box(b"trex", struct.pack(">IIIII", track_id, 1, duration, 0, 0))
     return box(b"mvex", body)
 
 
-def tfhd(*, default_duration: int | None = None, base_offset: bool = False) -> bytes:
+def tfhd(
+    *, default_duration: int | None = None, base_offset: bool = False, track_id: int = 1
+) -> bytes:
     flags = 0x020000  # default-base-is-moof, which nothing here reads
-    fields = struct.pack(">I", 1)
+    fields = struct.pack(">I", track_id)
     if base_offset:
         flags |= 0x01
         fields += struct.pack(">Q", 0)

@@ -963,6 +963,41 @@ describe("the chat container - server dictation", () => {
     expect(document.querySelector('[data-tour="chat-composer"]')).toHaveClass("rounded-t-none");
   });
 
+  it.each([
+    [
+      "a Builder, who may fix the connection, what to check",
+      "builder",
+      "connections:manage",
+      "Make sure its connection asks for json (set through the API), and check the connection's address.",
+    ],
+    [
+      "an org:settings holder, who may not, to ask an admin",
+      "custom",
+      "org:settings",
+      "Ask an organization admin to check the transcription server.",
+    ],
+  ])("tells %s on a server that answered no JSON", async (_label, role, permission, advice) => {
+    // The fix is on the server's connection: `connections:manage`, not the
+    // Voice settings `org:settings` opens.
+    const fallback = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/me/permissions"
+        ? Promise.resolve({
+            organization_id: "org-1",
+            role,
+            is_app_admin: false,
+            permissions: [{ permission, scope: "all" }],
+          })
+        : fallback(url),
+    );
+    dictation.phase = "failed";
+    dictation.reason = "not_json";
+    mount();
+
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(alert).toHaveTextContent(advice));
+  });
+
   it("tells the recorder the format the agent's readiness names", async () => {
     // A deployment that accepts compressed audio, and an agent on a provider
     // that takes WebM: the backend says so, not a list of providers kept here.

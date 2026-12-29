@@ -145,6 +145,82 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Apply `0518_zalo_channel.py`, which lets `agent_exposures.surface` be `zalo`.
   Its downgrade deletes Zalo bots and their bindings.
+### Added
+
+- Transcribe on your own server. A Whisper on your network, behind an
+  OpenAI-compatible `/audio/transcriptions` route, is a service connection of
+  the new kind `speech` (provider `openai_compatible`), with an optional key
+  and the `response_format` to ask for. The organization's speech-to-text
+  default names it in place of a key (`speech_to_text_service_id`), so
+  dictation and channel voice notes inherit it, and
+  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Moving the
+  connection to another address unnames it until the organization chooses it
+  again, and deleting it unnames it for good; either is recorded in each
+  organization's audit log as `organization.speech_server_unnamed`. A
+  recording sent after that commits is refused rather than sent to the new
+  address on the old choice. Choosing, changing or clearing the server is
+  audited as `organization.speech_server_changed`. A settings change racing a
+  move or a deletion of the server waits for it, and may then be refused with
+  nothing saved: with a 400 when the server it relied on is no longer named,
+  or a 409 `CONCURRENT_CHANGE` when another request named a different one
+  meanwhile; one that waited for the organization's deletion is answered 404.
+  Turn a server off before deleting it: the deletion waits for every
+  transcription still being recorded on it, a channel turn's until the turn
+  commits, where turning it off waits for none.
+  The server's answer is bounded (unencoded, 4 MB, 60 seconds, no
+  redirect, a length and a transcript no longer than the recording's measured
+  length could hold), and its usage row names the connection, or none once it
+  is deleted. A server that answers no JSON is refused as `not_json`, which
+  says to ask for `json` or to check the connection's address; the console's
+  dictation then tells whoever may manage connections what to check, and a
+  hosted page or a widget says voice input is unavailable, rather than
+  offering to retry. Dictation readiness reports a missing server as
+  `no_server`. Agents and channel bots cannot name a server of their own yet,
+  and the console does not offer one yet: set it through the API. See
+  [the ML services](docs/ml-services.md#a-self-hosted-server).
+
+### Fixed
+
+- Deleting an organization no longer deadlocks with an edit or a deletion of
+  one of its service connections running at the same time, which PostgreSQL
+  broke by failing one of the two: the deletion locks the organization's
+  connections before the organization, without holding off a write that only
+  refers to one, and records `organization.deleted` in the audit log after its
+  teardown rather than before it.
+  Where another change holds one of those connections when the deletion comes
+  to remove it, the deletion is refused with a 409 `CONCURRENT_CHANGE` and
+  nothing is deleted; try again. A transcription being recorded on one of the
+  organization's servers, or a collection being created on one of its
+  connections, at that moment can cause the same refusal.
+- A chained Ogg recording - streams one after another, as two recordings
+  joined end to end are - is measured at the length of all of them, not of the
+  first. Dictation's limit, a channel's longest voice note and a self-hosted
+  server's bound on its answer all read that length, so a second's stream in
+  front of a long one no longer passes for a second. Every whole Ogg page's
+  checksum is verified, as a decoder does: a page whose checksum fails, or of
+  a version other than 0, is one a decoder drops while still playing the pages
+  hidden inside it, so it now makes the length unknown rather than letting a
+  minute pass for a second. So do junk between pages and a stream that does
+  not start with an Opus or Vorbis header.
+- A WAV whose frame size is not what its channels and sample width make is
+  an unknown length, rather than a minute measured at 29 milliseconds. An
+  MP4's length is at least each track's sample durations added up, so a
+  movie header rewritten to say a second no longer shortens a minute, and a
+  fragment is counted in its own track's timescale rather than the first
+  track's, after the samples the movie holds, and with every sample counted
+  where decode times step back. A sample table timing other samples than
+  its `stsz` or `stz2` sizes, a second box of a kind a track holds one of, a
+  fragment of a track the movie does not have, a run on a default duration
+  nothing states, or samples that take no time is an unknown length.
+
+### Upgrading
+
+- Migration `0518_speech_service_connections` adds `speech` to the service
+  connection kinds, a `response_format` column on service connections,
+  `speech_to_text_service_id` on organizations and `service_connection_id` on
+  ML usage rows. Nothing existing changes. Downgrading refuses while a `speech`
+  connection exists or an organization's speech-to-text default is
+  `openai_compatible`.
 
 ## [1.134.0] - 2026-12-25
 

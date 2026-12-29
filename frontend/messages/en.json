@@ -2994,6 +2994,8 @@
         "keptBody": "Your {duration} recording is kept until you retry or discard it.",
         "notSetUpTitle": "Dictation isn't set up.",
         "notSetUpBody": "This agent's speech-to-text provider has no usable key any more.",
+        "notJson": "<strong>Dictation isn't set up correctly.</strong> The transcription server didn't answer in a format dictation can read. Ask an organization admin to check the transcription server.",
+        "notJsonAdmin": "<strong>Dictation isn't set up correctly.</strong> The transcription server didn't answer in JSON. Make sure its connection asks for json (set through the API), and check the connection's address.",
         "speechDenied": "Allow Speech Recognition for this app in iOS Settings, then try dictating again."
       },
       "pill": "Dictation",

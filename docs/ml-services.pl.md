@@ -1,5 +1,5 @@
 ---
-source_sha: "1017d37ae720"
+source_sha: "15e7cae9508e"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -144,15 +144,8 @@ Każdy poziom konfigurujący zamianę mowy na tekst działa tak samo: model to w
 z katalogu zamiany mowy na tekst, a klucz to sekret z vaultu wskazany obok niego.
 Żaden profil modelu nie jest czytany — profile służą runom tekstowym — i nic nie
 wybiera klucza tylko dlatego, że jest jedynym dla danego dostawcy. Przy dwóch
-kluczach OpenAI w vaulcie płaci ten, który wskazano.
-
-!!! note "Nie ma jeszcze własnego serwera zamiany mowy na tekst"
-
-    Każdy dostawca z katalogu jest osiągany pod własnym adresem, z kluczem.
-    Serwer bez klucza w twojej sieci — Whisper za API zgodnym z OpenAI — nie
-    jest dziś osiągalny. To planowany kolejny krok:
-    [połączenie usługi](configuration.md) nowego rodzaju, `speech`, wskazywana
-    zamiast klucza, tak jak kolekcje wskazują już serwer embeddingów albo OCR.
+kluczach OpenAI w vaulcie płaci ten, który wskazano. Jedynym wyjątkiem jest
+[własny serwer](#a-self-hosted-server), wskazywany zamiast klucza.
 
 Odmowa mówi dlaczego w `details.reason`, tutaj i przy
 [dyktowaniu](#dictation-in-chat) tak samo. Własny tekst błędu dostawcy trafia do
@@ -161,12 +154,97 @@ URL żądania razem z kluczem.
 
 | `reason` | Status | Co się stało |
 |---|---|---|
-| `not_configured` | 503 | Dla dostawcy nie wskazano użytecznego klucza — nie wybrano go, usunięto go albo ten poziom nie może go już używać; przy dyktowaniu także brak skonfigurowanego dyktowania na serwerze |
+| `not_configured` | 503 | Dla dostawcy nie wskazano użytecznego klucza — nie wybrano go, usunięto go albo ten poziom nie może go już używać — albo, dla własnego serwera, użytecznego serwera; przy dyktowaniu także brak skonfigurowanego dyktowania na serwerze |
 | `empty` | 400 | Silnik nie usłyszał mowy albo nagranie nie ma bajtów |
 | `unsupported_type` | 400 | Tylko dyktowanie: nagranie nie jest WAV z 16-bitowym PCM 16 kHz mono — ani, gdy wdrożenie przyjmuje skompresowany dźwięk, WebM, Ogg czy MP4 — albo, na hostowanej stronie lub w widgecie, nie da się odczytać długości skompresowanego nagrania. `details.accepted` wymienia przyjmowane typy |
 | `too_large` | 400 | Ponad 25 MB albo ponad limit dyktowania organizacji w bajtach lub w zmierzonej długości; `details.limit_seconds` podaje limit |
+| `not_json` | 503 | [Własny serwer](#a-self-hosted-server) odpowiedział czymś innym niż obiekt JSON — ustaw `response_format` połączenia na `json` lub, jeśli nigdy nie odpowiada JSON-em, sprawdź jego adres |
 | `provider_error` | 503 | Dostawca odrzucił żądanie albo nie zdołał go obsłużyć |
 | `timeout` | 503 | Dostawca nie odpowiedział w ciągu 60 sekund |
+
+#### Własny serwer { #a-self-hosted-server }
+
+Whisper w twojej sieci, za trasą `/audio/transcriptions` zgodną z OpenAI, to
+[połączenie usługi](configuration.md) rodzaju `speech` z dostawcą
+`openai_compatible`, rejestrowane przez `POST /api/v1/service-connections` tak jak
+serwer embeddingów albo OCR — na przykład serwer whisper.cpp za adapterem
+zgodnym z OpenAI. Połączenie przechowuje adres, opcjonalny klucz z
+vaultu — klucz `openai_compatible`, dla serwera, który go wymaga; połączenie całego
+wdrożenia jest bez klucza — oraz `response_format`, o który prosi: `json`,
+`verbose_json` (tak serwer Whisper podaje długość nagrania) albo żaden, czyli
+domyślny serwera. Adres podlega tej samej regule co każdy adres połączenia: bez
+danych logowania, bez query stringa, nigdy host link-local ani usługa metadanych
+instancji.
+
+Zostaw `response_format` pusty tylko dla serwera, który domyślnie odpowiada JSON-em:
+serwer, którego domyślnym formatem jest `text`, kończy każde nagranie błędem
+`not_json`, więc poproś go o `json`.
+
+Domyślne ustawienie zamiany mowy na tekst organizacji wskazuje połączenie
+**zamiast klucza**: `speech_to_text_provider` `openai_compatible`,
+`speech_to_text_model` nazwa, pod którą serwer zna swój model — katalog nie
+wymienia żadnego, więc każda nazwa jest przyjmowana — i `speech_to_text_service_id`
+połączenie. Agenci i boty kanałów, które nie wskazują własnej pary, dziedziczą je,
+więc dyktowanie w kompozytorze i wiadomości głosowe z kanału też trafiają na ten
+serwer. Wskazanie połączenia z kluczem wymaga `connections:view`, bo jego klucz
+płaci wtedy za każde nagranie.
+
+Wybranie, zmiana albo usunięcie serwera trafia do dziennika audytu organizacji
+jako `organization.speech_server_changed`, z połączeniem sprzed zmiany i po niej.
+
+Przeniesienie połączenia pod inny adres usuwa je z ustawień każdej organizacji,
+która je wybrała: kto może edytować połączenie, nie jest tym, kto wybrał, dokąd
+trafiają nagrania. Para czeka więc, aż `org:settings` znów wybierze serwer, tak
+jak po usunięciu połączenia. Nagranie, które jest już w drodze, gdy przeniesienie
+zostaje zatwierdzone, też za nim nie podąża: wybór organizacji i adres serwera są
+odczytywane razem przy wysyłce, więc jest odrzucane jako `not_configured`.
+Dziennik audytu każdej organizacji zapisuje usunięcie wskazania, przez
+przeniesienie albo usunięcie połączenia, jako
+`organization.speech_server_unnamed`.
+
+Przed usunięciem serwer należy wyłączyć (`is_active: false`). Usunięcie
+połączenia czeka na każdą transkrypcję, która wciąż jest na nim zapisywana —
+transkrypcję tury kanału, aż tura zostanie zatwierdzona po ostatniej wiadomości
+głosowej, a przy połączeniu całego wdrożenia transkrypcje każdej organizacji —
+natomiast wyłączenie nie czeka na żadną, a po jego zatwierdzeniu żadne nagranie
+już do niego nie trafia.
+
+Na tym endpoincie `service_id` wskazuje połączenie dla `openai_compatible`; bez
+niego używany jest domyślny serwer organizacji, i to tylko dla tego dostawcy.
+Wskazane tu połączenie, którego organizacja nie widzi albo które usunięto,
+odpowiada 404; połączenie innego rodzaju lub dostawcy albo wyłączone jest
+odrzucane z 400 na `service_id`, a nazwa połączenia pojawia się w tym komunikacie
+tylko dla wywołującego z `connections:view`.
+
+`not_configured` dotyczy tego, co wychodzi przy wysyłaniu nagrania: nie wybrano
+domyślnego serwera albo wybrany został od tego czasu usunięty, przeniesiony,
+wyłączony lub nie ma już klucza zapisanego dla swojego adresu — ten sam powód co
+brakujący klucz dostawcy — albo połączenie bez klucza, wskazane przez
+wywołującego bez `connections:view`, dostało od tego czasu klucz. [Sprawdzenie
+gotowości dyktowania](#dictation-in-chat) zgłasza go jako `no_server`.
+
+Serwer to to, na co wskazała organizacja, a nie dostawca, więc jego odpowiedź
+jest ograniczona: zamawiana i przyjmowana bez kodowania, czytana w ciągu 60
+sekund i porzucana powyżej 4 MB, zanim zostanie sparsowana, nigdy nie podąża za
+przekierowaniem.
+
+Podana przez serwer długość nagrania, która trafia do dziennika użycia, jest
+ograniczona do długości zmierzonej tutaj — odczytanej z kontenera lub próbek
+nagrania albo podanej przez platformę kanału — i nigdy do więcej niż doby; jego
+transkrypcja do 30 znaków na sekundę tej długości i nigdy więcej niż 100 000
+znaków. Liczba bajtów nie ogranicza żadnej z nich: Opus prawie nic nie zużywa na
+ciszę, więc cicha minuta może zająć mniej bajtów, niż wymagałaby jego najniższa
+przepływność. Jego wiersz użycia wskazuje połączenie, tam gdzie wiersz dostawcy
+wskazuje klucz.
+
+Dwóch rzeczy jeszcze nie ma. Agent ani bot kanału nie może wskazać własnego
+serwera: taki, który wskazuje `openai_compatible`, jest odrzucany z odesłaniem do
+ustawień organizacji. A karta Głos w konsoli i formularz połączenia nie oferują
+serwera: rejestruje się go i wybiera przez API. Trasa katalogu zamiany mowy na
+tekst, `GET /api/v1/providers/speech-to-text-models`, wymienia tylko dostawców i
+ich modele, więc selektory konsoli się nie zmieniają. Karta Głos nie nazywa
+niegotową pary serwera, której nie umie pokazać, a Knowledge → Integrations nie
+wymienia połączeń `speech`.
 
 #### Dyktowanie w czacie { #dictation-in-chat }
 
@@ -205,8 +283,9 @@ przeciwnym razie.
 
 Gdy jest fałszywe,
 `unavailable` mówi, czego brakuje: `no_provider` (żaden poziom nie wskazuje
-pary), `not_offered` (katalog ją wycofał) albo `no_key` (nie wskazano
-użytecznego klucza — wybierz go).
+pary), `not_offered` (katalog ją wycofał), `no_key` (nie wskazano
+użytecznego klucza — wybierz go) albo `no_server` (nie wskazano użytecznego
+[własnego serwera](#a-self-hosted-server) — wybierz go).
 Formularz embeda czyta `server_available`, bo
 [hostowana strona i widget](channels.md#dictation-on-a-widget-or-a-hosted-page)
 nie zależą od przełącznika agenta w `/chat`.
@@ -243,12 +322,14 @@ którą limit żądań wdrożenia odrzuca, zanim trasa ruszy, dostaje 413 bez
 
 Potem **długość jest mierzona**, zanim dostawca zostanie wywołany, a nagranie
 dłuższe niż `dictation_max_seconds` jest odrzucane jako `too_large`, z trzema
-sekundami zapasu, bo pole wiadomości zatrzymuje nagranie przy takcie co sekundę.
-Dla PCM długość to policzone próbki, dokładnie. Długość skompresowanego
-nagrania jest odczytywana z jego własnego nagłówka — ostatniej strony Ogg,
-znaczników czasu bloków WebM, nagłówków filmu albo fragmentów MP4 — który plik
-zbudowany ręcznie może zaniżyć. Nagranie, którego długości nie da się odczytać,
-jest tu przyjmowane w granicach limitu bajtów;
+sekundami zapasu, bo pole wiadomości zatrzymuje nagranie przy takcie co
+sekundę. Dla PCM długość to policzone próbki, dokładnie. Długość
+skompresowanego nagrania jest odczytywana z jego własnego nagłówka — najdalszej
+pozycji granuli każdego strumienia Ogg, po sprawdzeniu sumy kontrolnej każdej
+pełnej strony, z sumowaniem strumieni połączonych jeden po drugim, znaczników
+czasu bloków WebM, nagłówka filmu, tablic próbek albo nagłówków fragmentów MP4 —
+który plik zbudowany ręcznie może zaniżyć. Nagranie, którego długości nie da
+się odczytać, jest tu przyjmowane w granicach limitu bajtów;
 [hostowana strona i widget](channels.md#what-it-costs-and-what-bounds-it) je
 odrzucają.
 

@@ -2978,6 +2978,8 @@
         "keptBody": "Je opname van {duration} blijft bewaard totdat je het opnieuw probeert of de opname verwijdert.",
         "notSetUpTitle": "Dicteren is niet ingesteld.",
         "notSetUpBody": "De spraak-naar-tekstprovider van deze agent heeft geen bruikbare sleutel meer.",
+        "notJson": "<strong>Dicteren is niet goed ingesteld.</strong> De transcriptieserver antwoordde niet in een formaat dat dicteren kan lezen. Vraag een organisatiebeheerder om de transcriptieserver te controleren.",
+        "notJsonAdmin": "<strong>Dicteren is niet goed ingesteld.</strong> De transcriptieserver antwoordde niet in JSON. Zorg dat de verbinding om json vraagt (ingesteld via de API) en controleer het adres van de verbinding.",
         "speechDenied": "Sta spraakherkenning voor deze app toe in de iOS-instellingen en probeer het opnieuw."
       },
       "pill": "Dicteren",

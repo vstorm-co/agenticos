@@ -1,5 +1,5 @@
 ---
-source_sha: "a4ec680fbafa"
+source_sha: "06a177cc88be"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -881,9 +881,10 @@ in das es diktieren könnte, und bekommt 404.
 
 Ablehnungen tragen denselben `details.reason` wie die
 [Route des Eingabefelds](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` oder `too_large`, 503 `not_configured`, `provider_error` oder
-`timeout`. Anders als die Route des Eingabefelds lehnt diese eine komprimierte
-Aufnahme, deren Länge sich nicht lesen lässt, als `unsupported_type` ab
+`unsupported_type` oder `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` oder `timeout`. Anders als die Route des Eingabefelds lehnt
+diese eine komprimierte Aufnahme, deren Länge sich nicht lesen lässt, als
+`unsupported_type` ab
 ([unten](#what-it-costs-and-what-bounds-it)). Alles, was das Embed selbst betrifft - unbekannt, pausiert, nicht auf
 `server`, ein Origin, den es nicht erlaubt -, ist 404. Sobald ein Widget
 zugelassen ist, trägt jede Antwort seinen Origin in
@@ -922,11 +923,14 @@ abgelehnt, mit drei Sekunden Spielraum dafür, dass der Browser nur einmal pro
 Sekunde stoppt. Standardmäßig ist eine Aufnahme rohes PCM, und ihre Länge ist
 ihre Größe - der Server zählt die Samples, also kann die Zahl nur stimmen. Wo
 das Deployment komprimiertes Audio annimmt, wird die Länge einer WebM-, Ogg-
-oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der letzten Ogg-Seite, den
-Zeitstempeln der WebM-Blöcke, den Movie- oder Fragment-Headern von MP4 -, und
-eine, deren Länge sich nicht lesen lässt, wird als `unsupported_type`
-abgelehnt. Eine Byte-Grenze allein reicht nicht: Opus mit niedriger Bitrate
-bringt Stunden in den Bytes einer fünfminütigen Aufnahme unter.
+oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der weitesten
+Granule-Position jedes Ogg-Streams, die Prüfsumme jeder vollständigen Seite
+geprüft, zusammengezählt, wenn Streams aneinandergehängt sind, den Zeitstempeln
+der WebM-Blöcke, dem Movie-Header, den Sample-Tabellen oder den Fragment-Headern
+von MP4 -, und eine, deren Länge sich nicht lesen lässt, wird als
+`unsupported_type` abgelehnt. Eine Byte-Grenze allein reicht nicht: Opus mit
+niedriger Bitrate bringt Stunden in den Bytes einer fünfminütigen Aufnahme
+unter.
 
 !!! danger "Der schlimmste Fall für einen geleakten oder öffentlichen Link"
 

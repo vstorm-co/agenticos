@@ -1,5 +1,5 @@
 ---
-source_sha: "a4ec680fbafa"
+source_sha: "06a177cc88be"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -841,9 +841,10 @@ una cabecera propia que solo puede enviar el origen de este despliegue. Un
 
 Los rechazos llevan el mismo `details.reason` que la
 [ruta del composer](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` o `too_large`, 503 `not_configured`, `provider_error` o
-`timeout`. A diferencia de la ruta del composer, esta rechaza como
-`unsupported_type` una grabación comprimida cuya duración no se puede leer
+`unsupported_type` o `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` o `timeout`. A diferencia de la ruta del composer, esta
+rechaza como `unsupported_type` una grabación comprimida cuya duración no se
+puede leer
 ([más abajo](#what-it-costs-and-what-bounds-it)). Todo lo relativo al propio embed - desconocido, en pausa, no en
 `server`, un origen que no permite - es 404. Una vez admitido un widget, cada
 respuesta lleva su origen en `Access-Control-Allow-Origin`, rechazos incluidos;
@@ -880,12 +881,14 @@ que `dictation_max_seconds` se rechaza como `too_large`, con tres segundos de
 margen porque el navegador solo detiene la grabación una vez por segundo. Por
 defecto una grabación es PCM en crudo y su duración es su tamaño: el servidor
 cuenta las muestras, así que la cifra no puede ser otra que la real. Donde el
-despliegue acepta audio comprimido, la duración de una grabación WebM, Ogg o MP4
-se lee de su propia cabecera - la última página Ogg, las marcas de tiempo de los
-bloques WebM, las cabeceras de película o de fragmento de MP4 - y una cuya
-duración no puede leerse se rechaza como `unsupported_type`. Un límite de bytes
-no bastaría: Opus a un bitrate bajo mete horas en los bytes de una grabación de
-cinco minutos.
+despliegue acepta audio comprimido, la duración de una grabación WebM, Ogg o
+MP4 se lee de su propia cabecera - la posición de gránulo más avanzada de cada
+flujo Ogg, con la suma de verificación de cada página completa comprobada,
+sumadas cuando los flujos van encadenados uno tras otro, las marcas de tiempo de
+los bloques WebM, la cabecera de película, las tablas de muestras o las
+cabeceras de fragmento de MP4 - y una cuya duración no puede leerse se rechaza
+como `unsupported_type`. Un límite de bytes no bastaría: Opus a un bitrate bajo
+mete horas en los bytes de una grabación de cinco minutos.
 
 !!! danger "El peor caso para un enlace filtrado o público"
 

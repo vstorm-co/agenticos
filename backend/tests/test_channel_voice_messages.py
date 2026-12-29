@@ -128,6 +128,7 @@ def world() -> Iterator[SimpleNamespace]:
             speech_to_text_provider=None,
             speech_to_text_model=None,
             speech_to_text_secret_id=_ORG_KEY,
+            speech_to_text_service_id=None,
             speech_to_text_language=None,
             dictation_max_seconds=300,
         ),
@@ -458,6 +459,32 @@ class TestWhenItCannotListen:
 
         assert (transcripts, refusals) == (["five minutes"], [])
 
+    @pytest.mark.parametrize(
+        ("measured", "reported", "sent"),
+        [(58.5, 60.0, 58.5), (None, 60.0, 60.0)],
+        ids=["read-off-the-file", "as-the-platform-reported"],
+    )
+    async def test_the_length_it_was_held_to_goes_with_the_recording(
+        self, measured: float | None, reported: float, sent: float
+    ):
+        """What a self-hosted server's answer is bounded by: the length measured here,
+        never one guessed from how few bytes Opus spent on its silences."""
+        adapter = MagicMock()
+        adapter.download_attachment = AsyncMock(return_value=b"OggS...")
+        transcribe = AsyncMock(return_value=_heard("a quiet minute"))
+
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+            patch("app.services.channels.router.measure_audio_seconds", return_value=measured),
+            patch("app.services.channels.router.TranscriptionService.transcribe", transcribe),
+        ):
+            await ChannelMessageRouter()._transcribe(
+                MagicMock(), _bot(), [_voice(seconds=reported)], requested_by=None
+            )
+
+        assert transcribe.await_args.args[0].seconds == sent
+
     async def test_a_voice_note_whose_length_nobody_can_state_is_not_paid_for(self, usage):
         """Codex on #2204: no length from the file or the platform was taken as short,
         which is exactly the file a byte cap does not bound."""
@@ -679,6 +706,32 @@ class TestTheUsageRowAVoiceNoteLeaves:
             )
 
         usage.assert_not_awaited()
+
+    async def test_a_note_heard_on_the_organizations_server_is_recorded_against_it(
+        self, world: SimpleNamespace, usage: AsyncMock
+    ):
+        """A bot that names no pair inherits the organization's server, and its row
+        says which server heard the note, in place of a key."""
+        server = uuid4()
+        world.org.speech_to_text_provider = "openai_compatible"
+        world.org.speech_to_text_model = "whisper-large-v3"
+        world.org.speech_to_text_secret_id = None
+        world.org.speech_to_text_service_id = server
+        adapter = MagicMock()
+        adapter.download_attachment = AsyncMock(return_value=b"ogg-bytes")
+        transcribe = AsyncMock(return_value=_heard("hi", 2.5))
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+            patch("app.services.channels.router.TranscriptionService.transcribe", transcribe),
+        ):
+            await ChannelMessageRouter()._transcribe(
+                MagicMock(), _bot(provider=None, model=None), [_voice()], requested_by=None
+            )
+
+        assert transcribe.await_args.kwargs["service_id"] == server
+        call = usage.await_args.args[1]
+        assert (call.service_id, call.secret_id) == (server, None)
 
 
 class TestWhichEngineAVoiceNoteReaches:

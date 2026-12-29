@@ -1,5 +1,5 @@
 ---
-source_sha: "d07845fb24a8"
+source_sha: "48969ce4fca7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1121,9 +1121,16 @@ Rozpoznawanie w przeglądarce pokazuje **Słuchanie** i akcję **Zakończ dyktow
 Komunikaty dyktowania pojawiają się nad kompozytorem: prośba o uprawnienia, zablokowany albo brakujący mikrofon, ostatnie
 30 sekund, pięć sekund bez dźwięku, nagranie krótsze niż sekunda (nie wysłane),
 nagranie zatrzymane na limicie i każda porażka. Ile słów wstawiono, słyszy
-czytnik ekranu, ale nie jest to pokazywane, bo słowa są w polu. Nagranie, którego
-nie udało się przetranskrybować, jest trzymane, dopóki nie naciśniesz **Ponów**
-albo **Odrzuć**.
+czytnik ekranu, ale nie jest to pokazywane, bo słowa są w polu.
+
+Nagranie, które zawiodło z powodu, który ponowne wysłanie może usunąć - błąd lub
+przekroczenie czasu po stronie providera, sieć, limit na minutę - jest trzymane,
+dopóki nie naciśniesz **Ponów** albo **Odrzuć**. Każda inna porażka niczego nie
+trzyma. Większość zawiodłaby ponownie tak samo: nie usłyszano mowy, nagranie
+jest za duże, dyktowanie nie jest skonfigurowane albo jest skonfigurowane źle,
+na przykład gdy serwer transkrypcji nie odpowiada w JSON. Nagranie odrzucone, bo
+nastąpiło wylogowanie albo nie możesz dyktować temu agentowi, też nie jest
+trzymane: nagraj ponownie, gdy się zalogujesz lub dostaniesz dostęp.
 
 Poświata wokół pola na hostowanej stronie, gdy mówisz, idzie za ustawieniem **Animacja
 dyktowania (Voice glow)** w **Ustawienia → Profil → Wygląd (Settings → Profile →

@@ -806,9 +806,9 @@ to dictate into and is answered 404.
 
 Refusals carry the same `details.reason` as the
 [composer's route](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` or `too_large`, 503 `not_configured`, `provider_error` or
-`timeout`. Unlike the composer's route, a compressed recording whose length
-cannot be read is refused here, as `unsupported_type`
+`unsupported_type` or `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` or `timeout`. Unlike the composer's route, a compressed
+recording whose length cannot be read is refused here, as `unsupported_type`
 ([below](#what-it-costs-and-what-bounds-it)).
 Anything about the embed itself - unknown, paused, not on `server`,
 an origin it does not allow - is 404. Once a widget is admitted, every answer
@@ -845,10 +845,12 @@ seconds' grace for the browser's once-a-second stop. By default a recording is
 raw PCM and its length is its size - the server counts the samples, so the
 figure cannot be anything but true. Where the deployment accepts compressed
 audio, a WebM, Ogg or MP4 recording's length is read from its own header - the
-last Ogg page, the WebM block timestamps, the MP4 movie or fragment headers -
-and one whose length cannot be read is refused as `unsupported_type`. A byte
-cap alone would not do: Opus at a low bitrate fits hours into the bytes of a
-five-minute recording.
+furthest granule position of each Ogg stream, every whole page's checksum
+verified, added up when streams are chained one after another, the WebM block
+timestamps, the MP4 movie header, sample tables or fragment headers - and one
+whose length cannot be read is refused as `unsupported_type`. A byte cap alone
+would not do: Opus at a low bitrate fits hours into the bytes of a five-minute
+recording.
 
 !!! danger "The worst case for a leaked or public link"
 

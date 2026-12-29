@@ -289,6 +289,7 @@ class TestTheRowKeepsNoneOfWhatWasSubmitted:
             "agent_id",
             "channel_bot_id",
             "secret_id",
+            "service_connection_id",
             "audio_ms",
             "created_at",
             "updated_at",

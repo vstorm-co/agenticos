@@ -1622,6 +1622,7 @@ function ChatUIContent({
             maxSeconds,
             voiceSettingsHref,
             agentVoiceHref,
+            canManageConnections: can(Perm.connectionsManage),
             // `ChatInput` says "Inserted N words" in its status region.
             insertAnnounced: true,
           },

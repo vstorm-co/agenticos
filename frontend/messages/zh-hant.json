@@ -2796,6 +2796,8 @@
         "keptBody": "你的 {duration} 錄音會保留，直到你重試或丟棄。",
         "notSetUpTitle": "語音輸入尚未設定。",
         "notSetUpBody": "此 agent 的語音轉文字 provider 已沒有可用的金鑰。",
+        "notJson": "<strong>語音輸入設定有誤。</strong>轉寫伺服器的回覆不是語音輸入能讀取的格式。請聯絡組織管理員檢查轉寫伺服器。",
+        "notJsonAdmin": "<strong>語音輸入設定有誤。</strong>轉寫伺服器沒有以 JSON 回覆。請確認其連線請求的是 json（透過 API 設定），並檢查連線的位址。",
         "speechDenied": "請在 iOS 設定中允許此應用程式使用語音辨識，然後再試一次聽寫。"
       },
       "pill": "語音輸入",

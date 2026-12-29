@@ -1915,6 +1915,8 @@
         "keptBody": "Twoje nagranie ({duration}) poczeka, aż ponowisz próbę albo je odrzucisz.",
         "notSetUpTitle": "Dyktowanie nie jest skonfigurowane.",
         "notSetUpBody": "Provider zamiany mowy na tekst tego agenta nie ma już działającego klucza.",
+        "notJson": "<strong>Dyktowanie jest źle skonfigurowane.</strong> Serwer transkrypcji nie odpowiedział w formacie, który dyktowanie potrafi odczytać. Poproś admina organizacji o sprawdzenie serwera transkrypcji.",
+        "notJsonAdmin": "<strong>Dyktowanie jest źle skonfigurowane.</strong> Serwer transkrypcji nie odpowiedział w formacie JSON. Upewnij się, że jego połączenie prosi o format json (ustawiany przez API), i sprawdź adres połączenia.",
         "speechDenied": "Zezwól tej aplikacji na rozpoznawanie mowy w ustawieniach iOS i spróbuj ponownie."
       },
       "pill": "Dyktowanie",

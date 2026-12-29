@@ -1095,8 +1095,15 @@ Dictation notices appear above the composer: the permission prompt, a blocked or
 seconds, five seconds without sound, a recording under a second (not sent), a
 recording that stopped at the limit, and every failure. How many words were
 inserted is announced to a screen reader rather than shown, since the words are
-in the box. A recording that failed to transcribe is kept until you press
-**Retry** or **Discard**.
+in the box.
+
+A recording that failed for a reason sending it again can cure - a provider
+error or timeout, the network, the per-minute limit - is kept until you press
+**Retry** or **Discard**. Any other failure keeps nothing. Most would fail the
+same way again: no speech heard, a recording too large, dictation not set up, or
+set up wrong, as when a transcription server answers no JSON. A recording
+refused because you were signed out or may not dictate to that agent is not kept
+either: record again once you are signed in or have access.
 
 The glow around a hosted page's box while you speak follows **Voice glow** under
 **Settings → Profile → Appearance**, beside the theme and **Motion**: **Vivid**,
