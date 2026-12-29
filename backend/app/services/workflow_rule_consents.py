@@ -324,7 +324,7 @@ class WorkflowRuleConsentService:
     async def _agent_tools(
         self, ctx: AuthContext, publisher: AuthContext | None, config: AgentRunConfig
     ) -> AgentTools:
-        nothing = AgentTools([], {})
+        nothing = AgentTools([], {}, {})
         try:
             spec = await self._agent(ctx, publisher, config)
             if spec is None:

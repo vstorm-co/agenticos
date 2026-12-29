@@ -88,6 +88,7 @@ from app.services.tool_rule_consents import (
     given_for_routine,
     routine_work,
     with_consents,
+    within_review,
 )
 from app.services.tool_rules import (
     BoundServers,
@@ -385,7 +386,7 @@ class ToolRuleReachService:
                 may_allow[creator] = await allow_holds(
                     self.db, organization_id=ctx.organization_id, user_id=creator
                 )
-            tools = read[same]
+            tools = within_review(read[same], policy)
             unlisted.update(tools.unlisted)
             routines.append(
                 _Work(

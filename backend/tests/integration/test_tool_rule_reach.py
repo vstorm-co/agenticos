@@ -46,7 +46,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowVersion
-from app.schemas.routine_sources import RoutineSourcePolicy
+from app.schemas.routine_sources import RoutineSourceAccount, RoutineSourcePolicy
 from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
     ReachedWork,
@@ -56,7 +56,8 @@ from app.schemas.tool_rules import (
     ToolRulePreview,
     ToolRuleUpdate,
 )
-from app.services.mcp_connection import rule_source
+from app.services.mcp_connection import reviewed_personal_sources, rule_source
+from app.services.routine_sources import source_account
 from app.services.tool_rule_consents import RoutineRuleConsentService, rules_now
 from app.services.tool_rule_reach import ToolRuleReachService
 from app.services.tool_rules import ToolRuleService
@@ -318,6 +319,13 @@ class World:
 
 def _keep(*items: ReachedWork) -> list[dict[str, Any]]:
     return [{"kind": item.kind, "id": item.id, "review_token": item.review_token} for item in items]
+
+
+def _reviewed(account: McpConnection, *tools: str) -> dict[uuid.UUID, RoutineSourceAccount]:
+    """The creator's own account in a routine's review, with these of its tools."""
+    assert account.catalog_key is not None
+    [identity] = reviewed_personal_sources(account.catalog_key, [account]).values()
+    return {account.id: source_account(account, identity, personal=True, tool_ids=tools)}
 
 
 def _unasked(connection: McpConnection, **fields: Any) -> OrgMcpServerRef:
@@ -857,7 +865,7 @@ class TestWhatTheCallerIsShown:
                 creator=creator,
                 agent=personal,
                 runs_as_creator=True,
-                policy={"tools": [setting]},
+                policy={"tools": [setting], "mcp_sources": _reviewed(account, "send")},
             )
 
         preview = await world.preview({"source": "mcp", "catalog_key": "notion", "tool": "send"})
@@ -866,6 +874,39 @@ class TestWhatTheCallerIsShown:
         assert shown["Mine"].account_name == "Mine (notion)"
         assert shown["Theirs"].account_name is None
         assert shown["Theirs"].server_address == "mcp.notion.com"
+
+    async def test_a_personal_account_as_far_as_each_routine_reviewed_it(
+        self, world: World
+    ) -> None:
+        agent = await world.published(
+            mcp_servers=[
+                PersonalMcpServerRef(account="personal", catalog_key="notion", approval="none")
+            ],
+        )
+        own = await world.connection(
+            scope="user",
+            user_id=world.ctx.user_id,
+            organization_id=None,
+            catalog_key="notion",
+            url="https://mcp.notion.com/mcp",
+        )
+        for name, reviewed in (
+            ("Nothing", {}),
+            ("Reading", _reviewed(own, "read")),
+            ("Both", _reviewed(own, "read", "send")),
+        ):
+            await world.routine(
+                name,
+                agent=agent,
+                runs_as_creator=True,
+                send=None,
+                policy={"mode": "trust_agent", "mcp_sources": reviewed},
+            )
+        about = {"source": "mcp", "catalog_key": "notion", "tool": "send"}
+
+        preview = await world.preview(about)
+
+        assert (_names(preview), preview.hidden) == (["Both"], 0)
 
     async def test_more_than_one_preview_lists(
         self, world: World, monkeypatch: pytest.MonkeyPatch

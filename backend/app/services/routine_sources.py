@@ -25,6 +25,7 @@ from app.db.models.agent_trigger import AgentTrigger, EventSource
 from app.db.models.context import ContextFile
 from app.db.models.external_agent import ExternalAgent
 from app.db.models.knowledge_base import KBScope
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.project import Project
 from app.db.models.skill import Skill
 from app.db.models.virtual_table import VirtualTable
@@ -746,14 +747,11 @@ class RoutineSourceService:
                     previous = sources.get(account.id)
                     if previous is not None:
                         allowed.update(previous.tool_ids)
-                    identity = identities[account.id]
-                    candidate = RoutineSourceAccount(
-                        endpoint_hash=identity.endpoint_hash,
-                        authorization_generation=identity.authorization_generation,
-                        tool_prefix=identity.tool_prefix,
-                        tool_ids=tuple(sorted(allowed)),
-                        account=account.account_email,
+                    candidate = source_account(
+                        account,
+                        identities[account.id],
                         personal=isinstance(ref, PersonalMcpServerRef),
+                        tool_ids=tuple(sorted(allowed)),
                     )
                 except ValidationError:
                     unavailable.add(name)
@@ -1311,6 +1309,37 @@ def _same_account(current: RoutineSourceAccount, approved: RoutineSourceAccount)
     )
 
 
+def source_account(
+    account: McpConnection,
+    identity: McpSourceIdentity,
+    *,
+    personal: bool,
+    tool_ids: tuple[str, ...] = (),
+) -> RoutineSourceAccount:
+    """The account as a review records it."""
+    return RoutineSourceAccount(
+        endpoint_hash=identity.endpoint_hash,
+        authorization_generation=identity.authorization_generation,
+        tool_prefix=identity.tool_prefix,
+        tool_ids=tool_ids,
+        account=account.account_email,
+        personal=personal,
+    )
+
+
+def reviewed_tools(
+    approved: RoutineSourcePolicy, key: UUID, current: RoutineSourceAccount
+) -> tuple[str, ...] | None:
+    """The tools that a review covers on this connection of the creator's own.
+
+    `None` when the review does not cover the account behind it now.
+    """
+    previous = approved.mcp_sources.get(key)
+    if previous is None or not _same_account(current, previous):
+        return None
+    return previous.tool_ids
+
+
 def _within_ceiling(
     current: RoutineSourcePolicy, approved: RoutineSourcePolicy, review: RoutineSourceSnapshot
 ) -> bool:
@@ -1373,10 +1402,10 @@ def _trusted(current: RoutineSourcePolicy, approved: RoutineSourcePolicy) -> Rou
         if not source.personal:
             kept[key] = source
             continue
-        previous = approved.mcp_sources.get(key)
-        if previous is None or not _same_account(source, previous):
+        reviewed = reviewed_tools(approved, key, source)
+        if reviewed is None:
             continue
-        tools = tuple(tool for tool in source.tool_ids if tool in previous.tool_ids)
+        tools = tuple(tool for tool in source.tool_ids if tool in reviewed)
         kept[key] = source.model_copy(update={"tool_ids": tools})
     return current.model_copy(
         update={
