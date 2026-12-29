@@ -26,14 +26,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.api_key import ApiKeyCreate
 from app.services import agent_runner
 from app.services.api_key import ApiKeyService, api_key_prefix
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.oauth_server import OAuthServerService
 from app.services.run_project_workspace import ProjectRunAuthority
 from tests.integration import authz_matrix
@@ -103,7 +103,7 @@ async def _revoke(w: World, principal: str, key_id: UUID) -> Outcome:
     return await outcome(lambda: ApiKeyService(w.db).revoke(ctx, key_id))
 
 
-async def _key_ctx(w: World, principal: str, raw: str) -> AuthContext:
+async def _key_ctx(w: World, principal: str, raw: str) -> Principal:
     """The context a run started with key `raw` carries, as `context_for_key` builds it."""
     key = await _row(w, raw)
     w.acted_as.add(principal)
@@ -111,7 +111,7 @@ async def _key_ctx(w: World, principal: str, raw: str) -> AuthContext:
 
 
 async def _delegate_check(
-    w: World, ctx: AuthContext, agent_id: UUID, refused_text: str | None = None
+    w: World, ctx: Principal, agent_id: UUID, refused_text: str | None = None
 ) -> Outcome:
     """The run's per-call check of a delegate found in the interactive catalog.
 
@@ -137,7 +137,7 @@ async def _project(w: World, owner: str) -> Project:
 
 async def _project_access(
     w: World,
-    ctx: AuthContext,
+    ctx: Principal,
     project: Project,
     *,
     granted: frozenset[str] = frozenset({"projects:read"}),

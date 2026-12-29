@@ -35,7 +35,7 @@ from app.core.exceptions import (
 from app.core.exceptions import ValidationError as TooLargeToMerge
 from app.core.field_errors import refused_field
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.improvement import ImprovementStage, ImprovementStatus
@@ -73,9 +73,14 @@ from app.schemas.skill_version import (
     SkillRef,
     VersionNumberRef,
 )
-from app.services.access import AGENT, SKILL, accessible_ids, resolve_access
 from app.services.agent_registry import delegation_binding
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SkillTarget,
+)
+from app.services.authz.types import Principal
 from app.services.skill_agents import Line, SkillAgentService, lines_of
 from app.services.skill_merge import (
     MAX_LINES,
@@ -184,7 +189,7 @@ class SkillCatchUpService:
         self.versions = SkillVersionService(db)
         self.agents = SkillAgentService(db)
 
-    async def behind_main(self, ctx: AuthContext) -> BehindMainList:
+    async def behind_main(self, ctx: Principal) -> BehindMainList:
         """The pinned agents and the forks main has moved past, as the caller may see them.
 
         An agent counts by what its default environment serves, as on the skill page.
@@ -197,8 +202,8 @@ class SkillCatchUpService:
         skills = await skill_repo.get_many(
             self.db, sorted({read.skill_id for read in reads}), organization_id=org
         )
-        viewable = await accessible_ids(
-            self.db, ctx, skills.values(), Perm.SKILLS_VIEW, resource_type=SKILL
+        viewable = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_VIEW, skills.values()
         )
         agents = {
             agent.id: agent
@@ -217,7 +222,7 @@ class SkillCatchUpService:
         return BehindMainList(items=items, total=len(items), hidden=hidden)
 
     async def return_to_main(
-        self, ctx: AuthContext, skill_id: UUID, fork_id: UUID, data: ReturnToMain
+        self, ctx: Principal, skill_id: UUID, fork_id: UUID, data: ReturnToMain
     ) -> ReturnedToMain:
         """Move a fork's agents back to main's newest version, then archive the fork once
         nobody reads it.
@@ -247,8 +252,8 @@ class SkillCatchUpService:
         if fork is None:
             raise NotFoundError(message="Fork not found", details={"fork_id": fork_id})
         readers = sorted(await self.agents.fork_users(skill, fork.id), key=lambda agent: agent.id)
-        visible = await accessible_ids(
-            self.db, ctx, readers, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.AGENTS_CONFIGURATION, readers
         )
         wanted = None if data.agent_ids is None else set(data.agent_ids)
         returned: list[ReturnedAgent] = []
@@ -277,8 +282,8 @@ class SkillCatchUpService:
                 )
             )
         remaining = await self.agents.fork_users(skill, fork.id)
-        archived = not remaining and skill.id in await accessible_ids(
-            self.db, ctx, [skill], Perm.SKILLS_EDIT, resource_type=SKILL
+        archived = not remaining and skill.id in await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_EDIT, [skill]
         )
         if archived:
             await self.versions.archive_fork(ctx, skill.id, fork.id)
@@ -291,7 +296,7 @@ class SkillCatchUpService:
 
     async def merge_sides(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         skill: Skill,
         fork: SkillFork,
@@ -359,7 +364,7 @@ class SkillCatchUpService:
 
     async def build_merge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         run: SkillImprovementRun,
         skill: Skill,
@@ -487,7 +492,7 @@ class SkillCatchUpService:
         await self._store(locked, description, parts, locked.files)
 
     async def accept_catch_up(
-        self, ctx: AuthContext, *, skill: Skill, fork: SkillFork, merge: SkillMerge
+        self, ctx: Principal, *, skill: Skill, fork: SkillFork, merge: SkillMerge
     ) -> SkillVersion:
         """Make the merge the fork's newest version and base the fork on main's newest.
 
@@ -535,7 +540,7 @@ class SkillCatchUpService:
         )
         return version
 
-    async def read_merge(self, ctx: AuthContext, skill_id: UUID, run_id: UUID) -> SkillMergeRead:
+    async def read_merge(self, ctx: Principal, skill_id: UUID, run_id: UUID) -> SkillMergeRead:
         """A session's merge, as the Changes step shows it.
 
         Raises:
@@ -549,7 +554,7 @@ class SkillCatchUpService:
         return await self._read_merge(ctx, await self._merge(ctx, run_id, lock=False))
 
     async def edit_description(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: MergeDescriptionEdit
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: MergeDescriptionEdit
     ) -> SkillMergeRead:
         """Write the merged description, while the session waits at Changes."""
         merge = await self._editable(ctx, skill_id, run_id)
@@ -559,7 +564,7 @@ class SkillCatchUpService:
         return await self._read_merge(ctx, merge)
 
     async def edit_part(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, index: int, data: MergePartEdit
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, index: int, data: MergePartEdit
     ) -> SkillMergeRead:
         """Write one part of the merged instructions, while the session waits at Changes.
 
@@ -576,7 +581,7 @@ class SkillCatchUpService:
         return await self._read_merge(ctx, merge)
 
     async def pick_file(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: MergeFilePick
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: MergeFilePick
     ) -> SkillMergeRead:
         """Keep one side's file, while the session waits at Changes. Taking the side the
         file is absent from drops it."""
@@ -589,7 +594,7 @@ class SkillCatchUpService:
         await self._store(merge, merge.description, merge.parts, files)
         return await self._read_merge(ctx, merge)
 
-    async def _editable(self, ctx: AuthContext, skill_id: UUID, run_id: UUID) -> SkillMerge:
+    async def _editable(self, ctx: Principal, skill_id: UUID, run_id: UUID) -> SkillMerge:
         """The merge of a session waiting at Changes, locked after its session.
 
         Raises:
@@ -599,7 +604,13 @@ class SkillCatchUpService:
         """
         _require_runs_view(ctx)
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
-        if not await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                ctx,
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise AuthorizationError(
                 message="Editing a merge needs edit access to the skill",
                 details={"permission": Perm.SKILLS_EDIT.value},
@@ -616,7 +627,7 @@ class SkillCatchUpService:
         return await self._merge(ctx, run_id, lock=True)
 
     async def _run(
-        self, ctx: AuthContext, skill: Skill, run_id: UUID, *, lock: bool
+        self, ctx: Principal, skill: Skill, run_id: UUID, *, lock: bool
     ) -> SkillImprovementRun:
         run = await skill_improvement_repo.get_run(
             self.db, run_id, organization_id=ctx.organization_id, lock=lock
@@ -627,7 +638,7 @@ class SkillCatchUpService:
             )
         return run
 
-    async def _merge(self, ctx: AuthContext, run_id: UUID, *, lock: bool) -> SkillMerge:
+    async def _merge(self, ctx: Principal, run_id: UUID, *, lock: bool) -> SkillMerge:
         merge = await skill_merge_repo.for_run(
             self.db, run_id, organization_id=ctx.organization_id, lock=lock
         )
@@ -655,7 +666,7 @@ class SkillCatchUpService:
             },
         )
 
-    async def _read_merge(self, ctx: AuthContext, merge: SkillMerge) -> SkillMergeRead:
+    async def _read_merge(self, ctx: Principal, merge: SkillMerge) -> SkillMergeRead:
         versions = await skill_version_repo.get_versions(
             self.db,
             {merge.base_version_id, merge.fork_version_id, merge.main_version_id},
@@ -696,7 +707,7 @@ class SkillCatchUpService:
 
     async def _pinned(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skills: dict[UUID, Skill],
         agents: dict[UUID, Agent],
         reads: Sequence[_Read],
@@ -720,10 +731,10 @@ class SkillCatchUpService:
             if read.line.version is not None and changed[read.skill_id].get(read.line.version, 0)
         ]
         listed = [agents[read.agent_id] for read in behind]
-        visible = await accessible_ids(
-            self.db, ctx, listed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
-        )
-        editable = await accessible_ids(self.db, ctx, listed, Perm.AGENTS_EDIT, resource_type=AGENT)
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        visible = await authz.accessible_ids(principal, Action.AGENTS_CONFIGURATION, listed)
+        editable = await authz.accessible_ids(principal, Action.AGENTS_EDIT, listed)
         numbers: dict[UUID, set[int]] = {}
         for read in behind:
             assert read.line.version is not None, "a pinned line names its version"
@@ -762,7 +773,7 @@ class SkillCatchUpService:
         return items, len({read.agent_id for read in behind if read.agent_id not in visible})
 
     async def _changes(
-        self, ctx: AuthContext, skills: dict[UUID, Skill], firsts: dict[UUID, int]
+        self, ctx: Principal, skills: dict[UUID, Skill], firsts: dict[UUID, int]
     ) -> dict[UUID, dict[int, int]]:
         """For each skill, how many main versions after each changed what it says, from the
         oldest one asked about; counted as the skill page counts it."""
@@ -780,7 +791,7 @@ class SkillCatchUpService:
         }
 
     async def _forks(
-        self, ctx: AuthContext, skills: dict[UUID, Skill], reads: Sequence[_Read]
+        self, ctx: Principal, skills: dict[UUID, Skill], reads: Sequence[_Read]
     ) -> list[BehindMain]:
         """The forks main has moved past, each with how many agents read it."""
         readers: dict[UUID, set[UUID]] = {}
@@ -804,12 +815,10 @@ class SkillCatchUpService:
         changes = await skill_version_repo.count_versions(
             self.db, organization_id=ctx.organization_id, fork_ids=list(forks)
         )
-        editable = await accessible_ids(
-            self.db,
+        editable = await AuthorizationService(self.db).accessible_ids(
             ctx,
+            Action.SKILLS_EDIT,
             [skills[fork.skill_id] for fork in forks.values()],
-            Perm.SKILLS_EDIT,
-            resource_type=SKILL,
         )
         firsts: dict[UUID, int] = {}
         for fork in forks.values():
@@ -1030,7 +1039,7 @@ def _file_side(entry: ManifestEntry | None) -> MergeFileSide | None:
     return MergeFileSide(description=entry["description"], size_bytes=entry["size_bytes"])
 
 
-def _require_runs_view(ctx: AuthContext) -> None:
+def _require_runs_view(ctx: Principal) -> None:
     if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         raise AuthorizationError(
             message="A skill session reads runs, which needs runs:view",

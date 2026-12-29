@@ -9,6 +9,8 @@ from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation_share as conversation_share_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -120,7 +122,6 @@ async def test_the_shared_list_holds_only_the_named_organizations(db: AsyncSessi
 async def test_a_revoked_share_hides_its_notification_before_read_or_delivery(
     db: AsyncSession,
 ) -> None:
-    from app.core.permissions import AuthContext
     from app.db.models.notification import Notification, NotificationEventType
     from app.db.models.organization import OrganizationMember
     from app.services.notification_center import NotificationCenterService
@@ -148,7 +149,17 @@ async def test_a_revoked_share_hides_its_notification_before_read_or_delivery(
         occurrence_id="share",
         render_context={"resource_kind": "conversation", "resource_id": str(conversation.id)},
     )
-    ctx = AuthContext(user_id=reader.id, organization_id=organization.id, role="member")
+    ctx = Principal(
+        user_id=reader.id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = NotificationCenterService(db)
     assert (await service.gate_for(ctx, notification)).visible
     await db.delete(share)
@@ -160,7 +171,6 @@ async def test_a_revoked_share_hides_its_notification_before_read_or_delivery(
 async def test_an_unresolvable_conversation_notice_is_hidden(
     db: AsyncSession, resource_id: str | None
 ) -> None:
-    from app.core.permissions import AuthContext
     from app.db.models.notification import Notification, NotificationEventType
     from app.services.notification_center import NotificationCenterService
 
@@ -168,7 +178,17 @@ async def test_an_unresolvable_conversation_notice_is_hidden(
         event_type=NotificationEventType.RESOURCE_SHARED.value,
         render_context={"resource_kind": "conversation", "resource_id": resource_id},
     )
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert not (await NotificationCenterService(db).gate_for(ctx, row)).visible
 
 
@@ -176,7 +196,6 @@ async def test_an_unresolvable_conversation_notice_is_hidden(
 async def test_a_conversation_notice_requires_a_user_and_organization(
     db: AsyncSession, missing: str
 ) -> None:
-    from app.core.permissions import AuthContext
     from app.db.models.notification import Notification, NotificationEventType
     from app.services.notification_center import NotificationCenterService
 
@@ -184,16 +203,21 @@ async def test_a_conversation_notice_requires_a_user_and_organization(
         event_type=NotificationEventType.RESOURCE_SHARED.value,
         render_context={"resource_kind": "conversation", "resource_id": str(uuid.uuid4())},
     )
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=None if missing == "user" else uuid.uuid4(),
         organization_id=None if missing == "organization" else uuid.uuid4(),
-        role="member",
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     assert not (await NotificationCenterService(db).gate_for(ctx, row)).visible
 
 
 async def test_other_group_share_notices_retain_their_existing_policy(db: AsyncSession) -> None:
-    from app.core.permissions import AuthContext
     from app.db.models.notification import Notification, NotificationEventType
     from app.services.notification_center import NotificationCenterService
 
@@ -201,7 +225,17 @@ async def test_other_group_share_notices_retain_their_existing_policy(db: AsyncS
         event_type=NotificationEventType.RESOURCE_SHARED.value,
         render_context={"resource_kind": "agent", "resource_id": str(uuid.uuid4())},
     )
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert (await NotificationCenterService(db).gate_for(ctx, row)).visible
 
 
@@ -457,7 +491,6 @@ async def test_share_notice_batch_uses_constant_queries_for_many_active_and_revo
 ) -> None:
     from sqlalchemy import event
 
-    from app.core.permissions import AuthContext
     from app.db.models.notification import Notification, NotificationEventType
     from app.db.models.organization import OrganizationMember
     from app.services.notification_center import NotificationCenterService
@@ -500,7 +533,18 @@ async def test_share_notice_batch_uses_constant_queries_for_many_active_and_revo
     event.listen(engine, "before_cursor_execute", record)
     try:
         cache = await NotificationCenterService(db)._build_gate_cache(
-            AuthContext(user_id=reader.id, organization_id=organization.id, role="member"), notices
+            Principal(
+                user_id=reader.id,
+                organization_id=organization.id,
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            notices,
         )
     finally:
         event.remove(engine, "before_cursor_execute", record)

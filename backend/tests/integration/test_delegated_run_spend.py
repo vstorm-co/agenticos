@@ -27,7 +27,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.organization import Organization, OrganizationMember
@@ -35,6 +35,8 @@ from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.spend import month_start, organization_monthly_spend
 
 pytestmark = pytest.mark.anyio
@@ -495,7 +497,17 @@ class TestTheCostScreen:
         """
         fixture = await _one_delegated_request(db)
         service = AgentRunnerService(db)
-        ctx = AuthContext(user_id=None, organization_id=fixture.org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=fixture.org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         month_to_date = await service.monthly_spend(ctx)
         by_agent = await service.spend_by_agent(ctx, since=month_start())
@@ -542,7 +554,17 @@ class TestTheCostScreen:
             partial=True,
         )
         service = AgentRunnerService(db)
-        ctx = AuthContext(user_id=None, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         by_agent = await service.spend_by_agent(ctx, since=month_start())
         by_provider = await service.spend_by_provider(ctx, since=month_start())
@@ -591,7 +613,17 @@ class TestTheCostScreen:
             started_at=since + timedelta(minutes=30),
         )
         service = AgentRunnerService(db)
-        ctx = AuthContext(user_id=None, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         by_agent = await service.spend_by_agent(ctx, since=since)
         by_provider = await service.spend_by_provider(ctx, since=since)
@@ -636,7 +668,17 @@ class TestTheCostScreen:
                 partial=True,
                 started_at=since + timedelta(minutes=30),
             )
-        ctx = AuthContext(user_id=None, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         by_agent = await AgentRunnerService(db).spend_by_agent(ctx, since=since)
 
@@ -668,7 +710,17 @@ class TestTheCostScreen:
             cost=Decimal("0.40"),
             started_at=since + timedelta(minutes=30),
         )
-        ctx = AuthContext(user_id=None, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         by_agent = await AgentRunnerService(db).spend_by_agent(ctx, since=since)
 
@@ -698,7 +750,17 @@ class TestTheCostScreen:
                 task_id=task_id,
                 partial=True,
             )
-        ctx = AuthContext(user_id=None, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         by_agent = await AgentRunnerService(db).spend_by_agent(ctx, since=month_start())
 
@@ -711,7 +773,17 @@ class TestTheCostScreen:
         """The same service, the other question: what a budget alert on the
         researcher fires on, and the number its own cap is metered against."""
         fixture = await _one_delegated_request(db)
-        ctx = AuthContext(user_id=None, organization_id=fixture.org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=fixture.org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         spent = await AgentRunnerService(db).monthly_spend(ctx, agent_id=fixture.researcher.id)
 

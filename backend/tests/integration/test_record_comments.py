@@ -8,7 +8,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.background_job import BackgroundJob
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization import OrganizationMember
@@ -19,6 +18,7 @@ from app.repositories import record_comment as comment_repo
 from app.repositories import virtual_table as virtual_table_repo
 from app.schemas.agent import AgentRunResult
 from app.schemas.virtual_table import RecordCommentCreate, RecordCreate, TableCreate
+from app.services.authz.types import Principal
 from app.services.notification_center import NotificationCenterService
 from app.services.virtual_tables import VirtualTableService
 from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
@@ -312,7 +312,7 @@ async def test_an_answer_waits_for_its_asker_alone(db: AsyncSession) -> None:
 
 async def _ask(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     record_id: uuid.UUID,
     reply: CommentReply,
     *,

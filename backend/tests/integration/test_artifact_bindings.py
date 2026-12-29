@@ -14,7 +14,6 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import resource_grant_repo
@@ -46,6 +45,7 @@ from app.services.artifact_bindings import (
     fingerprint,
     reresolve,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from tests.integration.virtual_table_support import (
     column,
@@ -82,7 +82,7 @@ def _kept(existing: ColumnDef, **changes: Any) -> ColumnInput:
 class _World:
     db: AsyncSession
     org_id: UUID
-    owner: AuthContext
+    owner: Principal
     tables: VirtualTableService
     views: TableViewService
     table: TableRead
@@ -104,7 +104,7 @@ class _World:
         self,
         *,
         name: str = "Open",
-        by: AuthContext | None = None,
+        by: Principal | None = None,
         config: TableViewConfig | None = None,
         visibility: Literal["private", "shared"] = "shared",
     ) -> TableViewRead:
@@ -121,8 +121,8 @@ class _World:
         requested: dict[str, BindingRequest] | None,
         *,
         previous: list[ArtifactBinding] | None = None,
-        person: AuthContext | Literal["owner"] | None = "owner",
-        owner: AuthContext | Literal["owner"] | None = "owner",
+        person: Principal | Literal["owner"] | None = "owner",
+        owner: Principal | Literal["owner"] | None = "owner",
         grants: dict[UUID, frozenset[str]] | None = None,
     ) -> list[BindingCheck]:
         return await check_bindings(
@@ -148,7 +148,7 @@ class _World:
         self,
         table: TableRead | None = None,
         *,
-        by: AuthContext | None = None,
+        by: Principal | None = None,
         **changes: dict[str, Any] | None,
     ) -> TableRead:
         """Change a table's schema: each label to its column's changes, `None` to archive it."""
@@ -167,7 +167,7 @@ class _World:
             self.table = updated
         return updated
 
-    async def colleagues(self) -> tuple[AuthContext, AuthContext]:
+    async def colleagues(self) -> tuple[Principal, Principal]:
         """An admin to save a view, and a builder editing the table who cannot manage it.
 
         The builder's schema change is not refused for the admin's view, which is how a
@@ -184,11 +184,31 @@ class _World:
             level=GrantLevel.EDIT,
         )
         return (
-            AuthContext(user_id=admin.user_id, organization_id=self.org_id, role="admin"),
-            AuthContext(user_id=builder.user_id, organization_id=self.org_id, role="builder"),
+            Principal(
+                user_id=admin.user_id,
+                organization_id=self.org_id,
+                active_member_role="admin",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            Principal(
+                user_id=builder.user_id,
+                organization_id=self.org_id,
+                active_member_role="builder",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
-    async def member(self, *, grant_on: list[TableRead] | None = None) -> AuthContext:
+    async def member(self, *, grant_on: list[TableRead] | None = None) -> Principal:
         """A member of the world's org, with a read grant on each table named, or none."""
         user = await make_user(self.db)
         self.db.add(OrganizationMember(organization_id=self.org_id, user_id=user.id, role="member"))
@@ -202,7 +222,17 @@ class _World:
                 resource_id=table.id,
                 level=GrantLevel.READ,
             )
-        return AuthContext(user_id=user.id, organization_id=self.org_id, role="member")
+        return Principal(
+            user_id=user.id,
+            organization_id=self.org_id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
 
 async def _world(db: AsyncSession) -> _World:
@@ -864,8 +894,16 @@ class TestNamingTheStart:
         world = await _world(db)
         mine = await world.view()
         colleague = await world.member(grant_on=[world.table])
-        colleague = AuthContext(
-            user_id=colleague.user_id, organization_id=world.org_id, role="admin"
+        colleague = Principal(
+            user_id=colleague.user_id,
+            organization_id=world.org_id,
+            active_member_role="admin",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         theirs = await world.view(by=colleague)
 

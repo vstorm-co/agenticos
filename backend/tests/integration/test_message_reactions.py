@@ -14,7 +14,7 @@ from sqlalchemy import delete, func, select
 
 from app.agents.untrusted_text import unfenced
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.conversation import Conversation, Message
 from app.db.models.message_reaction import MessageReaction
 from app.db.models.organization import Organization
@@ -22,6 +22,7 @@ from app.db.models.user import User
 from app.repositories import message_reaction as reaction_repo
 from app.services.conversation import ConversationService
 from app.services.message_reaction import MessageReactionService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -61,8 +62,8 @@ async def _thread(db) -> tuple[Organization, User, Conversation, Message, Messag
     return organization, owner, conversation, question, answer
 
 
-def _ctx(organization, reader) -> AuthContext:
-    return AuthContext(user_id=reader.id, organization_id=organization.id, role=OrgRoleName.MEMBER)
+def _ctx(organization, reader) -> Principal:
+    return Principal(user_id=reader.id, organization_id=organization.id, active_member_role=OrgRoleName.MEMBER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 async def _react(db, organization, reader, conversation, message, emoji: str):

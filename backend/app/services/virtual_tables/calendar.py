@@ -23,7 +23,8 @@ from pydantic import Field, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import agent_run_repo, agent_trigger_repo, group_repo, virtual_table_repo
@@ -50,8 +51,9 @@ from app.schemas.virtual_table import (
     RecordFilter,
     RecordRead,
 )
-from app.services.access import AGENT, resolve_access, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.access import AGENT
+from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.list_reach import action_and_target
 from app.services.virtual_tables.computed import read_through
 from app.services.virtual_tables.exceptions import InvalidQueryError, TableArchivedError
 from app.services.virtual_tables.records import _filters, _search
@@ -202,7 +204,7 @@ def _colour(record: RecordRead, columns: Sequence[ColumnDef], color_by: UUID | N
 class CalendarOperations(TableViewOperations):
     """Reading a calendar view over a range, with its layers."""
 
-    async def read_agenda(self, ctx: AuthContext, *, start: datetime, end: datetime) -> AgendaRead:
+    async def read_agenda(self, ctx: Principal, *, start: datetime, end: datetime) -> AgendaRead:
         """The caller's open tasks due in `[start, end)` and the agent work scheduled in it.
 
         The same two readings a calendar view's *My tasks* and *Agent runs* layers make,
@@ -225,7 +227,7 @@ class CalendarOperations(TableViewOperations):
 
     async def read_calendar(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         view_id: UUID,
         *,
@@ -294,7 +296,7 @@ class CalendarOperations(TableViewOperations):
 
     async def _in_range(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         columns: list[ColumnDef],
         config: TableViewConfig,
@@ -352,7 +354,7 @@ class CalendarOperations(TableViewOperations):
 
     async def _collect(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         queries: Sequence[list[FilterClause]],
         *,
@@ -391,7 +393,7 @@ class CalendarOperations(TableViewOperations):
         return list(found.values()), False
 
     async def _layer(
-        self, ctx: AuthContext, layer: CalendarLayer, window: _Range, *, own_view: UUID
+        self, ctx: Principal, layer: CalendarLayer, window: _Range, *, own_view: UUID
     ) -> CalendarLayerRead:
         if isinstance(layer, CalendarTasksLayer):
             return await self._tasks_layer(ctx, window)
@@ -440,7 +442,7 @@ class CalendarOperations(TableViewOperations):
             ],
         )
 
-    async def _tasks_layer(self, ctx: AuthContext, window: _Range) -> CalendarLayerRead:
+    async def _tasks_layer(self, ctx: Principal, window: _Range) -> CalendarLayerRead:
         """The viewer's open tasks due in the range: on their own board, or assigned to them."""
         from app.services.task_access import board_allows
 
@@ -536,7 +538,7 @@ class CalendarOperations(TableViewOperations):
             key="my_tasks", kind="my_tasks", label="", available=True, capped=capped, items=items
         )
 
-    async def _runs_layer(self, ctx: AuthContext, window: _Range) -> CalendarLayerRead:
+    async def _runs_layer(self, ctx: Principal, window: _Range) -> CalendarLayerRead:
         """The routine fires and scheduled task work in the range, for agents the viewer sees.
 
         A caller without `agents:view`, held and allowed to the key, sees no agent at
@@ -548,18 +550,16 @@ class CalendarOperations(TableViewOperations):
             and PrincipalService.key_allows(ctx, Perm.AGENTS_VIEW)
         ):
             return CalendarLayerRead(key="agent_runs", kind="agent_runs", label="", available=False)
-        visible = await visible_resource_ids(
-            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+        query = await AuthorizationService(self.db).filter_query(
+            ctx,
+            Action.AGENTS_VIEW,
+            agent_trigger_repo.scheduled_before_select(
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                before=window.end,
+            ),
         )
-        rows = await agent_trigger_repo.scheduled_before(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
-            shared_ids=visible or [],
-            before=window.end,
-            limit=MAX_ROUTINES,
-        )
+        rows = await agent_trigger_repo.scheduled_before(self.db, query, limit=MAX_ROUTINES)
         links = {
             link.trigger_id: link
             for link in await task_repo.for_triggers(self.db, [trigger.id for trigger, _ in rows])
@@ -578,12 +578,16 @@ class CalendarOperations(TableViewOperations):
                 # Work for a task the viewer may not see stays as hidden as the task.
                 continue
             if agent.id not in may_run:
-                may_run[agent.id] = await resolve_access(
-                    self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-                )
-                may_edit[agent.id] = await resolve_access(
-                    self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-                )
+                may_run[agent.id] = (
+                    await AuthorizationService(self.db).authorize(
+                        ctx, *action_and_target(AGENT.key, agent, Perm.AGENTS_RUN)
+                    )
+                ).allowed
+                may_edit[agent.id] = (
+                    await AuthorizationService(self.db).authorize(
+                        ctx, *action_and_target(AGENT.key, agent, Perm.AGENTS_EDIT)
+                    )
+                ).allowed
             manages = may_run[agent.id] and (
                 may_edit[agent.id] or trigger.created_by_user_id == ctx.subject_id
             )
@@ -629,7 +633,7 @@ class CalendarOperations(TableViewOperations):
             items=items,
         )
 
-    async def _task_of(self, ctx: AuthContext, link: TaskLink) -> tuple[UUID, bool] | None:
+    async def _task_of(self, ctx: Principal, link: TaskLink) -> tuple[UUID, bool] | None:
         """The table of the task `link` schedules and whether `ctx` may edit it; None if hidden."""
         from app.services.task_access import board_allows
 
@@ -639,11 +643,11 @@ class CalendarOperations(TableViewOperations):
         return board.table_id, await board_allows(self.db, ctx, board, Perm.TABLES_EDIT)
 
 
-def _owns(ctx: AuthContext, board: TaskBoard) -> bool:
+def _owns(ctx: Principal, board: TaskBoard) -> bool:
     return board.scope_kind == "private" and board.scope_id == ctx.subject_id
 
 
-def _may_reach(ctx: AuthContext, board: TaskBoard, groups: set[UUID]) -> bool:
+def _may_reach(ctx: Principal, board: TaskBoard, groups: set[UUID]) -> bool:
     """False for a board `board_allows` would refuse whatever it read: someone else's
     private board, another group's, another organization's. Agent and project boards
     need their grants read, so they pass to the full check."""

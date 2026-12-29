@@ -6,7 +6,6 @@ from uuid import UUID
 from pydantic import BaseModel, JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
@@ -23,6 +22,7 @@ from app.repositories import personal_context as context_repo
 from app.repositories.conversation import PersonRequest
 from app.schemas.personal_context import ContextDigest, ContextTurn, ConversationContext
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.channels.handback import ensure_channel_adapters
 from app.services.conversation import ConversationService
 from app.services.memory.extraction import answered_question_turns
@@ -64,7 +64,7 @@ def source_speaker(
 
 
 class PersonalModel:
-    def __init__(self, db: AsyncSession, ctx: AuthContext, now: datetime, snapshot: str) -> None:
+    def __init__(self, db: AsyncSession, ctx: Principal, now: datetime, snapshot: str) -> None:
         self.thinker = ProactiveThinker(db)
         self.ctx, self.now, self.snapshot = ctx, now, snapshot
 
@@ -90,7 +90,7 @@ class PersonalModel:
 class PersonalLook(NightlyLook):
     """The old contract remains replayable; production uses this source-aware path."""
 
-    async def _conversations(self, ctx: AuthContext) -> list[Conversation]:
+    async def _conversations(self, ctx: Principal) -> list[Conversation]:
         ensure_channel_adapters()
         service = ConversationService(self.db)
         rows: list[Conversation] = []
@@ -112,7 +112,7 @@ class PersonalLook(NightlyLook):
             skip += len(page)
 
     async def _turns(
-        self, ctx: AuthContext, conversation: Conversation, since: datetime
+        self, ctx: Principal, conversation: Conversation, since: datetime
     ) -> tuple[list[ContextTurn], list[dict[str, JsonValue]]]:
         turns: list[ContextTurn] = []
         receipts: list[dict[str, JsonValue]] = []
@@ -236,9 +236,10 @@ class PersonalLook(NightlyLook):
         )
         if user is None or member is None or not user.is_active or user.proactive_opt_out:
             return 0
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=organization_id, user_id=user_id
         )
+        ctx = None if principal is None else principal
         if ctx is None or await self.thinker.allowance(ctx, "nightly") is None:
             return 0
         starter = await self.thinker.starter_agent(organization_id)
@@ -463,9 +464,10 @@ class PersonalLook(NightlyLook):
                 or fresh_member.role != member.role
             ):
                 return 0
-            fresh_ctx = await PrincipalService(fresh_db).for_deferred_member(
+            fresh_principal = await PrincipalService(fresh_db).for_deferred_member(
                 organization_id=organization_id, user_id=user_id
             )
+            fresh_ctx = None if fresh_principal is None else fresh_principal
             if fresh_ctx is None:
                 return 0
             service = ConversationService(fresh_db)
@@ -547,7 +549,7 @@ class PersonalLook(NightlyLook):
 
     async def _checkpoint(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         starter_id: UUID,
         read_at: datetime,
         snapshot: str,
@@ -582,7 +584,7 @@ class PersonalLook(NightlyLook):
             organization = await organization_repo.get_by_id(writer, ctx.organization_id)
             if (
                 member is None
-                or member.role != ctx.role
+                or member.role != ctx.active_member_role
                 or person is None
                 or not person.is_active
                 or person.proactive_opt_out
@@ -621,7 +623,7 @@ class PersonalLook(NightlyLook):
                 )
         return True
 
-    async def _continue(self, ctx: AuthContext) -> None:
+    async def _continue(self, ctx: Principal) -> None:
         from app.services.proactive.facade import ProactiveService
 
         assert ctx.user_id is not None

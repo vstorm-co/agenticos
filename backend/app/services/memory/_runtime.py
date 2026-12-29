@@ -43,8 +43,7 @@ from app.schemas.memory import (
     MemoryRelationRef,
     MemoryValue,
 )
-from app.services.access import PROJECT, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
 from app.services.conversation_search import readable_message_conversations
 from app.services.memory import _claims
 from app.services.memory._native import (
@@ -53,6 +52,21 @@ from app.services.memory._native import (
     refuse_if_erased_during_run,
 )
 from app.services.memory_access import shared_memory_keys
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx,
+    project: Project,
+    perm: Perm = Perm.PROJECTS_EDIT,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        Action.PROJECTS_EDIT,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
 
 
 @dataclass(frozen=True)
@@ -346,9 +360,10 @@ async def _may_write_wide(
     """
     if not scope_key.startswith((PROJECT_PREFIX, ORGANIZATION_PREFIX)):
         return
-    member = await PrincipalService(db).for_agent_tool(
+    principal = await PrincipalService(db).for_agent_tool(
         organization_id, str(run_person) if run_person else None
     )
+    member = principal
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
     if scope_key.startswith(ORGANIZATION_PREFIX):
@@ -358,7 +373,7 @@ async def _may_write_wide(
     project = await db.get(Project, UUID(scope_key.removeprefix(PROJECT_PREFIX)))
     if project is None or project.organization_id != organization_id:
         raise ShareRefused("This conversation is not in a project.")
-    if not await resolve_access(db, member, project, Perm.PROJECTS_EDIT, resource_type=PROJECT):
+    if not await _authorized(db, member, project):
         raise ShareRefused("You may not edit this project.")
 
 

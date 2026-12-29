@@ -9,7 +9,7 @@ import pytest
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.schemas.agent import ShippedAgentChange, ShippedAgentUpdate
 from app.services import agent_defaults, agent_templates, shipped_agents
@@ -21,6 +21,8 @@ from app.services.agent_defaults import (
     fingerprint,
     template_release,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.shipped_agents import ShippedAgentService
 
 pytestmark = pytest.mark.anyio
@@ -38,7 +40,17 @@ def installed(monkeypatch: pytest.MonkeyPatch):
         "bundled_product_context",
         AsyncMock(return_value=None),
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     spec = AgentSpec(name="AgenticOS", instructions="Old guidance")
     agent = SimpleNamespace(
         id=uuid4(),
@@ -50,7 +62,7 @@ def installed(monkeypatch: pytest.MonkeyPatch):
     )
     service = ShippedAgentService(MagicMock())
     service.registry.get = AsyncMock(return_value=agent)
-    return ctx, spec, agent, service
+    return (ctx, spec, agent, service)
 
 
 async def test_a_second_refresher_rechecks_the_locked_agent(installed) -> None:
@@ -397,8 +409,7 @@ async def test_architect_setup_uses_organization_identity_and_run_access(
 
 
 async def test_remote_default_sandbox_keeps_shipped_personal_coding_enabled(
-    installed,
-    monkeypatch: pytest.MonkeyPatch,
+    installed, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ctx, _, agent, service = installed
     monkeypatch.setattr(agent_templates.settings, "SANDBOXD_TOKEN", "")
@@ -472,8 +483,6 @@ async def test_verified_historical_starter_upgrades_without_overwriting_independ
         sandbox = next(binding for binding in live.capabilities if binding.id == "sandbox")
         sandbox.config = {**sandbox.config, "backend": "state"}
         sandbox.config.pop("include_execute", None)
-    # Recognition must not depend on the availability when the original release
-    # was installed: the organization has since acquired a container workspace.
     monkeypatch.setattr(
         shipped_agents.SandboxConnectionService, "can_provide", AsyncMock(return_value=True)
     )
@@ -483,8 +492,6 @@ async def test_verified_historical_starter_upgrades_without_overwriting_independ
         update={"model_profile_id": pending_model, "budget": BudgetSpec(monthly_usd=3)}
     )
     if custom_draft_prompt:
-        # Recognition may still use the published prompt only when explicitly supplied;
-        # this path must never treat an edited draft as a shipped starter.
         draft = draft.model_copy(update={"instructions": "Our unpublished instructions"})
     agent.shipped_template = None
     agent.draft_spec = draft.model_dump(mode="json")
@@ -554,9 +561,7 @@ async def test_verified_historical_starter_upgrades_without_overwriting_independ
 
 @pytest.mark.parametrize("marker", [None, {"key": ARCHITECT}])
 async def test_setup_never_serves_a_published_nonstarter_as_model_independent(
-    installed,
-    monkeypatch: pytest.MonkeyPatch,
-    marker: dict[str, str] | None,
+    installed, monkeypatch: pytest.MonkeyPatch, marker: dict[str, str] | None
 ) -> None:
     ctx, _, agent, service = installed
     agent.shipped_template = marker
@@ -571,8 +576,7 @@ async def test_setup_never_serves_a_published_nonstarter_as_model_independent(
 
 
 async def test_canonical_starter_cannot_borrow_defaults_without_an_organization_owner(
-    installed,
-    monkeypatch: pytest.MonkeyPatch,
+    installed, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ctx, _, _, service = installed
     monkeypatch.setattr(shipped_agents.member_repo, "first_owner_id", AsyncMock(return_value=None))
@@ -583,8 +587,7 @@ async def test_canonical_starter_cannot_borrow_defaults_without_an_organization_
 
 
 async def test_refresh_never_republishes_a_model_independent_starter_on_a_shared_model(
-    installed,
-    monkeypatch: pytest.MonkeyPatch,
+    installed, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ctx, spec, agent, service = installed
     original = agent.current_version_id
@@ -609,7 +612,6 @@ async def test_refresh_never_republishes_a_model_independent_starter_on_a_shared
         (OrgRoleName.OWNER, agent_defaults.STARTER, True),
         (OrgRoleName.ADMIN, agent_defaults.ARCHITECT, True),
         (OrgRoleName.BUILDER, agent_defaults.STARTER, True),
-        # The Architect is the organization's assistant, changed only with org:settings.
         (OrgRoleName.BUILDER, agent_defaults.ARCHITECT, False),
         (OrgRoleName.BUILDER, None, False),
         (OrgRoleName.OPERATOR, agent_defaults.STARTER, False),
@@ -618,6 +620,16 @@ async def test_refresh_never_republishes_a_model_independent_starter_on_a_shared
     ],
 )
 def test_who_may_connect_a_setup_candidates_model(role, template, connects) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(shipped_template=None if template is None else {"key": template})
     assert ShippedAgentService.may_connect_model(ctx, agent) is connects

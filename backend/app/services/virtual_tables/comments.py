@@ -18,7 +18,8 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.db.models.record_comment import RecordComment
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import member as member_repo
@@ -34,8 +35,9 @@ from app.schemas.virtual_table import (
     RecordCommentWrite,
     RecordSource,
 )
-from app.services.access import TABLE, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import TABLE
+from app.services.authz import AuthorizationService, PrincipalService
+from app.services.authz.list_reach import action_and_target
 from app.services.notifications import NotificationService
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
@@ -53,11 +55,11 @@ def stored_source(stored: dict[str, object]) -> RecordSource:
         return SYSTEM_SOURCE
 
 
-def _written_by(ctx: AuthContext, comment: RecordComment) -> bool:
+def _written_by(ctx: Principal, comment: RecordComment) -> bool:
     return ctx.user_id is not None and comment.author_user_id == ctx.user_id
 
 
-def _editable_by(ctx: AuthContext, comment: RecordComment) -> bool:
+def _editable_by(ctx: Principal, comment: RecordComment) -> bool:
     """Only a person's own words: an agent's comment stays the agent's, even to its member."""
     return _written_by(ctx, comment) and comment.source.get("kind") == "user"
 
@@ -77,7 +79,7 @@ class CommentOperations(Operations):
     """Read and write the comments on a record."""
 
     async def _commented_record(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID
+        self, ctx: Principal, table_id: UUID, record_id: UUID
     ) -> tuple[VirtualTable, VirtualTableRecord]:
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         record = await virtual_table_repo.get_record(
@@ -88,7 +90,7 @@ class CommentOperations(Operations):
         return table, record
 
     async def _comment(
-        self, ctx: AuthContext, table: VirtualTable, record_id: UUID, comment_id: UUID
+        self, ctx: Principal, table: VirtualTable, record_id: UUID, comment_id: UUID
     ) -> RecordComment:
         comment = await comment_repo.get(
             self.db,
@@ -101,11 +103,12 @@ class CommentOperations(Operations):
             raise NotFoundError(message="Comment not found", details={"comment_id": comment_id})
         return comment
 
-    async def _may_edit_table(self, ctx: AuthContext, table: VirtualTable) -> bool:
-        return await resolve_access(self.db, ctx, table, Perm.TABLES_EDIT, resource_type=TABLE)
+    async def _may_edit_table(self, ctx: Principal, table: VirtualTable) -> bool:
+        action, target = action_and_target(TABLE.key, table, Perm.TABLES_EDIT)
+        return (await AuthorizationService(self.db).authorize(ctx, action, target)).allowed
 
     def _comment_read(
-        self, ctx: AuthContext, comment: RecordComment, *, edits_table: bool
+        self, ctx: Principal, comment: RecordComment, *, edits_table: bool
     ) -> RecordCommentRead:
         return RecordCommentRead(
             id=comment.id,
@@ -121,7 +124,7 @@ class CommentOperations(Operations):
         )
 
     async def list_comments(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, *, skip: int = 0, limit: int = 100
+        self, ctx: Principal, table_id: UUID, record_id: UUID, *, skip: int = 0, limit: int = 100
     ) -> RecordCommentList:
         """The record's comments, oldest first."""
         table, record = await self._commented_record(ctx, table_id, record_id)
@@ -140,7 +143,7 @@ class CommentOperations(Operations):
             has_more=len(rows) > page,
         )
 
-    async def _named(self, ctx: AuthContext, people: Sequence[UUID]) -> list[CommentMention]:
+    async def _named(self, ctx: Principal, people: Sequence[UUID]) -> list[CommentMention]:
         """The members a comment names, once each; anybody else's id is dropped."""
         ids = list(dict.fromkeys(people))
         names = await member_repo.get_names_for_users(
@@ -152,7 +155,7 @@ class CommentOperations(Operations):
 
     async def _tell(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         record: VirtualTableRecord,
         comment: RecordComment,
@@ -170,9 +173,11 @@ class CommentOperations(Operations):
             reader = await PrincipalService(self.db).for_tool_member(
                 organization_id=ctx.organization_id, user_id=person.id
             )
-            if reader is None or not await resolve_access(
-                self.db, reader, table, Perm.TABLES_VIEW, resource_type=TABLE
-            ):
+            if reader is None or not (
+                await AuthorizationService(self.db).authorize(
+                    reader, *action_and_target(TABLE.key, table, Perm.TABLES_VIEW)
+                )
+            ).allowed:
                 unreached.append(person.name)
                 continue
             await notifications.mentioned_in_comment(
@@ -189,7 +194,7 @@ class CommentOperations(Operations):
         return unreached
 
     async def create_comment(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, data: RecordCommentCreate
+        self, ctx: Principal, table_id: UUID, record_id: UUID, data: RecordCommentCreate
     ) -> RecordCommentWrite:
         """Comment on the record, or answer a thread, and tell the people it names.
 
@@ -230,7 +235,7 @@ class CommentOperations(Operations):
 
     async def update_comment(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         record_id: UUID,
         comment_id: UUID,
@@ -272,7 +277,7 @@ class CommentOperations(Operations):
         )
 
     async def delete_comment(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, comment_id: UUID
+        self, ctx: Principal, table_id: UUID, record_id: UUID, comment_id: UUID
     ) -> None:
         """Delete a comment and, for a thread's first one, its replies.
 

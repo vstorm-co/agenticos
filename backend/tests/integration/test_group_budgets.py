@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.budget import BudgetScope
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.group import Group, GroupMember
@@ -21,6 +21,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import agent_run_repo, group_repo
 from app.schemas.group import GroupCreate, GroupUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.group import GroupService
 from app.services.group_spend import GroupSpendService
 from app.services.notifications import NotificationService
@@ -69,12 +71,20 @@ class _Org:
         return self
 
     @property
-    def owner_ctx(self) -> AuthContext:
-        return AuthContext(
-            user_id=self.owner.id, organization_id=self.organization.id, role=OrgRoleName.OWNER
+    def owner_ctx(self) -> Principal:
+        return Principal(
+            user_id=self.owner.id,
+            organization_id=self.organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
-    async def member(self, email: str | None = None) -> AuthContext:
+    async def member(self, email: str | None = None) -> Principal:
         person = await _person(self.db, email)
         self.db.add(
             OrganizationMember(
@@ -82,10 +92,20 @@ class _Org:
             )
         )
         await self.db.flush()
-        return AuthContext(user_id=person.id, organization_id=self.organization.id, role="member")
+        return Principal(
+            user_id=person.id,
+            organization_id=self.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def department(
-        self, name: str, cap: str | None, *people: AuthContext, lead: AuthContext | None = None
+        self, name: str, cap: str | None, *people: Principal, lead: Principal | None = None
     ) -> Group:
         group = Group(
             organization_id=self.organization.id,
@@ -104,7 +124,7 @@ class _Org:
 
     async def run(
         self,
-        who: AuthContext | None,
+        who: Principal | None,
         cost: str,
         *,
         last_month: bool = False,
@@ -344,7 +364,17 @@ class TestTheSpendPage:
 
         with pytest.raises(AuthorizationError):
             await service.export(anna, finance.id)
-        keyless = AuthContext(user_id=None, organization_id=org.organization.id, role="member")
+        keyless = Principal(
+            user_id=None,
+            organization_id=org.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with pytest.raises(AuthorizationError):
             await service.export(keyless, finance.id)
         with pytest.raises(NotFoundError):
@@ -376,7 +406,17 @@ class TestSettingTheCap:
         service = GroupService(db)
         owner = org.owner.id
 
-        ctx = AuthContext(user_id=owner, organization_id=org.organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner,
+            organization_id=org.organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         group = await service.create(
             ctx,
             GroupCreate(name="Finance", monthly_budget_usd=Decimal("50")),

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, BudgetSpec, CapabilityBindingSpec, SubagentRef
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization
@@ -19,6 +19,7 @@ from app.services import agent_templates
 from app.services.agent_defaults import STARTER, baseline, fingerprint
 from app.services.agent_registry import AgentRegistryService
 from app.services.assistant import AssistantService
+from app.services.authz.types import Principal
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.shipped_agents import ShippedAgentService
 from app.services.skills import SkillService
@@ -448,7 +449,7 @@ async def test_published_custom_tool_bindings_stay_typed_during_prompt_refresh(
     assert agent.current_version_id == current
 
 
-async def _pinned_starter(db: AsyncSession, ctx: AuthContext) -> tuple[Agent, Agent]:
+async def _pinned_starter(db: AsyncSession, ctx: Principal) -> tuple[Agent, Agent]:
     """A starter as an earlier release left it: the Architect pinned as its delegate."""
     profile = ModelProfile(
         organization_id=ctx.organization_id,
@@ -567,7 +568,7 @@ async def test_other_agent_catalog_obeys_use_grants_tenant_and_lifecycle(db: Asy
                 )
             )
     await db.flush()
-    ctx = replace(owner, user_id=person.id, role="viewer")
+    ctx = replace(owner, user_id=person.id, active_member_role="viewer")
     service = AgentRegistryService(db)
     refs = await service.accessible_delegates(ctx, exclude=frozenset())
     assert [ref.agent_id for ref in refs] == [rows[0].id]

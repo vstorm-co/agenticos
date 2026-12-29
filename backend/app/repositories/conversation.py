@@ -37,7 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, defer, load_only, raiseload, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_run import (
@@ -58,7 +57,6 @@ from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.message_reaction import MessageReaction
 from app.db.models.notification import Notification
-from app.db.models.resource_grant import Visibility
 from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories._search import contains_ci
@@ -355,6 +353,27 @@ async def get_guardrail_revision(db: AsyncSession, conversation_id: UUID) -> int
     )
 
 
+async def words_of(
+    db: AsyncSession, conversation_id: UUID, *, author_user_id: UUID, limit: int
+) -> list[str]:
+    """What one member wrote in a conversation, newest first, as they wrote it.
+
+    `content` only: `model_content` is the turn as the model received it, with a
+    briefing about each attached file added by this deployment.
+    """
+    rows = await db.scalars(
+        select(Message.content)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "user",
+            Message.author_user_id == author_user_id,
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(limit)
+    )
+    return list(rows)
+
+
 def with_work_status(work_status: WorkStatusFilter | None) -> tuple[ColumnElement[bool], ...]:
     """What narrows a listing to one work status; `none` is the chats without one."""
     if work_status is None:
@@ -467,21 +486,11 @@ async def authors_of(db: AsyncSession, identity_ids: list[UUID]) -> dict[UUID, C
 
 
 class RoutineLogAccess(NamedTuple):
-    scope: Scope
-    shared_agent_ids: frozenset[UUID]
+    visible_agent_ids: Select[tuple[UUID]]
 
 
 def _own_routine_log(user_id: UUID, access: RoutineLogAccess) -> ColumnElement[bool]:
-    allowed: ColumnElement[bool] = Agent.id.in_(access.shared_agent_ids)
-    if access.scope is Scope.ALL:
-        allowed = literal(True)
-    elif access.scope is Scope.OWN:
-        allowed = or_(allowed, Agent.owner_user_id == user_id)
-    elif access.scope in (Scope.SHARED, Scope.TEAM):
-        visibility = [Visibility.ORG.value]
-        if access.scope is Scope.TEAM:
-            visibility.append(Visibility.TEAM.value)
-        allowed = or_(allowed, Agent.owner_user_id == user_id, Agent.visibility.in_(visibility))
+    allowed: ColumnElement[bool] = Agent.id.in_(access.visible_agent_ids)
     return and_(
         Conversation.user_id.is_(None),
         Conversation.project_id.is_(None),

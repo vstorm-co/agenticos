@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.budget import SpendLedger, metered_by
 from app.api import deps
 from app.core.blocking import run_blocking_settled
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.rag_document import RAGDocument
@@ -26,6 +25,7 @@ from app.services.rag.embeddings import OpenAIEmbeddingProvider
 from app.services.rag.image_describer import PydanticAIImageDescriber
 from app.services.retention import RetentionService, SweepResult
 from tests.embedding_responses import embedding_response
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -60,7 +60,7 @@ async def test_private_activity_rechecks_access_and_cascades(
     )
     db.add(doc)
     await db.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(user_id=user.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, lambda: db)
     monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: ctx)
     ledger = SpendLedger(organization_id=org.id)
@@ -143,13 +143,13 @@ async def test_private_activity_rechecks_access_and_cascades(
             limit=10,
         )
         assert len(own_page) == own_count == 2
-        ctx = AuthContext(user_id=user.id, organization_id=uuid4(), role="owner")
+        ctx = Principal(user_id=user.id, organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         assert (await client.get(path)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404
-        ctx = AuthContext(user_id=uuid4(), organization_id=org.id, role="owner")
+        ctx = Principal(user_id=uuid4(), organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         assert (await client.get(path)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404
-        ctx = AuthContext.anonymous(org.id)
+        ctx = Principal.anonymous(org.id)
         assert (await client.get(path)).status_code == 403
         assert (await client.get(image_url)).status_code == 403
     await db.delete(doc)

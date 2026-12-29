@@ -23,8 +23,10 @@ from httpx import ASGITransport, AsyncClient
 from app.agents import mcp_oauth
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -47,7 +49,17 @@ _URL_WITH_A_SECRET_FOR_A_PORT = "http://mcp.example.com:client_secret=sh-port-se
 def client(mock_db_session: Any, mock_redis: MagicMock) -> Iterator[Any]:
     user = MagicMock()
     user.id = uuid.uuid4()
-    context = AuthContext(user_id=user.id, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    context = Principal(
+        user_id=user.id,
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     # An AsyncMock's children are AsyncMocks, so `execute(...).scalar_one_or_none()`
     # would hand a repository a coroutine nobody awaits.
     mock_db_session.execute.return_value = MagicMock()

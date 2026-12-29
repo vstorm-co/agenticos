@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.virtual_table import VirtualTableRecord
@@ -49,6 +49,7 @@ from app.schemas.virtual_table import (
     TableCreate,
 )
 from app.services import chat_room
+from app.services.authz.types import Principal
 from app.services.task_access import board_allows, scope_allows
 from app.services.task_columns import STATUSES, from_cells, task_columns, to_cells
 from app.services.virtual_tables import TableViewService, VirtualTableService
@@ -78,7 +79,7 @@ class TaskService:
 
     async def record_may_schedule_agent_work(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         values: dict[str, CellValue],
         *,
@@ -124,7 +125,7 @@ class TaskService:
         cells.update(values)
         return task_may_schedule_agent_work(from_cells(board, cells))
 
-    async def require_no_agent_execution(self, ctx: AuthContext, agent_id: UUID) -> None:
+    async def require_no_agent_execution(self, ctx: Principal, agent_id: UUID) -> None:
         """Keep deleting an agent from silently discarding a task's scheduled work."""
         if await task_repo.has_agent_execution(self.db, ctx.organization_id, agent_id):
             raise BadRequestError(
@@ -167,7 +168,7 @@ class TaskService:
             )
             await task_repo.purge_table(self.db, board)
 
-    async def ensure_board(self, ctx: AuthContext, data: BoardEnsure) -> TaskBoard:
+    async def ensure_board(self, ctx: Principal, data: BoardEnsure) -> TaskBoard:
         scope_id = data.scope_id
         if data.scope == "private":
             scope_id = scope_id or ctx.user_id
@@ -339,18 +340,18 @@ class TaskService:
             )
         return board
 
-    async def open_board(self, ctx: AuthContext, data: BoardEnsure) -> TaskBoardRead:
+    async def open_board(self, ctx: Principal, data: BoardEnsure) -> TaskBoardRead:
         """`ensure_board`, answered the way `boards` lists it."""
         return await self._board_read(ctx, await self.ensure_board(ctx, data))
 
-    async def boards(self, ctx: AuthContext) -> list[TaskBoardRead]:
+    async def boards(self, ctx: Principal) -> list[TaskBoardRead]:
         return [
             await self._board_read(ctx, board)
             for board in await task_repo.boards(self.db, ctx.organization_id)
             if await board_allows(self.db, ctx, board, Perm.TABLES_VIEW)
         ]
 
-    async def _board_read(self, ctx: AuthContext, board: TaskBoard) -> TaskBoardRead:
+    async def _board_read(self, ctx: Principal, board: TaskBoard) -> TaskBoardRead:
         table = await virtual_table_repo.get_table(
             self.db, board.table_id, organization_id=ctx.organization_id
         )
@@ -366,7 +367,7 @@ class TaskService:
             }
         )
 
-    async def _board_name(self, ctx: AuthContext, scope_name: str | None, fallback: str) -> str:
+    async def _board_name(self, ctx: Principal, scope_name: str | None, fallback: str) -> str:
         subject = (scope_name or "").strip() or fallback
         ending = " Tasks"
         name = f"{subject[: MAX_LABEL - len(ending)].rstrip()}{ending}"
@@ -381,7 +382,7 @@ class TaskService:
             suffix += 1
         return name
 
-    async def _scope_name(self, ctx: AuthContext, kind: str, scope_id: UUID) -> str | None:
+    async def _scope_name(self, ctx: Principal, kind: str, scope_id: UUID) -> str | None:
         if kind == "agent":
             agent = await agent_repo.get(self.db, scope_id, organization_id=ctx.organization_id)
             return agent.name if agent else None
@@ -403,7 +404,7 @@ class TaskService:
             return user.full_name if user else None
         return None
 
-    async def create(self, ctx: AuthContext, data: TaskCreate) -> TaskRead:
+    async def create(self, ctx: Principal, data: TaskCreate) -> TaskRead:
         board = await self.ensure_board(ctx, BoardEnsure(scope=data.scope, scope_id=data.scope_id))
         conversation_id = await self._conversation(ctx, board, data.conversation_id)
         fields = TaskFields.model_validate(data.model_dump(include=set(TaskFields.model_fields)))
@@ -448,7 +449,7 @@ class TaskService:
             )
         return await self.get(ctx, written.record.id)
 
-    async def get(self, ctx: AuthContext, task_id: UUID) -> TaskRead:
+    async def get(self, ctx: Principal, task_id: UUID) -> TaskRead:
         record = await task_repo.record(self.db, task_id, ctx.organization_id)
         if record is None:
             raise NotFoundError(message="Task not found")
@@ -478,7 +479,7 @@ class TaskService:
             }
         )
 
-    async def assignee_options(self, ctx: AuthContext, table_id: UUID) -> list[RecordSource] | None:
+    async def assignee_options(self, ctx: Principal, table_id: UUID) -> list[RecordSource] | None:
         """Managed-task people must satisfy the same live scope check as a write."""
         from app.services.authz import PrincipalService
 
@@ -497,9 +498,10 @@ class TaskService:
             for member, email, name, _avatar_url, avatar_color in members:
                 if board.scope_kind == "private" and member.user_id != board.scope_id:
                     continue
-                person = await PrincipalService(self.db).for_member(
+                principal = await PrincipalService(self.db).for_member(
                     organization_id=ctx.organization_id, user_id=member.user_id
                 )
+                person = None if principal is None else principal
                 if person is not None and await board_allows(
                     self.db, person, board, Perm.TABLES_EDIT
                 ):
@@ -517,7 +519,7 @@ class TaskService:
         return options
 
     async def list_tasks(
-        self, ctx: AuthContext, table_id: UUID, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, table_id: UUID, *, skip: int = 0, limit: int = 50
     ) -> TaskList:
         board = await task_repo.for_table(self.db, table_id, ctx.organization_id)
         if board is None:
@@ -527,7 +529,7 @@ class TaskService:
             items=[await self.get(ctx, row.id) for row in records.items], has_more=records.has_more
         )
 
-    async def copy_of(self, ctx: AuthContext, task_id: UUID, data: TaskCopy) -> TaskCreate:
+    async def copy_of(self, ctx: Principal, task_id: UUID, data: TaskCopy) -> TaskCreate:
         """What `copy` would create: the task's title, description, board and
         assignees, `planned`, due `due_in_days` from now when given."""
         source = await self.get(ctx, task_id)
@@ -545,7 +547,7 @@ class TaskService:
             external_id=data.external_id,
         )
 
-    async def copy(self, ctx: AuthContext, task_id: UUID, data: TaskCopy) -> TaskRead:
+    async def copy(self, ctx: Principal, task_id: UUID, data: TaskCopy) -> TaskRead:
         """A fresh copy of a task on its board, as a repeating task's routine makes one.
 
         Copied here rather than by a model: the text is whatever somebody typed, and
@@ -555,7 +557,7 @@ class TaskService:
 
     async def due_before(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         before: datetime,
         *,
@@ -598,7 +600,7 @@ class TaskService:
             items=[await self.get(ctx, row.id) for row in records.items], has_more=records.has_more
         )
 
-    async def update(self, ctx: AuthContext, task_id: UUID, data: TaskUpdate) -> TaskRead:
+    async def update(self, ctx: Principal, task_id: UUID, data: TaskUpdate) -> TaskRead:
         existing = await self.get(ctx, task_id)
         board = await task_repo.for_table(self.db, existing.table_id, ctx.organization_id)
         if board is None:
@@ -621,7 +623,7 @@ class TaskService:
 
     async def finding(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         outcome_id: UUID,
         conversation_id: UUID,
@@ -644,7 +646,7 @@ class TaskService:
 
     async def _finding(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         outcome_id: UUID,
         conversation_id: UUID,
@@ -701,7 +703,7 @@ class TaskService:
         return await self.get(ctx, task.id)
 
     async def _conversation(
-        self, ctx: AuthContext, board: TaskBoard, requested: UUID | None
+        self, ctx: Principal, board: TaskBoard, requested: UUID | None
     ) -> UUID | None:
         conversation_id = requested or ctx.source_conversation_id
         if conversation_id is None:
@@ -731,7 +733,7 @@ class TaskLifecycle:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def changed(self, ctx: AuthContext, record: VirtualTableRecord) -> None:
+    async def changed(self, ctx: Principal, record: VirtualTableRecord) -> None:
         board = await task_repo.for_table(self.db, record.table_id, ctx.organization_id)
         if board is None:
             return
@@ -751,9 +753,10 @@ class TaskLifecycle:
         if fields.assignee_user_id is not None:
             from app.services.authz import PrincipalService
 
-            reviewer = await PrincipalService(self.db).for_member(
+            principal = await PrincipalService(self.db).for_member(
                 organization_id=ctx.organization_id, user_id=fields.assignee_user_id
             )
+            reviewer = None if principal is None else principal
             if reviewer is None or not await board_allows(
                 self.db, reviewer, board, Perm.TABLES_EDIT
             ):
@@ -779,7 +782,7 @@ class TaskLifecycle:
 
     async def _schedule(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         board: TaskBoard,
         record: VirtualTableRecord,
         link: TaskLink,
@@ -793,7 +796,7 @@ class TaskLifecycle:
         )
 
     async def protect_schema(
-        self, ctx: AuthContext, table_id: UUID, columns: list[ColumnDef]
+        self, ctx: Principal, table_id: UUID, columns: list[ColumnDef]
     ) -> None:
         board = await task_repo.for_table(self.db, table_id, ctx.organization_id)
         if board is None:

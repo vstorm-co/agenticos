@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Publishing on a ChatGPT sign-in the publisher cannot use is refused (#2546).
 
 A sign-in is one person's subscription. A run reaches it only for somebody who
@@ -19,7 +22,7 @@ import pytest
 from app.agents.capabilities import load_builtins
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import SecretKind
 from app.services.agent_registry import AgentRegistryService
 
@@ -34,8 +37,18 @@ def _builtins_loaded() -> None:
     load_builtins()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.BUILDER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _secret(kind: SecretKind) -> MagicMock:
@@ -68,16 +81,23 @@ class _Vault:
         self.secrets = {secret.id: secret for secret in secrets}
         self.visible = {secret.id for secret in visible}
         self.versions = {version.id: version for version in versions}
-        self.access = AsyncMock(side_effect=self._may_see)
+
+        async def decide(_principal, action, target):
+            from types import SimpleNamespace
+
+            from app.services.authz import Action
+
+            if action is Action.SECRETS_VIEW:
+                return SimpleNamespace(allowed=getattr(target, "secret_id", None) in self.visible)
+            return SimpleNamespace(allowed=True)
+
+        self.access = AsyncMock(side_effect=decide)
 
     async def _profiles(self, _db, ids, **_kwargs):
         return {pid: self.profiles[pid] for pid in ids if pid in self.profiles}
 
     async def _secrets(self, _db, ids, **_kwargs):
         return {sid: self.secrets[sid] for sid in ids if sid in self.secrets}
-
-    async def _may_see(self, _db, _ctx, secret, *_args, **_kwargs) -> bool:
-        return secret.id in self.visible
 
     async def _version(self, _db, version_id, **_kwargs):
         return self.versions.get(version_id)
@@ -87,12 +107,12 @@ class _Vault:
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profiles_by_ids", new=self._profiles),
             patch(f"{REGISTRY_PATH}.organization_secret_repo.get_many", new=self._secrets),
-            patch(f"{REGISTRY_PATH}.resolve_access", new=self.access),
+            patch(f"{REGISTRY_PATH}.AuthorizationService.authorize", new=self.access),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=self._version),
         ):
             yield
 
-    async def problems(self, spec: AgentSpec, ctx: AuthContext | None = None):
+    async def problems(self, spec: AgentSpec, ctx: Principal | None = None):
         with self.patched():
             return await AgentRegistryService(MagicMock())._sign_in_problems(ctx or _ctx(), spec)
 

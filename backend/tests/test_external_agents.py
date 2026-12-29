@@ -18,7 +18,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, Perm, Scope
 from app.core.secret_kinds import ApiKeySecret, SecretKind
 from app.schemas.a2a import AgentCard
 from app.schemas.external_agent import ExternalAgentCreate
@@ -26,12 +26,24 @@ from app.services import external_agent as module
 from app.services.a2a_client import A2AClientError
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.external_agent import ExternalAgentService
 
 pytestmark = pytest.mark.anyio
 
 ORG = uuid.uuid4()
-CTX = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="admin")
+CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=ORG,
+    active_member_role="admin",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 CARD = AgentCard(
     name="Contract Reviewer",
     description="Reads contracts.",
@@ -272,7 +284,17 @@ class TestRegistering:
     async def test_a_member_changes_only_their_own_registration(self) -> None:
         """Every agent delegating to a registration depends on it, so a member who
         edits only their own agents cannot remove or repoint somebody else's."""
-        member = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         theirs = _row(created_by_user_id=uuid.uuid4())
         mine = _row(created_by_user_id=member.user_id)
         with (
@@ -304,16 +326,22 @@ class TestRegistering:
     async def test_registering_does_not_grant_management_without_agent_edit(
         self, restricted_key: bool
     ) -> None:
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=ORG,
-            role="admin" if restricted_key else CUSTOM_ROLE,
-            role_perms=None
-            if restricted_key
-            else ((Perm.AGENTS_CREATE, Scope.ALL), (Perm.AGENTS_VIEW, Scope.OWN)),
+            active_member_role="admin" if restricted_key else CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.AGENTS_CREATE, Perm.AGENTS_VIEW})
             if restricted_key
             else None,
+            deployment_admin_granted=False,
+            custom_role_id=None if restricted_key else uuid.uuid4(),
+            role_perms=None
+            if restricted_key
+            else ((Perm.AGENTS_CREATE, Scope.ALL), (Perm.AGENTS_VIEW, Scope.OWN)),
         )
         row = _row(created_by_user_id=ctx.subject_id)
         service = ExternalAgentService(MagicMock())
@@ -337,7 +365,17 @@ class TestRegistering:
     async def test_the_list_says_which_registrations_the_caller_may_change(self) -> None:
         """A member is offered Refresh and Remove only on their own: on the
         others the button would be refused."""
-        member = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         theirs = _row(slug="theirs", created_by_user_id=uuid.uuid4())
         mine = _row(slug="mine", created_by_user_id=member.user_id)
         with patch.object(
@@ -464,7 +502,10 @@ class TestDelegatingToOne:
                 "app.services.agent_registry.organization_secret_repo.get",
                 AsyncMock(return_value=secret),
             ),
-            patch("app.services.agent_registry.resolve_access", AsyncMock(return_value=visible)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                AsyncMock(side_effect=lambda *a, **k: SimpleNamespace(allowed=visible)),
+            ),
         ):
             problems, handles = await service._external_agent_problems(
                 CTX, MagicMock(external_agents=[ref])
@@ -492,7 +533,10 @@ class TestDelegatingToOne:
                 "app.services.agent_registry.organization_secret_repo.get",
                 AsyncMock(return_value=MagicMock()),
             ),
-            patch("app.services.agent_registry.resolve_access", AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             problems, _ = await service._external_agent_problems(
                 CTX, MagicMock(external_agents=[ref])

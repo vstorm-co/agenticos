@@ -24,7 +24,7 @@ from app.agents.spec import AgentSpec, OrgMcpServerRef
 from app.agents.system_agents import SOURCE_COVERAGE
 from app.core.audit import record_audit
 from app.core.exceptions import AppException, AuthenticationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.dataset import Dataset
 from app.db.models.key_coverage_report import CoverageStatus, KeyCoverageReport
@@ -53,6 +53,7 @@ from app.schemas.key_coverage import (
 from app.schemas.scoring import MAX_KEYS
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.knowledge_reach import KnowledgeReachService
@@ -188,7 +189,7 @@ class KeyCoverageService:
         self.agents = AgentRegistryService(db)
 
     async def start(
-        self, ctx: AuthContext, dataset_id: UUID, agent_id: UUID
+        self, ctx: Principal, dataset_id: UUID, agent_id: UUID
     ) -> KeyCoverageReportRead:
         """Ask which of the dataset's keys the agent's published sources cover. A job judges it.
 
@@ -237,9 +238,7 @@ class KeyCoverageService:
         )
         return await self._read(ctx, agent, report, dataset)
 
-    async def get(
-        self, ctx: AuthContext, dataset_id: UUID, agent_id: UUID
-    ) -> KeyCoverageReportRead:
+    async def get(self, ctx: Principal, dataset_id: UUID, agent_id: UUID) -> KeyCoverageReportRead:
         """The pair's report, naming only the sources the caller may see.
 
         Raises:
@@ -259,7 +258,7 @@ class KeyCoverageService:
         return await self._read(ctx, agent, report, dataset)
 
     async def uncovered_labels(
-        self, ctx: AuthContext, agent_id: UUID, dataset_ids: list[UUID]
+        self, ctx: Principal, agent_id: UUID, dataset_ids: list[UUID]
     ) -> dict[UUID, frozenset[str]]:
         """The labels the agent's ready reports found no source for, by dataset, without case.
 
@@ -311,11 +310,12 @@ class KeyCoverageService:
         if report is None or report.status != CoverageStatus.RUNNING.value:
             return
         try:
-            ctx = await PrincipalService(self.db).for_job(
+            principal = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=report.requested_by_user_id,
                 api_key_id=report.created_by_api_key_id,
             )
+            ctx = principal
         except AuthenticationError as exc:
             await self._fail(report_id, organization_id, exc.message)
             return
@@ -377,7 +377,7 @@ class KeyCoverageService:
             run_id=result.run.id,
         )
 
-    async def _disabled_servers(self, ctx: AuthContext, spec: AgentSpec) -> set[UUID]:
+    async def _disabled_servers(self, ctx: Principal, spec: AgentSpec) -> set[UUID]:
         """The organization MCP servers the version binds that are switched off: no source."""
         servers = await mcp_connection_repo.get_org_scoped_by_ids(
             self.db,
@@ -388,10 +388,10 @@ class KeyCoverageService:
         )
         return {server_id for server_id, server in servers.items() if not server.is_enabled}
 
-    async def _editable_agent(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+    async def _editable_agent(self, ctx: Principal, agent_id: UUID) -> Agent:
         return await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
 
-    async def _published(self, ctx: AuthContext, agent: Agent) -> AgentVersion:
+    async def _published(self, ctx: Principal, agent: Agent) -> AgentVersion:
         version = (
             None
             if agent.current_version_id is None
@@ -403,7 +403,7 @@ class KeyCoverageService:
             raise BadRequestError(message=NOT_PUBLISHED, details={"agent_id": agent.id})
         return version
 
-    async def _version(self, ctx: AuthContext, report: KeyCoverageReport) -> AgentVersion:
+    async def _version(self, ctx: Principal, report: KeyCoverageReport) -> AgentVersion:
         version = await agent_repo.get_version(
             self.db, report.agent_version_id, organization_id=ctx.organization_id
         )
@@ -411,7 +411,7 @@ class KeyCoverageService:
         assert version is not None
         return version
 
-    async def _labels(self, ctx: AuthContext, dataset: Dataset, number: int) -> list[str]:
+    async def _labels(self, ctx: Principal, dataset: Dataset, number: int) -> list[str]:
         version = await dataset_repo.get_version(
             self.db, dataset.id, number, organization_id=ctx.organization_id
         )
@@ -425,7 +425,7 @@ class KeyCoverageService:
 
     async def _material(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         sources: dict[str, KnowledgeSource],
         labels: list[str],
@@ -500,7 +500,7 @@ class KeyCoverageService:
         return lines
 
     async def _read(
-        self, ctx: AuthContext, agent: Agent, report: KeyCoverageReport, dataset: Dataset
+        self, ctx: Principal, agent: Agent, report: KeyCoverageReport, dataset: Dataset
     ) -> KeyCoverageReportRead:
         visible = await self._visible_sources(ctx, agent, report)
         changed = bool(await self._changed(ctx.organization_id, [report]))
@@ -551,7 +551,7 @@ class KeyCoverageService:
         )
 
     async def _visible_sources(
-        self, ctx: AuthContext, agent: Agent, report: KeyCoverageReport
+        self, ctx: Principal, agent: Agent, report: KeyCoverageReport
     ) -> dict[UUID, KnowledgeSource]:
         """The judged version's sources this reader may see, by id, as the Builder shows them."""
         if not report.judged_sources:

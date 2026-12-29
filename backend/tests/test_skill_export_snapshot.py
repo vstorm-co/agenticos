@@ -7,7 +7,9 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.organization_secret import OrganizationSecretService
 from app.services.skill_versions import SkillVersionService
 
@@ -18,7 +20,17 @@ pytestmark = pytest.mark.anyio
 async def test_snapshot_uses_an_authorized_exact_version(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, mode: str
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     skill_id, current, pinned, base, fork_id = [uuid4() for _ in range(5)]
     service = SkillVersionService(mock_db_session)
     skill = SimpleNamespace(id=skill_id, latest_version_id=current)
@@ -74,7 +86,17 @@ async def test_missing_and_contradictory_version_pins_are_refused(
     )
     with pytest.raises((BadRequestError, NotFoundError)):
         await service.export_snapshot(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             skill_id,
             number=3 if mode != "no-current" else None,
             fork_id=uuid4() if mode == "both" else None,
@@ -85,9 +107,19 @@ async def test_missing_and_contradictory_version_pins_are_refused(
 async def test_fork_identity_and_secret_metadata_delegate_to_existing_access_checks(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     versions = SkillVersionService(mock_db_session)
-    skill, fork = SimpleNamespace(id=uuid4()), SimpleNamespace(id=uuid4())
+    skill, fork = (SimpleNamespace(id=uuid4()), SimpleNamespace(id=uuid4()))
     monkeypatch.setattr(versions, "skill_for", AsyncMock(return_value=skill))
     get = AsyncMock(return_value=fork)
     monkeypatch.setattr(versions, "_fork", get)

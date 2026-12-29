@@ -13,13 +13,13 @@ from sqlalchemy.dialects.postgresql import dialect
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.case_score import CaseScore
 from app.db.models.eval_run import EvalRun, EvalRunCaseJudgeRun
 from app.repositories import eval_run_repo
 from app.schemas.eval_run import EvalRunRequest
+from app.services.authz import Principal
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker, _QuoteStop
 from app.services.system_agent_runner import SystemAgentRunner
@@ -37,7 +37,7 @@ from tests.integration.test_eval_runs import _environment as _environment
 pytestmark = pytest.mark.anyio
 
 
-def _judge(ctx: AuthContext, agent: Agent, cost: str = "0.25") -> AgentRun:
+def _judge(ctx: Principal, agent: Agent, cost: str = "0.25") -> AgentRun:
     return AgentRun(
         organization_id=ctx.organization_id,
         agent_id=agent.id,
@@ -70,7 +70,7 @@ async def test_committed_dear_judge_blocks_next_answer_before_any_score_link_and
 
     async def judging(
         self: SystemAgentRunner,
-        judge_ctx: AuthContext,
+        judge_ctx: Principal,
         *,
         on_run_open: Callable[[AgentRun], Awaitable[None]] | None = None,
         **_kwargs: object,

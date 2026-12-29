@@ -19,7 +19,7 @@ happened to the run.
 
 *Whoever reads a proposal is whoever may decide it.* A proposal carries the full
 body an agent wrote for a skill, so it is listed and read only by a caller who may
-edit that skill - grants included, as `resolve_access` decides - and is reported
+edit that skill - grants included, as authorize decides - and is reported
 as missing to anyone else (#2422). A new skill requires `skills:create`.
 """
 
@@ -38,7 +38,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.redaction import holds_credential
 from app.db.models.skill import Skill
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
@@ -53,9 +53,9 @@ from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_proposal import SkillProposalRead
 from app.services import proposal_reach
-from app.services.access import SKILL, accessible_ids, resolve_access
 from app.services.artifact_scan import scan_off_loop, skill_parts
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
+from app.services.authz.types import Principal
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
 from app.services.room import hidden_room_sources
@@ -99,7 +99,7 @@ class SkillProposalService:
 
     async def record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         changes: list[SkillChange],
         *,
         agent_id: UUID,
@@ -184,7 +184,7 @@ class SkillProposalService:
         return recorded
 
     async def list_proposals(
-        self, ctx: AuthContext, *, status: str | None = None
+        self, ctx: Principal, *, status: str | None = None
     ) -> list[SkillProposal]:
         """Return new skills to creators and proposed edits to editors of each target."""
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
@@ -197,8 +197,8 @@ class SkillProposalService:
             sorted({proposal.skill_id for proposal in proposals if proposal.skill_id is not None}),
             organization_id=ctx.organization_id,
         )
-        editable = await accessible_ids(
-            self.db, ctx, list(skills.values()), Perm.SKILLS_EDIT, resource_type=SKILL
+        editable = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_EDIT, list(skills.values())
         )
         can_create = PrincipalService.holds(ctx, Perm.SKILLS_CREATE)
         return [
@@ -208,7 +208,7 @@ class SkillProposalService:
         ]
 
     async def list_read(
-        self, ctx: AuthContext, *, status: str | None = None
+        self, ctx: Principal, *, status: str | None = None
     ) -> list[SkillProposalRead]:
         """Every proposal as a reviewer reads it - see :meth:`read` - without its `scan`.
 
@@ -221,7 +221,7 @@ class SkillProposalService:
             await self._readable(ctx, proposal, reaches, scanned=False) for proposal in proposals
         ]
 
-    async def read(self, ctx: AuthContext, proposal_id: UUID) -> SkillProposalRead:
+    async def read(self, ctx: Principal, proposal_id: UUID) -> SkillProposalRead:
         """One proposal as a reviewer reads it.
 
         The proposed text can repeat conversations, so reading it requires
@@ -235,7 +235,7 @@ class SkillProposalService:
         )
 
     async def _reaches(
-        self, ctx: AuthContext, proposals: list[SkillProposal]
+        self, ctx: Principal, proposals: list[SkillProposal]
     ) -> dict[UUID, list[proposal_reach.Reach]]:
         """For each waiting proposal, the agents on the line it would change."""
         waiting = [
@@ -262,7 +262,7 @@ class SkillProposalService:
 
     async def _readable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         proposal: SkillProposal,
         reaches: dict[UUID, list[proposal_reach.Reach]],
         *,
@@ -297,7 +297,7 @@ class SkillProposalService:
             read = read.model_copy(update={"reaches": reached, "reaches_hidden": hidden_agents})
         return read
 
-    async def get(self, ctx: AuthContext, proposal_id: UUID) -> SkillProposal:
+    async def get(self, ctx: Principal, proposal_id: UUID) -> SkillProposal:
         """One proposal the caller could decide - see :meth:`list_proposals`.
 
         Raises:
@@ -319,19 +319,26 @@ class SkillProposalService:
             raise AuthorizationError(message="Reading assistant suggestions requires runs:view")
         return proposal
 
-    async def _may_decide(self, ctx: AuthContext, proposal: SkillProposal) -> bool:
+    async def _may_decide(self, ctx: Principal, proposal: SkillProposal) -> bool:
         if proposal.skill_id is None:
             return PrincipalService.holds(ctx, Perm.SKILLS_CREATE)
         skill = await skill_repo.get(
             self.db, proposal.skill_id, organization_id=ctx.organization_id
         )
-        return skill is not None and await resolve_access(
-            self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
+        return (
+            skill is not None
+            and (
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.SKILLS_EDIT,
+                    SkillTarget(skill_id=skill.id, row=skill),
+                )
+            ).allowed
         )
 
     async def apply(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         proposal_id: UUID,
         decision: ProposalDecision,
         *,
@@ -487,7 +494,7 @@ class SkillProposalService:
 
     async def _apply_to_fork(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         fork: SkillFork,
         proposal: SkillProposal,
         source: SkillVersionSource,
@@ -522,7 +529,7 @@ class SkillProposalService:
         )
 
     async def discard(
-        self, ctx: AuthContext, proposal_id: UUID, decision: ProposalDecision
+        self, ctx: Principal, proposal_id: UUID, decision: ProposalDecision
     ) -> SkillProposal:
         """Refuse a change, keeping the record of what was proposed.
 
@@ -553,7 +560,7 @@ class SkillProposalService:
         return decided
 
     async def mark_forked(
-        self, ctx: AuthContext, proposal_id: UUID, decision: ProposalDecision
+        self, ctx: Principal, proposal_id: UUID, decision: ProposalDecision
     ) -> SkillProposal:
         """Decide a change that a check made a fork of instead of applying it to its line."""
         proposal = await self.get(ctx, proposal_id)
@@ -572,7 +579,7 @@ class SkillProposalService:
 
     async def _claim(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         proposal: SkillProposal,
         decision: ProposalDecision,
         status: ProposalStatus,

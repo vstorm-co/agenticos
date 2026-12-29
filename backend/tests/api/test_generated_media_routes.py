@@ -9,8 +9,10 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import LocalFileStorage, S3FileStorage
 from app.services.generated_media import save_generated_media
 
@@ -18,8 +20,16 @@ pytestmark = pytest.mark.anyio
 
 
 def _as_org(organization_id: uuid.UUID) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=organization_id, role=OrgRoleName.MEMBER
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

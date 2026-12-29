@@ -55,7 +55,6 @@ def _linked_account(monkeypatch: pytest.MonkeyPatch) -> None:
         AsyncMock(return_value=MagicMock(is_app_admin=False)),
     )
 
-
 _MODULE = "app.services.channels.prompts"
 ORG = uuid.uuid4()
 USER = uuid.uuid4()
@@ -167,6 +166,12 @@ class _Patched:
             patch(
                 "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=membership),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(
+                    return_value=SimpleNamespace(id=USER, is_active=True, is_app_admin=False)
+                ),
             ),
             # The run asked the person pressing, unless a test says otherwise, and
             # is parked on the one call these prompts belong to.
@@ -1942,6 +1947,8 @@ class TestDelivering:
 @pytest.mark.parametrize(
     "case", ["only", "text", "partial", "wrong_message", "legacy", "preview", "file", "receipt"]
 )
+
+
 async def test_a_resumed_reaction_keeps_the_text_reply_instead_of_deleting_progress(
     monkeypatch, case
 ):

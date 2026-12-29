@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError, ConcurrentChangeError, PaymentRequiredError
-from app.core.permissions import AuthContext
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRun
 from app.db.models.improvement import ImprovementRun
@@ -28,6 +27,7 @@ from app.schemas.improvement import (
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring_evidence import EvidencePack
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import Principal
 from app.services.dataset import DatasetService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService, Inputs
@@ -744,7 +744,7 @@ async def test_a_start_keeps_the_share_its_inputs_were_prepared_with(db: AsyncSe
     evidence = service._evidence
 
     async def change_settings_then_read(
-        actor: AuthContext, inputs: Inputs, target: ImprovementTarget
+        actor: Principal, inputs: Inputs, target: ImprovementTarget
     ) -> EvidencePack:
         await DatasetService(db).update(
             ctx, dataset.id, DatasetUpdate(improvement_holdout_share=Decimal("0.125"))

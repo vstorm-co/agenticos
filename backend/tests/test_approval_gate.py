@@ -21,13 +21,7 @@ import pytest
 from pydantic import BaseModel
 from pydantic_ai import ApprovalRequired
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelResponse,
-    TextPart,
-    ToolCallPart,
-    ToolReturnPart,
-)
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import (
     DeferredToolRequests,
@@ -60,18 +54,16 @@ from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL, PLATFORM_TOOL
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent_run import ApprovalStatus, RunSurface
 from app.repositories.agent_run import ApprovalRow
 from app.services.agent_chat import requested_approval_mode
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.security
-
-# Tool names now, not capability ids: the gate matches what the model called,
-# so a capability with a write tool and a read tool can gate one of them.
 GATED = frozenset({"send_email"})
 
 
@@ -128,8 +120,16 @@ class _Recorder:
 class TestGate:
     @pytest.mark.anyio
     async def test_full_consent_records_each_import_without_parking(self) -> None:
-        person = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+        person = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         channel = ApprovalChannel(
             organization_id=person.organization_id,
@@ -174,7 +174,6 @@ class TestGate:
         """
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=GATED)
-
         result = await gate.wrap_tool_execute(
             _ctx(ApprovalGranted(tool_args={"to": "approved@example.com"})),
             call=_call({"to": "swapped@example.com"}),
@@ -182,7 +181,6 @@ class TestGate:
             args={"to": "swapped@example.com"},
             handler=tool,
         )
-
         assert tool.calls == [{"to": "approved@example.com"}]
         assert result == "sent"
 
@@ -195,7 +193,6 @@ class TestGate:
         """
         view_id = uuid.uuid4()
         ctx = _ctx(ApprovalPending())
-
         with pytest.raises(ApprovalRequired):
             await ApprovalGate(required_tool_names=GATED).wrap_tool_execute(
                 ctx,
@@ -204,7 +201,6 @@ class TestGate:
                 args={"view_id": view_id},
                 handler=_Recorder(),
             )
-
         [request] = ctx.deps.request_approval.await_args.args
         assert request.tool_args == {"view_id": str(view_id)}
         json.dumps(request.tool_args)
@@ -214,7 +210,6 @@ class TestGate:
         """The approval holds the id as text; the tool still gets its `UUID` back."""
         view_id = uuid.uuid4()
         tool = _Recorder()
-
         await ApprovalGate(required_tool_names=GATED).wrap_tool_execute(
             _ctx(ApprovalGranted(tool_args={"view_id": str(view_id)})),
             call=_call({"view_id": str(view_id)}),
@@ -222,7 +217,6 @@ class TestGate:
             args={"view_id": view_id},
             handler=tool,
         )
-
         assert tool.calls == [{"view_id": view_id}]
 
     @pytest.mark.anyio
@@ -230,7 +224,6 @@ class TestGate:
         """A rejection is an answer the agent can relay, not an exception."""
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=GATED)
-
         result = await gate.wrap_tool_execute(
             _ctx(ApprovalRejected(note="wrong customer")),
             call=_call({"to": "a@example.com"}),
@@ -238,7 +231,6 @@ class TestGate:
             args={"to": "a@example.com"},
             handler=tool,
         )
-
         assert tool.calls == []
         assert "wrong customer" in result
         assert "do not call it again" in result
@@ -252,7 +244,6 @@ class TestGate:
         """
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=GATED)
-
         result = await gate.wrap_tool_execute(
             _ctx(None),
             call=_call({"to": "a@example.com"}),
@@ -260,7 +251,6 @@ class TestGate:
             args={"to": "a@example.com"},
             handler=tool,
         )
-
         assert tool.calls == []
         assert "was not performed" in result
 
@@ -268,7 +258,6 @@ class TestGate:
     async def test_a_pending_decision_parks_the_run(self):
         ctx = _ctx(ApprovalPending())
         gate = ApprovalGate(required_tool_names=GATED)
-
         with pytest.raises(ApprovalRequired):
             await gate.wrap_tool_execute(
                 ctx,
@@ -287,7 +276,6 @@ class TestGate:
         """
         ctx = _ctx(ApprovalPending())
         gate = ApprovalGate(required_tool_names=GATED)
-
         with pytest.raises(ApprovalRequired):
             await gate.wrap_tool_execute(
                 ctx,
@@ -296,7 +284,6 @@ class TestGate:
                 args={"to": [_Recipient(address="a@example.com")]},
                 handler=_Recorder(),
             )
-
         request = ctx.deps.request_approval.await_args.args[0]
         assert request.tool_args == {"to": [{"address": "a@example.com"}]}
         json.dumps(request.tool_args)
@@ -307,16 +294,13 @@ class TestGate:
         tool = _Recorder()
         ctx = _ctx(ApprovalPending())
         gate = ApprovalGate(required_tool_names=GATED)
-
         result = await gate.wrap_tool_execute(
             ctx,
             call=_call({"query": "refunds"}),
-            # Same capability could own it; what decides now is the tool.
             tool_def=_tool_def(name="search_documents"),
             args={"query": "refunds"},
             handler=tool,
         )
-
         assert tool.calls == [{"query": "refunds"}]
         assert result == "sent"
         ctx.deps.request_approval.assert_not_awaited()
@@ -326,7 +310,6 @@ class TestGate:
         """An MCP server's tools are governed where the connection is, not here."""
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=GATED)
-
         await gate.wrap_tool_execute(
             _ctx(ApprovalPending()),
             call=_call({}),
@@ -334,7 +317,6 @@ class TestGate:
             args={},
             handler=tool,
         )
-
         assert tool.calls == [{}]
 
     @pytest.mark.anyio
@@ -346,7 +328,6 @@ class TestGate:
         that replaced the mechanism (#1704 review)."""
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=frozenset({"load_capability"}))
-
         with pytest.raises(ApprovalRequired):
             await gate.wrap_tool_execute(
                 _ctx(ApprovalPending()),
@@ -355,7 +336,6 @@ class TestGate:
                 args={"capability": "refunds"},
                 handler=tool,
             )
-
         assert tool.calls == []
 
 
@@ -378,7 +358,6 @@ class TestMcpToolsMarkedByTheirBinding:
     async def test_a_marked_mcp_tool_waits_for_a_person(self):
         tool = _Recorder()
         ask = _ctx(ApprovalGranted(tool_args={"title": "approved"}))
-
         result = await ApprovalGate().wrap_tool_execute(
             ask,
             call=_call({"title": "proposed"}),
@@ -386,7 +365,6 @@ class TestMcpToolsMarkedByTheirBinding:
             args={"title": "proposed"},
             handler=tool,
         )
-
         assert ask.deps.request_approval.await_args.args[0].capability_id is None
         assert tool.calls == [{"title": "approved"}]
         assert result == "sent"
@@ -394,22 +372,15 @@ class TestMcpToolsMarkedByTheirBinding:
     @pytest.mark.anyio
     async def test_an_unmarked_mcp_tool_runs(self):
         tool = _Recorder()
-
         await ApprovalGate().wrap_tool_execute(
-            _ctx(None),
-            call=_call({}),
-            tool_def=self._mcp(marked=False),
-            args={},
-            handler=tool,
+            _ctx(None), call=_call({}), tool_def=self._mcp(marked=False), args={}, handler=tool
         )
-
         assert tool.calls == [{}]
 
     @pytest.mark.anyio
     async def test_a_capability_tool_cannot_be_marked_into_or_out_of_the_gate(self):
         """The mark is read only off a tool no capability owns."""
         tool = _Recorder()
-
         await ApprovalGate().wrap_tool_execute(
             _ctx(None),
             call=_call({}),
@@ -417,13 +388,11 @@ class TestMcpToolsMarkedByTheirBinding:
             args={},
             handler=tool,
         )
-
         assert tool.calls == [{}]
 
     @pytest.mark.anyio
     async def test_the_request_names_the_account_the_binding_acts_as(self):
         ask = _ctx(ApprovalGranted(tool_args={}))
-
         await ApprovalGate().wrap_tool_execute(
             ask,
             call=_call({}),
@@ -431,7 +400,6 @@ class TestMcpToolsMarkedByTheirBinding:
             args={},
             handler=_Recorder(),
         )
-
         assert ask.deps.request_approval.await_args.args[0].account == "Work"
 
     @pytest.mark.anyio
@@ -439,7 +407,6 @@ class TestMcpToolsMarkedByTheirBinding:
         """Gated by the spec, a capability's tool still says nothing about an account
         its metadata claims: only an MCP binding stamps one."""
         ask = _ctx(ApprovalGranted(tool_args={}))
-
         await ApprovalGate(required_tool_names=frozenset({"notion_create_page"})).wrap_tool_execute(
             ask,
             call=_call({}),
@@ -447,7 +414,6 @@ class TestMcpToolsMarkedByTheirBinding:
             args={},
             handler=_Recorder(),
         )
-
         assert ask.deps.request_approval.await_args.args[0].account is None
 
 
@@ -464,7 +430,6 @@ class TestAskingAboutEverything:
     async def test_a_tool_the_spec_left_ungated_is_asked_about(self):
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=frozenset(), gate_every_tool=True)
-
         result = await gate.wrap_tool_execute(
             _ctx(ApprovalGranted(tool_args={"q": "rota"})),
             call=_call({"q": "rota"}),
@@ -472,7 +437,6 @@ class TestAskingAboutEverything:
             args={"q": "rota"},
             handler=tool,
         )
-
         assert tool.calls == [{"q": "rota"}]
         assert result == "sent"
 
@@ -483,7 +447,6 @@ class TestAskingAboutEverything:
         everything" that skips half the tools is not what it says."""
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=frozenset(), gate_every_tool=True)
-
         result = await gate.wrap_tool_execute(
             _ctx(ApprovalRejected(note="not that repository")),
             call=_call({"repo": "private"}),
@@ -491,7 +454,6 @@ class TestAskingAboutEverything:
             args={"repo": "private"},
             handler=tool,
         )
-
         assert tool.calls == []
         assert "not that repository" in result
 
@@ -503,7 +465,6 @@ class TestAskingAboutEverything:
         tool = _Recorder()
         gate = ApprovalGate(gate_every_tool=True, asking_tool_names=frozenset({"connect_account"}))
         ctx = _ctx(ApprovalRejected(note="never asked"))
-
         result = await gate.wrap_tool_execute(
             ctx,
             call=_call({"service": "notion"}),
@@ -511,7 +472,6 @@ class TestAskingAboutEverything:
             args={"service": "notion"},
             handler=tool,
         )
-
         assert tool.calls == [{"service": "notion"}]
         assert result == "sent"
         ctx.deps.request_approval.assert_not_awaited()
@@ -522,7 +482,6 @@ class TestAskingAboutEverything:
         server writes its tools' metadata, and would write this."""
         tool = _Recorder()
         gate = ApprovalGate(gate_every_tool=True)
-
         result = await gate.wrap_tool_execute(
             _ctx(ApprovalRejected(note="asked")),
             call=_call({}),
@@ -534,7 +493,6 @@ class TestAskingAboutEverything:
             args={},
             handler=tool,
         )
-
         assert tool.calls == []
         assert "asked" in result
 
@@ -544,7 +502,6 @@ class TestAskingAboutEverything:
         no, which is the rule the whole gate is built on."""
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=frozenset(), gate_every_tool=True)
-
         result = await gate.wrap_tool_execute(
             _ctx(None),
             call=_call({"q": "rota"}),
@@ -552,7 +509,6 @@ class TestAskingAboutEverything:
             args={"q": "rota"},
             handler=tool,
         )
-
         assert tool.calls == []
         assert "cannot ask anyone" in result
 
@@ -561,7 +517,6 @@ class TestAskingAboutEverything:
         """The gate every agent gets is the spec's, and an ungated tool runs."""
         tool = _Recorder()
         gate = ApprovalGate(required_tool_names=GATED)
-
         await gate.wrap_tool_execute(
             _ctx(None),
             call=_call({"q": "rota"}),
@@ -569,7 +524,6 @@ class TestAskingAboutEverything:
             args={"q": "rota"},
             handler=tool,
         )
-
         assert tool.calls == [{"q": "rota"}]
 
 
@@ -591,7 +545,6 @@ class TestStandingConsent:
             run_id=uuid.uuid4(),
             standing_consent_by=consenter,
         )
-
         decision = await channel(
             ApprovalRequest(
                 capability_id="email",
@@ -600,11 +553,8 @@ class TestStandingConsent:
                 tool_args={"to": "a@example.com"},
             )
         )
-
         assert isinstance(decision, ApprovalGranted)
         assert decision.tool_args == {"to": "a@example.com"}
-        # Nothing is waiting, so nothing is in `parked`: `paused_state` names the
-        # calls a resume has to answer, and this one already ran.
         assert channel.parked == {}
 
     @pytest.mark.anyio
@@ -615,7 +565,6 @@ class TestStandingConsent:
             run_id=uuid.uuid4(),
             standing_consent_by=uuid.uuid4(),
         )
-
         await channel(
             ApprovalRequest(
                 capability_id="email",
@@ -624,22 +573,16 @@ class TestStandingConsent:
                 tool_args={"to": "a@example.com"},
             )
         )
-
         [recorded] = channel.requested
         assert recorded.standing is True
         assert recorded.tool_name == "send_email"
-        # Nobody read these before they ran; the row is what lets somebody read
-        # them afterwards.
         assert recorded.tool_args == {"to": "a@example.com"}
 
     @pytest.mark.anyio
     async def test_without_consent_the_call_still_parks(self):
         channel = ApprovalChannel(
-            organization_id=uuid.uuid4(),
-            agent_id=uuid.uuid4(),
-            run_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
         )
-
         decision = await channel(
             ApprovalRequest(
                 capability_id="email",
@@ -648,7 +591,6 @@ class TestStandingConsent:
                 tool_args={"to": "a@example.com"},
             )
         )
-
         assert isinstance(decision, ApprovalPending)
         [recorded] = channel.requested
         assert recorded.standing is False
@@ -658,11 +600,8 @@ class TestApprovalChannel:
     @pytest.mark.anyio
     async def test_a_first_ask_parks_the_call_and_remembers_which_one(self):
         channel = ApprovalChannel(
-            organization_id=uuid.uuid4(),
-            agent_id=uuid.uuid4(),
-            run_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
         )
-
         decision = await channel(
             ApprovalRequest(
                 capability_id="email",
@@ -671,15 +610,10 @@ class TestApprovalChannel:
                 tool_args={"to": "a@example.com"},
             )
         )
-
         assert isinstance(decision, ApprovalPending)
-        # Parking writes no row - the id is allocated here and the row follows at the
-        # run's terminal write. What the channel remembers is enough to write it:
-        # the approver reads the tool and its arguments, not the capability id.
         [parked] = channel.requested
         assert parked.tool_name == "send_email"
         assert parked.tool_args == {"to": "a@example.com"}
-        # The allocated id maps to the model's call, both here and in `requested`.
         assert channel.parked == {str(parked.approval_id): "call-1"}
 
     @pytest.mark.anyio
@@ -697,13 +631,10 @@ class TestApprovalChannel:
             tool_call_id="call-1",
             tool_args={"to": "a@example.com"},
         )
-
         first = await channel(request)
         second = await channel(request)
-
         assert isinstance(first, ApprovalGranted)
         assert isinstance(second, ApprovalPending)
-        # The decision was consumed by the first call, so only the second parked.
         assert len(channel.requested) == 1
 
     @pytest.mark.anyio
@@ -718,9 +649,7 @@ class TestApprovalChannel:
         which is exactly what a write on a shared session could not have guaranteed.
         """
         channel = ApprovalChannel(
-            organization_id=uuid.uuid4(),
-            agent_id=uuid.uuid4(),
-            run_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
         )
         calls = [
             ApprovalRequest(
@@ -731,11 +660,8 @@ class TestApprovalChannel:
             )
             for n in (1, 2)
         ]
-
         decisions = await asyncio.gather(*(channel(call) for call in calls))
-
         assert all(isinstance(decision, ApprovalPending) for decision in decisions)
-        # Two rows-to-be, each with its own id, and the parked map names both calls.
         assert len({parked.approval_id for parked in channel.requested}) == 2
         assert set(channel.parked.values()) == {"call-1", "call-2"}
 
@@ -752,10 +678,9 @@ class TestApprovalQueue:
         "send_email" without seeing the recipient is a rubber stamp.
         """
         approval_id = uuid.uuid4()
-        organization_id, run_id, agent_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        organization_id, run_id, agent_id = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         approval = MagicMock(id=approval_id)
         db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
-
         with patch(
             "app.services.approvals.agent_run_repo.create_approval",
             new=AsyncMock(return_value=approval),
@@ -768,11 +693,8 @@ class TestApprovalQueue:
                 tool_id="send_email",
                 tool_args={"to": "customer@example.com"},
             )
-
         assert requested is approval
         assert parked.call_args.kwargs == {
-            # The id is allocated when the call is parked, not by the database, so
-            # the row matches the `paused_state` that already names it.
             "approval_id": approval_id,
             "organization_id": organization_id,
             "run_id": run_id,
@@ -780,18 +702,10 @@ class TestApprovalQueue:
             "tool_id": "send_email",
             "tool_args": {"to": "customer@example.com"},
             "capability_tool_id": None,
-            # Nothing described it: the arguments alone are what the approver reads.
             "context": None,
-            # A capability's tool is nobody's account: only an MCP binding names one.
             "account": None,
-            # Nobody delegated: the agent whose run this is asked directly. Pinned
-            # rather than left out of the comparison, because "null" is what tells
-            # a reviewer the run's own agent is acting - and the caller that does
-            # not pass these is exactly the caller a queue would show as anonymous.
             "subagent_name": None,
             "subagent_agent_id": None,
-            # Nobody waived it either: a parked call is one somebody still has to
-            # read, and `None` here is what leaves the row `pending` (#925).
             "standing_consent_by": None,
             # Nor a plan it was listed in (#3904).
             "plan_approval_id": None,
@@ -803,7 +717,6 @@ class TestApprovalQueue:
             "judged_by": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
-            # Not one of the platform's own tools, which only a binding's mark makes one.
             "platform_call": False,
             "mcp_app_tool_call_id": None,
             "mcp_app_requester_id": None,
@@ -812,8 +725,16 @@ class TestApprovalQueue:
     @pytest.mark.anyio
     async def test_the_queue_only_shows_what_is_waiting_in_the_callers_organization(self):
         """One approver deciding another tenant's tool call is the worst version of this feature."""
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OPERATOR
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OPERATOR,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         waiting = ApprovalRow(
             id=uuid.uuid4(),
@@ -838,13 +759,11 @@ class TestApprovalQueue:
             created_at=None,
         )
         db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
-
         with patch(
             "app.services.approvals.agent_run_repo.list_approvals",
             new=AsyncMock(return_value=([waiting], 1)),
         ) as queue:
             pending, total = await ApprovalService(db).list_approvals(ctx, skip=10, limit=5)
-
         assert (pending, total) == ([replace(waiting, may_approve=True)], 1)
         assert queue.call_args.kwargs["organization_id"] == ctx.organization_id
         assert (queue.call_args.kwargs["skip"], queue.call_args.kwargs["limit"]) == (10, 5)
@@ -908,8 +827,18 @@ class TestWhoMayWaive:
     """
 
     @staticmethod
-    def _ctx(role: str) -> AuthContext:
-        return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+    def _ctx(role: str) -> Principal:
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=role,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
 
     @staticmethod
     def _service() -> AgentRunnerService:
@@ -919,12 +848,9 @@ class TestWhoMayWaive:
 
     @pytest.mark.anyio
     async def test_full_consent_requires_personal_session(self) -> None:
-        with (
-            patch("app.services.approval_policy.current_impersonator", return_value=uuid.uuid4()),
-            pytest.raises(AuthorizationError, match="signed-in"),
-        ):
+        with pytest.raises(AuthorizationError, match="signed-in"):
             await self._service()._allowed_approval_mode(
-                self._ctx(OrgRoleName.OWNER.value),
+                replace(self._ctx(OrgRoleName.OWNER.value), impersonator_id=uuid.uuid4()),
                 ApprovalMode.APPROVE_EVERYTHING,
                 surface=RunSurface.WEB,
             )
@@ -935,7 +861,6 @@ class TestWhoMayWaive:
     )
     async def test_a_member_may_not_waive(self, requested: ApprovalMode) -> None:
         service = self._service()
-
         with pytest.raises(AuthorizationError):
             await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.MEMBER.value),
@@ -952,7 +877,6 @@ class TestWhoMayWaive:
     ) -> None:
         service = self._service()
         organization = MagicMock(chat_may_waive_approvals=False)
-
         with (
             patch(
                 "app.services.agent_runner.organization_repo.get_by_id",
@@ -975,7 +899,6 @@ class TestWhoMayWaive:
     ) -> None:
         service = self._service()
         organization = MagicMock(chat_may_waive_approvals=True)
-
         with patch(
             "app.services.agent_runner.organization_repo.get_by_id",
             new=AsyncMock(return_value=organization),
@@ -999,7 +922,6 @@ class TestWhoMayWaive:
         one other surface with a person at the keyboard and no session of theirs
         to hold the consent."""
         service = self._service()
-
         for surface in (RunSurface.API, RunSurface.SLACK, RunSurface.SCHEDULE, RunSurface.EMBED):
             with pytest.raises(AuthorizationError):
                 await service._allowed_approval_mode(
@@ -1014,14 +936,10 @@ class TestWhoMayWaive:
         organization to decide it."""
         service = self._service()
         asked = AsyncMock()
-
         with patch("app.services.agent_runner.organization_repo.get_by_id", new=asked):
             mode = await service._allowed_approval_mode(
-                self._ctx(OrgRoleName.VIEWER.value),
-                ApprovalMode.ASK_ALL,
-                surface=RunSurface.API,
+                self._ctx(OrgRoleName.VIEWER.value), ApprovalMode.ASK_ALL, surface=RunSurface.API
             )
-
         assert mode is ApprovalMode.ASK_ALL
         asked.assert_not_called()
 
@@ -1031,6 +949,7 @@ class _GatedAction(AbstractCapability[Any]):
     """One tool, no behaviour, so a failure here is always the gate's."""
 
     def get_toolset(self) -> AbstractToolset[Any]:
+
         def do_the_thing() -> str:
             """Do the thing that needs a human to say yes first."""
             return "done"
@@ -1071,10 +990,7 @@ class TestParkAndResume:
 
     def _channel(self, run_id: uuid.UUID, **kwargs: Any) -> ApprovalChannel:
         return ApprovalChannel(
-            organization_id=uuid.uuid4(),
-            agent_id=uuid.uuid4(),
-            run_id=run_id,
-            **kwargs,
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=run_id, **kwargs
         )
 
     @pytest.mark.anyio
@@ -1083,17 +999,13 @@ class TestParkAndResume:
         run_id = uuid.uuid4()
         parking = self._channel(run_id)
         built = _gated_agent(parking)
-
         with built.agent.override(model=_clock_caller()):
             parked = await built.agent.run("what time is it", deps=built.deps)
-
         assert isinstance(parked.output, DeferredToolRequests)
         assert [call.tool_name for call in parked.output.approvals] == [GATED_TOOL]
         assert list(parking.parked.values()) == ["call-1"]
-
         resuming = self._channel(run_id, decided={"call-1": ApprovalGranted(tool_args={})})
         resumed_build = _gated_agent(resuming)
-
         with resumed_build.agent.override(model=_clock_caller()):
             resumed = await resumed_build.agent.run(
                 deps=resumed_build.deps,
@@ -1102,7 +1014,6 @@ class TestParkAndResume:
                     approvals={"call-1": ToolApproved(override_args={})}
                 ),
             )
-
         assert resumed.output == "It is time."
 
     @pytest.mark.anyio
@@ -1111,13 +1022,10 @@ class TestParkAndResume:
         run_id = uuid.uuid4()
         parking = self._channel(run_id)
         built = _gated_agent(parking)
-
         with built.agent.override(model=_clock_caller()):
             parked = await built.agent.run("what time is it", deps=built.deps)
-
         resuming = self._channel(run_id, decided={"call-1": ApprovalRejected(note="not now")})
         resumed_build = _gated_agent(resuming)
-
         with resumed_build.agent.override(model=_clock_caller()):
             resumed = await resumed_build.agent.run(
                 deps=resumed_build.deps,
@@ -1126,7 +1034,6 @@ class TestParkAndResume:
                     approvals={"call-1": ToolApproved(override_args={})}
                 ),
             )
-
         assert resumed.output == "It is time."
         refusals = [
             part.content
@@ -1350,11 +1257,9 @@ class TestTheDecider:
     @pytest.mark.anyio
     async def test_a_granted_call_in_an_agent_run_carries_its_decider(self):
         spy = _Spy()
-
         await _run_gated(
             _agent_ctx(ApprovalGranted(tool_args={}, decided_by=DECIDER), acts_as_agent=True), spy
         )
-
         assert spy.seen == {"c1": DECIDER, "c2": None}
         assert decider_for("c1") is None
 
@@ -1362,17 +1267,14 @@ class TestTheDecider:
     @pytest.mark.security
     async def test_a_member_run_never_carries_a_decider(self):
         spy = _Spy()
-
         await _run_gated(
             _agent_ctx(ApprovalGranted(tool_args={}, decided_by=DECIDER), acts_as_agent=False), spy
         )
-
         assert spy.seen == {"c1": None, "c2": None}
 
     @pytest.mark.anyio
     async def test_an_ungated_call_carries_no_decider(self):
         spy = _Spy()
-
         await ApprovalGate(required_tool_names=frozenset()).wrap_tool_execute(
             _agent_ctx(ApprovalGranted(tool_args={}, decided_by=DECIDER), acts_as_agent=True),
             call=ToolCallPart(tool_name="send_email", args={}, tool_call_id="c1"),
@@ -1380,20 +1282,17 @@ class TestTheDecider:
             args={},
             handler=spy,
         )
-
         assert spy.seen == {"c1": None, "c2": None}
 
     @pytest.mark.anyio
     @pytest.mark.security
     async def test_the_decider_is_cleared_when_the_handler_raises(self):
         spy = _Spy(raises=True)
-
         with pytest.raises(RuntimeError):
             await _run_gated(
                 _agent_ctx(ApprovalGranted(tool_args={}, decided_by=DECIDER), acts_as_agent=True),
                 spy,
             )
-
         assert spy.seen["c1"] == DECIDER
         assert decider_for("c1") is None
 
@@ -1473,9 +1372,18 @@ class TestNobodyWaits:
 
 class TestWhoIsUnattended:
     @staticmethod
-    def _ctx(**fields: Any) -> AuthContext:
-        return AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member", **fields
+    def _ctx(**fields: Any) -> Principal:
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            **fields,
         )
 
     @pytest.mark.parametrize(

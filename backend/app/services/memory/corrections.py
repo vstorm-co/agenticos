@@ -28,7 +28,7 @@ from app.agents.capabilities.drafts._spec import DRAFTED, WRITE_DRAFT, DraftCard
 from app.agents.memory_scope import claim_write_scope
 from app.core.audit import current_impersonator
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent_run import AgentRun
 from app.db.models.system_agent_profile import MEMORY_MAINTENANCE
@@ -148,7 +148,7 @@ class DraftCorrectionService:
 
     async def accept(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         tool_call_id: str,
         data: DraftCorrectionCreate,

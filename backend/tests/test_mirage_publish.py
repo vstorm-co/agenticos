@@ -14,10 +14,12 @@ import pytest
 from app.agents.capabilities.mirage import MIRAGE_MOUNTS_RESOURCE, MirageConfig, ResolvedTerminal
 from app.agents.spec import AgentSpec
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import SecretKind
 from app.services import agent_runner
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -26,8 +28,18 @@ APP = uuid.uuid4()
 ACCOUNT = uuid.uuid4()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _config() -> MirageConfig:
@@ -70,7 +82,10 @@ async def _problems(ctx, config, *, secrets=None, access=True, account=None, hos
             "app.services.agent_registry.organization_secret_repo.get",
             new=AsyncMock(side_effect=lambda db, secret_id, organization_id: stored.get(secret_id)),
         ),
-        patch("app.services.agent_registry.resolve_access", new=AsyncMock(return_value=access)),
+        patch(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            new=AsyncMock(side_effect=lambda *a, **k: SimpleNamespace(allowed=access)),
+        ),
         patch(
             "app.services.agent_registry.mcp_connection_repo.get_account",
             new=AsyncMock(return_value=account),
@@ -86,8 +101,12 @@ async def test_a_terminal_whose_every_reference_holds_publishes() -> None:
         ctx,
         _config(),
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.API_KEY.value, name="gh"),
-            APP: SimpleNamespace(purpose="custom", kind=SecretKind.ENTRA_APP.value, name="entra"),
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.API_KEY.value, name="gh"
+            ),
+            APP: SimpleNamespace(
+                id=APP, purpose="custom", kind=SecretKind.ENTRA_APP.value, name="entra"
+            ),
         },
         account=SimpleNamespace(organization_id=ctx.organization_id),
         hosts=["build.acme.internal"],
@@ -101,7 +120,9 @@ async def test_what_the_publisher_cannot_lend_is_named_folder_by_folder() -> Non
         ctx,
         _config(),
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.ENTRA_APP.value, name="wrong")
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.ENTRA_APP.value, name="wrong"
+            )
         },
         account=SimpleNamespace(organization_id=uuid.uuid4()),
     )
@@ -130,7 +151,9 @@ async def test_a_secret_the_publisher_may_not_see_is_reported_as_missing() -> No
             }
         ),
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.API_KEY.value, name="gh")
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.API_KEY.value, name="gh"
+            )
         },
         access=False,
     )
@@ -226,7 +249,9 @@ async def test_a_mount_may_only_lend_a_secret_to_its_intended_service(purpose, a
         _ctx(),
         config,
         secrets={
-            TOKEN: SimpleNamespace(purpose=purpose, kind=SecretKind.API_KEY.value, name="key"),
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose=purpose, kind=SecretKind.API_KEY.value, name="key"
+            ),
         },
     )
     assert (problems == []) is accepted
@@ -253,7 +278,9 @@ async def test_lancedb_cloud_endpoint_must_be_allowlisted_before_publishing(allo
         _ctx(),
         config,
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.API_KEY.value, name="LanceDB")
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.API_KEY.value, name="LanceDB"
+            )
         },
         hosts=[endpoint] if allowed else [],
     )

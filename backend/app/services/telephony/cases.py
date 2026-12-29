@@ -6,17 +6,18 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.telephony import PhoneContact
 from app.repositories import agent_run_repo
 from app.repositories import telephony as repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
 from app.services.conversation import ConversationService
 
 
 async def eligible_case(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     contact: PhoneContact,
     *,
     outcome_id: UUID,

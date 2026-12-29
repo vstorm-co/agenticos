@@ -41,7 +41,7 @@ from app.core.memory_keys import (
     organization_owner_key,
     person_owner_key,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.memory import AgentMemoryFile
@@ -107,9 +107,10 @@ from app.schemas.memory import (
     SharedMemoryNotePage,
     SharedMemoryNoteRead,
 )
-from app.services.access import AGENT, resolve_access
+from app.services.access import AGENT
 from app.services.artifact_scan import ScannedPart, scan_off_loop
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
@@ -185,7 +186,7 @@ class MemoryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def mine(self, ctx: AuthContext, *, skip: int, limit: int, q: str = "") -> MemoryNoteList:
+    async def mine(self, ctx: Principal, *, skip: int, limit: int, q: str = "") -> MemoryNoteList:
         """What the agents in this organization have written down about the caller.
 
         No permission, because there is none to ask for: this is the caller's own
@@ -203,7 +204,7 @@ class MemoryService:
 
     async def my_claims(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         skip: int,
         limit: int,
@@ -233,7 +234,7 @@ class MemoryService:
         names = await self._agent_names({row.agent_id for row in rows if row.agent_id})
         return MemoryClaimList(items=[_claim_read(row, names) for row in rows], total=total)
 
-    async def _library_keys(self, ctx: AuthContext, library: MemoryLibrary) -> list[str]:
+    async def _library_keys(self, ctx: Principal, library: MemoryLibrary) -> list[str]:
         if ctx.subject_is_publisher_fallback or ctx.key_scopes is not None:
             raise AuthorizationError(message="The memory library requires a member session")
         if library == "personal":
@@ -247,7 +248,7 @@ class MemoryService:
 
     async def objects(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         library: MemoryLibrary,
         kind: MemoryObjectKind | None,
@@ -281,7 +282,7 @@ class MemoryService:
 
     async def object_timeline(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         library: MemoryLibrary,
         object_id: UUID,
@@ -327,7 +328,7 @@ class MemoryService:
         )
 
     async def _object(
-        self, ctx: AuthContext, keys: list[str], object_id: UUID, *, follow_merge: bool = False
+        self, ctx: Principal, keys: list[str], object_id: UUID, *, follow_merge: bool = False
     ) -> MemoryObject:
         entity = await memory_claim.get_object(
             self.db,
@@ -340,7 +341,7 @@ class MemoryService:
             raise NotFoundError(message="Memory object not found")
         return entity
 
-    async def _object_edit_keys(self, ctx: AuthContext, library: MemoryLibrary) -> list[str]:
+    async def _object_edit_keys(self, ctx: Principal, library: MemoryLibrary) -> list[str]:
         keys = await self._library_keys(ctx, library)
         if current_impersonator() is not None or (
             library == "organization"
@@ -351,7 +352,7 @@ class MemoryService:
 
     async def object_merges(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         library: MemoryLibrary,
         target_id: UUID,
@@ -373,7 +374,7 @@ class MemoryService:
 
     async def merge_objects(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         library: MemoryLibrary,
         target_id: UUID,
@@ -410,7 +411,7 @@ class MemoryService:
 
     async def undo_object_merge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         library: MemoryLibrary,
         target_id: UUID,
@@ -437,9 +438,9 @@ class MemoryService:
         )
 
     @staticmethod
-    def _require_memory_owner(ctx: AuthContext) -> None:
+    def _require_memory_owner(ctx: Principal) -> None:
         if (
-            ctx.role != OrgRoleName.OWNER
+            ctx.active_member_role != OrgRoleName.OWNER
             or not in_person_for(ctx)
             or ctx.key_scopes is not None
             or ctx.subject_is_publisher_fallback
@@ -449,7 +450,7 @@ class MemoryService:
                 message="This operation requires a signed-in organization owner"
             )
 
-    async def object_backfill_status(self, ctx: AuthContext) -> MemoryObjectBackfillRead | None:
+    async def object_backfill_status(self, ctx: Principal) -> MemoryObjectBackfillRead | None:
         self._require_memory_owner(ctx)
         state = await memory_claim.backfill_state(self.db, organization_id=ctx.organization_id)
         return (
@@ -496,7 +497,7 @@ class MemoryService:
 
     async def run_object_backfill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         data: MemoryObjectBackfillRun,
     ) -> MemoryObjectBackfillRead:
         self._require_memory_owner(ctx)
@@ -524,7 +525,7 @@ class MemoryService:
 
     async def advance_object_backfill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         data: MemoryObjectBackfillAdvance,
     ) -> MemoryObjectBackfillRead:
         self._require_memory_owner(ctx)
@@ -564,7 +565,7 @@ class MemoryService:
             state.completed_at = datetime.now(UTC)
         await self.db.flush()
 
-    async def source_authorities(self, ctx: AuthContext) -> list[MemorySourceAuthorityRead]:
+    async def source_authorities(self, ctx: Principal) -> list[MemorySourceAuthorityRead]:
         self._require_memory_owner(ctx)
         return [
             MemorySourceAuthorityRead.model_validate(row)
@@ -574,7 +575,7 @@ class MemoryService:
         ]
 
     async def update_source_authority(
-        self, ctx: AuthContext, data: MemorySourceAuthorityUpdate
+        self, ctx: Principal, data: MemorySourceAuthorityUpdate
     ) -> MemorySourceAuthorityRead:
         self._require_memory_owner(ctx)
         subject = _claims.normalise_subject(data.subject)
@@ -617,7 +618,7 @@ class MemoryService:
             object_kind=data.object_kind, subject=subject, workflow_id=data.workflow_id
         )
 
-    async def inbox_rule(self, ctx: AuthContext) -> MemoryInboxRuleRead:
+    async def inbox_rule(self, ctx: Principal) -> MemoryInboxRuleRead:
         self._require_memory_owner(ctx)
         row = await memory_claim.inbox_rule(self.db, organization_id=ctx.organization_id)
         if row is None:
@@ -632,7 +633,7 @@ class MemoryService:
 
     async def update_inbox_rule(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         data: MemoryInboxRuleUpdate,
     ) -> MemoryInboxRuleRead:
         self._require_memory_owner(ctx)
@@ -679,7 +680,7 @@ class MemoryService:
         return MemoryInboxRuleRead.model_validate(rule, from_attributes=True)
 
     async def inbox_shadow_counts(
-        self, ctx: AuthContext, version: int
+        self, ctx: Principal, version: int
     ) -> list[MemoryInboxShadowCount]:
         self._require_memory_owner(ctx)
         return [
@@ -693,7 +694,7 @@ class MemoryService:
 
     async def inbox_decision_counts(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         version: int,
     ) -> list[MemoryInboxDecisionCount]:
         self._require_memory_owner(ctx)
@@ -709,7 +710,7 @@ class MemoryService:
             for change, outcome, count in rows
         ]
 
-    async def _publication_target(self, ctx: AuthContext, group_id: UUID | None) -> str:
+    async def _publication_target(self, ctx: Principal, group_id: UUID | None) -> str:
         await self._library_keys(ctx, "personal")
         self._require_shared_edit(ctx)
         if group_id is None:
@@ -722,12 +723,12 @@ class MemoryService:
         return group_owner_key(group.id)
 
     @staticmethod
-    def _require_shared_edit(ctx: AuthContext) -> None:
+    def _require_shared_edit(ctx: Principal) -> None:
         if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise AuthorizationError(message="Editing shared memory requires context:edit")
 
     async def create_claim(
-        self, ctx: AuthContext, data: MemoryClaimCreate, *, library: MemoryLibrary
+        self, ctx: Principal, data: MemoryClaimCreate, *, library: MemoryLibrary
     ) -> MemoryClaimRead:
         """Record a member-authored claim in their profile or the organization ledger."""
         if data.subject is not None and _claims.normalise_subject(data.subject) is None:
@@ -770,7 +771,7 @@ class MemoryService:
         return _claim_read(result.claim, {})
 
     async def publish_claim(
-        self, ctx: AuthContext, claim_id: UUID, data: MemoryClaimShare
+        self, ctx: Principal, claim_id: UUID, data: MemoryClaimShare
     ) -> MemoryClaimRead:
         target = await self._publication_target(ctx, data.group_id)
         source = await self._own_live_claim(ctx, claim_id)
@@ -792,7 +793,7 @@ class MemoryService:
         return _claim_read(claim, {})
 
     async def publish_note(
-        self, ctx: AuthContext, note_id: UUID, data: MemoryNoteShare
+        self, ctx: Principal, note_id: UUID, data: MemoryNoteShare
     ) -> SharedMemoryNoteRead:
         target = await self._publication_target(ctx, data.group_id)
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
@@ -820,7 +821,7 @@ class MemoryService:
 
     async def shared_notes(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         cursor: UUID | None,
         limit: int,
@@ -838,7 +839,7 @@ class MemoryService:
         )
 
     async def create_shared_note(
-        self, ctx: AuthContext, data: SharedMemoryNoteCreate
+        self, ctx: Principal, data: SharedMemoryNoteCreate
     ) -> SharedMemoryNoteRead:
         key = await self._publication_target(ctx, None)
         note = await memory_claim.create_shared_note(
@@ -862,7 +863,7 @@ class MemoryService:
         return SharedMemoryNoteRead.model_validate(note)
 
     async def edit_shared_note(
-        self, ctx: AuthContext, note_id: UUID, data: MemoryNoteEdit
+        self, ctx: Principal, note_id: UUID, data: MemoryNoteEdit
     ) -> SharedMemoryNoteRead:
         self._require_shared_edit(ctx)
         keys = await self._library_keys(ctx, "organization")
@@ -889,7 +890,7 @@ class MemoryService:
         return SharedMemoryNoteRead.model_validate(note)
 
     async def shared_claims(
-        self, ctx: AuthContext, *, q: str, limit: int, skip: int, disputed: bool = False
+        self, ctx: Principal, *, q: str, limit: int, skip: int, disputed: bool = False
     ) -> MemoryClaimList:
         keys = await self._library_keys(ctx, "organization")
         rows, total = await memory_claim.list_for_owner(
@@ -904,7 +905,7 @@ class MemoryService:
         )
         return MemoryClaimList(items=[_claim_read(row, {}) for row in rows], total=total)
 
-    async def _shared_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaim:
+    async def _shared_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaim:
         keys = await self._library_keys(ctx, "organization")
         claim = await memory_claim.get(
             self.db, organization_id=ctx.organization_id, claim_id=claim_id
@@ -937,7 +938,7 @@ class MemoryService:
         return rows
 
     async def resolve_shared_conflict(
-        self, ctx: AuthContext, claim_id: UUID, data: MemoryConflictResolve
+        self, ctx: Principal, claim_id: UUID, data: MemoryConflictResolve
     ) -> MemoryClaimRead:
         if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise AuthorizationError(message="Resolving shared memory requires context:edit")
@@ -980,7 +981,7 @@ class MemoryService:
         )
         return _claim_read(claim, {})
 
-    async def shared_claim_detail(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaimDetail:
+    async def shared_claim_detail(self, ctx: Principal, claim_id: UUID) -> MemoryClaimDetail:
         claim = await self._shared_claim(ctx, claim_id)
         # A claim's sources may live in a different shared audience.
         keys = await self._library_keys(ctx, "organization")
@@ -1003,7 +1004,7 @@ class MemoryService:
             conflicts=[_claim_read(row, {}) for row in await self._conflict_candidates(claim)],
         )
 
-    async def claim_detail(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaimDetail:
+    async def claim_detail(self, ctx: Principal, claim_id: UUID) -> MemoryClaimDetail:
         """One of the caller's claims with its ancestry, filtered to what they may read.
 
         The caller reads their own scope; a source that lives anywhere else - a copy
@@ -1032,7 +1033,7 @@ class MemoryService:
         )
 
     async def improve_case(
-        self, ctx: AuthContext, claim_id: UUID, data: ImproveCaseReview
+        self, ctx: Principal, claim_id: UUID, data: ImproveCaseReview
     ) -> DatasetCaseRead:
         """Add only human-reviewed text from a decision episode to a dataset.
 
@@ -1067,7 +1068,7 @@ class MemoryService:
 
     async def correct_claim(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         claim_id: UUID,
         data: MemoryClaimCorrect,
         *,
@@ -1118,7 +1119,7 @@ class MemoryService:
         names = await self._agent_names({fixed.agent_id} if fixed.agent_id else set())
         return _claim_read(fixed, names)
 
-    async def retract_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaimRead:
+    async def retract_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaimRead:
         """Take one of the caller's claims out of use; sources and history stay."""
         row = await self._own_live_claim(ctx, claim_id)
         await _claims.retract(self.db, claim=row)
@@ -1134,7 +1135,7 @@ class MemoryService:
         names = await self._agent_names({row.agent_id} if row.agent_id else set())
         return _claim_read(row, names)
 
-    async def _own_live_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaim:
+    async def _own_live_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaim:
         """One of the caller's claims that is still in use, for a change.
 
         History is read-only: retracting a superseded claim would rewrite when it stopped
@@ -1152,7 +1153,7 @@ class MemoryService:
             )
         return row
 
-    async def _own_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaim:
+    async def _own_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaim:
         """One claim, only if it is in the caller's own scope - a miss is a 404, never a 403."""
         row = await memory_claim.get_owned(
             self.db,
@@ -1166,7 +1167,7 @@ class MemoryService:
 
     async def for_person(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         organization_id: UUID,
         user_id: UUID,
         *,
@@ -1216,7 +1217,7 @@ class MemoryService:
 
     async def _within_note_allowance(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         owner_key: str,
         content: str,
     ) -> None:
@@ -1235,18 +1236,20 @@ class MemoryService:
                 details={"used": used, "limit": MAX_PERSONAL_NOTE_CHARS},
             )
 
-    async def _personal_write_key(self, ctx: AuthContext) -> str:
+    async def _personal_write_key(self, ctx: Principal) -> str:
         key = (await self._library_keys(ctx, "personal"))[0]
         if not await person_still_exists(self.db, key):
             raise NotFoundError(message="Memory owner not found")
         return key
 
-    async def create_note(self, ctx: AuthContext, data: MemoryNoteCreate) -> MemoryNoteRead:
+    async def create_note(self, ctx: Principal, data: MemoryNoteCreate) -> MemoryNoteRead:
         key = await self._personal_write_key(ctx)
         agent = await agent_repo.get(self.db, data.agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-        ):
+        if agent is None or not (
+            await AuthorizationService(self.db).authorize(
+                ctx, Action.AGENTS_VIEW, AgentTarget(agent_id=agent.id, row=agent)
+            )
+        ).allowed:
             raise NotFoundError(message="Agent not found")
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
         await self._within_note_allowance(ctx, key, data.content)
@@ -1272,7 +1275,7 @@ class MemoryService:
         return MemoryNoteRead.model_validate(note).model_copy(update={"agent_name": agent.name})
 
     async def edit_note(
-        self, ctx: AuthContext, file_id: UUID, data: MemoryNoteEdit
+        self, ctx: Principal, file_id: UUID, data: MemoryNoteEdit
     ) -> MemoryNoteRead:
         """Correct only the subject's own note, refusing a stale editor revision."""
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
@@ -1308,7 +1311,7 @@ class MemoryService:
         )
 
     async def set_note_auto_update(
-        self, ctx: AuthContext, file_id: UUID, data: MemoryNoteAutoUpdate
+        self, ctx: Principal, file_id: UUID, data: MemoryNoteAutoUpdate
     ) -> MemoryNoteRead:
         row = await self._own_note(ctx, file_id, for_update=True)
         if row.updated_at != data.expected_updated_at:
@@ -1340,7 +1343,7 @@ class MemoryService:
             )
         return await self._note_read(row)
 
-    async def note_scan(self, ctx: AuthContext, file_id: UUID) -> ArtifactScanRead:
+    async def note_scan(self, ctx: Principal, file_id: UUID) -> ArtifactScanRead:
         """What one of the caller's own notes matches, as saved, before they publish it."""
         note = await self._own_note(ctx, file_id)
         return await scan_off_loop(
@@ -1351,7 +1354,7 @@ class MemoryService:
         )
 
     async def note_revisions(
-        self, ctx: AuthContext, file_id: UUID, *, skip: int, limit: int
+        self, ctx: Principal, file_id: UUID, *, skip: int, limit: int
     ) -> MemoryNoteRevisionList:
         await self._own_note(ctx, file_id)
         rows, total = await memory_repo.note_revisions(
@@ -1384,7 +1387,7 @@ class MemoryService:
         )
 
     async def restore_note_revision(
-        self, ctx: AuthContext, file_id: UUID, revision_id: UUID, data: MemoryNoteRestore
+        self, ctx: Principal, file_id: UUID, revision_id: UUID, data: MemoryNoteRestore
     ) -> MemoryNoteRead:
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
         row = await self._own_note(ctx, file_id, for_update=True)
@@ -1418,7 +1421,7 @@ class MemoryService:
             update={"agent_name": names.get(row.agent_id)}
         )
 
-    async def set_active(self, ctx: AuthContext, file_id: UUID, *, active: bool) -> MemoryNoteRead:
+    async def set_active(self, ctx: Principal, file_id: UUID, *, active: bool) -> MemoryNoteRead:
         """Suppress one of the caller's own notes, or restore it.
 
         The middle answer between living with a note and erasing everything: a
@@ -1454,7 +1457,7 @@ class MemoryService:
             update={"agent_name": names.get(row.agent_id)}
         )
 
-    async def delete_note(self, ctx: AuthContext, file_id: UUID) -> None:
+    async def delete_note(self, ctx: Principal, file_id: UUID) -> None:
         """Delete one of the caller's own notes outright."""
         row = await self._own_note(ctx, file_id, for_update=True)
         agent_id, name = row.agent_id, row.name
@@ -1471,7 +1474,7 @@ class MemoryService:
         )
 
     async def _own_note(
-        self, ctx: AuthContext, file_id: UUID, *, for_update: bool = False
+        self, ctx: Principal, file_id: UUID, *, for_update: bool = False
     ) -> AgentMemoryFile:
         """One note, only if it is in the caller's own store.
 
@@ -1555,7 +1558,7 @@ class MemoryService:
         result = await self.db.execute(select(Agent.id, Agent.name).where(Agent.id.in_(agent_ids)))
         return {row[0]: row[1] for row in result.all()}
 
-    async def forget_person(self, ctx: AuthContext, user_id: UUID) -> MemoryErasureResult:
+    async def forget_person(self, ctx: Principal, user_id: UUID) -> MemoryErasureResult:
         """Delete everything every agent in this organization remembers about one person.
 
         A person may erase themselves in person: signed in, or through a key they
@@ -1616,19 +1619,24 @@ class MemoryService:
         )
         return MemoryErasureResult(notes_deleted=notes, claims_deleted=claims)
 
-    async def clear_agent(self, ctx: AuthContext, agent_id: UUID) -> MemoryErasureResult:
+    async def clear_agent(self, ctx: Principal, agent_id: UUID) -> MemoryErasureResult:
         """Delete every note one agent holds, in every store.
 
         Gated per row rather than by a route-level `require(...)`, because a grant
         on this agent has to be able to widen it - the reason every per-resource
-        route in this project hands the decision to `resolve_access`. A denial is a
+        route in this project hands the decision to the authz engine. A denial is a
         404 on the agent, because whether it exists is itself something the caller
         may not learn.
         """
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        ):
+        if agent is None:
+            raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.AGENTS_EDIT,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         await hold_subject(self.db, LockScope.MEMORY_PER_AGENT, agent_id)
         notes = await memory_repo.delete_all_for_agent(

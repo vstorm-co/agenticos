@@ -20,7 +20,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.mcp_registry_server import McpRegistryServer
 from app.db.models.mcp_server_check import CheckOutcome, McpServerCheck
@@ -29,6 +29,7 @@ from app.schemas.console_catalogs import catalog_intersection
 from app.schemas.mcp_connection import McpPersonalField
 from app.services import mcp_catalog
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.mcp_audit import BUNDLED_CHECKS, StoredCheck, auth_found, verified
 from app.services.mcp_catalog import CatalogEntry
@@ -159,7 +160,7 @@ def _normalize_url(url: str) -> str:
 
 async def _connected(
     db: AsyncSession,
-    ctx: AuthContext | None,
+    ctx: Principal | None,
     *,
     query: str,
     auth: str,
@@ -276,7 +277,7 @@ async def _connected(
 
 
 async def _gallery_scope(
-    db: AsyncSession, ctx: AuthContext | None
+    db: AsyncSession, ctx: Principal | None
 ) -> tuple[frozenset[str] | None, tuple[ListedServer, ...]]:
     if ctx is None:
         return None, ()
@@ -291,7 +292,7 @@ async def _gallery_scope(
     )
 
 
-async def catalog_for_reader(db: AsyncSession, ctx: AuthContext) -> ServerPage:
+async def catalog_for_reader(db: AsyncSession, ctx: Principal) -> ServerPage:
     """Gallery metadata plus accessible existing bindings, including retired choices."""
     allowed, approved = await _gallery_scope(db, ctx)
     templates = await mcp_catalog.organization_entries(db, ctx.organization_id)
@@ -349,7 +350,7 @@ async def page(
     auth: str = "",
     skip: int = 0,
     limit: int = 50,
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     state: Literal["all", "connected", "not-connected"] = "all",
 ) -> ServerPage:
     """One page of the joined list.

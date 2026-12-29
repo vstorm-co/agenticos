@@ -27,13 +27,23 @@ from app.api.routes.v1.agent_triggers import (
     update_trigger,
 )
 from app.api.routes.v1.trigger_webhooks import ingest_trigger_event
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.schemas.agent_trigger import TriggerCreate, TriggerCreateRead, TriggerRead, TriggerUpdate
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
-_CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value)
+_CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role=OrgRoleName.OWNER.value,
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 def _read() -> TriggerRead:
@@ -64,8 +74,6 @@ async def test_the_portal_catalog_maps_every_portal_and_its_presets():
     with (
         patch("app.services.agent_trigger.mcp_connection_repo") as connections,
         patch("app.services.agent_trigger.organization_secret_repo") as secrets,
-        # A polled portal's grant is read through the connection service, whose
-        # repo is a different module-level name than the trigger service's.
         patch("app.services.mcp_connection.mcp_connection_repo") as grants,
     ):
         connections.get_org_scoped_by_catalog_key = AsyncMock(return_value=None)
@@ -78,7 +86,6 @@ async def test_the_portal_catalog_maps_every_portal_and_its_presets():
     assert github.connection_catalog_key == "github"
     assert github.target_kind == "repo"
     assert "admin:repo_hook" in github.webhook_admin_scopes
-    # Nobody connected the account, and the catalog says so plainly.
     assert github.connection_id is None
     assert github.connection_state is None
     assert github.connection_covers_webhook_scopes is False
@@ -94,8 +101,6 @@ async def test_the_trigger_template_catalog_carries_a_prompt_for_both_modes():
     assert digest.suggested_cadence is not None
     assert digest.suggested_cadence.schedule_kind == "cron"
     assert digest.suggested_cadence.cron_expression == "0 8 * * 1-5"
-    # An event template reaches the wire with its source and no cadence, which
-    # is what the picker files it under the event flow by.
     triage = next(t for t in result.items if t.key == "github_triage_new_issue")
     assert triage.trigger_type == "event"
     assert triage.event_source == "github"
@@ -115,7 +120,7 @@ async def test_rotating_answers_with_what_the_service_returned():
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
     service = MagicMock(rotate_secret=AsyncMock(return_value=rotated))
-    agent_id, trigger_id = uuid.uuid4(), uuid.uuid4()
+    agent_id, trigger_id = (uuid.uuid4(), uuid.uuid4())
     result = await rotate_trigger_secret(agent_id, trigger_id, _CTX, service)
     assert result is rotated
     service.rotate_secret.assert_awaited_once_with(_CTX, agent_id, trigger_id)
@@ -150,7 +155,7 @@ async def test_running_now_answers_with_what_the_service_returned():
     fired = _read()
     accepted = MagicMock(trigger=fired, activation_id=uuid.uuid4(), job_id=None)
     service = MagicMock(run_now=AsyncMock(return_value=accepted))
-    agent_id, trigger_id = uuid.uuid4(), uuid.uuid4()
+    agent_id, trigger_id = (uuid.uuid4(), uuid.uuid4())
     result = await run_trigger_now(agent_id, trigger_id, _CTX, service)
     assert result.id == fired.id
     assert result.activation_id == accepted.activation_id
@@ -158,7 +163,7 @@ async def test_running_now_answers_with_what_the_service_returned():
 
 
 async def test_removing_a_schedule_answers_with_no_content():
-    agent_id, trigger_id = uuid.uuid4(), uuid.uuid4()
+    agent_id, trigger_id = (uuid.uuid4(), uuid.uuid4())
     service = MagicMock(delete=AsyncMock())
     response = await delete_trigger(agent_id, trigger_id, _CTX, service)
     assert response.status_code == 204

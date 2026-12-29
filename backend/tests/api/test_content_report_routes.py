@@ -9,7 +9,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.content_report import (
     AiProcessingRead,
@@ -19,6 +19,8 @@ from app.schemas.content_report import (
     MemberBlockRead,
 )
 from app.schemas.conversation import ChatPerson
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -61,8 +63,16 @@ async def _call(
     service.ai_processing.return_value = consent
     service.consent_to_ai_processing.return_value = consent
     app.dependency_overrides[deps.get_content_report_service] = lambda: service
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as http:

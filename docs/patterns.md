@@ -31,7 +31,7 @@ The aliases worth knowing, all in `app/api/deps.py`:
 | `StreamingDBSession` | The same session with `scope="request"`, for a route that streams its body |
 | `CurrentUser` | An authenticated user; 401 without one |
 | `CurrentAppAdmin` | The deployment's superadmin |
-| `Auth` | The `AuthContext`: the caller, the organization, the permission set |
+| `Auth` | The `Principal`: the caller, the organization, the permission set |
 | `Redis` | The Redis client |
 | `<Domain>Svc` | One per service, built from `DBSession` |
 
@@ -49,7 +49,7 @@ class ConversationService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, data: ConversationCreate, ctx: AuthContext) -> Conversation:
+    async def create(self, data: ConversationCreate, ctx: Principal) -> Conversation:
         return await conversation_repo.create_conversation(
             self.db,
             organization_id=ctx.organization_id,

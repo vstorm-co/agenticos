@@ -79,10 +79,6 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai_harness.ask_user import AskUserAnswer, AskUserRequest, Question, QuestionOption
 from subagents_pydantic_ai import SubAgentState, TaskStatus
-
-# The library binds this itself around every delegation and exports the reader
-# rather than the binder, so a test that wants to *be* inside a delegation
-# reaches for it here. Binding through a real delegation would mean running one.
 from subagents_pydantic_ai._state import bind_subagent_state
 
 from app.agents.browser_events import BrowserEvent
@@ -121,7 +117,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRestrictedError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.tool_identity import GENERIC_TOOL, ToolIdentity
 from app.db.models.agent import AgentKind
 from app.db.models.agent_run import RunStatus
@@ -140,6 +136,7 @@ from app.services.agent_runner import (
     _classify_output,
 )
 from app.services.agent_session import AgentSession, _undecidable, _wire_text
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
@@ -148,15 +145,29 @@ from app.services.room import RoomService
 from app.services.run_stream import RunFrames
 from app.services.usage_report import UsageReport
 
-pytestmark = pytest.mark.anyio
 
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
+
+
+pytestmark = pytest.mark.anyio
 _CONVERSATION = "11111111-1111-1111-1111-111111111111"
 
 
 @pytest.fixture(autouse=True)
 def public_cost_policy(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Disclosure authorization has its own repository/recipient tests; these
-    # tests exercise protocol ordering under the unchanged default policy.
     monkeypatch.setattr(
         "app.services.agent_session.ChatCostVisibilityService.visible_for_user",
         AsyncMock(return_value=True),
@@ -206,13 +217,13 @@ def not_in_a_room(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
 def _session() -> AgentSession:
     websocket = MagicMock()
     websocket.send_json = AsyncMock()
-    # A person with the fields a chat draws them by, which the room's frames read.
     user = MagicMock(
         id=uuid4(),
         full_name="Kacper",
         email="kacper@example.com",
         avatar_url=None,
         avatar_color=None,
+        is_app_admin=False,
     )
     organization = MagicMock()
     return AgentSession(websocket, user, organization)
@@ -317,16 +328,11 @@ def _chat(
     """
     prompt = AsyncMock(
         return_value=PersistedPrompt(
-            conversation_id=conversation,
-            newly_created=newly_created,
-            message_id=prompt_message_id,
+            conversation_id=conversation, newly_created=newly_created, message_id=prompt_message_id
         )
     )
     answer = AsyncMock(return_value=message_id)
     history = AsyncMock(return_value=stored or [])
-    # The thread the model is told, and where a summary is kept. Both go through
-    # `ConversationService` since #49, so the seam this module stubs is the
-    # service rather than the repository under it.
     conversations = MagicMock()
     conversations.model_history = AsyncMock(
         side_effect=lambda conversation_id, *, limit, exclude_message_id=None, **_: (
@@ -337,7 +343,7 @@ def _chat(
                         "content": row.content,
                         "context_used_tokens": row.context_used_tokens,
                     }
-                    for row in (stored or [])
+                    for row in stored or []
                     if row.id != exclude_message_id
                 ]
             )
@@ -361,6 +367,10 @@ def _chat(
         patch(
             "app.services.authz.principals.member_repo.get_active",
             new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
+        ),
+        patch(
+            "app.services.authz.principals.member_repo.get_active",
+            new=AsyncMock(return_value=SimpleNamespace(role="member")),
         ),
         patch("app.services.agent_session.persist_user_turn", new=prompt),
         patch("app.services.agent_session.persist_assistant_turn", new=answer),
@@ -445,12 +455,8 @@ class TestFramesWithoutAnAgent:
     @pytest.mark.parametrize(
         "role, advice",
         [
-            # Whoever can publish is sent to Agents - never to "the Builder", a
-            # word the console does not use for a place.
             (OrgRoleName.OWNER, "publish one under Agents first"),
             (OrgRoleName.BUILDER, "publish one under Agents first"),
-            # Whoever cannot is sent to somebody who can, not to a page that
-            # refuses them.
             (OrgRoleName.MEMBER, "ask your administrator to share one with you"),
             (OrgRoleName.OPERATOR, "ask your administrator to share one with you"),
         ],
@@ -461,13 +467,11 @@ class TestFramesWithoutAnAgent:
         """There is no assistant to fall back to, and a message nothing will
         answer does not belong in the transcript."""
         session = _session()
-
         with (
             _membership(role),
             patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
         ):
             await session.process_message({"message": "hello"})
-
         events = _sent_events(session)
         assert len(events) == 1
         event_type, data = events[0]
@@ -479,13 +483,11 @@ class TestFramesWithoutAnAgent:
 
     async def test_a_removed_member_is_told_that_rather_than_which_agent_to_pick(self):
         session = _session()
-
         with (
             _membership(None),
             patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
         ):
             await session.process_message({"message": "hello"})
-
         assert _sent_events(session) == [
             ("error", {"message": "You are no longer a member of this organization"})
         ]
@@ -494,7 +496,6 @@ class TestFramesWithoutAnAgent:
     async def test_the_membership_the_setup_path_read_words_the_refusal(self):
         """No setup candidate and no agent: the membership is not read twice."""
         session = _session()
-
         with (
             _membership(OrgRoleName.MEMBER) as member,
             patch(
@@ -504,7 +505,6 @@ class TestFramesWithoutAnAgent:
             patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
         ):
             await session.process_message({"message": "hello", "allow_setup_reply": True})
-
         assert member.await_count == 1
         [(event_type, data)] = _sent_events(session)
         assert event_type == "error"
@@ -515,10 +515,8 @@ class TestFramesWithoutAnAgent:
         """Ignoring a malformed id would silently run something the user never
         picked; refusing it names the problem."""
         session = _session()
-
         with patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist:
             await session.process_message({"message": "hello", "agent_id": "not-a-uuid"})
-
         events = _sent_events(session)
         assert len(events) == 1
         event_type, data = events[0]
@@ -531,7 +529,6 @@ class TestFramesWithoutAnAgent:
         conversation holding a question nothing answers."""
         session = _session()
         refusal = SystemAgentRestrictedError(name="Judge", agent_id=uuid4(), action="a web run")
-
         with (
             patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
             patch("app.services.agent_session.get_db_context") as db_context,
@@ -541,7 +538,6 @@ class TestFramesWithoutAnAgent:
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
             runner_cls.return_value.refuse_system_agent = AsyncMock(side_effect=refusal)
             await session.process_message(_message())
-
         assert _sent_events(session) == [("error", {"message": refusal.message})]
         persist.assert_not_called()
 
@@ -549,9 +545,7 @@ class TestFramesWithoutAnAgent:
         """The emptiness check stays first: a blank frame is a client bug, not
         a missing agent."""
         session = _session()
-
         await session.process_message({"message": ""})
-
         events = _sent_events(session)
         assert events == [("error", {"message": "Empty message"})]
 
@@ -567,9 +561,7 @@ class TestControlFrames:
         """A named frame is a client saying something about itself. Answering it
         out loud would put a piece of protocol in the transcript."""
         session = _session()
-
         await session.handle_frame({"type": "ping", "message": "hello"})
-
         assert _sent_events(session) == []
         assert session._turn_task is None
 
@@ -578,9 +570,7 @@ class TestControlFrames:
         routinely arrives after the turn is over. A second terminal frame then
         would end the *next* turn on the client the moment it started."""
         session = _session()
-
         await session.handle_frame({"type": "stop"})
-
         assert _sent_events(session) == []
 
     async def test_a_message_arriving_while_a_turn_is_in_flight_is_ignored(self):
@@ -603,11 +593,9 @@ class TestControlFrames:
             turn_task = session._turn_task
             assert turn_task is not None
             await _wait(running)
-
             await session.handle_frame(_message("second"))
             release.set()
             await turn_task
-
         assert _frame_types(session) == [
             "user_prompt",
             "message_saved",
@@ -624,27 +612,19 @@ class TestControlFrames:
         finished task. Reading `done()` rather than the slot is what keeps that
         from looking like a turn in flight."""
         session = _session()
-
         with _chat(AsyncMock(return_value=_finished_turn())):
             await session.handle_frame(_message("first"))
             first = session._turn_task
             assert first is not None
             await first
-            # Put it back: awaiting it here ran the callback, which is the one
-            # thing a client's frame cannot wait for.
             session._turn_task = first
-
             await session.handle_frame(_message("second"))
             second = session._turn_task
             assert second is not None and second is not first
             await second
-
         assert [
             data["content"] for event, data in _sent_events(session) if event == "user_prompt"
-        ] == [
-            "first",
-            "second",
-        ]
+        ] == ["first", "second"]
 
 
 class TestReauthorizingEachFrame:
@@ -682,10 +662,8 @@ class TestReauthorizingEachFrame:
         socket is closed with the no-retry auth code. Without the re-check the
         turn runs, which is exactly what #1437 reports."""
         session = self._socket_session()
-
         with self._revoked(), patch("app.services.agent_session.persist_user_turn") as persist:
             await session.handle_frame(_message())
-
         persist.assert_not_called()
         assert session._turn_task is None
         session.websocket.close.assert_awaited_once_with(code=4001, reason="Session revoked")
@@ -693,10 +671,8 @@ class TestReauthorizingEachFrame:
     async def test_a_revoked_session_follows_no_turn(self):
         """Following another socket's turn reads a conversation, so it is refused too."""
         session = self._socket_session()
-
         with self._revoked(), patch.object(session, "_attach") as attach:
             await session.handle_frame({"type": "attach", "conversation_id": "c-1"})
-
         attach.assert_not_called()
 
     async def test_a_room_members_words_reach_the_agent_as_theirs(self):
@@ -735,11 +711,9 @@ class TestReauthorizingEachFrame:
         session = self._socket_session()
         inbox = SteeringInbox()
         session._steering = inbox
-        session._turn_task = asyncio.get_running_loop().create_future()  # a turn "running"
-
+        session._turn_task = asyncio.get_running_loop().create_future()
         with self._revoked():
             await session.handle_frame({"type": "steer", "text": "use the EU numbers"})
-
         assert inbox.unapplied() == []
         session._turn_task.cancel()
 
@@ -763,13 +737,9 @@ class TestReauthorizingEachFrame:
             turn_task = session._turn_task
             assert turn_task is not None
             await _wait(running)
-
-            # Revoked before the next frame arrives.
             auth.side_effect = AuthenticationError(message="Impersonation has ended")
             await session.handle_frame({"type": "stop"})
-
             assert turn_task.cancelled()
-
         session.websocket.close.assert_awaited_once_with(code=4001, reason="Session revoked")
 
     async def test_a_live_session_serves_the_frame(self):
@@ -778,7 +748,6 @@ class TestReauthorizingEachFrame:
         (`allow_expired`) so a long-lived socket is not torn down for routine
         token aging (#1437)."""
         session = self._socket_session()
-
         with (
             _chat(AsyncMock(return_value=_finished_turn())),
             patch("app.services.agent_session.authenticate_socket_token", new=AsyncMock()) as auth,
@@ -787,7 +756,6 @@ class TestReauthorizingEachFrame:
             task = session._turn_task
             assert task is not None
             await task
-
         assert "user_prompt" in _frame_types(session)
         session.websocket.close.assert_not_called()
         assert auth.await_args.kwargs["allow_expired"] is True
@@ -797,10 +765,8 @@ class TestReauthorizingEachFrame:
         an authenticated client turns a stream of no-op frames into a stream of
         database reads (found reviewing #1437)."""
         session = self._socket_session()
-
         with patch("app.services.agent_session.authenticate_socket_token", new=AsyncMock()) as auth:
             await session.handle_frame({"type": "not-a-real-control-frame"})
-
         auth.assert_not_awaited()
         session.websocket.close.assert_not_called()
         assert session._turn_task is None
@@ -823,13 +789,10 @@ class TestReauthorizingEachFrame:
         ):
             await session.handle_frame(_message("first"))
             await _wait(running)
-
             await session.handle_frame(_message("second, while the first is still running"))
             assert auth.await_count == 1
-
             release.set()
             await session._turn_task
-
         session.websocket.close.assert_not_called()
 
     async def test_a_revoked_session_cannot_answer_a_parked_question(self):
@@ -839,10 +802,8 @@ class TestReauthorizingEachFrame:
         session = self._socket_session()
         future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
         session._ask_user_future = future
-
         with self._revoked():
             await session.handle_frame({"type": "ask_user_response", "answers": ["yes"]})
-
         assert not future.done()
         session.websocket.close.assert_awaited_once_with(code=4001, reason="Session revoked")
 
@@ -850,10 +811,8 @@ class TestReauthorizingEachFrame:
         """An `ask_user_response` arriving with nothing parked does nothing, and
         does it without re-checking the credential."""
         session = self._socket_session()
-
         with patch("app.services.agent_session.authenticate_socket_token", new=AsyncMock()) as auth:
             await session.handle_frame({"type": "ask_user_response", "answers": ["yes"]})
-
         auth.assert_not_awaited()
         session.websocket.close.assert_not_called()
 
@@ -863,10 +822,8 @@ class TestReauthorizingEachFrame:
         loop."""
         session = self._socket_session()
         session.websocket.close = AsyncMock(side_effect=RuntimeError("already closed"))
-
         with self._revoked():
             await session.handle_frame(_message())
-
         assert session._turn_task is None
 
 
@@ -882,10 +839,8 @@ class TestATurnThatFinished:
     async def test_with_the_guardrail_a_key_is_cleared_before_the_turn_is_stored_or_echoed(self):
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
-
         with _chat(run, redacts=True) as chat:
             await session.process_message(_message(f"deploy with {_KEY}"))
-
         stored = chat.prompt.await_args
         assert stored is not None and "deploy with [redacted" in str(stored)
         for seen in (stored, _sent_events(session), run.await_args):
@@ -893,21 +848,17 @@ class TestATurnThatFinished:
 
     async def test_without_the_guardrail_a_turn_is_stored_as_typed(self):
         session = _session()
-
         with _chat(AsyncMock(return_value=_finished_turn())) as chat:
             await session.process_message(_message(f"deploy with {_KEY}"))
-
         assert _KEY in str(chat.prompt.await_args)
 
     async def test_an_agent_its_check_cannot_resolve_clears_nothing_and_the_run_decides(self):
         session = _session()
-
         with _chat(AsyncMock(return_value=_finished_turn())) as chat:
             chat.runner.turn_redacts_question_secrets.side_effect = NotFoundError(
                 message="Agent not found"
             )
             await session.process_message(_message(f"deploy with {_KEY}"))
-
         assert _KEY in str(chat.prompt.await_args)
 
     async def test_new_chat_starts_a_conversation_instead_of_continuing_the_open_one(self):
@@ -917,19 +868,15 @@ class TestATurnThatFinished:
         deleted."""
         session = _session()
         session.current_conversation_id = "the-one-left-behind"
-
         with _chat(AsyncMock(return_value=_finished_turn()), newly_created=True) as chat:
             await session.process_message(_message(conversation_id=None))
-
         assert chat.prompt.await_args.kwargs["current_conversation_id"] is None
 
     async def test_a_frame_without_the_key_continues_the_session_s_conversation(self):
         session = _session()
         session.current_conversation_id = _CONVERSATION
-
         with _chat(AsyncMock(return_value=_finished_turn())) as chat:
             await session.process_message(_message())
-
         assert chat.prompt.await_args.kwargs["current_conversation_id"] == _CONVERSATION
 
     async def test_a_turn_that_started_a_conversation_announces_it_first(self):
@@ -946,7 +893,6 @@ class TestATurnThatFinished:
             patch.object(session, "_enter_room", side_effect=enter_room),
         ):
             await session.process_message(_message())
-
         assert _frame_types(session) == [
             "conversation_created",
             "user_prompt",
@@ -970,10 +916,8 @@ class TestATurnThatFinished:
         session = _session()
         turn = _finished_turn()
         prompt_message_id = uuid4()
-
         with _chat(AsyncMock(return_value=turn), prompt_message_id=prompt_message_id) as chat:
             await session.process_message(_message())
-
         assert chat.answer.await_args.kwargs["run_id"] == turn.run_id
         assert chat.runner.run.await_args.kwargs["prompt_message_id"] == prompt_message_id
 
@@ -995,10 +939,8 @@ class TestATurnThatFinished:
         """The client creates a thread in its sidebar on this frame, so a second
         one for a conversation it is already in would duplicate the entry."""
         session = _session()
-
         with _chat(AsyncMock(return_value=_finished_turn())):
             await session.process_message(_message())
-
         assert "conversation_created" not in _frame_types(session)
 
     async def test_what_the_turn_cost_arrives_on_the_frame_that_ends_it(self):
@@ -1013,11 +955,9 @@ class TestATurnThatFinished:
             period_spend_usd=Decimal("5.00"),
             budget_usd=Decimal("20.00"),
         )
-
         turn = _finished_turn(usage=report)
         with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
-
         assert _sent_events(session)[-1] == (
             "complete",
             {
@@ -1029,15 +969,11 @@ class TestATurnThatFinished:
                     "cache_read_tokens": 0,
                     "cache_write_tokens": 0,
                     "cost_usd": "0.0042",
-                    # Beside the figure, because without it the figure lies on a
-                    # run that reached an unpriced model (#772).
                     "cost_is_partial": False,
                     "partial_reason": None,
                     "budget_percent": 25,
                     "agent_budget_percent": None,
                     "sandbox": None,
-                    # Null where no model request was made, which is what a
-                    # `UsageReport` built by hand carries (#774).
                     "context": None,
                 },
             },
@@ -1048,11 +984,9 @@ class TestATurnThatFinished:
         back `None`. Nothing measured and nothing spent are different things to
         draw, and the strip leaves the previous turn's number alone for `None`."""
         session = _session()
-
         turn = _finished_turn(usage=None)
         with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
-
         assert _sent_events(session)[-1] == (
             "complete",
             {"conversation_id": _CONVERSATION, "run_id": str(turn.run_id), "usage": None},
@@ -1068,11 +1002,9 @@ class TestATurnThatFinished:
         answer with an id, so a write attempted against no conversation would show
         up here as a `message_saved` pointing at `null`."""
         session = _session()
-
         turn = _finished_turn()
         with _chat(AsyncMock(return_value=turn), conversation=None):
             await session.process_message(_message())
-
         assert _frame_types(session) == ["user_prompt", "complete"]
         assert _sent_events(session)[-1] == (
             "complete",
@@ -1090,10 +1022,8 @@ class TestATurnThatFinished:
             history_snapshot=[{"kind": "request"}],
             overhead_tokens=1200,
         )
-
         with _chat(AsyncMock(return_value=turn), message_id=None) as chat:
             await session.process_message(_message())
-
         assert _frame_types(session) == [
             "user_prompt",
             *(["tool_approval_required"] if parked else []),
@@ -1103,13 +1033,11 @@ class TestATurnThatFinished:
         assert _sent_events(session)[-2] == (
             "error",
             {
-                "message": "The assistant's reply could not be saved. "
-                "Copy any text you need before leaving this conversation.",
+                "message": "The assistant's reply could not be saved. Copy any text you need before leaving this conversation.",
                 "code": "message_save_failed",
             },
         )
         assert _sent_events(session)[-1][1]["usage"]["cost_usd"] == "0.0125"
-        # A failed save must not retry in finally and risk duplicating the reply.
         chat.answer.assert_awaited_once()
         chat.conversations.keep_summary.assert_not_awaited()
         chat.conversations.keep_overhead.assert_not_awaited()
@@ -1125,10 +1053,8 @@ class TestATurnThatFinished:
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
         stored = [_stored("user", "how many are open?"), _stored("assistant", "Two are open.")]
-
         with _chat(run, stored=stored):
             await session.process_message(_message("and how many of those are mine?"))
-
         history = run.await_args.kwargs["message_history"]
         assert [part.content for message in history for part in message.parts] == [
             "how many are open?",
@@ -1141,38 +1067,31 @@ class TestATurnThatFinished:
         history one turn longer - twice in a row, in a real conversation (#49)."""
         session = _session()
         summary = [{"kind": "request", "parts": []}]
-
         with _chat(AsyncMock(return_value=_finished_turn(history_snapshot=summary))) as stubs:
             await session.process_message(_message())
-
         assert stubs.conversations.keep_summary.await_args.args[1] == summary
 
     async def test_a_turn_that_summarised_nothing_writes_nothing(self):
         """Most turns. A write per turn would replace the history with itself and
         pin the thread to whatever the last one happened to send."""
         session = _session()
-
         with _chat(AsyncMock(return_value=_finished_turn())) as stubs:
             await session.process_message(_message())
-
         stubs.conversations.keep_summary.assert_not_awaited()
 
     async def test_what_a_request_carries_before_any_message_is_kept_too(self):
         """Written on every turn, not only a summarising one: it is what the next
         turn needs before it has a response of its own to measure (#49)."""
         session = _session()
-
-        with _chat(AsyncMock(return_value=_finished_turn(overhead_tokens=3_865))) as stubs:
+        with _chat(AsyncMock(return_value=_finished_turn(overhead_tokens=3865))) as stubs:
             await session.process_message(_message())
-
-        assert stubs.conversations.keep_overhead.await_args.args[1] == 3_865
+        assert stubs.conversations.keep_overhead.await_args.args[1] == 3865
 
     async def test_a_summary_is_kept_after_the_turn_it_belongs_to_is_written(self):
         """What is stored beside it is how far it reaches. Recorded before the
         answer, it would stop short of this turn and replay it twice."""
         session = _session()
         order: list[str] = []
-
         with _chat(
             AsyncMock(return_value=_finished_turn(history_snapshot=[{"kind": "request"}]))
         ) as stubs:
@@ -1181,7 +1100,6 @@ class TestATurnThatFinished:
                 "summary"
             )
             await session.process_message(_message())
-
         assert order == ["answer", "summary"]
 
     async def test_a_replayed_answer_carries_the_size_of_the_request_it_came_from(self):
@@ -1192,14 +1110,12 @@ class TestATurnThatFinished:
         run = AsyncMock(return_value=_finished_turn())
         stored = [
             _stored("user", "how many are open?"),
-            _stored("assistant", "Two are open.", context_used_tokens=3_843),
+            _stored("assistant", "Two are open.", context_used_tokens=3843),
         ]
-
         with _chat(run, stored=stored):
             await session.process_message(_message("and how many of those are mine?"))
-
         history = run.await_args.kwargs["message_history"]
-        assert history[1].usage.input_tokens == 3_843
+        assert history[1].usage.input_tokens == 3843
 
     async def test_the_turn_being_answered_is_not_also_handed_back_as_history(self):
         """`persist_user_turn` writes the prompt before the run, so it is a row by
@@ -1212,10 +1128,8 @@ class TestATurnThatFinished:
             _stored("user", "how many are open?"),
             _stored("user", "and how many are mine?", message_id=prompt_id),
         ]
-
         with _chat(run, stored=stored, prompt_message_id=prompt_id):
             await session.process_message(_message("and how many are mine?"))
-
         history = run.await_args.kwargs["message_history"]
         assert [part.content for message in history for part in message.parts] == [
             "how many are open?"
@@ -1225,10 +1139,8 @@ class TestATurnThatFinished:
         """A first turn has no thread to read, and must not go looking for one."""
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
-
         with _chat(run, conversation=None) as chat:
             await session.process_message(_message())
-
         assert run.await_args.kwargs["message_history"] == []
         chat.history.assert_not_awaited()
 
@@ -1252,10 +1164,8 @@ class TestATurnThatFinished:
             ),
         )
         turn = _finished_turn(parked=parked)
-
         with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
-
         assert _frame_types(session) == [
             "user_prompt",
             "message_saved",
@@ -1276,15 +1186,11 @@ class TestATurnThatFinished:
                         "subagent_agent_id": None,
                         "can_remember": True,
                         "args": {"to": "ops@example.com"},
-                        # The tool's stable id, which the card words the call by.
                         "capability_tool_id": "send_email",
-                        # The names the tool's describer resolved, for the sentence
-                        # the card puts above the arguments.
                         "context": {"recipient": "Ops"},
                         "account": None,
                         "always_asks": False,
                         "platform_call": False,
-                        # A member holds no `approvals:decide`: the card says who can.
                         "may_decide": False,
                         "may_approve": False,
                     }
@@ -1308,10 +1214,8 @@ class TestATurnThatFinished:
                 subagent_agent_id=delegate_id,
             ),
         )
-
         with _chat(AsyncMock(return_value=_finished_turn(parked=parked))):
             await session.process_message(_message())
-
         (request,) = _sent_events(session)[2][1]["action_requests"]
         assert request["subagent_name"] == "researcher"
         assert request["subagent_agent_id"] == str(delegate_id)
@@ -1330,10 +1234,8 @@ class TestATurnThatFinished:
                 platform_call=True,
             ),
         )
-
         with _chat(AsyncMock(return_value=_finished_turn(parked=parked))):
             await session.process_message(_message())
-
         [request] = _sent_events(session)[2][1]["action_requests"]
         assert (request["always_asks"], request["may_decide"], request["may_approve"]) == (
             True,
@@ -1348,10 +1250,8 @@ class TestATurnThatFinished:
         to find the decision was the approvals queue on another page (#601)."""
         session = _session()
         turn = _finished_turn(output="", parked=_parked_call())
-
         with _chat(AsyncMock(return_value=turn)) as chat:
             await session.process_message(_message())
-
         assert chat.answer.await_args.kwargs["parked_tool_call_ids"] == {"call-1"}
 
     @pytest.mark.parametrize("count", [1, 2])
@@ -1419,17 +1319,10 @@ class TestATurnThatFinished:
             chat.answer.side_effect = save
             with anyio.fail_after(5):
                 await session.process_message(_message())
-
         assert session._ask_user_future is None
         assert "ask_user" not in _frame_types(session)
-        # A deferred call has no result until resumed; the durable card must
-        # find its matching tool call still waiting rather than completed.
         assert "tool_result" not in _frame_types(session)
-        assert _frame_types(session)[-3:] == [
-            "message_saved",
-            "user_question_required",
-            "complete",
-        ]
+        assert _frame_types(session)[-3:] == ["message_saved", "user_question_required", "complete"]
         assert chat.answer.await_args.kwargs["parked_tool_call_ids"] == set(turn.questions)
         assert chat.answer.await_args.kwargs["question_tool_call_ids"] == turn.questions
         assert _sent_events(session)[-2] == (
@@ -1462,10 +1355,8 @@ class TestATurnThatFinished:
         offer a card the answer API refuses while the run awaits approval."""
         session = _session()
         turn = _finished_turn(output="", parked=_parked_call(), questions=("ask-1",))
-
         with _chat(AsyncMock(return_value=turn)) as chat:
             await session.process_message(_message())
-
         assert "user_question_required" not in _frame_types(session)
         assert "tool_approval_required" in _frame_types(session)
         assert chat.answer.await_args.kwargs["parked_tool_call_ids"] == {"call-1", "ask-1"}
@@ -1479,10 +1370,8 @@ class TestATurnThatFinished:
         true."""
         session = _session()
         turn = _finished_turn(output="", parked=_parked_call())
-
         with _chat(AsyncMock(return_value=turn)) as chat:
             await session.process_message(_message())
-
         assert chat.answer.await_args.args[1] == ""
 
     async def test_a_parked_turn_keeps_what_the_model_wrote_before_it_stopped(self):
@@ -1502,7 +1391,6 @@ class TestATurnThatFinished:
 
         with _chat(AsyncMock(side_effect=stopped_on_an_approval)) as chat:
             await session.process_message(_message())
-
         assert chat.answer.await_args.args[1] == "Two are open."
 
     async def test_a_turn_that_answered_nothing_leaves_no_empty_reply_in_the_history(self):
@@ -1514,10 +1402,8 @@ class TestATurnThatFinished:
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
         stored = [_stored("user", "how many are open?"), _stored("assistant", "")]
-
         with _chat(run, stored=stored):
             await session.process_message(_message("well?"))
-
         history = run.await_args.kwargs["message_history"]
         assert [part.content for message in history for part in message.parts] == [
             "how many are open?"
@@ -1541,7 +1427,6 @@ class TestATurnThatDidNotFinish:
             message="Conversation belongs to a different organization",
             details={"conversation_id": _CONVERSATION},
         )
-
         with (
             patch(
                 "app.services.agent_session.persist_user_turn", new=AsyncMock(side_effect=refusal)
@@ -1554,7 +1439,6 @@ class TestATurnThatDidNotFinish:
             runner_cls.return_value.refuse_system_agent = AsyncMock()
             runner_cls.return_value.turn_redacts_question_secrets = AsyncMock(return_value=False)
             await session.process_message(_message(conversation_id=_CONVERSATION))
-
         assert _sent_events(session) == [
             ("error", {"message": "Conversation belongs to a different organization"})
         ]
@@ -1575,15 +1459,13 @@ class TestATurnThatDidNotFinish:
         with (
             _chat(AsyncMock(side_effect=RuntimeError("model went away"))),
             patch(
-                "app.services.agent_session.live_turn.begin",
-                AsyncMock(return_value=MagicMock()),
+                "app.services.agent_session.live_turn.begin", AsyncMock(return_value=MagicMock())
             ),
             patch("app.services.agent_session.live_turn.publish", AsyncMock()),
             patch("app.services.agent_session.live_turn.end", side_effect=ended),
             patch.object(session, "_persist_partial_turn", side_effect=kept),
         ):
             await session.process_message(_message())
-
         assert order == ["persist", "end"]
 
     async def test_a_refused_run_is_reported_and_not_answered_by_anything_else(self):
@@ -1591,10 +1473,8 @@ class TestATurnThatDidNotFinish:
         platform working, so it is said plainly - and nothing answers in the named
         agent's place."""
         session = _session()
-
         with _chat(AsyncMock(side_effect=BadRequestError(message="That agent is not published"))):
             await session.process_message(_message())
-
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == ("error", {"message": "That agent is not published"})
 
@@ -1617,14 +1497,10 @@ class TestATurnThatDidNotFinish:
         somebody says so."""
         session = _session()
         stopped = BudgetExceeded(
-            limit_usd=Decimal("20.00"),
-            spent_usd=Decimal("20.0100"),
-            scope=BudgetScope.ORGANIZATION,
+            limit_usd=Decimal("20.00"), spent_usd=Decimal("20.0100"), scope=BudgetScope.ORGANIZATION
         )
-
         with _chat(AsyncMock(side_effect=stopped)):
             await session.process_message(_message())
-
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == (
             "error",
@@ -1641,13 +1517,11 @@ class TestATurnThatDidNotFinish:
         blocked = GuardrailBlocked(
             edge="input", message="This request was blocked by an input guardrail."
         )
-
         with (
             _chat(AsyncMock(side_effect=blocked)),
             caplog.at_level(logging.ERROR, logger="app.services.agent_session"),
         ):
             await session.process_message(_message())
-
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == (
             "error",
@@ -1658,13 +1532,11 @@ class TestATurnThatDidNotFinish:
     async def test_a_run_stopped_for_looping_tells_the_person_why(self, caplog):
         session = _session()
         stopped = ToolLoopStopped("Stopped: the agent called `search` 4 times in a row.")
-
         with (
             _chat(AsyncMock(side_effect=stopped)),
             caplog.at_level(logging.ERROR, logger="app.services.agent_session"),
         ):
             await session.process_message(_message())
-
         assert _sent_events(session)[-1] == ("error", {"message": str(stopped)})
         assert "Error processing agent request" not in caplog.text
 
@@ -1690,21 +1562,16 @@ class TestATurnThatDidNotFinish:
         """
         session = _session()
         vendor_text = "503 from https://api.example.com/v1/chat?api_key=sk-live-9f2c"
-
         with (
             _chat(AsyncMock(side_effect=failure(vendor_text))),
             caplog.at_level(logging.ERROR, logger="app.services.agent_session"),
         ):
             await session.process_message(_message())
-
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == (
             "error",
             {
-                "message": (
-                    f"The agent could not finish this turn ({named}). "
-                    "Try again; the server log has the full error."
-                )
+                "message": f"The agent could not finish this turn ({named}). Try again; the server log has the full error."
             },
         )
         assert "503 from https://api.example.com/v1/chat" in caplog.text
@@ -1717,7 +1584,6 @@ class TestATurnThatDidNotFinish:
         session = _session()
         with _chat(AsyncMock(side_effect=ContentFilterError("private provider detail"))):
             await session.process_message(_message())
-
         assert _sent_events(session)[-1] == ("error", {"message": CONTENT_FILTER_SUMMARY})
 
     async def test_a_provider_out_of_credit_is_told_in_words(self):
@@ -1729,10 +1595,8 @@ class TestATurnThatDidNotFinish:
         refused = ModelHTTPError(
             402, "anthropic/claude-sonnet-5.5", {"message": "can only afford 1901"}
         )
-
         with _chat(AsyncMock(side_effect=refused)):
             await session.process_message(_message())
-
         message = _sent_events(session)[-1][1]["message"]
         assert "for want of credit (HTTP 402)" in message
         assert "spending limit" in message
@@ -1745,10 +1609,8 @@ class TestATurnThatDidNotFinish:
 
         session = _session()
         refused = ModelHTTPError(429, "anthropic/claude-sonnet-5.5", {"message": "slow down"})
-
         with _chat(AsyncMock(side_effect=ExceptionGroup("turn", [refused]))):
             await session.process_message(_message())
-
         message = _sent_events(session)[-1][1]["message"]
         assert "429" in message
         assert "ExceptionGroup" not in message
@@ -1758,13 +1620,11 @@ class TestATurnThatDidNotFinish:
         rather than turned into an `error` frame: there is nobody to read it, and
         the turn task's callback logs a disconnect instead of a crash."""
         session = _session()
-
         with (
             _chat(AsyncMock(side_effect=WebSocketDisconnect(code=1006))),
             pytest.raises(WebSocketDisconnect),
         ):
             await session.process_message(_message())
-
         assert _frame_types(session) == ["user_prompt"]
 
 
@@ -1787,10 +1647,8 @@ class TestATurnTaskThatEnded:
             raise RuntimeError("the run row was written twice")
 
         task = await self._ran(crash())
-
         with caplog.at_level(logging.ERROR, logger="app.services.agent_session"):
             session._on_turn_done(task)
-
         assert "Agent turn task crashed" in caplog.text
         assert "the run row was written twice" in caplog.text
 
@@ -1804,10 +1662,8 @@ class TestATurnTaskThatEnded:
             raise WebSocketDisconnect(code=1001)
 
         task = await self._ran(disconnect())
-
         with caplog.at_level(logging.INFO, logger="app.services.agent_session"):
             session._on_turn_done(task)
-
         assert "Client disconnected during agent turn" in caplog.text
         assert "crashed" not in caplog.text
 
@@ -1815,9 +1671,7 @@ class TestATurnTaskThatEnded:
         session = _session()
         task = await self._ran(asyncio.sleep(0))
         session._turn_task = task
-
         session._on_turn_done(task)
-
         assert session._turn_task is None
 
     async def test_a_cancelled_turn_is_not_asked_what_went_wrong(self):
@@ -1830,9 +1684,7 @@ class TestATurnTaskThatEnded:
         with contextlib.suppress(asyncio.CancelledError):
             await task
         session._turn_task = task
-
         session._on_turn_done(task)
-
         assert session._turn_task is None
 
     async def test_a_callback_for_an_earlier_turn_does_not_free_a_later_one(self):
@@ -1843,9 +1695,7 @@ class TestATurnTaskThatEnded:
         earlier = await self._ran(asyncio.sleep(0))
         later = asyncio.create_task(asyncio.sleep(30))
         session._turn_task = later
-
         session._on_turn_done(earlier)
-
         assert session._turn_task is later
         later.cancel()
         with contextlib.suppress(asyncio.CancelledError):
@@ -1866,18 +1716,13 @@ class TestAskingTheUser:
     async def test_an_answer_reaches_the_run_that_is_waiting_for_it(self):
         session = _session()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_user(self._QUESTIONS))
         await _wait(asked)
-
         assert _sent_events(session) == [("ask_user", {"questions": self._QUESTIONS})]
-
         await session.handle_frame(
             {"type": "ask_user_response", "answers": [{"answer": "eu", "skipped": False}]}
         )
-
         assert await asking == [{"answer": "eu", "skipped": False}]
-        # Cleared, or the next question resolves against a future already done.
         assert session._ask_user_future is None
 
     async def test_correlated_answer_is_acknowledged_after_it_reaches_the_waiting_run(self):
@@ -1905,19 +1750,14 @@ class TestAskingTheUser:
         for the model, which is a turn that goes on."""
         session = _session()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_user(self._QUESTIONS))
         await _wait(asked)
-
         await session.handle_frame({"type": "ask_user_response", "answers": None})
-
         assert await asking == []
 
     async def test_an_answer_to_a_question_nobody_asked_is_ignored(self):
         session = _session()
-
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
-
         assert _sent_events(session) == []
         assert session._ask_user_future is None
 
@@ -1928,13 +1768,10 @@ class TestAskingTheUser:
         the turn."""
         session = _session()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_user(self._QUESTIONS))
         await _wait(asked)
-
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "us"}]})
-
         assert await asking == [{"answer": "eu"}]
 
     async def test_a_delegates_single_question_is_put_to_the_client_and_answered(self):
@@ -1942,10 +1779,8 @@ class TestAskingTheUser:
         answer string out, over the same batch channel a whole form uses."""
         session = _session()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which region?", ["eu", "us"]))
         await _wait(asked)
-
         assert _sent_events(session) == [
             (
                 "ask_user",
@@ -1965,11 +1800,9 @@ class TestAskingTheUser:
                 },
             )
         ]
-
         await session.handle_frame(
             {"type": "ask_user_response", "answers": [{"answer": "eu", "skipped": False}]}
         )
-
         assert await asking == "eu"
 
     @pytest.mark.parametrize("multiple_choice", [False, True])
@@ -1987,7 +1820,6 @@ class TestAskingTheUser:
                 ),
             )
         )
-
         with (
             bind_subagent_state(SubAgentState(name="researcher", ask_timeout_seconds=300.0)),
             anyio.fail_after(1),
@@ -1996,7 +1828,6 @@ class TestAskingTheUser:
                 assert (await session._ask_questions(request)).cancelled
             else:
                 assert await session._ask_one("Which region?", ["EU", "US"]) == "(no answer)"
-
         assert session._ask_user_future is None
         assert session._pending_questions is None
 
@@ -2019,7 +1850,6 @@ class TestAskingTheUser:
                 ),
             )
         )
-
         with patch.object(agent_session_module, "asking_delegate", return_value="researcher"):
             asking = asyncio.create_task(session._ask_questions(request))
             await _wait(asked)
@@ -2031,7 +1861,6 @@ class TestAskingTheUser:
             }
         )
         response = await asking
-
         assert kind == "ask_user"
         assert [item["header"] for item in payload["questions"]] == ["Audience", "Tone"]
         assert response.answers == (
@@ -2055,14 +1884,12 @@ class TestAskingTheUser:
         session._current_timeline = TurnTimeline()
         session._turn_redacts = redacts
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which key?", []))
         await _wait(asked)
         await session.handle_frame(
             {"type": "ask_user_response", "answers": [{"answer": f"use {_KEY}"}, "eu"]}
         )
         answer = await asking
-
         stored = session._current_timeline.stored()
         assert stored is not None
         for kept in (answer, stored[0].answer):
@@ -2075,14 +1902,12 @@ class TestAskingTheUser:
         session = _session()
         session._current_timeline = TurnTimeline()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which region?", ["eu", "us"]))
         await _wait(asked)
         await session.handle_frame(
             {"type": "ask_user_response", "answers": [{"answer": "eu", "skipped": False}]}
         )
         assert await asking == "eu"
-
         stored = session._current_timeline.stored()
         assert stored is not None
         assert [(part.type, part.question, part.answer) for part in stored] == [
@@ -2102,7 +1927,6 @@ class TestAskingTheUser:
         session = _session()
         session._current_timeline = TurnTimeline()
         asked = _next_frame(session)
-
         state = SubAgentState(ask_timeout_seconds=300.0, name="researcher")
         with bind_subagent_state(state):
             asking = asyncio.create_task(session._ask_one("Which region?", ["eu", "us"]))
@@ -2111,7 +1935,6 @@ class TestAskingTheUser:
             {"type": "ask_user_response", "answers": [{"answer": "eu", "skipped": False}]}
         )
         assert await asking == "eu"
-
         stored = session._current_timeline.stored()
         assert stored is not None
         assert [(part.question, part.asked_by) for part in stored] == [
@@ -2130,24 +1953,18 @@ class TestAskingTheUser:
         session = _session()
         session._current_timeline = TurnTimeline()
         first_asked = _next_frame(session)
-
         with bind_subagent_state(SubAgentState(ask_timeout_seconds=300.0, name="researcher")):
             first = asyncio.create_task(session._ask_one("Which region?", []))
         await _wait(first_asked)
-
-        # The second delegate reaches `_ask_one` while the first is parked on its
-        # answer, which is the whole of the race.
         second_asked = _next_frame(session)
         with bind_subagent_state(SubAgentState(ask_timeout_seconds=300.0, name="deployer")):
             second = asyncio.create_task(session._ask_one("Which cluster?", []))
         await asyncio.sleep(0)
-
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
         assert await first == "eu"
         await _wait(second_asked)
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "blue"}]})
         assert await second == "blue"
-
         stored = session._current_timeline.stored()
         assert stored is not None
         assert [(part.question, part.answer, part.asked_by) for part in stored] == [
@@ -2161,14 +1978,12 @@ class TestAskingTheUser:
         session = _session()
         session._current_timeline = TurnTimeline()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which region?", ["eu", "us"]))
         await _wait(asked)
         await session.handle_frame(
             {"type": "ask_user_response", "answers": [{"answer": "eu", "skipped": False}]}
         )
         assert await asking == "eu"
-
         stored = session._current_timeline.stored()
         assert stored is not None
         assert stored[0].asked_by is None
@@ -2181,15 +1996,12 @@ class TestAskingTheUser:
         session = _session()
         session._current_timeline = TurnTimeline()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which region?", ["eu"]))
         await _wait(asked)
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
-
         stored = session._current_timeline.stored()
         assert stored is not None
         assert [(part.type, part.answer) for part in stored] == [("ask_user", "eu")]
-
         asking.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await asking
@@ -2200,11 +2012,9 @@ class TestAskingTheUser:
         rather than raising."""
         session = _session()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which region?", ["eu"]))
         await _wait(asked)
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
-
         assert await asking == "eu"
         assert session._current_timeline is None
 
@@ -2213,12 +2023,9 @@ class TestAskingTheUser:
         than hanging it: the delegate goes on with what it already had."""
         session = _session()
         asked = _next_frame(session)
-
         asking = asyncio.create_task(session._ask_one("Which region?", []))
         await _wait(asked)
-
         await session.handle_frame({"type": "ask_user_response", "answers": None})
-
         assert await asking == "(no answer)"
 
     async def test_two_delegates_asking_at_once_are_served_one_at_a_time(self):
@@ -2231,21 +2038,15 @@ class TestAskingTheUser:
         lock the second waits for the first's answer, and each delegate gets its own.
         """
         session = _session()
-
         first_out = _next_frame(session)
         ask1 = asyncio.create_task(session._ask_one("Region?", []))
         ask2 = asyncio.create_task(session._ask_one("Currency?", []))
         await _wait(first_out)
-
-        # Only the first round is on the wire; the second is queued behind the lock.
         assert _frame_types(session) == ["ask_user"]
         assert _sent_events(session)[0][1]["questions"][0]["question"] == "Region?"
-
         second_out = _next_frame(session)
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "eu"}]})
         assert await ask1 == "eu"
-
-        # Answering the first releases the lock and lets the second question out.
         await _wait(second_out)
         assert _sent_events(session)[-1][1]["questions"][0]["question"] == "Currency?"
         await session.handle_frame({"type": "ask_user_response", "answers": [{"answer": "usd"}]})
@@ -2260,12 +2061,10 @@ class TestAskingForTheComputer:
         session._live = _CONVERSATION
         asked = _next_frame(session)
         waiting = asyncio.create_task(session._request_computer_access(self._ASK))
-
         try:
             await _wait(asked)
             with patch.object(session, "_leave_room", new=AsyncMock()):
                 await session._attach(None)
-
             assert await asyncio.wait_for(waiting, timeout=1) is False
             assert session._computer_future is None
         finally:
@@ -2279,15 +2078,12 @@ class TestAskingForTheComputer:
     async def test_granting_releases_the_run_that_asked(self):
         session = _session()
         asked = _next_frame(session)
-
         waiting = asyncio.create_task(session._request_computer_access(self._ASK))
         await _wait(asked)
         assert _sent_events(session) == [
             ("computer_access", {"reason": "Read the project's README"})
         ]
-
         await session.handle_frame({"type": "computer_access_response", "granted": True})
-
         assert await waiting is True
         assert session._computer_future is None
 
@@ -2348,19 +2144,15 @@ class TestAskingForTheComputer:
     async def test_anything_but_a_plain_yes_is_a_decline(self, answer: object):
         session = _session()
         asked = _next_frame(session)
-
         waiting = asyncio.create_task(session._request_computer_access(self._ASK))
         await _wait(asked)
         await session.handle_frame({"type": "computer_access_response", "granted": answer})
-
         assert await waiting is False
 
     async def test_an_answer_nobody_asked_for_is_ignored(self):
         session = _session()
-
         with patch("app.services.agent_session.authenticate_socket_token", new=AsyncMock()) as auth:
             await session.handle_frame({"type": "computer_access_response", "granted": True})
-
         assert _sent_events(session) == []
         auth.assert_not_awaited()
 
@@ -2378,16 +2170,12 @@ class TestConnectingAnAccount:
     async def test_the_person_connecting_releases_the_run_that_asked(self):
         session = _session()
         asked = _next_frame(session)
-
         waiting = asyncio.create_task(session._request_connection(self._NOTION))
         await _wait(asked)
-
         assert _sent_events(session) == [
             ("connect_account", {"catalog_key": "notion", "name": "Notion", "gap": "not_connected"})
         ]
-
         await session.handle_frame({"type": "connect_account_response", "connected": True})
-
         assert await waiting is True
         assert session._connect_future is None
 
@@ -2396,31 +2184,25 @@ class TestConnectingAnAccount:
         """Only `true` attaches anything; a malformed frame still releases the run."""
         session = _session()
         asked = _next_frame(session)
-
         waiting = asyncio.create_task(session._request_connection(self._NOTION))
         await _wait(asked)
         await session.handle_frame({"type": "connect_account_response", "connected": answer})
-
         assert await waiting is False
 
     async def test_an_answer_nobody_asked_for_is_ignored(self):
         session = _session()
-
         with patch("app.services.agent_session.authenticate_socket_token", new=AsyncMock()) as auth:
             await session.handle_frame({"type": "connect_account_response", "connected": True})
-
         assert _sent_events(session) == []
         auth.assert_not_awaited()
 
     async def test_a_second_answer_does_not_replace_the_first(self):
         session = _session()
         asked = _next_frame(session)
-
         waiting = asyncio.create_task(session._request_connection(self._NOTION))
         await _wait(asked)
         await session.handle_frame({"type": "connect_account_response", "connected": False})
         await session.handle_frame({"type": "connect_account_response", "connected": True})
-
         assert await waiting is False
 
     async def test_leaving_a_chat_skips_an_unanswered_connection(self) -> None:
@@ -2428,17 +2210,14 @@ class TestConnectingAnAccount:
         session._live = _CONVERSATION
         asked = _next_frame(session)
         waiting = asyncio.create_task(session._request_connection(self._NOTION))
-
         try:
             await _wait(asked)
             future = session._connect_future
             assert future is not None
-
             session._detach_questions_when_leaving(_CONVERSATION)
             assert not future.done()
             with patch.object(session, "_leave_room", new=AsyncMock()):
                 await session._attach(None)
-
             assert future.done()
             assert await waiting is False
             assert session._connect_future is None
@@ -2456,10 +2235,8 @@ class TestConnectingAnAccount:
             session._closed = True
         else:
             session._detach_questions_when_leaving(None)
-
         with patch.object(session, "_emit", wraps=session._emit) as emit:
             connected = await asyncio.wait_for(session._request_connection(self._NOTION), timeout=1)
-
         assert connected is False
         emit.assert_not_awaited()
         assert session._connect_future is None
@@ -2467,10 +2244,8 @@ class TestConnectingAnAccount:
     async def test_a_connection_card_that_cannot_be_delivered_is_skipped(self) -> None:
         session = _session()
         session._live = _CONVERSATION
-
         with patch.object(session, "_emit", new=AsyncMock(return_value=False)) as emit:
             connected = await asyncio.wait_for(session._request_connection(self._NOTION), timeout=1)
-
         assert connected is False
         emit.assert_awaited_once_with(
             "connect_account", {"catalog_key": "notion", "name": "Notion", "gap": "not_connected"}
@@ -2484,7 +2259,6 @@ class TestConnectingAnAccount:
         session = AgentSession(websocket, MagicMock(), MagicMock(), auth_token="live-token")
         future: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
         session._connect_future = future
-
         with (
             patch("app.services.agent_session.get_db_context") as db_context,
             patch(
@@ -2495,7 +2269,6 @@ class TestConnectingAnAccount:
             db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
             await session.handle_frame({"type": "connect_account_response", "connected": True})
-
         assert not future.done()
         websocket.close.assert_awaited_once_with(code=4001, reason="Session revoked")
 
@@ -2504,13 +2277,11 @@ class TestConnectingAnAccount:
         the card is sent only once the card is answered."""
         session = _session()
         asked = _next_frame(session)
-
         waiting = asyncio.create_task(session._request_connection(self._NOTION))
         await _wait(asked)
         question = asyncio.create_task(session._ask_one("Which region?", []))
         await asyncio.sleep(0)
         assert _frame_types(session) == ["connect_account"]
-
         asked_next = _next_frame(session)
         await session.handle_frame({"type": "connect_account_response", "connected": True})
         assert await waiting is True
@@ -2530,29 +2301,19 @@ class TestAttachedFiles:
         rows = [MagicMock(), MagicMock()]
         run = AsyncMock(return_value=_finished_turn())
         prompt_message_id = uuid4()
-
         with (
             _chat(run, prompt_message_id=prompt_message_id),
             patch(
-                "app.services.agent_session.load_turn_attachments",
-                new=AsyncMock(return_value=rows),
+                "app.services.agent_session.load_turn_attachments", new=AsyncMock(return_value=rows)
             ) as load,
         ):
             await session.process_message(
                 {"message": "", "agent_id": str(uuid4()), "file_ids": ["f1", "f2"]}
             )
-
-        assert _frame_types(session) == [
-            "user_prompt",
-            "message_saved",
-            "complete",
-        ]
+        assert _frame_types(session) == ["user_prompt", "message_saved", "complete"]
         assert _sent_events(session)[0][1]["message_id"] == str(prompt_message_id)
         assert run.await_args is not None
         assert run.await_args.kwargs["attachments"] == rows
-        # Read against the message `persist_user_turn` just wrote and the caller's
-        # own ids - the ids are linked by then, and re-checking them as unlinked
-        # dropped every attachment before the model call (#1756).
         assert load.await_args.args[1] == prompt_message_id
         assert load.await_args.args[2] == ["f1", "f2"]
 
@@ -2564,21 +2325,17 @@ class TestAttachedFiles:
         session = _session()
         rows = [MagicMock()]
         run = AsyncMock(return_value=_finished_turn())
-
         with (
             _chat(run, prompt_message_id=None),
             patch(
-                "app.services.agent_session.load_turn_attachments",
-                new=AsyncMock(return_value=rows),
+                "app.services.agent_session.load_turn_attachments", new=AsyncMock(return_value=rows)
             ) as load,
         ):
             await session.process_message(
                 {"message": "look", "agent_id": str(uuid4()), "file_ids": ["f1"]}
             )
-
         assert run.await_args is not None
         assert run.await_args.kwargs["attachments"] == rows
-        # Not short-circuited to []: the loader is called with a None message id.
         assert load.await_args.args[1] is None
 
 
@@ -2614,9 +2371,7 @@ class TestStreamingAModelResponse:
         it as a delta. The client only appends on `text_delta`, so without this
         the opening words of an answer are silently dropped."""
         session = _session()
-
         await self._stream(session, PartStartEvent(index=0, part=TextPart(content="Two ")))
-
         assert _sent_events(session) == [
             ("part_start", {"index": 0, "part_type": "TextPart"}),
             ("text_delta", {"index": 0, "content": "Two "}),
@@ -2624,9 +2379,7 @@ class TestStreamingAModelResponse:
 
     async def test_a_part_that_starts_empty_sends_no_delta(self):
         session = _session()
-
         await self._stream(session, PartStartEvent(index=0, part=TextPart(content="")))
-
         assert _frame_types(session) == ["part_start"]
 
     async def test_a_tool_call_starting_names_the_tool_it_will_call(self):
@@ -2634,14 +2387,12 @@ class TestStreamingAModelResponse:
         writing them. A large argument streams for minutes before that, and
         without the name here a client has nothing to show in the meantime."""
         session = _session()
-
         await self._stream(
             session,
             PartStartEvent(
                 index=1, part=ToolCallPart(tool_name="count_open", args={}, tool_call_id="c1")
             ),
         )
-
         assert _sent_events(session) == [
             (
                 "part_start",
@@ -2659,11 +2410,9 @@ class TestStreamingAModelResponse:
         what is collected. One without the other is a reasoning trace that
         disappears on reload, or one that was never shown."""
         session = _session()
-
         thinking = await self._stream(
             session, PartStartEvent(index=0, part=ThinkingPart(content="Counting the open ones"))
         )
-
         assert _sent_events(session) == [
             ("part_start", {"index": 0, "part_type": "ThinkingPart"}),
             ("thinking_delta", {"index": 0, "content": "Counting the open ones"}),
@@ -2674,41 +2423,33 @@ class TestStreamingAModelResponse:
         """The pieces are joined into one string for persistence, so two blocks
         run together into one word without this."""
         session = _session()
-
         thinking = await self._stream(
             session,
             PartStartEvent(index=0, part=ThinkingPart(content="Counting.")),
             PartStartEvent(index=2, part=ThinkingPart(content="Now checking.")),
         )
-
         assert thinking == "Counting. Now checking."
 
     async def test_reasoning_that_starts_empty_is_neither_shown_nor_recorded(self):
         session = _session()
-
         thinking = await self._stream(
             session, PartStartEvent(index=0, part=ThinkingPart(content=""))
         )
-
         assert _frame_types(session) == ["part_start"]
         assert thinking is None
 
     async def test_a_text_delta_is_forwarded_with_the_part_it_extends(self):
         session = _session()
-
         await self._stream(
             session, PartDeltaEvent(index=0, delta=TextPartDelta(content_delta="are open."))
         )
-
         assert _sent_events(session) == [("text_delta", {"index": 0, "content": "are open."})]
 
     async def test_a_reasoning_delta_is_forwarded_and_recorded(self):
         session = _session()
-
         thinking = await self._stream(
             session, PartDeltaEvent(index=0, delta=ThinkingPartDelta(content_delta="Counting"))
         )
-
         assert _sent_events(session) == [("thinking_delta", {"index": 0, "content": "Counting"})]
         assert thinking == "Counting"
 
@@ -2717,11 +2458,9 @@ class TestStreamingAModelResponse:
         its own delta with no content. Forwarding it would put base64 in the
         reasoning pane and in the persisted trace."""
         session = _session()
-
         thinking = await self._stream(
             session, PartDeltaEvent(index=0, delta=ThinkingPartDelta(signature_delta="c2ln"))
         )
-
         assert _sent_events(session) == []
         assert thinking is None
 
@@ -2762,11 +2501,9 @@ class TestStreamingAModelResponse:
 
     async def test_tool_arguments_are_forwarded_as_they_arrive(self):
         session = _session()
-
         await self._stream(
             session, PartDeltaEvent(index=1, delta=ToolCallPartDelta(args_delta='{"team": '))
         )
-
         assert _sent_events(session) == [
             ("tool_call_delta", {"index": 1, "args_delta": '{"team": '})
         ]
@@ -2864,18 +2601,14 @@ class TestStreamingAModelResponse:
 
     async def test_the_frame_that_says_the_answer_has_started(self):
         session = _session()
-
         await self._stream(session, FinalResultEvent(tool_name=None, tool_call_id=None))
-
         assert _sent_events(session) == [("final_result_start", {"tool_name": None})]
 
     async def test_a_part_ending_needs_no_frame(self):
         """The client redraws from the deltas it already applied, so a `part_end`
         it does not switch on would be a frame sent for nobody to read."""
         session = _session()
-
         await self._stream(session, PartEndEvent(index=0, part=TextPart(content="Two are open.")))
-
         assert _sent_events(session) == []
 
 
@@ -2975,17 +2708,12 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
     async def test_the_words_the_reader_saw_are_the_words_that_are_stored(self, failure):
         session = _session()
         run = self._opened()
-
         with _chat(self._interrupted(failure, run=run)) as chat:
             await session.process_message(_message())
-
         written = chat.answer.await_args
         assert written.args[1] == "Two are open."
         assert written.kwargs["run_id"] == run.run_id
         assert written.kwargs["agent_version_id"] == run.agent_version_id
-        # The model comes off the opened run, not off a `ChatTurn` that was never
-        # produced - a transcript naming no model cannot answer "which one said
-        # this" for the turn most likely to be asked about.
         assert written.args[2] == "gpt-4.1"
         assert (
             "message_saved",
@@ -2994,21 +2722,18 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
 
     async def test_an_unsaved_partial_reply_reports_the_save_failure_too(self) -> None:
         session = _session()
-
         with _chat(
             self._interrupted(BadRequestError(message="The run was refused"), run=self._opened()),
             message_id=None,
         ) as chat:
             await session.process_message(_message())
-
         assert chat.answer.await_args.args[1] == "Two are open."
         assert _sent_events(session)[-2:] == [
             ("error", {"message": "The run was refused"}),
             (
                 "error",
                 {
-                    "message": "The assistant's reply could not be saved. "
-                    "Copy any text you need before leaving this conversation.",
+                    "message": "The assistant's reply could not be saved. Copy any text you need before leaving this conversation.",
                     "code": "message_save_failed",
                 },
             ),
@@ -3022,10 +2747,8 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
         from a partial stream would disagree with it, and the run row is the one a
         budget is enforced against."""
         session = _session()
-
         with _chat(self._interrupted(RuntimeError("boom"), run=self._opened())) as chat:
             await session.process_message(_message())
-
         assert chat.answer.await_args.kwargs.get("usage") is None
 
     async def test_a_turn_refused_before_its_run_existed_writes_nothing(self):
@@ -3034,10 +2757,8 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
         message would read as the agent having answered with silence."""
         session = _session()
         refused = AsyncMock(side_effect=BadRequestError(message="that agent is not published"))
-
         with _chat(refused) as chat:
             await session.process_message(_message())
-
         chat.answer.assert_not_awaited()
         assert _frame_types(session) == ["user_prompt", "error"]
 
@@ -3046,12 +2767,10 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
         with no thread to write into. There is nowhere to put the partial answer,
         and the run row is still the record that the work happened."""
         session = _session()
-
         with _chat(
             self._interrupted(RuntimeError("boom"), run=self._opened()), conversation=None
         ) as chat:
             await session.process_message(_message())
-
         chat.answer.assert_not_awaited()
 
     async def test_a_partial_turn_that_only_asked_a_question_still_records_it(self):
@@ -3062,7 +2781,6 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
         session = _session()
         session.current_conversation_id = str(uuid4())
         part = MessagePart(type="ask_user", question="Which region?", answer="eu")
-
         with patch(
             "app.services.agent_session.persist_assistant_turn", new=AsyncMock()
         ) as persisted:
@@ -3074,7 +2792,6 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
                 thinking=None,
                 parts=[part],
             )
-
         persisted.assert_awaited_once()
         assert persisted.await_args.kwargs["parts"] == [part]
 
@@ -3083,10 +2800,8 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
         exists - so it reads whether the write happened. A second row here would
         duplicate every answer in the product."""
         session = _session()
-
         with _chat(AsyncMock(return_value=_finished_turn())) as chat:
             await session.process_message(_message())
-
         chat.answer.assert_awaited_once()
 
 
@@ -3101,17 +2816,11 @@ class TestDrivingTheRun:
         session = _session()
         tool_calls: list[dict[str, Any]] = []
         timeline = TurnTimeline()
-
         async with _answering_agent(tools=[count_open]).iter("how many are open?") as agent_run:
             await _frames(
                 session, timeline=timeline, tool_calls=tool_calls, prompt="how many are open?"
             ).drive(agent_run)
-
-        # The same words that went out as `text_delta`, kept so a turn that never
-        # finishes can still be written down as what its reader saw.
         assert timeline.text == "Two are open."
-        # And where they sat: the call came before the answer, which is the order a
-        # reload has to reproduce.
         assert [(part.type, part.text or part.tool_call_id) for part in timeline.parts] == [
             ("tool", "call-1"),
             ("text", "Two are open."),
@@ -3137,10 +2846,8 @@ class TestDrivingTheRun:
         `repr` of a PNG in the transcript where the sentence belongs."""
         session = _session()
         prompt = ["have a look at this", BinaryContent(data=b"\x89PNG", media_type="image/png")]
-
         async with _answering_agent().iter(prompt) as agent_run:
             await _frames(session, prompt="have a look at this").drive(agent_run)
-
         assert _sent_events(session)[0] == (
             "user_prompt_processed",
             {"prompt": "have a look at this"},
@@ -3192,10 +2899,8 @@ class TestAScreenedAnswerOnTheWire:
             ],
             ["The new one is ", "sk-ant-api03-ABCDEFGHIJKLMNOPQR."],
         )
-
         async with agent.iter("rotate my key") as agent_run:
             await _frames(session, timeline=timeline).drive(agent_run)
-
         assert _SECRET not in str(_sent_events(session))
         assert _sent_events(session)[-1] == (
             "final_result",
@@ -3218,11 +2923,9 @@ class TestAScreenedAnswerOnTheWire:
             {"blocked_keywords_out": "confidential"},
             ["Strictly confidential: ", "Acme is buying Initech."],
         )
-
         with pytest.raises(GuardrailBlocked):
             async with agent.iter("any news?") as agent_run:
                 await _frames(session, timeline=timeline).drive(agent_run)
-
         assert "text_delta" not in _frame_types(session)
         assert "Initech" not in str(_sent_events(session))
         assert timeline.text == ""
@@ -3253,7 +2956,6 @@ class TestForwardingToolEvents:
             )
 
         await _frames(session, tool_calls=collected).tools(_events())
-
         assert [event for event in _sent_events(session) if event[0] == "tool_result"] == [
             ("tool_result", {"tool_call_id": "t1", "content": "wrote /a.txt"})
         ]
@@ -3296,7 +2998,6 @@ class TestForwardingToolEvents:
             )
 
         await _frames(session, tool_calls=collected).tools(_events())
-
         assert collected[0]["mcp_app"] == record
         assert [event for event in _sent_events(session) if event[0] == "tool_result"] == [
             (
@@ -3330,9 +3031,6 @@ class TestForwardingToolEvents:
             )
 
         await _frames(session, tool_calls=collected).tools(_events())
-
-        # JSON, not `str(list)`: a structured answer has to be readable on the
-        # other side, which a Python repr is not.
         assert collected == [
             {"tool_call_id": "t1", "tool_name": "ls", "args": {}, "result": '["/a.txt"]'}
         ]
@@ -3363,14 +3061,10 @@ class TestForwardingToolEvents:
 
         with caplog.at_level(logging.WARNING, logger="app.services.run_stream"):
             await _frames(session, tool_calls=collected).tools(_events())
-
         [(_type, data)] = [event for event in _sent_events(session) if event[0] == "tool_result"]
         assert data == {
             "tool_call_id": "t9",
-            "content": (
-                "The web_search call failed and the model was asked to try again. "
-                "The server log has the full error."
-            ),
+            "content": "The web_search call failed and the model was asked to try again. The server log has the full error.",
         }
         assert collected[0]["result"] == data["content"]
         assert vendor_text in caplog.text
@@ -3392,14 +3086,10 @@ class TestForwardingToolEvents:
 
         with caplog.at_level(logging.WARNING, logger="app.services.run_stream"):
             await _frames(session).tools(_events())
-
         [(_type, data)] = [event for event in _sent_events(session) if event[0] == "tool_result"]
         assert data == {
             "tool_call_id": "t9",
-            "content": (
-                "A tool call failed and the model was asked to try again. "
-                "The server log has the full error."
-            ),
+            "content": "A tool call failed and the model was asked to try again. The server log has the full error.",
         }
         assert "path must be absolute" in caplog.text
 
@@ -3418,7 +3108,6 @@ class TestForwardingToolEvents:
             )
 
         await _frames(session, tool_calls=collected).tools(_events())
-
         assert _sent_events(session) == []
         assert collected == []
 
@@ -3437,11 +3126,9 @@ class TestForwardingCompactionFrames:
         """The wire `type` is the frame's own `kind`, for the reason the delegation
         frames give: two spellings of one frame is a drift nothing catches."""
         session = _session()
-
         await session._compaction_event(
             CompactionEvent(kind="compaction_started", messages_before=62, reason="threshold")
         )
-
         assert _sent_events(session) == [
             (
                 "compaction_started",
@@ -3461,11 +3148,9 @@ class TestForwardingCompactionFrames:
         """ "62 messages into 9" is the one sentence that explains both the pause
         and why the next answer knows less than the last one did."""
         session = _session()
-
         await session._compaction_event(
             CompactionEvent(kind="compaction_finished", messages_before=62, messages_after=9)
         )
-
         kind, frame = _sent_events(session)[0]
         assert kind == "compaction_finished"
         assert (frame["messages_before"], frame["messages_after"]) == (62, 9)
@@ -3475,16 +3160,12 @@ class TestForwardingCompactionFrames:
         overhead is past the trigger, so nothing will ever compact, and doing
         nothing looks exactly like a setting that works."""
         session = _session()
-
         await session._compaction_event(
-            CompactionEvent(
-                kind="compaction_impossible", overhead_tokens=3_843, window_tokens=5_000
-            )
+            CompactionEvent(kind="compaction_impossible", overhead_tokens=3843, window_tokens=5000)
         )
-
         kind, frame = _sent_events(session)[0]
         assert kind == "compaction_impossible"
-        assert (frame["overhead_tokens"], frame["window_tokens"]) == (3_843, 5_000)
+        assert (frame["overhead_tokens"], frame["window_tokens"]) == (3843, 5000)
 
 
 class TestForwardingDelegationFrames:
@@ -3495,7 +3176,6 @@ class TestForwardingDelegationFrames:
         instead would leave the client switching on a case nothing sends, and a
         delegation would simply never appear - no error anywhere."""
         session = _session()
-
         await session._subagent_event(
             SubagentStarted(
                 task_id="task-1",
@@ -3505,7 +3185,6 @@ class TestForwardingDelegationFrames:
                 prompt="find three papers",
             )
         )
-
         assert _sent_events(session) == [
             (
                 "subagent_start",
@@ -3516,16 +3195,8 @@ class TestForwardingDelegationFrames:
                     "depth": 0,
                     "mode": "sync",
                     "prompt": "find three papers",
-                    # On the wire even when it is `None`, because the client
-                    # switches on its presence to nest a panel: a field a surface
-                    # only sometimes receives is a field it has to guess about, and
-                    # guessing the parent is what this replaced.
                     "parent_task_id": None,
-                    # `None` for a configured delegate; set only for a specialist the
-                    # model invented at run time, whose definition a surface offers to
-                    # keep. On the wire either way, for the same reason.
                     "specialist": None,
-                    # Set only when the worker is a coding harness, not an agent.
                     "harness": None,
                 },
             )
@@ -3545,10 +3216,8 @@ class TestForwardingDelegationFrames:
                 tool_call_id="c1",
             ),
         ]
-
         for frame in frames:
             await session._subagent_event(frame)
-
         assert [event_type for event_type, _data in _sent_events(session)] == [
             "subagent_text_delta",
             "subagent_tool_call",
@@ -3561,7 +3230,6 @@ class TestForwardingDelegationFrames:
         delegation's share of it is the same quantity."""
         session = _session()
         run_id = uuid4()
-
         await session._subagent_event(
             SubagentFinished(
                 task_id="t",
@@ -3574,7 +3242,6 @@ class TestForwardingDelegationFrames:
                 output_tokens=340,
             )
         )
-
         [(event_type, data)] = _sent_events(session)
         assert event_type == "subagent_complete"
         assert data["cost_usd"] == "0.0042"
@@ -3584,7 +3251,6 @@ class TestForwardingDelegationFrames:
     async def test_a_delegation_that_recorded_no_cost_reports_none_rather_than_zero(self):
         """Nothing measured and nothing spent are different things to draw."""
         session = _session()
-
         await session._subagent_event(
             SubagentFinished(
                 task_id="t",
@@ -3594,7 +3260,6 @@ class TestForwardingDelegationFrames:
                 error="the provider refused",
             )
         )
-
         [(_event_type, data)] = _sent_events(session)
         assert data["cost_usd"] is None
         assert data["error"] == "the provider refused"
@@ -3605,7 +3270,6 @@ class TestForwardingDelegationFrames:
         rather than raising; a raise here would surface as a crashed turn task."""
         session = _session()
         session.websocket.send_json = AsyncMock(side_effect=RuntimeError("socket is closed"))
-
         await session._subagent_event(
             SubagentFinished(task_id="t", subagent="researcher", depth=0, status="completed")
         )
@@ -3614,12 +3278,7 @@ class TestForwardingDelegationFrames:
 _DELEGATE_REQUEST = SpendEntry(
     model_name="test", input_tokens=7, output_tokens=3, cost_usd=Decimal("2.00"), priced=True
 )
-"""What the delegate's one model request costs, before the parent is stopped.
-
-Two dollars, and the number is the point: a cancelled run that spent it and
-recorded zero is the hole cancellation opens, and nothing about it looks like an
-error.
-"""
+"What the delegate's one model request costs, before the parent is stopped.\n\nTwo dollars, and the number is the point: a cancelled run that spent it and\nrecorded zero is the hole cancellation opens, and nothing about it looks like an\nerror.\n"
 
 
 def _delegating_parent() -> FunctionModel:
@@ -3773,7 +3432,6 @@ class _Turn:
         built.ledger = self.ledger
         built.model_label = "gpt-4.1"
         built.deps = AgentDeps(organization_id=uuid4(), run_id=uuid4())
-        # Real `None` rather than a mock: Pydantic AI reads this per request.
         built.usage_limits = None
         return PreparedRun(
             run=MagicMock(id=uuid4(), agent_version_id=uuid4(), channel_identity_id=None),
@@ -3800,10 +3458,6 @@ class _Turn:
                 AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
             ),
             patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
-            # The thread this turn continues, which since #771 is read from the
-            # transcript rather than from the socket, and since #49 through the
-            # service that also keeps a summary. Empty here: what this class
-            # drives is a delegation's teardown, not what the model was told.
             patch("app.services.agent_session.ConversationService") as conversations,
         ):
             persist.return_value = PersistedPrompt(
@@ -3813,7 +3467,7 @@ class _Turn:
                 return_value=MagicMock(commit=AsyncMock())
             )
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
-            members.get_active = AsyncMock(return_value=MagicMock())
+            members.get_active = AsyncMock(return_value=MagicMock(role="member", role_perms=None))
             runner_cls.return_value.registry.get = AsyncMock(
                 return_value=MagicMock(kind=AgentKind.AGENT.value)
             )
@@ -3867,23 +3521,16 @@ class TestStoppingATurnMidDelegation:
         turn = _Turn(mode="sync")
         session = _session()
         alive_before = len(asyncio.all_tasks())
-
         with turn.patched():
             await session.handle_frame({"message": "price this up", "agent_id": str(uuid4())})
             await turn.in_flight()
             assert turn.delegation.journal.in_flight() == 1
-
             await session.handle_frame({"type": "stop"})
-
         journal = turn.delegation.journal
-        # A sync delegation has no asyncio task of its own, so the handle is the
-        # only place its status lives - and it is what decides whether the
-        # delegation is ever recorded.
         assert [handle.status for handle in journal.tasks.list_handles()] == [TaskStatus.CANCELLED]
         assert journal.in_flight() == 0
         assert len(asyncio.all_tasks()) == alive_before
         assert session._turn_task is None
-
         assert _sent_events(session)[-2:] == [
             (
                 "complete",
@@ -3898,9 +3545,6 @@ class TestStoppingATurnMidDelegation:
         assert [
             event_type for event_type, _data in _sent_events(session) if "subagent" in event_type
         ] == ["subagent_start", "subagent_complete"]
-
-        # What the ledger accumulated while the delegate was running, on the
-        # delegation's own record and on the run row.
         (outcome,) = turn.outcomes
         assert outcome.status == "cancelled"
         assert outcome.cost_usd == _DELEGATE_REQUEST.cost_usd
@@ -3910,20 +3554,14 @@ class TestStoppingATurnMidDelegation:
         turn = _Turn()
         session = _session()
         alive_before = len(asyncio.all_tasks())
-
         with turn.patched():
             await session.handle_frame({"message": "price this up", "agent_id": str(uuid4())})
             await turn.in_flight()
             assert turn.delegation.journal.in_flight() == 1
-
             await session.handle_frame({"type": "stop"})
-
-        # Nothing survives the stop: not the delegate's task, not the turn's.
         assert turn.delegation.journal.tasks.list_active_tasks() == []
         assert len(asyncio.all_tasks()) == alive_before
         assert session._turn_task is None
-
-        # The client is told the turn is over, or its composer never comes back.
         assert _sent_events(session)[-2:] == [
             (
                 "complete",
@@ -3935,16 +3573,10 @@ class TestStoppingATurnMidDelegation:
             ),
             ("session_ready", {"conversation_id": _CONVERSATION}),
         ]
-
-        # The delegation's share is attributed, and the run row carries it. A
-        # cancelled run that spent two dollars and recorded zero is the whole
-        # reason this test exists.
         (outcome,) = turn.outcomes
         assert outcome.status == "cancelled"
         assert outcome.cost_usd == _DELEGATE_REQUEST.cost_usd
-        assert turn.finished == [
-            (RunStatus.CANCELLED, _DELEGATE_REQUEST.cost_usd, 7, 3),
-        ]
+        assert turn.finished == [(RunStatus.CANCELLED, _DELEGATE_REQUEST.cost_usd, 7, 3)]
 
     async def test_the_panel_a_delegation_opened_is_closed_on_the_way_out(self):
         """The frames a client draws with, on the path that produces none of the
@@ -3952,12 +3584,10 @@ class TestStoppingATurnMidDelegation:
         narrates a specialist still working on a turn that ended minutes ago."""
         turn = _Turn()
         session = _session()
-
         with turn.patched():
             await session.handle_frame({"message": "price this up", "agent_id": str(uuid4())})
             await turn.in_flight()
             await session.handle_frame({"type": "stop"})
-
         delegation_frames = [
             (event_type, data)
             for event_type, data in _sent_events(session)
@@ -3981,17 +3611,14 @@ class TestStoppingATurnMidDelegation:
         """
         turn = _Turn()
         session = _session()
-
         with (
             turn.patched(),
             patch.object(settings, "CHAT_DETACHED_TURN_MINUTES", 0.05 / 60),
-            # Who is told is `TestTellingThePersonWhoLeft`'s; this is about the cancel.
             patch.object(AgentSession, "_tell_the_absent", AsyncMock()),
         ):
             await session.handle_frame({"message": "price this up", "agent_id": str(uuid4())})
             await turn.in_flight()
             await session.shutdown()
-
         assert turn.delegation.journal.tasks.list_active_tasks() == []
         assert [outcome.status for outcome in turn.outcomes] == ["cancelled"]
         assert [status for status, *_ in turn.finished] == [RunStatus.CANCELLED]
@@ -4024,9 +3651,7 @@ class TestASocketThatWentAway:
 
         task = asyncio.create_task(turn())
         session._turn_task = task
-
         await session.shutdown()
-
         assert finished.is_set()
         assert not task.cancelled()
 
@@ -4034,10 +3659,8 @@ class TestASocketThatWentAway:
         session = _session()
         task = asyncio.create_task(asyncio.sleep(30))
         session._turn_task = task
-
         with patch.object(settings, "CHAT_DETACHED_TURN_MINUTES", 0.01 / 60):
             await session.shutdown()
-
         assert task.cancelled()
 
     async def test_a_question_nobody_can_answer_no_longer_holds_the_turn_open(self):
@@ -4054,14 +3677,10 @@ class TestASocketThatWentAway:
             answered.append(await session._ask_user([{"question": "which invoice?"}]))
 
         task = asyncio.create_task(turn())
-        # `_ask_user` assigns the future before its first await, so the turn is
-        # parked on it by the time this returns.
         await asked.wait()
         assert session._ask_user_future is not None
         session._turn_task = task
-
         await session.shutdown()
-
         assert answered == [[]]
         assert not task.cancelled()
 
@@ -4080,7 +3699,6 @@ class TestASocketThatWentAway:
         )
         with pytest.raises(CallDeferred):
             await session._ask_questions(request)
-
         assert session._ask_user_future is None
         assert session._pending_questions is None
         assert "ask_user" not in _frame_types(session)
@@ -4148,9 +3766,7 @@ class TestASocketThatWentAway:
             asking = asyncio.create_task(session._ask_questions(request))
             await _wait(asked)
         session._turn_task = asking
-
         await session.shutdown()
-
         assert (await asking).cancelled
 
     async def test_a_connection_nobody_can_make_no_longer_holds_the_turn_open(self):
@@ -4172,9 +3788,7 @@ class TestASocketThatWentAway:
         await asked.wait()
         assert session._connect_future is not None
         session._turn_task = task
-
         await session.shutdown()
-
         assert answered == [False]
         assert not task.cancelled()
 
@@ -4193,17 +3807,13 @@ class TestASocketThatWentAway:
         await asked.wait()
         assert session._computer_future is not None
         session._turn_task = task
-
         await session.shutdown()
-
         assert answered == [False]
         assert not task.cancelled()
 
     async def test_a_session_with_no_turn_in_flight_returns_at_once(self):
         session = _session()
-
         await session.shutdown()
-
         assert session._turn_task is None
 
     async def test_a_shutdown_cancelled_from_outside_stops_the_turn_and_unwinds(self):
@@ -4214,13 +3824,11 @@ class TestASocketThatWentAway:
         session = _session()
         task = asyncio.create_task(asyncio.sleep(30))
         session._turn_task = task
-
         waiting = asyncio.create_task(session.shutdown())
         await asyncio.sleep(0.01)
         waiting.cancel()
         with pytest.raises(asyncio.CancelledError):
             await waiting
-
         assert task.cancelled()
 
 
@@ -4228,10 +3836,8 @@ class TestTellingTheClientTheSandboxIsStillOpening:
     async def test_the_frame_says_so_and_carries_nothing_else(self):
         """#2222: minutes of an image build in which nothing else streams."""
         session = _session()
-
         await session._sandbox_wait_event(True)
         await session._sandbox_wait_event(False)
-
         assert _sent_events(session) == [("sandbox_preparing", {}), ("sandbox_ready", {})]
 
 
@@ -4240,23 +3846,13 @@ class TestTellingTheClientWhatThePersonCannotReach:
 
     async def test_the_frame_carries_every_gap_under_its_own_name(self):
         session = _session()
-
         await session._personal_gaps_event(
             [PersonalServiceGap(catalog_key="notion", name="Notion", gap="not_connected")]
         )
-
         assert _sent_events(session) == [
             (
                 "personal_services_unavailable",
-                {
-                    "services": [
-                        {
-                            "catalog_key": "notion",
-                            "name": "Notion",
-                            "gap": "not_connected",
-                        }
-                    ]
-                },
+                {"services": [{"catalog_key": "notion", "name": "Notion", "gap": "not_connected"}]},
             )
         ]
 
@@ -4296,7 +3892,6 @@ class TestForwardingBrowserFrames:
 
     async def test_a_frame_is_sent_under_the_name_the_union_gave_it(self):
         session = _session()
-
         await session._browser_event(
             BrowserEvent(
                 kind="browser_step",
@@ -4309,28 +3904,21 @@ class TestForwardingBrowserFrames:
                 reason="Close the cookie banner",
             )
         )
-
         name, payload = _sent_events(session)[0]
         assert name == "browser_step"
         assert payload["kind"] == "browser_step"
         assert (payload["call_id"], payload["step"]) == ("call-1", 3)
         assert (payload["operation"], payload["target"]) == ("CLICK", "Accept all")
-        # What a person watching reads to tell where the browse is heading.
         assert payload["reason"] == "Close the cookie banner"
 
     async def test_a_picture_travels_as_a_data_url_on_its_own_frame(self):
         """Separate from the narration so encoding one never holds up the other."""
         session = _session()
-
         await session._browser_event(
             BrowserEvent(
-                kind="browser_frame",
-                call_id="call-1",
-                step=3,
-                image="data:image/jpeg;base64,AAAA",
+                kind="browser_frame", call_id="call-1", step=3, image="data:image/jpeg;base64,AAAA"
             )
         )
-
         name, payload = _sent_events(session)[0]
         assert name == "browser_frame"
         assert payload["image"] == "data:image/jpeg;base64,AAAA"
@@ -4339,7 +3927,6 @@ class TestForwardingBrowserFrames:
     async def test_the_finishing_frame_carries_the_outcome_and_why(self):
         """`blocked` is an answer about the page, and the spinner has to stop for it."""
         session = _session()
-
         await session._browser_event(
             BrowserEvent(
                 kind="browser_finished",
@@ -4349,7 +3936,6 @@ class TestForwardingBrowserFrames:
                 detail="The engine found no available action that serves the goal.",
             )
         )
-
         name, payload = _sent_events(session)[0]
         assert name == "browser_finished"
         assert payload["outcome"] == "blocked"
@@ -4367,7 +3953,6 @@ class TestAddingToARunningTurn:
         async def runs_until_released(**kwargs: Any) -> ChatTurn:
             running.set()
             await release.wait()
-            # What the model's next request does with it: tells the surface.
             steering = kwargs["steering"]
             for steer in steering.take():
                 await steering.on_applied(steer.text)
@@ -4378,11 +3963,9 @@ class TestAddingToARunningTurn:
             turn = session._turn_task
             assert turn is not None
             await _wait(running)
-
             await session.handle_frame({"type": "steer", "text": "  use the EU numbers  "})
             release.set()
             await turn
-
         assert ("steer_applied", {"text": "use the EU numbers"}) in _sent_events(session)
         parts = chat.answer.await_args.kwargs["parts"]
         assert MessagePart(type="steer", text="use the EU numbers") in parts
@@ -4449,15 +4032,12 @@ class TestAddingToARunningTurn:
             await session.handle_frame({"type": "steer", "text": "and the totals"})
             release.set()
             await turn
-
         assert ("steer_unapplied", {"texts": ["and the totals"]}) in _sent_events(session)
 
     async def test_with_nothing_running_it_is_handed_back_at_once(self):
         session = _session()
-
         await session.handle_frame({"type": "steer", "text": "hello"})
         await session.handle_frame({"type": "steer", "text": "   "})
-
         assert _sent_events(session) == [("steer_unapplied", {"texts": ["hello"]})]
 
 
@@ -4484,7 +4064,7 @@ class TestTellingThePersonWhoLeft:
 
         notifications = MagicMock()
         notifications.answered_while_away = AsyncMock()
-        run_row, agent_row = MagicMock(), MagicMock()
+        run_row, agent_row = (MagicMock(), MagicMock())
         with (
             _chat(AsyncMock(side_effect=run), message_id=saved_as),
             patch("app.services.agent_session.NotificationService", return_value=notifications),
@@ -4510,7 +4090,6 @@ class TestTellingThePersonWhoLeft:
         session = _session()
         with self._left(_finished_turn()) as left:
             await self._leave(session, left)
-
         left.told.assert_awaited_once()
         assert left.told.await_args.args == (left.run,)
         assert left.told.await_args.kwargs["conversation_id"] == UUID(_CONVERSATION)
@@ -4534,7 +4113,6 @@ class TestTellingThePersonWhoLeft:
                 agent_session_module.chat_room, "leave", AsyncMock(side_effect=the_answer_lands)
             ):
                 await session.shutdown()
-
         left.told.assert_awaited_once()
         assert left.told.await_args.kwargs["error"] is None
 
@@ -4558,14 +4136,12 @@ class TestTellingThePersonWhoLeft:
         session = _session()
         with self._left(_finished_turn(), saved_as=None) as left:
             await self._leave(session, left)
-
         assert left.told.await_args.kwargs["error"] == "the answer could not be saved."
 
     async def test_a_turn_that_failed_after_they_left_says_why(self):
         session = _session()
         with self._left(RuntimeError("the provider fell over")) as left:
             await self._leave(session, left)
-
         assert left.told.await_args.kwargs["error"]
 
     async def test_a_turn_refused_after_its_run_opened_says_why(self):
@@ -4573,7 +4149,6 @@ class TestTellingThePersonWhoLeft:
         session = _session()
         with self._left(BadRequestError(message="The monthly budget is spent")) as left:
             await self._leave(session, left)
-
         assert left.told.await_args.kwargs["error"] == "The monthly budget is spent"
 
     async def test_a_turn_that_parked_on_an_approval_says_nothing_more(self):
@@ -4581,7 +4156,6 @@ class TestTellingThePersonWhoLeft:
         session = _session()
         with self._left(_finished_turn(output="", parked=_parked_call())) as left:
             await self._leave(session, left)
-
         left.told.assert_not_awaited()
 
     async def test_a_turn_stopped_at_the_end_of_the_grace_says_it_was_stopped(self):
@@ -4594,7 +4168,6 @@ class TestTellingThePersonWhoLeft:
             await asyncio.sleep(0)
             await asyncio.sleep(0)
             await session.shutdown()
-
         assert "stopped" in left.told.await_args.kwargs["error"]
 
     async def test_a_turn_watched_to_its_end_tells_nobody(self):
@@ -4607,7 +4180,6 @@ class TestTellingThePersonWhoLeft:
             ):
                 await session.process_message(_message())
                 await session.shutdown()
-
         notifications.answered_while_away.assert_not_called()
 
 
@@ -4626,25 +4198,20 @@ class TestMentions:
         drive = Mentionable(kind="mcp", id="gdrive", name="Google Drive", detail="gdrive_*")
         resolved = ResolvedMentions(mentions=[drive], note="Use Google Drive.")
         run = AsyncMock(return_value=_finished_turn())
-
         frame = _message("find the brief", mentions=[{"kind": "mcp", "id": "gdrive"}])
         with _chat(run) as chat:
             chat.runner.mentions = AsyncMock(return_value=resolved)
             await session.process_message(frame)
-
         assert chat.runner.mentions.await_args.kwargs["refs"][0].id == "gdrive"
         assert chat.prompt.await_args.kwargs["mentions"] == [drive]
-        # A mention never changes who answers.
         assert str(run.await_args.kwargs["agent_id"]) == frame["agent_id"]
         assert run.await_args.kwargs["user_input"] == "find the brief\n\nUse Google Drive."
 
     async def test_a_frame_whose_mentions_cannot_be_read_runs_nothing(self):
         session = _session()
         run = AsyncMock()
-
         with _chat(run) as chat:
             await session.process_message(_message(mentions=[{"kind": "spaceship", "id": "x"}]))
-
         assert _frame_types(session) == ["error"]
         chat.prompt.assert_not_awaited()
         run.assert_not_awaited()
@@ -4652,10 +4219,8 @@ class TestMentions:
     async def test_a_turn_without_mentions_is_unchanged(self):
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
-
         with _chat(run) as chat:
             await session.process_message(_message("hi"))
-
         assert chat.prompt.await_args.kwargs["mentions"] == []
         assert run.await_args.kwargs["user_input"] == "hi"
 
@@ -4800,17 +4365,14 @@ class TestSeveralAgentsInOneChat:
             conversation_id=_CONVERSATION,
             mentions=[{"kind": "participant", "id": str(finance)}],
         )
-
         with _chat(run) as chat:
             await session.process_message(frame)
-
         run.assert_awaited_once()
         assert run.await_args.kwargs["agent_id"] == finance
         assert one_agent_per_chat.admit.await_args.kwargs["agent_ids"] == [finance, finance]
         assert chat.prompt.await_args.kwargs["participant_agent_ids"] == [finance]
         (chip,) = chat.prompt.await_args.kwargs["mentions"]
         assert (chip.kind, chip.id) == ("participant", str(finance))
-        # Bringing an agent in is not something the agent is told to use.
         assert run.await_args.kwargs["user_input"] == "what does Q4 look like?"
 
     async def test_participant_mentions_stay_with_tool_mentions(self) -> None:
@@ -4820,18 +4382,13 @@ class TestSeveralAgentsInOneChat:
         run = AsyncMock(return_value=_finished_turn())
         frame = _message(
             "find the brief",
-            mentions=[
-                {"kind": "participant", "id": str(finance)},
-                {"kind": "mcp", "id": "gdrive"},
-            ],
+            mentions=[{"kind": "participant", "id": str(finance)}, {"kind": "mcp", "id": "gdrive"}],
         )
-
         with _chat(run) as chat:
             chat.runner.mentions = AsyncMock(
                 return_value=ResolvedMentions(mentions=[drive], note="Use Google Drive.")
             )
             await session.process_message(frame)
-
         participant, tool = chat.prompt.await_args.kwargs["mentions"]
         assert (participant.kind, participant.id) == ("participant", str(finance))
         assert tool == drive
@@ -4844,15 +4401,14 @@ class TestSeveralAgentsInOneChat:
         with _chat(run):
             await session.process_message(
                 _message(
-                    mentions=[{"kind": "participant", "id": str(agent)} for agent in recipients],
+                    mentions=[{"kind": "participant", "id": str(agent)} for agent in recipients]
                 )
             )
-
         assert [call.kwargs["agent_id"] for call in run.await_args_list] == recipients
 
     async def test_every_agent_named_answers_in_turn(self):
         session = _session()
-        finance, legal = uuid4(), uuid4()
+        finance, legal = (uuid4(), uuid4())
         run = AsyncMock(return_value=_finished_turn())
         frame = _message(
             "check the renewal",
@@ -4862,7 +4418,6 @@ class TestSeveralAgentsInOneChat:
             ],
             model_profile_id=str(uuid4()),
         )
-
         publish = AsyncMock()
         with (
             _chat(run, prompt_message_id=uuid4()),
@@ -4873,14 +4428,10 @@ class TestSeveralAgentsInOneChat:
             patch("app.services.agent_session.live_turn.end", AsyncMock()),
         ):
             await session.process_message(frame)
-
-        # Whoever else has the chat open sees the second answer announced too.
         traced = [call.args[1] for call in publish.await_args_list]
         assert traced.index("turn_prompt") < traced.index("turn_passed")
         first, second = run.await_args_list
         assert [first.kwargs["agent_id"], second.kwargs["agent_id"]] == [finance, legal]
-        # The second answers the thread as it stands, on its own model, with no
-        # prompt row of its own to link.
         assert second.kwargs["user_input"].startswith("[The person's last message names you")
         assert second.kwargs["prompt_message_id"] is None
         assert second.kwargs["model_profile_id"] is None
@@ -4898,7 +4449,7 @@ class TestSeveralAgentsInOneChat:
 
     async def test_every_agent_named_is_given_the_files_of_the_message(self):
         session = _session()
-        finance, legal = uuid4(), uuid4()
+        finance, legal = (uuid4(), uuid4())
         rows = [MagicMock()]
         run = AsyncMock(return_value=_finished_turn())
         frame = _message(
@@ -4909,16 +4460,13 @@ class TestSeveralAgentsInOneChat:
             ],
             file_ids=["f1"],
         )
-
         with (
             _chat(run, prompt_message_id=uuid4()),
             patch(
-                "app.services.agent_session.load_turn_attachments",
-                new=AsyncMock(return_value=rows),
+                "app.services.agent_session.load_turn_attachments", new=AsyncMock(return_value=rows)
             ),
         ):
             await session.process_message(frame)
-
         first, second = run.await_args_list
         assert second.kwargs["agent_id"] == legal
         assert [first.kwargs["attachments"], second.kwargs["attachments"]] == [rows, rows]
@@ -4939,7 +4487,6 @@ class TestSeveralAgentsInOneChat:
 
         run = AsyncMock(side_effect=answer)
         frame = _message("is this contract fine?")
-
         with (
             _chat(run),
             patch(
@@ -4948,7 +4495,6 @@ class TestSeveralAgentsInOneChat:
             ),
         ):
             await session.process_message(frame)
-
         first, second = run.await_args_list
         assert second.kwargs["agent_id"] == legal.agent_id
         assert second.kwargs["user_input"].startswith(
@@ -4962,7 +4508,7 @@ class TestSeveralAgentsInOneChat:
         self, one_agent_per_chat: MagicMock
     ):
         session = _session()
-        finance, legal, writer = uuid4(), uuid4(), uuid4()
+        finance, legal, writer = (uuid4(), uuid4(), uuid4())
         slug = f"agent-{str(legal)[:4]}"
         one_agent_per_chat.others.return_value = [
             Participant(agent_id=legal, name="Legal Reviewer", slug=slug)
@@ -4982,7 +4528,6 @@ class TestSeveralAgentsInOneChat:
                 {"kind": "participant", "id": str(writer)},
             ],
         )
-
         with (
             _chat(run),
             patch(
@@ -4991,18 +4536,11 @@ class TestSeveralAgentsInOneChat:
             ),
         ):
             await session.process_message(frame)
-
-        # Legal's turn came by the hand-over, so the queue of named agents moves
-        # on to the writer instead of running Legal again.
-        assert [call.kwargs["agent_id"] for call in run.await_args_list] == [
-            finance,
-            legal,
-            writer,
-        ]
+        assert [call.kwargs["agent_id"] for call in run.await_args_list] == [finance, legal, writer]
 
     async def test_each_answering_agent_clears_answers_by_its_own_guardrail(self):
         session = _session()
-        finance, legal = uuid4(), uuid4()
+        finance, legal = (uuid4(), uuid4())
         seen: list[bool] = []
 
         async def answer(**_kwargs: Any) -> ChatTurn:
@@ -5016,13 +4554,11 @@ class TestSeveralAgentsInOneChat:
                 {"kind": "participant", "id": str(legal)},
             ]
         )
-
         with _chat(run) as chat:
             chat.runner.turn_redacts_question_secrets.side_effect = lambda *, agent_id, **_: (
                 agent_id == legal
             )
             await session.process_message(frame)
-
         assert seen == [False, True]
 
     async def test_handovers_stop_after_the_limit(self, one_agent_per_chat: MagicMock):
@@ -5036,7 +4572,6 @@ class TestSeveralAgentsInOneChat:
             return _finished_turn()
 
         run = AsyncMock(side_effect=answer)
-
         with (
             _chat(run),
             patch(
@@ -5045,9 +4580,7 @@ class TestSeveralAgentsInOneChat:
             ),
         ):
             await session.process_message(_message())
-
         assert run.await_count == MAX_HANDOVERS + 1
-        # The last answer is not offered the tool at all.
         assert run.await_args_list[-1].kwargs["pass_turn"] is None
 
     async def test_a_turn_waiting_on_the_person_hands_nothing_on(self):
@@ -5059,10 +4592,8 @@ class TestSeveralAgentsInOneChat:
                 {"kind": "participant", "id": str(uuid4())},
             ]
         )
-
         with _chat(run):
             await session.process_message(frame)
-
         run.assert_awaited_once()
         assert "turn_passed" not in _frame_types(session)
 
@@ -5075,29 +4606,23 @@ class TestSeveralAgentsInOneChat:
                 {"kind": "participant", "id": str(uuid4())},
             ]
         )
-
         with _chat(run):
             await session.process_message(frame)
-
         run.assert_awaited_once()
 
     async def test_no_agent_is_offered_a_pass_when_it_is_alone_in_the_chat(self):
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
-
         with _chat(run):
             await session.process_message(_message())
-
         assert run.await_args.kwargs["pass_turn"] is None
 
     async def test_a_test_run_cannot_bring_in_agents(self, one_agent_per_chat: MagicMock):
         session = _session()
         run = AsyncMock()
         frame = _message(test=True, mentions=[{"kind": "participant", "id": str(uuid4())}])
-
         with _chat(run) as chat:
             await session.process_message(frame)
-
         assert _frame_types(session) == ["error"]
         chat.prompt.assert_not_awaited()
         run.assert_not_awaited()
@@ -5106,10 +4631,8 @@ class TestSeveralAgentsInOneChat:
     async def test_a_test_run_is_not_offered_a_pass(self, one_agent_per_chat: MagicMock):
         session = _session()
         run = AsyncMock(return_value=_finished_turn())
-
         with _chat(run):
             await session.process_message(_message(test=True))
-
         assert run.await_args.kwargs["pass_turn"] is None
         one_agent_per_chat.admit.assert_not_awaited()
         one_agent_per_chat.others.assert_not_awaited()
@@ -5117,12 +4640,10 @@ class TestSeveralAgentsInOneChat:
     async def test_a_participant_that_is_not_an_agent_id_is_refused(self):
         session = _session()
         run = AsyncMock()
-
         with _chat(run) as chat:
             await session.process_message(
                 _message(mentions=[{"kind": "participant", "id": "finance"}])
             )
-
         assert _sent_events(session) == [("error", {"message": "That agent could not be found"})]
         chat.prompt.assert_not_awaited()
 
@@ -5130,7 +4651,6 @@ class TestSeveralAgentsInOneChat:
         session = _session()
         run = AsyncMock()
         chosen = uuid4()
-
         with _chat(run) as chat:
             chat.prompt.side_effect = BadRequestError(
                 message="This chat can have 6 agents at most."
@@ -5138,7 +4658,6 @@ class TestSeveralAgentsInOneChat:
             await session.process_message(
                 _message(mentions=[{"kind": "participant", "id": str(chosen)}])
             )
-
         assert _frame_types(session) == ["error"]
         assert chat.prompt.await_args.kwargs["participant_agent_ids"] == [chosen]
         run.assert_not_awaited()
@@ -5152,7 +4671,7 @@ class TestPeopleMentions:
         service = MagicMock()
         service.people = AsyncMock(return_value=[tom])
         service.deliver = AsyncMock(return_value=delivery)
-        return service, tom
+        return (service, tom)
 
     @pytest.mark.security
     @pytest.mark.parametrize("verified", [True, False, None], ids=["mfa", "password", "revoked"])
@@ -5173,7 +4692,6 @@ class TestPeopleMentions:
                     "@Tom Teammate", mentions=[{"kind": "member", "id": tom.id, "share": "view"}]
                 )
             )
-
         assert auth.await_args.args[1] == "test-session"
         assert auth.await_args.kwargs == {"allow_expired": True}
         if verified is None:
@@ -5194,7 +4712,6 @@ class TestPeopleMentions:
                 {"kind": "mcp", "id": "gdrive"},
             ],
         )
-
         with (
             _chat(run, prompt_message_id=saved) as chat,
             patch("app.services.agent_session.ConversationMentionService", return_value=service),
@@ -5203,8 +4720,6 @@ class TestPeopleMentions:
                 return_value=ResolvedMentions(mentions=[drive], note=None)
             )
             await session.process_message(frame)
-
-        # Only the agent's own mentions are resolved against the agent.
         assert [ref.kind for ref in chat.runner.mentions.await_args.kwargs["refs"]] == ["mcp"]
         assert chat.prompt.await_args.kwargs["mentions"] == [drive, tom]
         delivered = service.deliver.await_args.kwargs
@@ -5219,7 +4734,6 @@ class TestPeopleMentions:
         session._auth_token = "test-session"
         service, tom = self._people(MentionDelivery(told=[], unreached=["Tom Teammate"]))
         run = AsyncMock(return_value=_finished_turn())
-
         with (
             _chat(run, prompt_message_id=uuid4()),
             patch(
@@ -5230,7 +4744,6 @@ class TestPeopleMentions:
             await session.process_message(
                 _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
             )
-
         assert ("mentions_unreached", {"names": ["Tom Teammate"]}) in _sent_events(session)
         auth.assert_not_awaited()
         run.assert_awaited_once()
@@ -5238,7 +4751,6 @@ class TestPeopleMentions:
     async def test_a_turn_that_was_not_saved_tells_nobody(self):
         session = _session()
         service, tom = self._people(MentionDelivery(told=[], unreached=[]))
-
         with (
             _chat(AsyncMock(return_value=_finished_turn()), prompt_message_id=None),
             patch("app.services.agent_session.ConversationMentionService", return_value=service),
@@ -5246,7 +4758,6 @@ class TestPeopleMentions:
             await session.process_message(
                 _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
             )
-
         service.deliver.assert_not_awaited()
 
 
@@ -5263,11 +4774,9 @@ class TestVisualReports:
         reports = VisualReports()
         session._visual_reports = reports
         session._turn_task = asyncio.get_running_loop().create_future()
-
         await session.handle_frame(
             {"type": "visual_report", "tool_call_id": "toolu_1", "errors": ["boom", 3]}
         )
-
         assert await reports.wait("toolu_1", 1) == VisualReport(errors=("boom", "3"))
         session._turn_task.cancel()
 
@@ -5283,9 +4792,7 @@ class TestVisualReports:
         reports = VisualReports()
         session._visual_reports = reports
         session._turn_task = asyncio.get_running_loop().create_future()
-
         await session.handle_frame(frame)
-
         assert reports._futures == {}
         session._turn_task.cancel()
 
@@ -5293,9 +4800,7 @@ class TestVisualReports:
         session = self._session()
         reports = VisualReports()
         session._visual_reports = reports
-
         await session.handle_frame({"type": "visual_report", "tool_call_id": "t", "errors": []})
-
         assert reports._futures == {}
 
     async def test_a_report_on_a_revoked_session_is_refused(self):
@@ -5304,7 +4809,6 @@ class TestVisualReports:
         reports = VisualReports()
         session._visual_reports = reports
         session._turn_task = asyncio.get_running_loop().create_future()
-
         with (
             patch("app.services.agent_session.get_db_context") as db_context,
             patch(
@@ -5315,7 +4819,6 @@ class TestVisualReports:
             db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
             await session.handle_frame({"type": "visual_report", "tool_call_id": "t", "errors": []})
-
         assert reports._futures == {}
         session._turn_task.cancel()
 
@@ -5518,10 +5021,16 @@ class TestStarterSetupReply:
         session.organization_id = uuid4()
         agent_id = uuid4()
         conversation_id = str(uuid4())
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=session.user.id,
             organization_id=session.organization_id,
-            role=OrgRoleName.MEMBER,
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         prompt = SimpleNamespace(
             conversation_id=conversation_id, newly_created=True, message_id=uuid4()
@@ -5585,8 +5094,6 @@ class TestStarterSetupReply:
             (OrgRoleName.OWNER, "general/agenticos", True),
             (OrgRoleName.OWNER, "general/platform-assistant", True),
             (OrgRoleName.BUILDER, "general/agenticos", True),
-            # The Architect's model is the organization's assistant's: a Builder
-            # cannot change it, so is sent to an administrator like a Member.
             (OrgRoleName.BUILDER, "general/platform-assistant", False),
             (OrgRoleName.MEMBER, "general/agenticos", False),
             (OrgRoleName.OPERATOR, "general/agenticos", False),
@@ -5599,8 +5106,16 @@ class TestStarterSetupReply:
         session = _session()
         session.user.locale = "en"
         session.organization_id = uuid4()
-        ctx = AuthContext(
-            user_id=session.user.id, organization_id=session.organization_id, role=role
+        ctx = Principal(
+            user_id=session.user.id,
+            organization_id=session.organization_id,
+            active_member_role=role,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         agent = SimpleNamespace(id=uuid4(), name="AgenticOS", shipped_template={"key": template})
         prompt = SimpleNamespace(conversation_id=str(uuid4()), newly_created=False, message_id=None)
@@ -5613,8 +5128,7 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.get_db_context", db_context),
             patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
             patch(
-                "app.services.onboarding.organization_repo.get_by_id",
-                AsyncMock(return_value=None),
+                "app.services.onboarding.organization_repo.get_by_id", AsyncMock(return_value=None)
             ),
             patch(
                 "app.services.agent_session.ShippedAgentService.setup_candidate",
@@ -5627,7 +5141,6 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.ChatAgentRunner.refuse_system_agent", AsyncMock()),
         ):
             await session.process_message({"message": "hello", "allow_setup_reply": True})
-
         text = reply.await_args.args[1]
         if connects:
             assert "Connect one in one of the ways below" in text
@@ -5635,7 +5148,6 @@ class TestStarterSetupReply:
         else:
             assert "Your workspace administrator can connect one for the team" in text
             assert "Connect one" not in text
-        # Neither asks for a provider key or to publish, nor names the Builder.
         for word in ("provider key", "publish", "Builder"):
             assert word not in text
 
@@ -5710,10 +5222,18 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(
 ) -> None:
     session = _session()
     session.organization_id = uuid4()
-    agent_id, profile_id = uuid4(), uuid4()
+    agent_id, profile_id = (uuid4(), uuid4())
     default_profile_id = uuid4() if has_default else None
-    ctx = AuthContext(
-        user_id=session.user.id, organization_id=session.organization_id, role=OrgRoleName.MEMBER
+    ctx = Principal(
+        user_id=session.user.id,
+        organization_id=session.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     run = AsyncMock(return_value=_finished_turn())
     with (

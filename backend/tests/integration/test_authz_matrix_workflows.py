@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """The workflows characterization matrix, `docs/plans/authz/m0/matrices/workflows.yaml`, against real rows.
 
 One test per case in the YAML, the pytest id being the case's ID. The YAML holds
@@ -32,7 +34,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, OrgRoleName, Perm
+from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
@@ -155,7 +157,7 @@ async def _midrun_principal(w: World, principal: str, role: OrgRoleName) -> None
     w.users[principal] = user
 
 
-async def _midrun_context(w: World, principal: str) -> AuthContext:
+async def _midrun_context(w: World, principal: str) -> Principal:
     """The mid-run principal's session context, from the console's own dependencies."""
     w.acted_as.add(principal)
     return await w.setup_ctx(principal)
@@ -553,7 +555,7 @@ async def _(w: World) -> Outcome:
     workflow = await _workflow(w, "P-OWNER", PRIVATE)
     raw = await _deployment_admin_token(w, Perm.WORKFLOWS_VIEW, Perm.WORKFLOWS_RUN)
     ctx = await w.authenticate_key(raw, as_principal="P-KEY-DEPLOYMENT-ADMIN")
-    assert ctx.is_app_admin and ctx.api_key_id is not None
+    assert ctx.account_is_app_admin and ctx.api_key_id is not None
     run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
     return await _dispatched(w, run.id, await _entry_node_run(w, run.id))
 
@@ -672,7 +674,7 @@ async def _decide_http(
     return await outcome(lambda: w.present(principal, token, "POST", path, json=body))
 
 
-async def _consent_key_context(w: World) -> AuthContext:
+async def _consent_key_context(w: World) -> Principal:
     """The context of a key P-MEMBER issued with personal:consent, as the key authenticates.
 
     The approvals routes turn every key away before the service runs, so a key reaches
@@ -899,7 +901,7 @@ async def _waiting_question(
 
 
 async def _questions_listed(
-    w: World, ctx: AuthContext, hidden: UUID, control: UUID, *, control_ctx: AuthContext
+    w: World, ctx: Principal, hidden: UUID, control: UUID, *, control_ctx: Principal
 ) -> Outcome:
     """Whether the inbox shows `hidden`, against a control that `control_ctx` sees listed."""
     seen = await WorkflowExecutionService(w.db).list_waiting_questions(
@@ -942,7 +944,7 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: _listed_to(w, key, asked))
 
 
-async def _listed_to(w: World, ctx: AuthContext, run_id: UUID) -> object:
+async def _listed_to(w: World, ctx: Principal, run_id: UUID) -> object:
     page = await WorkflowExecutionService(w.db).list_waiting_questions(ctx, skip=0, limit=100)
     return page if run_id in {item.workflow_run_id for item in page.items} else FILTERED_OUT
 

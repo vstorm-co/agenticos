@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A new channel conversation must precede an independent MCP credential write."""
 
 from collections.abc import AsyncIterator
@@ -9,7 +12,6 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.api_key import ApiKey
 from app.db.models.channel_bot import ChannelBot
@@ -55,7 +57,17 @@ async def test_first_and_followup_turns_can_mint_conversation_bound_credentials(
     )
     db.add_all([agent, bot, identity])
     await db.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     incoming = IncomingMessage(
         platform="mattermost",
         bot_id=str(bot.id),

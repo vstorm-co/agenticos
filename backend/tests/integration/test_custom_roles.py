@@ -28,7 +28,7 @@ from app.core.exceptions import (
     InUseError,
     NotFoundError,
 )
-from app.core.permissions import CUSTOM_ROLE, ROLE_PERMS, AuthContext, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, ROLE_PERMS, Perm, Scope
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.custom_role import CustomRole
 from app.db.models.directory_mapping import DirectoryGroupMapping
@@ -55,6 +55,7 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.invitation import InvitationService
 from app.services.member import MemberService
 from app.services.session import SessionService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -100,8 +101,19 @@ async def _member(db, org: Organization, role: str = "member") -> User:
     return user
 
 
-def _ctx(org: Organization, user: User, role: str, **kwargs) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role, **kwargs)
+def _ctx(org: Organization, user: User, role: str, **kwargs) -> Principal:
+    kwargs = dict(kwargs)
+    if "is_app_admin" in kwargs:
+        kwargs["account_is_app_admin"] = kwargs.pop("is_app_admin")
+    if "role" in kwargs:
+        kwargs["active_member_role"] = kwargs.pop("role")
+    kwargs.setdefault("account_is_app_admin", False)
+    kwargs.setdefault("execution", Execution.REQUEST)
+    kwargs.setdefault("credential", Credential.SESSION)
+    kwargs.setdefault("impersonator_id", None)
+    kwargs.setdefault("key_scopes", None)
+    kwargs.setdefault("deployment_admin_granted", False)
+    return Principal(user_id=user.id, organization_id=org.id, active_member_role=role, **kwargs)
 
 
 async def _auditor(db, org: Organization, owner: User):
@@ -228,7 +240,7 @@ class TestHoldingARole:
         assert changed.custom_role is not None and changed.custom_role.name == "Auditor"
 
         ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
-        assert ctx is not None and ctx.role == CUSTOM_ROLE
+        assert ctx is not None and ctx.active_member_role == CUSTOM_ROLE
         assert PrincipalService.effective_permissions(ctx) == {
             Perm.AGENTS_VIEW: Scope.ALL,
             Perm.RUNS_VIEW: Scope.ALL,
@@ -474,7 +486,7 @@ class TestChoosingARole:
         service = CustomRoleService(db)
         held = await service.held(_ctx(org, person, CUSTOM_ROLE))
         assert held is not None and held.id == role.id
-        assert await service.held(AuthContext.anonymous(org.id)) is None
+        assert await service.held(Principal.anonymous(org.id)) is None
         assert await service.may_manage(_ctx(org, owner, "owner"))
         assert not await service.may_manage(_ctx(org, person, CUSTOM_ROLE))
 
@@ -607,7 +619,7 @@ async def test_competing_role_names_return_one_conflict(
     original = CustomRoleService._name_free
 
     async def preflight(
-        service: CustomRoleService, ctx: AuthContext, name: str, *, excluding: uuid.UUID | None
+        service: CustomRoleService, ctx: Principal, name: str, *, excluding: uuid.UUID | None
     ) -> None:
         await original(service, ctx, name, excluding=excluding)
         await checked.wait()

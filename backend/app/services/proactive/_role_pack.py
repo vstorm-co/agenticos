@@ -26,9 +26,10 @@ async def install(db: AsyncSession, organization_id: UUID, user_id: UUID, pack_i
     """
     role_pack = pack(pack_id)
     # Worker install with nobody at the keyboard: deferred member (F-646).
-    ctx = await PrincipalService(db).for_deferred_member(
+    principal = await PrincipalService(db).for_deferred_member(
         organization_id=organization_id, user_id=user_id
     )
+    ctx = principal
     agent = await ProactiveThinker(db).starter_agent(organization_id)
     if role_pack is None or ctx is None or agent is None:
         return 0

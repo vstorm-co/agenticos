@@ -1,5 +1,5 @@
 ---
-source_sha: "da8724af8b24"
+source_sha: "f4552454285f"
 ---
 
 # Berechtigungen { #permissions }
@@ -460,7 +460,10 @@ verschwindet, sodass Services Grants zusammen mit der Ressource löschen.
 
 ## Wie die Schichten zusammenwirken { #how-the-layers-combine }
 
-Eine Formel, in `app/services/access.py`:
+Eine Formel (umgesetzt in `AuthorizationService.authorize` / Richtlinien unter
+`app/services/authz/`; `app/services/access.py` behält die `ResourceType`-Metadaten,
+die Untergrenzen der Grant-Stufe und unabhängige Helfer wie `can_read_workflow_task` und
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)
@@ -475,7 +478,11 @@ an die Gruppen, in denen sie ist.
     und die organisationsweite Sicht eines Builders wird ihm nicht durch das
     Fehlen eines Grants genommen.
 
-`resolve_access`, der Reihe nach:
+Verwende für eine einzelne Zeile `AuthorizationService.authorize` mit einem
+Principal, einer Aktion und einem typisierten Ziel. Die Engine und die
+Wissensdatenbanken der Organisation nutzen dieselbe Regel in
+`services/authz/shareable.py`. Bis alle Aufrufer migriert sind, delegiert
+`authorize` an diese Regel. Für eine Person gilt folgender Ablauf:
 
 ```mermaid
 flowchart TD
@@ -545,14 +552,13 @@ wird.
 
 ### Auflistungen { #listings }
 
-`visible_resource_ids` beantwortet dieselbe Frage für eine Liste und hat eine
-Falle, die man kennen sollte: Sie gibt `None` zurück, wenn die Rolle ohnehin
-alles erreicht ("kein Filtern nötig"), und eine **leere Liste** für einen Kontext
-ohne Subjekt. Das ist das Gegenteil voneinander, sodass sie zu verwechseln eine
-Auflistung genau in dem Moment auf die ganze Organisation weiten würde, in dem
-sie auf nichts verengt werden sollte.
+Wende `AuthorizationService.filter_query` vor dem Zählen oder der Seiteneinteilung
+auf die Abfrage an. Die Engine entscheidet, welche Zeilen sichtbar sind, die
+Anwendung übernimmt Suche und Sortierung. Auch bei organisationsweitem Zugriff
+bleibt der Mandantenfilter erhalten. Nur der alte Batch-Fallback verwendet noch
+`visible_resource_ids`.
 
-`accessible_ids` ist das Stapel-Gegenstück zu `resolve_access`: Zu einer Seite
+`AuthorizationService.accessible_ids` ist die Batch-Variante von `authorize`: Zu einer Seite
 bereits geladener Zeilen gibt es die Teilmenge zurück, auf der der Aufrufer eine
 Berechtigung ausüben darf, wendet dieselbe Regel `max(role scope, grant)` je
 Zeile an, liest aber jeden Grant in einem Nachschlagen statt einem je Zeile (und
@@ -688,9 +694,9 @@ im Scope `ALL`, weshalb sie zur Zielgruppe jeder Seite gehören.
 
     Ein Rollentor kann die Grants auf einer Zeile nicht sehen, also würde es
     einen Viewer mit einem ausdrücklichen `edit`-Grant ablehnen, bevor
-    `resolve_access` dessen Zugriff je erweitert hätte - was "ein Grant
+    `authorize` dessen Zugriff je erweitert hätte - was "ein Grant
     erweitert, was eine Rolle erlaubt" widerspricht. Routen je Ressource
-    übergeben die Entscheidung einem Service, der `resolve_access` aufruft.
+    übergeben die Entscheidung einem Service, der `authorize` aufruft.
 
     `tests/api/test_platform_routes.py` setzt beide Hälften durch.
 
@@ -755,7 +761,7 @@ kann.**
 
 Konkret verlangt das Veröffentlichen eines Agents, der einen Delegate benennt,
 dass der Veröffentlichende `AGENTS_RUN` auf der Zeile dieses Delegates hält -
-über `resolve_access`, sodass ein ausdrücklicher Grant zählt und ein Viewer, mit
+über `authorize`, sodass ein ausdrücklicher Grant zählt und ein Viewer, mit
 dem ein Agent geteilt wurde, ihn pinnen kann. Zur Laufzeit wird nichts erneut
 geprüft: Die Delegation handelt als derselbe Nutzer, in derselben Organisation,
 auf den eigenen veröffentlichten Capabilities des Delegates.
@@ -795,11 +801,11 @@ Siehe [Scopes](reference/capabilities.md#scopes).
 
 ## Kontexte ohne Subjekt { #contexts-with-no-subject }
 
-`AuthContext.user_id` ist optional, und das ist eine Aussage und keine
+`Principal.user_id` ist optional, und das ist eine Aussage und keine
 Bequemlichkeit. Jeder Run auf dieser Plattform hat ein Subjekt: Budgets, Grants,
 das Audit-Protokoll und das Approval-Tor schlüsseln alle auf eines.
 
-- `AuthContext.anonymous()` ist der einzige Konstruktor für einen solchen
+- `Principal.anonymous()` ist der einzige Konstruktor für einen solchen
   Kontext, sodass "woher kann ein subjektloser Kontext kommen" ein `grep` ist
   statt eines Audits.
 - Seine Rolle ist der String `"anonymous"`, bewusst kein Mitglied von
@@ -834,7 +840,7 @@ deaktivierter oder ausgeschiedener Absender wird stattdessen als unverknüpft
 behandelt: in einer Direktnachricht abgelehnt, in einem Raum unter dem Binding
 ausgeführt.
 
-`AuthContext.channel_identity_id` ist, wer es getippt hat, wenn das ein
+`Principal.channel_identity_id` ist, wer es getippt hat, wenn das ein
 Chat-Konto statt eines Mitglieds ist. Es trägt keine Befugnis - keine
 Berechtigung liest es - und existiert, damit ein Channel-Zug zurechenbar ist: Es
 wird auf `agent_runs` gestempelt, und dieses Chat-Konto später zu verknüpfen
@@ -877,7 +883,7 @@ ausführt, sodass ein Client, der diese APIs ignoriert, nichts gewinnt.
 - Der effektive Zugriff auf eine Zeile ist `max(role scope, grant)`. **Ein Grant
   erweitert; er verengt nie.**
 - `require(...)` gehört an **Collection**-Routen. Alles, was auf einer Zeile
-  handelt, übergibt die Entscheidung einem Service, der `resolve_access` aufruft.
+  handelt, übergibt die Entscheidung einem Service, der `authorize` aufruft.
 - Eine Seite, die Tabellendaten liest, wird mit dem Zugriff ihres **Besitzers**
   gelesen und nur mit dessen Einwilligung geteilt; sie zu erweitern ist Sache des
   Besitzers, und jeder andere stellt eine Anfrage.
@@ -887,7 +893,7 @@ ausführt, sodass ein Client, der diese APIs ignoriert, nichts gewinnt.
 
 ## Referenz { #reference }
 
-[Berechtigungskatalog (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
+[Berechtigungskatalog (`Perm`, `Scope`, `Principal`)](reference/permissions.md)
 
 Installationsadministration über MCP erfordert das aktuelle Anwendungsadministrator-Flag und den separat genehmigten OAuth-Bereich `deployment:admin`. Dieser ist weder `Perm` noch Rollenberechtigung oder Vorgabe. Organisationsadministration kann ihn nicht verleihen. Nur ausdrücklich autorisierte externe Clients erhalten ihn; interne Agenten, Routinen und normale API-Schlüssel erben ihn nicht. Bestehende Verbindungen benötigen eine erneute Autorisierung. Siehe [MCP-Administration](mcp.de.md#administration-through-mcp).
 

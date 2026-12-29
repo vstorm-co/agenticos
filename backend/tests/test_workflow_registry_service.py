@@ -1,5 +1,4 @@
 """Tests for `WorkflowRegistryService`: draft CRUD, publish, the node catalog.
-
 The shape being defended mirrors the agent registry: a refusal looks like an
 absence (`NotFoundError`, never a 403 that would let ids be probed),
 `expected_revision` is checked before the draft or the graph is looked at,
@@ -15,7 +14,7 @@ import pytest
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Scope
+from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow import WorkflowStatus
 from app.schemas.workflow import (
@@ -24,6 +23,8 @@ from app.schemas.workflow import (
     WorkflowPublish,
     WorkflowVersionRestore,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_registry import (
     WorkflowArchivedError,
     WorkflowRegistryService,
@@ -35,7 +36,6 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import NodeInstance, NodePosition, ScopeBoundary, WorkflowGraph
 
 REGISTRY_PATH = "app.services.workflow_registry"
-
 pytestmark = pytest.mark.anyio
 
 
@@ -43,15 +43,24 @@ pytestmark = pytest.mark.anyio
 def _no_live_triggers():
     """The session here is a mock with no triggers to read: none of these workflows has one."""
     with patch(
-        "app.services.workflow_registry.WorkflowTriggerSync.states",
-        new=AsyncMock(return_value={}),
+        "app.services.workflow_registry.WorkflowTriggerSync.states", new=AsyncMock(return_value={})
     ):
         yield
 
 
-def _ctx(role: str = OrgRoleName.OWNER.value, *, org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
-        user_id=user_id or uuid.uuid4(), organization_id=org_id or uuid.uuid4(), role=role
+def _ctx(role: str = OrgRoleName.OWNER.value, *, org_id=None, user_id=None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid.uuid4(),
+        organization_id=org_id or uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
 
 
@@ -65,7 +74,7 @@ def _db():
     return db
 
 
-def _workflow(ctx: AuthContext, **overrides):
+def _workflow(ctx: Principal, **overrides):
     workflow = MagicMock()
     workflow.id = uuid.uuid4()
     workflow.organization_id = ctx.organization_id
@@ -151,8 +160,7 @@ class TestInputSchemaDiscovery:
             update={"id": uuid.uuid4(), "config": {"input_schema": {"required": ["second"]}}}
         )
         graph = WorkflowGraph(
-            entry_node_id=second.id if default_call else manual.id,
-            nodes=(manual, first, second),
+            entry_node_id=second.id if default_call else manual.id, nodes=(manual, first, second)
         )
         version = MagicMock(
             id=workflow.current_version_id,
@@ -315,9 +323,6 @@ class TestCreate:
         assert create.call_args.kwargs["name"] == "Import orders 3"
 
     async def test_the_handle_and_every_numbered_variant_taken_is_refused(self):
-        # A degenerate name whose numbered variants all slugify to the same
-        # handle (e.g. once the 64-char slug ceiling truncates the suffix away)
-        # has nowhere left to go, and is reported taken rather than looping.
         ctx = _ctx(OrgRoleName.OWNER.value)
         with (
             patch(
@@ -335,34 +340,30 @@ class TestGet:
     async def test_a_forbidden_workflow_is_indistinguishable_from_a_missing_one(self):
         ctx = _ctx(OrgRoleName.MEMBER.value)
         forbidden = _workflow(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=forbidden)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError) as refused,
         ):
             await WorkflowRegistryService(_db()).get(ctx, forbidden.id)
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=None)),
             pytest.raises(NotFoundError) as absent,
         ):
             await WorkflowRegistryService(_db()).get(ctx, forbidden.id)
-
         assert refused.value.message == absent.value.message
         assert refused.value.details == absent.value.details == {"workflow_id": forbidden.id}
 
     async def test_a_grant_reaches_a_workflow_the_role_does_not(self):
         ctx = _ctx(OrgRoleName.MEMBER.value)
         workflow = _workflow(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
         ):
@@ -389,16 +390,14 @@ class TestGet:
         workflow = _workflow(
             ctx, owner_user_id=ctx.user_id if owned else uuid.uuid4(), status=status
         )
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=grant),
             ),
         ):
             found = await WorkflowRegistryService(_db()).get(ctx, workflow.id)
-
         assert found.can_edit is can_edit
 
     async def test_a_never_edited_workflow_reports_no_draft_graph_instead_of_crashing(self):
@@ -407,10 +406,8 @@ class TestGet:
         the first time it was read."""
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, draft_graph={})
-
         with patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)):
             found = await WorkflowRegistryService(_db()).get(ctx, workflow.id)
-
         assert found.draft_graph is None
 
     async def test_a_corrupted_non_empty_draft_graph_is_logged_not_silently_hidden(self, caplog):
@@ -420,13 +417,11 @@ class TestGet:
         say otherwise) but left a trace a corrupted `{}` never has to."""
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, draft_graph={"entry_node_id": "not-a-uuid"})
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             caplog.at_level("WARNING", logger=REGISTRY_PATH),
         ):
             found = await WorkflowRegistryService(_db()).get(ctx, workflow.id)
-
         assert found.draft_graph is None
         assert any("workflow_draft_graph_unparsable" in record.message for record in caplog.records)
 
@@ -495,13 +490,9 @@ class TestUpdateDraft:
         assert workflow.draft_graph["scopes"] == []
 
     async def test_a_draft_with_every_step_deleted_is_stored_as_no_graph(self):
-        # Regression: the editor sends a graph with no steps and no entry once
-        # the last step is deleted, which failed to parse and left the draft
-        # unsaved behind "Save failed - will retry".
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx)
         empty = {"entry_node_id": "", "nodes": [], "edges": [], "bindings": [], "scopes": []}
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -534,7 +525,6 @@ class TestUpdateDraft:
         )
         payload = graph.model_dump(mode="json")
         payload["nodes"].append(second.model_dump(mode="json"))
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -552,7 +542,6 @@ class TestUpdateDraft:
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, draft_revision=5)
         graph = _empty_graph()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -577,7 +566,6 @@ class TestUpdateDraft:
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, status=WorkflowStatus.ARCHIVED.value)
         graph = _empty_graph()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -600,21 +588,17 @@ class TestUpdateDraft:
         ctx = _ctx(OrgRoleName.MEMBER.value)
         workflow = _workflow(ctx, owner_user_id=uuid.uuid4(), draft_revision=5)
         graph = _empty_graph()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
                 new=AsyncMock(return_value=workflow),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError),
         ):
-            # A deliberately wrong revision: if the ordering were reversed this
-            # would raise WorkflowRevisionConflictError instead, which would
-            # tell an unauthorized caller the real current revision.
             await WorkflowRegistryService(_db()).update_draft(
                 ctx,
                 workflow.id,
@@ -633,7 +617,6 @@ class TestPublish:
         version.published_by_user_id = ctx.user_id
         version.budget_limit = None
         version.created_at = None
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -661,7 +644,6 @@ class TestPublish:
         assert create_version.call_args.kwargs["version"] == 1
         assert update.call_args.kwargs["update_data"]["status"] == WorkflowStatus.PUBLISHED.value
         assert update.call_args.kwargs["update_data"]["current_version_id"] == version.id
-        # The version just frozen is the one whose trigger is switched on.
         switched_ctx, switched_workflow, switched_version, _ = (
             sync.return_value.switch_on.call_args.args
         )
@@ -669,7 +651,6 @@ class TestPublish:
 
     async def test_an_invalid_graph_is_refused_and_nothing_is_created(self):
         ctx = _ctx(OrgRoleName.OWNER.value)
-        # An entry node that is not actually in the graph - rule 1.
         bad_graph = WorkflowGraph(
             entry_node_id=uuid.uuid4(),
             nodes=(
@@ -683,7 +664,6 @@ class TestPublish:
             ),
         )
         workflow = _workflow(ctx, draft_graph=bad_graph.model_dump(mode="json"))
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -705,7 +685,6 @@ class TestPublish:
         every other publish-time refusal gives."""
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, draft_graph={})
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -725,7 +704,6 @@ class TestPublish:
     async def test_a_stale_revision_is_refused_before_the_graph_is_even_validated(self):
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, draft_revision=3)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -742,7 +720,6 @@ class TestPublish:
     async def test_publishing_an_archived_workflow_is_refused(self):
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, status=WorkflowStatus.ARCHIVED.value)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -757,19 +734,30 @@ class TestPublish:
 
 class TestListAndVersions:
     async def test_list_asks_the_repository_with_the_resolved_visibility(self):
+        from app.services.authz import Action
+
         ctx = _ctx(OrgRoleName.OWNER.value)
         with (
             patch(
-                "app.services.workflow_registry.visible_resource_ids",
-                new=AsyncMock(return_value=None),
+                f"{REGISTRY_PATH}.workflow_repo.listing_select",
+                new=MagicMock(return_value=object()),
             ),
             patch(
-                f"{REGISTRY_PATH}.workflow_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                f"{REGISTRY_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, action, q: q),
+            ) as filter_query,
+            patch(
+                f"{REGISTRY_PATH}.workflow_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
+            patch(f"{REGISTRY_PATH}.WorkflowTriggerSync.states", new=AsyncMock(return_value={})),
+            patch(
+                f"{REGISTRY_PATH}.workflow_run_repo.last_run_of_each",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             result = await WorkflowRegistryService(_db()).list(ctx, skip=0, limit=10)
         assert result.total == 0
-        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
+        assert filter_query.await_args.args[1] is Action.WORKFLOWS_VIEW
 
     async def test_list_versions_returns_every_published_version(self):
         ctx = _ctx(OrgRoleName.OWNER.value)
@@ -781,7 +769,6 @@ class TestListAndVersions:
         version.published_by_user_id = ctx.user_id
         version.budget_limit = None
         version.created_at = None
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
@@ -805,12 +792,10 @@ class TestListAndVersions:
         version.created_at = None
         frozen = _empty_graph()
         version.graph = frozen.model_dump(mode="json")
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                f"{REGISTRY_PATH}.workflow_repo.get_version",
-                new=AsyncMock(return_value=version),
+                f"{REGISTRY_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=version)
             ),
         ):
             result = await WorkflowRegistryService(_db()).get_version(ctx, workflow.id, version.id)
@@ -821,7 +806,6 @@ class TestListAndVersions:
     async def test_get_version_missing_is_not_found(self):
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(f"{REGISTRY_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=None)),
@@ -836,12 +820,10 @@ class TestListAndVersions:
         foreign = MagicMock()
         foreign.id = uuid.uuid4()
         foreign.workflow_id = uuid.uuid4()
-
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                f"{REGISTRY_PATH}.workflow_repo.get_version",
-                new=AsyncMock(return_value=foreign),
+                f"{REGISTRY_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=foreign)
             ),
             pytest.raises(NotFoundError),
         ):
@@ -869,7 +851,6 @@ class TestRestoreVersion:
         workflow = _workflow(ctx, draft_revision=4)
         frozen = _empty_graph()
         version = _version(workflow, number=3, graph=frozen)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -885,12 +866,10 @@ class TestRestoreVersion:
             result = await WorkflowRegistryService(_db()).restore_version(
                 ctx, workflow.id, version.id, WorkflowVersionRestore(expected_revision=4)
             )
-
         assert result.draft_revision == 5
         assert result.draft_graph is not None
         assert result.draft_graph.entry_node_id == frozen.entry_node_id
         assert workflow.draft_graph == frozen.model_dump(mode="json")
-        # Restoring edits the draft only: no version is minted until the next publish.
         create_version.assert_not_called()
         assert audit.await_args.kwargs["action"] == "workflow.version_restored"
         assert audit.await_args.kwargs["details"] == {"version": 3}
@@ -899,7 +878,6 @@ class TestRestoreVersion:
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, draft_revision=7)
         get_version = AsyncMock()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -918,7 +896,6 @@ class TestRestoreVersion:
     async def test_an_archived_workflow_refuses_the_restore(self):
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx, status=WorkflowStatus.ARCHIVED.value)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -937,7 +914,6 @@ class TestRestoreVersion:
         ctx = _ctx(OrgRoleName.OWNER.value)
         workflow = _workflow(ctx)
         foreign = _version(_workflow(ctx)) if belongs_elsewhere else None
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -958,14 +934,13 @@ class TestRestoreVersion:
     async def test_a_member_who_cannot_edit_the_workflow_gets_not_found(self):
         ctx = _ctx(OrgRoleName.VIEWER.value)
         workflow = _workflow(_ctx())
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
                 new=AsyncMock(return_value=workflow),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
             patch(f"{REGISTRY_PATH}.workflow_repo.update") as update,
@@ -989,7 +964,6 @@ class TestRestoreVersion:
             layout=NodePosition(x=0, y=0),
         )
         version = _version(workflow, graph=WorkflowGraph(entry_node_id=entry.id, nodes=(entry,)))
-
         with (
             patch(
                 f"{REGISTRY_PATH}.workflow_repo.get_for_update",
@@ -1051,9 +1025,7 @@ async def test_template_sharing_refuses_if_its_new_table_cannot_be_loaded():
                 ctx,
                 _workflow(ctx),
                 WorkflowCreate(
-                    name="Not stored",
-                    template_id="markdownNotes",
-                    user_ids=[uuid.uuid4()],
+                    name="Not stored", template_id="markdownNotes", user_ids=[uuid.uuid4()]
                 ),
             )
 
@@ -1074,7 +1046,6 @@ async def test_template_table_is_named_after_the_workflow_without_an_id(taken, e
     service = WorkflowRegistryService(_db())
     workflow = _workflow(ctx)
     workflow.name = "Markdown notes"
-
     order: list[str] = []
 
     async def live(_db, name, *, organization_id):
@@ -1097,9 +1068,6 @@ async def test_template_table_is_named_after_the_workflow_without_an_id(taken, e
         await service._ready_template(
             ctx, workflow, WorkflowCreate(name="Markdown notes", template_id="markdownNotes")
         )
-
     created = tables.return_value.create_table.await_args.args[1]
     assert created.name == expected
-    # The name is chosen under the lock `create_table` claims names under, so a
-    # table created in between cannot take it.
     assert order[0] == f"lock:VIRTUAL_TABLE_NAMES_PER_ORG:{ctx.organization_id}"

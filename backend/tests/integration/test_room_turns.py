@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.conversation import Message, ToolCall
 from app.db.models.organization import Organization, OrganizationMember
@@ -29,6 +28,7 @@ from app.services.agent_runner import AgentRunnerService
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.room import RoomService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -50,9 +50,17 @@ class _Org:
         self.organization = organization
         self.people = people
 
-    def ctx(self, name: str) -> AuthContext:
-        return AuthContext(
-            user_id=self.people[name].id, organization_id=self.organization.id, role="member"
+    def ctx(self, name: str) -> Principal:
+        return Principal(
+            user_id=self.people[name].id,
+            organization_id=self.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def id(self, name: str) -> uuid.UUID:

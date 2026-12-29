@@ -20,7 +20,6 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation_task import ConversationTask
@@ -34,6 +33,7 @@ from app.schemas.conversation_task import ConversationTaskRead, StartConversatio
 from app.schemas.local_target import LocalTarget
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.worker.jobs import RETURN_CONVERSATION_TASK, RUN_CONVERSATION_TASK, ConversationTaskJob
@@ -97,7 +97,7 @@ class ConversationTaskService:
         self.conversations = ConversationService(db)
 
     async def _topic(
-        self, ctx: AuthContext, conversation_id: UUID, *, for_write: bool = False
+        self, ctx: Principal, conversation_id: UUID, *, for_write: bool = False
     ) -> None:
         await self.conversations.get_conversation(
             conversation_id,
@@ -111,7 +111,7 @@ class ConversationTaskService:
 
     async def start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         source_run_id: UUID,
         tool_call_id: str,
@@ -257,10 +257,11 @@ class ConversationTaskService:
         await task_repo.save(self.db, task)
         return ConversationTaskRead.model_validate(task)
 
-    async def authority(self, task: ConversationTask) -> AuthContext:
-        ctx = await PrincipalService(self.db).for_deferred_agent_tool(
+    async def authority(self, task: ConversationTask) -> Principal:
+        principal = await PrincipalService(self.db).for_deferred_agent_tool(
             task.organization_id, str(task.user_id)
         )
+        ctx = principal
         if ctx is None:
             raise AuthorizationError(
                 message="The member who started this task can no longer run it"
@@ -273,7 +274,7 @@ class ConversationTaskService:
         return ctx
 
     async def list_for_member(
-        self, ctx: AuthContext, *, conversation_id: UUID | None = None
+        self, ctx: Principal, *, conversation_id: UUID | None = None
     ) -> list[ConversationTaskRead]:
         if conversation_id is not None:
             await self._topic(ctx, conversation_id)
@@ -309,7 +310,7 @@ class ConversationTaskService:
             )
         ]
 
-    async def get(self, ctx: AuthContext, task_id: UUID, *, lock: bool = False) -> ConversationTask:
+    async def get(self, ctx: Principal, task_id: UUID, *, lock: bool = False) -> ConversationTask:
         task = await task_repo.get(self.db, task_id, organization_id=ctx.organization_id, lock=lock)
         if task is None or task.user_id != ctx.subject_id:
             raise NotFoundError(message="Task not found")
@@ -317,7 +318,7 @@ class ConversationTaskService:
         await self._topic(ctx, task.conversation_id)
         return task
 
-    async def stop(self, ctx: AuthContext, task_id: UUID) -> ConversationTaskRead:
+    async def stop(self, ctx: Principal, task_id: UUID) -> ConversationTaskRead:
         task = await self.get(ctx, task_id)
         if task.status not in TERMINAL:
             if task.run_id is not None:

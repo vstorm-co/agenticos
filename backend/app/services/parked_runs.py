@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import current_impersonator
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
     AgentRun,
@@ -41,6 +41,7 @@ from app.schemas.agent import AgentRunResult, RunStep, SettledCall, SettledDeleg
 from app.services.agent_runner import AgentRunnerService, RunSegment, started_by_a_person
 from app.services.approvals import ApprovalService, past_own_platform_call
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import chat_destination, continues_in_chat, decided_by_a_person
@@ -83,7 +84,7 @@ class ParkedRunService:
 
     async def decide(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         approval_id: UUID,
         *,
         approved: bool,
@@ -158,7 +159,7 @@ class ParkedRunService:
         return await self._decided(ctx, decided, continues=flag)
 
     async def _decided(
-        self, ctx: AuthContext, approval: ToolApproval, *, continues: bool
+        self, ctx: Principal, approval: ToolApproval, *, continues: bool
     ) -> DecidedApproval:
         return DecidedApproval(
             approval,
@@ -169,7 +170,7 @@ class ParkedRunService:
 
     async def _decide_in_web_chat(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: AgentRun,
         approval_id: UUID,
         *,
@@ -243,7 +244,7 @@ class ParkedRunService:
         calls = state.get("tool_call_ids", {}) if state else {}
         return isinstance(queued, str) and isinstance(calls, dict) and queued in calls
 
-    async def _claimed_web_chat_run(self, ctx: AuthContext, approval_id: UUID) -> AgentRun | None:
+    async def _claimed_web_chat_run(self, ctx: Principal, approval_id: UUID) -> AgentRun | None:
         """The approval's run, held, when it is a web chat's and the server continues it.
 
         A call an MCP app asked for is left to the app, which resumes the run itself.
@@ -267,7 +268,7 @@ class ParkedRunService:
             return None
         return claimed
 
-    async def _claimed_chat_run(self, ctx: AuthContext, approval_id: UUID) -> AgentRun | None:
+    async def _claimed_chat_run(self, ctx: Principal, approval_id: UUID) -> AgentRun | None:
         """The approval's run, held, when it is a channel run; None for any other."""
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id
@@ -289,7 +290,7 @@ class ParkedRunService:
         )
         return any(a.status == ApprovalStatus.PENDING.value for a in approvals)
 
-    async def resume(self, ctx: AuthContext, run_id: UUID) -> Continued:
+    async def resume(self, ctx: Principal, run_id: UUID) -> Continued:
         """Continue a run whose calls were decided, inline; post to its chat when it has one.
 
         Needs `approvals:decide`, or to be the run's own person continuing it past
@@ -327,7 +328,7 @@ class ParkedRunService:
         )
 
     async def answer(
-        self, ctx: AuthContext, run_id: UUID, responses: Mapping[str, list[dict[str, JsonValue]]]
+        self, ctx: Principal, run_id: UUID, responses: Mapping[str, list[dict[str, JsonValue]]]
     ) -> Continued:
         """Answer questions inline, or queue the owning workflow's continuation."""
         run = await self.runner.get_run(ctx, run_id)
@@ -353,7 +354,7 @@ class ParkedRunService:
 
     async def _continue(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         by: SettledBy,
@@ -371,7 +372,7 @@ class ParkedRunService:
 
 async def run_result(
     service: AgentRunnerService,
-    ctx: AuthContext,
+    ctx: Principal,
     segment: RunSegment,
     *,
     continues_in_chat: bool = False,

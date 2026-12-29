@@ -1,5 +1,4 @@
 """Tests for the generated sharing routes.
-
 The five sharing endpoints exist once per resource type - agents, collections,
 skills, context files, vault secrets, artifacts, datasets - generated from one definition.
 What is worth testing is the generation itself: that each type really gets all
@@ -39,18 +38,45 @@ from app.api.routes.v1.sharing import (
     workflow_sharing_router,
 )
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
-from app.services.access import AGENT, COLLECTION, SECRET, SKILL, resolve_access
+from app.services.access import (
+    AGENT,
+    ARTIFACT,
+    COLLECTION,
+    CONTEXT,
+    DATASET,
+    MCP_CONNECTION,
+    PROJECT,
+    SECRET,
+    SKILL,
+    TABLE,
+    WORKFLOW,
+)
+from app.services.authz import Decision, Principal, Reason, action_for
+from app.services.authz.types import Credential, Execution
 from app.services.sharing import SharingState
 
-_RESOLVE = "app.api.routes.v1._sharing_loaders.resolve_access"
+_AUTHORIZE = "app.api.routes.v1._sharing_loaders.AuthorizationService.authorize"
+_KINDS = {
+    "agent": AGENT,
+    "collection": COLLECTION,
+    "skill": SKILL,
+    "context": CONTEXT,
+    "secret": SECRET,
+    "dataset": DATASET,
+    "table": TABLE,
+    "workflow": WORKFLOW,
+    "mcp_connection": MCP_CONNECTION,
+    "project": PROJECT,
+    "artifact": ARTIFACT,
+}
 
 
 @pytest.fixture(autouse=True)
 def _caller_can_view():
     """Every caller may view the row unless a test says otherwise; refusals patch over it."""
-    with patch(_RESOLVE, new=AsyncMock(return_value=True)):
+    with patch(_AUTHORIZE, new=AsyncMock(return_value=Decision(Reason.ALLOWED))):
         yield
 
 
@@ -67,7 +93,6 @@ ROUTERS = (
     ("mcp-connections", mcp_connection_sharing_router),
     ("projects", project_sharing_router),
 )
-
 LOADERS = (
     ("agent", load_agent, "Agent not found", "agent_id"),
     ("collection", load_collection, "Collection not found", "kb_id"),
@@ -117,10 +142,8 @@ class TestResourceLoaders:
         row = MagicMock(organization_id=uuid.uuid4())
         db = MagicMock(get=AsyncMock(return_value=row))
         resource_id = uuid.uuid4()
-
         with pytest.raises(NotFoundError) as refused:
             await loader(db, resource_id, MagicMock(organization_id=uuid.uuid4()))
-
         assert refused.value.message == message
         assert refused.value.details == {detail_key: str(resource_id)}
 
@@ -130,10 +153,8 @@ class TestResourceLoaders:
         """Identical to the foreign-row case, so ids cannot be probed."""
         db = MagicMock(get=AsyncMock(return_value=None))
         resource_id = uuid.uuid4()
-
         with pytest.raises(NotFoundError) as refused:
             await loader(db, resource_id, MagicMock(organization_id=uuid.uuid4()))
-
         assert refused.value.message == message
         assert refused.value.details == {detail_key: str(resource_id)}
 
@@ -143,10 +164,8 @@ class TestResourceLoaders:
         self, kind, loader, message, detail_key
     ):
         organization_id = uuid.uuid4()
-        # `scope` is read by the MCP server's loader alone; an organization's.
         row = MagicMock(organization_id=organization_id, archived_at=None, scope="org")
         db = MagicMock(get=AsyncMock(return_value=row))
-
         assert await loader(db, uuid.uuid4(), MagicMock(organization_id=organization_id)) is row
 
     @pytest.mark.parametrize(("kind", "loader", "message", "detail_key"), LOADERS)
@@ -160,18 +179,22 @@ class TestResourceLoaders:
         db = MagicMock(get=AsyncMock(return_value=row))
         ctx = MagicMock(organization_id=organization_id)
         resource_id = uuid.uuid4()
-
         with (
-            patch(_RESOLVE, new=AsyncMock(return_value=False)) as resolve,
+            patch(
+                _AUTHORIZE, new=AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
+            ) as authorize,
             pytest.raises(NotFoundError) as refused,
         ):
             await loader(db, resource_id, ctx)
-
         assert refused.value.message == message
         assert refused.value.details == {detail_key: str(resource_id)}
-        resource_type = resolve.await_args.kwargs["resource_type"]
-        asked = [call.args[3] for call in resolve.await_args_list]
-        assert asked == list(dict.fromkeys((resource_type.view, resource_type.edit)))
+        resource_type = _KINDS[kind]
+        asked = [call.args[1] for call in authorize.await_args_list]
+        expected = [
+            action_for(resource_type.key, perm)
+            for perm in dict.fromkeys((resource_type.view, resource_type.edit))
+        ]
+        assert asked == expected
 
     @pytest.mark.parametrize(("kind", "loader", "message", "detail_key"), LOADERS)
     @pytest.mark.anyio
@@ -182,23 +205,30 @@ class TestResourceLoaders:
         organization_id = uuid.uuid4()
         row = MagicMock(organization_id=organization_id, archived_at=None, scope="org")
         db = MagicMock(get=AsyncMock(return_value=row))
+        resource_type = _KINDS[kind]
+        edit_action = action_for(resource_type.key, resource_type.edit)
 
-        async def edit_only(db, ctx, resource, perm, *, resource_type):
-            return perm is resource_type.edit
+        async def edit_only(principal, action, target):
+            return Decision(Reason.ALLOWED if action is edit_action else Reason.NOT_ADMITTED)
 
-        with patch(_RESOLVE, new=AsyncMock(side_effect=edit_only)):
+        with patch(_AUTHORIZE, new=AsyncMock(side_effect=edit_only)):
             assert await loader(db, uuid.uuid4(), MagicMock(organization_id=organization_id)) is row
 
     @pytest.mark.anyio
     async def test_an_api_key_issued_for_edit_alone_still_reaches_its_own_skill(self):
         """The real access rules, not a stub: the key edits the skill through
         `PATCH /skills/{id}`, so its sharing must not read as missing."""
-        organization_id, owner = uuid.uuid4(), uuid.uuid4()
-        ctx = AuthContext(
+        organization_id, owner = (uuid.uuid4(), uuid.uuid4())
+        ctx = Principal(
             user_id=owner,
             organization_id=organization_id,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.SKILLS_EDIT}),
+            deployment_admin_granted=False,
         )
         row = MagicMock(
             id=uuid.uuid4(),
@@ -207,43 +237,40 @@ class TestResourceLoaders:
             visibility=Visibility.PRIVATE.value,
         )
         db = MagicMock(get=AsyncMock(return_value=row))
+        from app.services.authz import AuthorizationService
 
-        with patch(_RESOLVE, new=resolve_access):
+        with patch(_AUTHORIZE, new=AuthorizationService.authorize):
             assert await load_skill(db, row.id, ctx) is row
 
     @pytest.mark.anyio
     async def test_the_artifact_loader_is_the_service_s_rule_not_one_of_its_own(self):
         """Who finds an archived page is decided in `ArtifactService.load`, beside `read`."""
         organization_id = uuid.uuid4()
-        ctx, db = MagicMock(organization_id=organization_id), MagicMock()
+        ctx, db = (MagicMock(organization_id=organization_id), MagicMock())
         row = MagicMock(organization_id=organization_id)
         resource_id = uuid.uuid4()
-
         with patch(
             "app.api.routes.v1._sharing_loaders.ArtifactService.load",
             new=AsyncMock(return_value=row),
         ) as load:
             assert await load_artifact(db, resource_id, ctx) is row
-
         load.assert_awaited_once_with(ctx, resource_id)
 
     @pytest.mark.anyio
     async def test_a_page_the_caller_cannot_view_is_reported_as_missing(self):
         """`ArtifactService.load` finds a live page for anyone; viewing it is asked here."""
         organization_id = uuid.uuid4()
-        ctx, db = MagicMock(organization_id=organization_id), MagicMock()
+        ctx, db = (MagicMock(organization_id=organization_id), MagicMock())
         resource_id = uuid.uuid4()
-
         with (
             patch(
                 "app.api.routes.v1._sharing_loaders.ArtifactService.load",
                 new=AsyncMock(return_value=MagicMock(organization_id=organization_id)),
             ),
-            patch(_RESOLVE, new=AsyncMock(return_value=False)),
+            patch(_AUTHORIZE, new=AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))),
             pytest.raises(NotFoundError) as refused,
         ):
             await load_artifact(db, resource_id, ctx)
-
         assert refused.value.message == "App not found"
         assert refused.value.details == {"artifact_id": str(resource_id)}
 
@@ -253,14 +280,12 @@ class TestResourceLoaders:
         organization_id = uuid.uuid4()
         row = MagicMock(organization_id=organization_id, scope="user")
         db = MagicMock(get=AsyncMock(return_value=row))
-
         with pytest.raises(NotFoundError):
             await load_mcp_connection(db, uuid.uuid4(), MagicMock(organization_id=organization_id))
 
 
 class TestHandlerBehaviour:
     """The generated handlers, exercised directly.
-
     Calling them through the app would need a database; calling them directly
     still proves the part that is generated - that each handler passes *its own*
     resource type to the sharing service, which is what decides whose grants a
@@ -281,10 +306,8 @@ class TestHandlerBehaviour:
         service = MagicMock(get_sharing=AsyncMock(return_value=SharingState([], {}, {})))
         db = MagicMock(get=AsyncMock(return_value=resource))
         resource.organization_id = ctx.organization_id
-
         handler = self._handler(agent_sharing_router, "/{resource_id}/sharing", "GET")
         result = await handler(resource.id, db, service, ctx)
-
         assert service.get_sharing.call_args.kwargs["resource_type"] is AGENT
         assert result.resource_type == AGENT.key
 
@@ -305,10 +328,8 @@ class TestHandlerBehaviour:
             )
             service = MagicMock(get_sharing=AsyncMock(return_value=SharingState([], {}, {})))
             db = MagicMock(get=AsyncMock(return_value=resource))
-
             handler = self._handler(router, "/{resource_id}/sharing", "GET")
             result = await handler(resource.id, db, service, ctx)
-
             assert result.resource_type == expected.key
 
     @pytest.mark.anyio
@@ -327,7 +348,6 @@ class TestHandlerBehaviour:
         )
         service = MagicMock(share=AsyncMock(return_value=grant))
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = self._handler(agent_sharing_router, "/{resource_id}/sharing/grants", "PUT")
         result = await handler(
             resource.id,
@@ -338,7 +358,6 @@ class TestHandlerBehaviour:
             service,
             ctx,
         )
-
         assert result.subject_user_id == subject
         assert result.level == "edit"
 
@@ -349,12 +368,10 @@ class TestHandlerBehaviour:
         resource = MagicMock(id=uuid.uuid4(), organization_id=ctx.organization_id)
         service = MagicMock(revoke=AsyncMock())
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = self._handler(
             agent_sharing_router, "/{resource_id}/sharing/grants/{subject_user_id}", "DELETE"
         )
         await handler(resource.id, subject, db, service, ctx)
-
         assert service.revoke.call_args.kwargs["subject_user_id"] == subject
         assert service.revoke.call_args.kwargs["resource_type"] is AGENT
 
@@ -375,7 +392,6 @@ class TestHandlerBehaviour:
         )
         service = MagicMock(share_with_group=AsyncMock(return_value=grant), share=AsyncMock())
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = self._handler(agent_sharing_router, "/{resource_id}/sharing/grants", "PUT")
         result = await handler(
             resource.id,
@@ -386,7 +402,6 @@ class TestHandlerBehaviour:
             service,
             ctx,
         )
-
         assert service.share_with_group.call_args.kwargs["group_id"] == group_id
         assert service.share_with_group.call_args.kwargs["resource_type"] is AGENT
         service.share.assert_not_called()
@@ -400,12 +415,10 @@ class TestHandlerBehaviour:
         resource = MagicMock(id=uuid.uuid4(), organization_id=ctx.organization_id)
         service = MagicMock(revoke_group=AsyncMock())
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = self._handler(
             skill_sharing_router, "/{resource_id}/sharing/group-grants/{group_id}", "DELETE"
         )
         await handler(resource.id, group_id, db, service, ctx)
-
         assert service.revoke_group.call_args.kwargs["group_id"] == group_id
         assert service.revoke_group.call_args.kwargs["resource_type"] is SKILL
 
@@ -429,10 +442,8 @@ class TestHandlerBehaviour:
             get_sharing=AsyncMock(return_value=SharingState([], {}, {})),
         )
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = self._handler(agent_sharing_router, "/{resource_id}/sharing/visibility", "PATCH")
         result = await handler(resource.id, MagicMock(visibility="org"), db, service, ctx)
-
         assert result.visibility == "org"
 
 
@@ -462,12 +473,10 @@ class TestRendering:
             )
         )
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = TestHandlerBehaviour._handler(
             agent_sharing_router, "/{resource_id}/sharing", "GET"
         )
         result = await handler(resource.id, db, service, ctx)
-
         assert result.grants[0].subject_email == "a@example.com"
         assert result.visibility == "team"
 
@@ -492,12 +501,10 @@ class TestRendering:
         )
         service = MagicMock(get_sharing=AsyncMock(return_value=SharingState([grant], {}, {})))
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = TestHandlerBehaviour._handler(
             agent_sharing_router, "/{resource_id}/sharing", "GET"
         )
         result = await handler(resource.id, db, service, ctx)
-
         assert result.grants[0].subject_email is None
         assert result.owner_user_id is None
 
@@ -526,12 +533,10 @@ class TestGroupRendering:
             get_sharing=AsyncMock(return_value=SharingState([grant], {}, {group_id: "Finance"}))
         )
         db = MagicMock(get=AsyncMock(return_value=resource))
-
         handler = TestHandlerBehaviour._handler(
             agent_sharing_router, "/{resource_id}/sharing", "GET"
         )
         result = await handler(resource.id, db, service, ctx)
-
         rendered = result.grants[0]
         assert rendered.subject_group_id == group_id
         assert rendered.subject_group_name == "Finance"

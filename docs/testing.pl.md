@@ -233,18 +233,27 @@ from httpx import AsyncClient
 from uuid import uuid4
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
 
 async def test_creating_an_agent_without_agents_edit_is_refused(client: AsyncClient):
-    # A role, not a permission list: `AuthContext` reads its own permissions out
-    # of `ROLE_PERMS` by name, so the test exercises the catalog rather than a
-    # set it invented.
-    viewer = AuthContext(
-        user_id=uuid4(), organization_id=uuid4(), role=str(OrgRoleName.VIEWER)
+    # A role, not a permission list: the engine reads the viewer's permissions
+    # out of `ROLE_PERMS` by name, so the test exercises the catalog rather than
+    # a set it invented.
+    viewer = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=str(OrgRoleName.VIEWER),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: viewer
 

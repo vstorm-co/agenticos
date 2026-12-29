@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -26,6 +26,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import agent_environment_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.mcp_approval_upgrade import ARCHIVED, NOTE, McpApprovalUpgradeService
 from tests.integration._keys import provider_key
 
@@ -38,7 +39,7 @@ READ = {"name": "search", "description": "", "read_only": True}
 @dataclass
 class World:
     organization: Organization
-    owner: AuthContext
+    owner: Principal
     model: ModelProfile
     writes: McpConnection
     reads: McpConnection
@@ -51,13 +52,23 @@ async def _user(db: AsyncSession) -> User:
     return user
 
 
-async def _member(db: AsyncSession, world: World, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, world: World, role: OrgRoleName) -> Principal:
     user = await _user(db)
     db.add(
         OrganizationMember(organization_id=world.organization.id, user_id=user.id, role=role.value)
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=world.organization.id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=world.organization.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _connection(
@@ -107,8 +118,16 @@ async def world(db: AsyncSession) -> World:
     await db.flush()
     return World(
         organization=organization,
-        owner=AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        owner=Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
         model=model,
         writes=await _connection(db, organization, owner.id, [READ, WRITE]),
@@ -122,7 +141,7 @@ async def _agent(
     bindings,
     *,
     publish: bool = True,
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
 ) -> Agent:
     ctx = ctx or world.owner
     registry = AgentRegistryService(db)

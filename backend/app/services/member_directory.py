@@ -4,13 +4,14 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.repositories import member_repo
 from app.services.authz import PrincipalService
 
 
 async def visible_member_emails(
-    db: AsyncSession, ctx: AuthContext, *, user_ids: list[UUID]
+    db: AsyncSession, ctx: Principal, *, user_ids: list[UUID]
 ) -> dict[UUID, str | None]:
     """Resolve addresses within the caller's organization and credential scope."""
     if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):

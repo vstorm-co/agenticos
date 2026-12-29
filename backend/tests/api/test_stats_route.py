@@ -17,9 +17,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.stats import UsageStats
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -36,7 +36,17 @@ def _service() -> MagicMock:
 
 @asynccontextmanager
 async def _client(service: MagicMock) -> AsyncIterator[AsyncClient]:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_stats_service] = lambda: service
     try:

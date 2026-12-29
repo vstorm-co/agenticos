@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import drain, start_deferred
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.organization import Organization, OrganizationMember
@@ -44,6 +43,8 @@ from app.db.models.workflow_run import (
 )
 from app.repositories import workflow_run as workflow_run_repo
 from app.services.approvals import ApprovalService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import (
     WorkflowExecutionService,
     budget,
@@ -540,7 +541,7 @@ class TestPrincipalRecheckedAtEveryDispatch:
     def recording(self, node_kind, calls: list[str]) -> str:
         async def handler(_config: object, _input: object) -> NodeResult:
             auth = context.current().auth
-            calls.append(f"{auth.role}|{auth.is_app_admin}")
+            calls.append(f"{auth.active_member_role}|{auth.account_is_app_admin}")
             return Completed[_Output](output=_Output(echoed="hi"))
 
         return node_kind(handler)
@@ -680,7 +681,7 @@ class TestLeaseKeptAliveThroughTheFlow:
         monkeypatch.setattr(settings, "WORKFLOW_DISPATCH_LEASE_SECONDS", 1.5)
         real_principal = dispatcher._principal_context
 
-        async def slow_principal(db: AsyncSession, run: WorkflowRun) -> AuthContext:
+        async def slow_principal(db: AsyncSession, run: WorkflowRun) -> Principal:
             await asyncio.sleep(1.2)
             return await real_principal(db, run)
 
@@ -1191,8 +1192,19 @@ class TestAttemptsBehindAClosedRow:
     ):
         seeded = await _seed(engine, _chain(node_kind(_echo), 1))
         await _claim_and_begin(seeded, seeded.entry.id)
-        owner = AuthContext(
-            user_id=seeded.principal.id, organization_id=seeded.org.id, role="owner"
+        owner = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=seeded.principal.id,
+            organization_id=seeded.org.id,
         )
         async with seeded.factory() as db:
             await WorkflowExecutionService(db).cancel(owner, seeded.run.id)

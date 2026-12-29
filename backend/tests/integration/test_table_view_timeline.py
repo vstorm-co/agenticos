@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.repositories import table_view_repo
 from app.schemas.table_view import (
     TableViewConfig,
@@ -28,6 +27,7 @@ from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables import timeline as timeline_module
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from tests.integration.virtual_table_support import column, ctx_for, make_org, make_user
+from app.services.authz.types import Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -39,7 +39,7 @@ def _id(table: TableRead, label: str) -> uuid.UUID:
     return next(column.id for column in table.columns if column.label == label)
 
 
-async def _roadmap(tables: VirtualTableService, ctx: AuthContext) -> TableRead:
+async def _roadmap(tables: VirtualTableService, ctx: Principal) -> TableRead:
     """A roadmap whose "Blocked by" links to the roadmap itself."""
     table = await tables.create_table(
         ctx,
@@ -87,7 +87,7 @@ async def _roadmap(tables: VirtualTableService, ctx: AuthContext) -> TableRead:
 
 
 async def _add(
-    tables: VirtualTableService, ctx: AuthContext, table: TableRead, **cells: object
+    tables: VirtualTableService, ctx: Principal, table: TableRead, **cells: object
 ) -> uuid.UUID:
     values = {str(_id(table, label.replace("_", " "))): value for label, value in cells.items()}
     return (await tables.create_record(ctx, table.id, RecordCreate(values=values))).record.id
@@ -108,7 +108,7 @@ async def _setup(db: AsyncSession):
     return tables, views, ctx, org, table
 
 
-async def _view(views: TableViewService, ctx: AuthContext, table: TableRead, **fields: object):
+async def _view(views: TableViewService, ctx: Principal, table: TableRead, **fields: object):
     return await views.create_view(
         ctx,
         table.id,

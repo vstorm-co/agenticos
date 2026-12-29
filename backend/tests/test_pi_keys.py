@@ -70,15 +70,13 @@ async def test_vault_visibility_and_live_membership_are_checked_before_native_ex
     context = secret_context()
     row = _row(context, ApiKeySecret(api_key=SecretStr("selected-private-key")))
     row.purpose = "deepseek"
-    member = AsyncMock(role="member")
-    monkeypatch.setattr(
-        "app.services.authz.principals.user_repo.get_by_id",
-        AsyncMock(return_value=MagicMock(is_app_admin=False)),
-    )
-    monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=member))
     monkeypatch.setattr(organization_secret_repo, "get", AsyncMock(return_value=row))
     access = AsyncMock(return_value=True)
-    monkeypatch.setattr("app.services.organization_secret.resolve_access", access)
+    monkeypatch.setattr("app.services.organization_secret._authorized", access)
+    monkeypatch.setattr(
+        "app.services.organization_secret.PrincipalService.for_member",
+        AsyncMock(return_value=context),
+    )
     service = OrganizationSecretService(_db())
     selected = await service.native_runtime_key(
         organization_id=context.organization_id,
@@ -235,14 +233,13 @@ async def test_a_gemini_export_accepts_google_or_custom_keys_only(
 ) -> None:
     context = secret_context()
     row = _row(context, ApiKeySecret(api_key=SecretStr("AIza-private-key")))
-    monkeypatch.setattr(
-        "app.services.authz.principals.user_repo.get_by_id",
-        AsyncMock(return_value=MagicMock(is_app_admin=False)),
-    )
-    monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=AsyncMock(role="member")))
     monkeypatch.setattr(organization_secret_repo, "get", AsyncMock(return_value=row))
     monkeypatch.setattr(
-        "app.services.organization_secret.resolve_access", AsyncMock(return_value=True)
+        "app.services.organization_secret._authorized", AsyncMock(return_value=True)
+    )
+    monkeypatch.setattr(
+        "app.services.organization_secret.PrincipalService.for_member",
+        AsyncMock(return_value=context),
     )
     service = OrganizationSecretService(_db())
     for purpose in ("google", "custom"):

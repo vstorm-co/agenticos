@@ -8,7 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from app.core.exceptions import AppException, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.models.workflow_file import WorkflowFile
@@ -18,6 +18,7 @@ from app.services import public_app as p
 from app.services.artifact import ArtifactService
 from app.services.workflow_execution.staged_files import Upload
 from app.workflows.contracts.io import FileRef
+from app.services.authz.types import Decision, Principal, Execution, Credential, Reason
 
 pytestmark = pytest.mark.anyio
 KEY = "k" * 32
@@ -25,7 +26,7 @@ KEY = "k" * 32
 
 @pytest.fixture
 def page(monkeypatch: pytest.MonkeyPatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     artifact = Artifact(
         id=uuid4(),
         owner_user_id=ctx.user_id,
@@ -79,7 +80,7 @@ def page(monkeypatch: pytest.MonkeyPatch):
         ("owner_membership_id", uuid4()),
         ("PrincipalService.for_deferred_member", ctx),
         ("artifact_actions.runnable", flow),
-        ("resolve_access", True),
+        ("AuthorizationService.authorize", Decision(Reason.ALLOWED)),
         ("workflow_repo.get_version", current),
         (
             "rate_limit.consume_with_local_floor",
@@ -105,8 +106,16 @@ async def test_exact_owner_and_reviewed_versions(page, monkeypatch):
     with pytest.raises(BadRequestError):
         await p.authorize(
             db,
-            AuthContext(
-                user_id=uuid4(), organization_id=ctx.organization_id, role=OrgRoleName.OWNER
+            Principal(
+                user_id=uuid4(),
+                organization_id=ctx.organization_id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
             artifact,
             grant,
@@ -117,9 +126,15 @@ async def test_exact_owner_and_reviewed_versions(page, monkeypatch):
     artifact.public_execution = approved.model_dump(mode="json")
     assert (await p.granted(db, KEY)).action.fields == {"doc": "file", "note": "text"}
     assert await p.resolve(db, artifact, ArtifactVersion(id=uuid4())) is None
-    monkeypatch.setattr(p, "resolve_access", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        p.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=Decision(Reason.MISSING_PERMISSION)),
+    )
     assert await p.resolve(db, artifact, version) is None
-    monkeypatch.setattr(p, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        p.AuthorizationService, "authorize", AsyncMock(return_value=Decision(Reason.ALLOWED))
+    )
     flow.id = uuid4()
     assert await p.resolve(db, artifact, version) is None
     monkeypatch.setattr(p.PrincipalService, "for_deferred_member", AsyncMock(return_value=None))

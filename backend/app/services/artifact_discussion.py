@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.untrusted_text import as_data
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_workspace import ArtifactComment
 from app.repositories import artifact_repo, resource_grant_repo
@@ -28,7 +29,9 @@ from app.schemas.artifact_workspace import (
     DraftRead,
     DraftWrite,
 )
-from app.services.access import ARTIFACT, resolve_access
+from app.services.access import ARTIFACT
+from app.services.authz import AuthorizationService
+from app.services.authz.list_reach import action_and_target
 from app.services.artifact_consent import served
 from app.services.artifact_workspace import ArtifactWorkspace, editor_id
 from app.services.authz import PrincipalService
@@ -167,10 +170,12 @@ class ArtifactDiscussion:
         self.db = db
         self.workspace = ArtifactWorkspace(db)
 
-    async def access(self, ctx: AuthContext, app: Artifact, version_id: UUID | None) -> Access:
-        if not await resolve_access(self.db, ctx, app, Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT):
+    async def access(self, ctx: Principal, app: Artifact, version_id: UUID | None) -> Access:
+        view_action, view_target = action_and_target(ARTIFACT.key, app, Perm.ARTIFACTS_VIEW)
+        if not (await AuthorizationService(self.db).authorize(ctx, view_action, view_target)).allowed:
             return "hidden"
-        if await resolve_access(self.db, ctx, app, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT):
+        edit_action, edit_target = action_and_target(ARTIFACT.key, app, Perm.ARTIFACTS_EDIT)
+        if (await AuthorizationService(self.db).authorize(ctx, edit_action, edit_target)).allowed:
             if version_id and not await artifact_repo.get_version(
                 self.db, version_id, artifact_id=app.id
             ):
@@ -187,7 +192,7 @@ class ArtifactDiscussion:
         return "comment" if "comment" in access else "view" if "view" in access else "hidden"
 
     async def list_comments(
-        self, ctx: AuthContext, artifact_id: UUID, version_id: UUID | None
+        self, ctx: Principal, artifact_id: UUID, version_id: UUID | None
     ) -> Discussion:
         editor_id(ctx)
         app = await self.workspace.apps.get(ctx, artifact_id)
@@ -219,7 +224,7 @@ class ArtifactDiscussion:
             ],
         )
 
-    async def post(self, ctx: AuthContext, artifact_id: UUID, data: CommentCreate) -> CommentPosted:
+    async def post(self, ctx: Principal, artifact_id: UUID, data: CommentCreate) -> CommentPosted:
         author = editor_id(ctx)
         app = await self.workspace.apps.get(ctx, artifact_id)
         if await self.access(ctx, app, data.version_id) not in ("comment", "edit"):
@@ -279,7 +284,7 @@ class ArtifactDiscussion:
         return CommentPosted(id=item.id, request_id=request_id)
 
     async def resolve(
-        self, ctx: AuthContext, artifact_id: UUID, comment_id: UUID, resolved: bool
+        self, ctx: Principal, artifact_id: UUID, comment_id: UUID, resolved: bool
     ) -> None:
         author = editor_id(ctx)
         app = await self.workspace.apps.get(ctx, artifact_id)
@@ -297,7 +302,7 @@ class ArtifactDiscussion:
         await self.db.flush()
 
     async def decide(
-        self, ctx: AuthContext, artifact_id: UUID, comment_id: UUID, data: DecideSuggestion
+        self, ctx: Principal, artifact_id: UUID, comment_id: UUID, data: DecideSuggestion
     ) -> DraftRead:
         app = await self.workspace.editable(ctx, artifact_id, lock=True)
         item = await repo.comment(self.db, app, comment_id)

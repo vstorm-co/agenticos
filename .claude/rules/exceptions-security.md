@@ -128,13 +128,17 @@ Everything inside an organization is a permission from
 async def create_agent(...) -> Any: ...
 
 # A permission on one row - in the service, never as a route gate.
-if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+if not (
+    await AuthorizationService(db).authorize(
+        ctx, Action.AGENTS_EDIT, AgentTarget(agent_id=agent.id, row=agent)
+    )
+).allowed:
     raise AuthorizationError(message="...")
 ```
 
 `require(...)` belongs on collection routes only. A role gate cannot see the
 grants on a row, so on a per-resource route it refuses a Viewer holding an
-explicit `edit` grant before `resolve_access` can widen their access.
+explicit `edit` grant before `AuthorizationService.authorize` can widen their access.
 
 `UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin` and
 `CurrentSuperuser` no longer exist - the `users.role` column was dropped before

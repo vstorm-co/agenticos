@@ -23,9 +23,11 @@ from app.api.deps import (
 )
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.conversation import ConversationForkOrigin
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -54,8 +56,16 @@ def fresh_allowance(monkeypatch: pytest.MonkeyPatch) -> None:
 async def service() -> AsyncGenerator[AsyncMock]:
     app.dependency_overrides[get_current_user] = lambda: CALLER
     app.dependency_overrides[get_active_organization] = lambda: ORGANIZATION
-    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
-        user_id=CALLER.id, organization_id=ORGANIZATION.id, role=str(OrgRoleName.MEMBER)
+    app.dependency_overrides[get_auth_context] = lambda: Principal(
+        user_id=CALLER.id,
+        organization_id=ORGANIZATION.id,
+        active_member_role=str(OrgRoleName.MEMBER),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[get_db_session] = lambda: AsyncMock()
     conversations = AsyncMock()

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message
@@ -17,6 +17,8 @@ from app.db.models.message_rating import MessageRating
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.group_quality import GroupQualityService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -50,18 +52,36 @@ class _Org:
         return user.id
 
     @property
-    def owner_ctx(self) -> AuthContext:
-        return AuthContext(
-            user_id=self.owner, organization_id=self.organization.id, role=OrgRoleName.OWNER
+    def owner_ctx(self) -> Principal:
+        return Principal(
+            user_id=self.owner,
+            organization_id=self.organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
-    async def member(self) -> AuthContext:
+    async def member(self) -> Principal:
         person = await self._person()
         self.db.add(
             OrganizationMember(organization_id=self.organization.id, user_id=person, role="member")
         )
         await self.db.flush()
-        return AuthContext(user_id=person, organization_id=self.organization.id, role="member")
+        return Principal(
+            user_id=person,
+            organization_id=self.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def agent(self, name: str) -> Agent:
         agent = Agent(
@@ -77,7 +97,7 @@ class _Org:
         return agent
 
     async def department(
-        self, name: str, *people: AuthContext, lead: AuthContext | None = None
+        self, name: str, *people: Principal, lead: Principal | None = None
     ) -> Group:
         group = Group(organization_id=self.organization.id, name=name)
         self.db.add(group)
@@ -91,7 +111,7 @@ class _Org:
         return group
 
     async def answer(
-        self, who: AuthContext, agent: Agent, rating: int, comment: str | None = None
+        self, who: Principal, agent: Agent, rating: int, comment: str | None = None
     ) -> AgentRun:
         """A run `who` started, its answer, and `who`'s thumb on it."""
         run = AgentRun(
@@ -193,7 +213,17 @@ async def test_a_member_of_another_department_sees_none_of_it(db: AsyncSession) 
         await service.detail(bob, finance.id, from_date=None, to_date=None)
     with pytest.raises(AuthorizationError):
         await service.detail(anna, finance.id, from_date=None, to_date=None)
-    keyless = AuthContext(user_id=None, organization_id=org.organization.id, role="member")
+    keyless = Principal(
+        user_id=None,
+        organization_id=org.organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError):
         await service.detail(keyless, finance.id, from_date=None, to_date=None)
     with pytest.raises(NotFoundError):

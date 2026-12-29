@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.capabilities.skills import served_skills
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.core.exceptions import BadRequestError, InUseError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.resource_grant import Visibility
@@ -35,6 +35,7 @@ from app.services import proposal_reach
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import SPECIALIST_SKILLS_RESOURCE, AgentRunnerService, _served
+from app.services.authz import Principal
 from app.services.eval_suite import reads_skill_line
 from app.services.resource_usage import agents_serving_skills
 from app.services.skill_agents import SkillAgentService, lines_of
@@ -46,7 +47,7 @@ from tests.integration.test_authoring_fields_flow import _profile
 pytestmark = pytest.mark.anyio
 
 
-async def _skill(db: AsyncSession, ctx: AuthContext, name: str = "refunds") -> Skill:
+async def _skill(db: AsyncSession, ctx: Principal, name: str = "refunds") -> Skill:
     skill = await SkillService(db).create(
         ctx,
         name=name,
@@ -59,7 +60,7 @@ async def _skill(db: AsyncSession, ctx: AuthContext, name: str = "refunds") -> S
     return skill
 
 
-async def _fork(db: AsyncSession, ctx: AuthContext, skill: Skill, text: str | None = None):
+async def _fork(db: AsyncSession, ctx: Principal, skill: Skill, text: str | None = None):
     assert skill.latest_version_id is not None
     versions = SkillVersionService(db)
     read = await versions.create_fork(
@@ -79,7 +80,7 @@ async def _fork(db: AsyncSession, ctx: AuthContext, skill: Skill, text: str | No
     return read
 
 
-async def _serving(db: AsyncSession, ctx: AuthContext, name: str, spec: dict[str, Any]) -> Agent:
+async def _serving(db: AsyncSession, ctx: Principal, name: str, spec: dict[str, Any]) -> Agent:
     """A published agent whose default environment serves `spec`."""
     agent = await _published(db, ctx, name=name, spec=spec)
     assert agent.current_version_id is not None
@@ -559,7 +560,7 @@ class TestTheSkillsAgents:
         assert lines_of({"skill_ids": [str(skill)], "bad": 1}, skill) == []
 
 
-async def _runnable(db: AsyncSession, ctx: AuthContext, skill: Skill, **binding: Any):
+async def _runnable(db: AsyncSession, ctx: Principal, skill: Skill, **binding: Any):
     """A spec that publishes: it names a model of the organization's."""
     profile = await _profile(db, ctx, "gpt-4o-mini")
     return {**_spec(skill, **binding), "model_profile_id": str(profile.id)}

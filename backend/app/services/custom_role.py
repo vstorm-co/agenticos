@@ -40,7 +40,6 @@ from app.core.permissions import (
     NOT_IN_CUSTOM_ROLES,
     RESOURCE_PERMS,
     ROLE_PERMS,
-    AuthContext,
     OrgRoleName,
     Perm,
     Scope,
@@ -48,6 +47,7 @@ from app.core.permissions import (
     parse_role_perms,
     role_perms_of,
 )
+from app.services.authz.types import Principal
 from app.db.models.custom_role import CustomRole
 from app.db.models.organization import Invitation, OrganizationMember
 from app.repositories import custom_role_repo, member_repo
@@ -141,10 +141,10 @@ def choice_of(role: str, custom_role: CustomRole | None) -> RoleChoice:
     return RoleChoice(role=role, custom_role_id=None, perms=ROLE_PERMS.get(role, {}), label=role)
 
 
-def ctx_role_perms(ctx: AuthContext) -> dict[Perm, Scope]:
+def ctx_role_perms(ctx: Principal) -> dict[Perm, Scope]:
     """What the caller's role holds, without the app-admin bypass or a key's narrowing:
     the same ceiling a membership read gives, for a service that only has a context."""
-    return role_perms_of(ctx.role, ctx.role_perms)
+    return role_perms_of(ctx.active_member_role or "", ctx.role_perms)
 
 
 def label_of(member: OrganizationMember | Invitation) -> str:
@@ -182,7 +182,7 @@ class CustomRoleService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _manager(self, ctx: AuthContext) -> dict[Perm, Scope]:
+    async def _manager(self, ctx: Principal) -> dict[Perm, Scope]:
         """The requester's own role, once they are shown to be allowed to manage roles."""
         if ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None:
             raise AuthorizationError(
@@ -213,7 +213,7 @@ class CustomRoleService:
             updated_at=role.updated_at,
         )
 
-    async def held(self, ctx: AuthContext) -> CustomRole | None:
+    async def held(self, ctx: Principal) -> CustomRole | None:
         """The custom role the caller holds here, if any."""
         if ctx.user_id is None:
             return None
@@ -222,7 +222,7 @@ class CustomRoleService:
         )
         return membership.custom_role if membership is not None else None
 
-    async def may_manage(self, ctx: AuthContext) -> bool:
+    async def may_manage(self, ctx: Principal) -> bool:
         """Whether the caller passes the checks :meth:`create` makes before the definition."""
         try:
             await self._manager(ctx)
@@ -230,7 +230,7 @@ class CustomRoleService:
             return False
         return True
 
-    async def list_roles(self, ctx: AuthContext) -> list[CustomRoleRead]:
+    async def list_roles(self, ctx: Principal) -> list[CustomRoleRead]:
         """Every custom role in the organization, for any member: like the built-in
         catalog, it describes what a role means, not anybody's data."""
         counts = await custom_role_repo.holder_counts(self.db, ctx.organization_id)
@@ -239,7 +239,7 @@ class CustomRoleService:
             for role in await custom_role_repo.list_for_org(self.db, ctx.organization_id)
         ]
 
-    async def _get(self, ctx: AuthContext, role_id: UUID) -> CustomRole:
+    async def _get(self, ctx: Principal, role_id: UUID) -> CustomRole:
         role = await custom_role_repo.get(
             self.db, role_id, organization_id=ctx.organization_id, for_update=True
         )
@@ -272,7 +272,7 @@ class CustomRoleService:
         _require_below(held, perms)
         return perms
 
-    async def _name_free(self, ctx: AuthContext, name: str, *, excluding: UUID | None) -> None:
+    async def _name_free(self, ctx: Principal, name: str, *, excluding: UUID | None) -> None:
         if name.lower() in {role.value for role in OrgRoleName} | {CUSTOM_ROLE}:
             raise refused_field("name", "That is the name of a built-in role.")
         taken = await custom_role_repo.get_by_name(
@@ -299,7 +299,7 @@ class CustomRoleService:
                 message="A role with this name already exists", details={"name": name}
             ) from exc
 
-    async def create(self, ctx: AuthContext, data: CustomRoleCreate) -> CustomRoleRead:
+    async def create(self, ctx: Principal, data: CustomRoleCreate) -> CustomRoleRead:
         held = await self._manager(ctx)
         perms = self._definition(held, data.permissions)
         await self._name_free(ctx, data.name, excluding=None)
@@ -325,7 +325,7 @@ class CustomRoleService:
         return await self._read(role, 0)
 
     async def update(
-        self, ctx: AuthContext, role_id: UUID, data: CustomRoleUpdate
+        self, ctx: Principal, role_id: UUID, data: CustomRoleUpdate
     ) -> CustomRoleRead:
         """Change a role. Its current definition must stay below the requester as
         well, so nobody reshapes a role they could not have made."""
@@ -365,7 +365,7 @@ class CustomRoleService:
         counts = await custom_role_repo.holder_counts(self.db, ctx.organization_id)
         return await self._read(updated, counts.get(updated.id, 0))
 
-    async def delete(self, ctx: AuthContext, role_id: UUID) -> None:
+    async def delete(self, ctx: Principal, role_id: UUID) -> None:
         """Delete a role nobody holds, nothing offers and nothing hands out.
 
         Raises:

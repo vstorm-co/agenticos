@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.db.models.group import Group, GroupMember
@@ -23,6 +23,8 @@ from app.db.models.resource_grant import ResourceGrant
 from app.schemas.directory import DirectoryLogin, DirectoryMappingCreate
 from app.schemas.group import GroupCreate, GroupUpdate
 from app.schemas.resource_grant import ResourceGrantUpsert
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.directory import DirectoryMappingService
 from app.services.directory.ldap_directory import _subject
 from app.services.group import GroupService
@@ -30,7 +32,17 @@ from app.services.group import GroupService
 pytestmark = pytest.mark.anyio
 
 ORG, CALLER = uuid.uuid4(), uuid.uuid4()
-OWNER = AuthContext(user_id=CALLER, organization_id=ORG, role="owner")
+OWNER = Principal(
+    user_id=CALLER,
+    organization_id=ORG,
+    active_member_role="owner",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 class _Savepoint:
@@ -58,11 +70,16 @@ def _race() -> IntegrityError:
 class TestGroupServiceRefusals:
     @pytest.mark.security
     async def test_an_outsider_is_told_the_organization_does_not_exist(self):
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=CALLER,
             organization_id=ORG,
-            role="member",
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset(),
+            deployment_admin_granted=False,
         )
         with (
             patch("app.services.group.group_repo") as groups,
@@ -84,7 +101,17 @@ class TestGroupServiceRefusals:
             pytest.raises(AuthorizationError),
         ):
             await GroupService(_db()).create(
-                AuthContext(user_id=CALLER, organization_id=ORG, role=role),
+                Principal(
+                    user_id=CALLER,
+                    organization_id=ORG,
+                    active_member_role=role,
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 GroupCreate(name="Finance"),
             )
 
@@ -110,11 +137,16 @@ class TestGroupServiceRefusals:
         ):
             service = GroupService(_db())
             membership_key = frozenset({Perm.MEMBERS_MANAGE})
-            ctx = AuthContext(
+            ctx = Principal(
                 user_id=CALLER,
                 organization_id=ORG,
-                role="owner",
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
                 key_scopes=membership_key,
+                deployment_admin_granted=False,
             )
             if sets_cap == "create":
                 await service.create(
@@ -138,7 +170,17 @@ class TestGroupServiceRefusals:
             pytest.raises(AuthorizationError),
         ):
             await GroupService(_db()).delete(
-                AuthContext(user_id=CALLER, organization_id=ORG, role="builder"),
+                Principal(
+                    user_id=CALLER,
+                    organization_id=ORG,
+                    active_member_role="builder",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 uuid.uuid4(),
             )
 
@@ -147,7 +189,17 @@ class TestGroupServiceRefusals:
     @pytest.mark.security
     async def test_an_app_admin_viewer_may_create_and_delete(self):
         """F-208: manage follows the path-org context, not the stored viewer role."""
-        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="viewer", is_app_admin=True)
+        ctx = Principal(
+            user_id=CALLER,
+            organization_id=ORG,
+            active_member_role="viewer",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         group = MagicMock(id=uuid.uuid4(), name="Finance")
         with (
             patch("app.services.group.group_repo") as groups,
@@ -178,7 +230,17 @@ class TestGroupServiceRefusals:
     @pytest.mark.security
     async def test_a_non_member_app_admin_may_create(self):
         """F-208: no membership row is required when the context holds members:manage."""
-        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="", is_app_admin=True)
+        ctx = Principal(
+            user_id=CALLER,
+            organization_id=ORG,
+            active_member_role=None,
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         group = MagicMock(id=uuid.uuid4(), name="Finance")
         with (
             patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
@@ -300,12 +362,17 @@ class TestGroupServiceRefusals:
 @pytest.mark.security
 async def test_a_key_without_members_manage_cannot_change_a_group_even_for_its_lead():
     """Codex on #2062: the issuer's lead standing must not reach through a narrowed key."""
-    key = AuthContext(
+    key = Principal(
         user_id=CALLER,
         organization_id=ORG,
-        role="owner",
-        api_key_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_VIEW}),
+        deployment_admin_granted=False,
+        api_key_id=uuid.uuid4(),
     )
     with (
         patch(
@@ -325,12 +392,17 @@ async def test_a_key_without_members_manage_cannot_change_a_group_even_for_its_l
 async def test_directory_mapping_key_checks_the_assigners_membership(
     role: str, offered: str
 ) -> None:
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=CALLER,
         organization_id=ORG,
-        role=role,
+        active_member_role=role,
         api_key_id=uuid.uuid4(),
         key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
     mapping = DirectoryGroupMapping(
         id=uuid.uuid4(), organization_id=ORG, external_group="g", role=offered
@@ -366,12 +438,17 @@ async def test_directory_mapping_key_checks_the_assigners_membership(
 async def test_directory_key_needs_both_scopes_and_a_lower_role(
     scopes: set[Perm], offered: str
 ) -> None:
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=CALLER,
         organization_id=ORG,
-        role="admin",
+        active_member_role="admin",
         api_key_id=uuid.uuid4(),
         key_scopes=frozenset(scopes),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
     service = DirectoryMappingService(_db())
     with patch("app.services.directory.mappings.directory_mapping_repo") as mappings:
@@ -394,12 +471,17 @@ async def test_group_removal_compares_mapped_roles_to_membership_not_key_scopes(
     scopes = {Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}
     if discord:
         scopes.add(Perm.CHANNELS_MANAGE)
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=CALLER,
         organization_id=ORG,
-        role=role,
+        active_member_role=role,
         api_key_id=uuid.uuid4(),
         key_scopes=frozenset(scopes),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
     group = Group(id=uuid.uuid4(), name="Finance", organization_id=ORG)
     directory = [] if discord else [DirectoryGroupMapping(role=offered)]
@@ -438,7 +520,17 @@ class TestDirectoryMappingRefusals:
             patch("app.services.directory.mappings.directory_mapping_repo") as mappings,
         ):
             await DirectoryMappingService(_db()).list_mappings(
-                AuthContext(user_id=CALLER, organization_id=ORG, role="builder")
+                Principal(
+                    user_id=CALLER,
+                    organization_id=ORG,
+                    active_member_role="builder",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                )
             )
 
         mappings.list_for_org.assert_not_called()
@@ -449,7 +541,17 @@ class TestDirectoryMappingRefusals:
         from app.core.permissions import ROLE_PERMS, Perm, Scope
 
         monkeypatch.setitem(ROLE_PERMS, "test:members-only", {Perm.MEMBERS_MANAGE: Scope.ALL})
-        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="test:members-only")
+        ctx = Principal(
+            user_id=CALLER,
+            organization_id=ORG,
+            active_member_role="test:members-only",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with (
             patch("app.services.directory.mappings.directory_mapping_repo") as mappings,
             pytest.raises(AuthorizationError),
@@ -533,12 +635,17 @@ class TestSmallContracts:
 
 
 async def test_group_contents_require_member_visibility_even_for_a_known_group() -> None:
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=CALLER,
         organization_id=ORG,
-        role="owner",
+        active_member_role="owner",
         api_key_id=uuid.uuid4(),
         key_scopes=frozenset({Perm.AGENTS_VIEW}),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
     db = _db()
     service = GroupService(db)
@@ -549,7 +656,7 @@ async def test_group_contents_require_member_visibility_even_for_a_known_group()
 
 
 async def test_a_former_lead_with_no_membership_cannot_manage_the_group() -> None:
-    ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="member")
+    ctx = Principal(user_id=CALLER, organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     with (
         patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
         pytest.raises(NotFoundError, match="Organization not found"),

@@ -11,7 +11,6 @@ from click.testing import CliRunner
 from app.commands import channel
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunSurface
 from app.db.models.channel_identity import ChannelIdentity
 from app.repositories import agent_exposure_repo, channel_bot_repo, channel_identity_repo
@@ -21,6 +20,7 @@ from app.services.channels.feishu_auth import user_key
 from app.services.channels.mentions import ChannelAgentRouter
 from app.services.channels.router import ChannelMessageRouter
 from tests.test_feishu import BOT_ID, ORG, _bot, _incoming, message_event
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -76,7 +76,7 @@ async def test_unlinked_feishu_sender_uses_only_an_admitted_group_binding(
     call = execute.await_args
     assert call is not None
     ctx = call.args[0]
-    assert ctx.user_id == creator and ctx.role == "builder"
+    assert ctx.user_id == creator and ctx.active_member_role == "builder"
     assert ctx.channel_identity_id == identity and ctx.subject_is_publisher_fallback
     assert call.kwargs["surface"] == RunSurface.FEISHU
     assert call.kwargs["acts_for_sender"] is False
@@ -90,7 +90,7 @@ async def test_unlinked_feishu_sender_uses_only_an_admitted_group_binding(
 )
 async def test_diagnostics_require_this_apps_active_identity(region: str, case: str) -> None:
     bot = _bot(feishu_region=region)
-    ctx = AuthContext(user_id=uuid4(), organization_id=ORG, role="owner")
+    ctx = Principal(user_id=uuid4(), organization_id=ORG, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     other = "intl" if region == "cn" else "cn"
     key = user_key(
         organization_id=uuid4() if case == "organization" else ORG,

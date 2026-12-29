@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.notification import Notification
@@ -63,6 +63,7 @@ from tests.github_fake import (
 )
 from tests.integration.test_authoring import _member, _owner
 from tests.integration.test_skill_bindings import _serving, _spec
+from app.services.authz.types import Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -90,7 +91,7 @@ def repo(github: FakeGitHub) -> Repository:
 class Console:
     """The API as one person at a time sees it."""
 
-    def __init__(self, client: AsyncClient, db: AsyncSession, ctx: AuthContext) -> None:
+    def __init__(self, client: AsyncClient, db: AsyncSession, ctx: Principal) -> None:
         self._client = client
         self.db = db
         self.ctx = ctx

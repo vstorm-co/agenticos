@@ -6,14 +6,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.repositories import agent_environment_repo, agent_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 
 
 async def require_organization_agent(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     agent_id: UUID,
     *,
     perm: Perm = Perm.AGENTS_PUBLISH,

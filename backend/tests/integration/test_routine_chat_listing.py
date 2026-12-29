@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import Perm, Scope
@@ -13,6 +14,7 @@ from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import conversation_repo
+from app.repositories._visibility import visible_to_caller
 from app.schemas.conversation import ConversationRead
 from app.services.agent_trigger import AgentTriggerService
 from app.services.conversation import ConversationService
@@ -72,9 +74,18 @@ async def test_log_visibility_matches_live_agent_scope_without_other_peoples_log
     foreign, foreign_trigger, _, _ = await world(db)
     await log_for(db, foreign_trigger, "Foreign routine")
     assert foreign.organization_id != ctx.organization_id
-    access = conversation_repo.RoutineLogAccess(
-        scope=scope, shared_agent_ids=frozenset({agent.id}) if granted else frozenset()
+    visible_agents = select(Agent.id).where(
+        Agent.organization_id == ctx.organization_id,
+        visible_to_caller(
+            Agent.owner_user_id,
+            Agent.visibility,
+            Agent.id,
+            user_id=ctx.subject_id,
+            scope=scope,
+            shared_ids=[agent.id] if granted else [],
+        ),
     )
+    access = conversation_repo.RoutineLogAccess(visible_agent_ids=visible_agents)
     rows = await conversation_repo.get_conversations_by_user(
         db, organization_id=ctx.organization_id, user_id=ctx.user_id, routine_access=access
     )

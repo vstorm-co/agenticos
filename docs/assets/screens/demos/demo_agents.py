@@ -12,10 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.resource_grant import Visibility
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 
 ORGANIZATION = "Northwind Labs"
 BOOTSTRAP = f'agenticos cmd bootstrap --org "{ORGANIZATION}"'
@@ -32,7 +32,7 @@ _ROLES = {
 
 
 async def ensure_agent(
-    db: AsyncSession, ctx: AuthContext, name: str, *, model_profile_id: UUID | None
+    db: AsyncSession, ctx: Principal, name: str, *, model_profile_id: UUID | None
 ) -> Agent:
     """The organization's agent called `name`, created when it has none.
 

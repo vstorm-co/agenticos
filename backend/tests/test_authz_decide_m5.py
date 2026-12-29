@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.services.authz import (
     Action,
     ApiKeyIssuanceTarget,
@@ -32,14 +32,19 @@ def _ctx(
     key_scopes: frozenset[Perm] | None = None,
     api_key_id=None,
     user_id=_USER,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    credential = Credential.API_KEY if api_key_id is not None else Credential.SESSION
+    return Principal(
         user_id=user_id,
         organization_id=_ORG,
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
         api_key_id=api_key_id,
         key_scopes=key_scopes,
+        credential=credential,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -54,7 +59,7 @@ def _principal(
     org_id=_ORG,
 ) -> Principal:
     return Principal(
-        subject_id=subject_id,
+        user_id=subject_id,
         organization_id=org_id,
         active_member_role=role,
         account_is_app_admin=app_admin,
@@ -111,9 +116,7 @@ def test_artifact_confirm_owner_allowed() -> None:
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
         ArtifactConsentTarget(
-            organization_id=_ORG,
-            owner_user_id=_OWNER,
-            artifacts_edit_scope=Scope.NONE,
+            organization_id=_ORG, owner_user_id=_OWNER, artifacts_edit_scope=Scope.NONE
         ),
     )
     assert decision.allowed
@@ -126,9 +129,7 @@ def test_artifact_confirm_admin_with_edit_all_allowed() -> None:
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
         ArtifactConsentTarget(
-            organization_id=_ORG,
-            owner_user_id=_OWNER,
-            artifacts_edit_scope=Scope.ALL,
+            organization_id=_ORG, owner_user_id=_OWNER, artifacts_edit_scope=Scope.ALL
         ),
     )
     assert decision.allowed
@@ -146,18 +147,16 @@ def test_artifact_confirm_api_key_refused_not_in_person() -> None:
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
         ArtifactConsentTarget(
-            organization_id=_ORG,
-            owner_user_id=_OWNER,
-            artifacts_edit_scope=Scope.ALL,
+            organization_id=_ORG, owner_user_id=_OWNER, artifacts_edit_scope=Scope.ALL
         ),
     )
     assert not decision.allowed
     assert decision.reason is Reason.NOT_IN_PERSON
 
 
-def test_artifact_confirm_context_facts_adapter() -> None:
+def test_artifact_confirm_uses_the_session_principal() -> None:
     ctx = _ctx(role=OrgRoleName.ADMIN.value, user_id=_OWNER)
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = AuthorizationService().decide(
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
@@ -210,10 +209,20 @@ def test_an_owner_cannot_reuse_their_role_in_another_organization(
     assert decision.reason is Reason.NOT_ADMITTED
 
 
-@pytest.mark.parametrize("action", [Action.API_KEY_ISSUE, Action.API_KEY_SCOPE_CATALOG])
-def test_an_app_admin_needs_a_membership_to_issue_keys(action: Action) -> None:
+def test_an_app_admin_without_membership_may_read_the_scope_catalog() -> None:
     decision = AuthorizationService().decide(
-        _principal(role=None, app_admin=True), action, ApiKeyIssuanceTarget(_ORG)
+        _principal(role=None, app_admin=True),
+        Action.API_KEY_SCOPE_CATALOG,
+        ApiKeyIssuanceTarget(_ORG),
+    )
+    assert decision.allowed
+
+
+def test_an_app_admin_without_membership_cannot_issue_role_scopes() -> None:
+    decision = AuthorizationService().decide(
+        _principal(role=None, app_admin=True),
+        Action.API_KEY_ISSUE,
+        ApiKeyIssuanceTarget(_ORG, requested_scopes=frozenset({Perm.AGENTS_VIEW})),
     )
     assert decision.reason is Reason.NO_ACTIVE_MEMBER
 

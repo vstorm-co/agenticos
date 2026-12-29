@@ -24,7 +24,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.notification import Notification, NotificationChannel, NotificationEventType
 from app.db.models.notification_delivery import NotificationDelivery
@@ -40,6 +39,8 @@ from app.schemas.workflow_log_alert import (
     WorkflowLogAlertCreate,
     WorkflowLogAlertUpdate,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.notification_center import NotificationCenterService
 from app.services.workflow_log_alerts import WorkflowLogAlertService
 from app.workflows._registry import REGISTRY, register
@@ -143,13 +144,13 @@ class Setup:
     def session(self):
         return self.seeded.factory()
 
-    async def service_call(self, name: str, *args: Any, ctx: AuthContext | None = None) -> Any:
+    async def service_call(self, name: str, *args: Any, ctx: Principal | None = None) -> Any:
         async with self.session() as db:
             result = await getattr(WorkflowLogAlertService(db), name)(ctx or self.ctx, *args)
             await db.commit()
         return result
 
-    async def create(self, ctx: AuthContext | None = None, **changes: Any) -> Any:
+    async def create(self, ctx: Principal | None = None, **changes: Any) -> Any:
         body: dict[str, Any] = {
             "name": "Mail failures",
             "outcomes": ["error"],
@@ -198,7 +199,7 @@ class Setup:
             await db.commit()
         return fired
 
-    async def member(self, role: str = "member", *, org_id: uuid.UUID | None = None) -> AuthContext:
+    async def member(self, role: str = "member", *, org_id: uuid.UUID | None = None) -> Principal:
         async with self.session() as db:
             user = User(
                 id=uuid.uuid4(),
@@ -217,9 +218,22 @@ class Setup:
                 )
             )
             await db.commit()
-        return AuthContext(user_id=user.id, organization_id=org_id or self.org_id, role=role)
+        return Principal(
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org_id or self.org_id,
+        )
 
-    async def grant(self, ctx: AuthContext, level: str, workflow_id: uuid.UUID | None = None):
+    async def grant(self, ctx: Principal, level: str, workflow_id: uuid.UUID | None = None):
         async with self.session() as db:
             db.add(
                 ResourceGrant(
@@ -836,7 +850,7 @@ class TestDelivery:
         assert await setup.evaluate(created.id) is True
         return created.id
 
-    async def _own(self, setup: Setup, owner: AuthContext) -> None:
+    async def _own(self, setup: Setup, owner: Principal) -> None:
         async with setup.session() as db:
             await db.execute(
                 update(Workflow)
@@ -984,7 +998,7 @@ class TestContentGate:
         [row] = await setup.rows(Notification, Notification.event_type == "workflow_log_alert")
         return row
 
-    async def _visible(self, setup: Setup, ctx: AuthContext, row: Notification) -> bool:
+    async def _visible(self, setup: Setup, ctx: Principal, row: Notification) -> bool:
         async with setup.session() as db:
             return (await NotificationCenterService(db).gate_for(ctx, row)).visible
 
@@ -1024,8 +1038,19 @@ class TestContentGate:
 
     async def test_an_app_admin_sent_the_alert_as_an_admin_still_sees_it(self, setup: Setup):
         row = await self._alert(setup)
-        app_admin = AuthContext(
-            user_id=uuid.uuid4(), organization_id=setup.org_id, role="member", is_app_admin=True
+        app_admin = Principal(
+            active_member_role="member",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=uuid.uuid4(),
+            organization_id=setup.org_id,
         )
 
         assert await self._visible(setup, app_admin, row)

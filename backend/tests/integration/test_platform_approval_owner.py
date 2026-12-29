@@ -31,7 +31,7 @@ from app.api import deps
 from app.core.audit import set_impersonator
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.channel_identity import ChannelIdentity
@@ -42,6 +42,7 @@ from app.repositories.agent_run import ApprovalFilters
 from app.schemas.conversation import HistoryProvenance
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.parked_runs import ParkedRunService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -51,7 +52,7 @@ _ACCEPT = "agenticos_accept_improvement"
 _CALL_ID = "call-accept"
 
 
-async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -66,7 +67,17 @@ async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> Aut
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _org(db: AsyncSession) -> Organization:
@@ -92,7 +103,7 @@ async def _org(db: AsyncSession) -> Organization:
 async def _parked(
     db: AsyncSession,
     org: Organization,
-    owner: AuthContext,
+    owner: Principal,
     *,
     tool_id: str = _ACCEPT,
     always_asks: bool = True,
@@ -218,7 +229,9 @@ class TestApprovingAPlatformCallThatAlwaysAsks:
 
         with pytest.raises(AuthorizationError):
             await ApprovalService(db).decide(
-                replace(admin, api_key_id=uuid.uuid4()), approval.id, approved=True
+                replace(admin, api_key_id=uuid.uuid4(), credential=Credential.API_KEY),
+                approval.id,
+                approved=True,
             )
 
     async def test_an_impersonated_session_cannot_approve_it(self, db: AsyncSession):
@@ -226,8 +239,11 @@ class TestApprovingAPlatformCallThatAlwaysAsks:
         admin = await _member(db, org, OrgRoleName.ADMIN)
         _run, approval = await _parked(db, org, admin)
 
-        with _impersonated_by(uuid.uuid4()), pytest.raises(AuthorizationError):
-            await ApprovalService(db).decide(admin, approval.id, approved=True)
+        impersonator = uuid.uuid4()
+        with _impersonated_by(impersonator), pytest.raises(AuthorizationError):
+            await ApprovalService(db).decide(
+                replace(admin, impersonator_id=impersonator), approval.id, approved=True
+            )
 
     async def test_a_call_from_another_organization_is_not_found(self, db: AsyncSession):
         org = await _org(db)
@@ -292,7 +308,9 @@ class TestContinuingPastAnApprovedPlatformCall:
 
         with pytest.raises(AuthorizationError):
             await AgentRunnerService(db)._decisions(
-                replace(builder, api_key_id=uuid.uuid4()), run=run, state=state
+                replace(builder, api_key_id=uuid.uuid4(), credential=Credential.API_KEY),
+                run=run,
+                state=state,
             )
 
     async def test_an_impersonated_session_cannot_continue_it(self, db: AsyncSession):
@@ -300,8 +318,11 @@ class TestContinuingPastAnApprovedPlatformCall:
         builder = await _member(db, org, OrgRoleName.BUILDER)
         run, _approval = await _parked(db, org, builder, status=ApprovalStatus.APPROVED)
 
-        with _impersonated_by(uuid.uuid4()), pytest.raises(AuthorizationError):
-            await AgentRunnerService(db).resume(builder, run.id)
+        impersonator = uuid.uuid4()
+        with _impersonated_by(impersonator), pytest.raises(AuthorizationError):
+            await AgentRunnerService(db).resume(
+                replace(builder, impersonator_id=impersonator), run.id
+            )
 
         await db.refresh(run)
         assert run.status == RunStatus.AWAITING_APPROVAL.value
@@ -319,7 +340,7 @@ class TestContinuingPastAnApprovedPlatformCall:
 
 
 @asynccontextmanager
-async def _client(db: AsyncSession, ctx: AuthContext) -> AsyncIterator[AsyncClient]:
+async def _client(db: AsyncSession, ctx: Principal) -> AsyncIterator[AsyncClient]:
     overrides = app.dependency_overrides.copy()
     redis = AsyncMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
@@ -620,7 +641,17 @@ class TestTheQueueOfAPersonWithoutApprovalsDecide:
         await _parked(
             db,
             elsewhere,
-            AuthContext(user_id=builder.user_id, organization_id=elsewhere.id, role=builder.role),
+            Principal(
+                user_id=builder.user_id,
+                organization_id=elsewhere.id,
+                active_member_role=builder.active_member_role,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
         rows, total = await ApprovalService(db).list_approvals(builder)
@@ -637,11 +668,14 @@ class TestTheQueueOfAPersonWithoutApprovalsDecide:
         org = await _org(db)
         builder = await _member(db, org, OrgRoleName.BUILDER)
         await _parked(db, org, builder)
-        key = replace(builder, api_key_id=uuid.uuid4())
+        key = replace(builder, api_key_id=uuid.uuid4(), credential=Credential.API_KEY)
 
         assert await ApprovalService(db).list_approvals(key) == ([], 0)
-        with _impersonated_by(uuid.uuid4()):
-            assert await ApprovalService(db).list_approvals(builder) == ([], 0)
+        impersonator = uuid.uuid4()
+        with _impersonated_by(impersonator):
+            assert await ApprovalService(db).list_approvals(
+                replace(builder, impersonator_id=impersonator)
+            ) == ([], 0)
 
     async def test_an_approver_still_lists_the_whole_queue(self, db: AsyncSession):
         org = await _org(db)

@@ -20,14 +20,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.budget import SpendLedger, metered_by
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, try_hold_subject_on_connection
 from app.db.models.improvement import ImprovementStage, ImprovementStatus, StopReason
 from app.db.session import get_worker_connection, get_worker_db_context
 from app.repositories import improvement_repo, ingestion_spend_repo
 from app.services import change_feed
 from app.services import improvement_states as rules
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.knowledge_gaps import CLASSIFY_BATCH, CLASSIFY_PER_REQUEST, KnowledgeGapService
 from app.worker.jobs import ClassifyGaps, DraftTopic
@@ -165,11 +164,12 @@ async def draft_knowledge_gap(job: DraftTopic) -> bool:
     await change_feed.connect_in_worker()
     try:
         async with get_worker_db_context() as db:
-            ctx = await PrincipalService(db).for_job(
+            principal = await PrincipalService(db).for_job(
                 organization_id=job.organization_id,
                 user_id=job.user_id,
                 api_key_id=job.api_key_id,
             )
+            ctx = None if principal is None else principal
             if ctx is None:
                 return False
             await KnowledgeGapService(db).draft(ctx, job.topic_id, quoted_usd=job.quoted_usd)
@@ -193,7 +193,7 @@ async def _wake_session(job: ClassifyGaps) -> None:
 
 @dataclass(frozen=True)
 class _SessionSources:
-    ctx: AuthContext
+    ctx: Principal
     knowledge_base_ids: list[UUID]
     message_ids: list[UUID]
     eval_run_ids: list[UUID]
@@ -207,11 +207,12 @@ async def _session_sources(db: AsyncSession, job: ClassifyGaps) -> _SessionSourc
     )
     if run is None or run.stage != ImprovementStage.CLASSIFYING:
         raise BadRequestError(message="The improvement knowledge step is no longer current")
-    ctx = await PrincipalService(db).for_job(
+    principal = await PrincipalService(db).for_job(
         organization_id=job.organization_id,
         user_id=run.created_by_user_id,
         api_key_id=run.created_by_api_key_id,
     )
+    ctx = None if principal is None else principal
     if ctx is None:
         raise AuthorizationError(message="The improvement requester is no longer a member")
     sources = await ImprovementPipelineService(db).knowledge_sources(ctx, run)

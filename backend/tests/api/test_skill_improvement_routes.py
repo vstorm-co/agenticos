@@ -16,9 +16,10 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.skill_improvement import SkillImprovementPurpose
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.skill_improvement import SkillImprovementService
 
 pytestmark = pytest.mark.anyio
@@ -113,7 +114,17 @@ async def test_each_route_reaches_its_service_call_with_the_caller_and_the_path(
     operation: str,
     body: dict[str, object] | None,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = SkillImprovementService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_skill_improvement_service] = lambda: service
@@ -153,7 +164,17 @@ async def test_a_merge_route_names_its_fork_and_its_purpose(
     purpose: SkillImprovementPurpose,
     body: dict[str, object] | None,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = SkillImprovementService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_skill_improvement_service] = lambda: service
@@ -173,7 +194,17 @@ async def test_a_merge_route_names_its_fork_and_its_purpose(
 async def test_a_list_reads_its_line_and_page_from_the_query(
     client: AsyncClient, mock_db_session: MagicMock
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = SkillImprovementService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_skill_improvement_service] = lambda: service
@@ -192,17 +223,32 @@ async def test_a_list_reads_its_line_and_page_from_the_query(
 async def test_waiting_for_you_lists_skill_sessions_for_a_reader_of_runs(
     client: AsyncClient, mock_db_session: MagicMock
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = SkillImprovementService(mock_db_session)
     app.dependency_overrides[deps.get_skill_improvement_service] = lambda: service
     with patch.object(service, "awaiting", AsyncMock(return_value=[])) as awaiting:
         app.dependency_overrides[deps.get_auth_context] = lambda: ctx
         response = await client.get(f"{settings.API_V1_STR}/skill-improvements/awaiting")
-        limited = AuthContext(
+        limited = Principal(
             user_id=uuid4(),
             organization_id=uuid4(),
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
             key_scopes=frozenset({Perm.SKILLS_VIEW}),
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         app.dependency_overrides[deps.get_auth_context] = lambda: limited
         refused = await client.get(f"{settings.API_V1_STR}/skill-improvements/awaiting")
@@ -252,7 +298,17 @@ def test_an_organization_key_is_refused_every_merge_route() -> None:
 async def test_check_again_answers_each_refusal_with_its_status(
     client: AsyncClient, mock_db_session: MagicMock, refusal: Exception, code: int
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = SkillImprovementService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_skill_improvement_service] = lambda: service
@@ -268,7 +324,17 @@ async def test_check_again_answers_each_refusal_with_its_status(
 async def test_a_decision_without_confirmation_is_refused_before_the_service(
     client: AsyncClient, mock_db_session: MagicMock, path: str, confirmed: bool | None
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = SkillImprovementService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_skill_improvement_service] = lambda: service

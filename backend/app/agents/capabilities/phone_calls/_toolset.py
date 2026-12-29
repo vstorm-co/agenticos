@@ -45,9 +45,10 @@ class PhoneCallTools:
         ):
             return "Telephone policy needs an admitted member and agent."
         async with get_db_context() as db:
-            actor = await PrincipalService(db).for_agent_tool(
+            principal = await PrincipalService(db).for_agent_tool(
                 deps.organization_id, str(deps.run_person)
             )
+            actor = principal
             if actor is None:
                 return "The member is no longer active."
             try:
@@ -125,9 +126,10 @@ class PhoneCallTools:
         ):
             return "A call needs an admitted member and a stable run/tool identity."
         async with get_db_context() as db:
-            actor = await PrincipalService(db).for_agent_tool(
+            principal = await PrincipalService(db).for_agent_tool(
                 deps.organization_id, str(deps.run_person)
             )
+            actor = principal
             if actor is None:
                 return "The member is no longer active."
             try:

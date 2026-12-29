@@ -14,12 +14,12 @@ from app.agents.capabilities.background_tasks import _build
 from app.agents.capabilities.background_tasks._toolset import build_background_tasks_toolset
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.schemas.local_target import LocalTarget
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-PERSON, ORG, THREAD, RUN = uuid4(), uuid4(), uuid4(), uuid4()
+PERSON, ORG, THREAD, RUN = (uuid4(), uuid4(), uuid4(), uuid4())
 
 
 def context() -> RunContext[AgentDeps]:
@@ -83,7 +83,17 @@ async def test_start_refuses_unidentified_or_impersonated_calls(missing: str) ->
 
 
 async def test_tools_use_current_authority_and_the_sources_own_conversation() -> None:
-    auth = AuthContext(user_id=PERSON, organization_id=ORG, role="member")
+    auth = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     task = MagicMock(source_conversation_id=THREAD)
     task.model_dump_json.return_value = '{"status":"queued"}'
     service = MagicMock()
@@ -96,9 +106,7 @@ async def test_tools_use_current_authority_and_the_sources_own_conversation() ->
     with (
         patch("app.agents.capabilities.background_tasks._toolset.get_db_context", database),
         patch.object(
-            PrincipalService,
-            "for_agent_tool",
-            new=AsyncMock(return_value=auth),
+            PrincipalService, "for_agent_tool", new=AsyncMock(return_value=auth)
         ) as member,
         patch(
             "app.agents.capabilities.background_tasks._toolset.ConversationTaskService",
@@ -147,7 +155,17 @@ async def test_source_ownership_and_the_published_switch_are_checked(refusal: st
     from app.schemas.conversation_task import StartConversationTask
     from app.services.conversation_tasks import ConversationTaskService
 
-    auth = AuthContext(user_id=PERSON, organization_id=ORG, role="member")
+    auth = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     source = SimpleNamespace(
         id=RUN,
         user_id=PERSON,

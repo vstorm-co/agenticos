@@ -98,7 +98,7 @@ from app.core.exceptions import (
     NotFoundError,
     WorkspaceCapacityError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.project import Project
 from app.db.session import get_db_context, get_worker_db_context
@@ -116,8 +116,8 @@ from app.schemas.workspace import (
     WorkspaceUploadProgress,
 )
 from app.services import device_hub
-from app.services.access import PROJECT, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
+from app.services.authz.types import Principal
 from app.services.device_hub import DeviceWorkspace, LocalTarget
 from app.services.file_limits import check_capacity
 from app.services.member_directory import visible_member_emails
@@ -137,6 +137,29 @@ if TYPE_CHECKING:
     from app.worker.jobs import ConversationEnvironmentPayload
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    project: Project,
+    perm: Perm,
+    **_: object,
+) -> bool:
+    action = (
+        Action.PROJECTS_USE
+        if perm is Perm.PROJECTS_USE
+        else Action.PROJECTS_VIEW
+        if perm is Perm.PROJECTS_VIEW
+        else Action.PROJECTS_EDIT
+    )
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        action,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
+
 
 SANDBOX_CAPABILITY_ID = "sandbox"
 
@@ -828,7 +851,7 @@ class SandboxWorkspaceService:
         self._shared_archives: dict[UUID, Any] | None = None
 
     async def recorded_for_task(
-        self, ctx: AuthContext, *, conversation_id: UUID, ref: WorkspaceRef
+        self, ctx: Principal, *, conversation_id: UUID, ref: WorkspaceRef
     ) -> list[tuple[AgentWorkspace, UUID]]:
         """The task's recorded containers this person may currently change.
 
@@ -868,7 +891,7 @@ class SandboxWorkspaceService:
         return allowed
 
     async def add_chat_part(
-        self, ctx: AuthContext, conversation_id: UUID, part: WorkspacePart
+        self, ctx: Principal, conversation_id: UUID, part: WorkspacePart
     ) -> WorkspaceUploadProgress:
         """Only write into the chat's own recorded, writable sandboxd session."""
         from app.services.attachments import safe_name
@@ -912,7 +935,7 @@ class SandboxWorkspaceService:
 
     @asynccontextmanager
     async def open_recorded(
-        self, ctx: AuthContext, *, conversation_id: UUID, ref: WorkspaceRef
+        self, ctx: Principal, *, conversation_id: UUID, ref: WorkspaceRef
     ) -> AsyncGenerator[Workspace]:
         """Attach the original container, never a replacement for a removed workspace."""
         for row, connection_id in await self.recorded_for_task(
@@ -937,7 +960,7 @@ class SandboxWorkspaceService:
         self,
         spec: AgentSpec,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         identity: WorkspaceIdentity,
         scope_override: SessionScope | None = None,
         on_wait: SandboxWaitSink | None = None,
@@ -1016,7 +1039,7 @@ class SandboxWorkspaceService:
 
     async def _open_local(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         local: LocalTarget,
         *,
         conversation_id: UUID | None = None,
@@ -1172,7 +1195,7 @@ class SandboxWorkspaceService:
         self,
         config: SandboxConfig,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         identity: WorkspaceIdentity,
         scope: SessionScope,
         on_wait: SandboxWaitSink | None = None,
@@ -1567,7 +1590,7 @@ class SandboxWorkspaceService:
 
     async def resolve_live_execution(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         spec: AgentSpec,
         identity: WorkspaceIdentity,
@@ -1588,7 +1611,7 @@ class SandboxWorkspaceService:
 
     async def _resolve_live_execution(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         spec: AgentSpec,
         identity: WorkspaceIdentity,
@@ -1640,7 +1663,7 @@ class SandboxWorkspaceService:
 
     async def resolve_live_workspace(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         spec: AgentSpec,
         identity: WorkspaceIdentity,
@@ -1701,7 +1724,7 @@ class SandboxWorkspaceService:
 
     async def attach_live_environment(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         spec: AgentSpec,
         identity: WorkspaceIdentity,
@@ -1755,7 +1778,7 @@ class SandboxWorkspaceService:
         )
 
     async def open_project(
-        self, ctx: AuthContext, project: Project, *, time_zone: str | None = None
+        self, ctx: Principal, project: Project, *, time_zone: str | None = None
     ) -> OpenWorkspace:
         """A project's container, opened outside any run - to add or remove files.
 
@@ -1779,7 +1802,7 @@ class SandboxWorkspaceService:
         )
 
     async def project_files(
-        self, ctx: AuthContext, project: Project
+        self, ctx: Principal, project: Project
     ) -> tuple[AgentWorkspace, WorkspaceContents] | None:
         """What a project's container holds, read off the host without starting it.
 
@@ -1793,7 +1816,7 @@ class SandboxWorkspaceService:
             return None
         return row, await self._tiled(ctx, row)
 
-    async def project_bytes(self, ctx: AuthContext, project: Project, *, path: str) -> bytes:
+    async def project_bytes(self, ctx: Principal, project: Project, *, path: str) -> bytes:
         """One file of a project's container, as bytes.
 
         Raises:
@@ -1809,7 +1832,7 @@ class SandboxWorkspaceService:
             )
         return await self._bytes_from(ctx, row, await self._browsable(ctx, row), path)
 
-    async def purge_project(self, ctx: AuthContext, project: Project) -> None:
+    async def purge_project(self, ctx: Principal, project: Project) -> None:
         """Remove every container a project has had from its host, before the project goes.
 
         Every one, not the latest: a project moved to another sandbox connection
@@ -2174,7 +2197,7 @@ class SandboxWorkspaceService:
         await workspace.sandbox.destroy(ref)
 
     async def retire_project_source(
-        self, ctx: AuthContext, *, source_id: UUID, project_id: UUID
+        self, ctx: Principal, *, source_id: UUID, project_id: UUID
     ) -> None:
         """Retire the verified source in the same transaction as target activation."""
         source = await workspace_repo.get(self.db, source_id, organization_id=ctx.organization_id)
@@ -2188,9 +2211,7 @@ class SandboxWorkspaceService:
             await self._purge_remote(ctx, source)
         await workspace_repo.delete(self.db, workspace=source)
 
-    async def cleanup_project_copy(
-        self, ctx: AuthContext, *, connection_id: UUID, key: str
-    ) -> None:
+    async def cleanup_project_copy(self, ctx: Principal, *, connection_id: UUID, key: str) -> None:
         """Queue durable cleanup for a private copy left by a lost attempt."""
         await self._purge_remote(
             ctx,
@@ -2202,7 +2223,7 @@ class SandboxWorkspaceService:
             ),
         )
 
-    async def purge_for_conversation(self, ctx: AuthContext, *, conversation_id: UUID) -> int:
+    async def purge_for_conversation(self, ctx: Principal, *, conversation_id: UUID) -> int:
         """Drop every workspace belonging to a conversation being deleted.
 
         The rows would go with it anyway - `conversation_id` cascades - but a
@@ -2243,12 +2264,12 @@ class SandboxWorkspaceService:
             agent_id=agent_id,
         )
         for row in rows:
-            ctx = AuthContext.anonymous(row.organization_id)
+            ctx = Principal.anonymous(row.organization_id)
             await self._purge_remote(ctx, row)
             await workspace_repo.delete(self.db, workspace=row)
         return len(rows)
 
-    async def discard_personal_coding(self, ctx: AuthContext, row: AgentWorkspace) -> None:
+    async def discard_personal_coding(self, ctx: Principal, row: AgentWorkspace) -> None:
         """Queue teardown of an admitted personal task whose cleanup cannot be trusted.
 
         The personal runner supplies its own admitted row, never a model-selected
@@ -2259,7 +2280,7 @@ class SandboxWorkspaceService:
         await self._purge_remote(ctx, row)
         await workspace_repo.delete(self.db, workspace=row)
 
-    async def _purge_remote(self, ctx: AuthContext, row: AgentWorkspace) -> None:
+    async def _purge_remote(self, ctx: Principal, row: AgentWorkspace) -> None:
         """Delete the sandbox behind a workspace whose conversation or project is going.
 
         Both kinds are reached, and the cloud one matters more. A container has
@@ -2312,7 +2333,7 @@ class SandboxWorkspaceService:
             name="workspace-purge",
         )
 
-    async def visible_to(self, ctx: AuthContext) -> list[WorkspaceOverview]:
+    async def visible_to(self, ctx: Principal) -> list[WorkspaceOverview]:
         """The workspaces this caller may see, with what a table needs beside each.
 
         Scoped in the query rather than gated on the route. An operator holding
@@ -2332,11 +2353,15 @@ class SandboxWorkspaceService:
         many conversations reach the files - because the alternative is a client
         that fetches agents and conversations to make a table of hex ids readable.
         """
+        # No listable Action for sandbox workspaces — product Select with
+        # operator vs member reach (connections:manage), not filter_query.
         rows = await workspace_repo.list_for_reader(
             self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            see_all=self._sees_every_workspace(ctx),
+            workspace_repo.listing_select(
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                operator=self._sees_every_workspace(ctx),
+            ),
         )
         recoveries = await workspace_repo.project_recovery_candidates(
             self.db, organization_id=ctx.organization_id
@@ -2347,12 +2372,10 @@ class SandboxWorkspaceService:
                 [row.project_id for row in recoveries if row.project_id is not None],
                 organization_id=ctx.organization_id,
             )
-            visible = await accessible_ids(
-                self.db, ctx, projects, Perm.PROJECTS_VIEW, resource_type=PROJECT
-            )
-            usable = await accessible_ids(
-                self.db, ctx, projects, Perm.PROJECTS_USE, resource_type=PROJECT
-            )
+            principal = ctx
+            authz = AuthorizationService(self.db)
+            visible = await authz.accessible_ids(principal, Action.PROJECTS_VIEW, projects)
+            usable = await authz.accessible_ids(principal, Action.PROJECTS_USE, projects)
             rows.extend(row for row in recoveries if row.project_id in visible & usable)
             rows.sort(
                 key=lambda row: row.last_used_at or datetime.min.replace(tzinfo=UTC), reverse=True
@@ -2423,7 +2446,7 @@ class SandboxWorkspaceService:
             )
         return overviews
 
-    async def _owner_names(self, ctx: AuthContext, rows: list[AgentWorkspace]) -> dict[UUID, str]:
+    async def _owner_names(self, ctx: Principal, rows: list[AgentWorkspace]) -> dict[UUID, str]:
         """Whose each of these workspaces is, by workspace id.
 
         One grouped query, like the agent names beside it. Only the refs that are
@@ -2453,7 +2476,7 @@ class SandboxWorkspaceService:
         return named
 
     @staticmethod
-    def _sees_every_workspace(ctx: AuthContext) -> bool:
+    def _sees_every_workspace(ctx: Principal) -> bool:
         """Whether this caller reads across other people's conversations.
 
         `connections:manage` and nothing else. It is the permission that already
@@ -2464,7 +2487,7 @@ class SandboxWorkspaceService:
         return PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
 
     async def measured(
-        self, ctx: AuthContext, overviews: list[WorkspaceOverview], *, hosts: bool, limit: int = 25
+        self, ctx: Principal, overviews: list[WorkspaceOverview], *, hosts: bool, limit: int = 25
     ) -> MeasuredWorkspaces:
         """How many files each workspace holds, and what they come to.
 
@@ -2510,7 +2533,7 @@ class SandboxWorkspaceService:
             truncated=hosts and containers > limit,
         )
 
-    async def flat_files(self, ctx: AuthContext, *, limit: int = 25) -> FlatFileListing:
+    async def flat_files(self, ctx: Principal, *, limit: int = 25) -> FlatFileListing:
         """Every file this caller can see, in one list, with its workspace named.
 
         The "which agent is holding a copy of that CSV" view. Asking it of the
@@ -2531,7 +2554,7 @@ class SandboxWorkspaceService:
         async with self._sharing_archives():
             return await self._flat_files(ctx, limit=limit)
 
-    async def _flat_files(self, ctx: AuthContext, *, limit: int) -> FlatFileListing:
+    async def _flat_files(self, ctx: Principal, *, limit: int) -> FlatFileListing:
         overviews = await self.visible_to(ctx)
         files: list[FlatEntry] = []
         # A budget across the whole request, not per workspace: a host's thumbnail
@@ -2580,7 +2603,7 @@ class SandboxWorkspaceService:
         )
 
     async def _entries_of(
-        self, ctx: AuthContext, rows: list[AgentWorkspace]
+        self, ctx: Principal, rows: list[AgentWorkspace]
     ) -> list[WorkspaceContents]:
         """What each of several workspaces holds, in the order they were given.
 
@@ -2615,7 +2638,7 @@ class SandboxWorkspaceService:
         return [answers[index] for index in range(len(rows))]
 
     async def _host_trees(
-        self, ctx: AuthContext, rows: list[AgentWorkspace]
+        self, ctx: Principal, rows: list[AgentWorkspace]
     ) -> list[WorkspaceContents]:
         """What each of several workspaces on one host holds, in one request to it.
 
@@ -2660,7 +2683,7 @@ class SandboxWorkspaceService:
         return contents
 
     async def _host_thumbnails(
-        self, ctx: AuthContext, row: AgentWorkspace, paths: list[str]
+        self, ctx: Principal, row: AgentWorkspace, paths: list[str]
     ) -> dict[str, str]:
         """Thumbnails for a host's images, the ones :func:`thumbnail_picks` chose.
 
@@ -2678,7 +2701,7 @@ class SandboxWorkspaceService:
         )
         return {path: tile for path, tile in zip(paths, tiles, strict=True) if tile is not None}
 
-    async def _host_thumbnail(self, ctx: AuthContext, row: AgentWorkspace, path: str) -> str | None:
+    async def _host_thumbnail(self, ctx: Principal, row: AgentWorkspace, path: str) -> str | None:
         """One host image drawn as a tile, or `None` for the glyph."""
         try:
             raw = await self._read_bytes_from(ctx, row, path)
@@ -2690,7 +2713,7 @@ class SandboxWorkspaceService:
         return await run_blocking(thumbnail_of, path, raw)
 
     async def origins(
-        self, ctx: AuthContext, *, conversation_id: UUID
+        self, ctx: Principal, *, conversation_id: UUID
     ) -> ConversationWorkspaceOrigins:
         """Actual, still-authorized file origins; resolve by identity, never by fallback path."""
         from app.services.conversation import ConversationService
@@ -2710,11 +2733,13 @@ class SandboxWorkspaceService:
         agent_ids = [ref.workspace_id for ref in limited if ref.kind == "agent"]
         agent_rows = await workspace_repo.list_for_reader(
             self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            see_all=self._sees_every_workspace(ctx),
-            workspace_ids=agent_ids,
-            readable_conversation_id=conversation_id,
+            workspace_repo.listing_select(
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                operator=self._sees_every_workspace(ctx),
+                workspace_ids=agent_ids,
+                readable_conversation_id=conversation_id,
+            ),
         )
         project_ids = list(
             dict.fromkeys(
@@ -2732,12 +2757,11 @@ class SandboxWorkspaceService:
             self.db, project_ids, organization_id=ctx.organization_id
         )
         projects = {project.id: project for project in project_rows_read}
-        visible = await accessible_ids(
-            self.db, ctx, list(projects.values()), Perm.PROJECTS_VIEW, resource_type=PROJECT
-        )
-        usable = await accessible_ids(
-            self.db, ctx, list(projects.values()), Perm.PROJECTS_USE, resource_type=PROJECT
-        )
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        project_list = list(projects.values())
+        visible = await authz.accessible_ids(principal, Action.PROJECTS_VIEW, project_list)
+        usable = await authz.accessible_ids(principal, Action.PROJECTS_USE, project_list)
         project_rows = await workspace_repo.active_for_projects(
             self.db, organization_id=ctx.organization_id, project_ids=list(visible & usable)
         )
@@ -2782,7 +2806,7 @@ class SandboxWorkspaceService:
         )
 
     async def files_of(
-        self, ctx: AuthContext, workspace_id: UUID
+        self, ctx: Principal, workspace_id: UUID
     ) -> tuple[AgentWorkspace, WorkspaceContents]:
         """One workspace's files, addressed by its own id.
 
@@ -2806,7 +2830,7 @@ class SandboxWorkspaceService:
         row = await self._workspace_of(ctx, workspace_id)
         return row, await self._browsable(ctx, row)
 
-    async def _workspace_of(self, ctx: AuthContext, workspace_id: UUID) -> AgentWorkspace:
+    async def _workspace_of(self, ctx: Principal, workspace_id: UUID) -> AgentWorkspace:
         """The workspace by its id, when this caller may read it - see :meth:`files_of`."""
         row = await workspace_repo.get(self.db, workspace_id, organization_id=ctx.organization_id)
         if row is None or not await self._may_read(ctx, row):
@@ -2816,14 +2840,14 @@ class SandboxWorkspaceService:
         return row
 
     async def _conversation_workspace(
-        self, ctx: AuthContext, conversation_id: UUID
+        self, ctx: Principal, conversation_id: UUID
     ) -> AgentWorkspace | None:
         """The workspace a conversation works in, if any - see :meth:`listing`."""
         return await workspace_repo.kept_for_conversation(
             self.db, organization_id=ctx.organization_id, conversation_id=conversation_id
         )
 
-    async def _browsable(self, ctx: AuthContext, row: AgentWorkspace) -> WorkspaceContents:
+    async def _browsable(self, ctx: Principal, row: AgentWorkspace) -> WorkspaceContents:
         """A workspace's browsable entries, without tiles.
 
         What reading one file needs: whether the path is listed. Tiles are for a
@@ -2838,7 +2862,7 @@ class SandboxWorkspaceService:
             truncated=contents.truncated,
         )
 
-    async def _tiled(self, ctx: AuthContext, row: AgentWorkspace) -> WorkspaceContents:
+    async def _tiled(self, ctx: Principal, row: AgentWorkspace) -> WorkspaceContents:
         """A workspace's browsable entries, with what each file's tile draws."""
         contents = await self._browsable(ctx, row)
         previews, thumbnails, _budget = await self._tiles(
@@ -2850,7 +2874,7 @@ class SandboxWorkspaceService:
         return replace(contents, previews=previews, thumbnails=thumbnails)
 
     async def _tiles(
-        self, ctx: AuthContext, row: AgentWorkspace, files: list[FileInfo], budget: int
+        self, ctx: Principal, row: AgentWorkspace, files: list[FileInfo], budget: int
     ) -> tuple[dict[str, str], dict[str, str], int]:
         """Each file's preview and thumbnail, by path, and what is left of the budget.
 
@@ -2882,7 +2906,7 @@ class SandboxWorkspaceService:
             return previews, thumbnails, budget
         return {}, await self._host_thumbnails(ctx, row, paths), budget
 
-    async def _may_read(self, ctx: AuthContext, row: AgentWorkspace) -> bool:
+    async def _may_read(self, ctx: Principal, row: AgentWorkspace) -> bool:
         """Whether this caller reaches one workspace by id.
 
         The same three predicates the listing applies, asked of one row - and asked
@@ -2916,12 +2940,8 @@ class SandboxWorkspaceService:
             )
             return (
                 project is not None
-                and await resolve_access(
-                    self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
-                )
-                and await resolve_access(
-                    self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-                )
+                and await _authorized(self.db, ctx, project, Perm.PROJECTS_VIEW)
+                and await _authorized(self.db, ctx, project, Perm.PROJECTS_USE)
             )
         if row.scope == "conversation" and row.conversation_id is not None:
             from app.services.conversation import ConversationService
@@ -2942,13 +2962,15 @@ class SandboxWorkspaceService:
             return True
         visible = await workspace_repo.list_for_reader(
             self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            see_all=False,
+            workspace_repo.listing_select(
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                operator=False,
+            ),
         )
         return any(candidate.id == row.id for candidate in visible)
 
-    async def read_bytes_of(self, ctx: AuthContext, workspace_id: UUID, *, path: str) -> bytes:
+    async def read_bytes_of(self, ctx: Principal, workspace_id: UUID, *, path: str) -> bytes:
         """One file as bytes, for a download or an image preview.
 
         Bytes rather than text because the two are not interchangeable for the files
@@ -2972,7 +2994,7 @@ class SandboxWorkspaceService:
         row = await self._workspace_of(ctx, workspace_id)
         return await self._bytes_from(ctx, row, await self._browsable(ctx, row), path)
 
-    async def read_bytes(self, ctx: AuthContext, *, conversation_id: UUID, path: str) -> bytes:
+    async def read_bytes(self, ctx: Principal, *, conversation_id: UUID, path: str) -> bytes:
         """One file as bytes, addressed through the conversation that holds it.
 
         The sibling of :meth:`read_bytes_of`, and both exist for the reason the two
@@ -2997,7 +3019,7 @@ class SandboxWorkspaceService:
         return await self._bytes_from(ctx, row, await self._browsable(ctx, row), path)
 
     async def _bytes_from(
-        self, ctx: AuthContext, row: AgentWorkspace, contents: WorkspaceContents, path: str
+        self, ctx: Principal, row: AgentWorkspace, contents: WorkspaceContents, path: str
     ) -> bytes:
         """One file's bytes out of a workspace already resolved and authorised.
 
@@ -3031,7 +3053,7 @@ class SandboxWorkspaceService:
         return raw
 
     async def _read_bytes_from(
-        self, ctx: AuthContext, row: AgentWorkspace, path: str, *, unlisted: bool = False
+        self, ctx: Principal, row: AgentWorkspace, path: str, *, unlisted: bool = False
     ) -> bytes | None:
         """One file's bytes off a container-backed host's volume.
 
@@ -3063,9 +3085,7 @@ class SandboxWorkspaceService:
                     message=_reason(exc), details={"workspace_id": str(row.id), "path": path}
                 ) from exc
 
-    async def folder_zip(
-        self, ctx: AuthContext, *, conversation_id: UUID, folder: str
-    ) -> FolderZip:
+    async def folder_zip(self, ctx: Principal, *, conversation_id: UUID, folder: str) -> FolderZip:
         """One folder of a conversation's workspace as a `.zip`, streamed.
 
         Addressed through the conversation for the reason :meth:`read_bytes` is:
@@ -3112,7 +3132,7 @@ class SandboxWorkspaceService:
         return FolderZip(name=name, chunks=self._zipped(ctx, row, members))
 
     async def _zip_listing(
-        self, ctx: AuthContext, row: AgentWorkspace, folder: str
+        self, ctx: Principal, row: AgentWorkspace, folder: str
     ) -> list[FileInfo]:
         """Every entry under `folder`, or a refusal - never a listing cut short.
 
@@ -3160,7 +3180,7 @@ class SandboxWorkspaceService:
         return [itself, *tree.entries]
 
     async def _zipped(
-        self, ctx: AuthContext, row: AgentWorkspace, members: list[tuple[str, str]]
+        self, ctx: Principal, row: AgentWorkspace, members: list[tuple[str, str]]
     ) -> AsyncIterator[bytes]:
         """The zip's bytes, reading each file as its turn comes.
 
@@ -3201,7 +3221,7 @@ class SandboxWorkspaceService:
             async for chunk in stream_zip(members, read):
                 yield chunk
 
-    async def read_file_of(self, ctx: AuthContext, workspace_id: UUID, *, path: str) -> str | None:
+    async def read_file_of(self, ctx: Principal, workspace_id: UUID, *, path: str) -> str | None:
         """One file's text from a workspace addressed by its own id."""
         row = await self._workspace_of(ctx, workspace_id)
         located = _locate(row, await self._browsable(ctx, row), path)
@@ -3210,7 +3230,7 @@ class SandboxWorkspaceService:
         return await self._read_from(ctx, row, located.path, unlisted=located.unlisted)
 
     async def listing(
-        self, ctx: AuthContext, *, conversation_id: UUID
+        self, ctx: Principal, *, conversation_id: UUID
     ) -> tuple[AgentWorkspace, WorkspaceContents] | None:
         """The files a conversation's workspace holds, and the row describing it.
 
@@ -3228,7 +3248,7 @@ class SandboxWorkspaceService:
             return None
         return row, await self._tiled(ctx, row)
 
-    async def _entries(self, ctx: AuthContext, row: AgentWorkspace) -> WorkspaceContents:
+    async def _entries(self, ctx: Principal, row: AgentWorkspace) -> WorkspaceContents:
         if row.backend == "state":
             return WorkspaceContents(
                 entries=stored_entries(dict(row.files or {}), row.directories or ())
@@ -3279,7 +3299,7 @@ class SandboxWorkspaceService:
             )
         return list(tree.entries), tree.truncated
 
-    async def _remote_entries(self, ctx: AuthContext, row: AgentWorkspace) -> WorkspaceContents:
+    async def _remote_entries(self, ctx: Principal, row: AgentWorkspace) -> WorkspaceContents:
         try:
             async with self._archive(ctx, row, timeout=_BROWSE_TIMEOUT_SECONDS) as archive:
                 if archive is None:
@@ -3310,7 +3330,7 @@ class SandboxWorkspaceService:
             )
             return _unreadable_contents(row, exc)
 
-    async def read_text(self, ctx: AuthContext, *, conversation_id: UUID, path: str) -> str | None:
+    async def read_text(self, ctx: Principal, *, conversation_id: UUID, path: str) -> str | None:
         """One file's text, or `None` when there is no such workspace or file."""
         row = await self._conversation_workspace(ctx, conversation_id)
         if row is None:
@@ -3318,7 +3338,7 @@ class SandboxWorkspaceService:
         return await self._read_from(ctx, row, path)
 
     async def _read_from(
-        self, ctx: AuthContext, row: AgentWorkspace, path: str, *, unlisted: bool = False
+        self, ctx: Principal, row: AgentWorkspace, path: str, *, unlisted: bool = False
     ) -> str | None:
         """One file out of one workspace, as its own text.
 
@@ -3380,7 +3400,7 @@ class SandboxWorkspaceService:
 
     @asynccontextmanager
     async def _archive(
-        self, ctx: AuthContext, row: AgentWorkspace, *, timeout: float = DEFAULT_TIMEOUT_SECONDS
+        self, ctx: Principal, row: AgentWorkspace, *, timeout: float = DEFAULT_TIMEOUT_SECONDS
     ) -> AsyncGenerator[Any | None]:
         """A reader for the host volume behind a container-backed workspace.
 
@@ -3423,7 +3443,7 @@ class SandboxWorkspaceService:
             # to make it.
             await asyncio.to_thread(archive.close)
 
-    async def _connection(self, ctx: AuthContext, connection_id: UUID) -> ResolvedConnection:
+    async def _connection(self, ctx: Principal, connection_id: UUID) -> ResolvedConnection:
         """A connection, resolved at most once per service instance.
 
         `resolve` is a query plus a vault unwrap, and `flat_files` asked it per
@@ -3486,7 +3506,7 @@ async def retry_pending_destroys() -> int:
     async with get_db_context() as db:
         service = SandboxWorkspaceService(db)
         for pending in await pending_destroy_repo.claim_due(db, now=now, limit=RETRY_BATCH):
-            ctx = AuthContext.anonymous(pending.organization_id)
+            ctx = Principal.anonymous(pending.organization_id)
             try:
                 resolved = await service.connections.resolve_for_teardown(
                     ctx, pending.connection_id

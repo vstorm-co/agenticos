@@ -15,7 +15,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.db.models.workflow_run import WorkflowRunStatus
@@ -37,8 +36,12 @@ from app.schemas.workflow_stats import (
     WorkflowStatsStep,
     WorkflowSummaryRow,
 )
-from app.services.access import WORKFLOW, resolve_access, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+)
 from app.services.workflow_execution.limits import month_start
 from app.workflows.graph.model import NodeInstance, WorkflowGraph
 
@@ -51,7 +54,7 @@ class WorkflowStatsService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def stats(self, ctx: AuthContext, workflow_id: UUID, *, days: int) -> WorkflowStats:
+    async def stats(self, ctx: Principal, workflow_id: UUID, *, days: int) -> WorkflowStats:
         """The workflow's real runs over the last `days` UTC days, today included.
 
         Raises:
@@ -60,9 +63,15 @@ class WorkflowStatsService:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-        ):
+        if workflow is None:
+            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         now = datetime.now(UTC)
         nodes = {node.id: node for node in (await self._graph(workflow)).nodes}
@@ -102,21 +111,21 @@ class WorkflowStatsService:
             approvals=await self._approvals(nodes, workflow.id, first_day, days, scope),
         )
 
-    async def summary(self, ctx: AuthContext, *, first: date, last: date) -> WorkflowsSummary:
+    async def summary(self, ctx: Principal, *, first: date, last: date) -> WorkflowsSummary:
         """The real runs of every workflow this caller may see, admitted on the UTC days
         from `first` to `last`, and how many of their runs wait for a person now."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        since = datetime.combine(first, datetime.min.time(), tzinfo=UTC)
+        until = datetime.combine(last + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+        runs_q = await authz.filter_query(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            workflow_run_repo.runs_by_workflow_select(
+                organization_id=ctx.organization_id, since=since, until=until
+            ),
         )
-        rows = await workflow_run_repo.runs_by_workflow(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
-            shared_ids=shared or [],
-            since=datetime.combine(first, datetime.min.time(), tzinfo=UTC),
-            until=datetime.combine(last + timedelta(days=1), datetime.min.time(), tzinfo=UTC),
-        )
+        rows = await workflow_run_repo.fetch_runs_by_workflow(self.db, runs_q)
         per: dict[UUID, WorkflowSummaryRow] = {}
         succeeded = 0
         for row in rows:
@@ -131,41 +140,54 @@ class WorkflowStatsService:
             elif row.status == WorkflowRunStatus.SUCCEEDED.value:
                 succeeded += int(row.runs)
         busiest = sorted(per.values(), key=lambda entry: (-entry.runs, entry.name))
+        waiting_q = await authz.filter_query(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            workflow_run_repo.count_waiting_on_people_select(organization_id=ctx.organization_id),
+        )
         return WorkflowsSummary(
             runs=sum(entry.runs for entry in per.values()),
             succeeded=succeeded,
             failed=sum(entry.failed for entry in per.values()),
             cost_usd=sum(entry.cost_usd for entry in per.values()),
-            needs_you=await workflow_run_repo.count_waiting_on_people(
-                self.db,
-                organization_id=ctx.organization_id,
-                user_id=ctx.subject_id,
-                view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
-                shared_ids=shared or [],
-            ),
+            needs_you=await workflow_run_repo.fetch_count(self.db, waiting_q),
             workflows=busiest[:5],
         )
 
     async def approvals_summary(
-        self, ctx: AuthContext, *, first: date, last: date
+        self, ctx: Principal, *, first: date, last: date
     ) -> WorkflowApprovalsSummary:
         """The approval outcomes of every workflow this caller may see, for requests
         asked on the UTC days from `first` to `last`; the five with the most requests
         are named. Counts and times only: no request text is read."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        since = datetime.combine(first, datetime.min.time(), tzinfo=UTC)
+        until = datetime.combine(last + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+        total_q = await authz.filter_query(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            workflow_approval_repo.outcome_figures_select(
+                organization_id=ctx.organization_id,
+                since=since,
+                until=until,
+                level="total",
+            ),
         )
-        scope: dict[str, Any] = {
-            "organization_id": ctx.organization_id,
-            "since": datetime.combine(first, datetime.min.time(), tzinfo=UTC),
-            "until": datetime.combine(last + timedelta(days=1), datetime.min.time(), tzinfo=UTC),
-            # A caller whose role reaches every workflow is not narrowed.
-            "visible_to_user_id": None if shared is None else ctx.subject_id,
-            "view_scope": PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
-            "shared_ids": shared,
-        }
-        (total,) = await workflow_approval_repo.outcome_figures(self.db, **scope, level="total")
-        rows = await workflow_approval_repo.outcome_figures(self.db, **scope, level="workflow")
+        (total,) = await workflow_approval_repo.fetch_outcome_figures(
+            self.db, total_q, level="total"
+        )
+        rows_q = await authz.filter_query(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            workflow_approval_repo.outcome_figures_select(
+                organization_id=ctx.organization_id,
+                since=since,
+                until=until,
+                level="workflow",
+            ),
+        )
+        rows = await workflow_approval_repo.fetch_outcome_figures(self.db, rows_q, level="workflow")
         busiest = sorted(rows, key=lambda row: (-row.requests, cast(str, row.name)))
         return WorkflowApprovalsSummary(
             **_outcomes(total).model_dump(),

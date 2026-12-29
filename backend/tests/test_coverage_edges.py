@@ -18,10 +18,11 @@ from app.agents.capabilities.budget import BudgetExceeded, BudgetScope
 from app.agents.capabilities.web_research._search import SearchUnavailable, search
 from app.agents.observability import instrument_agent
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import SecretCondition
 from app.db.models.agent_run import ApprovalStatus, RunStatus, RunSurface
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 
 SEARCH = "app.agents.capabilities.web_research._search"
 
@@ -84,7 +85,6 @@ class TestPerAgentTracing:
             attached = instrument_agent(
                 agent, token="pylf_token", service_name="acme", environment="production"
             )
-
         assert attached is True
         instance.instrument_pydantic_ai.assert_called_once_with(agent, include_content=True)
         assert configure.call_args.kwargs["service_name"] == "acme"
@@ -93,9 +93,10 @@ class TestPerAgentTracing:
         """Configuring starts an exporter and a flush thread; doing it per run
         would leak one of each per conversation."""
         with patch("logfire.configure", return_value=MagicMock()) as configure:
-            instrument_agent(agent := MagicMock(), token="same", service_name="s", environment="e")
+            instrument_agent(
+                (agent := MagicMock()), token="same", service_name="s", environment="e"
+            )
             instrument_agent(agent, token="same", service_name="s", environment="e")
-
         configure.assert_called_once()
 
     def test_a_configuration_failure_is_swallowed(self):
@@ -132,11 +133,9 @@ class TestConditionalSecrets:
         definition.secret = MagicMock()
         definition.validate_config.side_effect = BadRequestError(message="bad config")
         binding = MagicMock(id="web_research", config={"method": 42}, secret_id=None)
-
         problems = await AgentRegistryService(MagicMock())._secret_problems(
             _ctx(), binding, definition
         )
-
         assert problems == []
 
     @pytest.mark.anyio
@@ -152,11 +151,9 @@ class TestConditionalSecrets:
         definition.validate_config.return_value = MagicMock()
         binding = MagicMock(id="web_research", config={"method": "duckduckgo"})
         binding.secret_id = None
-
         problems = await AgentRegistryService(MagicMock())._secret_problems(
             _ctx(), binding, definition
         )
-
         assert problems == []
 
     @pytest.mark.anyio
@@ -172,7 +169,6 @@ class TestConditionalSecrets:
         definition.validate_config.return_value = MagicMock()
         binding = MagicMock(id="web_research", config={"method": "duckduckgo"})
         binding.secret_id = uuid.uuid4()
-
         with patch(
             "app.services.agent_registry.organization_secret_repo.get",
             new=AsyncMock(return_value=None),
@@ -180,13 +176,22 @@ class TestConditionalSecrets:
             problems = await AgentRegistryService(MagicMock())._secret_problems(
                 _ctx(), binding, definition
             )
-
         assert len(problems) == 1
         assert "does not have" in problems[0]
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _notifier() -> MagicMock:
@@ -215,12 +220,9 @@ class TestRunNotifications:
                 error="Monthly budget exhausted",
                 budget_scope=BudgetScope.ORGANIZATION,
             )
-
         notifications.return_value.routine_result.assert_awaited_once()
         kwargs = notifications.return_value.budget_exceeded.call_args.kwargs
         assert kwargs["reason"] == "Monthly budget exhausted"
-        # Carried through, not re-derived: it decides whether the agent's own
-        # audience is consulted or the organization's administrators are.
         assert kwargs["scope"] is BudgetScope.ORGANIZATION
         assert kwargs["limit_usd"] is None
 
@@ -245,7 +247,6 @@ class TestRunNotifications:
                 budget_scope=refusal.scope,
                 budget=refusal,
             )
-
         kwargs = notifications.return_value.budget_exceeded.call_args.kwargs
         assert kwargs["limit_usd"] == Decimal("0.0005")
         assert kwargs["spent_usd"] == Decimal("0.0008")
@@ -258,7 +259,6 @@ class TestRunNotifications:
             MagicMock(tool_id="already_decided", status=ApprovalStatus.APPROVED.value),
         ]
         run = MagicMock(id=uuid.uuid4(), organization_id=uuid.uuid4(), cost_usd=Decimal(0))
-
         with (
             patch(
                 "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -277,9 +277,6 @@ class TestRunNotifications:
                 error=None,
                 budget_scope=None,
             )
-
-        # Only what is still waiting: naming a decided call would send somebody
-        # to a queue with nothing in it.
         passed = notifications.return_value.approval_requested.call_args.kwargs["approvals"]
         assert [approval.tool_id for approval in passed] == ["send_email"]
 
@@ -302,7 +299,6 @@ class TestRunNotifications:
                     error=None,
                     budget_scope=None,
                 )
-
             notifications.return_value.budget_exceeded.assert_not_called()
             notifications.return_value.approval_requested.assert_not_called()
             notifications.return_value.run_completed.assert_not_called()
@@ -325,7 +321,6 @@ class TestRunNotifications:
                     error=None,
                     budget_scope=None,
                 )
-
             notifications.return_value.run_completed.assert_not_called()
             notifications.return_value.run_failed.assert_not_called()
 
@@ -345,7 +340,6 @@ class TestRunNotifications:
                 error=None,
                 budget_scope=None,
             )
-
         notifications.return_value.run_completed.assert_not_called()
         notifications.return_value.run_failed.assert_not_called()
 
@@ -365,7 +359,6 @@ class TestRunNotifications:
                 error=None,
                 budget_scope=None,
             )
-
         notifications.return_value.run_completed.assert_awaited_once_with(run, agent=agent)
 
     @pytest.mark.anyio
@@ -384,7 +377,6 @@ class TestRunNotifications:
                 error=None,
                 budget_scope=None,
             )
-
         notifications.return_value.run_completed.assert_not_called()
 
     @pytest.mark.anyio
@@ -403,7 +395,6 @@ class TestRunNotifications:
                 error="Stopped: the agent called `search` 4 times in a row.",
                 budget_scope=None,
             )
-
         notifications.return_value.run_failed.assert_awaited_once_with(
             run, agent=agent, error="Stopped: the agent called `search` 4 times in a row."
         )
@@ -424,10 +415,8 @@ class TestRunNotifications:
                 error="provider timeout",
                 budget_scope=None,
             )
-
         notifications.return_value.run_failed.assert_awaited_once_with(
             run, agent=agent, error="provider timeout"
         )
-
         notifications.return_value.budget_exceeded.assert_not_called()
         notifications.return_value.approval_requested.assert_not_called()

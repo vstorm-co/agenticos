@@ -30,13 +30,14 @@ from app.agents.spec import (
 )
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_trigger_repo
 from app.schemas.agent_trigger import TriggerCreate
@@ -55,6 +56,8 @@ from app.schemas.routine_tool_keys import (
     RoutineMcpToolKey,
 )
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization import OrganizationService
 from app.services.routine_access import (
     RoutineAccessService,
@@ -77,7 +80,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @dataclass
 class World:
-    ctx: AuthContext
+    ctx: Principal
     org: Organization
     member: OrganizationMember
     agent: Agent
@@ -140,7 +143,19 @@ async def world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
     )
     db.add(trigger)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     trigger.approved_sources = (await RoutineAccessService(db).initial(ctx, trigger)).model_dump(
         mode="json"
     )
@@ -162,7 +177,7 @@ def call(name: str) -> ToolDefinition:
     return ToolDefinition(name=name, capability_id="sandbox")
 
 
-async def access(db: AsyncSession, world: World, ctx: AuthContext | None = None):
+async def access(db: AsyncSession, world: World, ctx: Principal | None = None):
     return await AgentTriggerService(db).access(ctx or world.ctx, world.agent.id, world.trigger.id)
 
 
@@ -170,7 +185,7 @@ async def save(
     db: AsyncSession,
     world: World,
     *tools: dict[str, str],
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     token: str | None = None,
     **update: object,
 ) -> RoutineAccessReview:
@@ -211,7 +226,7 @@ async def publish(db: AsyncSession, world: World, spec: AgentSpec) -> None:
 
 async def become(db: AsyncSession, world: World, role: str) -> None:
     world.member.role = role
-    world.ctx = replace(world.ctx, role=role)
+    world.ctx = replace(world.ctx, active_member_role=role)
     await db.flush()
 
 
@@ -428,11 +443,13 @@ async def test_only_the_creator_in_person_may_review_or_save(
 
 
 async def test_an_impersonated_owner_cannot_review(db: AsyncSession, world: World) -> None:
-    set_impersonator(uuid4())
+    impersonator = uuid4()
+    set_impersonator(impersonator)
+    ctx = replace(world.ctx, impersonator_id=impersonator)
     try:
         with pytest.raises(AuthorizationError):
-            await access(db, world)
-        assert not in_console(world.ctx)
+            await access(db, world, ctx)
+        assert not in_console(ctx)
     finally:
         set_impersonator(None)
 
@@ -1623,35 +1640,48 @@ async def test_off_or_ask_on_a_connections_tool_binds_a_delegate_calling_it(
 async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(
     db: AsyncSession, world: World
 ) -> None:
-    async def visible(user_id: UUID, *, shared: list[UUID]) -> set[UUID]:
-        rows = await agent_trigger_repo.list_visible_by_ids(
-            db,
+    async def visible(ctx: Principal, trigger_ids: list[UUID] | None = None) -> set[UUID]:
+        asked = [world.trigger.id, uuid4()] if trigger_ids is None else trigger_ids
+        query = agent_trigger_repo.visible_by_ids_select(
             organization_id=world.org.id,
-            user_id=user_id,
-            view_scope=Scope.SHARED,
-            shared_ids=shared,
-            trigger_ids=[world.trigger.id, uuid4()],
+            user_id=ctx.user_id,
+            trigger_ids=asked,
         )
+        if query is None:
+            return set()
+        query = await AuthorizationService(db).filter_query(ctx, Action.AGENTS_VIEW, query)
+        rows = await agent_trigger_repo.fetch_select(db, query)
         return {row.id for row in rows}
 
-    stranger = uuid4()
-    assert await visible(world.ctx.user_id, shared=[]) == {world.trigger.id}
+    person = User(email=f"{uuid4()}@example.com", hashed_password="x")
+    db.add(person)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=world.org.id, user_id=person.id, role="member"))
+    await db.flush()
+    stranger = replace(
+        world.ctx,
+        user_id=person.id,
+        active_member_role=OrgRoleName.MEMBER,
+        custom_role_id=None,
+        role_perms=None,
+    )
+    assert await visible(world.ctx) == {world.trigger.id}
     # A private agent's routine is hidden until the agent is shared.
-    assert await visible(stranger, shared=[]) == set()
-    assert await visible(stranger, shared=[world.agent.id]) == {world.trigger.id}
+    assert await visible(stranger) == set()
+    db.add(
+        ResourceGrant(
+            organization_id=world.org.id,
+            resource_type="agent",
+            resource_id=world.agent.id,
+            subject_user_id=person.id,
+            level="read",
+        )
+    )
+    await db.flush()
+    assert await visible(stranger) == {world.trigger.id}
     # A one-shot routine stays its creator's even on a shared agent.
     world.trigger.one_shot = True
     await db.flush()
-    assert await visible(stranger, shared=[world.agent.id]) == set()
-    assert await visible(world.ctx.user_id, shared=[]) == {world.trigger.id}
-    assert (
-        await agent_trigger_repo.list_visible_by_ids(
-            db,
-            organization_id=world.org.id,
-            user_id=stranger,
-            view_scope=Scope.ALL,
-            shared_ids=[],
-            trigger_ids=[],
-        )
-        == []
-    )
+    assert await visible(stranger) == set()
+    assert await visible(world.ctx) == {world.trigger.id}
+    assert await visible(stranger, []) == set()

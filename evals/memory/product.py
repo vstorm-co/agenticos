@@ -26,16 +26,16 @@ from app.agents.spec import AgentSpec, CapabilityBindingSpec, ModelSettingsSpec
 from app.core.background import drain
 from app.core.exceptions import AppException
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation import Conversation
 from app.db.models.credential import ModelProfile
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import MemoryClaim
 from app.db.session import get_db_context
-from app.services.access import member_context
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService, PreparedRun
+from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.transcript import RecordedToolCall
 
 ARCHIVE_INSTRUCTIONS = (
@@ -93,7 +93,7 @@ class Replay:
     usage: AgentUsage
 
     async def chat(
-        self, ctx: AuthContext, instructions: str, prompt: str, *, read_only: bool
+        self, ctx: Principal, instructions: str, prompt: str, *, read_only: bool
     ) -> tuple[str, list[RecordedToolCall]]:
         calls: list[RecordedToolCall] = []
         remaining = self.usage.remaining()
@@ -140,8 +140,8 @@ class Replay:
         before_output = self.usage.output_tokens
         async with AsyncSession(self.engine) as db:
             user_id = await seed_user(db, self.starter)
-            ctx = await member_context(
-                db, organization_id=self.starter.organization_id, user_id=user_id
+            ctx = await PrincipalService(db).for_member(
+                organization_id=self.starter.organization_id, user_id=user_id
             )
             if ctx is None:
                 raise ValueError("The benchmark member could not open a private chat.")

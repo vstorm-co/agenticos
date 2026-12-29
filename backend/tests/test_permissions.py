@@ -20,7 +20,6 @@ from app.core.permissions import (
     NOT_IN_CUSTOM_ROLES,
     RESOURCE_PERMS,
     ROLE_PERMS,
-    AuthContext,
     OrgRoleName,
     Perm,
     Scope,
@@ -30,18 +29,24 @@ from app.core.permissions import (
     parse_role_perms,
     role_has,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.personal_policy import in_person_for
 
 pytestmark = pytest.mark.security
 
 
-def _ctx(role: str, *, is_app_admin: bool = False) -> AuthContext:
-    return AuthContext(
+def _ctx(role: str, *, is_app_admin: bool = False) -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=role,
-        is_app_admin=is_app_admin,
+        active_member_role=role,
+        account_is_app_admin=is_app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -149,7 +154,7 @@ class TestScopeOrdering:
                 compare(Scope.OWN, "shared")
 
 
-class TestAuthContext:
+class TestPrincipalPermissions:
     def test_member_edits_only_their_own(self):
         ctx = _ctx(OrgRoleName.MEMBER)
         assert PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.OWN
@@ -302,7 +307,7 @@ class TestRequireDependency:
             {
                 "api_key_id": uuid.uuid4(),
                 "key_scopes": frozenset({Perm.PERSONAL_CONSENT}),
-                "role": "viewer",
+                "active_member_role": "viewer",
             },
             False,
         ),
@@ -338,7 +343,17 @@ class TestRequireDependency:
 )
 def test_acts_in_person_is_the_person_or_a_key_they_issued(changes, in_person) -> None:
     """Standing consent needs its explicit key scope; a private chat keeps its live authority."""
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert in_person_for(dataclasses.replace(ctx, **changes)) is in_person
 
 
@@ -354,18 +369,33 @@ def test_acts_in_person_is_the_person_or_a_key_they_issued(changes, in_person) -
 )
 def test_runs_for_member_is_a_person_or_a_routines_author(changes, member) -> None:
     """A publisher standing in for a visitor lends authority nobody chose to lend."""
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert dataclasses.replace(ctx, **changes).runs_for_member is member
 
 
 @pytest.mark.anyio
 async def test_any_permission_gate_accepts_workflow_key_but_preserves_key_ceiling() -> None:
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role="owner",
-        api_key_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.WORKFLOWS_CREATE}),
+        deployment_admin_granted=False,
+        api_key_id=uuid.uuid4(),
     )
     dependency = require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE)
     assert await dependency(ctx) is ctx
@@ -378,8 +408,17 @@ async def test_any_permission_gate_accepts_workflow_key_but_preserves_key_ceilin
 class TestCustomRoles:
     def test_a_context_holds_exactly_its_custom_roles_grants(self):
         grants = ((Perm.AGENTS_VIEW, Scope.ALL), (Perm.BUDGETS_MANAGE, Scope.ALL))
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=CUSTOM_ROLE, role_perms=grants
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=CUSTOM_ROLE,
+            role_perms=grants,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         assert PrincipalService.effective_permissions(ctx) == dict(grants)
         assert PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE) and not PrincipalService.holds(
@@ -388,16 +427,22 @@ class TestCustomRoles:
 
     def test_custom_without_its_grants_holds_nothing(self):
         """A `custom` context built without the role's row must fail closed."""
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=CUSTOM_ROLE)
+        ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role=CUSTOM_ROLE, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         assert PrincipalService.effective_permissions(ctx) == {}
         assert not role_has(CUSTOM_ROLE, Perm.MEMBERS_VIEW)
 
     def test_a_built_in_role_ignores_stray_grants(self):
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.VIEWER,
+            active_member_role=OrgRoleName.VIEWER,
             role_perms=((Perm.ORG_SETTINGS, Scope.ALL),),
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         assert not PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
 

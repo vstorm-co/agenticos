@@ -10,7 +10,8 @@ and the records blocking it come back as the table itself would show them.
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import FilterClause, SortClause
 from app.schemas.table_view import TimelineConfig, TimelineItem, TimelineRead
@@ -40,7 +41,7 @@ class TimelineOperations(CalendarOperations):
 
     async def read_timeline(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         view_id: UUID,
         *,
@@ -123,7 +124,7 @@ class TimelineOperations(CalendarOperations):
 
     async def _items(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         columns: list[ColumnDef],
         timeline: TimelineConfig,
         records: list[RecordRead],

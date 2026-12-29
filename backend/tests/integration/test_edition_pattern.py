@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.audit import AppAdminAuditLog
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
@@ -25,6 +24,7 @@ from app.schemas.document_group import (
     GroupingPreview,
     GroupingSave,
 )
+from app.services.authz.types import Principal
 from app.services.document_group import DocumentGroupService
 from app.services.rag.models import IngestionResult, IngestionStatus
 from app.services.rag_document import RAGDocumentService
@@ -58,7 +58,7 @@ def _with_pattern(preview: GroupingPreview, pattern: Any, **more: Any) -> Groupi
 
 
 async def _set_up(
-    db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, pattern: dict[str, Any]
+    db: AsyncSession, ctx: Principal, kb: KnowledgeBase, pattern: dict[str, Any]
 ) -> EditionOverview:
     """Preview and save a pattern, as somebody who changes nothing in the preview."""
     service = DocumentGroupService(db)
@@ -70,7 +70,7 @@ async def _set_up(
 
 async def _automatic(
     db: AsyncSession, pattern: dict[str, Any] | None = None
-) -> tuple[AuthContext, KnowledgeBase]:
+) -> tuple[Principal, KnowledgeBase]:
     ctx = await owner(db)
     kb = await base(db, ctx)
     await _set_up(db, ctx, kb, {**(pattern or LETTERS), "automatic": True})
@@ -96,7 +96,7 @@ async def _arrives(db: AsyncSession, kb: KnowledgeBase, name: str, **more: Any) 
     return row
 
 
-async def _order(db: AsyncSession, kb: KnowledgeBase, ctx: AuthContext) -> dict[str, list[str]]:
+async def _order(db: AsyncSession, kb: KnowledgeBase, ctx: Principal) -> dict[str, list[str]]:
     overview = await DocumentGroupService(db).overview(ctx, kb.id, EditionQuery())
     return {group.name: [f.filename for f in group.files] for group in overview.groups}
 

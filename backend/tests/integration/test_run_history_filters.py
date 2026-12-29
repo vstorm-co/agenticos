@@ -25,7 +25,7 @@ import pytest
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import InvalidRequestError
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunOrder, RunRating, RunStatus, RunSurface
@@ -41,6 +41,7 @@ from app.repositories.agent_run import (
 from app.repositories.message_rating import get_down_rating_comments_for_messages
 from app.schemas.agent_run import AgentRunRead
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -138,8 +139,18 @@ async def _conversation(db, org: Organization) -> Conversation:
     return conversation
 
 
-def _ctx(org: Organization, user: User) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+def _ctx(org: Organization, user: User) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _listed(db, org: Organization, user: User, **kwargs) -> tuple[list[str], int]:

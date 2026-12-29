@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy import event
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun as AgentRunModel
 from app.db.models.agent_run import ApprovalStatus, RunStatus, RunSurface, ToolApproval
@@ -26,6 +26,8 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import agent_run_repo, message_rating_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.stats import StatsService
 
 pytestmark = pytest.mark.anyio
@@ -381,8 +383,19 @@ class TestTenantAndScopeBoundaries:
             cost=Decimal("9"),
         )
 
-        ctx = AuthContext(
-            user_id=home_owner.id, organization_id=home.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=home_owner.id,
+            organization_id=home.id,
         )
         result = await StatsService(db).usage(
             ctx, from_date=START.date(), to_date=END.date() - timedelta(days=1)
@@ -413,8 +426,19 @@ class TestTenantAndScopeBoundaries:
             db, organization=organization, agent=agent, started_at=START, user_id=colleague.id
         )
 
-        ctx = AuthContext(
-            user_id=colleague.id, organization_id=organization.id, role=OrgRoleName.MEMBER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=colleague.id,
+            organization_id=organization.id,
         )
         result = await StatsService(db).usage(
             ctx, scope="own", from_date=START.date(), to_date=END.date() - timedelta(days=1)
@@ -482,8 +506,19 @@ class TestGroupNarrowing:
 
     async def test_counts_only_the_members_runs_and_reaches_the_group(self, db) -> None:
         organization, owner, _member, group, _agent_ = await self._department(db)
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
 
         result = await StatsService(db).usage(
@@ -498,8 +533,19 @@ class TestGroupNarrowing:
 
     async def test_the_grid_and_the_people_rows_follow_the_group(self, db) -> None:
         organization, owner, member, group, _agent_ = await self._department(db)
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
         service = StatsService(db)
         window = {"from_date": START.date(), "to_date": END.date() - timedelta(days=1)}
@@ -516,8 +562,19 @@ class TestGroupNarrowing:
         foreign = Group(id=uuid.uuid4(), organization_id=elsewhere.id, name="Theirs")
         db.add(foreign)
         await db.flush()
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
 
         with pytest.raises(NotFoundError):
@@ -525,8 +582,19 @@ class TestGroupNarrowing:
 
     async def test_refuses_a_group_with_own_scope(self, db) -> None:
         organization, owner, _member, group, _agent_ = await self._department(db)
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
 
         with pytest.raises(ValidationError):
@@ -649,8 +717,19 @@ class TestSurfacesAndCost:
         )
 
         usage = await StatsService(db).usage(
-            AuthContext(
-                user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+            Principal(
+                active_member_role=OrgRoleName.OWNER.value,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=owner.id,
+                organization_id=organization.id,
             ),
             from_date=START.date(),
             to_date=(END - timedelta(days=1)).date(),
@@ -709,8 +788,19 @@ class TestSurfacesAndCost:
         )
 
         usage = await StatsService(db).usage(
-            AuthContext(
-                user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+            Principal(
+                active_member_role=OrgRoleName.OWNER.value,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=owner.id,
+                organization_id=organization.id,
             ),
             from_date=START.date(),
             to_date=(END - timedelta(days=1)).date(),
@@ -894,10 +984,19 @@ class TestTheGroupingSetsBreakdown:
         event.listen(engine.sync_engine, "before_cursor_execute", record)
         try:
             await StatsService(db).usage(
-                AuthContext(
+                Principal(
+                    active_member_role=OrgRoleName.OWNER.value,
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.NONE
+                    if Execution.REQUEST
+                    in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                    else Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
                     user_id=owner.id,
                     organization_id=organization.id,
-                    role=OrgRoleName.OWNER.value,
                 ),
                 scope="org",
             )
@@ -962,8 +1061,19 @@ class TestScopedRatings:
             rated_at=in_window,
         )
 
-        ctx = AuthContext(
-            user_id=home_owner.id, organization_id=home.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=home_owner.id,
+            organization_id=home.id,
         )
         result = await StatsService(db).ratings_summary(
             ctx, from_date=START.date(), to_date=END.date() - timedelta(days=1)
@@ -1000,8 +1110,19 @@ class TestScopedRatings:
             rated_at=in_window,
         )
 
-        ctx = AuthContext(
-            user_id=colleague.id, organization_id=organization.id, role=OrgRoleName.MEMBER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=colleague.id,
+            organization_id=organization.id,
         )
         result = await StatsService(db).ratings_summary(
             ctx, scope="own", from_date=START.date(), to_date=END.date() - timedelta(days=1)
@@ -1023,8 +1144,19 @@ class TestScopedRatings:
             rated_at=END + timedelta(days=1),
         )
 
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
         result = await StatsService(db).ratings_summary(
             ctx, from_date=START.date(), to_date=END.date() - timedelta(days=1)
@@ -1152,8 +1284,19 @@ class TestVersionRows:
         run.agent_version_id = v1.id
         await db.flush()
 
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
         result = await StatsService(db).usage_by_version(
             ctx,
@@ -1281,8 +1424,19 @@ class TestPersonRows:
                 user_id=someone_else.id,
             )
 
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=organization.id, role=OrgRoleName.MEMBER.value
+        ctx = Principal(
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=organization.id,
         )
         result = await StatsService(db).usage_by_user(
             ctx,

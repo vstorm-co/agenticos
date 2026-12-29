@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_commit
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.repositories import conversation as conversation_repo
 from app.repositories import message_reaction as reaction_repo
 from app.repositories import room_repo
@@ -30,7 +30,7 @@ class MessageReactionService:
         message_id: UUID,
         user_id: UUID,
         organization_id: UUID,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> bool:
         """Refuse a message the reader cannot see, or one that is nobody's words.
 
@@ -95,7 +95,7 @@ class MessageReactionService:
         user_id: UUID,
         organization_id: UUID,
         emoji: str,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> list[ReactionGroup]:
         """Add the reader's emoji (again is a no-op) and return the message's reactions."""
         self._known(emoji)
@@ -113,7 +113,7 @@ class MessageReactionService:
         user_id: UUID,
         organization_id: UUID,
         emoji: str,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> list[ReactionGroup]:
         """Take the reader's emoji off (absent is a no-op) and return what is left."""
         self._known(emoji)

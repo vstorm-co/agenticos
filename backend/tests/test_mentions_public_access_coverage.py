@@ -8,20 +8,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.schemas.mention import Mentionable, MentionRef
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mentions import MentionService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _actor() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER.value)
+def _actor() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _agent(ctx: AuthContext, name: str) -> Agent:
+def _agent(ctx: Principal, name: str) -> Agent:
     return Agent(
         id=uuid4(),
         organization_id=ctx.organization_id,

@@ -30,6 +30,8 @@ from app.db.models.workflow_run import (
 )
 from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService, dispatch_queue
 from app.worker.tasks import workflow_tasks
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
@@ -102,9 +104,19 @@ async def _published(
 
 
 def _ctx(owner: User, org: Organization):
-    from app.core.permissions import AuthContext
-
-    return AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+    )
 
 
 async def _all_jobs(factory: async_sessionmaker[AsyncSession]) -> list[BackgroundJob]:

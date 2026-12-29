@@ -8,9 +8,10 @@ import pytest
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.services import assistant, skill_library
 from app.services.assistant import AssistantService, instructions_fingerprint
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.skills import LibraryRefresh, SkillService
 
 pytestmark = pytest.mark.anyio
@@ -19,7 +20,17 @@ pytestmark = pytest.mark.anyio
 @pytest.fixture
 def installed(monkeypatch):
     service = AssistantService(MagicMock())
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     template = assistant._template()
     skill_id = uuid4()
     spec = AgentSpec(name="Architect", instructions=template.instructions, skill_ids=[skill_id])
@@ -49,7 +60,7 @@ def installed(monkeypatch):
     monkeypatch.setattr(
         SkillService, "refresh_gallery", AsyncMock(return_value=LibraryRefresh.CURRENT)
     )
-    return service, ctx, row, agent, version
+    return (service, ctx, row, agent, version)
 
 
 async def test_archived_assistant_is_left_alone(installed):
@@ -117,7 +128,18 @@ async def test_missing_gallery_key_is_an_explicit_failure(monkeypatch):
     monkeypatch.setattr(skill_library, "gallery_get", lambda key: None)
     with pytest.raises(NotFoundError, match="No such gallery skill"):
         await SkillService(MagicMock()).refresh_gallery(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER), "missing"
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role=OrgRoleName.OWNER,
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
+            ),
+            "missing",
         )
 
 
@@ -192,9 +214,7 @@ async def test_workflow_upgrade_of_an_unpublished_architect_with_nothing_to_add_
     service, ctx, row, agent, version = installed
     agent.current_version_id = None
     service.registry.with_assistant_guidance = AsyncMock(side_effect=lambda agent, spec: spec)
-
     result = await service.refresh(ctx, workflow_support_only=True)
-
     service.registry.save_draft.assert_not_awaited()
     service.registry.publish.assert_not_awaited()
     assert result.instructions == LibraryRefresh.CURRENT and result.published_version is None

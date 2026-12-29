@@ -11,12 +11,12 @@ from pydantic import ValidationError
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent
 from app.db.models.conversation import Conversation
 from app.services import conversation_environment_policy as policy
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization_secret import OrganizationSecretService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -24,7 +24,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     conversation = Conversation(
         id=uuid4(), organization_id=ctx.organization_id, user_id=ctx.user_id
     )
@@ -34,8 +44,7 @@ def case(monkeypatch):
     spec = AgentSpec(name="Published", instructions="Use approved tools")
     admitted = policy.EnvironmentAuthority(ctx, conversation, agent, uuid4(), spec, "agent", None)
     monkeypatch.setattr(
-        "app.services.authz.PrincipalService.for_member",
-        AsyncMock(return_value=ctx),
+        "app.services.authz.PrincipalService.for_member", AsyncMock(return_value=ctx)
     )
     monkeypatch.setattr(
         policy.ConversationService, "get_conversation", AsyncMock(return_value=conversation)
@@ -52,14 +61,13 @@ def case(monkeypatch):
     monkeypatch.setattr(settings, "BROWSER_CDP_ALLOWED_HOSTS", ["browser"])
     monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "http://browser:9222")
     monkeypatch.setattr(settings, "COMPUTER_DAEMON_ALLOWED_HOSTS", ["desktop"])
-    return admitted, AsyncMock()
+    return (admitted, AsyncMock())
 
 
 async def test_removed_or_inactive_owner_cannot_open_or_keep_control(case, monkeypatch):
     admitted, db = case
     monkeypatch.setattr(
-        "app.services.authz.PrincipalService.for_member",
-        AsyncMock(return_value=None),
+        "app.services.authz.PrincipalService.for_member", AsyncMock(return_value=None)
     )
     with pytest.raises(AuthenticationError):
         await policy.current_actor(db, admitted.ctx.organization_id, admitted.ctx.user_id)
@@ -227,13 +235,11 @@ async def test_a_hosted_browser_key_is_not_opened_for_an_address_it_is_not_store
         "app.services.organization_secret.organization_secret_repo.get_many",
         AsyncMock(return_value={row.id: row}),
     )
-
     with (
         patch("app.services.organization_secret.unseal_secret") as unseal,
         pytest.raises(BadRequestError, match="not stored for"),
     ):
         await policy.settings_for(db, admitted, "browser")
-
     unseal.assert_not_called()
 
 
@@ -489,8 +495,7 @@ async def test_managed_browser_uses_selected_service_host_without_cross_host_fal
 
 
 async def test_impersonated_run_lineage_cannot_inherit_personal_browser_authentication(
-    case,
-    monkeypatch: pytest.MonkeyPatch,
+    case, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.repositories import conversation_share
 
@@ -504,10 +509,7 @@ async def test_impersonated_run_lineage_cannot_inherit_personal_browser_authenti
         "resolve",
         AsyncMock(
             return_value=policy.ManagedBrowserAdmission(
-                uuid4(),
-                "http://sandbox:8080",
-                "private-token",
-                "identity",
+                uuid4(), "http://sandbox:8080", "private-token", "identity"
             )
         ),
     )

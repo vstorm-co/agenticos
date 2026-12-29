@@ -31,7 +31,7 @@ from app.agents.mcp import approval_needed
 from app.agents.spec import AgentSpec, McpServerRef, OrgMcpServerRef, PersonalMcpServerRef
 from app.core.audit import record_audit
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import AgentStatus
 from app.db.models.resource_grant import Visibility
 from app.repositories import (
@@ -42,8 +42,11 @@ from app.repositories import (
     member_repo,
 )
 from app.schemas.agent import agent_draft_revision
-from app.services.access import AGENT, resolve_access
+from app.services.access import AGENT
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import AgentTarget, AuthorizationService
+from app.services.authz.list_reach import action_for
+from app.services.authz.types import Principal
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -299,7 +302,7 @@ class McpApprovalUpgradeService:
         return change
 
     async def _apply(
-        self, agent: Agent, change: AgentChange, *, ctx: AuthContext, confirmed: AgentChange | None
+        self, agent: Agent, change: AgentChange, *, ctx: Principal, confirmed: AgentChange | None
     ) -> None:
         """Change one agent from its current row, locked, so a concurrent edit is kept."""
         registry = AgentRegistryService(self.db)
@@ -348,9 +351,7 @@ class McpApprovalUpgradeService:
             logger.info("MCP approval upgrade skipped agent %s: %s", agent.id, exc.message)
             change.skipped = exc.message
 
-    async def _acting(
-        self, agent: Agent, *, owner_id: UUID | None, perm: Perm
-    ) -> AuthContext | None:
+    async def _acting(self, agent: Agent, *, owner_id: UUID | None, perm: Perm) -> Principal | None:
         """The first owner, whose role reaches every agent; else the agent's own owner."""
         from app.services.authz import PrincipalService
 
@@ -361,12 +362,21 @@ class McpApprovalUpgradeService:
         if agent.owner_user_id is None:
             return None
 
-        ctx = await PrincipalService(self.db).for_member(
+        member = await PrincipalService(self.db).for_member(
             organization_id=agent.organization_id, user_id=agent.owner_user_id
         )
-        if ctx is None:
+        if member is None:
             return None
-        return ctx if await resolve_access(self.db, ctx, agent, perm, resource_type=AGENT) else None
+        ctx = member
+        action = action_for(AGENT.key, perm)
+        if action is None:
+            return None
+        decision = await AuthorizationService(self.db).authorize(
+            member,
+            action,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        return ctx if decision.allowed else None
 
     async def _published(self, agent: Agent) -> AgentVersion | None:
         if agent.current_version_id is None:

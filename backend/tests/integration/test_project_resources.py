@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResource
@@ -20,6 +20,8 @@ from app.repositories import agent_repo
 from app.repositories import project_resource as repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.project_resource import ProjectResourceRef
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.portability.content import ProjectContent
 from app.services.portability.projects import create_project
 from app.services.project_resources import ProjectResourceService
@@ -33,10 +35,16 @@ async def test_initial_workflow_is_linked_without_editing_existing_projects(
 ) -> None:
     owner = await _user(db)
     org = await _org(db, owner=owner)
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=owner.id,
         organization_id=org.id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         custom_role_id=uuid4(),
         role_perms=(
             (Perm.PROJECTS_CREATE, Scope.ALL),
@@ -162,17 +170,53 @@ async def test_project_membership_does_not_grant_private_resources_or_cross_tena
     db.add_all([hidden, foreign])
     await db.flush()
     await repo.add(db, project_id=project.id, kind=Kind.AGENT, resource_id=hidden.id)
-    ctx = AuthContext(user_id=reader.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+    ctx = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     service = ProjectResourceService(db)
     assert (await service.list_resources(ctx, project.id)).items == []
-    owner_ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    owner_ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     with pytest.raises(NotFoundError):
         await service.add(
             owner_ctx, project.id, [ProjectResourceRef(kind=Kind.AGENT, resource_id=foreign.id)]
         )
     with pytest.raises(NotFoundError):
         await service.member_ids(
-            AuthContext(user_id=reader.id, organization_id=foreign_org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=reader.id,
+                organization_id=foreign_org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                custom_role_id=None,
+                role_perms=None,
+            ),
             project.id,
             Kind.AGENT,
         )
@@ -200,17 +244,40 @@ async def test_registry_filters_count_before_paging_and_preserve_visibility(db: 
     )
     db.add_all([agent, workflow])
     await db.flush()
-    args = {
-        "organization_id": org.id,
-        "user_id": reader.id,
-        "view_scope": Scope.SHARED,
-        "shared_ids": [],
-        "skip": 0,
-        "limit": 1,
-    }
-    assert await agent_repo.list_visible(db, **args, only_ids=[agent.id]) == ([], 0)
-    assert await workflow_repo.list_visible(db, **args, only_ids=[]) == ([], 0)
-    rows, total = await workflow_repo.list_visible(db, **args, only_ids=[workflow.id])
+    reader_ctx = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
+    authz = AuthorizationService(db)
+    agent_query = await authz.filter_query(
+        reader_ctx,
+        Action.AGENTS_VIEW,
+        agent_repo.listing_select(organization_id=org.id, user_id=reader.id),
+    )
+    assert await agent_repo.paginate_listing(
+        db, agent_query, only_ids=[agent.id], skip=0, limit=1
+    ) == ([], 0)
+    workflow_query = await authz.filter_query(
+        reader_ctx,
+        Action.WORKFLOWS_VIEW,
+        workflow_repo.listing_select(organization_id=org.id, only_ids=[]),
+    )
+    assert await workflow_repo.page_listing(db, workflow_query, skip=0, limit=1) == ([], 0)
+    workflow_query = await authz.filter_query(
+        reader_ctx,
+        Action.WORKFLOWS_VIEW,
+        workflow_repo.listing_select(organization_id=org.id, only_ids=[workflow.id]),
+    )
+    rows, total = await workflow_repo.page_listing(db, workflow_query, skip=0, limit=1)
     assert rows == [workflow] and total == 1
 
 
@@ -243,7 +310,19 @@ async def test_project_filter_flows_through_both_registry_services(db: AsyncSess
     owner = await _user(db)
     org = await _org(db, owner=owner)
     project = await _project(db, org, owner, name="Empty", visibility="org")
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     agents, total = await AgentRegistryService(db).list_agents(ctx, project_id=project.id)
     assert agents == [] and total == 0
     assert (await WorkflowRegistryService(db).list(ctx, project_id=project.id)).items == []

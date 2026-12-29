@@ -9,7 +9,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.outcome import Outcome
@@ -18,7 +17,8 @@ from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import task as task_repo
 from app.schemas.task import TaskFields
 from app.services import task_execution as module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.task_execution import TaskExecution
 from app.worker.jobs import WakeTask
 
@@ -28,7 +28,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 @dataclass
 class World:
     service: TaskExecution
-    ctx: AuthContext
+    ctx: Principal
     board: TaskBoard
     record: VirtualTableRecord
     link: TaskLink
@@ -39,7 +39,17 @@ class World:
 
 @pytest.fixture
 def world(monkeypatch: pytest.MonkeyPatch) -> World:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     board = TaskBoard(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -117,12 +127,11 @@ async def test_missing_task_references_do_not_publish_or_start_work(
         await world.service.finished(world.trigger, AgentRun(status="completed"))
     elif operation == "settled":
         await world.service.settled(world.outcome)
+    elif missing == "link":
+        await world.service.restored(world.ctx, world.outcome, task_id=None)
     else:
-        if missing == "link":
-            await world.service.restored(world.ctx, world.outcome, task_id=None)
-        else:
-            with pytest.raises(ConflictError):
-                await world.service.restored(world.ctx, world.outcome, task_id=world.record.id)
+        with pytest.raises(ConflictError):
+            await world.service.restored(world.ctx, world.outcome, task_id=world.record.id)
     world.service._attention.assert_not_awaited()
     world.service._state.assert_not_awaited()
 
@@ -273,7 +282,7 @@ async def test_requeueing_an_unchanged_reminder_uses_the_new_record_revision(
 ) -> None:
     from app.repositories import background_job
 
-    cancelled, queued = AsyncMock(), AsyncMock()
+    cancelled, queued = (AsyncMock(), AsyncMock())
     monkeypatch.setattr(background_job, "cancel_queued_for_payload", cancelled)
     monkeypatch.setattr(module, "enqueue", queued)
     await world.service.changed(world.ctx, world.board, world.record, world.link, world.fields)

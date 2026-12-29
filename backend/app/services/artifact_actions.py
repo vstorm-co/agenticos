@@ -29,7 +29,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_exposure import ExposureAdapter
@@ -53,8 +52,9 @@ from app.schemas.artifact import (
 from app.schemas.workflow_exposure import WorkflowFormSubmission, WorkflowFormSubmitted
 from app.schemas.workflow_run import WorkflowRunRead
 from app.services import app_agent_actions, rate_limit
-from app.services.access import WORKFLOW, resolve_access
 from app.services.artifact_consent import as_themselves
+from app.services.authz import Action, AuthorizationService, WorkflowTarget
+from app.services.authz.types import Principal
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.services.workflow_execution.staged_files import StagedFile
@@ -146,7 +146,7 @@ async def check_actions(
     *,
     organization_id: UUID,
     requested: Sequence[ActionRequest],
-    person: AuthContext,
+    person: Principal,
     allowed: Collection[UUID],
     allowed_agents: Collection[UUID] = (),
 ) -> ActionsChecked:
@@ -214,7 +214,7 @@ async def reresolve_actions(
     stored_actions: Sequence[ArtifactAction],
     *,
     organization_id: UUID,
-    person: AuthContext,
+    person: Principal,
     allowed: Collection[UUID],
     allowed_agents: Collection[UUID] = (),
 ) -> list[str]:
@@ -268,7 +268,7 @@ async def check_form(
     *,
     organization_id: UUID,
     requested: UUID | str,
-    person: AuthContext,
+    person: Principal,
     allowed: Collection[UUID],
 ) -> FormChecked:
     """Resolve and check the workflow a publish names as the page's form.
@@ -296,7 +296,7 @@ async def reresolve_form(
     form: ArtifactForm,
     *,
     organization_id: UUID,
-    person: AuthContext,
+    person: Principal,
     allowed: Collection[UUID],
 ) -> str | None:
     """Why a restored version's form no longer stands, or `None` when it still does: still
@@ -380,7 +380,7 @@ async def submit_form(
 
 
 async def _bound(
-    db: AsyncSession, organization_id: UUID, allowed: Collection[UUID], person: AuthContext
+    db: AsyncSession, organization_id: UUID, allowed: Collection[UUID], person: Principal
 ) -> dict[UUID, Workflow]:
     """The allowlisted workflows that exist in this organization and that `person` may
     both view and run, by id. Others are left out, so they cannot be told from absent ones."""
@@ -389,12 +389,19 @@ async def _bound(
         workflow = await workflow_repo.get(db, workflow_id, organization_id=organization_id)
         if workflow is None:
             continue
-        if not (
-            await resolve_access(db, person, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW)
-            and await resolve_access(
-                db, person, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-            )
-        ):
+        principal = person
+        authz = AuthorizationService(db)
+        view = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        run = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not (view.allowed and run.allowed):
             continue
         found[workflow.id] = workflow
     return found
@@ -447,7 +454,7 @@ def fields_of(graph: dict[str, Any]) -> list[InputField]:
     return list(config.fields)
 
 
-async def action_fields(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> list[InputField]:
+async def action_fields(db: AsyncSession, ctx: Principal, workflow_id: UUID) -> list[InputField]:
     """The fields the workflow's live version asks for, when `ctx` may run it now; else none."""
     workflow = await runnable(db, ctx, workflow_id)
     if workflow is None or workflow.current_version_id is None:
@@ -458,21 +465,30 @@ async def action_fields(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -
     return fields_of(current.graph if current is not None else {})
 
 
-async def runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Workflow | None:
+async def runnable(db: AsyncSession, ctx: Principal, workflow_id: UUID) -> Workflow | None:
     """The workflow, when `ctx` may view and run it now and it can still start by hand."""
     workflow = await workflow_repo.get(db, workflow_id, organization_id=ctx.organization_id)
     if workflow is None or _problem(workflow) is not None:
         return None
-    if not (
-        await resolve_access(db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW)
-        and await resolve_access(db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW)
-    ):
+    principal = ctx
+    authz = AuthorizationService(db)
+    view = await authz.authorize(
+        principal,
+        Action.WORKFLOWS_VIEW,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    run = await authz.authorize(
+        principal,
+        Action.WORKFLOWS_RUN,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not (view.allowed and run.allowed):
         return None
     return workflow
 
 
 async def viewer_actions(
-    db: AsyncSession, ctx: AuthContext, version: ArtifactVersion
+    db: AsyncSession, ctx: Principal, version: ArtifactVersion
 ) -> list[ArtifactActionView]:
     """The actions `version` declares that `ctx` may run now. One they may not - gone,
     archived, no longer started by hand, or beyond their access - is left out, not named."""
@@ -506,7 +522,7 @@ async def viewer_actions(
 
 async def start_action(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     artifact: Artifact,
     version: ArtifactVersion,
     workflow_id: UUID,
@@ -564,7 +580,7 @@ async def start_action(
     return ArtifactActionRunStarted(run_id=run.id, status=run.status.value)
 
 
-async def require_member(db: AsyncSession, ctx: AuthContext, artifact: Artifact) -> None:
+async def require_member(db: AsyncSession, ctx: Principal, artifact: Artifact) -> None:
     """Refuse anyone but a member acting as themselves: only they start a page's action.
 
     Raises:
@@ -581,7 +597,7 @@ async def require_member(db: AsyncSession, ctx: AuthContext, artifact: Artifact)
         raise AuthorizationError(message=AS_THEMSELVES, details={"artifact_id": str(artifact.id)})
 
 
-async def admit(ctx: AuthContext, artifact: Artifact) -> None:
+async def admit(ctx: Principal, artifact: Artifact) -> None:
     """Count one start from `artifact` by `ctx` against the page's per-minute allowance.
 
     Raises:
@@ -626,7 +642,7 @@ def without_files(value: Any) -> Any:
 
 
 async def run_state(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, run_id: UUID
+    db: AsyncSession, ctx: Principal, artifact: Artifact, run_id: UUID
 ) -> ArtifactActionRun:
     """How a run this page started for `ctx` stands, for the page to read.
 
@@ -693,7 +709,7 @@ async def run_state(
     )
 
 
-async def _read(db: AsyncSession, ctx: AuthContext, row: WorkflowRun) -> WorkflowRunRead:
+async def _read(db: AsyncSession, ctx: Principal, row: WorkflowRun) -> WorkflowRunRead:
     """The run as the workflows module reads it, which also asks that `ctx` may view its
     workflow; a refusal there reads as a missing run."""
     try:

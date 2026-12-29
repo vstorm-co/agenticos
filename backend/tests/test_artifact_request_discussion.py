@@ -1,6 +1,6 @@
 """A request to share an App carries exactly the discussion rights the owner reviews."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import ArtifactShareRequest, ShareRequestKind
 from app.db.models.group import Group
@@ -18,13 +18,14 @@ from app.schemas.resource_grant import ResourceGrantUpsert
 from app.services.access import ARTIFACT, COLLECTION
 from app.services.artifact_request_service import ArtifactRequestService
 from app.services.artifact_requests import _merged
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.sharing import Deferred, ShareChange, SharingService
 
 pytestmark = pytest.mark.anyio
 
 
-def _owned_page() -> tuple[AuthContext, Artifact]:
-    owner = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+def _owned_page() -> tuple[Principal, Artifact]:
+    owner = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     page = Artifact(
         id=uuid4(),
         organization_id=owner.organization_id,
@@ -64,8 +65,16 @@ async def test_an_editors_extension_of_an_existing_reader_is_deferred_to_the_own
 ) -> None:
     db = MagicMock(spec=AsyncSession)
     owner, page = _owned_page()
-    editor = AuthContext(
-        user_id=uuid4(), organization_id=owner.organization_id, role=OrgRoleName.MEMBER
+    editor = Principal(
+        user_id=uuid4(),
+        organization_id=owner.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     person, team = uuid4(), uuid4()
     grants = [
@@ -214,21 +223,22 @@ async def test_invalid_discussion_grants_are_refused_before_any_change(
 async def test_only_app_readers_can_receive_discussion_access() -> None:
     owner, page = _owned_page()
     sharing = SharingService(MagicMock(spec=AsyncSession))
-    with pytest.raises(BadRequestError, match="discussion"):
-        await sharing.share(
-            owner,
-            page,
-            resource_type=COLLECTION,
-            subject_user_id=uuid4(),
-            level=GrantLevel.READ,
-            discussion="view",
-        )
-    with pytest.raises(BadRequestError, match="discussion"):
-        await sharing.share_with_group(
-            owner,
-            page,
-            resource_type=ARTIFACT,
-            group_id=uuid4(),
-            level=GrantLevel.EDIT,
-            discussion="comment",
-        )
+    with patch.object(SharingService, "_require_edit", AsyncMock()):
+        with pytest.raises(BadRequestError, match="discussion"):
+            await sharing.share(
+                owner,
+                page,
+                resource_type=COLLECTION,
+                subject_user_id=uuid4(),
+                level=GrantLevel.READ,
+                discussion="view",
+            )
+        with pytest.raises(BadRequestError, match="discussion"):
+            await sharing.share_with_group(
+                owner,
+                page,
+                resource_type=ARTIFACT,
+                group_id=uuid4(),
+                level=GrantLevel.EDIT,
+                discussion="comment",
+            )

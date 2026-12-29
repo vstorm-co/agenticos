@@ -18,7 +18,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.dataset import DatasetCase, DatasetVersion
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
@@ -29,6 +29,8 @@ from app.schemas.dataset import (
     DatasetCaseUpdate,
     DatasetCreate,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService, GeneratedCase
 
 pytestmark = pytest.mark.anyio
@@ -36,7 +38,7 @@ pytestmark = pytest.mark.anyio
 _CSV = b"input,reference_answer\nImported one?,Yes\nImported two?,No\n"
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     person = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", is_active=True)
     db.add(person)
     await db.flush()
@@ -57,7 +59,17 @@ async def _owner(db: AsyncSession) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _case(question: str) -> DatasetCaseCreate:
@@ -79,7 +91,7 @@ async def _versions(db: AsyncSession, dataset_id: uuid.UUID) -> list[DatasetVers
 
 
 async def _read(
-    db: AsyncSession, ctx: AuthContext, version: DatasetVersion
+    db: AsyncSession, ctx: Principal, version: DatasetVersion
 ) -> list[tuple[uuid.UUID, uuid.UUID, str]]:
     cases = await dataset_repo.list_cases(
         db, version.id, organization_id=ctx.organization_id, limit=None

@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -12,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import Visibility
@@ -27,6 +28,8 @@ from app.db.models.workflow_run import (
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_run import WorkflowRunFilters
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import (
     WorkflowArchivedError,
@@ -204,17 +207,28 @@ class TestRetryingARun:
         self, engine: AsyncEngine, kinds, denied: Perm
     ):
         seeded, _nodes = await _failed_run(engine, kinds)
-        access = AsyncMock(side_effect=lambda _db, _ctx, _resource, perm, **_kwargs: perm != denied)
+        from app.services.access import WORKFLOW
+        from app.services.authz import action_for
+
+        denied_action = action_for(WORKFLOW.key, denied)
+
+        async def _authorize(_principal, action, _target):
+            return SimpleNamespace(allowed=action is not denied_action)
+
+        access = AsyncMock(side_effect=_authorize)
 
         async with seeded.factory() as db:
             with (
-                patch("app.services.workflow_execution.facade.resolve_access", new=access),
+                patch(
+                    "app.services.workflow_execution.facade.AuthorizationService.authorize",
+                    new=access,
+                ),
                 pytest.raises(AuthorizationError, match="You may not retry this run"),
             ):
                 await WorkflowExecutionService(db).retry(seeded.ctx, seeded.run.id)
 
     @staticmethod
-    async def _cancelled_real_run(engine: AsyncEngine, kinds) -> tuple[SeededRun, AuthContext]:
+    async def _cancelled_real_run(engine: AsyncEngine, kinds) -> tuple[SeededRun, Principal]:
         """A colleague's cancelled real run on an organization-visible workflow, and a
         member who may run that workflow but did not start the run."""
         seeded, _nodes = await _failed_run(engine, kinds)
@@ -239,7 +253,20 @@ class TestRetryingARun:
                 )
             )
             await db.commit()
-        return seeded, AuthContext(user_id=member.id, organization_id=seeded.org.id, role="member")
+        return seeded, Principal(
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member.id,
+            organization_id=seeded.org.id,
+        )
 
     @pytest.mark.security
     async def test_a_member_who_could_not_cancel_it_cannot_retry_a_cancelled_run(

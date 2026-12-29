@@ -12,7 +12,6 @@ from sqlalchemy import delete
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization, OrganizationMember
@@ -22,6 +21,7 @@ from app.repositories import chat_file as chat_file_repo
 from app.repositories import conversation_repo, conversation_share_repo, project_repo
 from app.schemas.conversation import MessageCreate, MessageRead
 from app.schemas.message_rating import MessageRatingCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.file_upload import FileUploadService
 from app.services.message_rating import MessageRatingService
@@ -536,7 +536,17 @@ async def test_an_api_context_reads_a_project_chat_through_its_own_grants(db) ->
         db, organization_id=org.id, user_id=kacper.id, title="Plan", project_id=project.id
     )
     stranger = await _user(db)
-    ctx = AuthContext(user_id=stranger.id, organization_id=org.id, role="viewer")
+    ctx = Principal(
+        user_id=stranger.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     with pytest.raises(NotFoundError):
         await ConversationService(db).get_conversation(

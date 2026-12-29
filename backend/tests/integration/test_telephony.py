@@ -14,13 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext
 from app.db.models.background_job import BackgroundJob
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.telephony import PhoneCall
 from app.repositories import channel_bot_repo
 from app.repositories import telephony as repo
 from app.schemas.telephony import PhoneCallCreate, PhoneContactConfig, PhoneEndpointConfig
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channel_bot import seal_bot_token
 from app.services.channels.sms import twilio_signature
 from app.services.telephony.calls import PhoneCallService
@@ -76,7 +77,19 @@ class FakePhone:
 async def setup(db: AsyncSession, monkeypatch):
     monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://phone.example")
     user, org = await seed_member(db)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
     sealed = seal_bot_token(f"{ACCOUNT}:{TOKEN}:{NUMBER}", organization_id=org.id)
     bot = await channel_bot_repo.create(
         db,
@@ -116,7 +129,7 @@ async def setup(db: AsyncSession, monkeypatch):
 
 async def report(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     endpoint: UUID,
     *,
     key: UUID | None = None,
@@ -174,7 +187,20 @@ async def test_call_retry_reuses_the_intent_and_job_and_never_exposes_phone_or_r
     with pytest.raises(NotFoundError):
         await report(
             db,
-            AuthContext(user_id=other.id, organization_id=other_org.id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=other.id,
+                organization_id=other_org.id,
+            ),
             endpoint.id,
         )
 
@@ -1152,7 +1178,7 @@ async def test_phone_settings_separate_personal_consent_from_operator_routes(
     assert [row.id for row in admin.endpoints] == [endpoint.id]
     assert [row.id for row in admin.sms_bots] == [bot.id]
     assert [row.id for row in admin.call_endpoints] == [endpoint.id]
-    ordinary = await policy.settings(replace(ctx, role="member"))
+    ordinary = await policy.settings(replace(ctx, active_member_role="member"))
     assert ordinary.endpoints == [] and ordinary.sms_bots == []
     assert ordinary.contact is not None
     bot.is_active = False

@@ -23,7 +23,7 @@ from app.core.exceptions import (
     IdentifyingContentError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
@@ -39,6 +39,7 @@ from app.schemas.knowledge_gap import (
     KnowledgeGapDraft,
     KnowledgeGapFlag,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.knowledge_gaps import KnowledgeGapService
 from tests.integration.test_knowledge_gaps import (
     _a_topic,
@@ -76,7 +77,7 @@ def uploads(tmp_path, monkeypatch) -> Iterator[MagicMock]:
 
 async def _add(
     db,
-    ctx: AuthContext,
+    ctx: Principal,
     topic_id: uuid.UUID,
     content: str,
     *,
@@ -287,7 +288,7 @@ async def test_content_still_asking_for_a_detail_is_refused(db, uploads) -> None
     assert await _documents(db, kb) == []
 
 
-async def _context_file(db, ctx: AuthContext, name: str, content: str) -> ContextFile:
+async def _context_file(db, ctx: Principal, name: str, content: str) -> ContextFile:
     file = ContextFile(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -301,7 +302,7 @@ async def _context_file(db, ctx: AuthContext, name: str, content: str) -> Contex
     return file
 
 
-async def _published(db, ctx: AuthContext, agent: Agent, *files: ContextFile) -> None:
+async def _published(db, ctx: Principal, agent: Agent, *files: ContextFile) -> None:
     version = AgentVersion(
         id=uuid.uuid4(),
         agent_id=agent.id,
@@ -355,7 +356,7 @@ async def test_the_drafter_reads_the_agents_context_files_and_no_identifying_det
     assert drafted.draft.unverified == 1
 
 
-async def _one_asker_topic(db, ctx: AuthContext, kb: KnowledgeBase, agent: Agent) -> uuid.UUID:
+async def _one_asker_topic(db, ctx: Principal, kb: KnowledgeBase, agent: Agent) -> uuid.UUID:
     for question in ("Where can visitors park?", "Is there visitor parking?"):
         run, _ = await _turn(db, ctx, agent, question=question)
         await _searched(db, ctx, run, kb, query=f"visitor parking {question}")
@@ -393,7 +394,17 @@ async def test_runs_with_nobody_behind_them_count_as_one_asker(db) -> None:
     kb = await _knowledge_base(db, ctx)
     agent = await _agent(db, ctx)
     topic_id = await _one_asker_topic(db, ctx, kb, agent)
-    nobody = AuthContext(user_id=None, organization_id=ctx.organization_id, role="owner")
+    nobody = Principal(
+        user_id=None,
+        organization_id=ctx.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     for query in ("visitor parking first", "visitor parking second"):
         run = AgentRun(
             id=uuid.uuid4(),
@@ -506,13 +517,16 @@ async def test_a_context_file_the_caller_may_not_read_is_not_shown_to_the_drafte
     [topic_id] = await _topics(db, kb)
     drafting_run, _ = await _turn(db, ctx, agent)
 
-    async def readable(db, ctx, resource, perm, *, resource_type) -> bool:
-        del db, ctx, perm, resource_type
-        return getattr(resource, "name", None) != "salaries"
+    from app.services.authz import Decision, Reason
+
+    async def readable(self, principal, action, target) -> Decision:
+        del principal, action
+        allowed = getattr(target.row, "name", None) != "salaries"
+        return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
 
     drafted = KnowledgeGapDraft(title="Refunds", content="Not refundable.")
     with (
-        patch("app.services.knowledge_gaps.resolve_access", new=readable),
+        patch("app.services.knowledge_gaps.AuthorizationService.authorize", new=readable),
         _drafter(drafted, drafting_run) as run_it,
     ):
         await KnowledgeGapService(db).draft(ctx, topic_id)

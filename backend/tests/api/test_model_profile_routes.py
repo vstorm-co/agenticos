@@ -17,9 +17,11 @@ from app.api import deps
 from app.api.routes.v1 import model_providers
 from app.core.config import settings
 from app.core.exceptions import InUseError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.model_profile import ModelProfileRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.model_catalog import CatalogModel
 
 pytestmark = pytest.mark.anyio
@@ -52,11 +54,16 @@ def created() -> AsyncMock:
         )
     )
     service = MagicMock(create_profile=create)
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_model_profile_service] = lambda: service
     yield create
@@ -101,11 +108,16 @@ async def test_an_api_the_platform_does_not_know_is_refused(
 
 @pytest.fixture
 def owner() -> Iterator[None]:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     yield
     app.dependency_overrides.clear()

@@ -49,7 +49,8 @@ from app.core.github_public import (
     reading_github,
 )
 from app.core.hidden_text import holds_refused, unix_newlines_in
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import OrgRoleName, Perm
 from app.core.skill_files import MAX_SKILL_PACKAGE_BYTES, MAX_SKILL_PACKAGE_FILES
 from app.db.models.skill import Skill
 from app.db.models.skill_github import (
@@ -76,8 +77,9 @@ from app.schemas.skill_github import (
     SkillNeedingAttention,
 )
 from app.services import proposal_reach
-from app.services.access import SKILL, resolve_access, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.access import SKILL
+from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.list_reach import action_and_target
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
 from app.services.personal_policy import as_themselves
@@ -455,7 +457,7 @@ class SkillGitHubService:
         self.skills = SkillService(db)
         self.versions = SkillVersionService(db)
 
-    async def preview(self, ctx: AuthContext, data: GitHubSkillsRead) -> GitHubSkillsPreview:
+    async def preview(self, ctx: Principal, data: GitHubSkillsRead) -> GitHubSkillsPreview:
         """The skills a repository holds, each with its files, read at one commit.
 
         Only every `SKILL.md` is downloaded; the other files are listed by the commit.
@@ -507,7 +509,7 @@ class SkillGitHubService:
             or ("name_taken" if metadata is not None and metadata.name in taken else None),
         )
 
-    async def link(self, ctx: AuthContext, data: GitHubSkillsLink) -> GitHubSkillsLinked:
+    async def link(self, ctx: Principal, data: GitHubSkillsLink) -> GitHubSkillsLinked:
         """Import the chosen folders as private skills that follow the branch, all or none.
 
         The commit is the one previewed: GitHub serves any commit of any copy of a
@@ -568,7 +570,7 @@ class SkillGitHubService:
         problem = problem or GitHubProblem.SKILL_MISSING
         raise refused_field("paths", f"{path}: {_REFUSALS[problem]}", reason=problem)
 
-    async def _refuse_taken(self, ctx: AuthContext, names: Sequence[str]) -> None:
+    async def _refuse_taken(self, ctx: Principal, names: Sequence[str]) -> None:
         repeated = sorted({name for name in names if names.count(name) > 1})
         if repeated:
             raise AlreadyExistsError(
@@ -591,7 +593,7 @@ class SkillGitHubService:
             )
 
     async def _create(
-        self, ctx: AuthContext, head: Head, folder: SkillFolder, package: SkillPackage
+        self, ctx: Principal, head: Head, folder: SkillFolder, package: SkillPackage
     ) -> LinkedSkill:
         metadata = package.metadata
         skill = await self.skills.create(
@@ -627,7 +629,7 @@ class SkillGitHubService:
         return LinkedSkill(id=skill.id, name=skill.name)
 
     async def _audit(
-        self, ctx: AuthContext | None, skill: Skill, action: str, details: dict[str, Any]
+        self, ctx: Principal | None, skill: Skill, action: str, details: dict[str, Any]
     ) -> None:
         await record_audit(
             self.db,
@@ -653,7 +655,7 @@ class SkillGitHubService:
             )
         return source
 
-    async def _locked(self, ctx: AuthContext, skill_id: UUID) -> tuple[Skill, SkillGitHubSource]:
+    async def _locked(self, ctx: Principal, skill_id: UUID) -> tuple[Skill, SkillGitHubSource]:
         """The skill, locked, for a caller who may edit it, with what it follows."""
         skill = await self.skills.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
         locked = await skill_repo.lock(self.db, skill.id)
@@ -672,18 +674,15 @@ class SkillGitHubService:
         assert version is not None, "main's newest version goes with the skill"
         return version
 
-    async def attention(self, ctx: AuthContext) -> GitHubAttention:
+    async def attention(self, ctx: Principal) -> GitHubAttention:
         """The followed skills the caller may see that wait for somebody, for the dashboard."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
+        query = await AuthorizationService(self.db).filter_query(
+            ctx,
+            Action.SKILLS_VIEW,
+            skill_github_repo.needing_attention_select(organization_id=ctx.organization_id),
         )
         found, total = await skill_github_repo.needing_attention(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
-            shared_ids=shared or [],
-            limit=_ATTENTION_LISTED,
+            self.db, query, limit=_ATTENTION_LISTED
         )
         return GitHubAttention(
             items=[
@@ -693,7 +692,7 @@ class SkillGitHubService:
             total=total,
         )
 
-    async def read(self, ctx: AuthContext, skill_id: UUID) -> SkillGitHubRead:
+    async def read(self, ctx: Principal, skill_id: UUID) -> SkillGitHubRead:
         """What the skill follows and the update waiting on it, for whoever may view it."""
         skill = await self.skills.get(ctx, skill_id)
         source = await self._source(skill)
@@ -738,7 +737,7 @@ class SkillGitHubService:
         return source.candidate
 
     async def compare(
-        self, ctx: AuthContext, skill_id: UUID, *, name: str, commit_sha: str
+        self, ctx: Principal, skill_id: UUID, *, name: str, commit_sha: str
     ) -> GitHubFileDiff:
         """One file of the waiting update beside main's, as text."""
         skill = await self.skills.get(ctx, skill_id)
@@ -778,7 +777,7 @@ class SkillGitHubService:
             after=None if now is None else now["content"],
         )
 
-    async def check(self, ctx: AuthContext, skill_id: UUID) -> SkillGitHubRead:
+    async def check(self, ctx: Principal, skill_id: UUID) -> SkillGitHubRead:
         """Look at GitHub now for this skill alone; what went wrong is on what it answers."""
         skill = await self.skills.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
         follower = Followed.of(await self._source(skill, with_candidate=False), skill.name)
@@ -786,7 +785,7 @@ class SkillGitHubService:
         await self.record(follower, await branch.read(follower))
         return await self.read(ctx, skill_id)
 
-    async def publish(self, ctx: AuthContext, skill_id: UUID, commit_sha: str) -> SkillGitHubRead:
+    async def publish(self, ctx: Principal, skill_id: UUID, commit_sha: str) -> SkillGitHubRead:
         """Make the reviewed update main's newest version, for every agent that follows it.
 
         Raises:
@@ -798,7 +797,7 @@ class SkillGitHubService:
 
     async def _publish(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         source: SkillGitHubSource,
         update: SkillCandidate,
@@ -835,18 +834,19 @@ class SkillGitHubService:
                 actor_user_id=None if automatic else ctx.user_id,
             )
 
-    async def _administers(self, ctx: AuthContext, skill: Skill) -> bool:
+    async def _administers(self, ctx: Principal, skill: Skill) -> bool:
         """An owner or administrator who may edit the skill, as they are now."""
-        return ctx.role in (OrgRoleName.OWNER, OrgRoleName.ADMIN) and await resolve_access(
-            self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-        )
+        if ctx.active_member_role not in (OrgRoleName.OWNER.value, OrgRoleName.ADMIN.value):
+            return False
+        action, target = action_and_target(SKILL.key, skill, Perm.SKILLS_EDIT)
+        return (await AuthorizationService(self.db).authorize(ctx, action, target)).allowed
 
-    async def _may_enable(self, ctx: AuthContext, skill: Skill) -> bool:
+    async def _may_enable(self, ctx: Principal, skill: Skill) -> bool:
         """Consent that stands after the request is a person's own, never a key's."""
         return as_themselves(ctx) and await self._administers(ctx, skill)
 
     async def set_auto_publish(
-        self, ctx: AuthContext, skill_id: UUID, *, enabled: bool
+        self, ctx: Principal, skill_id: UUID, *, enabled: bool
     ) -> SkillGitHubRead:
         """Let text-only updates publish by themselves, on the caller's authority, or stop it.
 
@@ -872,7 +872,7 @@ class SkillGitHubService:
         await self._audit(ctx, skill, "skill.github_auto_publish", {"enabled": enabled})
         return await self.read(ctx, skill_id)
 
-    async def unlink(self, ctx: AuthContext, skill_id: UUID) -> None:
+    async def unlink(self, ctx: Principal, skill_id: UUID) -> None:
         """Stop following GitHub. The skill, its versions and the agents using it stay."""
         skill, source = await self._locked(ctx, skill_id)
         repository = source.repository

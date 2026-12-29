@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.organization import Organization
@@ -32,6 +31,7 @@ from app.services import artifact as artifacts
 from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_actions import KEPT, LIVE_ACTIONS, NO_PERSON
+from app.services.authz.types import Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.workflow_execution.exceptions import WorkflowRunInputInvalidError
 from tests.integration.test_workflow_exposures import (
@@ -68,7 +68,7 @@ class _World:
     page_id: uuid.UUID | None = None
 
     @property
-    def ctx(self) -> AuthContext:
+    def ctx(self) -> Principal:
         return _ctx(self.owner, self.org)
 
     async def bind(self, *workflows: Workflow) -> frozenset[uuid.UUID]:

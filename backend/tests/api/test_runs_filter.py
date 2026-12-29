@@ -25,9 +25,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.main import app
 from app.repositories.agent_run import RunFilters
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -35,7 +35,17 @@ pytestmark = pytest.mark.anyio
 @asynccontextmanager
 async def _client() -> AsyncIterator[AsyncClient]:
     """A caller holding runs:view, with the database stubbed out."""
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     # The lambda is load-bearing: FastAPI reads an override's signature, and
     # `AsyncMock`'s is (*args, **kwargs), which it turns into two required

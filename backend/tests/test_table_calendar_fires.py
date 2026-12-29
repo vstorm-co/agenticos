@@ -7,8 +7,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.services.virtual_tables.calendar import CalendarOperations, _fires, _Range
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -95,11 +96,16 @@ def test_a_window_ahead_starts_at_its_own_first_fire_without_walking_there(monke
 
 async def test_a_key_without_agents_view_reads_no_agent_runs_layer() -> None:
     """Codex on #3959: `tables:view` alone must not reveal agents through a calendar."""
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role="owner",
+        active_member_role="owner",
         key_scopes=frozenset({Perm.TABLES_VIEW}),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
     operations = CalendarOperations.__new__(CalendarOperations)
     operations.db = MagicMock(side_effect=AssertionError("no query"))

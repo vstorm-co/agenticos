@@ -1,5 +1,4 @@
 """Who may reach a workflow: the role matrix and grants for the WORKFLOW resource type.
-
 Mirrors `test_table_access.py` - workflows are a shareable resource shaped
 the same way tables are, plus the fourth permission, `WORKFLOWS_RUN`, which
 `AGENTS_RUN` is the precedent for: "may edit" and "may cause it to run" are
@@ -11,19 +10,36 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+)
+from app.services.authz.types import Credential, Execution
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx(role: str) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _workflow(ctx: AuthContext, *, owner: uuid.UUID | None = None):
+def _workflow(ctx: Principal, *, owner: uuid.UUID | None = None):
     workflow = MagicMock()
     workflow.id = uuid.uuid4()
     workflow.organization_id = ctx.organization_id
@@ -34,8 +50,16 @@ def _workflow(ctx: AuthContext, *, owner: uuid.UUID | None = None):
 
 def _grant(level: GrantLevel | None):
     return patch(
-        "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=level)
+        "app.services.authz.shareable.resource_grant_repo.get_level",
+        new=AsyncMock(return_value=level),
     )
+
+
+async def _allows(ctx: Principal, workflow, action: Action) -> bool:
+    decision = await AuthorizationService(MagicMock()).authorize(
+        ctx, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+    )
+    return decision.allowed
 
 
 def test_creating_a_workflow_is_a_global_permission_and_not_every_role_holds_it():
@@ -43,7 +67,18 @@ def test_creating_a_workflow_is_a_global_permission_and_not_every_role_holds_it(
         role
         for role in OrgRoleName
         if PrincipalService.holds(
-            AuthContext(uuid.uuid4(), uuid.uuid4(), role), Perm.WORKFLOWS_CREATE
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+                active_member_role=role,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            Perm.WORKFLOWS_CREATE,
         )
     }
     assert creators == {
@@ -70,32 +105,18 @@ def test_running_a_workflow_is_a_distinct_authority_from_editing_it():
 async def test_a_member_edits_their_own_workflow_but_not_a_colleagues():
     ctx = _ctx(OrgRoleName.MEMBER)
     with _grant(None):
-        assert await resolve_access(
-            MagicMock(),
-            ctx,
-            _workflow(ctx, owner=ctx.user_id),
-            Perm.WORKFLOWS_EDIT,
-            resource_type=WORKFLOW,
-        )
-        assert not await resolve_access(
-            MagicMock(), ctx, _workflow(ctx), Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        )
+        assert await _allows(ctx, _workflow(ctx, owner=ctx.user_id), Action.WORKFLOWS_EDIT)
+        assert not await _allows(ctx, _workflow(ctx), Action.WORKFLOWS_EDIT)
 
 
 async def test_an_edit_grant_widens_a_viewer_on_one_workflow_and_a_read_grant_does_not():
     ctx = _ctx(OrgRoleName.VIEWER)
     workflow = _workflow(ctx)
     with _grant(GrantLevel.EDIT):
-        assert await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        )
+        assert await _allows(ctx, workflow, Action.WORKFLOWS_EDIT)
     with _grant(GrantLevel.READ):
-        assert await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-        )
-        assert not await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        )
+        assert await _allows(ctx, workflow, Action.WORKFLOWS_VIEW)
+        assert not await _allows(ctx, workflow, Action.WORKFLOWS_EDIT)
 
 
 async def test_a_use_grant_widens_a_viewer_to_run_one_workflow_but_not_to_edit_it():
@@ -105,16 +126,10 @@ async def test_a_use_grant_widens_a_viewer_to_run_one_workflow_but_not_to_edit_i
     ctx = _ctx(OrgRoleName.VIEWER)
     workflow = _workflow(ctx)
     with _grant(GrantLevel.USE):
-        assert await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        )
-        assert not await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        )
+        assert await _allows(ctx, workflow, Action.WORKFLOWS_RUN)
+        assert not await _allows(ctx, workflow, Action.WORKFLOWS_EDIT)
     with _grant(GrantLevel.READ):
-        assert not await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        )
+        assert not await _allows(ctx, workflow, Action.WORKFLOWS_RUN)
 
 
 async def test_another_organizations_workflow_is_refused_even_to_an_owner():
@@ -122,6 +137,4 @@ async def test_another_organizations_workflow_is_refused_even_to_an_owner():
     workflow = _workflow(ctx)
     workflow.organization_id = uuid.uuid4()
     with _grant(GrantLevel.EDIT):
-        assert not await resolve_access(
-            MagicMock(), ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-        )
+        assert not await _allows(ctx, workflow, Action.WORKFLOWS_VIEW)

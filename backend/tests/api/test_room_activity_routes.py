@@ -15,10 +15,11 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.room import RoomRead
 from app.schemas.room_activity import RoomActivity, RoomCallRead, RoomCatchUp, RoomSearchResults
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -74,7 +75,7 @@ def service() -> MagicMock:
 
 @pytest.fixture
 async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[AsyncClient]:
-    context = AuthContext(user_id=PERSON, organization_id=uuid.uuid4(), role=OrgRoleName.BUILDER)
+    context = Principal(user_id=PERSON, organization_id=uuid.uuid4(), active_member_role=OrgRoleName.BUILDER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     for provider in (

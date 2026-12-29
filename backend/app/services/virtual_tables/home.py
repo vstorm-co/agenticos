@@ -13,11 +13,11 @@ from uuid import UUID
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import table_home as table_home_repo
 from app.schemas.virtual_table import RecordSource, TableBelonging, TableLastChange
-from app.services.access import PROJECT, accessible_ids
+from app.services.authz import Action, AuthorizationService
 
 _BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project", "room"]] = {
     "organization": "organization",
@@ -46,20 +46,18 @@ def _source(stored: dict[str, object] | None) -> RecordSource | None:
 
 
 async def visible_project_ids(
-    db: AsyncSession, ctx: AuthContext, projects: dict[UUID, list[table_home_repo.ProjectLink]]
+    db: AsyncSession, ctx: Principal, projects: dict[UUID, list[table_home_repo.ProjectLink]]
 ) -> set[UUID]:
     """Apply the same scopes, key ceiling and grants as a project read, in one batch."""
-    return await accessible_ids(
-        db,
+    return await AuthorizationService(db).accessible_ids(
         ctx,
+        Action.PROJECTS_VIEW,
         (link for rows in projects.values() for link in rows),
-        Perm.PROJECTS_VIEW,
-        resource_type=PROJECT,
     )
 
 
 async def home_facts(
-    db: AsyncSession, ctx: AuthContext, tables: Sequence[VirtualTable]
+    db: AsyncSession, ctx: Principal, tables: Sequence[VirtualTable]
 ) -> dict[UUID, HomeFacts]:
     """Each table's belonging, view kinds and last change, in a fixed number of queries."""
     ids = [table.id for table in tables]

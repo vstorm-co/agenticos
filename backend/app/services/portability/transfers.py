@@ -20,7 +20,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.portability_operation import PortabilityOperation
 from app.repositories import background_job as jobs
 from app.repositories import portability_operation as operations
@@ -41,6 +41,7 @@ from app.schemas.resource_bundle import (
 )
 from app.services.api_key import ApiKeyService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.portability.archive import BundleLimits, open_bundle, write_bundle
@@ -119,12 +120,12 @@ class PortableTransferService:
         self.portability = PortabilityService(db, storage=self.storage)
 
     @staticmethod
-    def _member(ctx: AuthContext) -> None:
+    def _member(ctx: Principal) -> None:
         if ctx.user_id is None:
             raise AuthorizationError(message="Resource transfers require a signed-in member")
 
     @classmethod
-    def _require(cls, ctx: AuthContext, *, exporting: bool) -> None:
+    def _require(cls, ctx: Principal, *, exporting: bool) -> None:
         cls._member(ctx)
         # Exports recheck resource access at preflight, archive creation and
         # download. Only an import needs permission to create a destination.
@@ -138,7 +139,7 @@ class PortableTransferService:
             )
 
     async def _owned(
-        self, ctx: AuthContext, identity: UUID, *, lock: bool = False
+        self, ctx: Principal, identity: UUID, *, lock: bool = False
     ) -> PortabilityOperation:
         self._member(ctx)
         row = await operations.get(
@@ -162,7 +163,7 @@ class PortableTransferService:
 
     async def _start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         request_id: UUID,
         direction: TransferDirection,
@@ -212,7 +213,7 @@ class PortableTransferService:
         return row, True
 
     async def start_export(
-        self, ctx: AuthContext, request: BundleExportStart
+        self, ctx: Principal, request: BundleExportStart
     ) -> PortabilityOperationRead:
         self._member(ctx)
         # Check root authority before persisting work; it is checked again by
@@ -235,7 +236,7 @@ class PortableTransferService:
         return await self._read(ctx, row)
 
     async def start_upload(
-        self, ctx: AuthContext, request: BundleUploadStart
+        self, ctx: Principal, request: BundleUploadStart
     ) -> PortabilityOperationRead:
         row, _ = await self._start(
             ctx,
@@ -246,7 +247,7 @@ class PortableTransferService:
         return await self._read(ctx, row)
 
     async def upload(
-        self, ctx: AuthContext, identity: UUID, chunks: AsyncIterator[bytes]
+        self, ctx: Principal, identity: UUID, chunks: AsyncIterator[bytes]
     ) -> PortabilityOperationRead:
         row = await self._owned(ctx, identity, lock=True)
         if row.status != "awaiting_upload":
@@ -287,10 +288,10 @@ class PortableTransferService:
         row.job_id = job
         await operations.save(self.db, row)
 
-    async def get(self, ctx: AuthContext, identity: UUID) -> PortabilityOperationRead:
+    async def get(self, ctx: Principal, identity: UUID) -> PortabilityOperationRead:
         return await self._read(ctx, await self._owned(ctx, identity))
 
-    async def cancel(self, ctx: AuthContext, identity: UUID) -> None:
+    async def cancel(self, ctx: Principal, identity: UUID) -> None:
         """Expire an idle ticket; cleanup preserves already imported resources."""
         self._member(ctx)
         row = await operations.get(
@@ -316,7 +317,7 @@ class PortableTransferService:
         row.revision += 1
         await operations.save(self.db, row)
 
-    async def _read(self, ctx: AuthContext, row: PortabilityOperation) -> PortabilityOperationRead:
+    async def _read(self, ctx: Principal, row: PortabilityOperation) -> PortabilityOperationRead:
         preview = None
         if row.manifest is not None and row.direction == "import":
             preview = await self.portability.preview_import(
@@ -336,7 +337,7 @@ class PortableTransferService:
         )
 
     async def apply(
-        self, ctx: AuthContext, identity: UUID, request: BundleApplyCreate
+        self, ctx: Principal, identity: UUID, request: BundleApplyCreate
     ) -> PortabilityOperationRead:
         row = await self._owned(ctx, identity, lock=True)
         choices = _OBJECT.validate_python(
@@ -352,7 +353,7 @@ class PortableTransferService:
         await self._queue(row)
         return await self._read(ctx, row)
 
-    async def download(self, ctx: AuthContext, identity: UUID) -> AsyncIterator[bytes]:
+    async def download(self, ctx: Principal, identity: UUID) -> AsyncIterator[bytes]:
         row = await self._owned(ctx, identity)
         if (
             row.direction != "export"
@@ -370,7 +371,7 @@ class PortableTransferService:
                 )
         return await self.storage.open_stream(row.output_path)
 
-    async def context(self, row: PortabilityOperation) -> AuthContext:
+    async def context(self, row: PortabilityOperation) -> Principal:
         if row.organization_id is None or row.user_id is None:
             raise AuthenticationError(message="The transfer owner no longer exists")
         if row.api_key_id is not None:
@@ -380,9 +381,10 @@ class PortableTransferService:
             if ctx.subject_id != row.user_id:
                 raise AuthenticationError(message="The transfer key no longer identifies its owner")
         else:
-            ctx = await PrincipalService(self.db).for_deferred_member(
+            principal = await PrincipalService(self.db).for_deferred_member(
                 organization_id=row.organization_id, user_id=row.user_id
             )
+            ctx = None if principal is None else principal
             if ctx is None:
                 raise AuthenticationError(message="The transfer owner no longer has access")
         self._require(ctx, exporting=row.direction == "export")

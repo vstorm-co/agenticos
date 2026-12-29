@@ -14,7 +14,7 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, role_has
+from app.core.permissions import CUSTOM_ROLE, Perm, role_has
 from app.db.models.organization import (
     Invitation,
     InvitationStatus,
@@ -24,7 +24,7 @@ from app.repositories import invitation_repo, member_repo, organization_repo, us
 from app.schemas.organization import ReceivedInvitation, StagedInvitationPreview
 from app.services.authz import Action, AuthorizationService, MembershipTarget
 from app.services.authz.principals import PrincipalService
-from app.services.authz.types import Reason
+from app.services.authz.types import Principal, Reason
 from app.services.custom_role import RoleChoice, label_of, resolve_choice, role_snapshot
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
@@ -137,7 +137,7 @@ class InvitationService:
 
     async def _offerable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         organization_id: UUID,
         role: str,
         custom_role_id: UUID | None,
@@ -153,7 +153,7 @@ class InvitationService:
                 details={"authentication": "session_required"},
             )
         decision = AuthorizationService(self.db).decide(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.MEMBER_INVITE,
             MembershipTarget(
                 organization_id=organization_id,
@@ -175,7 +175,7 @@ class InvitationService:
         organization_id: UUID,
         email: str,
         role: str,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         custom_role_id: UUID | None = None,
     ) -> tuple[Invitation, bool]:
@@ -268,7 +268,7 @@ class InvitationService:
         self,
         organization_id: UUID,
         role: str,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         custom_role_id: UUID | None = None,
         max_uses: int | None = None,
@@ -316,7 +316,7 @@ class InvitationService:
     async def list_for_org(
         self,
         organization_id: UUID,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         status: str | None = None,
         skip: int = 0,
@@ -536,7 +536,7 @@ class InvitationService:
         return await invitation_repo.expire_stale(self.db)
 
     async def revoke_by_id(
-        self, organization_id: UUID, invitation_id: UUID, ctx: AuthContext
+        self, organization_id: UUID, invitation_id: UUID, ctx: Principal
     ) -> Invitation:
         """Revoke from the members list, addressing the invitation by its id.
 

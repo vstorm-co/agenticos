@@ -22,7 +22,6 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger
 from app.repositories.table_column_fill import Runner
@@ -40,6 +39,7 @@ from app.services.virtual_tables.exceptions import InvalidRecordError, InvalidSc
 from app.services.virtual_tables.record_sources import filling, filling_now
 from app.services.virtual_tables.schema import build_columns
 from app.worker.jobs import FillColumn
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -107,8 +107,15 @@ def _queued(*records: uuid.UUID, user: uuid.UUID | None = USER, key: uuid.UUID |
     ]
 
 
-def _person(**rest: object) -> AuthContext:
-    return AuthContext(user_id=USER, organization_id=ORG, role="member", **rest)
+def _person(**rest: object) -> Principal:
+    rest = dict(rest)
+    rest.setdefault("account_is_app_admin", False)
+    rest.setdefault("execution", Execution.REQUEST)
+    rest.setdefault("credential", Credential.SESSION)
+    rest.setdefault("impersonator_id", None)
+    rest.setdefault("key_scopes", None)
+    rest.setdefault("deployment_admin_granted", False)
+    return Principal(user_id=USER, organization_id=ORG, active_member_role="member", **rest)
 
 
 def _record(values: dict[str, object], meta: dict[str, object] | None = None) -> SimpleNamespace:
@@ -520,7 +527,7 @@ async def test_a_write_queues_the_cell_as_its_writer_or_not_at_all(queued):
 
     queued.reset_mock()
     for ctx in (
-        AuthContext(user_id=None, organization_id=ORG, role="member"),
+        Principal(user_id=None, organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
         _person(subject_is_publisher_fallback=True),
         _person(principal_agent_id=uuid.uuid4()),
         _person(routine_id=uuid.uuid4()),

@@ -11,7 +11,9 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 
 from app.clients.redis import RedisClient
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.event_source_samples import EventSourceSampleService, capture_source_sample
 from app.services.event_sources import EventSourceService
 
@@ -20,7 +22,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def ctx():
-    return AuthContext(organization_id=uuid4(), user_id=uuid4(), role=OrgRoleName.MEMBER)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture

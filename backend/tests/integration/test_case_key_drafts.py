@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Keys drafted from a case's reference answer: who may ask, what the job keeps, what erasure takes.
 
 The key extractor is reached only through `SystemAgentRunner.run`, which these tests
@@ -19,7 +22,7 @@ from app.core.exceptions import (
     SystemAgentRunError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
@@ -66,7 +69,7 @@ async def _user(db) -> User:
     return user
 
 
-async def _owner(db) -> AuthContext:
+async def _owner(db) -> Principal:
     person = await _user(db)
     org = Organization(
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=person.id
@@ -75,17 +78,37 @@ async def _owner(db) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=person.id, role="owner"))
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _member(db, organization_id: uuid.UUID, role: OrgRoleName) -> AuthContext:
+async def _member(db, organization_id: uuid.UUID, role: OrgRoleName) -> Principal:
     person = await _user(db)
     db.add(OrganizationMember(organization_id=organization_id, user_id=person.id, role=role.value))
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=organization_id, role=role.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=organization_id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _case(db, ctx: AuthContext, *, reference: str | None = DOCUMENT):
+async def _case(db, ctx: Principal, *, reference: str | None = DOCUMENT):
     datasets = DatasetService(db)
     dataset = await datasets.create(ctx, DatasetCreate(name=f"invoices-{uuid.uuid4().hex[:6]}"))
     content = DatasetCaseCreate(
@@ -97,7 +120,7 @@ async def _case(db, ctx: AuthContext, *, reference: str | None = DOCUMENT):
     return dataset, case
 
 
-async def _run(db, ctx: AuthContext) -> AgentRun:
+async def _run(db, ctx: Principal) -> AgentRun:
     agent = Agent(
         organization_id=ctx.organization_id, slug=f"x-{uuid.uuid4().hex[:8]}", name="Extractor"
     )
@@ -131,7 +154,7 @@ def _runnable(monkeypatch) -> None:
     monkeypatch.setattr(SystemAgentRunner, "require_runnable", AsyncMock())
 
 
-async def _remembered(db, ctx: AuthContext) -> AgentRun:
+async def _remembered(db, ctx: Principal) -> AgentRun:
     """An extractor run whose manifest still holds the reference answer."""
     run = await _run(db, ctx)
     db.add(
@@ -156,7 +179,7 @@ async def _forgotten(db, run: AgentRun | uuid.UUID) -> bool:
     return manifest.truncated and manifest.payload == {"instructions": "List the facts."}
 
 
-async def _gone(db, how: str, ctx: AuthContext, dataset, case) -> None:
+async def _gone(db, how: str, ctx: Principal, dataset, case) -> None:
     """Delete a case's draft the way `how` names."""
     service = CaseKeyDraftService(db)
     if how == "replaced":
@@ -197,7 +220,7 @@ def _failed_after_starting(monkeypatch, run: AgentRun, *, gone=None) -> None:
     monkeypatch.setattr(SystemAgentRunner, "run", failing)
 
 
-async def _started(db, ctx: AuthContext):
+async def _started(db, ctx: Principal):
     dataset, case = await _case(db, ctx)
     draft = await CaseKeyDraftService(db).start(ctx, dataset.id, case.case_id)
     return dataset, case, draft

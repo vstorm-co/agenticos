@@ -8,8 +8,9 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext
+from app.core.permissions import OrgRoleName
 from app.schemas.voice import AnswerFrame, StartFrame
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.session import hash_token
 from app.services.voice.exceptions import VoiceRefused
 from app.services.voice.starter import VoiceCaller, VoiceCallStarter
@@ -39,7 +40,19 @@ class _World:
 
     def caller(self, **overrides) -> VoiceCaller:
         values = {
-            "ctx": AuthContext(organization_id=self.org.id, user_id=self.user_id, role="owner"),
+            "ctx": Principal(
+                user_id=self.user_id,
+                organization_id=self.org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                custom_role_id=None,
+                role_perms=None,
+            ),
             "user_id": self.user_id,
             "user_name": "Ann",
             "surface": "web",

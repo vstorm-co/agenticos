@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.deps import AgentDeps
 from app.agents.platform_describers import platform_describer
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext
 from app.schemas.improvement import ImprovementFinish
+from app.services.authz.types import Principal
 from app.services.improvement_pipeline import ImprovementPipelineService
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_improvement_pipeline import _ready_proposal
@@ -32,7 +32,7 @@ def _reading(db: AsyncSession) -> Iterator[None]:
         yield
 
 
-def _deps(ctx: AuthContext) -> AgentDeps:
+def _deps(ctx: Principal) -> AgentDeps:
     return AgentDeps(organization_id=ctx.organization_id, run_person=ctx.user_id)
 
 

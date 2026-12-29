@@ -1,10 +1,8 @@
 """What a turn cost, and when a channel says it out loud.
-
 The reporting mode is the part worth testing, and not because the arithmetic is
 hard. A bot that stops answering because its organization hit a monthly cap looks
 broken; the difference between "broken" and "out of budget" is somebody having
 said so beforehand. So:
-
 * `off` still records - unspoken is not unmeasured, because "the bot went quiet"
   is a question asked days later;
 * `always` is offered and is not the default, because a footer under every reply
@@ -12,7 +10,6 @@ said so beforehand. So:
 * `near_limit` watches the workspace as well as the money, because a workspace
   about to refuse a write goes quiet the same way a budget does;
 * `every_n` counts per chat, not per bot.
-
 And the cost of measuring: a container's memory is a daemon round trip, so a
 report nobody will see is never fetched.
 """
@@ -25,9 +22,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.agents.capabilities.compaction import ContextGauge
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories import agent_workspace_repo
 from app.schemas.sandbox_connection import SandboxSessionUsage
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.usage_report import (
     ContextFill,
     SandboxUsage,
@@ -43,8 +42,18 @@ from app.services.usage_report import (
 pytestmark = pytest.mark.anyio
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _report(**overrides: Any) -> UsageReport:
@@ -71,12 +80,10 @@ def _run(**overrides: Any) -> MagicMock:
 class TestHowFullTheWorkspaceIs:
     def test_a_stored_workspace_is_measured_in_bytes_against_the_platform_cap(self):
         usage = SandboxUsage(kind="state", bytes_used=1024, bytes_limit=4096)
-
         assert usage.percent == 25
 
     def test_a_container_is_measured_in_memory_against_its_hosts_ceiling(self):
         usage = SandboxUsage(kind="service", memory_bytes=256, memory_limit_bytes=1024)
-
         assert usage.percent == 25
 
     def test_a_sandbox_nobody_sampled_reports_nothing_rather_than_zero(self):
@@ -90,7 +97,6 @@ class TestHowFullTheWorkspaceIs:
 class TestHowMuchOfTheMonthIsGone:
     def test_the_share_of_the_budget_spent(self):
         report = _report(period_spend_usd=Decimal("40"), budget_usd=Decimal("100"))
-
         assert report.budget_percent == 40
 
     def test_an_organization_with_no_cap_has_no_percentage(self):
@@ -111,7 +117,6 @@ class TestHowMuchOfTheMonthIsGone:
             agent_spend_usd=Decimal("6"),
             agent_budget_usd=Decimal("20"),
         )
-
         assert (report.budget_percent, report.agent_budget_percent) == (40, 30)
 
     def test_an_agent_with_no_cap_of_its_own_has_no_percentage(self):
@@ -132,30 +137,25 @@ class TestWhenAChannelSaysIt:
         """Which is `near_limit`, not `off`: defaulting to silence would leave
         every already-registered bot in the state this exists to prevent."""
         near = _report(period_spend_usd=Decimal("90"), budget_usd=Decimal("100"))
-
         assert should_report(None, near, turn=1) is True
         assert should_report(None, _report(), turn=1) is False
 
     def test_near_limit_speaks_once_the_budget_is_close(self):
         near = _report(period_spend_usd=Decimal("85"), budget_usd=Decimal("100"))
-
         assert should_report({"mode": "near_limit"}, near, turn=1) is True
 
     def test_near_limit_stays_quiet_below_the_threshold(self):
         report = _report(period_spend_usd=Decimal("40"), budget_usd=Decimal("100"))
-
         assert should_report({"mode": "near_limit"}, report, turn=1) is False
 
     def test_near_limit_watches_the_workspace_too(self):
         """A workspace about to refuse a write makes a bot go quiet the same way a
         budget does, and one that only watched the money would say nothing."""
         report = _report(sandbox=SandboxUsage(kind="state", bytes_used=90, bytes_limit=100))
-
         assert should_report({"mode": "near_limit"}, report, turn=1) is True
 
     def test_the_threshold_is_configurable(self):
         report = _report(period_spend_usd=Decimal("50"), budget_usd=Decimal("100"))
-
         assert should_report({"mode": "near_limit", "near_limit_percent": 40}, report, turn=1)
 
     def test_near_limit_with_nothing_measurable_stays_quiet(self):
@@ -195,7 +195,6 @@ class TestTheLineAChannelCarries:
 
     def test_the_budget_share_is_named_when_there_is_a_cap(self):
         report = _report(period_spend_usd=Decimal("40"), budget_usd=Decimal("100"))
-
         assert "40% of this month's budget" in format_footer(report)
 
     def test_no_cap_means_no_budget_clause_rather_than_a_zero(self):
@@ -203,7 +202,6 @@ class TestTheLineAChannelCarries:
 
     def test_a_stored_workspace_is_called_a_workspace(self):
         report = _report(sandbox=SandboxUsage(kind="state", bytes_used=25, bytes_limit=100))
-
         assert "workspace 25% full" in format_footer(report)
 
     def test_a_container_is_called_sandbox_memory(self):
@@ -212,12 +210,10 @@ class TestTheLineAChannelCarries:
         report = _report(
             sandbox=SandboxUsage(kind="service", memory_bytes=25, memory_limit_bytes=100)
         )
-
         assert "sandbox memory 25% full" in format_footer(report)
 
     def test_an_unsampled_sandbox_is_reported_as_in_use_rather_than_as_empty(self):
         report = _report(sandbox=SandboxUsage(kind="service"))
-
         assert "sandbox memory in use" in format_footer(report)
 
 
@@ -230,9 +226,7 @@ class TestAssemblingIt:
         """Already written by the runner, so it costs nothing and cannot disagree
         with what the ledger recorded."""
         service = UsageReportService(mock_db_session)
-
         report = await service.for_run(_ctx(), _run())
-
         assert report.input_tokens == 1200
         assert report.cost_usd == Decimal("0.0125")
         assert report.sandbox is None
@@ -243,9 +237,7 @@ class TestAssemblingIt:
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(agent_workspace_repo, "list_for_conversation", listed)
         service = UsageReportService(mock_db_session)
-
         await service.for_run(_ctx(), _run(), include_sandbox=False)
-
         listed.assert_not_called()
 
     async def test_a_stored_workspace_is_measured_from_its_row(self, monkeypatch, mock_db_session):
@@ -254,9 +246,7 @@ class TestAssemblingIt:
             agent_workspace_repo, "list_for_conversation", AsyncMock(return_value=[row])
         )
         service = UsageReportService(mock_db_session)
-
         report = await service.for_run(_ctx(), _run(), include_sandbox=True)
-
         assert report.sandbox is not None
         assert report.sandbox.kind == "state"
         assert report.sandbox.bytes_used == 2048
@@ -268,9 +258,7 @@ class TestAssemblingIt:
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(agent_workspace_repo, "list_for_conversation", listed)
         service = UsageReportService(mock_db_session)
-
         report = await service.for_run(_ctx(), _run(conversation_id=None), include_sandbox=True)
-
         assert report.sandbox is None
         listed.assert_not_called()
 
@@ -280,12 +268,9 @@ class TestAssemblingIt:
         monkeypatch.setattr(
             agent_workspace_repo, "list_for_conversation", AsyncMock(return_value=[])
         )
-        # Not in a project either, so there is no project's to fall back on.
         mock_db_session.scalar = AsyncMock(return_value=None)
         service = UsageReportService(mock_db_session)
-
         report = await service.for_run(_ctx(), _run(), include_sandbox=True)
-
         assert report.sandbox is None
 
     async def test_a_container_is_sampled_one_session_at_a_time(self, monkeypatch, mock_db_session):
@@ -302,9 +287,7 @@ class TestAssemblingIt:
             return_value=SandboxSessionUsage(memory_bytes=512, memory_limit_bytes=2048)
         )
         service.connections = MagicMock(session_usage=sampled)
-
         report = await service.for_run(_ctx(), _run(), include_sandbox=True)
-
         assert report.sandbox is not None
         assert report.sandbox.percent == 25
         assert sampled.await_args.args[2] == "xc-1"
@@ -324,9 +307,7 @@ class TestAssemblingIt:
         service.connections = MagicMock(
             session_usage=AsyncMock(side_effect=RuntimeError("service is down"))
         )
-
         report = await service.for_run(_ctx(), _run(), include_sandbox=True)
-
         assert report.sandbox is not None
         assert report.sandbox.percent is None
         assert report.cost_usd == Decimal("0.0125")
@@ -343,9 +324,7 @@ class TestAssemblingIt:
         service = UsageReportService(mock_db_session)
         sampled = AsyncMock()
         service.connections = MagicMock(session_usage=sampled)
-
         report = await service.for_run(_ctx(), _run(), include_sandbox=True)
-
         assert report.sandbox is not None
         assert report.sandbox.percent is None
         sampled.assert_not_called()
@@ -361,23 +340,18 @@ class TestTheFrameAChatReads:
 
     def test_the_tokens_are_numbers_and_the_cost_a_decimal_string(self):
         frame = usage_frame(_report())
-
         assert frame is not None
         assert frame["input_tokens"] == 1200
-        # A Decimal string, the shape REST reports money in - one representation
-        # on the wire (#545). The client `Number()`s it where it draws.
         assert frame["cost_usd"] == "0.0125"
         assert frame["sandbox"] is None
 
     def test_the_budget_share_travels_with_it(self):
         frame = usage_frame(_report(period_spend_usd=Decimal("40"), budget_usd=Decimal("100")))
-
         assert frame is not None
         assert frame["budget_percent"] == 40
 
     def test_the_agents_own_share_travels_with_it_too(self):
         frame = usage_frame(_report(agent_spend_usd=Decimal("6"), agent_budget_usd=Decimal("20")))
-
         assert frame is not None
         assert frame["agent_budget_percent"] == 30
 
@@ -388,7 +362,6 @@ class TestTheFrameAChatReads:
         frame = usage_frame(
             _report(sandbox=SandboxUsage(kind="state", bytes_used=1024, bytes_limit=4096))
         )
-
         assert frame is not None
         assert frame["sandbox"] == {
             "kind": "state",
@@ -403,7 +376,6 @@ class TestTheFrameAChatReads:
         frame = usage_frame(
             _report(sandbox=SandboxUsage(kind="service", memory_bytes=512, memory_limit_bytes=2048))
         )
-
         assert frame is not None
         assert frame["sandbox"]["kind"] == "service"
         assert frame["sandbox"]["percent"] == 25
@@ -411,7 +383,6 @@ class TestTheFrameAChatReads:
 
 class TestHowFullTheContextWas:
     """The ceiling nobody sees coming.
-
     A budget refuses with a message somebody can act on and a workspace refuses a
     write; a context window is refused by the *provider*, mid-answer. The number
     is free - the compaction capability's estimator has already computed it for
@@ -420,14 +391,13 @@ class TestHowFullTheContextWas:
 
     def test_it_carries_the_count_and_no_share_of_anything(self):
         """The window is not a fact about the turn.
-
         How much history there is survives a model change; what share of a window
         that is does not, and the chat lets somebody switch model between turns. A
         share computed here and carried forward would read "50%" for a
         500,000-token history after a switch from a 1M-context model to a 128K
         one, where it is really 390% and the next request is refused outright.
         """
-        assert ContextFill(used_tokens=150_000).used_tokens == 150_000
+        assert ContextFill(used_tokens=150000).used_tokens == 150000
         assert not hasattr(ContextFill(used_tokens=1), "window_tokens")
 
     def test_a_run_that_made_no_request_reports_no_reading(self):
@@ -437,7 +407,6 @@ class TestHowFullTheContextWas:
 
     def test_the_gauges_newest_reading_is_the_one_reported(self):
         fill = context_fill(ContextGauge(latest=40))
-
         assert fill is not None
         assert fill.used_tokens == 40
 
@@ -445,13 +414,11 @@ class TestHowFullTheContextWas:
         """The denominator is resolved on the surface, from the model selected
         there - so what crosses the wire is the numerator and nothing else."""
         frame = usage_frame(_report(context=ContextFill(used_tokens=90)))
-
         assert frame is not None
         assert frame["context"] == {"used_tokens": 90}
 
     def test_a_frame_with_no_reading_says_so_rather_than_omitting_the_key(self):
         """A client switching on the key must not have to tell absent from null."""
         frame = usage_frame(_report())
-
         assert frame is not None
         assert frame["context"] is None

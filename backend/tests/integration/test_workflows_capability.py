@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.capabilities.workflows import _toolset
 from app.agents.capabilities.workflows._toolset import build_workflows_toolset
 from app.agents.deps import AgentDeps
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import OrganizationMember
@@ -25,6 +24,8 @@ from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus, WorkflowRunTrigger
 from app.schemas.workflow import WorkflowPublish
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 from tests.integration.workflow_run_support import seed_member
@@ -61,8 +62,21 @@ class _World:
             await db.commit()
 
     @property
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=self.owner.id, organization_id=self.org.id, role="owner")
+    def ctx(self) -> Principal:
+        return Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=self.owner.id,
+            organization_id=self.org.id,
+        )
 
     async def workflow(
         self, name: str, graph: WorkflowGraph | None, *, description: str | None = None

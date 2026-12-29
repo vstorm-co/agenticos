@@ -44,7 +44,6 @@ from app.agents.isolation import RunIsolation
 from app.agents.spec import AgentSpec
 from app.core.cron import cron_has_next, cron_next
 from app.core.exceptions import RunFailedError
-from app.core.permissions import AuthContext
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.channel_identity import ChannelIdentity
@@ -75,7 +74,8 @@ from app.services import agent_templates
 from app.services.agent_defaults import digest, fingerprint
 from app.services.agent_registry import AgentRegistryService, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.channels.base import IncomingMessage
 from app.services.channels.formatting import authored_prompt
 from app.services.channels.router import ChannelMessageRouter
@@ -988,7 +988,9 @@ async def run_agenticos(args: argparse.Namespace, scenarios: list[Scenario]) -> 
     org = args.organization_id
     memory_probe = getattr(args, "live_memory", False)
     async with get_db_context() as db:
-        ctx = await job_context(db, organization_id=org, user_id=args.user_id, api_key_id=None)
+        ctx = await PrincipalService(db).for_job(
+            organization_id=org, user_id=args.user_id, api_key_id=None
+        )
         if ctx is None:
             raise SystemExit("The eval user must be an active member of the test organization.")
         # These scenarios stand for an explicit test member, not a scheduled job
@@ -1102,7 +1104,7 @@ async def run_agenticos(args: argparse.Namespace, scenarios: list[Scenario]) -> 
         )
 
 
-async def open_eval_conversation(ctx: AuthContext, case_id: str) -> UUID:
+async def open_eval_conversation(ctx: Principal, case_id: str) -> UUID:
     # Commit first so the independently minted MCP credential can reference this chat.
     async with get_db_context() as db:
         conversation = await ConversationService(db).create_conversation(
@@ -1192,7 +1194,7 @@ async def channel_replay_fixture(
 
 @asynccontextmanager
 async def pending_vendors_fixture(
-    ctx: AuthContext, item: Scenario
+    ctx: Principal, item: Scenario
 ) -> AsyncIterator[tuple[Scenario, UUID]]:
     async with get_db_context() as db:
         tables = VirtualTableService(db)
@@ -1240,7 +1242,7 @@ async def pending_vendors_fixture(
 
 
 async def evaluate_agenticos(
-    ctx: AuthContext,
+    ctx: Principal,
     agent_id: UUID,
     version_id: UUID,
     profile_id: UUID,
@@ -1541,7 +1543,7 @@ def memory_probe_errors(
 
 
 async def evaluate_live_memory(
-    ctx: AuthContext,
+    ctx: Principal,
     agent_id: UUID,
     version_id: UUID,
     profile_id: UUID,

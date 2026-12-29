@@ -9,9 +9,10 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.workflow_run import NodeAttempt, NodeRun, WorkflowRun
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import dispatcher, script_calls
 from app.services.workflow_execution.exceptions import (
     InvalidBindingError,
@@ -50,7 +51,7 @@ def call(monkeypatch):
     repo = AsyncMock()
     monkeypatch.setattr(script_calls, "repo", repo)
     repo.get_run.return_value = original
-    return run, parent, child, request, repo
+    return (run, parent, child, request, repo)
 
 
 def test_checkpoint_is_validated_but_not_written_into_attempt_history(call):
@@ -74,8 +75,28 @@ async def test_direct_resource_access_checks_publisher_before_replaying_a_call(
 ) -> None:
     run, parent, child, request, _ = call
     run.workflow_version_id = uuid4()
-    runner = AuthContext(user_id=uuid4(), organization_id=run.organization_id, role="owner")
-    publisher = AuthContext(user_id=uuid4(), organization_id=run.organization_id, role="builder")
+    runner = Principal(
+        user_id=uuid4(),
+        organization_id=run.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    publisher = Principal(
+        user_id=uuid4(),
+        organization_id=run.organization_id,
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     scopes = frozenset({Perm.WORKFLOWS_EDIT})
     binding = ActionBinding(type="table.record.get", direct=True, publisher_key_scopes=scopes)
     resource_check = AsyncMock(side_effect=[[], [("table", "This table is not accessible")]])
@@ -111,7 +132,6 @@ async def test_direct_resource_access_checks_publisher_before_replaying_a_call(
         layout=NodePosition(x=0, y=0),
     )
     graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
-
     with pytest.raises(ScriptActionUnavailableError):
         await dispatcher._script_action_call(AsyncMock(), run, child, graph, node, "save", runner)
     assert [check.args[1] for check in resource_check.await_args_list] == [
@@ -127,9 +147,7 @@ async def test_a_same_size_cursor_replacement_does_not_change_storage_usage(
     run, parent, _, request, repo = call
     monkeypatch.setattr(dispatcher, "workflow_run_repo", repo)
     replacement = request.model_copy(update={"inputs": {"value": 84}}).model_dump(mode="json")
-
     assert await dispatcher._replace_script_state(AsyncMock(), run, parent, replacement) is None
-
     repo.update_run.assert_not_awaited()
     assert repo.update_node_run.await_args.kwargs["update_data"] == {"resume_payload": replacement}
 
@@ -148,11 +166,9 @@ async def test_corrupt_script_state_cannot_dispatch_a_handler(
         layout=NodePosition(x=0, y=0),
         config={
             "code": "save(message='hello')",
-            "actions": (
-                {"other": {"type": "debug.echo"}}
-                if problem == "missing-alias"
-                else {"save": {"type": "debug.echo"}}
-            ),
+            "actions": {"other": {"type": "debug.echo"}}
+            if problem == "missing-alias"
+            else {"save": {"type": "debug.echo"}},
         },
     )
     graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
@@ -160,8 +176,17 @@ async def test_corrupt_script_state_cannot_dispatch_a_handler(
     repo.get_node_run_by_identity.return_value = parent
     parent.resume_payload = {}
     run.retry_of_run_id = None
-    auth = AuthContext(user_id=uuid4(), organization_id=run.organization_id, role="viewer")
-
+    auth = Principal(
+        user_id=uuid4(),
+        organization_id=run.organization_id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(InvalidBindingError) as exc:
         await dispatcher._resolve_call(
             AsyncMock(),
@@ -223,7 +248,7 @@ async def test_recovery_can_run_an_unsent_write_or_a_failed_read(call, writes, s
 
 async def test_a_safe_failure_in_the_previous_run_does_not_clear_an_uncertain_ancestor(call):
     run, _, child, _, repo = call
-    first, previous = WorkflowRun(id=uuid4()), WorkflowRun(id=run.retry_of_run_id)
+    first, previous = (WorkflowRun(id=uuid4()), WorkflowRun(id=run.retry_of_run_id))
     previous.retry_of_run_id = first.id
     repo.get_run.side_effect = [previous, first]
     repo.script_call_at.side_effect = [
@@ -287,7 +312,17 @@ async def test_a_caller_without_table_creation_permission_cannot_dispatch_the_ac
     child.scope_path = script_calls.child_scope(parent, request)
     parent.resume_payload = request.model_dump(mode="json")
     repo.get_node_run_by_identity.return_value = parent
-    auth = AuthContext(user_id=uuid4(), organization_id=run.organization_id, role="viewer")
+    auth = Principal(
+        user_id=uuid4(),
+        organization_id=run.organization_id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     node = NodeInstance(
         id=child.node_instance_id,
         definition_id="code.python.actions",

@@ -58,7 +58,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.phone import phone_text_error
 from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
@@ -117,15 +117,16 @@ from app.schemas.knowledge_gap import (
     KnowledgeGapTopicRead,
     TopicStatusLiteral,
 )
-from app.services.access import AGENT, CONTEXT, resolve_access
 from app.services.authz import (
     Action,
+    AgentTarget,
     AuthorizationService,
+    ContextTarget,
     Decision,
     KnowledgeBaseTarget,
-    Principal,
     PrincipalService,
 )
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb, writable_kb
 from app.services.context import ContextService
@@ -278,7 +279,7 @@ def _runs_view_required() -> AuthorizationError:
     )
 
 
-def _require_runs_view(ctx: AuthContext) -> None:
+def _require_runs_view(ctx: Principal) -> None:
     """Refuse a caller who may not read every run: a topic is made of people's questions."""
     if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) < Scope.ALL:
         raise _runs_view_required()
@@ -729,7 +730,7 @@ class KnowledgeGapService:
         self.db = db
 
     async def _knowledge_base(
-        self, ctx: AuthContext, knowledge_base_id: UUID, *, edit: bool = False
+        self, ctx: Principal, knowledge_base_id: UUID, *, edit: bool = False
     ) -> KnowledgeBase:
         """The caller's organization's knowledge base, if they may read it - or change it."""
         kb = await knowledge_base_repo.get_by_id(self.db, knowledge_base_id)
@@ -742,7 +743,7 @@ class KnowledgeGapService:
             raise _kb_not_found(knowledge_base_id)
         return kb
 
-    async def _agents(self, ctx: AuthContext, ids: list[UUID]) -> dict[UUID, KnowledgeGapAgent]:
+    async def _agents(self, ctx: Principal, ids: list[UUID]) -> dict[UUID, KnowledgeGapAgent]:
         found = await agent_repo.get_many(self.db, ids, organization_id=ctx.organization_id)
         return {
             agent_id: KnowledgeGapAgent(
@@ -755,7 +756,7 @@ class KnowledgeGapService:
             for agent_id, a in found.items()
         }
 
-    async def _reads(self, ctx: AuthContext, rows: list[TopicRow]) -> list[KnowledgeGapTopicRead]:
+    async def _reads(self, ctx: Principal, rows: list[TopicRow]) -> list[KnowledgeGapTopicRead]:
         agents = await self._agents(ctx, sorted({a for row in rows for a in row.agent_ids}))
         bases = await knowledge_base_repo.get_by_ids(
             self.db, sorted({row.topic.knowledge_base_id for row in rows})
@@ -807,7 +808,7 @@ class KnowledgeGapService:
 
     async def _list(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base_ids: list[UUID],
         *,
         agent_id: UUID | None,
@@ -861,7 +862,7 @@ class KnowledgeGapService:
 
     async def list_for_knowledge_base(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base_id: UUID,
         *,
         status: TopicStatusLiteral | None = None,
@@ -883,7 +884,7 @@ class KnowledgeGapService:
         listed.unchecked = await self._unchecked(ctx, kb.id)
         return listed
 
-    async def _unchecked(self, ctx: AuthContext, knowledge_base_id: UUID) -> int:
+    async def _unchecked(self, ctx: Principal, knowledge_base_id: UUID) -> int:
         return await knowledge_gap_repo.count_unchecked(
             self.db,
             knowledge_base_id,
@@ -891,7 +892,7 @@ class KnowledgeGapService:
             since=datetime.now(UTC) - CLASSIFY_WINDOW,
         )
 
-    async def _readable_with_misses(self, ctx: AuthContext, *, agent_id: UUID | None) -> list[UUID]:
+    async def _readable_with_misses(self, ctx: Principal, *, agent_id: UUID | None) -> list[UUID]:
         candidates = await knowledge_gap_repo.knowledge_bases_with_misses(
             self.db,
             organization_id=ctx.organization_id,
@@ -907,7 +908,7 @@ class KnowledgeGapService:
 
     async def list_for_organization(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         status: TopicStatusLiteral | None = None,
         skip: int = 0,
@@ -924,7 +925,7 @@ class KnowledgeGapService:
 
     async def list_for_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         status: TopicStatusLiteral | None = None,
@@ -943,8 +944,15 @@ class KnowledgeGapService:
         """
         _require_runs_view(ctx)
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
+        if (
+            agent is None
+            or not (
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.AGENTS_VIEW,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         ):
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         readable = await self._readable_with_misses(ctx, agent_id=agent.id)
@@ -959,7 +967,7 @@ class KnowledgeGapService:
         )
 
     async def _topic(
-        self, ctx: AuthContext, topic_id: UUID, *, edit: bool = False
+        self, ctx: Principal, topic_id: UUID, *, edit: bool = False
     ) -> KnowledgeGapTopic:
         topic = await knowledge_gap_repo.get_topic(
             self.db, topic_id, organization_id=ctx.organization_id
@@ -972,7 +980,7 @@ class KnowledgeGapService:
             raise NotFoundError(message="Topic not found", details={"topic_id": topic_id}) from None
         return topic
 
-    async def read(self, ctx: AuthContext, topic_id: UUID) -> KnowledgeGapTopicDetail:
+    async def read(self, ctx: Principal, topic_id: UUID) -> KnowledgeGapTopicDetail:
         """A topic with its most recent questions, each with the answer it got.
 
         Raises:
@@ -1015,7 +1023,7 @@ class KnowledgeGapService:
             draft=await self._draft_read(ctx, topic, row, questions if summary.can_edit else None),
         )
 
-    async def _row(self, ctx: AuthContext, topic: KnowledgeGapTopic) -> TopicRow:
+    async def _row(self, ctx: Principal, topic: KnowledgeGapTopic) -> TopicRow:
         """What a topic's searches add up to now.
 
         Raises:
@@ -1038,7 +1046,7 @@ class KnowledgeGapService:
         return rows[0]
 
     async def _knowledge_tools(
-        self, ctx: AuthContext, topic: KnowledgeGapTopic
+        self, ctx: Principal, topic: KnowledgeGapTopic
     ) -> dict[UUID | None, frozenset[str]]:
         """The knowledge search tool's name as each version that searched the topic called it.
 
@@ -1064,7 +1072,7 @@ class KnowledgeGapService:
             )
         return names
 
-    async def _context_files(self, ctx: AuthContext, agent_ids: list[UUID]) -> list[ContextFile]:
+    async def _context_files(self, ctx: Principal, agent_ids: list[UUID]) -> list[ContextFile]:
         """The enabled context files these agents' published versions read, as the caller may.
 
         An agent reads its context files whoever runs it; a draft quotes them back
@@ -1087,19 +1095,25 @@ class KnowledgeGapService:
         readable = [
             file
             for file in resolved
-            if await resolve_access(self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.CONTEXT_VIEW,
+                    ContextTarget(context_id=file.id, row=file),
+                )
+            ).allowed
         ]
         return readable[:DRAFT_CONTEXT_FILES]
 
     async def _flags(
-        self, ctx: AuthContext, row: TopicRow, questions: list[QuestionRow], text: str
+        self, ctx: Principal, row: TopicRow, questions: list[QuestionRow], text: str
     ) -> list[KnowledgeGapFlag]:
         sources = await knowledge_gap_repo.source_texts(self.db, questions)
         known = [file.content for file in await self._context_files(ctx, row.agent_ids)]
         return _flags(text, sources=sources, known=known)
 
     async def request_draft(
-        self, ctx: AuthContext, topic_id: UUID, *, quoted_usd: Decimal | None = None
+        self, ctx: Principal, topic_id: UUID, *, quoted_usd: Decimal | None = None
     ) -> KnowledgeGapTopicDetail:
         """Queue a draft of a topic's missing passage, as the caller; the topic says it is coming.
 
@@ -1151,7 +1165,7 @@ class KnowledgeGapService:
             )
         return await self.read(ctx, topic.id)
 
-    async def draft_estimate(self, ctx: AuthContext, topic_id: UUID) -> KnowledgeGapDraftEstimate:
+    async def draft_estimate(self, ctx: Principal, topic_id: UUID) -> KnowledgeGapDraftEstimate:
         """The most one draft of a topic costs: its longest prompt at the drafter's price.
 
         Raises:
@@ -1172,7 +1186,7 @@ class KnowledgeGapService:
         )
 
     async def _search_now(
-        self, ctx: AuthContext, kb: KnowledgeBase, material: list[DraftingRow]
+        self, ctx: Principal, kb: KnowledgeBase, material: list[DraftingRow]
     ) -> list[tuple[str, str]]:
         queries = _distinct([row.search.query for row in material], keep=DRAFT_SEARCHES)
         return [
@@ -1189,7 +1203,7 @@ class KnowledgeGapService:
         ]
 
     async def _within_quote(
-        self, ctx: AuthContext, topic_id: UUID, quoted_usd: Decimal | None
+        self, ctx: Principal, topic_id: UUID, quoted_usd: Decimal | None
     ) -> None:
         """Refuse a draft that would now cost more than the price the person agreed to."""
         if quoted_usd is None:
@@ -1197,7 +1211,7 @@ class KnowledgeGapService:
         _held_to_quote((await self.draft_estimate(ctx, topic_id)).total_usd, quoted_usd)
 
     async def draft(
-        self, ctx: AuthContext, topic_id: UUID, *, quoted_usd: Decimal | None = None
+        self, ctx: Principal, topic_id: UUID, *, quoted_usd: Decimal | None = None
     ) -> None:
         """Ask the drafting agent for the passage a topic's questions need, and keep it.
 
@@ -1315,7 +1329,7 @@ class KnowledgeGapService:
 
     async def record_draft(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         report: KnowledgeGapReport,
         *,
         run_id: UUID | None = None,
@@ -1404,7 +1418,7 @@ class KnowledgeGapService:
         )
 
     async def _readable_context(
-        self, ctx: AuthContext, context_ids: list[UUID]
+        self, ctx: Principal, context_ids: list[UUID]
     ) -> dict[UUID, ContextFile]:
         """The organization's context files among these ids that the caller may read."""
         found = await context_repo.get_many(
@@ -1413,12 +1427,18 @@ class KnowledgeGapService:
         return {
             file_id: file
             for file_id, file in found.items()
-            if await resolve_access(self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.CONTEXT_VIEW,
+                    ContextTarget(context_id=file.id, row=file),
+                )
+            ).allowed
         }
 
     async def _draft_read(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         topic: KnowledgeGapTopic,
         row: TopicRow,
         asked: list[QuestionRow] | None,
@@ -1479,7 +1499,7 @@ class KnowledgeGapService:
         )
 
     async def save_content(
-        self, ctx: AuthContext, topic_id: UUID, data: KnowledgeGapContent
+        self, ctx: Principal, topic_id: UUID, data: KnowledgeGapContent
     ) -> KnowledgeGapTopicDetail:
         """Keep what a person wrote, or kept of a draft, as the topic's content.
 
@@ -1500,7 +1520,7 @@ class KnowledgeGapService:
         return await self.read(ctx, topic.id)
 
     async def _keep(
-        self, ctx: AuthContext, topic: KnowledgeGapTopic, data: KnowledgeGapContent
+        self, ctx: Principal, topic: KnowledgeGapTopic, data: KnowledgeGapContent
     ) -> KnowledgeGapTopic:
         """Replace a topic's draft text with a person's.
 
@@ -1533,7 +1553,7 @@ class KnowledgeGapService:
 
     async def add_content(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         topic_id: UUID,
         data: KnowledgeGapContentAdd,
         *,
@@ -1646,7 +1666,7 @@ class KnowledgeGapService:
         return await self.read(ctx, topic.id)
 
     async def set_status(
-        self, ctx: AuthContext, topic_id: UUID, status: DecidedStatusLiteral
+        self, ctx: Principal, topic_id: UUID, status: DecidedStatusLiteral
     ) -> KnowledgeGapTopicDetail:
         """Dismiss a topic that needs no content, or reopen one - a covered one too.
 
@@ -1677,7 +1697,7 @@ class KnowledgeGapService:
         return await self.read(ctx, topic.id)
 
     async def add_to_dataset(
-        self, ctx: AuthContext, topic_id: UUID, dataset_id: UUID
+        self, ctx: Principal, topic_id: UUID, dataset_id: UUID
     ) -> KnowledgeGapCasesAdded:
         """Turn a topic's questions into dataset cases, in one new version.
 
@@ -1716,7 +1736,7 @@ class KnowledgeGapService:
             skipped=skipped + unanswered,
         )
 
-    async def regroup(self, ctx: AuthContext, knowledge_base_id: UUID) -> None:
+    async def regroup(self, ctx: Principal, knowledge_base_id: UUID) -> None:
         """Group a knowledge base's waiting misses now, rather than at the next scheduled pass.
 
         Raises:
@@ -1788,7 +1808,7 @@ class KnowledgeGapService:
 
     async def _classification_access(
         self, principal: Principal, knowledge_base_id: UUID
-    ) -> tuple[AuthContext, KnowledgeBase]:
+    ) -> tuple[Principal, KnowledgeBase]:
         """Check execution authority and retain the same context and target for the classifier."""
         authz = AuthorizationService(self.db)
         kb = await knowledge_base_repo.get_by_id(self.db, knowledge_base_id)
@@ -1797,11 +1817,11 @@ class KnowledgeGapService:
         )
         _require_classification_decision(decision, knowledge_base_id)
         assert kb is not None, "CLASSIFY_GAPS checked the knowledge base"
-        return authz.classification_context(principal), kb
+        return principal, kb
 
     async def improvement_estimate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base_ids: Sequence[UUID],
         message_ids: list[UUID],
         *,
@@ -1865,14 +1885,14 @@ class KnowledgeGapService:
         return total.quantize(Decimal("0.000001"))
 
     async def _helper_price(
-        self, ctx: AuthContext, *, key: str, agent_id: UUID | None, chars: int
+        self, ctx: Principal, *, key: str, agent_id: UUID | None, chars: int
     ) -> Decimal | None:
         """The most one run of a knowledge helper costs on a prompt this long; `None` unpriced."""
         _, _, price = await self._priced_helper(ctx, key=key, agent_id=agent_id, chars=chars)
         return price
 
     async def _priced_helper(
-        self, ctx: AuthContext, *, key: str, agent_id: UUID | None, chars: int
+        self, ctx: Principal, *, key: str, agent_id: UUID | None, chars: int
     ) -> tuple[Agent, AgentVersion, Decimal | None]:
         """The helper that would run now, its published version, and the most one run of it
         costs on a prompt this long; `None` unpriced."""
@@ -1916,7 +1936,7 @@ class KnowledgeGapService:
 
     async def classify_batch(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base_id: UUID,
         *,
         message_ids: list[UUID] | None = None,
@@ -1959,7 +1979,7 @@ class KnowledgeGapService:
 
     async def _classify_authorized_batch(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         kb: KnowledgeBase,
         *,
         message_ids: list[UUID] | None,
@@ -2022,7 +2042,7 @@ class KnowledgeGapService:
 
     async def _candidates(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base_id: UUID,
         *,
         message_ids: list[UUID] | None,
@@ -2053,7 +2073,7 @@ class KnowledgeGapService:
         )
 
     async def _agent_sources(
-        self, ctx: AuthContext, candidates: list[CandidateRow]
+        self, ctx: Principal, candidates: list[CandidateRow]
     ) -> dict[UUID, _AgentSources]:
         """What each answering version read besides the knowledge base, as the caller may read it.
 
@@ -2083,9 +2103,13 @@ class KnowledgeGapService:
             readable = [
                 file
                 for file in files
-                if await resolve_access(
-                    self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT
-                )
+                if (
+                    await AuthorizationService(self.db).authorize(
+                        ctx,
+                        Action.CONTEXT_VIEW,
+                        ContextTarget(context_id=file.id, row=file),
+                    )
+                ).allowed
             ]
             sources[version_id] = _AgentSources(
                 name=agent.name,
@@ -2095,7 +2119,7 @@ class KnowledgeGapService:
         return sources
 
     async def causes(
-        self, ctx: AuthContext, knowledge_base_ids: list[UUID], message_ids: list[UUID]
+        self, ctx: Principal, knowledge_base_ids: list[UUID], message_ids: list[UUID]
     ) -> dict[UUID, GapCause]:
         """Why each of these answers went wrong, as read for these knowledge bases.
 
@@ -2133,7 +2157,7 @@ class KnowledgeGapService:
         return causes
 
     async def eval_causes(
-        self, ctx: AuthContext, knowledge_base_ids: list[UUID], run_ids: list[UUID]
+        self, ctx: Principal, knowledge_base_ids: list[UUID], run_ids: list[UUID]
     ) -> dict[UUID, tuple[CauseBranch, str | None]]:
         """Why each of these eval answers went wrong, by the run that gave it, as
         :meth:`causes` reads a chat answer: a branch, and the reason when its agent
@@ -2159,7 +2183,7 @@ class KnowledgeGapService:
             causes[run_id] = (branch, reason if agent_id in viewable else None)
         return causes
 
-    async def _viewable_agents(self, ctx: AuthContext, agent_ids: set[UUID]) -> set[UUID]:
+    async def _viewable_agents(self, ctx: Principal, agent_ids: set[UUID]) -> set[UUID]:
         """The agents among these the caller may view, whose sources a reason may name."""
         agents = await agent_repo.get_many(
             self.db, sorted(agent_ids), organization_id=ctx.organization_id
@@ -2167,7 +2191,13 @@ class KnowledgeGapService:
         return {
             agent_id
             for agent_id, agent in agents.items()
-            if await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.AGENTS_VIEW,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         }
 
     async def waiting_to_be_grouped(self) -> list[tuple[UUID, UUID]]:

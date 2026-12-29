@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.virtual_table import (
     ColumnDef,
     RecordCommentCreate,
@@ -17,6 +16,7 @@ from app.schemas.virtual_table import (
 )
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.comments import record_title
+from app.services.authz.types import Action, Decision, Principal, Execution, Credential, Reason
 
 pytestmark = pytest.mark.anyio
 
@@ -33,8 +33,8 @@ PERSON = RecordSource(kind="user", id=ME, name="Ada").stored()
 AGENT = RecordSource(kind="agent", id=uuid.uuid4(), name="Scout").stored()
 
 
-def _ctx(user: uuid.UUID | None = ME) -> AuthContext:
-    return AuthContext(user_id=user, organization_id=uuid.uuid4(), role="viewer")
+def _ctx(user: uuid.UUID | None = ME) -> Principal:
+    return Principal(user_id=user, organization_id=uuid.uuid4(), active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 def _comment(**fields) -> SimpleNamespace:
@@ -74,10 +74,13 @@ class _Patched:
         self.notices.mentioned_in_comment = AsyncMock()
         self.quotas = MagicMock(lock_storage=AsyncMock(), enforce_storage=AsyncMock())
 
-    async def access(self, _db, ctx, _table, perm, *, resource_type) -> bool:
-        if perm.value == "tables:edit":
-            return self.edits_table
-        return ctx.user_id in self.readable
+    async def access(self, ctx, action, _target) -> Decision:
+        if action is Action.TABLES_EDIT:
+            return Decision(
+                Reason.ALLOWED if self.edits_table else Reason.MISSING_PERMISSION
+            )
+        allowed = ctx.user_id in self.readable
+        return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
 
     async def member(self, *, organization_id, user_id):
         return None if user_id == OUTSIDER and OUTSIDER not in self.readable else _ctx(user_id)
@@ -96,7 +99,7 @@ class _Patched:
                     }
                 ),
             ),
-            patch(f"{MODULE}.resolve_access", self.access),
+            patch(f"{MODULE}.AuthorizationService.authorize", self.access),
             patch(f"{MODULE}.PrincipalService.for_tool_member", self.member),
             patch(f"{MODULE}.NotificationService", MagicMock(return_value=self.notices)),
             patch(

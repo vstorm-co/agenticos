@@ -1,5 +1,4 @@
 """A routine's source ceiling: what passes within it, what stops the routine, and what a trusting one grows into.
-
 See `docs/design/routine-access.md#when-a-review-goes-stale-reviewed`. The
 database-backed admission paths are in `tests/integration/`.
 """
@@ -11,11 +10,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.agent_trigger import AgentTrigger
 from app.schemas.routine_sources import RoutineSourceAccount, RoutineSourceItem, RoutineSourcePolicy
 from app.schemas.routine_tool_keys import RoutineCapabilityToolSetting
 from app.services import routine_sources
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.routine_sources import (
     RoutineSourceService,
     RoutineSourceSnapshot,
@@ -35,7 +36,6 @@ from app.services.routine_sources import (
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-
 ALLOW = RoutineCapabilityToolSetting(capability_id="sandbox", tool_id="execute", setting="allow")
 
 
@@ -227,7 +227,7 @@ def test_the_project_workspace_must_be_the_reviewed_one() -> None:
 
 
 def test_a_trusting_routine_keeps_organization_sources_and_only_reviewed_personal_ones() -> None:
-    organization, reviewed, unreviewed, elsewhere = uuid4(), uuid4(), uuid4(), uuid4()
+    organization, reviewed, unreviewed, elsewhere = (uuid4(), uuid4(), uuid4(), uuid4())
     personal = _account(personal=True)
     approved = _policy(
         mcp_sources={
@@ -264,7 +264,7 @@ def test_a_trusting_routine_stops_for_personal_sources_it_cannot_leave_out(grown
 
 
 def test_growth_is_reported_by_the_names_the_review_shows() -> None:
-    known, unnamed, grown_tools, secret, kept = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    known, unnamed, grown_tools, secret, kept = (uuid4(), uuid4(), uuid4(), uuid4(), uuid4())
     generation = uuid4()
     approved = _policy(
         mcp_sources={grown_tools: _account(tool_ids=("list_issues",))},
@@ -299,13 +299,7 @@ def test_a_stored_review_is_its_own_ceiling_without_the_tool_half() -> None:
         stored.delegates,
         stored.intent_hash,
         stored.grandfathered,
-    ) == (
-        "reviewed",
-        (ALLOW,),
-        "allow",
-        "e" * 64,
-        False,
-    )
+    ) == ("reviewed", (ALLOW,), "allow", "e" * 64, False)
     assert stored.approved_ceiling == ceiling_of(stored)
     ceiling = ceiling_of(stored)
     assert (ceiling.approved_ceiling, ceiling.tools, ceiling.delegates, ceiling.intent_hash) == (
@@ -315,7 +309,6 @@ def test_a_stored_review_is_its_own_ceiling_without_the_tool_half() -> None:
         None,
     )
     assert ceiling.mode == "reviewed" and ceiling.behavior == stored.behavior
-    # A stored review validates back from what the column holds.
     assert RoutineSourcePolicy.model_validate(stored.model_dump(mode="json")) == stored
 
 
@@ -386,8 +379,18 @@ async def test_trusting_the_agent_needs_a_schedule_the_permission_and_the_organi
         routine_sources.organization_repo, "get_by_id", AsyncMock(return_value=organization)
     )
     trigger = _trigger(trigger_type=trigger_type)
-    ctx = AuthContext(
-        user_id=trigger.created_by_user_id, organization_id=trigger.organization_id, role=role
+    ctx = Principal(
+        user_id=trigger.created_by_user_id,
+        organization_id=trigger.organization_id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
     assert await trust_blocked(AsyncMock(), ctx, trigger) == reason
 
@@ -411,8 +414,18 @@ async def _current(
     trigger: AgentTrigger, review: RoutineSourcePolicy, expected: UUID, **snapshot: object
 ) -> routine_sources.Admission:
     assert trigger.created_by_user_id is not None
-    ctx = AuthContext(
-        user_id=trigger.created_by_user_id, organization_id=trigger.organization_id, role="owner"
+    ctx = Principal(
+        user_id=trigger.created_by_user_id,
+        organization_id=trigger.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
     service = RoutineSourceService(AsyncMock())
     with patch.object(service, "_review", AsyncMock(return_value=_snapshot(review, **snapshot))):
@@ -432,10 +445,17 @@ async def test_portal_admission_rechecks_the_creators_scope(
 ) -> None:
     trigger = _trigger(trigger_type="event", event_source=source, event_config=config)
     policy = _admitted(_policy(), trigger)
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=trigger.created_by_user_id,
         organization_id=trigger.organization_id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
         role_perms=((Perm.AGENTS_RUN, Scope.ALL), (Perm.MCP_MANAGE, Scope.OWN)),
     )
     service = RoutineSourceService(AsyncMock())
@@ -443,8 +463,18 @@ async def test_portal_admission_rechecks_the_creators_scope(
         with pytest.raises(RoutineSourcesRequired):
             await service.require_current(ctx, trigger, expected_id=policy.id)
         review.assert_not_awaited()
-        builder = AuthContext(
-            user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.BUILDER
+        builder = Principal(
+            user_id=ctx.user_id,
+            organization_id=ctx.organization_id,
+            active_member_role=OrgRoleName.BUILDER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            custom_role_id=None,
+            role_perms=None,
         )
         assert (
             await service.current(builder, trigger, expected_id=policy.id)
@@ -493,10 +523,9 @@ async def test_a_reviewed_routine_passes_within_its_ceiling_and_refreshes_a_reco
     reconnected = account.model_copy(update={"authorization_generation": uuid4()})
     current = ceiling_of(stored).model_copy(update={"mcp_sources": {key: reconnected}})
     admission = await _current(trigger, current, stored.id)
-    assert admission.refreshed and not admission.expanded
+    assert admission.refreshed and (not admission.expanded)
     assert admission.policy.mcp_sources[key] == reconnected
     assert (admission.policy.id, admission.policy.tools) == (stored.id, stored.tools)
-    # The ceiling is still what the creator reviewed.
     assert admission.policy.approved_ceiling == stored.approved_ceiling
 
 
@@ -549,7 +578,7 @@ async def test_a_trusting_routine_grows_into_organization_sources_and_moves_its_
         "get_by_id",
         AsyncMock(return_value=SimpleNamespace(routines_may_trust_agent=True)),
     )
-    organization, personal = uuid4(), uuid4()
+    organization, personal = (uuid4(), uuid4())
     trigger = _trigger()
     trigger.id = uuid4()
     stored = _admitted(_policy(mode="trust_agent"), trigger)
@@ -562,17 +591,25 @@ async def test_a_trusting_routine_grows_into_organization_sources_and_moves_its_
     admission = await _current(trigger, grown, stored.id)
     assert admission.refreshed
     assert admission.expanded == [str(organization)]
-    # The creator's own account nobody reviewed is left out of the run.
     assert set(admission.policy.mcp_sources) == {organization}
     assert admission.policy.root_mcp_ids == (organization,)
     assert admission.policy.approved_ceiling is not None
     assert set(admission.policy.approved_ceiling.mcp_sources) == {organization}
     assert admission.policy.mode == "trust_agent"
-
     db = AsyncMock()
     service = RoutineSourceService(db)
-    ctx = AuthContext(
-        user_id=trigger.created_by_user_id, organization_id=trigger.organization_id, role="owner"
+    ctx = Principal(
+        user_id=trigger.created_by_user_id,
+        organization_id=trigger.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
     audit = AsyncMock()
     notify = AsyncMock()
@@ -594,8 +631,6 @@ async def test_a_trusting_routine_grows_into_organization_sources_and_moves_its_
         "sources": [str(organization)],
     }
     assert notify.await_args.kwargs == {"sources": [str(organization)]}
-
-    # Admitted again, the moved ceiling covers it: nothing is reported twice.
     audit.reset_mock()
     notify.reset_mock()
     with (
@@ -639,9 +674,7 @@ def test_a_binding_reviewed_with_its_former_fingerprint_is_still_recognised() ->
 
 
 @pytest.mark.parametrize("winner", ["deleted", "still_stale"])
-async def test_a_lost_refresh_is_refused_unless_the_row_it_lost_to_admits_it(
-    winner: str,
-) -> None:
+async def test_a_lost_refresh_is_refused_unless_the_row_it_lost_to_admits_it(winner: str) -> None:
     """Re-admission after a concurrent write never writes the refresh unconditionally."""
     from app.services.routine_sources import Admission
 
@@ -654,7 +687,19 @@ async def test_a_lost_refresh_is_refused_unless_the_row_it_lost_to_admits_it(
         repo.get_by_id = AsyncMock(return_value=None if winner == "deleted" else trigger)
         with pytest.raises(RoutineSourcesRequired):
             await service.require_current(
-                AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+                Principal(
+                    user_id=uuid4(),
+                    organization_id=uuid4(),
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                    custom_role_id=None,
+                    role_perms=None,
+                ),
                 trigger,
                 expected_id=policy.id,
             )

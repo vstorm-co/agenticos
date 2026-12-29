@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import NotFoundError
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.memory_claim import MemoryClaim
@@ -19,6 +19,7 @@ from app.db.models.user import User
 from app.repositories import memory_claim as claim_repo
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.memory import MemoryClaimCorrect
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.memory import MemoryService, claims, facade
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -80,8 +81,28 @@ async def _setup(db: AsyncSession):
     )
     db.add(agent)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.VIEWER)
-    stranger = AuthContext(user_id=other.id, organization_id=org.id, role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    stranger = Principal(
+        user_id=other.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return user, org, agent, ctx, stranger
 
 

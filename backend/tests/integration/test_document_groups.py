@@ -19,7 +19,6 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import DocumentStatus, RAGDocument
@@ -37,13 +36,14 @@ from app.services.knowledge_base import KnowledgeBaseService
 from app.services.portability.content import KnowledgeBaseContent
 from app.services.portability.knowledge import KnowledgeTransfer
 from app.services.rag_document import RAGDocumentService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 
 
-async def owner(db: AsyncSession, role: str = "owner") -> AuthContext:
+async def owner(db: AsyncSession, role: str = "owner") -> Principal:
     user = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(user)
     await db.flush()
@@ -54,11 +54,11 @@ async def owner(db: AsyncSession, role: str = "owner") -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=user.id, role=role))
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=organization.id, role=role)
+    return Principal(user_id=user.id, organization_id=organization.id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 async def base(
-    db: AsyncSession, ctx: AuthContext, *, collection: str | None = None
+    db: AsyncSession, ctx: Principal, *, collection: str | None = None
 ) -> KnowledgeBase:
     kb = KnowledgeBase(
         id=uuid.uuid4(),
@@ -140,7 +140,7 @@ def confirmed(preview: GroupingPreview, asked: GroupingChange) -> GroupingSave:
 
 
 async def grouped(
-    db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, name: str, files: Sequence[RAGDocument]
+    db: AsyncSession, ctx: Principal, kb: KnowledgeBase, name: str, files: Sequence[RAGDocument]
 ) -> uuid.UUID:
     """Preview and save one document, answering its id."""
     service = DocumentGroupService(db)
@@ -317,8 +317,16 @@ async def test_reading_needs_read_access_and_the_rest_write_access(db: AsyncSess
     kb = await base(db, ctx)
     only = await file(db, kb, "x.pdf")
     viewer_id = await owner(db)
-    viewer = AuthContext(
-        user_id=viewer_id.user_id, organization_id=ctx.organization_id, role="viewer"
+    viewer = Principal(
+        user_id=viewer_id.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     service = DocumentGroupService(db)
     assert (await service.overview(viewer, kb.id, EditionQuery())).waiting_total == 1
@@ -341,8 +349,16 @@ async def test_a_token_is_good_for_its_caller_and_change_only(db: AsyncSession) 
     asked = change("Rules", [first, second])
     save = confirmed(await service.preview(ctx, kb.id, asked), asked)
 
-    colleague = AuthContext(
-        user_id=other.user_id, organization_id=ctx.organization_id, role="owner"
+    colleague = Principal(
+        user_id=other.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with pytest.raises(BadRequestError):
         await service.save(colleague, kb.id, save)
@@ -545,8 +561,16 @@ async def test_a_deployment_wide_base_can_be_grouped(db: AsyncSession) -> None:
     kb.visibility = Visibility.ORG.value
     await db.flush()
     only = await file(db, kb, "a.pdf")
-    admin = AuthContext(
-        user_id=ctx.user_id, organization_id=ctx.organization_id, role="owner", is_app_admin=True
+    admin = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     await grouped(db, admin, kb, "A", [only])
     assert (await place_of(db, only))[0] == "A"

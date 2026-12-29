@@ -1,5 +1,4 @@
 """A person's suggestions: reading them, accepting and declining (#2301).
-
 Accepting a profile update writes it, exactly as the profile form would;
 accepting a role pack only queues it - the routines are made in the background;
 anything else is the console's to carry out, so accepting records the decision.
@@ -17,17 +16,28 @@ from pydantic import ValidationError
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.suggestion import Suggestion, SuggestionStatus
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.suggestions import SuggestionService
 
 pytestmark = pytest.mark.anyio
-
 SERVICE = "app.services.suggestions"
 ORG = uuid.uuid4()
 USER = uuid.uuid4()
-CTX = AuthContext(user_id=USER, organization_id=ORG, role=OrgRoleName.MEMBER)
+CTX = Principal(
+    user_id=USER,
+    organization_id=ORG,
+    active_member_role=OrgRoleName.MEMBER,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _suggestion(kind: str, payload: dict, *, status: str = "open") -> Suggestion:
@@ -80,7 +90,6 @@ class TestDeciding:
             patch(f"{SERVICE}.user_repo.update", new=update),
         ):
             accepted = await SuggestionService(MagicMock()).accept(CTX, suggestion.id)
-
         assert accepted.status == SuggestionStatus.ACCEPTED.value
         assert update.await_args.kwargs["update_data"] == {
             "job_title": "Head of sales",
@@ -114,7 +123,6 @@ class TestDeciding:
             ),
         ):
             await SuggestionService(MagicMock()).accept(CTX, suggestion.id)
-
         queue.assert_awaited_once_with(ORG, USER, "sales")
 
     async def test_a_routine_or_an_agent_is_the_consoles_to_carry_out(self):
@@ -134,7 +142,6 @@ class TestDeciding:
             ) as proactive,
         ):
             accepted = await SuggestionService(MagicMock()).accept(CTX, suggestion.id)
-
         assert accepted.status == SuggestionStatus.ACCEPTED.value
         update.assert_not_awaited()
         proactive.return_value.queue_role_pack.assert_not_called()
@@ -151,7 +158,6 @@ class TestDeciding:
             ),
         ):
             dismissed = await SuggestionService(MagicMock()).dismiss(CTX, suggestion.id)
-
         assert dismissed.status == SuggestionStatus.DISMISSED.value
 
     @pytest.mark.parametrize("found", [None, _suggestion("agent", {}, status="dismissed")])
@@ -172,7 +178,17 @@ class TestDeciding:
             await SuggestionService(MagicMock()).accept(CTX, suggestion.id)
 
     async def test_suggestions_are_made_to_a_signed_in_person(self):
-        ctx = AuthContext(user_id=None, organization_id=ORG, role=OrgRoleName.MEMBER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=ORG,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with pytest.raises(AuthenticationError):
             await SuggestionService(MagicMock()).list_mine(ctx)
 
@@ -180,7 +196,6 @@ class TestDeciding:
         listed = AsyncMock(return_value=[])
         with patch(f"{SERVICE}.suggestion_repo.list_open", new=listed):
             await SuggestionService(MagicMock()).list_mine(CTX)
-
         assert listed.await_args.kwargs == {"organization_id": ORG, "user_id": USER}
 
     @pytest.mark.parametrize(
@@ -197,7 +212,6 @@ class TestDeciding:
         get = AsyncMock(return_value=member)
         with patch(f"{SERVICE}.member_repo.get", new=get):
             assert await SuggestionService(MagicMock()).starters(CTX) == expected
-
         assert get.await_args.kwargs == {"organization_id": ORG, "user_id": USER}
 
     async def test_with_the_decided_ones_it_is_every_proposal_this_person_had_here(self):
@@ -205,7 +219,6 @@ class TestDeciding:
         listed = AsyncMock(return_value=[])
         with patch(f"{SERVICE}.suggestion_repo.list_all", new=listed):
             await SuggestionService(MagicMock()).list_mine(CTX, decided=True)
-
         assert listed.await_args.kwargs == {"organization_id": ORG, "user_id": USER, "limit": 100}
 
 
@@ -218,7 +231,6 @@ class TestRestoring:
             patch(f"{SERVICE}.suggestion_repo.reopen", new=reopened),
         ):
             assert await SuggestionService(MagicMock()).restore(CTX, suggestion.id) is suggestion
-
         reopened.assert_awaited_once()
 
     @pytest.mark.parametrize(
@@ -226,7 +238,6 @@ class TestRestoring:
         [
             None,
             _suggestion("routine", {}),
-            # Acted on already - a profile saved, a pack installed; twice would repeat it.
             _suggestion("role_pack", {"pack": "sales"}, status="accepted"),
         ],
         ids=["not-theirs", "still-open", "accepted"],
@@ -261,11 +272,9 @@ class TestTheRoutes:
         service.dismiss = AsyncMock(
             return_value=_decided(_suggestion("agent", {}), SuggestionStatus.DISMISSED)
         )
-
         listed = await self._call("GET", "")
         accepted = await self._call("POST", f"/{open_one.id}/accept")
         dismissed = await self._call("POST", f"/{open_one.id}/dismiss")
-
         assert listed.status_code == 200
         assert listed.json()["total"] == 1
         assert listed.json()["items"][0]["payload"] == {"prompt": "p", "cron": "0 7 * * 1"}
@@ -276,9 +285,7 @@ class TestTheRoutes:
 
     async def test_the_first_messages_written_for_them(self, service):
         service.starters = AsyncMock(return_value=["Plan my week"])
-
         answer = await self._call("GET", "/starters")
-
         assert answer.status_code == 200
         assert answer.json() == {"items": ["Plan my week"]}
         service.starters.assert_awaited_once_with(CTX)
@@ -287,10 +294,8 @@ class TestTheRoutes:
         dismissed = _suggestion("routine", {}, status="dismissed")
         service.list_mine = AsyncMock(return_value=[dismissed])
         service.restore = AsyncMock(return_value=_suggestion("routine", {}))
-
         listed = await self._call("GET", "?decided=true")
         restored = await self._call("POST", f"/{dismissed.id}/restore")
-
         assert listed.json()["items"][0]["status"] == "dismissed"
         assert service.list_mine.await_args.kwargs == {"decided": True}
         assert restored.status_code == 200 and restored.json()["status"] == "open"

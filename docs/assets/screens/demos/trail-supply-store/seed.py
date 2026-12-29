@@ -16,7 +16,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.agents.spec import AgentSpec, BudgetSpec, ModelSettingsSpec
-from app.core.permissions import AuthContext
+from app.services.authz import PrincipalService
 from app.db.models.agent import Agent
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.artifact import ArtifactMediaType
@@ -123,11 +123,8 @@ async def seed(args: argparse.Namespace) -> None:
         owner = await db.get(User, user)
         if member is None or member.role != "owner" or owner is None:
             raise ValueError("Choose the owner of the demonstration organization")
-        ctx = AuthContext(
-            user_id=user,
-            organization_id=org,
-            role=member.role,
-            is_app_admin=owner.is_app_admin,
+        ctx = PrincipalService(db).from_request(
+            user=owner, membership=member, organization_id=org
         )
         builder = await ensure_agent(db, ctx, "Visuals Lab", model_profile_id=model)
         store = await publish_with(

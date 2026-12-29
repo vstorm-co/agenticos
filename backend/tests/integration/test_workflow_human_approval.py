@@ -24,7 +24,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.group import Group, GroupMember
 from app.db.models.notification import Notification
@@ -35,6 +35,8 @@ from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalSt
 from app.db.models.workflow_run import NodeAttempt, NodeRun, NodeRunStatus, WorkflowRunStatus
 from app.repositories import workflow_approval as approval_repo
 from app.schemas.workflow_approval import WorkflowApprovalRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import approvals as approvals_service
 from app.services.workflow_execution.approvals import (
     WorkflowApprovalService,
@@ -137,7 +139,7 @@ async def _decide(
     approval_id: uuid.UUID,
     *,
     approved: bool,
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     final: str | None = None,
     choice: str | None = None,
 ) -> WorkflowApprovalRead:
@@ -168,7 +170,7 @@ async def _audit(seeded: SeededRun) -> list[AppAdminAuditLog]:
         )
 
 
-async def _another_member(seeded: SeededRun, *, role: str = "admin") -> AuthContext:
+async def _another_member(seeded: SeededRun, *, role: str = "admin") -> Principal:
     async with seeded.factory() as db:
         user = User(
             id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@x.io", hashed_password="x", is_active=True
@@ -181,7 +183,19 @@ async def _another_member(seeded: SeededRun, *, role: str = "admin") -> AuthCont
             )
         )
         await db.commit()
-    return AuthContext(user_id=user.id, organization_id=seeded.org.id, role=role)
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=seeded.org.id,
+    )
 
 
 class TestTheWait:
@@ -743,7 +757,20 @@ class TestWhoDecides:
         # A plain step, so the final is also a 422: the 404 provably wins.
         seeded = await seed_run(engine, _editable_graph("A").graph)
         await drive(seeded)
-        stranger = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+        stranger = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+        )
         with pytest.raises(NotFoundError):
             await _decide(
                 seeded, (await _request(seeded)).id, approved=True, ctx=stranger, final="B"
@@ -753,7 +780,20 @@ class TestWhoDecides:
     async def test_a_request_of_another_organization_is_not_found(self, engine: AsyncEngine):
         seeded = await seed_run(engine, Graph().graph)
         await drive(seeded)
-        stranger = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+        stranger = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+        )
         with pytest.raises(NotFoundError):
             await _decide(seeded, (await _request(seeded)).id, approved=True, ctx=stranger)
 
@@ -825,12 +865,17 @@ class TestWhoDecides:
         request = await _request(seeded)
         assert request.approver_user_ids == [str(owner.user_id)]
         unrelated = await _another_member(seeded, role="member")
-        key = AuthContext(
+        key = Principal(
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
+            key_scopes=frozenset({Perm.WORKFLOWS_VIEW}),
+            deployment_admin_granted=False,
             user_id=owner.user_id,
             organization_id=seeded.org.id,
-            role="member",
             api_key_id=uuid.uuid4(),
-            key_scopes=frozenset({Perm.WORKFLOWS_VIEW}),
         )
         async with seeded.factory() as db:
             service = WorkflowApprovalService(db)

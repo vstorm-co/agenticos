@@ -17,11 +17,13 @@ import pytest
 from app.agents.spec import AgentSpec
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.schemas.mention import MentionRef
 from app.services import agent_chat
 from app.services import mentions as module
 from app.services.agent_chat import MAX_MENTIONS, ChatAgentRunner, requested_mentions
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mentions import MentionService
 
 pytestmark = pytest.mark.anyio
@@ -30,8 +32,18 @@ ORG = uuid.uuid4()
 CHAT_AGENT = uuid.uuid4()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.MEMBER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _agent(name: str, *, published: bool = True) -> SimpleNamespace:
@@ -119,12 +131,12 @@ class _World:
 
     def patches(self) -> list[Any]:
         async def runnable_spec(
-            _self: object, _ctx: AuthContext, agent_id: uuid.UUID
+            _self: object, _ctx: Principal, agent_id: uuid.UUID
         ) -> tuple[Any, AgentSpec, Any]:
             return MagicMock(), self.specs[agent_id], uuid.uuid4()
 
         async def draft_spec(
-            _self: object, _ctx: AuthContext, agent_id: uuid.UUID
+            _self: object, _ctx: Principal, agent_id: uuid.UUID
         ) -> tuple[Any, AgentSpec]:
             return MagicMock(), self.drafts[agent_id]
 

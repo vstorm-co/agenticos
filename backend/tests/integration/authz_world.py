@@ -2,7 +2,7 @@
 
 The characterization matrices in `docs/plans/authz/m0/matrices/` pin what the code
 does today for a principal, a resource and an action. A principal here is built
-the way production builds it, never as an `AuthContext` assembled to look right:
+the way production builds it, never as a hand-built bag assembled to look right:
 
 - a signed-in person's context comes from the request dependencies themselves,
   `get_active_organization` and then `get_auth_context`, over their real rows;
@@ -43,7 +43,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.security import create_access_token, verify_token
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface, ToolApproval
@@ -63,6 +63,7 @@ from app.services import web_chat_continuation
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Principal
 from app.services.impersonation import ImpersonationService
 from app.services.member import MemberService
 from app.services.session import SessionService
@@ -255,7 +256,7 @@ def _request() -> Request:
     )
 
 
-async def session_context(db: AsyncSession, user: User, organization: Organization) -> AuthContext:
+async def session_context(db: AsyncSession, user: User, organization: Organization) -> Principal:
     """`user`'s context in `organization`, from the dependencies every console route runs.
 
     `get_active_organization` with the `X-Organization-Id` the console sends, then
@@ -295,7 +296,7 @@ class World:
         self.acted_as.add(principal)
         return self.users[principal]
 
-    async def ctx(self, principal: str) -> AuthContext:
+    async def ctx(self, principal: str) -> Principal:
         """The principal's session context in their own organization.
 
         Refused for a principal no session reaches a context as: one with no
@@ -308,7 +309,7 @@ class World:
         self.acted_as.add(principal)
         return await session_context(self.db, self.users[principal], self.org(seat.org))
 
-    async def setup_ctx(self, principal: str) -> AuthContext:
+    async def setup_ctx(self, principal: str) -> Principal:
         """`principal`'s session context for building a case's rows; not recorded in `acted_as`.
 
         A person added to `users` by a case (a mid-run principal) sits in org A.
@@ -405,19 +406,19 @@ class World:
         )
         return created.key
 
-    async def authenticate_key(self, raw: str, *, as_principal: str) -> AuthContext:
+    async def authenticate_key(self, raw: str, *, as_principal: str) -> Principal:
         """The context `raw` authenticates as; `as_principal` is recorded as the actor."""
         caller = await ApiKeyService(self.db).authenticate(raw)
         self.acted_as.add(as_principal)
         return caller.context
 
-    async def key_context(self, principal: str) -> AuthContext:
+    async def key_context(self, principal: str) -> Principal:
         """The context a key the world holds (`KEYS`) authenticates as."""
         return await self.authenticate_key(self.keys[principal], as_principal=principal)
 
     async def impersonated_ctx(
         self, *, target: str = "P-MEMBER", principal: str = "P-IMPERSONATED"
-    ) -> AuthContext:
+    ) -> Principal:
         """`target`'s context from the request dependencies, with the impersonation bound.
 
         `get_current_user` calls `ImpersonationService.verify` on the token, which
@@ -709,7 +710,7 @@ async def build_world(db: AsyncSession) -> World:
     return world
 
 
-async def approvals_only_key(w: World) -> AuthContext:
+async def approvals_only_key(w: World) -> Principal:
     """The context of a key P-ADMIN issues for `approvals:decide` and `agents:view`.
 
     It decides and views the agent but views no run, so only the `runs:view` scope
@@ -789,7 +790,7 @@ class Continued:
     """What the server's continuation did with the run: who it resumed it as, and under whom."""
 
     def __init__(self) -> None:
-        self.contexts: list[AuthContext] = []
+        self.contexts: list[Principal] = []
         self.impersonators: list[uuid.UUID | None] = []
 
 
@@ -816,7 +817,7 @@ async def continued_on_the_server(
         yield w.db
 
     async def resume(
-        _runner: AgentRunnerService, ctx: AuthContext, _run_id: uuid.UUID, **_: object
+        _runner: AgentRunnerService, ctx: Principal, _run_id: uuid.UUID, **_: object
     ) -> None:
         seen.contexts.append(ctx)
         seen.impersonators.append(current_impersonator())

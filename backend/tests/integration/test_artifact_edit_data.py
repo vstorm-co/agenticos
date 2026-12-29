@@ -23,7 +23,6 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import ShareRequestKind
 from app.db.models.audit_log import AppAdminAuditLog
@@ -35,6 +34,7 @@ from app.schemas.artifact import ArtifactOwnerUpdate
 from app.services import artifact as artifacts
 from app.services.access import AGENT, ARTIFACT
 from app.services.artifact_consent import EDIT_DATA_GROUP_WORDING, EDIT_DATA_PERSON_WORDING
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.member import MemberService
 from app.services.sharing import SharingService
@@ -66,7 +66,7 @@ async def _consented(world: _World) -> None:
 
 
 async def _grant(
-    world: _World, subject: AuthContext, level: GrantLevel, *, confirmed: str | None = None
+    world: _World, subject: Principal, level: GrantLevel, *, confirmed: str | None = None
 ) -> None:
     result = await SharingService(world.db).share(
         world.olga,
@@ -79,7 +79,7 @@ async def _grant(
     assert isinstance(result, ResourceGrant)
 
 
-async def _level(world: _World, subject: AuthContext) -> str | None:
+async def _level(world: _World, subject: Principal) -> str | None:
     assert subject.user_id is not None and world.page_id is not None
     level = await resource_grant_repo.get_level(
         world.db,
@@ -91,7 +91,7 @@ async def _level(world: _World, subject: AuthContext) -> str | None:
     return level.value if level is not None else None
 
 
-async def _group_of(world: _World, *members: AuthContext, name: str = "Sales") -> Group:
+async def _group_of(world: _World, *members: Principal, name: str = "Sales") -> Group:
     group = Group(organization_id=world.org.id, name=name)
     world.db.add(group)
     await world.db.flush()
@@ -422,7 +422,7 @@ class TestRepublishingWithIt:
 
 
 class TestItDropsWhenTheOwnerGoes:
-    async def _two_grants(self, world: _World) -> tuple[AuthContext, AuthContext, Group]:
+    async def _two_grants(self, world: _World) -> tuple[Principal, Principal, Group]:
         await _consented(world)
         bea = await world.member(page=GrantLevel.EDIT, reads_table=True)
         cal = await world.member(page=GrantLevel.EDIT)
@@ -532,7 +532,17 @@ class TestItDropsWhenTheOwnerGoes:
         await MemberService(db).remove(
             world.org.id,
             world.olga.user_id,
-            AuthContext(user_id=boss, organization_id=world.org.id, role="owner"),  # type: ignore[arg-type]
+            Principal(
+                user_id=boss,
+                organization_id=world.org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),  # type: ignore[arg-type]
         )
 
         async def level_on_other(subject: object) -> GrantLevel | None:
@@ -562,7 +572,7 @@ class TestItDropsWhenTheOwnerGoes:
 
 async def _share(
     world: _World,
-    by: AuthContext,
+    by: Principal,
     *,
     visibility: Visibility | None = None,
     people: list[str] | None = None,

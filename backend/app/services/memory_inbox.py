@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.db.models.memory_claim import MemoryClaim, MemoryInboxRule
 from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.repositories import member as member_repo
@@ -154,7 +154,7 @@ tools and this shadow decision cannot send anything."""
 
 async def _model_input(
     db: AsyncSession, payload: DeliverMemoryInbox, *, for_delivery: bool = False
-) -> tuple[AuthContext, _Transition, bool] | None:
+) -> tuple[Principal, _Transition, bool] | None:
     if payload.policy_version != POLICY_VERSION:
         return None
     rule = await memory_claim.inbox_rule(

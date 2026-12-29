@@ -7,9 +7,11 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.onboarding import MemberStartRead, OnboardingAgent, OnboardingRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -17,7 +19,17 @@ pytestmark = pytest.mark.anyio
 async def test_current_member_can_read_save_and_prepare_their_own_start(
     client: AsyncClient,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     state = OnboardingRead(
         organization_id=ctx.organization_id,
         organization_name="Acme",
@@ -76,7 +88,17 @@ async def test_current_member_can_read_save_and_prepare_their_own_start(
 async def test_shared_scope_route_validates_scope_and_delegates_whole_state(client):
     from app.schemas.onboarding import OnboardingScopeUpdate
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     state = OnboardingRead(
         organization_id=ctx.organization_id,
         organization_name="Acme",
@@ -169,8 +191,16 @@ async def test_no_organization_setup_refuses_keys_even_with_deployment_admin_con
     caller = KeyCaller(
         user=actor,
         organization=org,
-        context=AuthContext(
-            user_id=actor.id, organization_id=org.id, role="owner", is_app_admin=True
+        context=Principal(
+            user_id=actor.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
         api_key_id=uuid4(),
         prefix="test",

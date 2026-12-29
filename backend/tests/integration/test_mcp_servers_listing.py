@@ -13,13 +13,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import mcp_registry_server_repo as repo
 from app.repositories import mcp_server_check_repo as check_repo
 from app.services import mcp_catalog, mcp_listing
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -497,7 +497,17 @@ async def test_registry_pruning_keeps_a_persisted_account_and_its_saved_key(
             }
         ],
     )
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     before = await mcp_listing.page(db, ctx=ctx, query=key, state="connected")
     assert before.items[0].key == key and not before.items[0].custom
 

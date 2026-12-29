@@ -18,14 +18,17 @@ from zoneinfo import ZoneInfo
 
 from pydantic import JsonValue, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm, Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.app_task import AppTaskEventKind
+from app.db.models.project import Project
+from app.db.models.resource_grant import GrantLevel
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.db.models.workflow_file import WorkflowFile
@@ -42,7 +45,7 @@ from app.db.models.workflow_run import (
 )
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import app_task as app_task_repo
-from app.repositories import project as project_repo
+from app.repositories import resource_grant_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_file as workflow_file_repo
@@ -80,15 +83,15 @@ from app.schemas.workflow_run import (
     WorkflowStepTest,
     WorkflowTestedStep,
 )
-from app.services.access import (
-    PROJECT,
-    WORKFLOW,
-    accessible_ids,
-    can_read_workflow_task,
-    resolve_access,
-    visible_resource_ids,
+from app.services.access import WORKFLOW, can_read_workflow_task
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+    action_for,
 )
-from app.services.authz import PrincipalService
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -328,7 +331,7 @@ class WorkflowExecutionService:
 
     async def start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         *,
         mode: WorkflowRunMode = WorkflowRunMode.REAL,
@@ -439,10 +442,17 @@ class WorkflowExecutionService:
         # trigger unreviewed, unpublished side effects. `publish` requires
         # the same `workflows:edit`; a test run of the thing `publish` would
         # freeze is held to the same bar.
-        if mode is WorkflowRunMode.TEST and not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        ):
-            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        if mode is WorkflowRunMode.TEST:
+            principal = ctx
+            decision = await AuthorizationService(self.db).authorize(
+                principal,
+                Action.WORKFLOWS_EDIT,
+                WorkflowTarget(workflow_id=workflow.id, row=workflow),
+            )
+            if not decision.allowed:
+                raise NotFoundError(
+                    message="Workflow not found", details={"workflow_id": workflow_id}
+                )
         graph, workflow_version_id, draft_snapshot, budget_limit = await self._resolve_start_graph(
             workflow, mode=mode
         )
@@ -544,7 +554,7 @@ class WorkflowExecutionService:
 
     async def admit_pinned(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         *,
@@ -608,7 +618,7 @@ class WorkflowExecutionService:
 
     async def admit_call(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         *,
@@ -701,7 +711,7 @@ class WorkflowExecutionService:
 
     async def _admit(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         *,
         graph: WorkflowGraph,
@@ -738,9 +748,12 @@ class WorkflowExecutionService:
         public run), when it came through an external door, or when a public
         run caused it.
         """
-        await hold_subject(self.db, LockScope.WORKFLOW_FILE_BYTES, ctx.organization_id)
-        await hold_subject(self.db, LockScope.WORKFLOW_INLINE_RESULTS_PER_ORG, ctx.organization_id)
-        problems = await file_binding_problems(self.db, ctx, graph)
+        principal = ctx
+        await hold_subject(self.db, LockScope.WORKFLOW_FILE_BYTES, principal.organization_id)
+        await hold_subject(
+            self.db, LockScope.WORKFLOW_INLINE_RESULTS_PER_ORG, principal.organization_id
+        )
+        problems = await file_binding_problems(self.db, principal, graph)
         if problems:
             raise GraphValidationError(problems)
         # Charge this run's node work against the organization's and the caller's
@@ -751,8 +764,8 @@ class WorkflowExecutionService:
         node_count = len(graph.nodes) - len(set_aside(graph))
         await admission.enforce_admission_quota(
             self.db,
-            organization_id=ctx.organization_id,
-            principal_user_id=ctx.subject_id,
+            organization_id=principal.organization_id,
+            principal_user_id=principal.subject_id,
             requested_node_count=node_count,
         )
 
@@ -760,7 +773,7 @@ class WorkflowExecutionService:
         workflow_settings = StoredWorkflowSettings.model_validate(workflow.settings)
         await limits.enforce_workflow_limits(
             self.db,
-            organization_id=ctx.organization_id,
+            organization_id=principal.organization_id,
             workflow_id=workflow.id,
             settings=workflow_settings,
             mode=mode,
@@ -779,7 +792,10 @@ class WorkflowExecutionService:
             if value is not None
         )
         storage_scope = await admission.inline_storage_scope(
-            self.db, organization_id=ctx.organization_id, run_bytes=0, requested=initial_bytes
+            self.db,
+            organization_id=principal.organization_id,
+            run_bytes=0,
+            requested=initial_bytes,
         )
         if storage_scope is not None:
             raise WorkflowInlineStorageLimitError(
@@ -791,7 +807,7 @@ class WorkflowExecutionService:
             )
         run = await workflow_run_repo.create_run(
             self.db,
-            organization_id=ctx.organization_id,
+            organization_id=principal.organization_id,
             workflow_id=workflow.id,
             workflow_version_id=workflow_version_id,
             draft_graph_snapshot=draft_snapshot,
@@ -807,7 +823,7 @@ class WorkflowExecutionService:
             for_app_task=for_app_task or app_task_id is not None,
             public_origin=(
                 public_origin
-                or ctx.api_key_id is not None
+                or principal.api_key_id is not None
                 or triggered_by in dispatcher.PUBLIC_TRIGGERS
                 or (causation is not None and causation.public_origin)
             ),
@@ -818,10 +834,12 @@ class WorkflowExecutionService:
                 or current_impersonator() is not None
                 or (causation is not None and causation.impersonated)
             ),
-            execution_principal_user_id=ctx.subject_id,
-            execution_api_key_id=ctx.api_key_id,
+            execution_principal_user_id=principal.subject_id,
+            execution_api_key_id=principal.api_key_id,
             key_scopes=(
-                None if ctx.key_scopes is None else sorted(scope.value for scope in ctx.key_scopes)
+                None
+                if principal.key_scopes is None
+                else sorted(scope.value for scope in principal.key_scopes)
             ),
             budget_limit=budget_limit,
             node_count=node_count,
@@ -858,7 +876,7 @@ class WorkflowExecutionService:
         await events.append(self.db, run=run, kind=events.EventKind.RUN_STARTED)
         return run, entry_node_run.id
 
-    async def cancel(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
+    async def cancel(self, ctx: Principal, run_id: UUID) -> WorkflowRunRead:
         """Stop a run: no further node ever dispatches for it.
 
         Who may: the person who started the run, while they may still run its
@@ -929,7 +947,7 @@ class WorkflowExecutionService:
         return await self._read_detail(ctx, run, can_cancel=True)
 
     async def edit_reply_expectation(
-        self, ctx: AuthContext, run_id: UUID, node_run_id: UUID, body: ReplyExpectationEdit
+        self, ctx: Principal, run_id: UUID, node_run_id: UUID, body: ReplyExpectationEdit
     ) -> ReplyExpectation:
         """Correct or pause a parked expectation under the step-resolution authority.
 
@@ -1007,7 +1025,7 @@ class WorkflowExecutionService:
         return corrected
 
     async def resolve_step(
-        self, ctx: AuthContext, run_id: UUID, node_run_id: UUID, body: WorkflowStepResolve
+        self, ctx: Principal, run_id: UUID, node_run_id: UUID, body: WorkflowStepResolve
     ) -> WorkflowRunRead:
         """Decide what becomes of a step that needs attention, on the run it is in.
 
@@ -1097,7 +1115,7 @@ class WorkflowExecutionService:
         )
         return await self._read_detail(ctx, run, can_cancel=True)
 
-    async def notify_when_done(self, ctx: AuthContext, run_id: UUID) -> bool:
+    async def notify_when_done(self, ctx: Principal, run_id: UUID) -> bool:
         """Tell the caller when their run `run_id` ends; `False` once it has ended.
 
         For an agent that stops waiting on a run it started: the person it acts for
@@ -1109,13 +1127,13 @@ class WorkflowExecutionService:
             self.db, run_id=run_id, organization_id=ctx.organization_id, user_id=ctx.user_id
         )
 
-    async def get(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
+    async def get(self, ctx: Principal, run_id: UUID) -> WorkflowRunRead:
         run, workflow = await self._load_with_workflow(ctx, run_id, Perm.WORKFLOWS_VIEW)
         return await self._read_detail(
             ctx, run, can_cancel=await self._may_resolve(ctx, run, workflow)
         )
 
-    async def questions(self, ctx: AuthContext, run_id: UUID) -> WorkflowQuestions:
+    async def questions(self, ctx: Principal, run_id: UUID) -> WorkflowQuestions:
         """The open questions asked of this run's execution principal."""
         from app.services.workflow_execution import question_tree
 
@@ -1133,26 +1151,47 @@ class WorkflowExecutionService:
         )
 
     async def list_waiting_questions(
-        self, ctx: AuthContext, *, skip: int, limit: int
+        self, ctx: Principal, *, skip: int, limit: int
     ) -> WaitingWorkflowQuestionList:
         """List the signed-in person's questions without exposing the prompt or model state."""
         from app.workflows._registry import all_node_definitions
 
         if ctx.user_id is None or ctx.api_key_id is not None or ctx.key_scopes is not None:
             return WaitingWorkflowQuestionList(items=[], total=0)
+        user_id = ctx.user_id
 
-        async def access_for(perm: Perm) -> workflow_run_repo.WorkflowScope:
-            shared = await visible_resource_ids(self.db, ctx, resource_type=WORKFLOW, perm=perm)
-            return PrincipalService.scope_for(ctx, perm), shared or ()
+        principal = ctx
+
+        async def product_scope(
+            perm: Perm, minimum_level: GrantLevel
+        ) -> workflow_run_repo.WorkflowScope:
+            # RUN/EDIT are product narrowing (answer / test-run), not list-view reach.
+            scope = PrincipalService.scope_for(ctx, perm)
+            granted: Sequence[UUID] = ()
+            if scope is not Scope.ALL:
+                granted = await resource_grant_repo.list_shared_ids(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=user_id,
+                    resource_type=WORKFLOW.key,
+                    minimum_level=minimum_level,
+                )
+            return scope, granted
+
+        view_q = workflow_repo.listing_select(organization_id=ctx.organization_id)
+        view_q = await AuthorizationService(self.db).filter_query(
+            principal, Action.WORKFLOWS_VIEW, view_q
+        )
+        view_ids = view_q.with_only_columns(Workflow.id)
 
         now = datetime.now(UTC)
         rows, total = await workflow_run_repo.waiting_question_steps(
             self.db,
             organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            view=await access_for(Perm.WORKFLOWS_VIEW),
-            run=await access_for(Perm.WORKFLOWS_RUN),
-            edit=await access_for(Perm.WORKFLOWS_EDIT),
+            user_id=user_id,
+            view_ids=view_ids,
+            run=await product_scope(Perm.WORKFLOWS_RUN, GrantLevel.USE),
+            edit=await product_scope(Perm.WORKFLOWS_EDIT, GrantLevel.EDIT),
             task_reader=await self._task_reader(ctx),
             now=now,
             asked_since=now - timedelta(hours=settings.QUESTION_EXPIRY_HOURS),
@@ -1183,7 +1222,7 @@ class WorkflowExecutionService:
 
     async def answer_questions(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         node_run_id: UUID,
         responses: QuestionResponses,
@@ -1221,7 +1260,7 @@ class WorkflowExecutionService:
 
     async def answer_agent_questions(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_run_id: UUID,
         responses: QuestionResponses,
     ) -> WorkflowRunRead | None:
@@ -1235,7 +1274,7 @@ class WorkflowExecutionService:
 
     async def list(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         workflow_id: UUID | None = None,
         filters: WorkflowRunFilters | None = None,
@@ -1256,30 +1295,22 @@ class WorkflowExecutionService:
         cancel endpoint: a workflow editor or the execution principal with
         permission to run the workflow. Ended rows report false.
         """
-        visible_to_user_id: UUID | None = None
-        shared: list[UUID] | None = None
         workflow: Workflow | None = None
         if workflow_id is not None:
             workflow = await self._authorize(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
-        else:
-            shared = await visible_resource_ids(
-                self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
-            )
-            if shared is not None:
-                visible_to_user_id = ctx.subject_id
-        items, total = await workflow_run_repo.list_runs(
-            self.db,
+        q = workflow_run_repo.list_runs_select(
             organization_id=ctx.organization_id,
             workflow_id=workflow_id,
-            visible_to_user_id=visible_to_user_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
-            shared_workflow_ids=shared,
             filters=filters,
             public_only=ctx.api_key_id is not None,
             task_reader=await self._task_reader(ctx),
-            skip=skip,
-            limit=limit,
         )
+        # Org keys (no person) keep product filters only — same as the former
+        # path that left `visible_to_user_id` unset. Signed-in callers go through
+        # `WORKFLOWS_VIEW` reach.
+        if workflow_id is None and ctx.user_id is not None:
+            q = await AuthorizationService(self.db).filter_query(ctx, Action.WORKFLOWS_VIEW, q)
+        items, total = await workflow_run_repo.page_runs(self.db, q, skip=skip, limit=limit)
         causes = await self._causing_runs(ctx, items)
         cancellable = await self._cancellable_run_ids(ctx, items, workflow)
         return WorkflowRunList(
@@ -1291,12 +1322,13 @@ class WorkflowExecutionService:
         )
 
     async def _cancellable_run_ids(
-        self, ctx: AuthContext, items: Sequence[WorkflowRun], workflow: Workflow | None
+        self, ctx: Principal, items: Sequence[WorkflowRun], workflow: Workflow | None
     ) -> set[UUID]:
         """Apply `_may_cancel`'s rule using one set of access decisions for the page."""
         live = [run for run in items if not WorkflowRunStatus(run.status).is_terminal]
         if not live:
             return set()
+        authz = AuthorizationService(self.db)
         if workflow is not None:
             workflows = [workflow]
         else:
@@ -1305,23 +1337,17 @@ class WorkflowExecutionService:
                 list({run.workflow_id for run in live}),
                 organization_id=ctx.organization_id,
             )
-            visible = await accessible_ids(
-                self.db, ctx, workflows, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-            )
+            visible = await authz.accessible_ids(ctx, Action.WORKFLOWS_VIEW, workflows)
             workflows = [row for row in workflows if row.id in visible]
 
-        editable = await accessible_ids(
-            self.db, ctx, workflows, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        )
+        editable = await authz.accessible_ids(ctx, Action.WORKFLOWS_EDIT, workflows)
         started = {
             run.workflow_id for run in live if run.execution_principal_user_id == ctx.user_id
         }
-        runnable = await accessible_ids(
-            self.db,
+        runnable = await authz.accessible_ids(
             ctx,
-            (row for row in workflows if row.id in started and row.id not in editable),
-            Perm.WORKFLOWS_RUN,
-            resource_type=WORKFLOW,
+            Action.WORKFLOWS_RUN,
+            [row for row in workflows if row.id in started and row.id not in editable],
         )
         return {
             run.id
@@ -1330,27 +1356,22 @@ class WorkflowExecutionService:
             or (run.workflow_id in runnable and run.execution_principal_user_id == ctx.user_id)
         }
 
-    async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
+    async def _task_reader(self, ctx: Principal) -> TaskWorkReader:
         """Which App tasks' runs `ctx` reads, as `can_read_workflow_task` decides one run."""
         if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return TaskWorkReader(every=True)
         if ctx.user_id is None or ctx.api_key_id is not None:
             return TaskWorkReader()
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
+        principal = ctx
+        projects_q = await AuthorizationService(self.db).filter_query(
+            principal,
+            Action.PROJECTS_VIEW,
+            select(Project.id).where(Project.organization_id == ctx.organization_id),
         )
-        return TaskWorkReader(
-            user_id=ctx.user_id,
-            project_ids=await project_repo.visible_ids(
-                self.db,
-                organization_id=ctx.organization_id,
-                user_id=ctx.user_id,
-                view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
-                shared_ids=[] if shared is None else shared,
-            ),
-        )
+        project_ids = list((await self.db.execute(projects_q)).scalars().all())
+        return TaskWorkReader(user_id=ctx.user_id, project_ids=project_ids)
 
-    async def retry(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
+    async def retry(self, ctx: Principal, run_id: UUID) -> WorkflowRunRead:
         """Run again what `run_id` ran - the same version or draft snapshot, the same
         input - reusing completed outputs without repeating their side effects.
 
@@ -1382,13 +1403,17 @@ class WorkflowExecutionService:
             raise WorkflowRunNotRetryableError(run_id=original.id, status=original.status)
         mode = WorkflowRunMode(original.mode)
         workflow = await self._reachable(ctx, original.workflow_id, Perm.WORKFLOWS_RUN)
-        if workflow is None or (
-            mode is WorkflowRunMode.TEST
-            and not await resolve_access(
-                self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-            )
-        ):
+        if workflow is None:
             raise AuthorizationError(message="You may not retry this run")
+        if mode is WorkflowRunMode.TEST:
+            principal = ctx
+            decision = await AuthorizationService(self.db).authorize(
+                principal,
+                Action.WORKFLOWS_EDIT,
+                WorkflowTarget(workflow_id=workflow.id, row=workflow),
+            )
+            if not decision.allowed:
+                raise AuthorizationError(message="You may not retry this run")
         if original.status == WorkflowRunStatus.CANCELLED.value and not await self._may_cancel(
             ctx, original, workflow
         ):
@@ -1458,7 +1483,7 @@ class WorkflowExecutionService:
                 )
         return _read(run)
 
-    async def graph(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunGraph:
+    async def graph(self, ctx: Principal, run_id: UUID) -> WorkflowRunGraph:
         """The graph this run executes, loop scopes derived, as a run view draws it.
 
         Raises:
@@ -1471,7 +1496,7 @@ class WorkflowExecutionService:
 
     async def node_runs(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         skip: int = 0,
@@ -1545,7 +1570,7 @@ class WorkflowExecutionService:
 
     async def workflow_logs(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         *,
         filters: LogFilters,
@@ -1576,7 +1601,7 @@ class WorkflowExecutionService:
 
     async def workflow_log_summary(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         *,
         filters: LogFilters,
@@ -1620,35 +1645,33 @@ class WorkflowExecutionService:
         )
 
     async def recent_logs(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 20
+        self, ctx: Principal, *, skip: int = 0, limit: int = 20
     ) -> WorkflowRecentLogs:
         """The newest real-run lines across every workflow this caller may view - exactly
         what `GET /workflows` lists - and how many lines each outcome left in the last 24
         hours. An organization key reads only the lines of public-origin runs."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        recent_q = await authz.filter_query(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            workflow_log_repo.list_recent_select(
+                organization_id=ctx.organization_id,
+                task_reader=await self._task_reader(ctx),
+                public_only=ctx.api_key_id is not None,
+            ),
         )
-        visible_to_user_id = ctx.subject_id if shared is not None else None
-        rows = await workflow_log_repo.list_recent(
-            self.db,
-            organization_id=ctx.organization_id,
-            visible_to_user_id=visible_to_user_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
-            shared_workflow_ids=shared,
-            task_reader=await self._task_reader(ctx),
-            public_only=ctx.api_key_id is not None,
-            skip=skip,
-            limit=limit,
+        rows = await workflow_log_repo.fetch_recent(self.db, recent_q, skip=skip, limit=limit)
+        counts_q = await authz.filter_query(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            workflow_log_repo.count_recent_by_outcome_select(
+                organization_id=ctx.organization_id,
+                since=datetime.now(UTC) - timedelta(hours=24),
+                public_only=ctx.api_key_id is not None,
+            ),
         )
-        counts = await workflow_log_repo.count_recent_by_outcome(
-            self.db,
-            organization_id=ctx.organization_id,
-            visible_to_user_id=visible_to_user_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
-            shared_workflow_ids=shared,
-            since=datetime.now(UTC) - timedelta(hours=24),
-            public_only=ctx.api_key_id is not None,
-        )
+        counts = await workflow_log_repo.fetch_counts_by_outcome(self.db, counts_q)
         return WorkflowRecentLogs(
             items=[
                 WorkflowRecentLogEntry(
@@ -1660,7 +1683,7 @@ class WorkflowExecutionService:
         )
 
     async def run_logs(
-        self, ctx: AuthContext, run_id: UUID, *, skip: int = 0, limit: int = 200
+        self, ctx: Principal, run_id: UUID, *, skip: int = 0, limit: int = 200
     ) -> WorkflowLogEntryList:
         """The lines a run's steps wrote, oldest first, for a caller who may view the run."""
         run = await self._load(ctx, run_id, Perm.WORKFLOWS_VIEW)
@@ -1671,7 +1694,7 @@ class WorkflowExecutionService:
             items=[WorkflowLogEntryRead.model_validate(row) for row in rows], total=total
         )
 
-    async def run_files(self, ctx: AuthContext, run_id: UUID) -> WorkflowFileList:
+    async def run_files(self, ctx: Principal, run_id: UUID) -> WorkflowFileList:
         """Every file this run made, for a caller who may view the run."""
         run = await self._load(ctx, run_id, Perm.WORKFLOWS_VIEW)
         rows = await workflow_file_repo.list_for_run(
@@ -1679,7 +1702,7 @@ class WorkflowExecutionService:
         )
         return WorkflowFileList(items=[WorkflowFileRead.model_validate(row) for row in rows])
 
-    async def run_file(self, ctx: AuthContext, run_id: UUID, file_id: UUID) -> WorkflowFile:
+    async def run_file(self, ctx: Principal, run_id: UUID, file_id: UUID) -> WorkflowFile:
         """A file this run made or was started with, for a caller who may view the run.
 
         An imported App task file still requires access to the task that produced it.
@@ -1705,7 +1728,7 @@ class WorkflowExecutionService:
         return row
 
     async def events_since(
-        self, ctx: AuthContext, run_id: UUID, *, after: str | None, limit: int = 100
+        self, ctx: Principal, run_id: UUID, *, after: str | None, limit: int = 100
     ) -> WorkflowEventList:
         """Every event after `after` (a cursor from a previous call, or `None`
         for the whole history), oldest first - backfill and live tailing
@@ -1726,13 +1749,13 @@ class WorkflowExecutionService:
         )
 
     async def _read_detail(
-        self, ctx: AuthContext, run: WorkflowRun, *, can_cancel: bool
+        self, ctx: Principal, run: WorkflowRun, *, can_cancel: bool
     ) -> WorkflowRunRead:
         causes = await self._causing_runs(ctx, [run])
         return _read(run, can_cancel=can_cancel, causing_run=causes.get(run.id))
 
     async def _causing_runs(
-        self, ctx: AuthContext, runs: Sequence[WorkflowRun]
+        self, ctx: Principal, runs: Sequence[WorkflowRun]
     ) -> dict[UUID, WorkflowCausingRun]:
         """Resolve source runs in a batch, under the same permissions as a direct read."""
         source_ids = {
@@ -1746,8 +1769,9 @@ class WorkflowExecutionService:
             organization_id=ctx.organization_id,
             public_only=ctx.api_key_id is not None,
         )
-        visible = await accessible_ids(
-            self.db, ctx, workflows.values(), Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+        principal = ctx
+        visible = await AuthorizationService(self.db).accessible_ids(
+            principal, Action.WORKFLOWS_VIEW, list(workflows.values())
         )
         return {
             run_id: WorkflowCausingRun(
@@ -1757,7 +1781,7 @@ class WorkflowExecutionService:
             if (workflow := workflows.get(source_id)) is not None and workflow.id in visible
         }
 
-    async def _reachable(self, ctx: AuthContext, workflow_id: UUID, perm: Perm) -> Workflow | None:
+    async def _reachable(self, ctx: Principal, workflow_id: UUID, perm: Perm) -> Workflow | None:
         """The workflow, if this caller may exercise `perm` on it; else `None`.
 
         A run's visibility mirrors its workflow's - there is no separate
@@ -1767,20 +1791,23 @@ class WorkflowExecutionService:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, perm, resource_type=WORKFLOW
-        ):
+        action = action_for(WORKFLOW.key, perm)
+        if workflow is None or action is None:
             return None
-        return workflow
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        return workflow if decision.allowed else None
 
-    async def _authorize(self, ctx: AuthContext, workflow_id: UUID, perm: Perm) -> Workflow:
+    async def _authorize(self, ctx: Principal, workflow_id: UUID, perm: Perm) -> Workflow:
         """`_reachable`, for a workflow id the caller supplied themselves."""
         workflow = await self._reachable(ctx, workflow_id, perm)
         if workflow is None:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         return workflow
 
-    async def _load(self, ctx: AuthContext, run_id: UUID, perm: Perm) -> WorkflowRun:
+    async def _load(self, ctx: Principal, run_id: UUID, perm: Perm) -> WorkflowRun:
         """The run, if this caller may exercise `perm` on its workflow.
 
         A missing run and a run whose workflow the caller may not reach get
@@ -1792,7 +1819,7 @@ class WorkflowExecutionService:
         return run
 
     async def _load_with_workflow(
-        self, ctx: AuthContext, run_id: UUID, perm: Perm
+        self, ctx: Principal, run_id: UUID, perm: Perm
     ) -> tuple[WorkflowRun, Workflow]:
         """`_load`, with the workflow it reached."""
         run = await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
@@ -1805,23 +1832,32 @@ class WorkflowExecutionService:
             raise WorkflowRunNotFoundError(run_id=run_id)
         return run, workflow
 
-    async def _may_cancel(self, ctx: AuthContext, run: WorkflowRun, workflow: Workflow) -> bool:
-        if await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        ):
+    async def _may_cancel(self, ctx: Principal, run: WorkflowRun, workflow: Workflow) -> bool:
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        target = WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        edit = await authz.authorize(principal, Action.WORKFLOWS_EDIT, target)
+        if edit.allowed:
             return True
-        return run.execution_principal_user_id == ctx.user_id and await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        )
+        if run.execution_principal_user_id != ctx.user_id:
+            return False
+        run_access = await authz.authorize(principal, Action.WORKFLOWS_RUN, target)
+        return run_access.allowed
 
-    async def _may_resolve(self, ctx: AuthContext, run: WorkflowRun, workflow: Workflow) -> bool:
+    async def _may_resolve(self, ctx: Principal, run: WorkflowRun, workflow: Workflow) -> bool:
         """Who may cancel, and who may decide a step's fate: as `_may_cancel`, and for a
         test run only an editor."""
         if not await self._may_cancel(ctx, run, workflow):
             return False
-        return WorkflowRunMode(run.mode) is not WorkflowRunMode.TEST or await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
+        if WorkflowRunMode(run.mode) is not WorkflowRunMode.TEST:
+            return True
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_EDIT,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
         )
+        return decision.allowed
 
     async def _resolve_start_graph(
         self, workflow: Workflow, *, mode: WorkflowRunMode

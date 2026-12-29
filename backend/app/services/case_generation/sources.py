@@ -25,15 +25,21 @@ from app.agents.capabilities import get as get_capability
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.phone import phone_text_error
 from app.db.models.agent import Agent
 from app.db.models.case_generation import CaseOrigin
 from app.db.models.knowledge_base import KnowledgeBase
 from app.repositories import agent_repo, agent_run_repo, knowledge_base_repo, rag_document_repo
-from app.services.access import COLLECTION, SKILL, resolve_access
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    KnowledgeBaseTarget,
+    Principal,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.dataset import redact_credentials
 from app.services.ml import pii
 from app.services.rag.vectorstore import BaseVectorStore
@@ -159,7 +165,7 @@ class SourceGatherer:
         self.db = db
         self.vector_store = vector_store
 
-    async def gather(self, ctx: AuthContext, agent_id: UUID, sources: list[CaseOrigin]) -> Material:
+    async def gather(self, ctx: Principal, agent_id: UUID, sources: list[CaseOrigin]) -> Material:
         """The material for these sources, about this agent.
 
         Raises:
@@ -178,7 +184,7 @@ class SourceGatherer:
             await self._conversations(ctx, agent, material)
         return material
 
-    async def _spec(self, ctx: AuthContext, agent: Agent) -> AgentSpec:
+    async def _spec(self, ctx: Principal, agent: Agent) -> AgentSpec:
         """The published spec, or the draft of an agent that was never published."""
         published = agent.current_version_id
         version = (
@@ -197,7 +203,7 @@ class SourceGatherer:
                 "Finish or publish it first.",
             ) from None
 
-    async def _agent(self, ctx: AuthContext, agent: Agent, spec: AgentSpec) -> AgentMaterial:
+    async def _agent(self, ctx: Principal, agent: Agent, spec: AgentSpec) -> AgentMaterial:
         # A run reads its agent's skills whoever runs it; this prompt quotes their
         # bodies to the caller, so only the skills the caller may view go in.
         skills = [
@@ -205,7 +211,13 @@ class SourceGatherer:
             for skill in await SkillService(self.db).resolve_for_agent(
                 ctx, list(spec.skill_ids), bindings=spec.skill_bindings
             )
-            if await resolve_access(self.db, ctx, skill, Perm.SKILLS_VIEW, resource_type=SKILL)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.SKILLS_VIEW,
+                    SkillTarget(skill_id=skill.id, row=skill),
+                )
+            ).allowed
         ]
         tools: list[Tool] = []
         for binding in spec.capabilities:
@@ -240,21 +252,27 @@ class SourceGatherer:
         )
 
     async def _readable_collections(
-        self, ctx: AuthContext, spec: AgentSpec
+        self, ctx: Principal, spec: AgentSpec
     ) -> tuple[list[KnowledgeBase], int]:
         bound = await knowledge_base_repo.get_in_organization(
             self.db, list(spec.collection_ids), organization_id=ctx.organization_id
         )
+        authz = AuthorizationService(self.db)
+        principal = ctx
         readable = [
             kb
             for kb in bound
-            if await resolve_access(
-                self.db, ctx, kb, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            if (
+                await authz.authorize(
+                    principal,
+                    Action.COLLECTIONS_VIEW,
+                    KnowledgeBaseTarget(knowledge_base_id=kb.id, row=kb),
+                )
+            ).allowed
         ]
         return readable, len(bound) - len(readable)
 
-    async def _knowledge(self, ctx: AuthContext, spec: AgentSpec, material: Material) -> None:
+    async def _knowledge(self, ctx: Principal, spec: AgentSpec, material: Material) -> None:
         if not spec.collection_ids:
             raise refused_field("sources", "This agent has no knowledge base to draft cases from")
         readable, excluded = await self._readable_collections(ctx, spec)
@@ -291,7 +309,7 @@ class SourceGatherer:
                 "sources", "This agent's knowledge bases have no indexed text to draft cases from"
             )
 
-    async def _conversations(self, ctx: AuthContext, agent: Agent, material: Material) -> None:
+    async def _conversations(self, ctx: Principal, agent: Agent, material: Material) -> None:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise refused_field(
                 "sources", "Drafting cases from conversations needs permission to view runs"

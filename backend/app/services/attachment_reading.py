@@ -44,7 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.config import settings
 from app.core.exceptions import AppException, BadRequestError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnectionKind
@@ -191,7 +191,7 @@ class AttachmentReadingService:
         return organization_reader(await organization_repo.get_by_id(self.db, organization_id))
 
     async def reader_for(
-        self, ctx: AuthContext, agent_id: UUID | None, *, draft: bool = False
+        self, ctx: Principal, agent_id: UUID | None, *, draft: bool = False
     ) -> AttachmentReader:
         """The reader for a file attached in `ctx`'s organization, to `agent_id` if named.
 

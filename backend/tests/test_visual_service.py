@@ -1,5 +1,4 @@
 """Visuals in the service layer: rebuilding one, its pictures, and saving it as an app.
-
 The bytes an app is saved with are rebuilt from the transcript, never taken from
 the browser; a picture is read only for a member who may read its thread, and
 only when the visual's own call declared it; and the documents the frame and an
@@ -16,12 +15,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope
 from app.repositories.conversation import ToolCallArgs, VisualCallSummary
 from app.schemas.visual import VisualPublish
 from app.services import visual as visuals
 from app.services.artifact import PublishedArtifact
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.visual import (
     MAX_CHAIN,
     MAX_IMAGES,
@@ -32,14 +32,23 @@ from app.services.visual import (
 )
 
 pytestmark = pytest.mark.anyio
-
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
 SVG = '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'
 
 
-def _ctx(*, user: bool = True) -> AuthContext:
-    return AuthContext(
-        user_id=uuid.uuid4() if user else None, organization_id=uuid.uuid4(), role="member"
+def _ctx(*, user: bool = True) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4() if user else None,
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
 
 
@@ -79,7 +88,7 @@ class TestImageType:
 
 class TestPictures:
     def test_pictures_live_under_the_thread_s_media_prefix(self) -> None:
-        org, conversation = uuid.uuid4(), uuid.uuid4()
+        org, conversation = (uuid.uuid4(), uuid.uuid4())
         path = visuals.image_path(org, conversation, "call-1", "logo")
         folder = hashlib.sha256(b"call-1").hexdigest()[:32]
         assert path == f"media/{org}/{conversation}/visuals/{folder}/logo"
@@ -88,7 +97,7 @@ class TestPictures:
     def test_a_provider_s_call_id_cannot_climb_out_of_the_thread(self) -> None:
         """The id is the model provider's to choose, and on local storage a `..`
         written into the path would leave the conversation's prefix."""
-        org, conversation = uuid.uuid4(), uuid.uuid4()
+        org, conversation = (uuid.uuid4(), uuid.uuid4())
         path = visuals.image_path(org, conversation, "../../other/visuals/x", "logo")
         assert path.startswith(f"media/{org}/{conversation}/visuals/")
         assert ".." not in path
@@ -100,7 +109,7 @@ class TestPictures:
             exists=AsyncMock(return_value=True),
             load=AsyncMock(return_value=PNG),
         )
-        org, conversation = uuid.uuid4(), uuid.uuid4()
+        org, conversation = (uuid.uuid4(), uuid.uuid4())
         with patch("app.services.visual.get_file_storage", return_value=storage):
             await visuals.save_image(org, conversation, "c", "logo", PNG)
             kept = await visuals.load_image(org, conversation, "c", "logo")
@@ -127,8 +136,9 @@ class TestPictures:
 
     def test_a_known_picture_is_inlined_and_an_unknown_one_left_alone(self) -> None:
         content = '<img src="{{image:a}}"><img src="{{image:b}}">'
-        assert visuals.inline_images(content, {"a": "data:x"}) == (
-            '<img src="data:x"><img src="{{image:b}}">'
+        assert (
+            visuals.inline_images(content, {"a": "data:x"})
+            == '<img src="data:x"><img src="{{image:b}}">'
         )
 
     def test_a_data_uri_carries_the_type_and_the_bytes(self) -> None:
@@ -170,12 +180,9 @@ class TestRebuild:
             ),
         }
         visual = await visuals.rebuild("r2", _lookup(calls))
-
         assert visual.id == "r2"
         assert visual.title == "Renamed"
         assert visual.content == "<p>three</p>{{image:logo}}{{image:bg}}"
-        # The agent that first drew it, not the one that revised it last: its app
-        # lives in that agent's namespace, and a revision updates that app.
         assert visual.agent_id == calls["d"].agent_id
         assert visual.images == {"logo": "r2", "bg": "d"}
 
@@ -318,7 +325,6 @@ class TestReads:
             ),
         ):
             listed = await visuals.earlier_visuals(conversation_id=uuid.uuid4(), limit=20)
-
         assert [(item.id, item.title, item.kind, item.revision_of) for item in listed] == [
             ("d", "Flow", "svg", None),
             ("r", "Flow", "svg", "d"),
@@ -338,7 +344,10 @@ class TestPublish:
         monkeypatch.setattr(
             "app.services.visual.agent_repo.get", AsyncMock(return_value=MagicMock())
         )
-        monkeypatch.setattr("app.services.visual.resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        )
 
     def _published(self, **overrides: Any) -> PublishedArtifact:
         values: dict[str, Any] = {
@@ -383,7 +392,10 @@ class TestPublish:
         with (
             conversation_read,
             repo,
-            patch("app.services.visual.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
             patch("app.services.visual.artifacts.publish_with", new=AsyncMock()) as publish,
             pytest.raises(AuthorizationError),
         ):
@@ -434,7 +446,6 @@ class TestPublish:
                 ctx, uuid.uuid4(), "d", VisualPublish(name="flow")
             )
         assert linked.await_args.kwargs["artifact_id"] == published.artifact_id
-
         assert read.await_args.kwargs["user_id"] == ctx.user_id
         kwargs = publish.await_args.kwargs
         assert kwargs["agent_id"] == agent
@@ -630,15 +641,11 @@ class TestDocuments:
         assert "lib/mermaid-12.1.0.min.js" in page
 
     def test_a_map_tile_that_did_not_load_is_not_reported_as_a_broken_drawing(self) -> None:
-        # The map kit falls back to an outline; the model has nothing to fix.
         runtime = visuals.VISUAL_RUNTIME
         skip = runtime.index('classList.contains("leaflet-tile")) return;')
         assert skip < runtime.index('fail("Could not load "')
 
     def test_a_drawing_reports_the_height_of_what_it_drew_not_of_its_frame(self) -> None:
-        # The document's scrollHeight never drops below the frame's own height,
-        # so a map whose tiles were stacked for a moment before Leaflet's styles
-        # applied stayed that tall, shrunk to fit over a band of nothing (#2301).
         runtime = visuals.VISUAL_RUNTIME
         size = runtime[runtime.index("function size()") : runtime.index('"agenticos:visual-size"')]
         assert "body.scrollHeight" in size
@@ -672,7 +679,6 @@ class TestDocuments:
         assert first is second
         text = first.decode()
         assert "__agenticosVisualDocument" in text
-        # A template's own `</script>` would end the script that carries it.
         composer = text[text.index("var T = ") :]
         assert "</script>" not in composer.split("};\n")[0]
         assert "lib/idiomorph-0.8.0.min.js" in text
@@ -682,9 +688,10 @@ class TestSharedThread:
     def _thread(self, *calls: SimpleNamespace) -> SimpleNamespace:
         drew = SimpleNamespace(id=uuid.uuid4(), tool_calls=list(calls))
         said = SimpleNamespace(id=uuid.uuid4(), tool_calls=None)
-        return SimpleNamespace(
-            id=uuid.uuid4(), organization_id=uuid.uuid4(), messages=[said, drew]
-        ), drew
+        return (
+            SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4(), messages=[said, drew]),
+            drew,
+        )
 
     def _call(
         self,
@@ -731,7 +738,6 @@ class TestSharedThread:
             new=AsyncMock(side_effect=lambda *a: (PNG, "image/png") if a[-1] == "bg" else None),
         ):
             shared = await visuals.shared_visuals(conversation)
-
         assert list(shared) == [drew.id]
         first, revised = shared[drew.id]
         assert first["id"] == "d"
@@ -764,9 +770,7 @@ class TestSharedThread:
             for i in range(SHARED_MAX_VISUALS + 3)
         ]
         conversation, drew = self._thread(*calls)
-
         shared = await visuals.shared_visuals(conversation)
-
         ids = [visual["id"] for visual in shared[drew.id]]
         assert ids == [f"d{i}" for i in range(3, SHARED_MAX_VISUALS + 3)]
 
@@ -789,8 +793,6 @@ class TestSharedThread:
         load = AsyncMock(return_value=(PNG, "image/png"))
         with patch("app.services.visual.load_image", new=load):
             shared = await visuals.shared_visuals(conversation)
-
-        # The newest fits, the big one does not, and the oldest still does.
         assert [visual["id"] for visual in shared[drew.id]] == ["older", "pictures"]
         load.assert_awaited_once()
 
@@ -982,7 +984,7 @@ class TestTheIndex:
 
 
 class TestThumbnailDrawnOnDemand:
-    def _row(self, ctx: AuthContext) -> SimpleNamespace:
+    def _row(self, ctx: Principal) -> SimpleNamespace:
         return SimpleNamespace(
             user_id=ctx.user_id,
             thumbnail_path=None,

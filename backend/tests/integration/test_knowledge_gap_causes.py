@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.context import ContextFile
@@ -23,7 +22,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.repositories import authoring_repo, personal_data_repo
 from app.schemas.knowledge_gap import ClassifiedAnswer, KnowledgeGapDraft
 from app.schemas.knowledge_gap import KnowledgeGapClassification as Report
-from app.services.access import AGENT
+from app.services.authz.types import Principal
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.system_agent_runner import SystemAgentResult
 from tests.integration.test_knowledge_gap_signals import (
@@ -49,7 +48,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("knowledge_search")]
 def _classifier(run: AgentRun, *, decide=_decide) -> Iterator[AsyncMock]:
     """A classifier that decides by the words it is shown and says why in a word."""
 
-    async def classify(ctx: AuthContext, **kwargs: object) -> SystemAgentResult[Report]:
+    async def classify(ctx: Principal, **kwargs: object) -> SystemAgentResult[Report]:
         answers = [
             ClassifiedAnswer(number=int(number), signal=decide(block), reason=f"read {number}")
             for number, block in _ANSWER.findall(str(kwargs["prompt"]))
@@ -63,7 +62,7 @@ def _classifier(run: AgentRun, *, decide=_decide) -> Iterator[AsyncMock]:
 
 async def _version(
     db,
-    ctx: AuthContext,
+    ctx: Principal,
     agent: Agent,
     kb: KnowledgeBase,
     *,
@@ -87,7 +86,7 @@ async def _version(
     return version
 
 
-async def _context_file(db, ctx: AuthContext, name: str, content: str) -> ContextFile:
+async def _context_file(db, ctx: Principal, name: str, content: str) -> ContextFile:
     file = ContextFile(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -279,7 +278,7 @@ async def test_the_improver_reads_none_of_the_answers_a_session_excluded(db) -> 
     assert [row.run.id for row in left] == [kept.run_id]
 
 
-async def _parking_topic(db, ctx: AuthContext, kb: KnowledgeBase, agent: Agent):
+async def _parking_topic(db, ctx: Principal, kb: KnowledgeBase, agent: Agent):
     run, answer = await _asked(db, ctx, agent, question="Where do I park?", answer="I don't know.")
     await _searched(db, ctx, run, kb, query="parking", top_similarity=0.1)
     service = KnowledgeGapService(db)
@@ -300,12 +299,15 @@ async def test_a_reason_reaches_only_whoever_may_view_the_agent_that_answered(db
     classifier = await _classifier_run(db, ctx, agent)
     service = KnowledgeGapService(db)
 
-    async def no_agent(db, ctx, resource, perm, *, resource_type) -> bool:
-        del db, ctx, resource
-        return perm is not Perm.AGENTS_VIEW and resource_type is not AGENT
+    from app.services.authz import Action, Decision, Reason
+
+    async def no_agent(self, principal, action, target) -> Decision:
+        del principal, target
+        allowed = action is not Action.AGENTS_VIEW
+        return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
 
     with (
-        patch("app.services.knowledge_gaps.resolve_access", new=no_agent),
+        patch("app.services.knowledge_gaps.AuthorizationService.authorize", new=no_agent),
         _classifier(classifier) as run_it,
     ):
         await service.classify_batch(ctx, kb.id, message_ids=[answer.id])

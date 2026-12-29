@@ -12,7 +12,7 @@ to ignore.
 Two directions, both scoped to one dispatch call by `dispatching_as`:
 
 - **In** - `current()` is what a handler is executing *as*: which run, which
-  node, which attempt, and the `AuthContext` to act with (built from
+  node, which attempt, and the `Principal` resolved at this dispatch (from
   `WorkflowRun.execution_principal_user_id`, never a request that no longer
   exists by the time a parked node wakes), plus what the run was started with
   (`run_input`, `triggered_by`) for `core.input` to hand the graph.
@@ -31,7 +31,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.services.workflow_execution import budget
 from app.workflows.contracts.io import RunSource
 from app.workflows.contracts.script import ScriptResume
@@ -75,7 +75,7 @@ class DispatchContext:
     node_run_id: UUID
     node_instance_id: UUID
     attempt_no: int
-    auth: AuthContext
+    auth: Principal
     resumed_agent_run_id: UUID | None
     """The `agent_runs.id` this node previously parked on, when this attempt
     is a wake rather than a first try - `NodeRun.waiting_agent_run_id` as it
@@ -137,6 +137,10 @@ class DispatchContext:
     """Whether a prior dispatch parked this node and committed a resume token."""
     previous_effect_not_started: bool = False
     """Whether the previous attempt recorded proof that it never sent the effect."""
+
+    def acting_principal(self) -> Principal:
+        """The principal this dispatch acts as."""
+        return self.auth
 
 
 @dataclass(slots=True)

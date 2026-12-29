@@ -686,6 +686,8 @@ class TestTheRouter:
             "get_by_platform_user",
             AsyncMock(return_value=identity),
         )
+        from app.services.authz import principals as principal_mod
+
         membership = AsyncMock(return_value=SimpleNamespace(role="viewer"))
         monkeypatch.setattr("app.services.authz.principals.member_repo.get_active", membership)
         monkeypatch.setattr(
@@ -816,7 +818,6 @@ class _FakeRedis:
 
     async def getdel(self, key: str) -> str | None:
         return self._store.pop(key, None)
-
 
 _CLAIMS = {
     "sub": "s-1",

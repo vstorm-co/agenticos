@@ -17,7 +17,7 @@ from app.agents.system_agents import (
     KNOWLEDGE_GAP_DRAFTER,
 )
 from app.core.exceptions import NotFoundError, SystemAgentUnavailableError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.organization import Organization
@@ -28,6 +28,7 @@ from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import Principal
 from app.services.case_generation import CaseGenerationService
 from app.services.case_generation.worker import CaseGenerationWorker
 from app.services.knowledge_base import KnowledgeBaseService
@@ -59,7 +60,7 @@ class ScriptedHelper:
     async def execute(
         self,
         _runner: AgentRunnerService,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         prompt: str,
         **_kwargs: object,
@@ -115,7 +116,7 @@ class ScriptedHelper:
         return patch.object(AgentRunnerService, "execute", new=execute)
 
 
-async def _helper(db: AsyncSession, ctx: AuthContext, kind: str) -> Agent:
+async def _helper(db: AsyncSession, ctx: Principal, kind: str) -> Agent:
     return await _published(
         db,
         ctx,

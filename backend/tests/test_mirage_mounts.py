@@ -15,9 +15,10 @@ from pydantic import SecretStr
 
 from app.agents.capabilities.mirage import MirageConfig
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, EntraAppSecret
 from app.services import mirage_mounts
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import AccountGrant
 from app.services.mirage_mounts import MirageMountService, hosts_of
 from app.services.portals import google_oauth
@@ -30,8 +31,18 @@ APP = uuid4()
 
 
 @pytest.fixture
-def ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -666,7 +677,7 @@ def test_a_direct_mongo_target_must_be_a_sealed_vault_value() -> None:
     ],
 )
 async def test_postgres_cannot_read_host_credential_files_or_inherit_a_host_password(
-    ctx: AuthContext,
+    ctx: Principal,
     vault: dict[UUID, ApiKeySecret | EntraAppSecret],
     monkeypatch: pytest.MonkeyPatch,
     dsn: str,
@@ -692,7 +703,7 @@ async def test_postgres_cannot_read_host_credential_files_or_inherit_a_host_pass
     ],
 )
 async def test_postgres_driver_uses_the_vault_password_without_host_fallback(
-    ctx: AuthContext,
+    ctx: Principal,
     vault: dict[UUID, ApiKeySecret | EntraAppSecret],
     monkeypatch: pytest.MonkeyPatch,
     dsn: str,

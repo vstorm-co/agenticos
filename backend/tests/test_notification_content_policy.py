@@ -5,10 +5,12 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent_run import ApprovalStatus
 from app.db.models.notification import Notification, NotificationEventType
 from app.repositories import agent_run_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.notification_center import (
     APPROVABLE_BY,
     APPROVABLE_CALLS,
@@ -39,14 +41,20 @@ def _ctx(
     app_admin: bool = False,
     key_scopes: frozenset[Perm] | None = None,
     api_key_id=None,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=_USER,
         organization_id=_ORG,
-        role=role,
-        is_app_admin=app_admin,
-        api_key_id=api_key_id,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=key_scopes,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+        api_key_id=api_key_id,
     )
 
 

@@ -62,7 +62,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.case_score import CaseScore
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
@@ -126,14 +126,14 @@ from app.schemas.eval_run import (
 from app.schemas.eval_threshold import EvalSuiteCheck, EvalSuiteCheckRead, EvalSuiteJudged
 from app.schemas.scoring import CaseScoreRead, DatasetScoring, ReviewReevaluation
 from app.services import authoring_hunks, rate_limit
-from app.services.access import AGENT, DATASET, accessible_ids, resolve_access
 from app.services.agent_registry import (
     AgentRegistryService,
     PublishedCandidate,
     UnpublishedCandidate,
     delegation_binding,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import (
@@ -650,9 +650,7 @@ class EvalRunService:
         self.datasets = DatasetService(db)
         self.models = ModelProfileService(db)
 
-    async def served_skill_versions(
-        self, ctx: AuthContext, spec: AgentSpec
-    ) -> dict[str, str] | None:
+    async def served_skill_versions(self, ctx: Principal, spec: AgentSpec) -> dict[str, str] | None:
         """The stored version of each skill the spec and its inline specialists are served.
 
         A skill's text is not part of the agent version that binds it: an agent on
@@ -681,7 +679,7 @@ class EvalRunService:
                     served[f"{reader}:{skill.id}"] = str(skill.latest_version_id)
         return served or None
 
-    async def forget_moved_skills(self, ctx: AuthContext | None, run: EvalRun) -> None:
+    async def forget_moved_skills(self, ctx: Principal | None, run: EvalRun) -> None:
         """Unmark the arms of a finished run whose skills moved while it answered.
 
         `skill_versions` is what lets an arm stand in as a cached baseline, and it is
@@ -711,7 +709,7 @@ class EvalRunService:
 
     async def plan(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         request: EvalRunRequest,
         *,
@@ -988,7 +986,7 @@ class EvalRunService:
             not_asked=len(unselected),
         )
 
-    async def _named_earlier(self, ctx: AuthContext, run_id: UUID) -> ArmPlan:
+    async def _named_earlier(self, ctx: Principal, run_id: UUID) -> ArmPlan:
         """The candidate an earlier run measured, standing in as this run's baseline."""
         earlier = await self._readable(ctx, run_id)
         arms = await eval_run_repo.list_arms(
@@ -1005,7 +1003,7 @@ class EvalRunService:
 
     async def _default_earlier(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         dataset: Dataset,
         source: ArmSource,
@@ -1070,7 +1068,7 @@ class EvalRunService:
             return None, previous.version
         return await self._reuse(ctx, found[0], found[1]), None
 
-    async def _reuse(self, ctx: AuthContext, arm: EvalRunArm, run: EvalRun) -> ArmPlan | None:
+    async def _reuse(self, ctx: Principal, arm: EvalRunArm, run: EvalRun) -> ArmPlan | None:
         """An earlier run's arm as this run's baseline: its first answers kept, its
         flipped cases asked again here. None when its version is gone."""
         if arm.source == ArmSource.VERSION.value:
@@ -1109,7 +1107,7 @@ class EvalRunService:
         )
 
     async def _earlier_baseline(
-        self, ctx: AuthContext, run_id: UUID, agent: Agent, dataset: Dataset, paired: bool
+        self, ctx: Principal, run_id: UUID, agent: Agent, dataset: Dataset, paired: bool
     ) -> None:
         """Refuse an earlier run a candidate cannot be measured against."""
         if paired:
@@ -1130,7 +1128,7 @@ class EvalRunService:
             )
 
     async def _dataset_version(
-        self, ctx: AuthContext, dataset: Dataset, number: int | None
+        self, ctx: Principal, dataset: Dataset, number: int | None
     ) -> DatasetVersion:
         wanted = number or dataset.latest_version
         version = (
@@ -1153,7 +1151,7 @@ class EvalRunService:
 
     async def _candidate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         request: EvalRunRequest,
         candidate_spec: AgentSpec | None,
@@ -1162,7 +1160,12 @@ class EvalRunService:
             return ArmSource.EXPLICIT, None, candidate_spec
         if request.candidate == "draft":
             # The draft is the editors' work in progress; running it is reading it.
-            if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+            decision = await AuthorizationService(self.db).authorize(
+                ctx,
+                Action.AGENTS_EDIT,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if not decision.allowed:
                 raise AuthorizationError(
                     message="Running the draft needs edit access to the agent",
                     details={"agent_id": agent.id},
@@ -1171,7 +1174,7 @@ class EvalRunService:
         version = await self._version(ctx, agent, request.version)
         return ArmSource.VERSION, version, AgentSpec.model_validate(version.spec)
 
-    async def _version(self, ctx: AuthContext, agent: Agent, number: int | None) -> AgentVersion:
+    async def _version(self, ctx: Principal, agent: Agent, number: int | None) -> AgentVersion:
         if number is not None:
             version = await agent_repo.get_version_by_number(
                 self.db, agent_id=agent.id, number=number, organization_id=ctx.organization_id
@@ -1194,7 +1197,7 @@ class EvalRunService:
 
     async def _baseline_version(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         request: EvalRunRequest,
         source: ArmSource,
@@ -1225,7 +1228,7 @@ class EvalRunService:
 
     async def _arm(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         *,
         role: ArmRole,
@@ -1273,7 +1276,7 @@ class EvalRunService:
         )
 
     async def _judge_model(
-        self, ctx: AuthContext, judge: Agent, *, version_id: UUID | None = None
+        self, ctx: Principal, judge: Agent, *, version_id: UUID | None = None
     ) -> UUID | None:
         """The model the judge grades on: the one its published spec names."""
         selected = version_id or judge.current_version_id
@@ -1285,7 +1288,7 @@ class EvalRunService:
         return AgentSpec.model_validate(version.spec).model_profile_id if version else None
 
     async def _judge_steps(
-        self, ctx: AuthContext, judge: Agent, *, version_id: UUID | None = None
+        self, ctx: Principal, judge: Agent, *, version_id: UUID | None = None
     ) -> int:
         """How many model requests one grading by the judge is priced at."""
         selected = version_id or judge.current_version_id
@@ -1296,7 +1299,7 @@ class EvalRunService:
         )
         return steps(AgentSpec.model_validate(version.spec)) if version else 1
 
-    async def _judge_agent(self, ctx: AuthContext, judge_id: UUID | None) -> Agent | None:
+    async def _judge_agent(self, ctx: Principal, judge_id: UUID | None) -> Agent | None:
         """The agent that grades a dataset: the judge it names, or the default one."""
         if judge_id is not None:
             return await agent_repo.get(self.db, judge_id, organization_id=ctx.organization_id)
@@ -1306,7 +1309,7 @@ class EvalRunService:
 
     async def _cached(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         dataset: Dataset,
@@ -1395,7 +1398,7 @@ class EvalRunService:
         )
         return found if graded else None
 
-    async def _contexts_unchanged(self, ctx: AuthContext, spec: AgentSpec, since: datetime) -> bool:
+    async def _contexts_unchanged(self, ctx: Principal, spec: AgentSpec, since: datetime) -> bool:
         """Whether every context file `spec` binds is still as it was at `since`.
 
         A bound file's body is read live at every answer, so answers given before an
@@ -1411,7 +1414,7 @@ class EvalRunService:
 
     async def _graded_as_now(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         arm: EvalRunArm,
         *,
         judged: bool,
@@ -1445,7 +1448,7 @@ class EvalRunService:
 
     async def estimate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         request: EvalRunRequest,
         *,
@@ -1574,7 +1577,7 @@ class EvalRunService:
 
     async def improvement_measurement(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         plan: RunPlan,
         *,
         evidence_run_ids: Sequence[UUID],
@@ -1603,7 +1606,7 @@ class EvalRunService:
 
     async def improvement_measurable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         plan: RunPlan,
         *,
         evidence_run_ids: Sequence[UUID],
@@ -1621,7 +1624,7 @@ class EvalRunService:
 
     async def _identities(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         plan: RunPlan,
         *,
         evidence_run_ids: Sequence[UUID],
@@ -1663,7 +1666,7 @@ class EvalRunService:
 
     async def _per_case(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         model_label: str | None,
         profile_id: UUID | None = None,
@@ -1701,7 +1704,7 @@ class EvalRunService:
                 return Decimal(priced).quantize(_CENT), False
         return settings.EVAL_FALLBACK_CASE_COST_USD, False
 
-    async def _projected_input_cost(self, ctx: AuthContext, arm: ArmPlan) -> Decimal:
+    async def _projected_input_cost(self, ctx: Principal, arm: ArmPlan) -> Decimal:
         """Reserve the proposed bodies in addition to the historical case price.
 
         A new skill may be opened during the check, so estimate its whole body.
@@ -1732,7 +1735,7 @@ class EvalRunService:
         ).quantize(_CENT)
 
     async def _estimate(
-        self, ctx: AuthContext, plan: RunPlan, *, held_out: int | None = None
+        self, ctx: Principal, plan: RunPlan, *, held_out: int | None = None
     ) -> EvalRunEstimate:
         """The run's cost from its sides, its judge and the reruns it may ask.
 
@@ -1742,7 +1745,7 @@ class EvalRunService:
         return (await self._priced(ctx, plan, held_out=held_out))[0]
 
     async def _priced(
-        self, ctx: AuthContext, plan: RunPlan, *, held_out: int | None = None
+        self, ctx: Principal, plan: RunPlan, *, held_out: int | None = None
     ) -> tuple[EvalRunEstimate, RunPrices]:
         """Return the estimate and the exact per-answer prices it used for each side."""
         cases = len(plan.cases)
@@ -1861,7 +1864,7 @@ class EvalRunService:
         )
         return estimate, RunPrices(answers=tuple(answers), grade=judge_per_case)
 
-    async def _agent_left(self, ctx: AuthContext, plan: RunPlan) -> Decimal | None:
+    async def _agent_left(self, ctx: Principal, plan: RunPlan) -> Decimal | None:
         """What the agent has left this month under the cap its runs are held to.
 
         Every side bills the same agent and is held to the agent's current
@@ -1893,7 +1896,7 @@ class EvalRunService:
         )
         return Decimal(str(cap)) - spent
 
-    async def _org_left(self, ctx: AuthContext) -> Decimal | None:
+    async def _org_left(self, ctx: Principal) -> Decimal | None:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None or organization.monthly_budget_usd is None:
             return None
@@ -1902,7 +1905,7 @@ class EvalRunService:
 
     async def start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         request: EvalRunRequest,
         *,
@@ -2090,7 +2093,7 @@ class EvalRunService:
         logger.info("Eval run %s queued: %d case(s), %d arm(s)", run.id, len(plan.cases), len(arms))
         return (await self._reads(ctx, [run]))[0]
 
-    async def cancel(self, ctx: AuthContext, run_id: UUID) -> EvalRunRead:
+    async def cancel(self, ctx: Principal, run_id: UUID) -> EvalRunRead:
         """Stop a run: what has started finishes, nothing else starts.
 
         Its creator may cancel it, and so may anyone who may edit the agent.
@@ -2098,7 +2101,12 @@ class EvalRunService:
         run = await self._readable(ctx, run_id)
         if run.created_by_user_id != ctx.user_id:
             agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
-            if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+            decision = await AuthorizationService(self.db).authorize(
+                ctx,
+                Action.AGENTS_EDIT,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if not decision.allowed:
                 raise AuthorizationError(
                     message="Only whoever started this eval, or an editor of the agent, can stop it",
                     details={"eval_run_id": run.id},
@@ -2113,7 +2121,7 @@ class EvalRunService:
             await SkillCheckService(self.db).after_run(run.organization_id, run.id)
         return (await self._reads(ctx, [run]))[0]
 
-    async def _readable(self, ctx: AuthContext, run_id: UUID) -> EvalRun:
+    async def _readable(self, ctx: Principal, run_id: UUID) -> EvalRun:
         """A run the caller may read: their organization's, its agent and dataset visible."""
         self._require_runs_view(ctx)
         run = await eval_run_repo.get(self.db, run_id, organization_id=ctx.organization_id)
@@ -2142,7 +2150,7 @@ class EvalRunService:
         return run
 
     async def get(
-        self, ctx: AuthContext, run_id: UUID, *, admission: Admission = "none"
+        self, ctx: Principal, run_id: UUID, *, admission: Admission = "none"
     ) -> EvalRunRead:
         """One run, and - for a run of the draft - whether the draft changed since.
 
@@ -2188,7 +2196,7 @@ class EvalRunService:
             changed = spec_hash(await self._with_waiting(ctx, agent, draft)) != tested.spec_hash
         return read.model_copy(update={"draft_changed": changed})
 
-    async def _with_waiting(self, ctx: AuthContext, agent: Agent, draft: AgentSpec) -> AgentSpec:
+    async def _with_waiting(self, ctx: Principal, agent: Agent, draft: AgentSpec) -> AgentSpec:
         """The draft with every suggestion still waiting on it made - what a check measures."""
         org = ctx.organization_id
         batch = await authoring_repo.get_open_batch(self.db, organization_id=org, agent_id=agent.id)
@@ -2198,7 +2206,7 @@ class EvalRunService:
         return authoring_hunks.projection(draft, hunks)[0]
 
     async def _suite_check(
-        self, ctx: AuthContext, run: EvalRun, read: EvalRunRead, *, admission: Admission = "none"
+        self, ctx: Principal, run: EvalRun, read: EvalRunRead, *, admission: Admission = "none"
     ) -> EvalSuiteCheckRead:
         """The suite's verdict on a completed check, judged as the suite judges its own runs.
 
@@ -2239,7 +2247,7 @@ class EvalRunService:
         return verdict.model_copy(update={"status": judged.status, "reasons": judged.reasons})
 
     async def _judge_suite(
-        self, ctx: AuthContext, run: EvalRun, read: EvalRunRead, check: EvalSuiteCheck
+        self, ctx: Principal, run: EvalRun, read: EvalRunRead, check: EvalSuiteCheck
     ) -> EvalSuiteJudged:
         """Judge the run as the suite would, and keep the verdict on the run.
 
@@ -2267,7 +2275,7 @@ class EvalRunService:
             )
         return judged
 
-    async def arm_spec(self, ctx: AuthContext, run_id: UUID, arm_id: UUID) -> AgentSpec:
+    async def arm_spec(self, ctx: Principal, run_id: UUID, arm_id: UUID) -> AgentSpec:
         """The spec one side of a run answered with - what History compares a version with.
 
         A draft is the editors' work in progress, so reading it takes edit access
@@ -2286,9 +2294,12 @@ class EvalRunService:
         if arm is None:
             raise NotFoundError(message="Arm not found", details={"arm_id": arm_id})
         agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
-        if not await self.registry.may_view_configuration(ctx, agent) or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        ):
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.AGENTS_EDIT,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not await self.registry.may_view_configuration(ctx, agent) or not decision.allowed:
             raise AuthorizationError(
                 message="Reading what a run tested needs configuration and edit access to the agent",
                 details={"agent_id": agent.id},
@@ -2307,7 +2318,7 @@ class EvalRunService:
         return AgentSpec.model_validate(version.spec)
 
     @staticmethod
-    def _require_runs_view(ctx: AuthContext) -> None:
+    def _require_runs_view(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading eval runs needs runs:view", details={"permission": "runs:view"}
@@ -2315,7 +2326,7 @@ class EvalRunService:
 
     async def list_for_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         draft: Literal["current", "earlier"] | None = None,
@@ -2371,7 +2382,7 @@ class EvalRunService:
         return EvalRunList(items=await self._reads(ctx, runs, admission="keep"), total=total)
 
     async def list_for_dataset(
-        self, ctx: AuthContext, dataset_id: UUID, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, dataset_id: UUID, *, skip: int = 0, limit: int = 50
     ) -> EvalRunList:
         """A dataset's runs over the agents the caller may see, newest first."""
         self._require_runs_view(ctx)
@@ -2381,8 +2392,10 @@ class EvalRunService:
             self.db, organization_id=org, dataset_id=dataset.id
         )
         agents = await agent_repo.get_many(self.db, sorted(agent_ids), organization_id=org)
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx,
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         runs, total = await eval_run_repo.list_for_dataset(
             self.db,
@@ -2395,7 +2408,7 @@ class EvalRunService:
         )
         return EvalRunList(items=await self._reads(ctx, runs, admission="keep"), total=total)
 
-    async def recent(self, ctx: AuthContext, *, skip: int = 0, limit: int = 10) -> EvalRunList:
+    async def recent(self, ctx: Principal, *, skip: int = 0, limit: int = 10) -> EvalRunList:
         """The organization's latest runs the caller may read, a page at a time."""
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return EvalRunList(items=[], total=0)
@@ -2405,8 +2418,10 @@ class EvalRunService:
         agents = await agent_repo.get_many(
             self.db, sorted(agent_ids), organization_id=ctx.organization_id
         )
-        visible_agents = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible_agents = await AuthorizationService(self.db).accessible_ids(
+            ctx,
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         readable = await self._readable_datasets(ctx, dataset_ids)
         runs, total = await eval_run_repo.list_recent(
@@ -2421,14 +2436,14 @@ class EvalRunService:
         return EvalRunList(items=await self._reads(ctx, runs, admission="keep"), total=total)
 
     async def _visible_revisions(
-        self, ctx: AuthContext, ids: Sequence[UUID]
+        self, ctx: Principal, ids: Sequence[UUID]
     ) -> dict[UUID, DatasetCase]:
         """Apply source access to read models without changing the worker's pinned inputs."""
         revisions = await eval_run_repo.revisions(self.db, ids, organization_id=ctx.organization_id)
         masked = await self.datasets.masked_case_ids(ctx, list(revisions.values()))
         return {key: value for key, value in revisions.items() if key not in masked}
 
-    async def case_link(self, ctx: AuthContext, agent_run_id: UUID) -> EvalCaseLinkRead | None:
+    async def case_link(self, ctx: Principal, agent_run_id: UUID) -> EvalCaseLinkRead | None:
         """The eval run and case an agent run answered - or, for the judge's run,
         graded - for a caller who may see its dataset.
 
@@ -2450,7 +2465,7 @@ class EvalRunService:
         )
 
     async def case_links(
-        self, ctx: AuthContext, agent_run_ids: Sequence[UUID]
+        self, ctx: Principal, agent_run_ids: Sequence[UUID]
     ) -> dict[UUID, EvalCaseLinkRead]:
         """The eval case each of these agent runs answered or, for a judge's run,
         graded - read for a page of run history at once, only over datasets the
@@ -2505,7 +2520,7 @@ class EvalRunService:
 
     async def _link(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         eval_run_id: UUID,
         case_id: UUID,
         revision_id: UUID,
@@ -2534,16 +2549,18 @@ class EvalRunService:
             graded=graded,
         )
 
-    async def _readable_datasets(self, ctx: AuthContext, dataset_ids: set[UUID]) -> set[UUID]:
+    async def _readable_datasets(self, ctx: Principal, dataset_ids: set[UUID]) -> set[UUID]:
         rows = await eval_run_repo.datasets(
             self.db, sorted(dataset_ids), organization_id=ctx.organization_id
         )
-        return await accessible_ids(
-            self.db, ctx, list(rows.values()), Perm.DATASETS_VIEW, resource_type=DATASET
+        return await AuthorizationService(self.db).accessible_ids(
+            ctx,
+            Action.DATASETS_VIEW,
+            list(rows.values()),
         )
 
     async def _reads(
-        self, ctx: AuthContext, runs: Sequence[EvalRun], *, admission: Admission = "none"
+        self, ctx: Principal, runs: Sequence[EvalRun], *, admission: Admission = "none"
     ) -> list[EvalRunRead]:
         org = ctx.organization_id
         arms_by_run: dict[UUID, list[EvalRunArm]] = defaultdict(list)
@@ -2718,7 +2735,7 @@ class EvalRunService:
 
     async def pairing(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: EvalRun,
         candidate: EvalRunArm,
         baseline: Baseline,
@@ -2765,7 +2782,7 @@ class EvalRunService:
         return same, changed
 
     async def _arm_attempts(
-        self, ctx: AuthContext, arm: EvalRunArm, attempts: Sequence[EvalRunCase]
+        self, ctx: Principal, arm: EvalRunArm, attempts: Sequence[EvalRunCase]
     ) -> list[EvalRunCase]:
         """An arm's attempts. A reused arm answered first in the run it was reused
         from, and its confirming reruns are this run's own."""
@@ -2778,7 +2795,7 @@ class EvalRunService:
         return [a for a in original if a.attempt == 0] + own
 
     async def _scores(
-        self, ctx: AuthContext, attempts: Sequence[EvalRunCase]
+        self, ctx: Principal, attempts: Sequence[EvalRunCase]
     ) -> dict[UUID, CaseScore]:
         return await eval_run_repo.scores(
             self.db,
@@ -2787,14 +2804,14 @@ class EvalRunService:
         )
 
     async def _tags(
-        self, ctx: AuthContext, attempts: Sequence[EvalRunCase]
+        self, ctx: Principal, attempts: Sequence[EvalRunCase]
     ) -> dict[UUID, tuple[str, ...]]:
         revisions = await self._visible_revisions(
             ctx, sorted({a.case_revision_id for a in attempts})
         )
         return {revision.id: tuple(revision.tags or ()) for revision in revisions.values()}
 
-    async def review_worthy(self, ctx: AuthContext, run: EvalRun) -> list[UUID]:
+    async def review_worthy(self, ctx: Principal, run: EvalRun) -> list[UUID]:
         """The scores of a run a person should see, a confirmed regression's first.
 
         Each candidate's first answer to a case its comparison confirmed it broke
@@ -2826,7 +2843,7 @@ class EvalRunService:
         )
         return list(dict.fromkeys(worthy))
 
-    async def _inputs(self, ctx: AuthContext, attempts: Sequence[EvalRunCase]) -> dict[UUID, str]:
+    async def _inputs(self, ctx: Principal, attempts: Sequence[EvalRunCase]) -> dict[UUID, str]:
         revisions = await self._visible_revisions(
             ctx, sorted({a.case_revision_id for a in attempts})
         )
@@ -2838,7 +2855,7 @@ class EvalRunService:
 
     async def cases(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         arm_id: UUID | None = None,
@@ -2942,7 +2959,7 @@ class EvalRunService:
         )
 
     async def _score_reads(
-        self, ctx: AuthContext, scores: dict[UUID, CaseScore]
+        self, ctx: Principal, scores: dict[UUID, CaseScore]
     ) -> dict[UUID, CaseScoreRead]:
         """The scores as a reader of the run reads them: the judge's passages only from
         knowledge bases the reader may read, each redacted."""
@@ -2952,9 +2969,7 @@ class EvalRunService:
         bases = await readable_bases(self.db, ctx, reads.values())
         return {score_id: with_readable_knowledge(read, bases) for score_id, read in reads.items()}
 
-    async def baseline_for(
-        self, ctx: AuthContext, run: EvalRun, arm: EvalRunArm
-    ) -> Baseline | None:
+    async def baseline_for(self, ctx: Principal, run: EvalRun, arm: EvalRunArm) -> Baseline | None:
         """What a candidate arm is compared with when nobody names a baseline.
 
         What the run was started against, and nothing chosen later: the baseline
@@ -2982,7 +2997,7 @@ class EvalRunService:
         first = next(a for a in earlier_arms if a.role == ArmRole.CANDIDATE.value)
         return Baseline(arm=first, run=earlier, paired=False)
 
-    async def _reused(self, ctx: AuthContext, arm: EvalRunArm) -> Baseline:
+    async def _reused(self, ctx: Principal, arm: EvalRunArm) -> Baseline:
         assert arm.reused_from_arm_id is not None
         org = ctx.organization_id
         # The reference is set null when the original arm goes, and an arm
@@ -2994,7 +3009,7 @@ class EvalRunService:
         return Baseline(arm=original, run=source, paired=False, here=arm)
 
     async def _stability(
-        self, ctx: AuthContext, arms: Sequence[EvalRunArm], attempts: Sequence[EvalRunCase]
+        self, ctx: Principal, arms: Sequence[EvalRunArm], attempts: Sequence[EvalRunCase]
     ) -> EvalStability:
         """How many cases a stability run graded both ways, between first answers and re-asks.
 
@@ -3021,7 +3036,7 @@ class EvalRunService:
 
     async def outcomes(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         arm: EvalRunArm,
         attempts: Sequence[EvalRunCase],
         *,
@@ -3067,7 +3082,7 @@ class EvalRunService:
         }
 
     async def _criterion_outcomes(
-        self, ctx: AuthContext, own: Sequence[EvalRunCase]
+        self, ctx: Principal, own: Sequence[EvalRunCase]
     ) -> dict[UUID, CaseGrades]:
         """Each case's first criterion outcomes on an arm, and its reruns' - the scorers'
         own grades, which a person's verdict on the whole case leaves as they were -
@@ -3092,7 +3107,7 @@ class EvalRunService:
 
     async def criterion_batches(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         candidate: EvalRunArm,
         candidate_attempts: Sequence[EvalRunCase],
         baseline: EvalRunArm,
@@ -3138,7 +3153,7 @@ class EvalRunService:
 
     async def compare(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         arm_id: UUID | None = None,
@@ -3189,7 +3204,7 @@ class EvalRunService:
             return None
 
     async def _outcome(
-        self, ctx: AuthContext, run: EvalRun, *, admission: Admission = "none"
+        self, ctx: Principal, run: EvalRun, *, admission: Admission = "none"
     ) -> EvalOutcomeRead | None:
         """A finished run's verdict, as kept - or compared again once a person has
         decided one of the scores it rests on since it was kept.
@@ -3220,7 +3235,7 @@ class EvalRunService:
                 raise
             return kept
 
-    async def _compared_outcome(self, ctx: AuthContext, run: EvalRun) -> EvalOutcomeRead:
+    async def _compared_outcome(self, ctx: Principal, run: EvalRun) -> EvalOutcomeRead:
         comparison = await self._comparison(ctx, run)
         theirs = comparison.baseline_summary
         # Over every case the candidate answered, not only those the baseline shares.
@@ -3259,7 +3274,7 @@ class EvalRunService:
 
     async def _comparison(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: EvalRun,
         *,
         arm_id: UUID | None = None,
@@ -3522,7 +3537,7 @@ class EvalRunService:
         )
 
     async def _first_attempts(
-        self, ctx: AuthContext, arm: EvalRunArm, attempts: Sequence[EvalRunCase] | None
+        self, ctx: Principal, arm: EvalRunArm, attempts: Sequence[EvalRunCase] | None
     ) -> list[_CaseAttempt]:
         if attempts is None:
             attempts = await eval_run_repo.list_cases(
@@ -3550,7 +3565,7 @@ class EvalRunService:
         ]
 
     async def _named_baseline(
-        self, ctx: AuthContext, run: EvalRun, baseline_run_id: UUID
+        self, ctx: Principal, run: EvalRun, baseline_run_id: UUID
     ) -> Baseline:
         other = await self._readable(ctx, baseline_run_id)
         if other.agent_id != run.agent_id or other.dataset_id != run.dataset_id:
@@ -3564,7 +3579,7 @@ class EvalRunService:
         first = next(a for a in arms if a.role == ArmRole.CANDIDATE.value)
         return Baseline(arm=first, run=other, paired=other.id == run.id)
 
-    async def _side(self, ctx: AuthContext, run: EvalRun, arm: EvalRunArm) -> ComparisonSide:
+    async def _side(self, ctx: Principal, run: EvalRun, arm: EvalRunArm) -> ComparisonSide:
         return ComparisonSide(
             run_id=run.id,
             arm_id=arm.id,
@@ -3582,7 +3597,7 @@ class EvalRunService:
 
     async def _incomparable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: EvalRun,
         candidate: EvalRunArm,
         baseline: Baseline,
@@ -3636,9 +3651,7 @@ class EvalRunService:
             "judge_differs", "The two sides were graded by a different judge, model or rubric."
         )
 
-    async def _pins(
-        self, ctx: AuthContext, attempts: Sequence[EvalRunCase]
-    ) -> dict[UUID, set[str]]:
+    async def _pins(self, ctx: Principal, attempts: Sequence[EvalRunCase]) -> dict[UUID, set[str]]:
         """Each case's judge pins across its attempts, for the cases a judge graded.
 
         A pin kept before the judge's prompt was versioned was graded by its

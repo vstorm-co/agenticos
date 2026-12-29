@@ -14,9 +14,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
 from app.schemas.visual import VisualPublished
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.visual import Visual
 
 pytestmark = pytest.mark.anyio
@@ -44,8 +45,20 @@ def service(mock_redis: MagicMock) -> Iterator[MagicMock]:
     app.dependency_overrides.clear()
 
 
-def _as(role: OrgRoleName) -> AuthContext:
-    context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=str(role))
+def _as(role: OrgRoleName) -> Principal:
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=str(role),
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     return context
 
@@ -81,11 +94,19 @@ async def test_saving_a_visual_reaches_the_service_with_the_caller(service: Magi
 async def test_saving_a_new_visual_refuses_an_edit_only_key(
     mock_redis: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    context = AuthContext(
+    context = Principal(
         user_id=uuid4(),
         organization_id=uuid4(),
-        role=OrgRoleName.MEMBER,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_RUN, Perm.ARTIFACTS_EDIT}),
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+        api_key_id=uuid4(),
     )
     monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: context)
     monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, _db)
@@ -102,7 +123,10 @@ async def test_saving_a_new_visual_refuses_an_edit_only_key(
     monkeypatch.setattr("app.services.visual.ConversationService.get_conversation", AsyncMock())
     monkeypatch.setattr("app.services.visual.rebuild", AsyncMock(return_value=visual))
     monkeypatch.setattr("app.services.visual.agent_repo.get", AsyncMock(return_value=MagicMock()))
-    monkeypatch.setattr("app.services.visual.resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        "app.services.visual.AuthorizationService.authorize",
+        AsyncMock(return_value=MagicMock(allowed=True)),
+    )
     lookup = AsyncMock(return_value=None)
     insert = AsyncMock()
     monkeypatch.setattr("app.services.artifact.artifact_repo.get_for_update", lookup)

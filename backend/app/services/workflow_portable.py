@@ -12,7 +12,6 @@ from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext
 from app.schemas.workflow import (
     WorkflowCreate,
     WorkflowDraftUpdate,
@@ -20,6 +19,7 @@ from app.schemas.workflow import (
     WorkflowUpdate,
 )
 from app.schemas.workflow_portable import UnresolvedResource, WorkflowExport, WorkflowImported
+from app.services.authz import Principal
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import WorkflowGraph
@@ -39,7 +39,7 @@ class WorkflowPortableService:
     def __init__(self, db: AsyncSession) -> None:
         self.registry = WorkflowRegistryService(db)
 
-    async def export(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowExport:
+    async def export(self, ctx: Principal, workflow_id: UUID) -> WorkflowExport:
         """The workflow's draft, name, tags and settings, with nothing that names
         this deployment.
 
@@ -62,7 +62,7 @@ class WorkflowPortableService:
             unresolved=_listed(unresolved),
         )
 
-    async def import_(self, ctx: AuthContext, data: WorkflowExport) -> WorkflowImported:
+    async def import_(self, ctx: Principal, data: WorkflowExport) -> WorkflowImported:
         """A new draft workflow from an exported file, and every pin to choose again:
         the ones the file lists as left out, and any it still named.
 

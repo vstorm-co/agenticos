@@ -61,7 +61,6 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
 from app.core.security import create_mcp_app_view_token, read_uuid_claim, verify_special_token
 from app.db.models.agent import AgentStatus
 from app.db.models.conversation import ToolCall
@@ -72,10 +71,10 @@ from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.repositories import mcp_connection as mcp_connection_repo
 from app.schemas.mcp_app import McpAppApprovalRead
-from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import AgentRegistryService
 from app.services.artifact import content_address
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
@@ -128,7 +127,7 @@ class McpAppService:
         self.db = db
 
     async def frame(
-        self, ctx: AuthContext, *, conversation_id: UUID, message_id: UUID, tool_call_id: str
+        self, ctx: Principal, *, conversation_id: UUID, message_id: UUID, tool_call_id: str
     ) -> McpAppFrame:
         """A signed address for the page of a call in a conversation the reader may read.
 
@@ -179,9 +178,10 @@ class McpAppService:
         record = stored_record(call.mcp_app) if call is not None else None
         if call is None or record is None:
             raise NotFoundError(message=_GONE)
-        context = await PrincipalService(self.db).for_continuation(
+        principal = await PrincipalService(self.db).for_continuation(
             organization_id=organization_id, user_id=user_id
         )
+        context = None if principal is None else principal
         message = await conversation_repo.get_message_by_id(self.db, call.message_id)
         if context is None or message is None:
             raise NotFoundError(message=_GONE)
@@ -236,7 +236,7 @@ class McpAppService:
 
     async def call_tool(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         conversation_id: UUID,
         message_id: UUID,
@@ -356,7 +356,7 @@ class McpAppService:
 
     async def _audit_action(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         call: ToolCall,
         connection: McpConnection,
@@ -390,7 +390,7 @@ class McpAppService:
 
     async def action_approval(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         conversation_id: UUID,
         message_id: UUID,
@@ -409,7 +409,7 @@ class McpAppService:
 
     async def read_resource(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         conversation_id: UUID,
         message_id: UUID,
@@ -438,7 +438,7 @@ class McpAppService:
         )
 
     async def _viewer_identity(
-        self, ctx: AuthContext, call: ToolCall, record: McpAppRecord, connection: McpConnection
+        self, ctx: Principal, call: ToolCall, record: McpAppRecord, connection: McpConnection
     ) -> McpIdentityDispatch | None:
         if (
             connection.send_identity is not True
@@ -468,7 +468,7 @@ class McpAppService:
 
     async def _authorized(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         conversation_id: UUID,
         message_id: UUID,
@@ -508,7 +508,7 @@ class McpAppService:
         )
         return call, record, connection
 
-    async def _hidden_from(self, ctx: AuthContext, call: ToolCall) -> bool:
+    async def _hidden_from(self, ctx: Principal, call: ToolCall) -> bool:
         """Whether the agent's author hid this call's page from this reader.
 
         A page is its call's result, which a redacted call does not show either.
@@ -520,7 +520,7 @@ class McpAppService:
         return not await AgentRegistryService(self.db).may_see_hidden_calls(ctx, agent_id)
 
     async def _authorize_source_agent(
-        self, ctx: AuthContext, call: ToolCall, record: McpAppRecord
+        self, ctx: Principal, call: ToolCall, record: McpAppRecord
     ) -> None:
         """Act through the root agent only while the participant may still run it.
 
@@ -541,11 +541,17 @@ class McpAppService:
             if run is not None
             else None
         )
+        authz = AuthorizationService(self.db)
+        principal = ctx
         if (
             agent is None
             or agent.status == AgentStatus.ARCHIVED.value
             or agent.current_version_id is None
-            or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+            or not (
+                await authz.authorize(
+                    principal, Action.AGENTS_RUN, AgentTarget(agent_id=agent.id, row=agent)
+                )
+            ).allowed
         ):
             raise AuthorizationError(message="You may no longer act through this page's agent")
 
@@ -554,7 +560,11 @@ class McpAppService:
             return
         target = await agent_repo.get(self.db, target_id, organization_id=ctx.organization_id)
         if target is not None and target.status != AgentStatus.ARCHIVED.value:
-            if await resolve_access(self.db, ctx, target, Perm.AGENTS_RUN, resource_type=AGENT):
+            if (
+                await authz.authorize(
+                    principal, Action.AGENTS_RUN, AgentTarget(agent_id=target.id, row=target)
+                )
+            ).allowed:
                 return
             if await self._currently_loans_agent(
                 organization_id=ctx.organization_id,

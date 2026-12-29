@@ -21,7 +21,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow import WorkflowStatus
@@ -34,6 +34,7 @@ from app.schemas.workflow_stats import (
     WorkflowsSummary,
     WorkflowStats,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_registry import WorkflowRegistryService
 from app.services.workflow_triggers import SwitchedOn
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -106,7 +107,17 @@ def _db() -> MagicMock:
 
 
 def _client_for(role: str) -> Iterator[OpenClient]:
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=role)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_workflow_registry_service] = lambda: WorkflowRegistryService(
         _db()
@@ -237,7 +248,7 @@ async def test_a_viewer_with_an_edit_grant_can_still_update_the_draft(viewer_cli
             f"{REGISTRY_PATH}.workflow_repo.get_for_update", new=AsyncMock(return_value=workflow)
         ),
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ),
         patch(f"{REGISTRY_PATH}.workflow_repo.update", new=AsyncMock(side_effect=_update)),
@@ -456,10 +467,17 @@ async def test_getting_a_version_of_a_cross_tenant_workflow_is_a_404(owner_clien
 async def test_listing_workflows_answers_the_paginated_envelope(owner_client: OpenClient):
     with (
         patch(
-            f"{REGISTRY_PATH}.visible_resource_ids",
-            new=AsyncMock(return_value=None),
+            f"{REGISTRY_PATH}.workflow_repo.listing_select", new=MagicMock(return_value=object())
         ),
-        patch(f"{REGISTRY_PATH}.workflow_repo.list_visible", new=AsyncMock(return_value=([], 0))),
+        patch(
+            f"{REGISTRY_PATH}.AuthorizationService.filter_query",
+            new=AsyncMock(side_effect=lambda _p, _a, q: q),
+        ),
+        patch(f"{REGISTRY_PATH}.workflow_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+        patch(f"{REGISTRY_PATH}.WorkflowTriggerSync.states", new=AsyncMock(return_value={})),
+        patch(
+            f"{REGISTRY_PATH}.workflow_run_repo.last_run_of_each", new=AsyncMock(return_value={})
+        ),
     ):
         async with owner_client() as http:
             response = await http.get(_url())
@@ -567,7 +585,7 @@ async def test_a_viewer_without_an_edit_grant_cannot_restore(viewer_client: Open
             f"{REGISTRY_PATH}.workflow_repo.get_for_update", new=AsyncMock(return_value=workflow)
         ),
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.READ),
         ),
         patch(f"{REGISTRY_PATH}.workflow_repo.update") as update,
@@ -598,7 +616,17 @@ def stubbed() -> Iterator[tuple[MagicMock, OpenClient]]:
     for method in ("update", "update_settings", "set_active", "archive", "unarchive"):
         setattr(service, method, AsyncMock(return_value=detail))
     service.delete = AsyncMock(return_value=None)
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role="owner")
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_workflow_registry_service] = lambda: service
 
@@ -834,7 +862,7 @@ def _server(**overrides: object) -> McpConnection:
 
 
 _USABLE = "app.services.mcp_connection.McpConnectionService.list_usable"
-_GRANT = "app.services.access.resource_grant_repo.get_level"
+_GRANT = "app.repositories.resource_grant_repo.get_level"
 
 
 async def test_a_viewer_with_an_edit_grant_lists_the_servers_a_step_may_bind(

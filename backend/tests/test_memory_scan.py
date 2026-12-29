@@ -16,8 +16,9 @@ import pytest
 
 from app.core.exceptions import NotFoundError
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.services.memory import MemoryService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -27,8 +28,8 @@ PERSON = uuid.uuid4()
 FLAGGED = "Prefers short answers <!-- reviewer note -->"
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=PERSON, organization_id=ORG, role=OrgRoleName.VIEWER)
+def _ctx() -> Principal:
+    return Principal(user_id=PERSON, organization_id=ORG, active_member_role=OrgRoleName.VIEWER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 def _claim(scope_key: str, statement: str = FLAGGED) -> SimpleNamespace:

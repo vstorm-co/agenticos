@@ -26,20 +26,29 @@ from app.core.exceptions import (
     ConfigurationError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext
 from app.core.sanitize import SSRFBlockedError
 from app.schemas.browser_sign_in import SignInSessionCreate
 from app.services import browser_sign_in_session as session_module
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
 ORG = uuid.uuid4()
 PERSON = uuid.uuid4()
 SITE = SignIn(site="notion.so", origin="https://www.notion.so", cookies=[], local_storage={})
 
 
-def _ctx(user_id: uuid.UUID | None = PERSON) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG, role="member")
+def _ctx(user_id: uuid.UUID | None = PERSON) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 @pytest.fixture
@@ -98,7 +107,6 @@ class TestWhetherItIsOffered:
         self, deployment: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "")
-
         assert await sign_in_browser(_ctx()) == {"available": False}
 
 
@@ -111,11 +119,9 @@ class TestBeginning:
             _ctx(),
             SimpleNamespace(full_name="Ada Lovelace", email="ada@example.com"),
         )
-
         run_id, call_id, meta = deployment["opened"][0]
         assert (started.run_id, started.call_id) == (run_id, call_id)
         assert run_id.startswith("sign-in-")
-        # Only its person may see it: the pictures are them typing a password.
         assert meta.personal and meta.remembers
         assert (meta.user_id, meta.agent_id) == (str(PERSON), None)
         assert meta.task == "Sign in to www.notion.so"
@@ -124,20 +130,26 @@ class TestBeginning:
     async def test_an_api_key_has_no_session_to_keep(self, deployment: dict[str, Any]) -> None:
         with pytest.raises(AuthorizationError):
             await session_module.begin(_ctx(user_id=None), "https://notion.so", holder="Ada")
-
         assert deployment["opened"] == []
 
     async def test_a_key_carrying_its_issuer_has_no_session_to_keep(
         self, deployment: dict[str, Any]
     ) -> None:
         """A key's context names its issuer, so `user_id` alone let one through."""
-        key = AuthContext(
-            user_id=PERSON, organization_id=ORG, role="member", api_key_id=uuid.uuid4()
+        key = Principal(
+            user_id=PERSON,
+            organization_id=ORG,
+            active_member_role="member",
+            api_key_id=uuid.uuid4(),
+            credential=Credential.API_KEY,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
-
         with pytest.raises(AuthorizationError):
             await session_module.begin(key, "https://notion.so", holder="Ada")
-
         assert deployment["opened"] == []
 
     @pytest.mark.security
@@ -149,10 +161,8 @@ class TestBeginning:
         from app.services import impersonation
 
         monkeypatch.setattr(impersonation, "current_impersonation", lambda: uuid.uuid4())
-
         with pytest.raises(AuthorizationError):
             await session_module.begin(_ctx(), "https://notion.so", holder="Ada")
-
         assert deployment["opened"] == []
 
     async def test_a_person_holds_a_bounded_number_of_sign_in_browsers(
@@ -162,10 +172,8 @@ class TestBeginning:
         or not (Codex review of #2062)."""
         for _ in range(session_module.OPEN_LIMIT):
             await session_module.begin(_ctx(), "https://notion.so", holder="Ada")
-
         with pytest.raises(RateLimitError):
             await session_module.begin(_ctx(), "https://notion.so", holder="Ada")
-
         assert len(deployment["opened"]) == session_module.OPEN_LIMIT
         assert {key for key, _ in deployment["claimed"]} == {f"browser-sign-in:{PERSON}"}
 
@@ -173,7 +181,6 @@ class TestBeginning:
         self, deployment: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "")
-
         with pytest.raises(ConfigurationError, match="BROWSER_SIGN_IN_CDP_URL"):
             await session_module.begin(_ctx(), "https://notion.so", holder="Ada")
 
@@ -186,10 +193,8 @@ class TestBeginning:
             raise SSRFBlockedError("Blocked: 10.0.0.5 is a private address")
 
         monkeypatch.setattr(session_module, "validate_webhook_url", refuse)
-
         with pytest.raises(BadRequestError) as refused:
             await session_module.begin(_ctx(), "http://10.0.0.5/admin", holder="Ada")
-
         assert refused.value.details["fields"][0]["field"] == "url"
         assert deployment["opened"] == []
 
@@ -205,7 +210,7 @@ class _Page:
         return Snapshot(url="https://www.notion.so/login", title="Log in", elements=())
 
     async def location(self) -> tuple[str, str]:
-        return "https://www.notion.so/login", "Log in"
+        return ("https://www.notion.so/login", "Log in")
 
     async def screenshot(self) -> str:
         return "data:image/jpeg;base64,AA=="
@@ -229,6 +234,7 @@ class _Control:
 
 
 def _browser(page: _Page) -> Any:
+
     @asynccontextmanager
     async def open_page(**kwargs: Any) -> AsyncIterator[_Page]:
         yield page
@@ -266,18 +272,15 @@ class TestDriving:
             BrowserCommand(type="click", x=10, y=20, by_user_id=str(PERSON)),
             _give_back(),
         )
-
         assert page.clicks == [(10, 20)]
         remember.assert_awaited_once_with(ORG, PERSON, SITE)
         kinds = [event.kind for event in deployment["published"]]
         assert kinds[0] == "browser_opened" and kinds[1] == "browser_held"
-        # By name, as a take-over is: the view matches it against who is watching.
         assert deployment["published"][1].by == "Ada Lovelace"
         assert deployment["published"][1].by_user_id == str(PERSON)
         released = next(e for e in deployment["published"] if e.kind == "browser_released")
         assert released.detail == "notion.so"
         assert deployment["published"][-1].outcome == "done"
-        # The person's place is given back when the browser closes.
         assert deployment["released"] == [(f"browser-sign-in:{PERSON}", "sign-in-1")]
 
     async def test_nobody_but_the_person_drives_or_hands_it_back(
@@ -294,7 +297,6 @@ class TestDriving:
             _give_back(by=stranger),
             _give_back(),
         )
-
         assert page.clicks == []
         remember.assert_awaited_once_with(ORG, PERSON, SITE)
 
@@ -302,7 +304,6 @@ class TestDriving:
         self, deployment: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         remember = await self._drive(monkeypatch, _Page(sign_in=None), _give_back())
-
         remember.assert_not_awaited()
 
     async def test_an_unexpected_failure_keeps_its_traceback(
@@ -317,17 +318,15 @@ class TestDriving:
         @asynccontextmanager
         async def broken(**kwargs: Any) -> AsyncIterator[_Page]:
             raise RuntimeError("a bug in the hand-over")
-            yield _Page()  # pragma: no cover - never reached
+            yield _Page()
 
         monkeypatch.setattr(session_module.browser_sign_in, "load_for", AsyncMock(return_value=[]))
         monkeypatch.setattr(session_module, "open_page", broken)
         monkeypatch.setattr(session_module.live_browse, "LiveControl", MagicMock())
-
         with caplog.at_level("WARNING"):
             await session_module.drive(
                 ORG, PERSON, "sign-in-1", "https://www.notion.so/login", "Ada Lovelace"
             )
-
         [record] = [r for r in caplog.records if r.getMessage() == "browser_sign_in_unavailable"]
         assert record.exc_info is not None
         assert deployment["published"][-1].outcome == "failed"
@@ -335,19 +334,18 @@ class TestDriving:
     async def test_a_browser_that_does_not_answer_ends_the_view_with_the_reason(
         self, deployment: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
+
         @asynccontextmanager
         async def unreachable(**kwargs: Any) -> AsyncIterator[_Page]:
             raise httpx.ConnectError("refused")
-            yield _Page()  # pragma: no cover - never reached
+            yield _Page()
 
         monkeypatch.setattr(session_module.browser_sign_in, "load_for", AsyncMock(return_value=[]))
         monkeypatch.setattr(session_module, "open_page", unreachable)
         monkeypatch.setattr(session_module.live_browse, "LiveControl", MagicMock())
-
         await session_module.drive(
             ORG, PERSON, "sign-in-1", "https://www.notion.so/login", "Ada Lovelace"
         )
-
         finished = deployment["published"][-1]
         assert (finished.kind, finished.outcome) == ("browser_finished", "failed")
         assert "not answering" in (finished.detail or "")

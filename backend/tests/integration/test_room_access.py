@@ -19,7 +19,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
@@ -28,6 +27,7 @@ from app.repositories import conversation as conversation_repo
 from app.repositories import conversation_search as search_repo
 from app.services.conversation import ConversationService
 from app.services.conversation_share import ConversationShareService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -48,8 +48,8 @@ class _Org:
         self.member = member
         self.outsider = outsider
 
-    def ctx(self, user: User, role: str = "member") -> AuthContext:
-        return AuthContext(user_id=user.id, organization_id=self.organization.id, role=role)
+    def ctx(self, user: User, role: str = "member") -> Principal:
+        return Principal(user_id=user.id, organization_id=self.organization.id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 async def _org(db: AsyncSession) -> _Org:

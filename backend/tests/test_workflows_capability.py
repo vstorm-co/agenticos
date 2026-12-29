@@ -5,6 +5,7 @@ import contextlib
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -52,9 +53,7 @@ def test_a_binding_naming_no_workflow_builds_nothing():
 
 def test_a_binding_builds_the_workflows_it_names_and_how_long_it_waits():
     named = uuid.uuid4()
-
     built = _built(WorkflowsConfig(workflow_ids=[named], wait_seconds=30))
-
     assert isinstance(built, Workflows)
     assert (built.workflow_ids, built.wait_seconds) == ((named,), 30)
     assert built.get_toolset() is built.get_toolset()
@@ -177,7 +176,11 @@ async def test_tool_discovery_refuses_oversized_contracts_without_partial_output
         patch.object(PrincipalService, "for_agent_tool", new=AsyncMock(return_value=actor)),
         patch.object(_toolset.workflow_repo, "get", new=get_workflow),
         patch.object(_toolset.workflow_repo, "get_version", new=AsyncMock(return_value=version)),
-        patch.object(_toolset, "resolve_access", new=AsyncMock(return_value=True)),
+        patch.object(
+            _toolset.AuthorizationService,
+            "authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
     ):
         refused = await discover(ctx)
         assert "32 KiB allowance" in refused
@@ -238,7 +241,11 @@ def _worker(run: _SlowRun, *, marked: bool = True):
             return_value=MagicMock(get=run.get, notify_when_done=run.marked),
         ),
         patch.object(_toolset.workflow_repo, "get", new=AsyncMock(return_value=MagicMock())),
-        patch.object(_toolset, "resolve_access", new=AsyncMock(return_value=True)),
+        patch.object(
+            _toolset.AuthorizationService,
+            "authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
         patch.object(_toolset, "POLL_SECONDS", 0),
         patch.object(_toolset, "_now", new=run.now),
     ):

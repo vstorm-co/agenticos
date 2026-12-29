@@ -23,6 +23,7 @@ from app.core.exceptions import NotFoundError
 from app.db.models.agent_run import RunStatus
 from app.repositories import member_repo, user_repo
 from app.services import follow_ups as module
+from app.services.authz import principals as authz_principals
 from app.services.follow_ups import FollowUpService, model_profile, write_next_steps
 
 pytestmark = pytest.mark.anyio
@@ -153,6 +154,8 @@ async def test_saved_answer_gets_its_own_run_and_targeted_event(scenario):
         "inactive",
     ],
 )
+
+
 @pytest.mark.security
 async def test_refusals_never_call_the_model(scenario, missing):
     s = scenario
@@ -221,6 +224,8 @@ async def test_optional_failures_and_draft_snapshot(scenario, outcome):
     "capabilities",
     [[], [{"id": "follow_ups"}], [{"id": "follow_ups", "enabled": False}], [{"id": "clock"}]],
 )
+
+
 def test_missing_separate_model_disables_suggestions(capabilities):
     assert model_profile(AgentSpec(name="Helper", capabilities=capabilities)) is None
 
@@ -281,6 +286,8 @@ async def test_real_helper_has_no_main_agent_tools_or_instructions_and_is_metere
 @pytest.mark.parametrize(
     "failure", [RuntimeError("provider"), TimeoutError(), asyncio.CancelledError()]
 )
+
+
 async def test_failure_timeout_and_cancellation_always_settle(monkeypatch, failure):
     monkeypatch.setattr(module, "run_heartbeat", no_heartbeat)
     prepared = prepared_run()

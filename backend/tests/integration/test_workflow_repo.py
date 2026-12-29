@@ -13,12 +13,15 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Scope
 from app.db.models.organization import Organization
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.db.models.workflow import WorkflowStatus
+from app.repositories import resource_grant_repo
 from app.repositories import workflow as workflow_repo
+from app.services.access import WORKFLOW
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -46,6 +49,33 @@ async def _org(db: AsyncSession) -> tuple[Organization, User]:
     db.add(org)
     await db.flush()
     return org, founder
+
+
+def _principal(user: User, org: Organization, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _listed(
+    db: AsyncSession,
+    org: Organization,
+    principal: Principal,
+    *,
+    skip: int = 0,
+    limit: int = 50,
+):
+    query = workflow_repo.listing_select(organization_id=org.id)
+    query = await AuthorizationService(db).filter_query(principal, Action.WORKFLOWS_VIEW, query)
+    return await workflow_repo.page_listing(db, query, skip=skip, limit=limit)
 
 
 async def test_create_and_get_round_trip(db: AsyncSession):
@@ -215,15 +245,7 @@ async def test_list_visible_sees_all_when_the_role_reaches_everything(db: AsyncS
         created_by_user_id=other.id,
         visibility=Visibility.PRIVATE.value,
     )
-    items, total = await workflow_repo.list_visible(
-        db,
-        organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
-        skip=0,
-        limit=50,
-    )
+    items, total = await _listed(db, org, _principal(owner, org, "owner"))
     assert total == 2
     assert {item.slug for item in items} == {"mine", "theirs"}
 
@@ -273,15 +295,15 @@ async def test_list_visible_narrows_to_own_org_and_shared_when_the_role_does_not
         created_by_user_id=other.id,
         visibility=Visibility.PRIVATE.value,
     )
-    items, total = await workflow_repo.list_visible(
+    await resource_grant_repo.upsert(
         db,
         organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.SHARED,
-        shared_ids=[shared.id],
-        skip=0,
-        limit=50,
+        subject_user_id=owner.id,
+        resource_type=WORKFLOW.key,
+        resource_id=shared.id,
+        level=GrantLevel.READ,
     )
+    items, total = await _listed(db, org, _principal(owner, org, "member"))
     visible_ids = {item.id for item in items}
     assert visible_ids == {mine.id, org_visible.id, shared.id}
     assert not_visible.id not in visible_ids
@@ -301,15 +323,7 @@ async def test_list_visible_paginates(db: AsyncSession):
             created_by_user_id=owner.id,
             visibility=Visibility.PRIVATE.value,
         )
-    page = await workflow_repo.list_visible(
-        db,
-        organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
-        skip=0,
-        limit=2,
-    )
+    page = await _listed(db, org, _principal(owner, org, "owner"), skip=0, limit=2)
     assert len(page[0]) == 2
     assert page[1] == 3
 

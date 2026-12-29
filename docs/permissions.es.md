@@ -1,5 +1,5 @@
 ---
-source_sha: "da8724af8b24"
+source_sha: "f4552454285f"
 ---
 
 # Permisos { #permissions }
@@ -450,7 +450,10 @@ al recurso.
 
 ## Cómo se combinan las capas { #how-the-layers-combine }
 
-Una fórmula, en `app/services/access.py`:
+Una fórmula (implementada en `AuthorizationService.authorize` / políticas bajo
+`app/services/authz/`; `app/services/access.py` conserva los metadatos de `ResourceType`,
+los mínimos del nivel de concesión y ayudantes no relacionados como `can_read_workflow_task` y
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)
@@ -464,7 +467,10 @@ concesiones a los grupos en los que está.
     Compartir un agent con un Viewer funciona sin promoverlo, y la vista de toda
     la organización de un Builder no se la quita la ausencia de una concesión.
 
-`resolve_access`, en orden:
+Para una fila, usa `AuthorizationService.authorize` con un principal, una acción
+y un destino tipado. El motor y las bases de conocimiento de la organización
+comparten la política de `services/authz/shareable.py`. Mientras se migran las
+llamadas, `authorize` delega en esa política. Para una persona, el orden es:
 
 ```mermaid
 flowchart TD
@@ -534,13 +540,13 @@ vez.
 
 ### Listados { #listings }
 
-`visible_resource_ids` responde la misma pregunta para una lista, y tiene una
-trampa que conviene conocer: devuelve `None` cuando el rol ya alcanza todo ("no
-hace falta filtrar") y una **lista vacía** para un contexto sin sujeto. Son
-opuestos, así que confundirlos ampliaría un listado a toda la organización
-justo en el momento en que debería estrecharse a nada.
+Aplica `AuthorizationService.filter_query` a la consulta antes de contar o
+paginar. El motor decide qué filas son accesibles y la aplicación se encarga de
+la búsqueda y la ordenación. El filtro de organización se mantiene incluso para
+los roles con acceso a toda la organización. Solo la ruta alternativa del antiguo
+procesamiento por lotes sigue usando `visible_resource_ids`.
 
-`accessible_ids` es la contraparte por lotes de `resolve_access`: dada una
+`AuthorizationService.accessible_ids` es la versión por lotes de `authorize`: dada una
 página de filas ya cargadas, devuelve el subconjunto sobre el que quien llama
 puede ejercer un permiso. Aplica la misma regla `max(role scope, grant)` por
 fila, pero lee todas las concesiones en una consulta en vez de una por fila, y
@@ -663,9 +669,9 @@ forman parte de la audiencia de toda página.
 
     Una puerta de rol no puede ver las concesiones sobre una fila, así que
     rechazaría a un Viewer con una concesión explícita de `edit` antes de que
-    `resolve_access` llegara a ampliar su acceso - lo que contradice "una
+    `authorize` llegara a ampliar su acceso - lo que contradice "una
     concesión amplía lo que permite un rol". Las rutas por recurso le entregan la
-    decisión a un servicio que llama a `resolve_access`.
+    decisión a un servicio que llama a `authorize`.
 
     `tests/api/test_platform_routes.py` impone las dos mitades.
 
@@ -724,7 +730,7 @@ y el delegado se ejecuta a partir de ahí para todo el que pueda ejecutar al
 padre.**
 
 En concreto, publicar un agent que nombra a un delegado exige que quien publica
-tenga `AGENTS_RUN` sobre la fila de ese delegado - a través de `resolve_access`,
+tenga `AGENTS_RUN` sobre la fila de ese delegado - a través de `authorize`,
 así que una concesión explícita cuenta y un Viewer con quien se compartió un
 agent puede fijarlo. En tiempo de ejecución no se vuelve a comprobar nada: la
 delegación actúa como el mismo usuario, en la misma organización, sobre las
@@ -763,11 +769,11 @@ fila puede responder. Mira [Scopes](reference/capabilities.md#scopes).
 
 ## Contextos sin sujeto { #contexts-with-no-subject }
 
-`AuthContext.user_id` es opcional, y eso es una afirmación y no una comodidad.
+`Principal.user_id` es opcional, y eso es una afirmación y no una comodidad.
 Todo run de esta plataforma tiene un sujeto: los budgets, las concesiones, el
 rastro de auditoría y la puerta de aprobación se indexan todos por uno.
 
-- `AuthContext.anonymous()` es el único constructor de un contexto así, con lo
+- `Principal.anonymous()` es el único constructor de un contexto así, con lo
   que "de dónde puede salir un contexto sin sujeto" es un `grep` y no una
   auditoría.
 - Su rol es la cadena `"anonymous"`, deliberadamente no un miembro de
@@ -798,7 +804,7 @@ desvinculado ejecutando turnos desde Slack como Owner. A quien envía estando
 desactivado o habiéndose ido se le trata como no vinculado: se rechaza en un
 mensaje directo, y en una sala se ejecuta bajo el binding.
 
-`AuthContext.channel_identity_id` es quién lo tecleó, cuando eso es una cuenta de
+`Principal.channel_identity_id` es quién lo tecleó, cuando eso es una cuenta de
 chat y no un miembro. No lleva autoridad alguna - ningún permiso lo lee - y
 existe para que un turno de canal sea atribuible: se estampa en `agent_runs`, y
 vincular esa cuenta de chat más tarde atribuye esos runs a una persona sin
@@ -839,7 +845,7 @@ que ignore estas APIs no gana nada.
 - El acceso efectivo a una fila es `max(role scope, grant)`. **Una concesión
   amplía; nunca estrecha.**
 - `require(...)` va en las rutas de **colección**. Cualquier cosa que actúe sobre
-  una fila le entrega la decisión a un servicio que llama a `resolve_access`.
+  una fila le entrega la decisión a un servicio que llama a `authorize`.
 - Una página que lee datos de tabla se lee con el acceso de su **propietario** y solo se
   comparte con el consentimiento del propietario; ampliarla es cosa del propietario, y
   cualquier otro presenta una solicitud.
@@ -848,7 +854,7 @@ que ignore estas APIs no gana nada.
 
 ## Referencia { #reference }
 
-[Catálogo de permisos (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
+[Catálogo de permisos (`Perm`, `Scope`, `Principal`)](reference/permissions.md)
 
 La administración de la instalación mediante MCP requiere el indicador vigente de administrador de aplicación y el alcance OAuth `deployment:admin` aprobado por separado. No es un `Perm`, permiso de rol ni configuración predefinida. Administrar una organización no permite concederlo. Solo lo recibe un cliente externo autorizado explícitamente; los agentes internos, rutinas y claves API ordinarias nunca lo heredan. Las conexiones existentes requieren nueva autorización. Consulta [administración mediante MCP](mcp.es.md#administration-through-mcp).
 

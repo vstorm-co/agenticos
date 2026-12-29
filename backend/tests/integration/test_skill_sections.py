@@ -24,13 +24,14 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.schemas.skill import SkillSections
 from app.services import resource_usage, skill_library
+from app.services.authz import Principal
 from app.services.resource_usage import skill_bindings
 from app.services.skills import SkillService
 from tests.integration.test_authoring import _member, _owner
@@ -40,7 +41,7 @@ pytestmark = pytest.mark.anyio
 
 async def _skill(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     name: str,
     *,
     category: str | None = None,
@@ -81,7 +82,7 @@ def _spec(name: str, skills: Sequence[Skill], *, specialist: bool) -> dict[str, 
 
 async def _agent(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     name: str,
     *,
     serves: Sequence[Skill] = (),
@@ -246,7 +247,7 @@ class TestByAgent:
         def record(*args: Any) -> None:
             statements.append(args[2])
 
-        async def counted(ctx: AuthContext) -> tuple[int, int]:
+        async def counted(ctx: Principal) -> tuple[int, int]:
             statements.clear()
             event.listen(engine.sync_engine, "before_cursor_execute", record)
             try:
@@ -298,7 +299,7 @@ class TestNothingWidens:
 class TestTheCategoryFilter:
     """The filter's choices name only shelves the caller can open, on both listings."""
 
-    async def _choices(self, db: AsyncSession, ctx: AuthContext) -> list[str]:
+    async def _choices(self, db: AsyncSession, ctx: Principal) -> list[str]:
         flat = await SkillService(db).list_readable(ctx)
         arranged = await SkillService(db).list_sections(ctx, "category")
         assert flat.categories == arranged.categories
@@ -440,7 +441,7 @@ class TestBoundedWork:
         await _agent(db, owner, "Support", serves=[shown])
         asked: list[int] = []
 
-        async def counting(db_: AsyncSession, ctx: AuthContext, *, skill_ids: Any) -> Any:
+        async def counting(db_: AsyncSession, ctx: Principal, *, skill_ids: Any) -> Any:
             asked.append(len(skill_ids))
             return await skill_bindings(db_, ctx, skill_ids=skill_ids)
 

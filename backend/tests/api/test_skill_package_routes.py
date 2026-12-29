@@ -10,11 +10,12 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.main import app
 from app.schemas.skill import SkillRead, SkillResourceRead
 from app.schemas.skill_package import SkillPackageApplied, SkillPackagePreview
 from app.schemas.skill_version import VersionResourceRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.skills import SkillUpload
 
 pytestmark = pytest.mark.anyio
@@ -24,8 +25,20 @@ SKILL, VERSION, RESOURCE = uuid4(), uuid4(), uuid4()
 @pytest.fixture
 async def package_client(
     mock_redis: MagicMock,
-) -> AsyncIterator[tuple[AsyncClient, MagicMock, MagicMock, MagicMock, AuthContext]]:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+) -> AsyncIterator[tuple[AsyncClient, MagicMock, MagicMock, MagicMock, Principal]]:
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     package = MagicMock()
     package.preview = AsyncMock(
         return_value=SkillPackagePreview(
@@ -81,7 +94,8 @@ async def test_create_only_role_can_include_files_in_the_first_version(package_c
     client, _, skills, _, ctx = package_client
     creator = replace(
         ctx,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
         role_perms=((Perm.SKILLS_CREATE, Scope.ALL), (Perm.SKILLS_VIEW, Scope.OWN)),
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: creator

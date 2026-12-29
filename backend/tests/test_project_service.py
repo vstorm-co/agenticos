@@ -18,11 +18,13 @@ from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.project import ProjectCreate, ProjectUpdate
 from app.services import project as module
+from app.services.authz import Action, AuthorizationService, Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project import ProjectService, project_path
 from app.services.sandbox_workspace import WorkspaceContents
 
@@ -38,8 +40,20 @@ def context_change_dispatch():
 ORG = uuid.uuid4()
 
 
-def _ctx(role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=role)
+def _ctx(role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
 
 
 def _project(**overrides: Any) -> MagicMock:
@@ -90,7 +104,7 @@ def _service(project: MagicMock | None, *held: Perm) -> ProjectService:
     patcher = [
         patch.object(module.project_repo, "get", AsyncMock(return_value=project)),
         patch.object(module.project_repo, "unread_projects", AsyncMock(return_value=set())),
-        patch.object(module, "resolve_access", _Access(*held)),
+        patch.object(module, "_authorized", _Access(*held)),
     ]
     for started in patcher:
         started.start()
@@ -372,13 +386,18 @@ class TestListing:
         service = _service(None)
         with (
             patch.object(module.project_repo, "unread_projects", AsyncMock(return_value={mine.id})),
-            patch.object(module, "visible_resource_ids", AsyncMock(return_value=None)),
             patch.object(module, "shared_with_group", AsyncMock(return_value=None)),
+            patch.object(module.project_repo, "listing_select", MagicMock(return_value="query")),
+            patch.object(
+                AuthorizationService,
+                "filter_query",
+                new=AsyncMock(side_effect=lambda *_a, **_k: "query"),
+            ),
             patch.object(
                 module.project_repo,
-                "list_visible",
+                "page_listing",
                 AsyncMock(return_value=([mine, theirs, stale], 3)),
-            ) as listed,
+            ),
             patch.object(
                 module.project_repo,
                 "chat_activity",
@@ -390,7 +409,7 @@ class TestListing:
                 AsyncMock(return_value={mine.id: ["Finance"], theirs.id: [], stale.id: []}),
             ),
             patch.object(
-                module,
+                AuthorizationService,
                 "accessible_ids",
                 AsyncMock(side_effect=[{mine.id}, {mine.id}, {agent.id, archived.id}]),
             ) as accessible,
@@ -402,10 +421,13 @@ class TestListing:
             patch.object(
                 module.organization_assistant_repo, "switched_off", AsyncMock(return_value=set())
             ),
+            patch.object(module.job_repo, "for_project_moves", AsyncMock(return_value={})),
+            patch.object(
+                module.sandbox_connection_repo, "names_for_ids", AsyncMock(return_value={})
+            ),
         ):
             page = await service.list_projects(_ctx(), search="lau")
 
-        assert listed.await_args.kwargs["view_scope"] is Scope.ALL
         first, second, third = page.items
         assert first.has_unread_chats and not second.has_unread_chats
         assert (third.default_agent_id, third.default_agent_name) == (None, None)
@@ -413,7 +435,7 @@ class TestListing:
         assert (first.default_agent_id, first.default_agent_name) == (agent.id, "Researcher")
         assert (second.default_agent_id, second.default_agent_name) == (None, None)
         # Runnable, not merely visible: a new chat starts with it.
-        assert accessible.await_args_list[2].args[3] is Perm.AGENTS_RUN
+        assert accessible.await_args_list[2].args[1] is Action.AGENTS_RUN
         assert first.can_edit_task_board is None
         assert first.shared_groups == ["Finance"]
         assert (second.chat_count, second.can_use, second.default_agent_name) == (0, False, None)
@@ -434,11 +456,12 @@ class TestListing:
             ) as edit_board,
             patch.object(module, "groups_sharing", AsyncMock(return_value={project.id: []})),
             patch.object(
-                module,
+                AuthorizationService,
                 "accessible_ids",
                 AsyncMock(side_effect=[{project.id} if usable else set(), set(), set()]),
             ),
             patch.object(module.agent_repo, "get_many", AsyncMock(return_value={})),
+            patch.object(module.job_repo, "for_project_moves", AsyncMock(return_value={})),
         ):
             read = await service.read(_ctx(), project)
         assert (read.name, read.chat_count, read.can_edit) == ("Launch", 0, False)
@@ -995,7 +1018,11 @@ async def test_project_sandbox_selection_refuses_inactive_unavailable_and_unauth
             )
         with pytest.raises(BadRequestError):
             await service.create(_ctx(), ProjectCreate(name="Build", backend="service"))
-        with pytest.raises(AuthorizationError):
+        host.is_active = True
+        with (
+            patch.object(module.PrincipalService, "holds", return_value=False),
+            pytest.raises(AuthorizationError),
+        ):
             await service.create(
                 _ctx(OrgRoleName.VIEWER),
                 ProjectCreate(name="Build", backend="service", sandbox_connection_id=host.id),

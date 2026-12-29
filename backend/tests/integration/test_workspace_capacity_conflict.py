@@ -13,6 +13,8 @@ from app.agents.capabilities.sandbox._capped import CappedStateBackend, document
 from app.db.models.agent_workspace import AgentWorkspace
 from app.repositories import agent_workspace as repository
 from app.services import sandbox_workspace as service
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from tests.integration.test_agent_publish_concurrency import _setup
 from tests.workspaces import document_workspace
 
@@ -140,7 +142,6 @@ async def test_concurrent_files_and_directories_keep_the_cap_and_a_recoverable_s
 async def test_project_recovery_discovery_and_downloads_follow_real_grants(
     db: AsyncSession, level: str | None
 ) -> None:
-    from app.core.permissions import AuthContext
     from app.db.models.organization import OrganizationMember
     from app.db.models.project import Project
     from app.db.models.resource_grant import ResourceGrant
@@ -193,7 +194,19 @@ async def test_project_recovery_discovery_and_downloads_follow_real_grants(
             )
         )
     await db.flush()
-    ctx = AuthContext(user_id=subject.id, organization_id=owner.organization_id, role="viewer")
+    ctx = Principal(
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=subject.id,
+        organization_id=owner.organization_id,
+    )
     workspaces = service.SandboxWorkspaceService(db)
     listed = await workspaces.visible_to(ctx)
     assert [item.row.id for item in listed] == ([recovery.id] if level == "use" else [])

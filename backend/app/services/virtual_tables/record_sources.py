@@ -7,12 +7,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.repositories import agent as agent_repo
 from app.repositories import api_key as api_key_repo
 from app.repositories import user as user_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.virtual_table import RecordSource
+from app.services.authz import Principal
 from app.services.workflow_execution import context as workflow_context
 
 _agent: ContextVar[tuple[UUID | None] | None] = ContextVar("table_record_agent", default=None)
@@ -62,7 +62,7 @@ def drafted_by(agent: RecordSource) -> Generator[None]:
         _drafted.reset(token)
 
 
-async def agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | None) -> RecordSource:
+async def agent_source(db: AsyncSession, ctx: Principal, agent_id: UUID | None) -> RecordSource:
     """An agent's write, named as the console names it."""
     agent = (
         None
@@ -79,7 +79,7 @@ async def agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | None
     )
 
 
-async def source_for(db: AsyncSession, ctx: AuthContext) -> RecordSource:
+async def source_for(db: AsyncSession, ctx: Principal) -> RecordSource:
     acting = _agent.get()
     if acting is not None:
         return await agent_source(db, ctx, acting[0])

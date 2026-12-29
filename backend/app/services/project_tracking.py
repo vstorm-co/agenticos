@@ -10,7 +10,7 @@ from app.agents.spec import AgentSpec, PlatformMcpServerRef
 from app.agents.table_bindings import TableGrant
 from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.project import Project
 from app.db.models.project_tracking import ProjectTracking
@@ -25,6 +25,7 @@ from app.schemas.project_tracking import (
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.project import ProjectService
 from app.services.routine_sources import RoutineSourceService, RoutineSourceSnapshot, read_policy
 from app.services.task_access import may_edit_board_table
@@ -80,7 +81,7 @@ class ProjectTrackingService:
         self.sources = RoutineSourceService(db)
 
     @staticmethod
-    def _console(ctx: AuthContext) -> None:
+    def _console(ctx: Principal) -> None:
         if (
             ctx.user_id is None
             or ctx.api_key_id is not None
@@ -94,7 +95,7 @@ class ProjectTrackingService:
             )
 
     @staticmethod
-    def _can_create(ctx: AuthContext) -> None:
+    def _can_create(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE) or not PrincipalService.holds(
             ctx, Perm.TABLES_CREATE
         ):
@@ -103,7 +104,7 @@ class ProjectTrackingService:
             )
 
     async def _review(
-        self, ctx: AuthContext, project: Project, agent_id: UUID, version_id: UUID
+        self, ctx: Principal, project: Project, agent_id: UUID, version_id: UUID
     ) -> _Reviewed:
         self._can_create(ctx)
         if not await may_edit_board_table(self.db, ctx, "project", project.id):
@@ -128,7 +129,7 @@ class ProjectTrackingService:
         )
 
     async def review(
-        self, ctx: AuthContext, project_id: UUID, *, agent_id: UUID, version_id: UUID
+        self, ctx: Principal, project_id: UUID, *, agent_id: UUID, version_id: UUID
     ) -> ProjectTrackingReview:
         self._console(ctx)
         project = await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_USE)
@@ -143,7 +144,7 @@ class ProjectTrackingService:
             unavailable_sources=reviewed.sources.unavailable,
         )
 
-    async def _read(self, ctx: AuthContext, row: ProjectTracking) -> ProjectTrackingRead:
+    async def _read(self, ctx: Principal, row: ProjectTracking) -> ProjectTrackingRead:
         trigger = await agent_trigger_repo.get(
             self.db, row.trigger_id, organization_id=ctx.organization_id
         )
@@ -159,7 +160,7 @@ class ProjectTrackingService:
             conversation_id=trigger.conversation_id,
         )
 
-    async def get(self, ctx: AuthContext, project_id: UUID) -> ProjectTrackingRead | None:
+    async def get(self, ctx: Principal, project_id: UUID) -> ProjectTrackingRead | None:
         self._console(ctx)
         await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_USE)
         row = await tracking_repo.get(
@@ -171,7 +172,7 @@ class ProjectTrackingService:
         return None if row is None else await self._read(ctx, row)
 
     async def create(
-        self, ctx: AuthContext, project_id: UUID, data: ProjectTrackingCreate
+        self, ctx: Principal, project_id: UUID, data: ProjectTrackingCreate
     ) -> ProjectTrackingRead:
         self._console(ctx)
         project = await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_USE)

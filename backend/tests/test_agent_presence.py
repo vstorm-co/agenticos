@@ -10,27 +10,37 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import pytest
 
 from app.agents.ask_user import QuestionItem
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories.agent_presence import PresenceRunRow
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.services import agent_presence as module
 from app.services.agent_presence import HEADLINE_LENGTH, RUNS_PER_AGENT, AgentPresenceService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
 NOW = datetime.now(UTC)
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _agent(name: str, status: str = "published") -> Any:
@@ -97,7 +107,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         agents={},
         hidden=set(),
         set_pin=AsyncMock(),
-        resolve_access=AsyncMock(return_value=True),
+        authorize=AsyncMock(return_value=SimpleNamespace(allowed=True)),
         heads={},
         head_runs=[],
         parked={},
@@ -151,14 +161,14 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     async def last_active(*_a: object, agent_ids: list[UUID], **_k: object) -> dict[UUID, datetime]:
         return {key: value for key, value in fakes.active.items() if key in agent_ids}
 
-    async def visible_ids(*_a: object, **_k: object) -> None:
-        return None
-
-    async def list_visible(
+    async def paginate_listing(
         *_a: object, only_ids: list[UUID], **_k: object
     ) -> tuple[list[Any], int]:
         found = [fakes.agents[i] for i in only_ids if i in fakes.agents and i not in fakes.hidden]
-        return found, len(found)
+        return (found, len(found))
+
+    async def filter_query(_self: object, _principal: object, _action: object, query: object):
+        return query
 
     monkeypatch.setattr(module.agent_presence_repo, "presence_runs", presence_runs)
     monkeypatch.setattr(module.agent_presence_repo, "pinned_agent_ids", pinned_agent_ids)
@@ -169,9 +179,10 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.agent_presence_repo, "set_pin", fakes.set_pin)
     monkeypatch.setattr(module.conversation_repo, "unread_ids", unread_ids)
     monkeypatch.setattr(module.conversation_repo, "read_times", read_times)
-    monkeypatch.setattr(module.agent_repo, "list_visible", list_visible)
-    monkeypatch.setattr(module, "visible_resource_ids", visible_ids)
-    monkeypatch.setattr(module, "resolve_access", fakes.resolve_access)
+    monkeypatch.setattr(module.agent_repo, "paginate_listing", paginate_listing)
+    monkeypatch.setattr(module.agent_repo, "listing_select", MagicMock())
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.filter_query", filter_query)
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.authorize", fakes.authorize)
     monkeypatch.setattr(module.agent_presence_repo, "answer_heads", answer_heads)
     monkeypatch.setattr(module, "AgentRunnerService", Runner)
     monkeypatch.setattr(module.live_browse, "latest_view", latest_view)
@@ -186,15 +197,13 @@ def _known(repos: SimpleNamespace, *agents: Any) -> None:
 async def test_a_running_run_is_working_in_a_tool_and_thinking_without_one(
     repos: SimpleNamespace,
 ) -> None:
-    tooling, reasoning = _agent("AgenticOS"), _agent("Architect")
+    tooling, reasoning = (_agent("AgenticOS"), _agent("Architect"))
     _known(repos, tooling, reasoning)
     repos.rows = [
         _row(tooling, RunStatus.RUNNING, step="search_knowledge"),
         _row(reasoning, RunStatus.RUNNING),
     ]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     by_name = {item.name: item for item in result.items}
     working = by_name["AgenticOS"].runs[0]
     assert (working.state, working.step, working.place) == ("working", "search_knowledge", "chat")
@@ -304,15 +313,13 @@ async def test_an_idle_agent_says_when_it_last_ran_or_what_it_is(repos: SimpleNa
 
 
 async def test_a_parked_run_says_what_it_waits_for(repos: SimpleNamespace) -> None:
-    approver, asker = _agent("Sales Researcher"), _agent("Support Triage")
+    approver, asker = (_agent("Sales Researcher"), _agent("Support Triage"))
     _known(repos, approver, asker)
     repos.rows = [
         _row(approver, RunStatus.AWAITING_APPROVAL),
         _row(asker, RunStatus.AWAITING_ANSWER),
     ]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert {(i.name, i.state, i.runs[0].waiting_for) for i in result.items} == {
         ("Sales Researcher", "waiting", "approval"),
         ("Support Triage", "waiting", "answer"),
@@ -322,7 +329,7 @@ async def test_a_parked_run_says_what_it_waits_for(repos: SimpleNamespace) -> No
 async def test_a_waiting_run_carries_what_it_asks_to_settle_it_in_the_row(
     repos: SimpleNamespace,
 ) -> None:
-    approver, asker = _agent("Sales Researcher"), _agent("Support Triage")
+    approver, asker = (_agent("Sales Researcher"), _agent("Support Triage"))
     _known(repos, approver, asker)
     parked, asking = (
         _row(approver, RunStatus.AWAITING_APPROVAL),
@@ -335,9 +342,7 @@ async def test_a_waiting_run_carries_what_it_asks_to_settle_it_in_the_row(
     )
     repos.parked = {parked.run.id: [call]}
     repos.asked = {asking.run.id: [question]}
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     by_name = {item.name: item.runs[0] for item in result.items}
     assert by_name["Sales Researcher"].approvals == [call]
     assert by_name["Sales Researcher"].questions == []
@@ -347,7 +352,7 @@ async def test_a_waiting_run_carries_what_it_asks_to_settle_it_in_the_row(
 
 
 async def test_a_run_under_way_offers_the_screen_it_has_open(repos: SimpleNamespace) -> None:
-    browsing, parked, done = _agent("Browser"), _agent("Signer"), _agent("Done")
+    browsing, parked, done = (_agent("Browser"), _agent("Signer"), _agent("Done"))
     _known(repos, browsing, parked, done)
     running = _row(browsing, RunStatus.RUNNING, step="browser_click")
     waiting = _row(parked, RunStatus.AWAITING_APPROVAL)
@@ -355,15 +360,13 @@ async def test_a_run_under_way_offers_the_screen_it_has_open(repos: SimpleNamesp
     repos.rows = [running, waiting, ended]
     repos.unread = {ended.run.conversation_id}
     repos.views = {str(row.run.id): f"call-{index}" for index, row in enumerate(repos.rows)}
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     views = {item.name: item.runs[0].live_view for item in result.items}
     assert views == {"Browser": "call-0", "Signer": "call-1", "Done": None}
 
 
 async def test_an_ended_run_says_in_one_line_what_came_of_it(repos: SimpleNamespace) -> None:
-    finance, legal, quiet = _agent("Finance"), _agent("Legal"), _agent("Quiet")
+    finance, legal, quiet = (_agent("Finance"), _agent("Legal"), _agent("Quiet"))
     _known(repos, finance, legal, quiet)
     done = _row(finance, RunStatus.COMPLETED)
     stopped = _row(legal, RunStatus.FAILED)
@@ -372,9 +375,7 @@ async def test_an_ended_run_says_in_one_line_what_came_of_it(repos: SimpleNamesp
     repos.rows = [done, stopped, silent]
     repos.unread = {row.run.conversation_id for row in repos.rows}
     repos.heads = {done.run.id: "\n## **Q4 spend** is 6% over plan\n\nDetails below."}
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     by_name = {item.name: item.runs[0].headline for item in result.items}
     assert by_name == {
         "Finance": "Q4 spend is 6% over plan",
@@ -388,49 +389,42 @@ async def test_a_long_headline_is_cut_with_an_ellipsis(repos: SimpleNamespace) -
     agent = _agent("Writer")
     _known(repos, agent)
     row = _row(agent, RunStatus.COMPLETED)
-    repos.rows, repos.unread = [row], {row.run.conversation_id}
+    repos.rows, repos.unread = ([row], {row.run.conversation_id})
     repos.heads = {row.run.id: "word " * 100}
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     headline = result.items[0].runs[0].headline
     assert headline is not None
     assert len(headline) == HEADLINE_LENGTH
-    assert headline.endswith("\u2026")
+    assert headline.endswith("…")
 
 
 async def test_an_ended_run_counts_only_while_its_answer_is_unopened(
     repos: SimpleNamespace,
 ) -> None:
-    finance, legal, writer = _agent("Finance"), _agent("Legal"), _agent("Writer")
+    finance, legal, writer = (_agent("Finance"), _agent("Legal"), _agent("Writer"))
     _known(repos, finance, legal, writer)
-    unopened, failed, opened = uuid4(), uuid4(), uuid4()
+    unopened, failed, opened = (uuid4(), uuid4(), uuid4())
     repos.rows = [
         _row(finance, RunStatus.COMPLETED, conversation_id=unopened),
         _row(legal, RunStatus.BUDGET_EXCEEDED, conversation_id=failed),
         _row(writer, RunStatus.COMPLETED, conversation_id=opened),
     ]
     repos.unread = {unopened, failed}
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert [(i.name, i.state) for i in result.items] == [("Legal", "stopped"), ("Finance", "done")]
 
 
 async def test_a_stopped_run_with_no_answer_stays_until_opened_after_it_stopped(
     repos: SimpleNamespace,
 ) -> None:
-    # A provider that failed before its first token writes no answer to be unread.
-    never, before, after = _agent("Never"), _agent("Before"), _agent("After")
+    never, before, after = (_agent("Never"), _agent("Before"), _agent("After"))
     _known(repos, never, before, after)
     repos.rows = [_row(agent, RunStatus.FAILED) for agent in (never, before, after)]
     repos.read = {
         repos.rows[1].run.conversation_id: NOW - timedelta(minutes=5),
         repos.rows[2].run.conversation_id: NOW + timedelta(minutes=1),
     }
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert sorted((i.name, i.state) for i in result.items) == [
         ("Before", "stopped"),
         ("Never", "stopped"),
@@ -443,14 +437,12 @@ async def test_a_finished_run_without_a_chat_is_not_shown(repos: SimpleNamespace
     finished = _row(agent, RunStatus.FAILED)
     finished.run.conversation_id = None
     repos.rows = [finished]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert result.items == []
 
 
 async def test_the_place_names_where_the_work_happens(repos: SimpleNamespace) -> None:
-    coordinator, specialist = _agent("AgenticOS"), _agent("Legal Reviewer")
+    coordinator, specialist = (_agent("AgenticOS"), _agent("Legal Reviewer"))
     _known(repos, coordinator, specialist)
     routine = (uuid4(), "Morning briefing")
     repos.rows = [
@@ -459,9 +451,7 @@ async def test_the_place_names_where_the_work_happens(repos: SimpleNamespace) ->
         _row(coordinator, RunStatus.RUNNING, surface=RunSurface.SLACK, title="#support"),
         _row(coordinator, RunStatus.RUNNING, surface=RunSurface.API, title=None),
     ]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     by_name = {item.name: item for item in result.items}
     delegated = by_name["Legal Reviewer"].runs[0]
     assert (delegated.place, delegated.for_agent_id) == ("delegation", coordinator.id)
@@ -475,9 +465,7 @@ async def test_a_run_in_a_project_names_its_project(repos: SimpleNamespace) -> N
     _known(repos, agent)
     launch = (uuid4(), "Q1 launch")
     repos.rows = [_row(agent, RunStatus.RUNNING, project=launch), _row(agent, RunStatus.RUNNING)]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert {(run.project_id, run.project_name) for run in result.items[0].runs} == {
         launch,
         (None, None),
@@ -497,9 +485,7 @@ async def test_the_most_demanding_agent_comes_first_then_pinned_then_recent(
     repos.rows = [_row(busy, RunStatus.RUNNING), _row(waiting, RunStatus.AWAITING_APPROVAL)]
     repos.pinned = [pinned.id]
     repos.recent = [recent.id, busy.id]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert [(i.name, i.state, i.pinned) for i in result.items] == [
         ("Waiting", "waiting", False),
         ("Busy", "thinking", False),
@@ -518,9 +504,7 @@ async def test_an_agent_lists_its_most_demanding_runs_first_and_only_a_few(
         _row(agent, RunStatus.RUNNING, age=timedelta(minutes=n)) for n in range(RUNS_PER_AGENT + 2)
     ]
     repos.rows.append(_row(agent, RunStatus.AWAITING_APPROVAL, age=timedelta(hours=3)))
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     runs = result.items[0].runs
     assert len(runs) == RUNS_PER_AGENT
     assert runs[0].state == "waiting"
@@ -560,20 +544,17 @@ async def test_an_agent_carries_the_persons_last_chat_with_it(repos: SimpleNames
 
 async def test_an_agent_the_person_cannot_see_is_never_shown(repos: SimpleNamespace) -> None:
     """A grant withdrawn after the run, or after the pin, takes the agent out."""
-    kept, withdrawn = _agent("Kept"), _agent("Withdrawn")
+    kept, withdrawn = (_agent("Kept"), _agent("Withdrawn"))
     _known(repos, kept, withdrawn)
     repos.hidden = {withdrawn.id}
     repos.rows = [_row(withdrawn, RunStatus.RUNNING)]
     repos.pinned = [withdrawn.id, kept.id]
-
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert [item.name for item in result.items] == ["Kept"]
 
 
 async def test_nobody_listed_asks_for_no_agents(repos: SimpleNamespace) -> None:
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
-
     assert result.items == []
     assert result.total == 0
 
@@ -583,7 +564,6 @@ async def test_pinning_needs_an_agent_the_person_can_see(repos: SimpleNamespace)
     hidden = _agent("Hidden")
     _known(repos, hidden)
     repos.hidden = {hidden.id}
-
     with pytest.raises(NotFoundError):
         await AgentPresenceService(AsyncMock()).set_pin(ctx, hidden.id, pinned=True)
     repos.set_pin.assert_not_awaited()
@@ -592,13 +572,11 @@ async def test_pinning_needs_an_agent_the_person_can_see(repos: SimpleNamespace)
 async def test_pinning_a_visible_agent_and_unpinning_any(repos: SimpleNamespace) -> None:
     """Unpinning only takes away the caller's own row."""
     ctx = _ctx()
-    visible, gone = _agent("Visible"), uuid4()
+    visible, gone = (_agent("Visible"), uuid4())
     _known(repos, visible)
     service = AgentPresenceService(AsyncMock())
-
     await service.set_pin(ctx, visible.id, pinned=True)
     await service.set_pin(ctx, gone, pinned=False)
-
     assert [call.kwargs for call in repos.set_pin.await_args_list] == [
         {"user_id": ctx.subject_id, "agent_id": visible.id, "pinned": True},
         {"user_id": ctx.subject_id, "agent_id": gone, "pinned": False},
@@ -608,8 +586,7 @@ async def test_pinning_a_visible_agent_and_unpinning_any(repos: SimpleNamespace)
 async def test_pinning_rechecks_the_agents_resource_access(repos: SimpleNamespace) -> None:
     agent = _agent("Revoked access")
     _known(repos, agent)
-    repos.resolve_access.return_value = False
-
+    repos.authorize.return_value = SimpleNamespace(allowed=False)
     with pytest.raises(NotFoundError):
         await AgentPresenceService(AsyncMock()).set_pin(_ctx(), agent.id, pinned=True)
     repos.set_pin.assert_not_awaited()
@@ -618,7 +595,6 @@ async def test_pinning_rechecks_the_agents_resource_access(repos: SimpleNamespac
 @pytest.mark.parametrize("pinned", [True, False])
 async def test_pin_changes_need_the_api_key_scope(repos: SimpleNamespace, pinned: bool) -> None:
     ctx = replace(_ctx(), key_scopes=frozenset())
-
     with pytest.raises(AuthorizationError):
         await AgentPresenceService(AsyncMock()).set_pin(ctx, uuid4(), pinned=pinned)
     repos.set_pin.assert_not_awaited()

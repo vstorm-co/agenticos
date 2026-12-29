@@ -20,7 +20,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
@@ -34,6 +34,8 @@ from app.repositories import agent_repo
 from app.schemas.agent import SystemAgentCreate
 from app.schemas.organization import OrganizationCreate
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.model_profile import ModelProfileService
 from app.services.organization import OrganizationService
 from app.services.system_agents import SystemAgentService
@@ -153,7 +155,17 @@ class TestSeeding:
         organization = await OrganizationService(db).create(
             OrganizationCreate(name="Personal model first"), owner.id
         )
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         before = list(
             await db.scalars(
                 select(Agent).where(
@@ -198,7 +210,17 @@ class TestSeeding:
         organization = await OrganizationService(db).create(
             OrganizationCreate(name="Fresh org"), owner.id
         )
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         secret = await _secret(db, organization)
 
         profile = await ModelProfileService(db).create_profile(
@@ -253,7 +275,17 @@ class TestSeeding:
         picked = await _profile(db, organization, label="Picked", created_at=datetime.now(UTC))
         judge = await agent_repo.get_system(db, organization_id=organization.id, key=JUDGE.key)
         assert judge is not None
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         spec = AgentSpec.model_validate(judge.draft_spec)
         await AgentRegistryService(db).save_draft(
             ctx, judge.id, spec.model_copy(update={"model_profile_id": picked.id})
@@ -270,7 +302,17 @@ class TestSeeding:
         )
         judge = await agent_repo.get_system(db, organization_id=organization.id, key=JUDGE.key)
         assert judge is not None
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         spec = AgentSpec.model_validate(judge.draft_spec)
         await AgentRegistryService(db).save_draft(
             ctx, judge.id, spec.model_copy(update={"instructions": "Grade harshly."})
@@ -337,7 +379,17 @@ class TestSeeding:
 
     async def test_a_name_a_person_already_uses_is_left_to_them(self, db) -> None:
         organization, owner = await _organization(db)
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         theirs = await AgentRegistryService(db).create(ctx, AgentSpec(name=JUDGE.name))
 
         judge = await SystemAgentService(db).ensure(organization_id=organization.id, key=JUDGE.key)
@@ -385,7 +437,17 @@ class TestSeeding:
     async def test_the_judges_listing_marks_the_seeded_judge(self, db) -> None:
         organization, owner = await _organization(db)
         await SystemAgentService(db).ensure(organization_id=organization.id, key=JUDGE.key)
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         listed, _ = await AgentRegistryService(db).list_agents(ctx, kind=AgentKind.JUDGE)
 
@@ -398,7 +460,17 @@ class TestADatasetsOwnJudge:
     async def test_it_is_a_judge_without_the_key_published_on_the_oldest_model(self, db) -> None:
         organization, owner = await _organization(db)
         oldest = await _profile(db, organization, label="Only", created_at=datetime.now(UTC))
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         judge = await SystemAgentService(db).create_judge(
             ctx,
@@ -428,7 +500,17 @@ class TestADatasetsOwnJudge:
         grading = await _profile(db, organization, label="Grading", created_at=now)
         organization.grading_model_profile_id = grading.id
         await db.flush()
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         judge = await SystemAgentService(db).create_judge(
             ctx,
@@ -447,7 +529,17 @@ class TestADatasetsOwnJudge:
         now = datetime.now(UTC)
         await _profile(db, organization, label="Oldest", created_at=now - timedelta(1))
         picked = await _profile(db, organization, label="Picked", created_at=now)
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         judge = await SystemAgentService(db).create_judge(
             ctx,
@@ -464,7 +556,17 @@ class TestADatasetsOwnJudge:
 
     async def test_without_a_model_it_stays_a_draft(self, db) -> None:
         organization, owner = await _organization(db)
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         judge = await SystemAgentService(db).create_judge(
             ctx,
@@ -480,7 +582,17 @@ class TestADatasetsOwnJudge:
         organization, owner = await _organization(db)
         other, _ = await _organization(db)
         theirs = await _profile(db, other, label="Theirs", created_at=datetime.now(UTC))
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         with pytest.raises(NotFoundError):
             await SystemAgentService(db).create_judge(
@@ -497,7 +609,17 @@ class TestASystemAgentFromNewAgent:
     async def test_a_judge_starts_from_its_definition_and_publishes(self, db) -> None:
         organization, owner = await _organization(db)
         oldest = await _profile(db, organization, label="Only", created_at=datetime.now(UTC))
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         judge = await SystemAgentService(db).create_from_console(
             ctx, SystemAgentCreate(kind="judge", name="Second opinion")
@@ -524,8 +646,16 @@ class TestASystemAgentFromNewAgent:
         await _profile(db, organization, label="Only", created_at=datetime.now(UTC))
         member = await _user(db)
         await _member(db, organization, member, OrgRoleName.MEMBER)
-        ctx = AuthContext(
-            user_id=member.id, organization_id=organization.id, role=OrgRoleName.MEMBER
+        ctx = Principal(
+            user_id=member.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         judge = await SystemAgentService(db).create_from_console(
@@ -537,7 +667,17 @@ class TestASystemAgentFromNewAgent:
     @pytest.mark.parametrize("kind", ["generator", "drafter", "classifier", "improver"])
     async def test_each_selectable_kind_can_be_created_from_new_agent(self, db, kind) -> None:
         organization, owner = await _organization(db)
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         created = await SystemAgentService(db).create_from_console(
             ctx, SystemAgentCreate(kind=kind, name="Another")
         )
@@ -549,7 +689,17 @@ class TestASystemAgentFromNewAgent:
         organization, owner = await _organization(db)
         other, _ = await _organization(db)
         theirs = await _profile(db, other, label="Theirs", created_at=datetime.now(UTC))
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         service = SystemAgentService(db)
         await service.create_from_console(ctx, SystemAgentCreate(kind="judge", name="Grader"))
 

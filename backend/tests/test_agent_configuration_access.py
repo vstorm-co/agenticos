@@ -7,20 +7,31 @@ import pytest
 
 from app.agents.spec import CapabilityBindingSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.repositories import agent_repo, resource_grant_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _caller() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def _caller() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
-def _agent(ctx: AuthContext, visibility: Visibility) -> Agent:
+def _agent(ctx: Principal, visibility: Visibility) -> Agent:
     return Agent(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -48,7 +59,6 @@ async def test_chat_access_does_not_authorize_configuration(
     monkeypatch.setattr(
         resource_grant_repo, "get_level", AsyncMock(return_value=GrantLevel.USE_ONLY)
     )
-
     with pytest.raises(NotFoundError):
         await AgentRegistryService(MagicMock()).get(ctx, agent.id)
 
@@ -58,7 +68,17 @@ async def test_only_authoring_roles_read_org_configuration_by_default(
     monkeypatch: pytest.MonkeyPatch, role: OrgRoleName
 ) -> None:
     ctx = _caller()
-    ctx = AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role=role)
+    ctx = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     agent = _agent(ctx, Visibility.ORG)
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
     allowed = await AgentRegistryService(MagicMock()).may_view_configuration(ctx, agent)
@@ -76,10 +96,7 @@ async def test_only_authoring_roles_read_org_configuration_by_default(
     ],
 )
 async def test_agent_sharing_separates_configuration_from_chat(
-    monkeypatch: pytest.MonkeyPatch,
-    level: GrantLevel | None,
-    configuration: bool,
-    runnable: bool,
+    monkeypatch: pytest.MonkeyPatch, level: GrantLevel | None, configuration: bool, runnable: bool
 ) -> None:
     ctx = _caller()
     agent = _agent(ctx, Visibility.PRIVATE)
@@ -114,6 +131,9 @@ async def test_public_card_does_not_serialize_configuration(
         AsyncMock(return_value={agent.current_version_id: [hidden]}),
     )
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     monkeypatch.setattr(
         agent_repo,
         "get_version",
@@ -162,6 +182,9 @@ async def test_unpublished_public_card_has_no_published_version(
     monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     monkeypatch.setattr(agent_repo, "published_starters", AsyncMock(return_value={}))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     version = AsyncMock()
     monkeypatch.setattr(agent_repo, "get_version", version)
     card = await AgentRegistryService(MagicMock()).card(ctx, agent.id)
@@ -178,6 +201,9 @@ async def test_archived_public_card_is_hidden_from_chat_only_callers(
     agent.status = AgentStatus.ARCHIVED
     monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     with pytest.raises(NotFoundError):
         await AgentRegistryService(MagicMock()).card(ctx, agent.id)
 
@@ -188,10 +214,16 @@ async def test_configuration_never_crosses_tenants_or_uses_subjectless_authority
 ) -> None:
     ctx = _caller()
     agent = _agent(ctx, Visibility.ORG)
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=None if no_subject else ctx.user_id,
         organization_id=ctx.organization_id if no_subject else uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     lookup = AsyncMock(return_value=GrantLevel.EDIT)
     monkeypatch.setattr(resource_grant_repo, "get_level", lookup)
@@ -203,12 +235,17 @@ async def test_chat_key_cannot_read_configuration_even_for_admin_issuer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ctx = _caller()
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=ctx.user_id,
         organization_id=ctx.organization_id,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
         api_key_id=uuid4(),
         key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_RUN}),
+        credential=Credential.API_KEY,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     agent = _agent(ctx, Visibility.ORG)
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=GrantLevel.EDIT))

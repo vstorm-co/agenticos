@@ -19,10 +19,11 @@ import pytest
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import BadRequestError, NoSpendingLimitError, RunExecutionError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus
 from app.services.agent_runner import RunSegment
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels.continuation import (
     ChatDelivery,
     _refuse,
@@ -34,7 +35,6 @@ from app.services.channels.router import Admission
 from app.services.transcript import RecordedToolCall
 
 pytestmark = pytest.mark.anyio
-
 _MODULE = "app.services.channels.continuation"
 ORG = uuid.uuid4()
 RUN = uuid.uuid4()
@@ -67,8 +67,18 @@ def _run(
     )
 
 
-def _decider(role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=DECIDER, organization_id=ORG, role=role)
+def _decider(role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=DECIDER,
+        organization_id=ORG,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _approved_platform_call() -> Any:
@@ -184,14 +194,13 @@ class TestContinuing:
             p.settle_open.side_effect = lambda *a, **k: order.append("settle")
             real_resume = p.resume
 
-            async def resume(ctx: AuthContext, run_id: uuid.UUID, **kwargs: Any) -> Any:
+            async def resume(ctx: Principal, run_id: uuid.UUID, **kwargs: Any) -> Any:
                 order.append("resume")
                 return await real_resume(ctx, run_id, **kwargs)
 
             with patch(f"{_MODULE}.AgentRunnerService") as runner_class:
                 runner_class.return_value.resume = resume
                 await _continue()
-
         real_resume.assert_awaited_once()
         assert real_resume.await_args.args[0].user_id == DECIDER
         p.deliver.assert_not_awaited()
@@ -205,7 +214,17 @@ class TestContinuing:
     async def test_a_decision_by_an_app_admin_outside_the_organization_continues_as_them(
         self,
     ) -> None:
-        admin = AuthContext(user_id=DECIDER, organization_id=ORG, role="", is_app_admin=True)
+        admin = Principal(
+            user_id=DECIDER,
+            organization_id=ORG,
+            active_member_role="",
+            account_is_app_admin=True,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with _Patched() as p:
             p.decider_context.return_value = admin
             await _continue()
@@ -245,11 +264,19 @@ class TestContinuing:
         operator who decided the rest of the batch last continues it as that person."""
         person = uuid.uuid4()
         other = MagicMock(id=uuid.uuid4(), status=ApprovalStatus.APPROVED.value)
-        other.tool_id, other.always_asks = "slack_post_message", False
+        other.tool_id, other.always_asks = ("slack_post_message", False)
         seen: list[uuid.UUID | None] = []
         with _Patched(run=_run(user_id=person, parked_on=(APPROVAL, other.id))) as p:
-            p.decider_context.side_effect = lambda *, organization_id, user_id: AuthContext(
-                user_id=user_id, organization_id=organization_id, role=OrgRoleName.MEMBER
+            p.decider_context.side_effect = lambda *, organization_id, user_id: Principal(
+                user_id=user_id,
+                organization_id=organization_id,
+                active_member_role=OrgRoleName.MEMBER,
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
             )
             p.pending = [_approved_platform_call(), other]
 
@@ -290,8 +317,7 @@ class TestContinuing:
         assert seen == [admin_id]
 
     @pytest.mark.parametrize(
-        "status",
-        [RunStatus.RUNNING.value, RunStatus.COMPLETED.value, RunStatus.CANCELLED.value],
+        "status", [RunStatus.RUNNING.value, RunStatus.COMPLETED.value, RunStatus.CANCELLED.value]
     )
     async def test_a_run_already_continued_or_ended_is_left_in_silence(self, status: str) -> None:
         with _Patched(claimed=_run(status=status)) as p:
@@ -391,7 +417,7 @@ class TestRefusing:
         "decider", [None, _decider(OrgRoleName.MEMBER)], ids=["gone", "member"]
     )
     async def test_a_decider_no_longer_admitted_or_no_longer_deciding_is_refused(
-        self, decider: AuthContext | None
+        self, decider: Principal | None
     ) -> None:
         with _Patched() as p:
             p.decider_context.return_value = decider
@@ -467,10 +493,7 @@ class TestRefusing:
     ) -> None:
         """The run was admitted under a ceiling that is gone by the time a member decides it:
         the resume refuses, the run stays parked and the chat is told once."""
-        with (
-            _Patched() as p,
-            patch(f"{_MODULE}._refuse", wraps=_refuse) as refuse,
-        ):
+        with _Patched() as p, patch(f"{_MODULE}._refuse", wraps=_refuse) as refuse:
             p.resume.side_effect = NoSpendingLimitError(details={"agent_id": "a"})
             await _continue()
         assert refuse.await_args.args[3] == "NoSpendingLimitError"
@@ -495,9 +518,7 @@ class TestRefusing:
         p.deliver.assert_not_awaited()
         assert callable(p.resume.await_args.kwargs["on_segment"])
 
-    async def test_a_continuation_that_failed_while_running_says_why_as_a_press_would(
-        self,
-    ) -> None:
+    async def test_a_continuation_that_failed_while_running_says_why_as_a_press_would(self) -> None:
         with _Patched() as p:
             p.resume.side_effect = RunExecutionError(message="The run failed: x")
             await _continue()

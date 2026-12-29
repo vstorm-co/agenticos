@@ -12,14 +12,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import DatabaseError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.schemas.artifact import ArtifactData, BindingData
 from app.services import artifact as artifacts
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
 PATH = "app.services.artifact"
 PAGE = b"<!doctype html><p>Hi</p>"
 
@@ -65,7 +65,7 @@ async def _preview(
     version_bound: bool = True,
     *,
     room: bool = False,
-    person: AuthContext | None = None,
+    person: Principal | None = None,
     data: ArtifactData | Exception | None = None,
     has_person: bool = True,
     limiter: AsyncMock | None = None,
@@ -93,17 +93,25 @@ async def _preview(
             room=room,
             has_person=has_person,
         )
-    return preview, member, reads
+    return (preview, member, reads)
 
 
-def _person() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER)
+def _person() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 class TestThePageAsServed:
-    async def test_it_is_the_document_a_frame_gets_and_says_how_many_lines_were_added(
-        self,
-    ) -> None:
+    async def test_it_is_the_document_a_frame_gets_and_says_how_many_lines_were_added(self) -> None:
         preview, _, _ = await _preview(version_bound=False)
         assert preview.source == PAGE
         assert preview.document.endswith(b"<p>Hi</p>")
@@ -156,8 +164,9 @@ class TestWhoseDataItIs:
         await _preview(person=person, data=_read(_OK), limiter=limiter)
         assert limiter.await_args is not None
         assert limiter.await_args.kwargs["surface"] == "artifact_data"
-        assert limiter.await_args.kwargs["caller"] == (
-            f"org:{person.organization_id}:user:{person.subject_id}"
+        assert (
+            limiter.await_args.kwargs["caller"]
+            == f"org:{person.organization_id}:user:{person.subject_id}"
         )
 
     async def test_a_member_over_the_allowance_is_drawn_without_data_and_nothing_is_read(

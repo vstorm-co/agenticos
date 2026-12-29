@@ -23,7 +23,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, Perm, Scope
 from app.services import mcp_connection as mcp_connection_module
 from app.services.mcp_connection import McpConnectionService
 from app.services.portals import PortalWriteNotGranted
@@ -31,6 +31,7 @@ from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.nodes.outlook_message_mark import _handler as mark
 from app.workflows.nodes.outlook_message_mark._handler import OutlookMessageMarkInput, handle
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -174,7 +175,7 @@ def _dispatch(*, role: str = "owner") -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role=role),
+        auth=Principal(user_id=uuid.uuid4(), organization_id=org, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
         resumed_agent_run_id=None,
         run_input={},
         triggered_by="outlook",

@@ -21,7 +21,8 @@ from uuid import UUID
 
 from app.agents.untrusted_text import as_data
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.db.models.agent_run import RunStatus
 from app.db.models.background_job import BackgroundJob
 from app.db.models.record_comment import MAX_COMMENT_LENGTH, RecordComment
@@ -184,7 +185,7 @@ class DraftOperations(RecordOperations, CommentOperations):
     """Ask an agent for a draft of a record's document, or for an answer in its comments."""
 
     async def ask_for_draft(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, data: RecordDraftRequest
+        self, ctx: Principal, table_id: UUID, record_id: UUID, data: RecordDraftRequest
     ) -> RunRequestRead:
         """Queue a run of `data.agent_id`, as the caller, and answer the request to poll.
 
@@ -212,7 +213,7 @@ class DraftOperations(RecordOperations, CommentOperations):
         )
 
     async def create_comment(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, data: RecordCommentCreate
+        self, ctx: Principal, table_id: UUID, record_id: UUID, data: RecordCommentCreate
     ) -> RecordCommentWrite:
         """Comment on the record, and with `ask_agent_id` queue that agent's answer.
 
@@ -255,7 +256,7 @@ class DraftOperations(RecordOperations, CommentOperations):
         return written.model_copy(update={"asked": asked})
 
     async def comment_answers(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID
+        self, ctx: Principal, table_id: UUID, record_id: UUID
     ) -> RecordCommentAnswerList:
         """The agents the caller asked in this record's comments whose answers wait for them.
 
@@ -312,7 +313,7 @@ class DraftOperations(RecordOperations, CommentOperations):
         return RecordCommentAnswerList(items=items)
 
     async def post_answer(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
+        self, ctx: Principal, table_id: UUID, record_id: UUID, request_id: UUID
     ) -> RecordCommentWrite:
         """Post the answer of an agent the caller asked, in its thread, as the agent.
 
@@ -348,7 +349,7 @@ class DraftOperations(RecordOperations, CommentOperations):
         return written
 
     async def dismiss_answer(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
+        self, ctx: Principal, table_id: UUID, record_id: UUID, request_id: UUID
     ) -> None:
         """Set aside the answer of an agent the caller asked, without posting it.
 
@@ -366,7 +367,7 @@ class DraftOperations(RecordOperations, CommentOperations):
         )
 
     async def _undecided_ask(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
+        self, ctx: Principal, table_id: UUID, record_id: UUID, request_id: UUID
     ) -> tuple[RunAgent, CommentReply, BackgroundJob]:
         """The caller's own request asked from this record, locked, with no decision yet.
 

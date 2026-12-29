@@ -37,7 +37,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.db.models.table_import import ImportState, ImportStop, TableImport
 from app.db.models.virtual_table import VirtualTable
 from app.db.session import get_worker_db_context
@@ -486,7 +487,7 @@ async def _queue(db: AsyncSession, row: TableImport) -> None:
 class ImportOperations(Operations):
     """Starting, uploading, watching and stopping a table's background imports."""
 
-    async def list_imports(self, ctx: AuthContext, table_id: UUID) -> TableImports:
+    async def list_imports(self, ctx: Principal, table_id: UUID) -> TableImports:
         """The table's latest imports, and how many more records it holds."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         limit = settings.TABLES_MAX_RECORDS_PER_TABLE
@@ -505,7 +506,7 @@ class ImportOperations(Operations):
         )
 
     async def start_import(
-        self, ctx: AuthContext, table_id: UUID, data: ImportCreate
+        self, ctx: Principal, table_id: UUID, data: ImportCreate
     ) -> ImportRead:
         """Open an import for the parts of a file to follow.
 
@@ -615,7 +616,7 @@ class ImportOperations(Operations):
             )
 
     async def _own(
-        self, ctx: AuthContext, table_id: UUID, import_id: UUID, perm: Perm
+        self, ctx: Principal, table_id: UUID, import_id: UUID, perm: Perm
     ) -> tuple[VirtualTable, TableImport]:
         table = await self._load_table(ctx, table_id, perm)
         row = await table_import_repo.get(
@@ -628,13 +629,13 @@ class ImportOperations(Operations):
             raise NotFoundError(message="Import not found", details={"import_id": str(import_id)})
         return table, row
 
-    async def get_import(self, ctx: AuthContext, table_id: UUID, import_id: UUID) -> ImportRead:
+    async def get_import(self, ctx: Principal, table_id: UUID, import_id: UUID) -> ImportRead:
         _, row = await self._own(ctx, table_id, import_id, Perm.TABLES_VIEW)
         return _as_read(row)
 
     async def upload_import_part(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         import_id: UUID,
         index: int,
@@ -686,7 +687,7 @@ class ImportOperations(Operations):
         await self.db.flush()
         return _as_read(row)
 
-    async def stop_import(self, ctx: AuthContext, table_id: UUID, import_id: UUID) -> ImportRead:
+    async def stop_import(self, ctx: Principal, table_id: UUID, import_id: UUID) -> ImportRead:
         """Stop an import: the rows it wrote stay, the rest of the file is not read.
 
         Its parts are removed by the next sweep, or before the table's next import.
@@ -796,7 +797,7 @@ class TableImporter(RecordOperations):
         row.offset = window.start + rows[-1][1]
         return True
 
-    async def _reachable(self, ctx: AuthContext, table_id: UUID) -> VirtualTable | None:
+    async def _reachable(self, ctx: Principal, table_id: UUID) -> VirtualTable | None:
         try:
             table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, share=True)
         except NotFoundError:

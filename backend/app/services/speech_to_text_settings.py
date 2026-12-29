@@ -41,7 +41,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import SpeechToTextSpec
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import SecretKind
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_exposure import AgentExposure
@@ -54,6 +53,7 @@ from app.repositories import (
 )
 from app.repositories import organization as organization_repo
 from app.services import provider_keys
+from app.services.authz import Principal
 
 PairSource = Literal["bot", "agent", "organization"]
 LanguageSource = Literal["agent", "organization"]
@@ -232,7 +232,7 @@ class SpeechToTextSettingsService:
         *,
         organization_id: UUID,
         provider: str,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
     ) -> str | None:
         """What is wrong with naming this key next to a `provider` pair, or `None`.
 

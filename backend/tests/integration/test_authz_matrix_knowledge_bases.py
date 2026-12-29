@@ -740,7 +740,7 @@ async def test_custom_role_knowledge_listing_matches_row_access(
     w = authz_world
     ctx = replace(
         await w.ctx("P-MEMBER"),
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
         role_perms=((Perm.COLLECTIONS_VIEW, scope),) if scope is not Scope.NONE else (),
         custom_role_id=uuid.uuid4(),
     )

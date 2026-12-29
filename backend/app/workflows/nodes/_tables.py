@@ -26,11 +26,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, Perm
 from app.db.session import get_worker_db_context
 from app.repositories import virtual_table_repo
 from app.schemas.virtual_table import RecordRead, TableRead
-from app.services.access import TABLE, resolve_access
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    TableTarget,
+)
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.virtual_tables.presentation import UnknownColumnError, labelled
 from app.services.virtual_tables.receipts import derived_operation_key
@@ -95,7 +99,7 @@ def unknown_column(exc: UnknownColumnError) -> Failed:
 
 
 async def with_service(
-    work: Callable[[VirtualTableService, AuthContext], Awaitable[NodeResult]],
+    work: Callable[[VirtualTableService, Principal], Awaitable[NodeResult]],
 ) -> NodeResult:
     """Run `work` against the table service as the run's principal, in its own session."""
     try:
@@ -108,7 +112,7 @@ async def with_service(
 
 
 async def check_table(
-    db: AsyncSession, ctx: AuthContext, ref: TableIORef, *, writes: bool
+    db: AsyncSession, ctx: Principal, ref: TableIORef, *, writes: bool
 ) -> list[tuple[str, str]]:
     """The pinned table, against the graph's author: readable, current, and - for a
     step that writes - editable by them."""
@@ -118,8 +122,15 @@ async def check_table(
     table = await virtual_table_repo.get_table(
         db, ref.table_id, organization_id=ctx.organization_id
     )
-    if table is None or not await resolve_access(
-        db, ctx, table, Perm.TABLES_EDIT, resource_type=TABLE
+    if (
+        table is None
+        or not (
+            await AuthorizationService(db).authorize(
+                ctx,
+                Action.TABLES_EDIT,
+                TableTarget(table_id=table.id, row=table),
+            )
+        ).allowed
     ):
         return [("table", "You cannot write to this table")]
     return []

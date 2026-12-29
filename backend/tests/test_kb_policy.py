@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.services.authz import (
@@ -28,13 +28,17 @@ def _ctx(
     key_scopes: frozenset[Perm] | None = None,
     user_id=None,
     organization_id=None,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=user_id or uuid4(),
         organization_id=organization_id or uuid4(),
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=key_scopes,
+        deployment_admin_granted=False,
     )
 
 
@@ -105,7 +109,7 @@ async def test_principal_authorize_projects_key_ceiling_onto_kb_context() -> Non
     kb = _kb(scope=KBScope.PERSONAL, organization_id=org, owner_user_id=subject)
     kb.id = kb_id
     principal = Principal(
-        subject_id=subject,
+        user_id=subject,
         organization_id=org,
         active_member_role="owner",
         account_is_app_admin=False,
@@ -144,22 +148,23 @@ async def test_listing_omits_personal_rows_when_key_lacks_collections_view() -> 
 
 
 async def test_listing_reach_matches_visible_resource_ids_none_as_see_all() -> None:
-    ctx = _ctx()
-    engine = AuthorizationService(MagicMock())
+    from app.services.authz.list_reach import Empty, SeeAll, collections_view_reach
+
+    grant_id = uuid4()
+    assert await collections_view_reach(MagicMock(), _ctx()) is SeeAll
     with patch(
-        "app.services.collection_policy.visible_resource_ids",
-        new=AsyncMock(side_effect=[None, [uuid4()]]),
+        "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
+        new=AsyncMock(return_value=[grant_id]),
     ):
-        scope, grants = await engine.listing_view_reach(ctx)
-        assert scope is Scope.ALL and list(grants) == []
-        scope, grants = await engine.listing_view_reach(_ctx(role="member"))
-        assert scope is Scope.SHARED and len(grants) == 1
+        grants = await collections_view_reach(MagicMock(), _ctx(role=OrgRoleName.MEMBER.value))
+    assert list(grants) == [grant_id]
+    assert await collections_view_reach(MagicMock(), _ctx(role=None)) is Empty
 
 
 async def test_candidate_set_row_answers_match_listing_shape() -> None:
     """For one principal, individually allowed IDs match the listing contract shape.
 
-    Org rows go through resolve_access; personal/app use the engine's own branches.
+    Org rows use shareable reach; personal/app use their own branches.
     A listing must not show a row `allows_kb` would refuse, or the reverse.
     """
     org, user = uuid4(), uuid4()
@@ -182,12 +187,12 @@ async def test_candidate_set_row_answers_match_listing_shape() -> None:
     candidates = [own, stranger, app, personal, foreign_personal]
     engine = AuthorizationService(MagicMock())
 
-    async def resolve(_db, _ctx, resource, _perm, *, resource_type):
-        assert resource_type is not None
-        return resource.id == own.id
-
-    with patch("app.services.collection_policy.resolve_access", new=AsyncMock(side_effect=resolve)):
+    with patch(
+        "app.repositories.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
+    ) as lookup:
         allowed = {kb.id for kb in candidates if await engine.allows_kb(ctx, kb, edit=False)}
+    lookup.assert_awaited_once()
+    assert lookup.await_args_list[0].kwargs["resource_id"] == stranger.id
     assert allowed == {own.id, app.id, personal.id}
     assert foreign_personal.id not in allowed and stranger.id not in allowed
 
@@ -206,7 +211,7 @@ async def test_kb_projection_preserves_the_presented_credential(
 ) -> None:
     kb = _kb(scope=KBScope.APP)
     principal = Principal(
-        subject_id=uuid4(),
+        user_id=uuid4(),
         organization_id=uuid4(),
         active_member_role="viewer",
         account_is_app_admin=True,
@@ -221,18 +226,13 @@ async def test_kb_projection_preserves_the_presented_credential(
         principal, Action.COLLECTIONS_EDIT, KnowledgeBaseTarget(kb.id, kb)
     )
     assert decision.allowed is allowed
-    projected = engine.project_context(principal)
-    restored = PrincipalService.context_facts(projected)
-    assert restored.credential is credential
-    assert restored.key_scopes == principal.key_scopes
-    assert restored.account_is_app_admin is True
 
 
 async def test_job_principal_never_gets_admin_bypass_for_app_write() -> None:
     org, subject = uuid4(), uuid4()
     kb = _kb(scope=KBScope.APP)
     principal = Principal(
-        subject_id=subject,
+        user_id=subject,
         organization_id=org,
         active_member_role="owner",
         account_is_app_admin=True,
@@ -251,17 +251,27 @@ async def test_job_principal_never_gets_admin_bypass_for_app_write() -> None:
 async def test_a_mismatched_target_is_hidden_before_a_row_check() -> None:
     kb = _kb(scope=KBScope.APP)
     engine = AuthorizationService(MagicMock())
-    principal = PrincipalService.context_facts(_ctx(app_admin=True))
+    principal = _ctx(app_admin=True)
     for target in (KnowledgeBaseTarget(uuid4(), kb), KnowledgeBaseTarget(kb.id, None)):
         decision = await engine.authorize(principal, Action.COLLECTIONS_VIEW, target)
         assert decision.reason is Reason.KB_NOT_FOUND
 
 
-async def test_an_absent_membership_does_not_restore_admin_rights_to_a_kb() -> None:
+async def test_an_app_admin_without_membership_can_edit_an_app_kb() -> None:
+    """M10: no membership is `active_member_role is None`; live bypass still edits APP KBs."""
     kb = _kb(scope=KBScope.APP)
-    principal = PrincipalService.context_facts(_ctx(role="", app_admin=True))
-    assert AuthorizationService.kb_context(principal).is_anonymous
+    principal = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=None,
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     decision = await AuthorizationService(MagicMock()).authorize(
         principal, Action.COLLECTIONS_EDIT, KnowledgeBaseTarget(kb.id, kb)
     )
-    assert decision.reason is Reason.KB_NOT_FOUND
+    assert decision.allowed

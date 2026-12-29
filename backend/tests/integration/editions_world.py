@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, MagicMock
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.services.document_group import DocumentGroupService
@@ -19,6 +18,7 @@ from app.services.rag.retrieval import RetrievalService
 from app.services.rag.vectorstore import PgVectorStore
 from app.services.rag_document import RAGDocumentService
 from tests.integration.test_document_groups import base, change, confirmed, owner
+from app.services.authz.types import Principal
 
 
 def towards(similarity: float) -> list[float]:
@@ -59,7 +59,7 @@ class World:
         return self
 
     async def another_base(
-        self, *, ctx: AuthContext | None = None, collection: str | None = None
+        self, *, ctx: Principal | None = None, collection: str | None = None
     ) -> KnowledgeBase:
         async with self.factory() as db:
             kb = await base(db, ctx or self.ctx, collection=collection)
@@ -163,7 +163,7 @@ class World:
         name: str,
         *files: RAGDocument,
         kb: KnowledgeBase | None = None,
-        ctx: AuthContext | None = None,
+        ctx: Principal | None = None,
         labels: Sequence[str] = (),
     ) -> None:
         """Save these files as editions of one document, oldest first."""

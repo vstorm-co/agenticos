@@ -13,17 +13,12 @@ A Member creates their own agents and sees only those plus what was shared with
 them; a Builder sees every agent in the org but may only edit the shared ones.
 
 Effective access to one resource is `max(role scope, grant on that resource)`
-- see :func:`app.services.access.resolve_access`. A grant can widen what a role
+- see :meth:`app.services.authz.AuthorizationService.authorize`. A grant can widen what a role
 allows for a single row; it never narrows it.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from enum import StrEnum
-from typing import Literal
-from uuid import UUID
-
-from app.core.exceptions import AuthorizationError
 
 DEPLOYMENT_ADMIN_SCOPE = "deployment:admin"
 """Explicit OAuth/run authority, never an organization permission or preset."""
@@ -533,8 +528,8 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
 CUSTOM_ROLE = "custom"
 """The role string a membership carries while it holds a custom role.
 
-Deliberately not a key of `ROLE_PERMS`: a context built from it without the
-custom role's permissions (:attr:`AuthContext.role_perms`) holds nothing rather
+Deliberately not a key of `ROLE_PERMS`: a principal built from it without the
+custom role's permissions (`Principal.role_perms`) holds nothing rather
 than somebody else's authority.
 """
 
@@ -549,7 +544,7 @@ holding `roles:manage` would let somebody other than them hand out roles, and
 """
 
 RoleGrants = tuple[tuple[Perm, Scope], ...]
-"""A custom role's permissions in a hashable form, as :class:`AuthContext` holds them."""
+"""A custom role's permissions in a hashable form, as `Principal` holds them."""
 
 
 def parse_role_perms(raw: Mapping[str, str]) -> dict[Perm, Scope]:
@@ -629,244 +624,3 @@ def assignable_by(held: Mapping[Perm, Scope]) -> frozenset[str]:
     """The built-in roles a holder of `held` strictly outranks (:func:`outranks`)."""
     return frozenset(name for name, perms in ROLE_PERMS.items() if outranks(held, perms))
 
-
-# The role an anonymous context carries. Deliberately not a member of
-# :class:`OrgRoleName` and deliberately not a key of `ROLE_PERMS`, so it
-# cannot pick up permissions from a later edit to either.
-_NO_ROLE = "anonymous"
-
-
-class Credential(StrEnum):
-    SESSION = "session"
-    API_KEY = "api_key"
-    NONE = "none"
-
-
-@dataclass(frozen=True)
-class AuthContext:
-    """Who is asking, in which organization, and what that lets them do.
-
-    Built once per request by :func:`app.api.deps.get_auth_context` and passed
-    to whatever needs to make a decision, so a route never re-derives it.
-
-    `user_id` is optional, and that is a statement rather than a convenience.
-    Every run on this platform has a subject - budgets, resource grants, the
-    audit trail and the approval gate all key on one, and
-    :mod:`app.services.channels.mentions` refuses an unlinked chat identity for
-    exactly that reason. A surface open to anonymous visitors breaks the
-    invariant, and the honest answer is to make its absence visible in the type
-    so every consumer has to handle it, rather than to invent a fallback user
-    whose runs nobody could be held to. What such a run *is* accountable to is
-    the exposure that admitted it.
-    """
-
-    user_id: UUID | None
-    organization_id: UUID
-    role: str
-    is_app_admin: bool = False
-    """Whether the subject's *account* is an app admin (a fact).
-
-    Not the bypass decision. Live vs deferred and key `deployment:admin` are
-    :attr:`execution` and :attr:`deployment_admin_granted`; the engine's
-    `app_admin_bypass` decides from those facts.
-    """
-
-    deployment_admin_granted: bool = False
-    """Whether a presented API key carries `deployment:admin` (fact)."""
-
-    execution: Literal[
-        "request", "job", "trigger_fire", "workflow_dispatch", "socket", "channel"
-    ] = "request"
-    """How this context was built; feeds `app_admin_bypass` via context facts."""
-
-    custom_role_id: UUID | None = None
-    role_perms: RoleGrants | None = None
-    """A custom role's permissions, when `role` is :data:`CUSTOM_ROLE`.
-
-    Read with the membership in the same query (`OrganizationMember.role_perms`),
-    so an edit to the role reaches the next request. Ignored for a built-in role.
-    """
-
-    channel_identity_id: UUID | None = None
-    """The chat account that asked, when the asker is not a person.
-
-    Beside `user_id` rather than instead of it, because in a group chat the two
-    are different answers: the turn runs as the binding's creator, and this is
-    who typed it. It decides nothing - no permission reads it - and travels here
-    only because every consumer that opens a run already holds this object
-    (#639).
-    """
-
-    subject_is_publisher_fallback: bool = False
-    """Whether `user_id` is a stand-in for an unidentified asker, or absent for an agent run.
-
-    On a hosted or embedded surface there is no signed-in person, so
-    `PrincipalService.for_public_surface` runs the turn as the agent's publisher: `user_id` is the
-    owner, not whoever is actually chatting. This is how a consumer tells that
-    apart from a real subject (web chat, API, a linked member), where `user_id`
-    *is* the asker. Like `channel_identity_id` it decides no permission - it
-    exists so a person store can refuse to attribute a stranger's note to the
-    owner rather than leak it into the owner's store (#788).
-
-    The full list of assignment sites is pinned by
-    `tests/integration/test_publisher_standing.py::test_only_named_principals_set_the_fallback_flag`.
-    Public surfaces stand in for visitors, queued jobs for their submitter and
-    agent identities for the agent itself. Unattended triggers use the creator
-    as authority unless the creator explicitly opted in to personal execution.
-    Trigger readiness checks preserve that decision. Scheduled evaluations
-    run under the suite owner's authority without a person present.
-    """
-
-    fired_as_creator: Literal["schedule", "event"] | None = None
-    """Set when a trigger fires acting as its creator, and which kind fired (#2027).
-
-    Then `user_id` is the creator as a real subject: their memory and their own
-    MCP connections are open, as in their own chat. On the creator's terms,
-    though, not all of them: a schedule may write their memory and an event may
-    only read it, because an event's prompt carries a mail or a webhook body
-    nobody vetted and a note written from it would be read by every later chat;
-    and their past conversations stay closed to search either way.
-    """
-
-    api_key_id: UUID | None = None
-    """The organization API key this request authenticated with, if any (#1794).
-
-    `user_id` is still the member who issued it - every budget, grant and audit
-    entry keys on a person - and this names the credential that person handed to
-    a script, so an audit entry can say which key acted.
-    """
-
-    projected_credential: Credential | None = None
-    """A policy projection may know the kind of credential without its identifier."""
-
-    key_scopes: frozenset[Perm] | None = None
-    """What the key was issued for, or `None` for a session.
-
-    Effective permissions are the issuer's *current* role intersected with this,
-    in :attr:`permissions`, so a key never reaches further than its issuer does
-    today: demoting the issuer narrows every key they hold without touching one.
-    A grant on a single row widens a role, never a key - see :meth:`key_allows`.
-    """
-
-    source_run_id: UUID | None = None
-    """Internal credential bound to one run; never supplied by the model."""
-
-    key_internal: bool = False
-    """The key is a run credential the platform minted for an agent, not one the person issued.
-
-    A person-issued key or MCP token needs explicit `personal:consent` to make
-    standing decisions about personal sources. A run credential is an agent
-    acting for them, which may be following text nobody vetted.
-    """
-
-    source_conversation_id: UUID | None = None
-    """A private chat carried by a platform-issued run credential.
-
-    Services still authorize the target before using it. External API keys and
-    OAuth tokens never supply this hint.
-    """
-
-    routine_id: UUID | None = None
-    """Trusted origin set by the trigger worker, never accepted from a public API request."""
-
-    routine_source_policy_id: UUID | None = None
-    """Exact reviewed source ceiling admitted by the trigger worker."""
-
-    routine_dispatch_id: UUID | None = None
-    """Trusted trigger fire identity, recorded as immutable run provenance."""
-
-    routine_activation_id: UUID | None = None
-    """A durable device activation, set only by its trigger worker before run admission."""
-
-    routine_kind: Literal["trigger", "watch"] = "trigger"
-
-    principal_agent_id: UUID | None = None
-    """The agent this context *is*, when a run acts as the agent and as no member.
-
-    Only :meth:`app.services.authz.PrincipalService.for_agent_identity` sets it. With it the context
-    has no `user_id` and no role, so it holds no permission of its own: what it
-    may reach is `agent_grants`, read through `resolve_access` and nowhere else.
-    """
-
-    agent_grants: frozenset[tuple[str, UUID, str]] = frozenset()
-    """What an agent principal may reach: `(resource type key, resource id, grant level)`.
-
-    Strings rather than the resource-type and grant-level objects, so `core` does
-    not import the models. Set only by :meth:`app.services.authz.PrincipalService.for_agent_identity`,
-    and honoured only while `principal_agent_id` is set; on any other context it
-    is inert. Permission comes from it solely through `resolve_access`.
-    """
-
-    @property
-    def credential(self) -> Credential:
-        if self.api_key_id is not None:
-            return Credential.API_KEY
-        return self.projected_credential or Credential.SESSION
-
-    @classmethod
-    def anonymous(cls, organization_id: UUID) -> AuthContext:
-        """A context for a visitor nobody can name.
-
-        The base of every subject-less context, so "where can one come from" is
-        a grep rather than an audit: `PrincipalService.for_agent_identity` starts from this one and
-        only adds the agent's grants. It holds no permission and
-        reaches no row; whatever such a run is allowed to do comes from the
-        exposure that admitted it, which was created by somebody who *did* have
-        a role.
-        """
-        return cls(user_id=None, organization_id=organization_id, role=_NO_ROLE)
-
-    @property
-    def runs_for_member(self) -> bool:
-        """Whether `user_id` is a member whose own current authority this run carries.
-
-        A person at the keyboard, and the author of a fired routine or watch: an
-        unattended run is admitted under its creator's membership, checked again
-        at every tool (`app.services.routine_authority`), even when it may not
-        act *as* them. Not a publisher standing in for a visitor nobody can name,
-        whose `user_id` lends authority nobody chose to lend to this asker.
-        """
-        return self.user_id is not None and (
-            not self.subject_is_publisher_fallback or self.routine_id is not None
-        )
-
-    @property
-    def acts_as_agent(self) -> bool:
-        """Whether this run is the agent itself rather than a member or a visitor.
-
-        True only for a context built by :meth:`app.services.authz.PrincipalService.for_agent_identity`.
-        It grants nothing by itself: reach comes from `agent_grants`.
-        """
-        return self.principal_agent_id is not None
-
-    @property
-    def is_anonymous(self) -> bool:
-        """Whether there is a person behind this context."""
-        return self.user_id is None
-
-    @property
-    def subject_id(self) -> UUID:
-        """The person this context is, for work that cannot be done by nobody.
-
-        Most of what a service does keys on a person: an audit entry names an
-        actor, an approval names who decided it, and a listing of "mine plus
-        what was shared with me" is meaningless without a me. Those call sites
-        read this instead of :attr:`user_id`, which keeps their typing honest
-        and - more usefully - makes "this needs a person" something the code
-        says rather than assumes.
-
-        Raises:
-            AuthorizationError: If there is no subject. Loudly, and here: an
-                authenticated path that reached this far has a person, and
-                letting the absence travel writes an entry naming nobody -
-                indistinguishable from the two writers that legitimately name
-                nobody, and by then the request has half happened. A caller
-                that genuinely has no session reads :attr:`user_id` instead,
-                deliberately.
-        """
-        if self.user_id is None:
-            raise AuthorizationError(
-                message="This needs a signed-in subject, and this request has none",
-                details={"org_id": str(self.organization_id)},
-            )
-        return self.user_id

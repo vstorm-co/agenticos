@@ -10,7 +10,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 from app.services.virtual_tables.facade import VirtualTableService
 from app.workflows.contracts.results import Completed, NodeResult
 from app.workflows.nodes._tables import not_configured, with_service
@@ -50,7 +50,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         return not_configured("This step needs a table name")
     wanted = node_input.name.strip().casefold()
 
-    async def work(service: VirtualTableService, auth: AuthContext) -> NodeResult:
+    async def work(service: VirtualTableService, auth: Principal) -> NodeResult:
         page = await service.list_tables(auth, search=node_input.name.strip(), limit=_CANDIDATES)
         found = next((table for table in page.items if table.name.casefold() == wanted), None)
         return Completed[TableExistsOutput](

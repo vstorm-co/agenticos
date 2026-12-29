@@ -35,7 +35,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.media import prefix_for
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.conversation import Conversation
 from app.db.session import get_db_context
@@ -53,8 +52,13 @@ from app.schemas.visual import (
     VisualPublished,
 )
 from app.services import artifact as artifacts
-from app.services.access import AGENT, resolve_access
 from app.services.artifact import platform_script
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    Principal,
+)
 from app.services.conversation import ConversationService
 from app.services.file_storage import get_file_storage
 from app.services.tool_visibility import shown_as
@@ -635,7 +639,7 @@ class VisualService:
         self.db = db
         self._sees: dict[UUID | None, bool] = {}
 
-    async def _withheld(self, ctx: AuthContext, agent_id: UUID | None, visibility: object) -> bool:
+    async def _withheld(self, ctx: Principal, agent_id: UUID | None, visibility: object) -> bool:
         """Whether a drawing's call is one its author hid from this reader entirely.
 
         A redacted drawing is shown: its arguments are the drawing, and those are
@@ -652,7 +656,7 @@ class VisualService:
             )
         return not self._sees[agent_id]
 
-    def _lookup(self, ctx: AuthContext, conversation_id: UUID) -> Lookup:
+    def _lookup(self, ctx: Principal, conversation_id: UUID) -> Lookup:
         """The drawings of one conversation this reader may see, by call id."""
 
         async def lookup(call_id: str) -> ToolCallArgs | None:
@@ -670,7 +674,7 @@ class VisualService:
         return lookup
 
     async def publish(
-        self, ctx: AuthContext, conversation_id: UUID, visual_id: str, data: VisualPublish
+        self, ctx: Principal, conversation_id: UUID, visual_id: str, data: VisualPublish
     ) -> VisualPublished:
         """Save a visual as a version of an app, under the agent whose turn drew it.
 
@@ -715,9 +719,17 @@ class VisualService:
         # not enough to put a name there, or a reader could take one the agent's
         # next run then finds taken.
         agent = await agent_repo.get(self.db, visual.agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-        ):
+        if agent is None:
+            raise AuthorizationError(
+                message="Saving this visual takes access to run the agent that drew it",
+                details={"visual_id": visual_id},
+            )
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.AGENTS_RUN,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise AuthorizationError(
                 message="Saving this visual takes access to run the agent that drew it",
                 details={"visual_id": visual_id},
@@ -767,7 +779,7 @@ class VisualService:
         )
 
     async def image(
-        self, ctx: AuthContext, conversation_id: UUID, visual_id: str, name: str
+        self, ctx: Principal, conversation_id: UUID, visual_id: str, name: str
     ) -> tuple[bytes, str]:
         """One image of a visual, for the console to inline into the drawing.
 
@@ -799,7 +811,7 @@ class VisualService:
             raise missing
         return kept
 
-    async def recent(self, ctx: AuthContext, *, limit: int) -> VisualList:
+    async def recent(self, ctx: Principal, *, limit: int) -> VisualList:
         """The caller's latest drawings in this organization, newest first."""
         if ctx.user_id is None:
             return VisualList(items=[])
@@ -828,7 +840,7 @@ class VisualService:
             ]
         )
 
-    async def preview(self, ctx: AuthContext, visual_id: UUID) -> VisualPreview:
+    async def preview(self, ctx: Principal, visual_id: UUID) -> VisualPreview:
         """Rebuild one caller-owned visual without requiring a server browser.
 
         Raises:
@@ -850,7 +862,7 @@ class VisualService:
             content=await inlined(visual, row.organization_id, row.conversation_id),
         )
 
-    async def thumbnail(self, ctx: AuthContext, visual_id: UUID) -> bytes:
+    async def thumbnail(self, ctx: Principal, visual_id: UUID) -> bytes:
         """A drawing's thumbnail, for the person it was drawn for.
 
         One the console kept is read back. A drawing it could not photograph - a
@@ -897,7 +909,7 @@ class VisualService:
         return png
 
     async def save_thumbnail(
-        self, ctx: AuthContext, conversation_id: UUID, visual_id: str, data: bytes
+        self, ctx: Principal, conversation_id: UUID, visual_id: str, data: bytes
     ) -> None:
         """Keep the thumbnail the console made of a drawing it just rendered.
 

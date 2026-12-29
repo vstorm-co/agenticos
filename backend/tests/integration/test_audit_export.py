@@ -16,12 +16,13 @@ import pytest
 from sqlalchemy import select
 
 from app.core.audit import chain_hash
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import audit_log_repo
 from app.services.audit import AuditService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -96,8 +97,18 @@ async def _entry(db, org: Organization, actor: User, *, action: str, when: datet
     await db.flush()
 
 
-def _ctx(org: Organization, user: User) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+def _ctx(org: Organization, user: User) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_the_export_holds_the_window_and_excludes_a_neighbour(db) -> None:

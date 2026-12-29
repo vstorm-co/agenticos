@@ -18,7 +18,6 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.eval_run import EvalRun
@@ -39,7 +38,7 @@ from app.schemas.improvement import (
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring_worker import AuthoringWorker
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService
@@ -59,7 +58,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("_environment")]
 
 
 async def reviewed(
-    db: AsyncSession, ctx: AuthContext, agent_id: UUID, run_id: UUID, **values: Any
+    db: AsyncSession, ctx: Principal, agent_id: UUID, run_id: UUID, **values: Any
 ) -> ImprovementFinish:
     """An acceptance of the attempt the session holds, as a person reviewing it reads it."""
     session = await ImprovementPipelineService(db).read(ctx, agent_id, run_id)
@@ -97,7 +96,7 @@ class Answers(Model):
     async def execute(
         self,
         runner: AgentRunnerService,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         prompt: str,
         **kw: object,
@@ -120,7 +119,7 @@ class TimingOut(Answers):
     async def execute(
         self,
         runner: AgentRunnerService,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         prompt: str,
         **kw: object,
@@ -138,7 +137,7 @@ class TimingOut(Answers):
 
 
 async def _next_step(
-    db: AsyncSession, ctx: AuthContext, run_id: UUID, *, note: str | None = None
+    db: AsyncSession, ctx: Principal, run_id: UUID, *, note: str | None = None
 ) -> ImprovementRead:
     """Take a session's next step - or try again - at its quoted price, as a person does."""
     service = ImprovementPipelineService(db)
@@ -161,7 +160,7 @@ async def _next_step(
     )
 
 
-async def _until_child(db: AsyncSession, ctx: AuthContext, run_id: UUID) -> None:
+async def _until_child(db: AsyncSession, ctx: Principal, run_id: UUID) -> None:
     """Advance a fresh session to its proposal: through Understand, where it waits."""
     for _ in range(2):
         await ImprovementPipelineService(db).advance(run_id, ctx.organization_id)
@@ -348,7 +347,7 @@ async def test_every_session_waiting_for_a_person_is_listed_past_twenty(db):
     listed = await service.awaiting(ctx)
     real_get = service.registry.get
 
-    async def one_unreadable(caller: AuthContext, agent_id: UUID, **kwargs: Any) -> Any:
+    async def one_unreadable(caller: Principal, agent_id: UUID, **kwargs: Any) -> Any:
         if agent_id == hidden:
             raise NotFoundError(message="Agent not found")
         return await real_get(caller, agent_id, **kwargs)
@@ -1264,7 +1263,7 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
     )
 
 
-async def _guided(db: AsyncSession, author: AuthContext, dataset_id: UUID) -> None:
+async def _guided(db: AsyncSession, author: Principal, dataset_id: UUID) -> None:
     from app.schemas.dataset import DatasetUpdate
     from app.schemas.dataset_helpers import DatasetHelper, DatasetHelpers
     from app.services.dataset import DatasetService

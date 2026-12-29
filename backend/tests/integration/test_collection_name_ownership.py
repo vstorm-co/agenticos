@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A shared collection name never hands one owner's rows to another (#2747).
 
 A collection name is not unique: two organizations, or two bases of one, can
@@ -17,7 +20,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AlreadyExistsError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.rag_document import DocumentStatus, RAGDocument
@@ -131,11 +134,16 @@ async def _ids(db: AsyncSession, collection_name: str) -> set[uuid.UUID]:
 
 
 def _ctx(organization_id: uuid.UUID, user_id: uuid.UUID, *, app_admin: bool = False):
-    return AuthContext(
+    return Principal(
         user_id=user_id,
         organization_id=organization_id,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=app_admin,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

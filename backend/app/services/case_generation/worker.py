@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AppException, AuthenticationError
-from app.core.permissions import AuthContext
 from app.db.models.case_generation import CaseGeneration, CaseOrigin, GenerationStatus
 from app.db.session import get_worker_db_context
 from app.repositories import case_generation_repo
@@ -25,6 +24,7 @@ from app.schemas.case_generation import CaseGenerationRequest
 from app.schemas.dataset_helpers import DatasetHelper
 from app.services import change_feed
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.case_generation.facade import CaseGenerationService
 from app.services.case_generation.generation import generate
 from app.services.notifications import NotificationService
@@ -40,7 +40,7 @@ AGENT_GONE = "The agent the cases were for was deleted."
 STOPPED = "The generation stopped before it finished. Start it again."
 
 
-async def requester(db: AsyncSession, generation: CaseGeneration) -> AuthContext | None:
+async def requester(db: AsyncSession, generation: CaseGeneration) -> Principal | None:
     """Current membership and key scopes, or `None` once the requester left."""
     return await PrincipalService(db).for_job(
         organization_id=generation.organization_id,
@@ -138,7 +138,7 @@ class CaseGenerationWorker:
     async def _accept(
         db: AsyncSession,
         service: CaseGenerationService,
-        ctx: AuthContext,
+        ctx: Principal,
         generation: CaseGeneration,
     ) -> None:
         """Accept the drafts; refused, they stay waiting for a person rather than vanish."""

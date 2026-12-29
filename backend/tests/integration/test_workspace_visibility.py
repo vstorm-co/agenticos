@@ -114,7 +114,10 @@ async def _workspace(db, organization: Organization, agent: Agent, **overrides) 
 
 async def _visible(db, organization: Organization, user: User) -> set[uuid.UUID]:
     rows = await agent_workspace_repo.list_for_reader(
-        db, organization_id=organization.id, user_id=user.id, see_all=False
+        db,
+        agent_workspace_repo.listing_select(
+            organization_id=organization.id, user_id=user.id, operator=False
+        ),
     )
     return {row.id for row in rows}
 
@@ -200,7 +203,10 @@ class TestWhatAnOperatorSees:
         two = await _workspace(db, organization, agent, scope="channel")
 
         rows = await agent_workspace_repo.list_for_reader(
-            db, organization_id=organization.id, user_id=operator.id, see_all=True
+            db,
+            agent_workspace_repo.listing_select(
+                organization_id=organization.id, user_id=operator.id, operator=True
+            ),
         )
 
         assert {row.id for row in rows} == {two.id}
@@ -215,7 +221,10 @@ class TestWhatAnOperatorSees:
         await _workspace(db, theirs, their_agent, scope="agent")
 
         rows = await agent_workspace_repo.list_for_reader(
-            db, organization_id=mine.id, user_id=operator.id, see_all=True
+            db,
+            agent_workspace_repo.listing_select(
+                organization_id=mine.id, user_id=operator.id, operator=True
+            ),
         )
 
         assert rows == []
@@ -261,7 +270,10 @@ class TestWhatAListingReads:
         db.expunge_all()
 
         rows = await agent_workspace_repo.list_for_reader(
-            db, organization_id=organization.id, user_id=None, see_all=True
+            db,
+            agent_workspace_repo.listing_select(
+                organization_id=organization.id, user_id=None, operator=True
+            ),
         )
         by_id = {row.id: row for row in rows}
 

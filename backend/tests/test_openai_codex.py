@@ -11,22 +11,32 @@ import pytest
 from pydantic_ai.providers.openai_codex import CredentialsRefreshError, OpenAICodexCredentials
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import OpenAICodexSecret, SecretKind, seal_secret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.resource_grant import Visibility
 from app.repositories import member_repo
 from app.services import openai_codex
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.openai_codex import OpenAICodexService, VaultCodexCredentials
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx(org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
 
 
@@ -162,45 +172,34 @@ class TestTakingBackWhatATaskRotated:
         source = VaultCodexCredentials(organization_id=uuid.uuid4(), secret_id=uuid.uuid4())
         member = MagicMock(role=OrgRoleName.MEMBER)
         resolve = AsyncMock(side_effect=[True, False])
+        principals = MagicMock()
+        principals.for_member = AsyncMock(return_value=member)
 
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch(
-                "app.services.authz.principals.user_repo.get_by_id",
-                AsyncMock(return_value=MagicMock(is_app_admin=False)),
-            ),
-            patch.object(member_repo, "get_active", AsyncMock(return_value=member)),
+            patch("app.services.authz.PrincipalService", return_value=principals),
             patch.object(
                 openai_codex.organization_secret_repo, "get", AsyncMock(return_value=MagicMock())
             ),
-            patch.object(openai_codex, "resolve_access", resolve),
+            patch.object(openai_codex, "_authorized", resolve),
         ):
             assert await source.visible_to(uuid.uuid4()) is True
             assert await source.visible_to(uuid.uuid4()) is False
-        assert resolve.await_args.args[3] is openai_codex.Perm.SECRETS_VIEW
+        assert resolve.await_count == 2
 
     async def test_nobody_outside_the_organization_or_after_it_is_gone(self):
         source = VaultCodexCredentials(organization_id=uuid.uuid4(), secret_id=uuid.uuid4())
+        principals = MagicMock()
+        principals.for_member = AsyncMock(return_value=None)
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch(
-                "app.services.authz.principals.user_repo.get_by_id",
-                AsyncMock(return_value=MagicMock(is_app_admin=False)),
-            ),
-            patch.object(member_repo, "get_active", AsyncMock(return_value=None)),
+            patch("app.services.authz.PrincipalService", return_value=principals),
         ):
             assert await source.visible_to(uuid.uuid4()) is False
+        principals.for_member = AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER))
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch(
-                "app.services.authz.principals.user_repo.get_by_id",
-                AsyncMock(return_value=MagicMock(is_app_admin=False)),
-            ),
-            patch.object(
-                member_repo,
-                "get_active",
-                AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER)),
-            ),
+            patch("app.services.authz.PrincipalService", return_value=principals),
             patch.object(
                 openai_codex.organization_secret_repo, "get", AsyncMock(return_value=None)
             ),

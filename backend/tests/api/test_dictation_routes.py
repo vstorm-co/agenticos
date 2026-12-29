@@ -16,9 +16,11 @@ from httpx import AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
 from app.services import transcription
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.ml.facade import DictationStatus, MLService
 
 pytestmark = pytest.mark.anyio
@@ -34,12 +36,17 @@ async def _no_limit() -> None:
 
 
 @pytest.fixture(autouse=True)
-def caller() -> Iterator[AuthContext]:
-    context = AuthContext(
+def caller() -> Iterator[Principal]:
+    context = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.VIEWER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.VIEWER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     session = MagicMock()
     session.commit = AsyncMock()

@@ -54,7 +54,7 @@ from app.core.exceptions import (
     NotFoundError,
     NothingToScoreError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -84,10 +84,16 @@ from app.repositories import (
 )
 from app.schemas.eval_run import ProposalCheckRecord
 from app.schemas.scoring import DatasetScoring
-from app.services.access import AGENT, DATASET, resolve_access
 from app.services.agent_registry import Candidate, PublishedCandidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    DatasetTarget,
+    PrincipalService,
+)
+from app.services.authz.types import Principal
 from app.services.eval_comparison import Flip, classify, family_flipped
 from app.services.eval_run import (
     EvalRunService,
@@ -401,7 +407,7 @@ class EvalRunWorker:
                     exc_info=True,
                 )
 
-    async def _begin(self) -> AuthContext | None:
+    async def _begin(self) -> Principal | None:
         """Mark the run running and rebuild who it runs as - or end it if it cannot run."""
         async with self.sessions() as db:
             run = await eval_run_repo.lock(
@@ -410,11 +416,12 @@ class EvalRunWorker:
             if run is None or EvalRunStatus(run.status).terminal:
                 return None
             try:
-                ctx = await PrincipalService(db).for_job(
+                principal = await PrincipalService(db).for_job(
                     organization_id=run.organization_id,
                     user_id=run.created_by_user_id,
                     api_key_id=run.created_by_api_key_id,
                 )
+                ctx = principal
                 lost = None if ctx is not None else _STARTER_GONE
             except AuthenticationError as refused:
                 ctx, lost = None, refused.message
@@ -441,7 +448,7 @@ class EvalRunWorker:
             return ctx
 
     @staticmethod
-    async def _may_still_run(db: AsyncSession, ctx: AuthContext, run: EvalRun) -> bool:
+    async def _may_still_run(db: AsyncSession, ctx: Principal, run: EvalRun) -> bool:
         """Whether the authority rebuilt for the run still runs its agent and its dataset.
 
         Checked when the run starts rather than only when it was asked for: a role
@@ -487,13 +494,21 @@ class EvalRunWorker:
         org = run.organization_id
         agent = await agent_repo.get(db, run.agent_id, organization_id=org)
         dataset = await dataset_repo.get(db, run.dataset_id, organization_id=org)
-        return (
-            PrincipalService.holds(ctx, Perm.RUNS_VIEW)
-            and agent is not None
-            and dataset is not None
-            and await resolve_access(db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
-            and await resolve_access(db, ctx, dataset, Perm.DATASETS_RUN, resource_type=DATASET)
-        )
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW) or agent is None or dataset is None:
+            return False
+        authz = AuthorizationService(db)
+        principal = ctx
+        agent_ok = (
+            await authz.authorize(
+                principal, Action.AGENTS_RUN, AgentTarget(agent_id=agent.id, row=agent)
+            )
+        ).allowed
+        dataset_ok = (
+            await authz.authorize(
+                principal, Action.DATASETS_RUN, DatasetTarget(dataset_id=dataset.id, row=dataset)
+            )
+        ).allowed
+        return agent_ok and dataset_ok
 
     async def _wave(self) -> None:
         drainers = [
@@ -580,11 +595,12 @@ class EvalRunWorker:
             # Each cascades to the attempt, so the attempt existing means they do.
             assert arm is not None and revision is not None and dataset is not None
             try:
-                fresh = await PrincipalService(db).for_job(
+                principal = await PrincipalService(db).for_job(
                     organization_id=org,
                     user_id=run.created_by_user_id,
                     api_key_id=run.created_by_api_key_id,
                 )
+                fresh = principal
             except AuthenticationError:
                 fresh = None
             if fresh is None or not await self._may_still_run(db, fresh, run):
@@ -919,11 +935,12 @@ class EvalRunWorker:
             )
             if record is not None and record.knowledge is not None:
                 try:
-                    ctx = await PrincipalService(db).for_job(
+                    principal = await PrincipalService(db).for_job(
                         organization_id=run.organization_id,
                         user_id=run.created_by_user_id,
                         api_key_id=run.created_by_api_key_id,
                     )
+                    ctx = principal
                 except AuthenticationError:
                     ctx = None
                 if ctx is None or not await self._may_still_run(db, ctx, run):
@@ -1003,7 +1020,7 @@ class EvalRunWorker:
         )
 
     async def _recording(
-        self, db: AsyncSession, ctx: AuthContext, run: EvalRun, revision: DatasetCase
+        self, db: AsyncSession, ctx: Principal, run: EvalRun, revision: DatasetCase
     ) -> ToolRecording | None:
         """The calls of the run this case was taken from, when the run asks for them.
 
@@ -1144,7 +1161,7 @@ class EvalRunWorker:
             )
             return True
 
-    async def _queue_reruns(self, ctx: AuthContext) -> bool:
+    async def _queue_reruns(self, ctx: Principal) -> bool:
         """Queue the confirmation reruns of every case that decides. True if any were queued.
 
         A case decides when its outcome flipped, or when a family of criteria
@@ -1297,7 +1314,7 @@ class EvalRunWorker:
             await eval_run_repo.add_cases(db, organization_id=org, cases=new)
             return bool(new)
 
-    async def _route_to_review(self, ctx: AuthContext) -> None:
+    async def _route_to_review(self, ctx: Principal) -> None:
         """Send what deserves a person to the dataset's review queue, once the reruns are in.
 
         Only what the run itself can stand behind: the regressions it confirmed
@@ -1351,7 +1368,7 @@ class EvalRunWorker:
                 values={"routed_to_review": routed.queued, "routed_replacing": routed.replaced},
             )
 
-    async def _reader(self, db: AsyncSession, run: EvalRun) -> AuthContext | None:
+    async def _reader(self, db: AsyncSession, run: EvalRun) -> Principal | None:
         """The starter's context as it stands, or `None` when it no longer holds."""
         try:
             return await PrincipalService(db).for_job(

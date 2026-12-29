@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AppException, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.repositories import room_schedule_repo, user_repo
 from app.schemas.mention import MentionRequest
 from app.schemas.room import RoomMessagePost
@@ -37,7 +37,7 @@ class RoomScheduleService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def waiting(self, ctx: AuthContext, room_id: UUID) -> list[RoomScheduledPostRead]:
+    async def waiting(self, ctx: Principal, room_id: UUID) -> list[RoomScheduledPostRead]:
         """The caller's own waiting posts in a room they were found to be in."""
         rows = await room_schedule_repo.waiting(
             self.db, room_id=room_id, author_id=ctx.subject_id, limit=WAITING_MAX
@@ -45,7 +45,7 @@ class RoomScheduleService:
         return [RoomScheduledPostRead.model_validate(row) for row in rows]
 
     async def schedule(
-        self, ctx: AuthContext, room_id: UUID, data: RoomScheduledPostCreate
+        self, ctx: Principal, room_id: UUID, data: RoomScheduledPostCreate
     ) -> list[RoomScheduledPostRead]:
         """Keep a message until `send_at`. Only its author sees that it waits.
 
@@ -80,7 +80,7 @@ class RoomScheduleService:
         return await self.waiting(ctx, room_id)
 
     async def cancel(
-        self, ctx: AuthContext, room_id: UUID, post_id: UUID
+        self, ctx: Principal, room_id: UUID, post_id: UUID
     ) -> list[RoomScheduledPostRead]:
         """Take a waiting message back, or clear one that could not be sent.
 

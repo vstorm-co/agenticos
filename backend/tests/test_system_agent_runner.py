@@ -1,5 +1,4 @@
 """Running a system agent for a typed result, and every way it refuses.
-
 `AgentRunnerService.execute` is replaced: what it does with a budget, a guardrail
 or a model is its own suite's subject. What is proven here is what the runner
 asks it for and what it makes of each answer.
@@ -25,12 +24,14 @@ from app.core.exceptions import (
     SystemAgentRunError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.repositories import resource_grant_repo
-from app.services import access, system_agent_runner
+from app.services import system_agent_runner
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.system_agent_runner import (
     SystemAgentRunner,
     _unreadable,
@@ -46,8 +47,18 @@ class Verdict(BaseModel):
     reason: str
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _agent(**overrides) -> MagicMock:
@@ -78,7 +89,10 @@ def _runner(
     """A runner whose run answers `answer` as its structured output - none when `None`."""
     runner = SystemAgentRunner(AsyncMock())
     runner.agents.ensure = AsyncMock(return_value=agent or _agent())
-    monkeypatch.setattr(system_agent_runner, "resolve_access", AsyncMock(return_value=may_run))
+    monkeypatch.setattr(
+        "app.services.authz.engine.AuthorizationService.authorize",
+        AsyncMock(return_value=SimpleNamespace(allowed=may_run)),
+    )
     monkeypatch.setattr(
         system_agent_runner.agent_repo,
         "get_version",
@@ -94,23 +108,21 @@ def _runner(
     async def answered(*args: object, structured: list[dict[str, object]], **kwargs: object):
         if answer is not None:
             structured.append(answer)
-        return "", finished
+        return ("", finished)
 
     execute = AsyncMock(side_effect=answered)
     monkeypatch.setattr(system_agent_runner.AgentRunnerService, "execute", execute)
-    return runner, execute
+    return (runner, execute)
 
 
 class TestOutput:
     def test_the_schema_is_the_result_type_s(self) -> None:
         schema = output_schema(Verdict)
-
         assert set(schema["properties"]) == {"passed", "reason"}
         assert set(schema["required"]) == {"passed", "reason"}
 
     def test_a_structured_answer_is_read_as_the_result_type(self) -> None:
         answer = {"passed": False, "reason": "wrong date"}
-
         assert read_output(answer, Verdict) == Verdict(passed=False, reason="wrong date")
 
     @pytest.mark.parametrize("answer", [None, {"passed": "maybe"}, "It passes."])
@@ -123,9 +135,7 @@ class TestRun:
     async def test_the_answer_comes_back_typed_with_its_run(self, monkeypatch) -> None:
         run = _run()
         runner, _ = _runner(monkeypatch, run=run)
-
         result = await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
-
         assert result.output == Verdict(passed=True, reason="cites the policy")
         assert result.run is run
 
@@ -134,11 +144,9 @@ class TestRun:
         profile_id = uuid.uuid4()
         runner, execute = _runner(monkeypatch, agent=agent)
         ctx = _ctx()
-
         bases = [uuid.uuid4()]
         rooms = (uuid.uuid4(), None)
         opened = AsyncMock()
-
         await runner.run(
             ctx,
             key=JUDGE.key,
@@ -149,9 +157,7 @@ class TestRun:
             source_room_ids=rooms,
             on_run_open=opened,
         )
-
         args, kwargs = execute.call_args
-        # The shape is the run's structured output, never a request in the prompt.
         assert args == (ctx, agent.id, "Grade it")
         isolation = kwargs.pop("isolation")
         kwargs.pop("structured")
@@ -163,8 +169,6 @@ class TestRun:
             "reports_failure": True,
             "on_run_open": opened,
         }
-        # Held like an eval's writes, answered from no recording, and searching
-        # only the knowledge bases the caller picked for the run.
         assert isinstance(isolation, RunIsolation)
         assert isolation.source_room_ids == rooms
         assert (isolation.recording, isolation.intercepted) == (None, [])
@@ -174,11 +178,9 @@ class TestRun:
     async def test_a_narrowed_schema_is_the_shape_the_run_answers_in(self, monkeypatch) -> None:
         runner, execute = _runner(monkeypatch)
         narrowed = {**output_schema(Verdict), "maxProperties": 2}
-
         await runner.run(
             _ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict, schema=narrowed
         )
-
         assert execute.call_args.kwargs["output_schema"] == narrowed
 
     async def test_dataset_instructions_and_model_are_passed_without_changing_the_published_agent(
@@ -213,17 +215,14 @@ class TestRun:
         self, monkeypatch, agent, may_run, reason
     ) -> None:
         runner, execute = _runner(monkeypatch, agent=agent, may_run=may_run)
-
         with pytest.raises(SystemAgentUnavailableError) as raised:
             await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
-
         assert raised.value.reason == reason
         execute.assert_not_awaited()
 
     async def test_a_runnable_agent_is_handed_back_without_a_run(self, monkeypatch) -> None:
         agent = _agent()
         runner, execute = _runner(monkeypatch, agent=agent)
-
         assert await runner.require_runnable(_ctx(), key=JUDGE.key) is agent
         execute.assert_not_awaited()
 
@@ -234,10 +233,8 @@ class TestRun:
             "resolve",
             AsyncMock(side_effect=NotFoundError(message="Model profile not found")),
         )
-
         with pytest.raises(SystemAgentUnavailableError) as raised:
             await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
-
         assert raised.value.reason == "no_model"
         execute.assert_not_awaited()
 
@@ -250,10 +247,8 @@ class TestRun:
     ) -> None:
         run = _run(status)
         runner, _ = _runner(monkeypatch, run=run)
-
         with pytest.raises(SystemAgentRunError) as raised:
             await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
-
         assert raised.value.run_id == run.id
         assert raised.value.status == status.value
 
@@ -263,10 +258,8 @@ class TestRun:
     ) -> None:
         run = _run()
         runner, execute = _runner(monkeypatch, answer=answer, run=run)
-
         with pytest.raises(SystemAgentOutputError) as raised:
             await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
-
         assert raised.value.run_id == run.id
         execute.assert_awaited_once()
 
@@ -281,13 +274,10 @@ class TestRun:
         failure.__cause__ = UnexpectedModelBehavior("Exceeded maximum output retries (2)")
         runner, execute = _runner(monkeypatch)
         execute.side_effect = failure
-
         with pytest.raises(SystemAgentOutputError) as raised:
             await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
-
         assert raised.value.run_id == run_id
         execute.assert_awaited_once()
-
         system_agent_runner.agent_run_repo.set_error.assert_awaited_once()
         assert (
             "in the form asked for"
@@ -298,7 +288,7 @@ class TestRun:
 @pytest.fixture
 def chosen_helper(
     monkeypatch: pytest.MonkeyPatch,
-) -> tuple[AuthContext, MagicMock, SystemAgentRunner, AsyncMock]:
+) -> tuple[Principal, MagicMock, SystemAgentRunner, AsyncMock]:
     ctx = _ctx()
     helper = _agent(
         kind=IMPROVER.kind.value,
@@ -306,11 +296,14 @@ def chosen_helper(
         owner_user_id=uuid.uuid4(),
         visibility=Visibility.PRIVATE.value,
     )
+    from app.services.authz.engine import AuthorizationService
+
+    real_authorize = AuthorizationService.authorize
     runner, execute = _runner(monkeypatch, agent=helper)
-    monkeypatch.setattr(system_agent_runner, "resolve_access", access.resolve_access)
+    monkeypatch.setattr(AuthorizationService, "authorize", real_authorize)
     monkeypatch.setattr(system_agent_runner.agent_repo, "get", AsyncMock(return_value=helper))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
-    return ctx, helper, runner, execute
+    return (ctx, helper, runner, execute)
 
 
 class TestChosenHelper:
@@ -322,7 +315,7 @@ class TestChosenHelper:
     async def test_an_unreadable_helper_is_missing_before_its_settings_are_read(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        chosen_helper: tuple[AuthContext, MagicMock, SystemAgentRunner, AsyncMock],
+        chosen_helper: tuple[Principal, MagicMock, SystemAgentRunner, AsyncMock],
         unavailable: str,
     ) -> None:
         ctx, helper, runner, execute = chosen_helper
@@ -331,7 +324,7 @@ class TestChosenHelper:
         elif unavailable == "foreign":
             helper.organization_id = uuid.uuid4()
         elif unavailable == "no_subject":
-            ctx = replace(ctx, user_id=None, role=OrgRoleName.OWNER)
+            ctx = replace(ctx, user_id=None, active_member_role=OrgRoleName.OWNER)
         elif unavailable == "run_only_key":
             ctx = replace(ctx, key_scopes=frozenset({Perm.AGENTS_RUN}))
             monkeypatch.setattr(
@@ -341,12 +334,10 @@ class TestChosenHelper:
             helper.status = AgentStatus.ARCHIVED.value
         elif unavailable == "wrong_kind":
             helper.kind = JUDGE.kind.value
-
         with pytest.raises(NotFoundError) as raised:
             await runner.run(
                 ctx, key=IMPROVER.key, prompt="Improve it", output_type=Verdict, agent_id=helper.id
             )
-
         assert raised.value.status_code == 404
         assert raised.value.details == {"agent_id": helper.id}
         system_agent_runner.agent_repo.get.assert_awaited_once_with(
@@ -360,7 +351,7 @@ class TestChosenHelper:
     async def test_a_readable_runnable_helper_can_be_chosen(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        chosen_helper: tuple[AuthContext, MagicMock, SystemAgentRunner, AsyncMock],
+        chosen_helper: tuple[Principal, MagicMock, SystemAgentRunner, AsyncMock],
         access_via: str,
     ) -> None:
         ctx, helper, runner, execute = chosen_helper
@@ -372,11 +363,9 @@ class TestChosenHelper:
             monkeypatch.setattr(
                 resource_grant_repo, "get_level", AsyncMock(return_value=GrantLevel.USE)
             )
-
         result = await runner.run(
             ctx, key=IMPROVER.key, prompt="Improve it", output_type=Verdict, agent_id=helper.id
         )
-
         assert result.output == Verdict(passed=True, reason="cites the policy")
         assert execute.call_args.args[:2] == (ctx, helper.id)
         execute.assert_awaited_once()
@@ -386,34 +375,30 @@ class TestChosenHelper:
     async def test_a_read_grant_does_not_allow_running_the_helper(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        chosen_helper: tuple[AuthContext, MagicMock, SystemAgentRunner, AsyncMock],
+        chosen_helper: tuple[Principal, MagicMock, SystemAgentRunner, AsyncMock],
     ) -> None:
         ctx, helper, runner, execute = chosen_helper
         monkeypatch.setattr(
             resource_grant_repo, "get_level", AsyncMock(return_value=GrantLevel.READ)
         )
-
         with pytest.raises(SystemAgentUnavailableError) as raised:
             await runner.run(
                 ctx, key=IMPROVER.key, prompt="Improve it", output_type=Verdict, agent_id=helper.id
             )
-
         assert raised.value.reason == "no_access"
         system_agent_runner.agent_repo.get_version.assert_not_awaited()
         execute.assert_not_awaited()
 
     async def test_a_visible_helper_of_the_wrong_kind_still_says_it_cannot_run(
-        self, chosen_helper: tuple[AuthContext, MagicMock, SystemAgentRunner, AsyncMock]
+        self, chosen_helper: tuple[Principal, MagicMock, SystemAgentRunner, AsyncMock]
     ) -> None:
         ctx, helper, runner, execute = chosen_helper
         helper.visibility = Visibility.ORG.value
         helper.kind = JUDGE.kind.value
-
         with pytest.raises(SystemAgentUnavailableError) as raised:
             await runner.run(
                 ctx, key=IMPROVER.key, prompt="Improve it", output_type=Verdict, agent_id=helper.id
             )
-
         assert raised.value.reason == "missing"
         execute.assert_not_awaited()
 
@@ -424,9 +409,7 @@ def test_an_unreadable_answer_leaves_why_on_its_run_and_never_the_answer() -> No
 
     with pytest.raises(ValidationError) as refused:
         Shape.model_validate_json('{"grades": ["the private question"]}')
-
     kept = _unreadable(refused.value)
-
     assert kept.startswith("The answer did not match the shape asked for - grades.0: ")
     assert "private question" not in kept
 
@@ -460,7 +443,7 @@ async def test_a_missing_or_foreign_pinned_version_never_runs_the_current_judge(
     monkeypatch.setattr(
         system_agent_runner.agent_repo,
         "get_version",
-        AsyncMock(return_value=(None if missing else SimpleNamespace(agent_id=uuid.uuid4()))),
+        AsyncMock(return_value=None if missing else SimpleNamespace(agent_id=uuid.uuid4())),
     )
     with pytest.raises(SystemAgentUnavailableError, match="pinned version"):
         await runner.run(

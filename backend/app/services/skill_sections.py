@@ -1,7 +1,7 @@
 """Arranging the skills listing into sections - by agent, by origin or by category.
 
 Arranging orders what a caller may already see and nothing else. The skills it
-sorts are `skill_repo.list_visible_keys`, the flat listing's own predicate, and
+sorts are `skill_repo.listing_keys_select`, the flat listing's own predicate, and
 the agents it names come from `skill_bindings`, which leaves out every agent the
 caller cannot view. So a section can neither show a skill nor name an agent the
 flat listing would not, and no section stands for a folder: who a skill reaches

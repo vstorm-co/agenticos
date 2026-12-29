@@ -19,7 +19,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.organization import Organization
@@ -27,6 +26,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
 from app.repositories import voice_call_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.voice.reaper import VoiceCallReaper
 from app.services.voice.session import VoiceCallSession
 from app.services.voice.starter import VoiceCaller
@@ -128,7 +129,20 @@ async def test_a_summary_slower_than_the_sweeps_patience_does_not_get_a_live_cal
     started.call_id = call_id
     started.prepared.run.id = run_id
     caller = VoiceCaller(
-        ctx=AuthContext(user_id=user.id, organization_id=org.id, role="owner"),
+        ctx=Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        ),
         user_id=user.id,
         user_name="Ann",
         surface="web",
@@ -169,7 +183,20 @@ async def _run_through_setup(engine, org, user, call_id, run_id, seed, frames):
     started.call_id = call_id
     started.prepared.run.id = run_id
     caller = VoiceCaller(
-        ctx=AuthContext(user_id=user.id, organization_id=org.id, role="owner"),
+        ctx=Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        ),
         user_id=user.id,
         user_name="Ann",
         surface="web",

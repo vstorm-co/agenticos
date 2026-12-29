@@ -1,5 +1,5 @@
 ---
-source_sha: "da8724af8b24"
+source_sha: "f4552454285f"
 ---
 
 # Uprawnienia { #permissions }
@@ -430,7 +430,10 @@ z zasobem.
 
 ## Jak warstwy się składają { #how-the-layers-combine }
 
-Jeden wzór, w `app/services/access.py`:
+Jeden wzór (zaimplementowany w `AuthorizationService.authorize` / politykach w
+`app/services/authz/`; `app/services/access.py` zachowuje metadane `ResourceType`,
+progi poziomu grantu oraz niezwiązane pomocniki, takie jak `can_read_workflow_task` i
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)
@@ -444,7 +447,11 @@ grup, w których ona jest.
     Udostępnienie jednego agenta Viewerowi działa bez awansowania go, a widok
     Buildera na całą organizację nie zostaje mu odebrany przez brak grantu.
 
-`resolve_access`, po kolei:
+Dla pojedynczego wiersza wywołaj `AuthorizationService.authorize`, przekazując
+podmiot, akcję i obiekt docelowy odpowiedniego typu. Silnik i bazy wiedzy
+organizacji korzystają ze wspólnej reguły w `services/authz/shareable.py`.
+Do czasu zakończenia migracji `authorize` przekazuje decyzję tej regule.
+W przypadku użytkownika kolejność jest następująca:
 
 ```mermaid
 flowchart TD
@@ -511,13 +518,13 @@ dwie kopie decyzji autoryzacyjnej to decyzja, którą naprawia się raz.
 
 ### Listowania { #listings }
 
-`visible_resource_ids` odpowiada na to samo pytanie dla listy i ma jedną wartą
-poznania pułapkę: zwraca `None`, kiedy rola już sięga wszystkiego („nie trzeba
-filtrować”), a **pustą listę** dla kontekstu bez podmiotu. To przeciwieństwa, więc
-pomylenie ich poszerzyłoby listowanie do całej organizacji dokładnie w momencie, w
-którym powinno zostać zawężone do niczego.
+Zastosuj `AuthorizationService.filter_query` do zapytania przed zliczaniem wyników
+lub podziałem na strony. Silnik decyduje, które wiersze są dostępne, a aplikacja
+odpowiada za wyszukiwanie i sortowanie. Filtr organizacji obowiązuje również
+przy dostępie do całej organizacji. Z `visible_resource_ids` korzysta już tylko
+zapasowa ścieżka starej funkcji wsadowej.
 
-`accessible_ids` jest wsadowym odpowiednikiem `resolve_access`: dla wczytanej
+`AuthorizationService.accessible_ids` jest wsadowym odpowiednikiem `authorize`: dla wczytanej
 już strony wierszy zwraca ten podzbiór, na którym wywołujący może skorzystać z
 uprawnienia, stosując tę samą regułę `max(role scope, grant)` na każdym wierszu,
 ale czytając wszystkie granty w jednym odczycie zamiast po jednym na wiersz (i
@@ -638,9 +645,9 @@ odbiorców każdej strony.
     na *jednym* agencie, skillu albo kolekcji, nieść jej nie może.
 
     Bramka rolowa nie widzi grantów na wierszu, więc odrzuciłaby Viewera
-    trzymającego jawny grant `edit`, zanim `resolve_access` w ogóle poszerzyłoby
+    trzymającego jawny grant `edit`, zanim `authorize` w ogóle poszerzyłoby
     jego dostęp — co przeczy zdaniu „grant poszerza to, na co pozwala rola”.
-    Routy per zasób oddają decyzję serwisowi, który woła `resolve_access`.
+    Routy per zasób oddają decyzję serwisowi, który woła `authorize`.
 
     `tests/api/test_platform_routes.py` egzekwuje obie połowy.
 
@@ -699,7 +706,7 @@ sprawdzana jest raz, w chwili publikacji rodzica, a delegat działa potem dla
 każdego, kto może uruchomić rodzica.**
 
 Konkretnie: opublikowanie agenta, który nazywa delegata, wymaga od publikującego
-trzymania `AGENTS_RUN` na wierszu tego delegata — przez `resolve_access`, więc
+trzymania `AGENTS_RUN` na wierszu tego delegata — przez `authorize`, więc
 jawny grant się liczy, a Viewer, któremu udostępniono jednego agenta, może go
 przypiąć. W czasie runu nic nie jest sprawdzane ponownie: delegacja działa jako
 ten sam użytkownik, w tej samej organizacji, na własnych opublikowanych
@@ -737,11 +744,11 @@ wiersz. Zobacz [Scopes](reference/capabilities.md#scopes).
 
 ## Konteksty bez podmiotu { #contexts-with-no-subject }
 
-`AuthContext.user_id` jest opcjonalne i jest to stwierdzenie, a nie wygoda. Każdy
+`Principal.user_id` jest opcjonalne i jest to stwierdzenie, a nie wygoda. Każdy
 run na tej platformie ma podmiot: budżety, granty, ślad audytowy i bramka
 zatwierdzeń — wszystkie kluczują po nim.
 
-- `AuthContext.anonymous()` jest jedynym konstruktorem takiego kontekstu, więc
+- `Principal.anonymous()` jest jedynym konstruktorem takiego kontekstu, więc
   „skąd może się wziąć kontekst bez podmiotu” to `grep`, a nie audyt.
 - Jego rolą jest string `"anonymous"`, celowo niebędący elementem `OrgRoleName`
   ani kluczem w `ROLE_PERMS`, żeby nigdy nie mógł nabrać uprawnień z późniejszej
@@ -772,7 +779,7 @@ Slacka jako Owner. Nadawca dezaktywowany albo taki, który odszedł, traktowany
 jest zamiast tego jak niepowiązany: odrzucany w wiadomości bezpośredniej,
 uruchamiany pod podpięciem w pokoju.
 
-`AuthContext.channel_identity_id` to ten, kto to wpisał, kiedy jest to konto
+`Principal.channel_identity_id` to ten, kto to wpisał, kiedy jest to konto
 czatowe, a nie członek. Nie niesie żadnej władzy — żadne uprawnienie go nie czyta
 — i istnieje po to, żeby tura z kanału była przypisywalna: jest stemplowany na
 `agent_runs`, a powiązanie tego konta czatowego później przypisuje te runy
@@ -812,7 +819,7 @@ ignorujący te API nic na tym nie zyskuje.
 - Efektywny dostęp do jednego wiersza to `max(role scope, grant)`. **Grant
   poszerza; nigdy nie zawęża.**
 - `require(...)` trafia na routy **kolekcyjne**. Cokolwiek działa na jednym
-  wierszu, oddaje decyzję serwisowi, który woła `resolve_access`.
+  wierszu, oddaje decyzję serwisowi, który woła `authorize`.
 - Strona czytająca dane tabel jest czytana z dostępem swojego **właściciela** i
   udostępniana tylko za jego zgodą; jej poszerzanie należy do właściciela, a każdy
   inny składa prośbę.
@@ -822,7 +829,7 @@ ignorujący te API nic na tym nie zyskuje.
 
 ## Referencja { #reference }
 
-[Katalog uprawnień (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
+[Katalog uprawnień (`Perm`, `Scope`, `Principal`)](reference/permissions.md)
 
 Administracja instalacją przez MCP wymaga bieżącej flagi administratora aplikacji oraz osobno zatwierdzonego zakresu OAuth `deployment:admin`. Nie jest to `Perm`, uprawnienie roli ani zestaw uprawnień. Administrator organizacji nie może go nadać. Otrzymuje go wyłącznie jawnie autoryzowany klient zewnętrzny; wewnętrzni agenci, rutyny i zwykłe klucze API go nie dziedziczą. Istniejące połączenie wymaga ponownej autoryzacji. Zobacz [administrację przez MCP](mcp.pl.md#administration-through-mcp).
 

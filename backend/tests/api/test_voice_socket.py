@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 
 from app.api.routes.v1.voice import voice_websocket
-from app.core.permissions import AuthContext
 from app.services.api_key import KeyCaller
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.voice.session import socket_caller
 
 pytestmark = pytest.mark.anyio
@@ -37,7 +37,17 @@ async def test_an_api_key_is_refused_before_the_call_is_put_through():
     socket.state.api_key_caller = KeyCaller(
         user=MagicMock(),
         organization=MagicMock(id=org_id),
-        context=AuthContext(user_id=uuid4(), organization_id=org_id, role="owner"),
+        context=Principal(
+            user_id=uuid4(),
+            organization_id=org_id,
+            active_member_role="owner",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        ),
         api_key_id=uuid4(),
         prefix="aos_0123abcd",
     )

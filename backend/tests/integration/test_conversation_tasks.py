@@ -20,7 +20,6 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.background_job import BackgroundJob
@@ -35,6 +34,8 @@ from app.schemas.conversation_task import ConversationTaskRead, StartConversatio
 from app.schemas.local_target import LocalTarget
 from app.services import conversation_turns
 from app.services.agent_runner import AgentRunnerService, RunStream
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation_tasks import ConversationTaskService
 from app.worker.jobs import RUN_CONVERSATION_TASK, ConversationTaskJob
@@ -45,7 +46,7 @@ pytestmark = pytest.mark.anyio
 
 @dataclass
 class Seed:
-    ctx: AuthContext
+    ctx: Principal
     source: AgentRun
     topic: Conversation
     agent: Agent
@@ -102,7 +103,20 @@ async def seed(db: AsyncSession) -> Seed:
         started_at=datetime.now(UTC),
     )
     return Seed(
-        AuthContext(user_id=user.id, organization_id=org.id, role="owner"), source, topic, agent
+        Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        source,
+        topic,
+        agent,
     )
 
 
@@ -160,7 +174,17 @@ async def test_other_tenants_and_other_members_cannot_read_or_stop_a_task(db: As
     task = await start(db, a)
     for ctx in [
         b.ctx,
-        AuthContext(user_id=b.ctx.user_id, organization_id=a.ctx.organization_id, role="owner"),
+        Principal(
+            user_id=b.ctx.user_id,
+            organization_id=a.ctx.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     ]:
         with pytest.raises(NotFoundError):
             await ConversationTaskService(db).get(ctx, task.id)
@@ -357,7 +381,7 @@ async def test_worker_keeps_source_free_and_delivers_the_result_once_with_fresh_
 
     async def execute(
         self: AgentRunnerService,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         prompt: str,
         *,
@@ -629,8 +653,16 @@ async def test_a_project_task_retains_the_project_and_disappears_after_access_is
         .where(OrganizationMember.organization_id == example.ctx.organization_id)
         .values(role="member")
     )
-    ctx = AuthContext(
-        user_id=example.ctx.user_id, organization_id=example.ctx.organization_id, role="member"
+    ctx = Principal(
+        user_id=example.ctx.user_id,
+        organization_id=example.ctx.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     service = ConversationTaskService(db)
     assert len(await service.list_for_member(ctx)) == 1

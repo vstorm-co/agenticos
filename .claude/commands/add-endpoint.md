@@ -39,10 +39,10 @@ Create in this order:
    - Collection routes (`GET ""`, `POST ""`) carry
      `dependencies=[Depends(require(Perm.X))]`.
    - Per-resource routes (`/{id}`, and any action on one row) carry **no** role gate.
-     The service calls `resolve_access(...)`. A role gate cannot see a row's grants and
+     The service calls `AuthorizationService.authorize(...)`. A role gate cannot see a row's grants and
      would refuse a Viewer who holds an explicit grant.
-   - Listings need `visible_resource_ids(...)`, or shared rows vanish.
-   - Use `Auth` (`AuthContext`) for anything org-scoped. `CurrentUser` /
+   - Listings need `filter_query(...)`, or shared rows vanish.
+   - Use `Auth` (`Principal`) for anything org-scoped. `CurrentUser` /
      `CurrentAppAdmin` are the only user aliases; there is no `CurrentAdmin` or
      `RoleChecker`.
 

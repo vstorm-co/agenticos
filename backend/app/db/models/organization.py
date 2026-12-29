@@ -493,7 +493,7 @@ class OrganizationMember(Base):
 
     @property
     def role_perms(self) -> RoleGrants | None:
-        """The custom role's permissions for :class:`AuthContext`, or None for a built-in role."""
+        """The custom role's permissions for :class:`~app.services.authz.types.Principal`, or None for a built-in role."""
         if self.role != CUSTOM_ROLE:
             return None
         return custom_role_grants(self.role, self.custom_role)
@@ -606,7 +606,7 @@ class Invitation(Base):
 
 
 def custom_role_grants(role: str, custom_role: CustomRole | None) -> RoleGrants | None:
-    """A custom role's permissions as :class:`AuthContext` carries them.
+    """A custom role's permissions as :class:`~app.services.authz.types.Principal` carries them.
 
     None for a built-in role. A `custom` role whose row did not load yields no
     grants at all, so a context built from it holds nothing.

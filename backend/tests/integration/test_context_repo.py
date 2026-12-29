@@ -14,12 +14,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.permissions import Scope
 from app.db.models.context import ContextFile
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
-from app.repositories import context_repo
+from app.repositories import context_repo, resource_grant_repo
+from app.services.access import CONTEXT
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -50,6 +52,45 @@ async def _org(db, *, owner: User) -> Organization:
     )
     await db.flush()
     return org
+
+
+def _principal(user: User, org: Organization, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _listed(
+    db,
+    org: Organization,
+    user: User,
+    principal: Principal,
+    *,
+    shared_with_me: bool = False,
+    shared_org_ids: list | None = None,
+    search: str | None = None,
+    sort: str = "name",
+    skip: int = 0,
+    limit: int = 50,
+):
+    query = context_repo.listing_select(
+        organization_id=org.id,
+        user_id=user.id,
+        shared_with_me=shared_with_me,
+        shared_org_ids=shared_org_ids or (),
+        search=search,
+        sort=sort,
+    )
+    query = await AuthorizationService(db).filter_query(principal, Action.CONTEXT_VIEW, query)
+    return await context_repo.page_listing(db, query, skip=skip, limit=limit)
 
 
 async def test_the_same_name_may_exist_once_per_organization(db) -> None:
@@ -198,29 +239,27 @@ async def test_list_visible_scopes_a_private_file_to_its_owner(db) -> None:
         visibility=Visibility.ORG.value,
     )
 
-    owner_items, owner_total = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=owner.id, view_scope=Scope.SHARED, shared_ids=[]
+    owner_items, owner_total = await _listed(
+        db, org, owner, _principal(owner, org, "member")
     )
     assert {file.name for file in owner_items} == {"private", "shared"}
     assert owner_total == 2
 
-    other_items, _ = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=other.id, view_scope=Scope.SHARED, shared_ids=[]
-    )
+    other_items, _ = await _listed(db, org, other, _principal(other, org, "member"))
     assert {file.name for file in other_items} == {"shared"}
 
-    granted_items, _ = await context_repo.list_visible(
+    await resource_grant_repo.upsert(
         db,
         organization_id=org.id,
-        user_id=other.id,
-        view_scope=Scope.SHARED,
-        shared_ids=[private.id],
+        subject_user_id=other.id,
+        resource_type=CONTEXT.key,
+        resource_id=private.id,
+        level=GrantLevel.READ,
     )
+    granted_items, _ = await _listed(db, org, other, _principal(other, org, "member"))
     assert {file.name for file in granted_items} == {"private", "shared"}
 
-    all_items, _ = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=other.id, view_scope=Scope.ALL, shared_ids=[]
-    )
+    all_items, _ = await _listed(db, org, other, _principal(other, org, "owner"))
     assert {file.name for file in all_items} == {"private", "shared"}
 
     assert shared.visibility == Visibility.ORG.value
@@ -240,13 +279,19 @@ async def test_list_visible_shared_with_me_excludes_the_callers_own(db) -> None:
         mode="inject",
         visibility=Visibility.ORG.value,
     )
-    items, total = await context_repo.list_visible(
+    shared_org_ids = await resource_grant_repo.list_shared_ids(
         db,
         organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
+        subject_user_id=owner.id,
+        resource_type=CONTEXT.key,
+    )
+    items, total = await _listed(
+        db,
+        org,
+        owner,
+        _principal(owner, org, "owner"),
         shared_with_me=True,
+        shared_org_ids=shared_org_ids,
     )
     assert items == []
     assert total == 0
@@ -267,24 +312,14 @@ async def test_list_visible_searches_name_and_description_and_sorts_by_update(db
             mode="inject",
             visibility=Visibility.ORG.value,
         )
-    hits, total = await context_repo.list_visible(
-        db,
-        organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
-        search="alpha",
+    hits, total = await _listed(
+        db, org, owner, _principal(owner, org, "owner"), search="alpha"
     )
     assert {file.name for file in hits} == {"alpha", "beta"}
     assert total == 2
 
-    by_update, _ = await context_repo.list_visible(
-        db,
-        organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
-        sort="updated",
+    by_update, _ = await _listed(
+        db, org, owner, _principal(owner, org, "owner"), sort="updated"
     )
     assert {file.name for file in by_update} == {"alpha", "beta"}
 

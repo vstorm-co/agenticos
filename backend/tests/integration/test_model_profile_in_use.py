@@ -14,7 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AlreadyExistsError, BadRequestError, InUseError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, try_hold_subject
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
@@ -25,6 +25,7 @@ from app.db.models.user import User
 from app.repositories import agent_repo, credential_repo, organization_secret_repo
 from app.schemas.model_profile import ModelProfileRead, ModelProfileUpdate
 from app.schemas.token_pricing import TokenPricing
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.model_profile import ModelProfileService
 from tests.integration._keys import provider_key
 
@@ -154,7 +155,17 @@ async def test_deleting_a_profile_an_agent_runs_on_is_refused_and_keeps_it(db):
     org, owner = await _org(db)
     profile = await _profile(db, org)
     await _agent(db, org, "Helpdesk", draft={"model_profile_id": str(profile.id)})
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     with pytest.raises(InUseError) as refused:
         await ModelProfileService(db).delete_profile(ctx, profile.id)
@@ -167,7 +178,17 @@ async def test_an_unused_profile_is_deleted(db):
     org, owner = await _org(db)
     profile = await _profile(db, org)
     await _agent(db, org, "Elsewhere", draft={"model_profile_id": str(uuid.uuid4())})
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     await ModelProfileService(db).delete_profile(ctx, profile.id)
 
@@ -178,7 +199,17 @@ async def test_an_edit_keeps_the_id_and_a_taken_label_is_refused(db):
     org, owner = await _org(db)
     profile = await _profile(db, org)
     await _profile(db, org, label="Taken")
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ModelProfileService(db)
 
     updated = await service.update_profile(
@@ -234,7 +265,17 @@ async def test_a_delete_waits_for_a_draft_save_in_flight_and_then_sees_it(engine
         profile = await _profile(setup, org)
         agent = await _agent(setup, org, "Helpdesk", draft={"name": "Helpdesk"})
         await setup.commit()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     async with factory() as saving, factory() as deleting:
         row = await saving.get(Agent, agent.id)
@@ -261,7 +302,17 @@ async def test_a_profile_saved_with_a_key_reads_as_keyless_once_the_key_is_gone(
     deleted; the stored intent is what says it is now missing one."""
     org, owner = await _org(db)
     secret_id = await provider_key(db, org.id)
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ModelProfileService(db)
     with_key = await credential_repo.create_profile(
         db,
@@ -315,7 +366,17 @@ async def test_two_edits_cannot_each_take_half_of_what_a_profile_needs(engine: A
             base_url="http://gw.example/v1",
         )
         await setup.commit()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     async with factory() as first, factory() as second:
         await ModelProfileService(first).update_profile(
@@ -341,7 +402,17 @@ async def test_model_pricing_locks_the_credential_before_validation(
     db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, editing: bool
 ) -> None:
     org, owner = await _org(db)
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     key_id = await provider_key(db, org.id)
     models = ModelProfileService(db)
     rates = TokenPricing(input=0, output=0)

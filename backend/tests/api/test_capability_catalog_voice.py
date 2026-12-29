@@ -8,19 +8,26 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
 def member() -> Iterator[None]:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.MEMBER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     yield
     app.dependency_overrides.clear()

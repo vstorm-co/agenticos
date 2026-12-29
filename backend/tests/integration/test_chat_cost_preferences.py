@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Chat price choices are membership scoped and constrained in PostgreSQL."""
 
 from uuid import uuid4
@@ -7,7 +10,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.chat_costs import ChatCostVisibility
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import deployment_settings_repo, member_repo, organization_repo
@@ -33,8 +35,28 @@ async def test_preference_isolation_ceiling_and_reset(db: AsyncSession) -> None:
     )
     await db.flush()
     service = ConsoleExperienceService(db)
-    ctx = AuthContext(user_id=user.id, organization_id=first.id, role="owner")
-    second = AuthContext(user_id=user.id, organization_id=other.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=first.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    second = Principal(
+        user_id=user.id,
+        organization_id=other.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert (
         await service.update(ctx, ConsoleExperienceUpdate(chat_costs=False))
     ).costs.preference is False

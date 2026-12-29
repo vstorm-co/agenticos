@@ -1,10 +1,10 @@
 """Consent for triggers that retain a member's authority beyond their request."""
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 
 
-def require_human_publisher(ctx: AuthContext) -> None:
+def require_human_publisher(ctx: Principal) -> None:
     """A key cannot be persisted as a user-only unattended principal."""
     if ctx.api_key_id is not None:
         raise AuthorizationError(

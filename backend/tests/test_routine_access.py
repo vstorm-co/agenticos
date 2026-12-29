@@ -16,7 +16,6 @@ from pydantic import ValidationError
 from app.agents.capabilities import get as capability
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, PlatformMcpServerRef
 from app.core.audit import set_impersonator
-from app.core.permissions import AuthContext
 from app.schemas.routine_access import (
     RoutineAccessUpdate,
     RoutineCapabilityToolOption,
@@ -34,6 +33,8 @@ from app.schemas.routine_tool_keys import (
     RoutinePlatformToolSetting,
 )
 from app.services import routine_access
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.routine_access import (
     INBOX_FINDING,
     allow_blocked,
@@ -76,8 +77,23 @@ def _option(*, effect: bool, agent: str = "free") -> RoutineCapabilityToolOption
     )
 
 
-def _ctx(role: str = "owner", **update: object) -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role, **update)
+def _ctx(role: str = "owner", **update: object) -> Principal:
+    from dataclasses import replace
+
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
+    return replace(ctx, **update) if update else ctx
 
 
 def test_each_kind_of_setting_and_option_names_the_same_tool() -> None:
@@ -420,13 +436,17 @@ async def test_allowing_an_effect_needs_approvals_decide_and_the_organizations_c
 async def test_a_creators_allow_holds_at_call_time_only_while_they_still_may(
     monkeypatch: pytest.MonkeyPatch, member: object, holds: bool
 ) -> None:
-    from app.services.authz import principals
+    from app.services.authz import principals as principal_mod
 
-    monkeypatch.setattr(principals.member_repo, "get_active", AsyncMock(return_value=member))
+    monkeypatch.setattr(principal_mod.member_repo, "get_active", AsyncMock(return_value=member))
     monkeypatch.setattr(
-        principals.user_repo,
+        principal_mod.user_repo,
         "get_by_id",
-        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+        AsyncMock(
+            return_value=None
+            if member is None
+            else SimpleNamespace(is_active=True, is_app_admin=False)
+        ),
     )
     monkeypatch.setattr(
         routine_access.organization_repo,

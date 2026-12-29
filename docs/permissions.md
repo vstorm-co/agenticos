@@ -413,7 +413,10 @@ its target goes away, so services delete grants alongside the resource.
 
 ## How the layers combine
 
-One formula, in `app/services/access.py`:
+One formula (implemented in `AuthorizationService.authorize` / policies under
+`app/services/authz/`; `app/services/access.py` keeps `ResourceType` metadata,
+grant-level floors, and unrelated helpers such as `can_read_workflow_task` and
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)
@@ -427,7 +430,9 @@ groups they are in.
     Sharing one agent with a Viewer works without promoting them, and a
     Builder's org-wide view is not taken away by the absence of a grant.
 
-`resolve_access` in order:
+For a single row, use `AuthorizationService.authorize` with a principal, action
+and typed target. The engine and organization knowledge bases share the row
+policy in `services/authz/shareable.py`. For a person, the rule is:
 
 ```mermaid
 flowchart TD
@@ -491,13 +496,11 @@ copies of an authorization decision is one that gets fixed once.
 
 ### Listings
 
-`visible_resource_ids` answers the same question for a list, and has one trap
-worth knowing: it returns `None` when the role already reaches everything ("no
-filtering needed") and an **empty list** for a context with no subject. Those are
-opposites, so confusing them would widen a listing to the whole organization at
-exactly the moment it should be narrowed to nothing.
+Use `AuthorizationService.filter_query` on the product query before counting
+or paginating. The engine owns which rows are reachable; the product owns
+search and sort. An organization-wide role still gets a tenant predicate.
 
-`accessible_ids` is the batch counterpart of `resolve_access`: given a page of
+`AuthorizationService.accessible_ids` is the batch counterpart of `authorize`: given a page of
 rows already loaded, it returns the subset the caller may exercise a permission
 on, applying the same `max(role scope, grant)` rule per row but reading every
 grant in one lookup rather than one per row (and none at all when the role
@@ -612,9 +615,9 @@ audience.
     *one* agent, skill or collection must not.
 
     A role gate cannot see the grants on a row, so it would refuse a Viewer
-    holding an explicit `edit` grant before `resolve_access` ever widened their
+    holding an explicit `edit` grant before `authorize` ever widened their
     access - which contradicts "a grant widens what a role allows". Per-resource
-    routes hand the decision to a service that calls `resolve_access`.
+    routes hand the decision to a service that calls `authorize`.
 
     `tests/api/test_platform_routes.py` enforces both halves.
 
@@ -669,7 +672,7 @@ already follow: **the reference is checked once, when the parent is published, a
 the delegate then runs for everyone who can run the parent.**
 
 Concretely, publishing an agent that names a delegate requires the publisher to
-hold `AGENTS_RUN` on that delegate's row - through `resolve_access`, so an explicit
+hold `AGENTS_RUN` on that delegate's row - through `authorize`, so an explicit
 grant counts and a Viewer who was shared one agent can pin it. At run time nothing
 is re-checked: the delegation acts as the same user, in the same organization, on
 the delegate's own published capabilities.
@@ -704,18 +707,18 @@ deployment at all", which no per-row check can. See
 
 ## Contexts with no subject
 
-`AuthContext.user_id` is optional, and that is a statement rather than a
+`Principal.user_id` is optional, and that is a statement rather than a
 convenience. Every run on this platform has a subject: budgets, grants, the audit
 trail and the approval gate all key on one.
 
-- `AuthContext.anonymous()` is the only constructor for such a context, so "where
-  can a subject-less context come from" is a `grep` rather than an audit.
-- Its role is the string `"anonymous"`, deliberately not a member of
-  `OrgRoleName` and not a key of `ROLE_PERMS`, so it can never pick up
-  permissions from a later edit to either.
-- `.permissions` returns `{}` when there is no subject - checked on the subject
-  rather than on the role string, because a subject-less context built with
-  `"owner"` would otherwise reach every row in the organization.
+- `Principal.anonymous()` is the only constructor for such a principal, so "where
+  can a subject-less principal come from" is a `grep` rather than an audit.
+- It has no `active_member_role`, so it can never pick up permissions from
+  `ROLE_PERMS`.
+- `PrincipalService.effective_permissions` returns `{}` when there is no subject -
+  checked on the subject rather than on the role string, because a subject-less
+  principal built with `"owner"` would otherwise reach every row in the
+  organization.
 - `.subject_id` raises `AuthorizationError` rather than returning `None`: an
   authenticated path that got this far has a person, and letting the absence
   travel writes an entry naming nobody - indistinguishable from the two writers
@@ -737,7 +740,7 @@ membership alone kept an offboarded Owner running turns from Slack at Owner. A
 deactivated or departed sender is treated as unlinked instead: refused in a direct
 message, run under the binding in a room.
 
-`AuthContext.channel_identity_id` is who typed it, when that is a chat account
+`Principal.channel_identity_id` is who typed it, when that is a chat account
 rather than a member. It carries no authority - no permission reads it - and
 exists so a channel turn is attributable: it is stamped on `agent_runs`, and
 linking that chat account later attributes those runs to a person without
@@ -776,7 +779,7 @@ these APIs gains nothing.
 - Effective access to one row is `max(role scope, grant)`. **A grant widens; it
   never narrows.**
 - `require(...)` goes on **collection** routes. Anything acting on one row hands
-  the decision to a service that calls `resolve_access`.
+  the decision to a service that calls `authorize`.
 - A page that reads table data is read with its **owner's** access and shared only by
   the owner's consent; widening it is the owner's, and anyone else files a request.
 - A surface with nobody in front of it runs as **whoever published it**, falling
@@ -784,7 +787,7 @@ these APIs gains nothing.
 
 ## Reference
 
-[Permission catalog (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
+[Permission catalog (`Perm`, `Scope`, `Principal`)](reference/permissions.md)
 
 Installation administration through MCP requires the live application-admin flag and a separately approved OAuth `deployment:admin` scope. It is not a `Perm`, role permission or preset. Organization administration alone cannot grant it. Only an explicitly authorized external client receives it; internal agents, routines and ordinary API keys never inherit it. Reauthorize existing connections to opt in. See [MCP administration](mcp.md#administration-through-mcp).
 

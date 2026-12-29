@@ -22,7 +22,6 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.organization import Organization
@@ -37,6 +36,8 @@ from app.db.models.workflow_run import (
     WorkflowRunStatus,
 )
 from app.schemas.virtual_table import ColumnInput, TableCreate, TableRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.workflow_execution import WorkflowExecutionService, context, dispatcher
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
@@ -729,7 +730,20 @@ async def _world(engine: AsyncEngine) -> tuple[tuple[User, Organization], TableR
     async with factory() as db:
         member = await seed_member(db)
         table = await VirtualTableService(db).create_table(
-            AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=member[0].id,
+                organization_id=member[1].id,
+            ),
             TableCreate(name="Guests", columns=[ColumnInput(label="Name", type="text")]),
         )
         await db.commit()

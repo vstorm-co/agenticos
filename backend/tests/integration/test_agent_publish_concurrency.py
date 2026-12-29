@@ -9,7 +9,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun
@@ -21,6 +20,7 @@ from app.schemas.agent_trigger import TriggerUpdate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration._keys import provider_key
 
 pytestmark = pytest.mark.anyio
@@ -51,8 +51,16 @@ async def test_a_routine_edit_and_publication_serialize_without_restoring_creato
     )
     db.add(trigger)
     await db.commit()
-    editor = AuthContext(
-        user_id=creator.id, organization_id=publisher.organization_id, role="member"
+    editor = Principal(
+        user_id=creator.id,
+        organization_id=publisher.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     entered, release = _pause_validation(monkeypatch)
     factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -106,7 +114,7 @@ async def test_a_routine_edit_and_publication_serialize_without_restoring_creato
     )
 
 
-async def _setup(db: AsyncSession, *, published: bool = False) -> tuple[AuthContext, Agent]:
+async def _setup(db: AsyncSession, *, published: bool = False) -> tuple[Principal, Agent]:
     user = User(email=f"{uuid4()}@example.com", hashed_password="x")
     db.add(user)
     await db.flush()
@@ -147,7 +155,17 @@ async def _setup(db: AsyncSession, *, published: bool = False) -> tuple[AuthCont
             )
         )
     await db.commit()
-    return AuthContext(user_id=user.id, organization_id=organization.id, role="owner"), agent
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    ), agent
 
 
 def _pause_validation(monkeypatch: pytest.MonkeyPatch) -> tuple[asyncio.Event, asyncio.Event]:
@@ -155,7 +173,7 @@ def _pause_validation(monkeypatch: pytest.MonkeyPatch) -> tuple[asyncio.Event, a
 
     async def validate(
         self: AgentRegistryService,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         agent_id: UUID | None = None,
@@ -428,7 +446,17 @@ async def test_a_revision_does_not_allow_saving_another_tenants_draft(db: AsyncS
 
     ctx, agent = await _setup(db)
     spec = AgentSpec.model_validate(agent.draft_spec)
-    other = AuthContext(user_id=ctx.user_id, organization_id=uuid4(), role="owner")
+    other = Principal(
+        user_id=ctx.user_id,
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(NotFoundError):
         await AgentRegistryService(db).save_draft(
             other, agent.id, spec, expected_revision=agent_draft_revision(spec)

@@ -43,7 +43,7 @@ from app.core.exceptions import (
     InUseError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import (
     ApiKeySecret,
     AwsCredentialsSecret,
@@ -58,6 +58,8 @@ from app.core.secret_kinds import (
 )
 from app.core.vault import VaultScope
 from app.schemas.model_profile import ModelProfileRead, ModelProfileUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Decision, Execution, Reason
 from app.services.chatgpt_plan import VaultChatGPTCredentials
 from app.services.model_catalog import CatalogModel
 from app.services.model_profile import (
@@ -74,11 +76,17 @@ from app.services.openai_codex import VaultCodexCredentials
 _LIVE_EVALS = "app.services.model_profile.eval_run_repo.count_live_with_model"
 
 
-def _ctx(org_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(org_id=None) -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -932,7 +940,7 @@ class TestAModelInUseIsNotDeleted:
                 new=AsyncMock(return_value=users),
             ),
             patch(
-                "app.services.model_profile.accessible_ids",
+                "app.services.model_profile.AuthorizationService.accessible_ids",
                 new=AsyncMock(return_value={agent.id for agent in visible}),
             ),
             patch("app.services.model_profile.credential_repo.delete_profile") as delete,
@@ -1020,11 +1028,16 @@ class TestEditingAProfileInPlace:
     async def test_changing_priced_transport_settings_requires_budget_authority(
         self, setting: str, scoped_key: bool
     ) -> None:
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+            active_member_role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.CONNECTIONS_MANAGE.value}) if scoped_key else None,
+            deployment_admin_granted=False,
         )
         profile = _profile(ctx, api="chat")
         profile.custom_pricing = {"input": "0", "output": "0"}
@@ -1074,7 +1087,12 @@ class TestEditingAProfileInPlace:
                 new=AsyncMock(return_value=secret),
             ),
             patch(
-                "app.services.model_profile.resolve_access", new=AsyncMock(return_value=visible)
+                "app.services.model_profile.AuthorizationService.authorize",
+                new=AsyncMock(
+                    return_value=Decision(Reason.ALLOWED)
+                    if visible
+                    else Decision(Reason.NOT_ADMITTED)
+                ),
             ) as access,
             patch(
                 "app.services.model_profile.credential_repo.update_profile",
@@ -1137,7 +1155,7 @@ class TestEditingAProfileInPlace:
         assert result is profile
         assert update.await_args.kwargs["update_data"] == {"secret_id": secret.id}
         assert update.await_args.kwargs["organization_id"] == ctx.organization_id
-        assert access.await_args.args[2] is secret
+        assert access.await_args.args[2].row is secret
         assert audit.await_args.kwargs["action"] == "model_profile.updated"
         assert audit.await_args.kwargs["target_id"] == str(profile.id)
         # The names of what changed, never the values: an endpoint can carry
@@ -1151,11 +1169,16 @@ class TestEditingAProfileInPlace:
     async def test_rebinding_a_priced_model_requires_budget_authority(
         self, binding: str, scoped_key: bool
     ) -> None:
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+            active_member_role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.CONNECTIONS_MANAGE.value}) if scoped_key else None,
+            deployment_admin_granted=False,
         )
         profile = _profile(ctx, api="chat", base_url="https://original.example/v1")
         profile.custom_pricing = {"input": "0", "output": "0"}
@@ -1836,7 +1859,7 @@ class TestASignInIsItsOwnersAlone:
     def _key() -> ResolvedCredential:
         return ResolvedCredential(provider="openai", secret=ApiKeySecret(api_key="sk-test-123456"))
 
-    async def _resolve(self, spec: ModelRequestSpec, *, sees: bool, ctx: AuthContext | None = None):
+    async def _resolve(self, spec: ModelRequestSpec, *, sees: bool, ctx: Principal | None = None):
         with (
             patch.object(ModelProfileService, "_resolve_in", AsyncMock(return_value=spec)),
             patch.object(VaultCodexCredentials, "visible_to", AsyncMock(return_value=sees)),
@@ -1901,7 +1924,17 @@ class TestASignInIsItsOwnersAlone:
 
     @pytest.mark.anyio
     async def test_a_caller_with_no_person_behind_it_reaches_nobody_s(self):
-        ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with pytest.raises(AuthorizationError):
             await self._resolve(self._spec(self._sign_in()), sees=True, ctx=ctx)
 
@@ -1931,8 +1964,21 @@ class TestASignInIsItsOwnersAlone:
     async def test_a_stand_in_for_somebody_else_reaches_nobody_s(self, stand_in):
         """The publisher behind a public page, or a key's issuer, is the account a
         run is billed to - not the person asking, whose subscription it is not."""
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER, **stand_in
+        from dataclasses import replace
+
+        ctx = replace(
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            **stand_in,
         )
         with pytest.raises(AuthorizationError):
             await self._resolve(self._spec(self._sign_in()), sees=True, ctx=ctx)
@@ -1940,11 +1986,16 @@ class TestASignInIsItsOwnersAlone:
     @pytest.mark.anyio
     @pytest.mark.security
     async def test_a_restored_key_keeps_api_credentials_but_not_a_private_fallback(self):
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.AGENTS_RUN}),
+            deployment_admin_granted=False,
         )
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=True, ctx=ctx)
@@ -2972,7 +3023,17 @@ async def test_otari_creation_metadata_uses_the_selected_key(endpoint: str | Non
 @pytest.mark.anyio
 @pytest.mark.security
 async def test_otari_profile_metadata_never_forwards_a_builders_hidden_organization_key() -> None:
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.BUILDER)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     selected = _credential(
         ctx, provider="otari", secret=ApiKeySecret(api_key="selected-otari-test")
     )
@@ -3001,7 +3062,7 @@ async def test_otari_profile_metadata_never_forwards_a_builders_hidden_organizat
                 new=AsyncMock(return_value=[hidden, selected]),
             ) as enumerate_keys,
             patch(
-                "app.services.organization_secret.resolve_access",
+                "app.services.organization_secret._authorized",
                 new=AsyncMock(
                     side_effect=lambda _db, _ctx, row, *_args, **_kwargs: row.id == selected.id
                 ),
@@ -3330,11 +3391,16 @@ async def test_model_prices_require_budget_authority_even_when_connections_are_m
 ) -> None:
     from app.schemas.token_pricing import TokenPricing
 
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+        active_member_role=OrgRoleName.OWNER if scoped_key else OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.CONNECTIONS_MANAGE.value}) if scoped_key else None,
+        deployment_admin_granted=False,
     )
     rates = TokenPricing(input="0", output="0")
     service = ModelProfileService(_db())

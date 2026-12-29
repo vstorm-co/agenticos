@@ -17,9 +17,9 @@ from pydantic_ai.workspaces import WorkspaceUnavailableError, WrapperWorkspace
 
 from app.agents.audience import RunAudience
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.services import run_project_workspace as module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.run_project_workspace import RunProjectWorkspace
 from app.services.sandbox_workspace import WorkspaceFlushFailure
 from tests.workspaces import document_workspace
@@ -38,7 +38,12 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module, "get_db_context", session)
     monkeypatch.setattr(module.workspace_repo, "get_for_project", AsyncMock(return_value=None))
     member = AsyncMock(
-        return_value=SimpleNamespace(role="member", is_app_admin=False, role_perms=None)
+        return_value=SimpleNamespace(
+            active_member_role="member",
+            account_is_app_admin=False,
+            custom_role_id=None,
+            role_perms=None,
+        )
     )
     guard = AsyncMock(
         return_value=SimpleNamespace(
@@ -62,7 +67,19 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module, "project_for_workspace", guard)
     monkeypatch.setattr(module, "SandboxWorkspaceService", lambda _: service)
     original = document_workspace()
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     selector = RunProjectWorkspace(
         original,
         ctx,
@@ -110,11 +127,19 @@ async def test_no_publisher_or_subjectless_authority(
 ) -> None:
     selector = RunProjectWorkspace(
         setup.original,
-        AuthContext(
+        Principal(
             user_id=setup.ctx.user_id if unlinked else None,
             organization_id=setup.ctx.organization_id,
-            role="owner",
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             subject_is_publisher_fallback=unlinked,
+            custom_role_id=None,
+            role_perms=None,
         ),
         audience=RunAudience(user_id=setup.ctx.user_id),
         granted_scopes=frozenset({"projects:read", "projects:write"}),
@@ -138,7 +163,7 @@ async def test_an_active_project_run_loses_permissions_when_its_custom_role_chan
 
     original = replace(
         setup.ctx,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
         custom_role_id=uuid4(),
         role_perms=((Perm.PROJECTS_USE, Scope.ALL),),
     )
@@ -157,8 +182,8 @@ async def test_rechecks_membership_role_and_project_on_every_operation(
     setup: SimpleNamespace,
 ) -> None:
     await setup.selector.select(uuid4())
-    assert setup.guard.await_args.args[1].role == "member"
-    assert setup.guard.await_args.args[1].is_app_admin is False
+    assert setup.guard.await_args.args[1].active_member_role == "member"
+    assert setup.guard.await_args.args[1].account_is_app_admin is False
     setup.guard.side_effect = NotFoundError(message="Project not found")
     with pytest.raises(PermissionError, match="Project not found"):
         await setup.selector.workspace.write_text("denied.md", "no")
@@ -321,7 +346,7 @@ async def test_selecting_files_does_not_move_the_agent_command_target(
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
-    agent_root, project_root = tmp_path / "agent", tmp_path / "project"
+    agent_root, project_root = (tmp_path / "agent", tmp_path / "project")
     agent_root.mkdir()
     project_root.mkdir()
     (agent_root / "private.txt").write_text("private agent file")
@@ -552,7 +577,7 @@ async def test_project_text_tools_refuse_symlink_escape_and_reserved_alias(
     assert not (outside / "new").exists()
 
 
-@pytest.mark.parametrize("content", [b"\xff", b"x" * 256_001])
+@pytest.mark.parametrize("content", [b"\xff", b"x" * 256001])
 async def test_project_text_reads_refuse_binary_or_large_files(
     setup: SimpleNamespace, content: bytes
 ) -> None:
@@ -654,7 +679,7 @@ async def test_text_tools_require_selection_and_bound_writes(setup: SimpleNamesp
         await setup.selector.read_text_file("notes.md")
     await setup.selector.select(uuid4())
     with pytest.raises(BadRequestError, match="too large"):
-        await setup.selector.write_file("notes.md", "é" * 128_001)
+        await setup.selector.write_file("notes.md", "é" * 128001)
 
 
 @pytest.mark.parametrize("size", [None, 1])
@@ -667,7 +692,7 @@ async def test_unknown_size_and_growing_text_are_not_silently_read(
         setup.project, "stat", AsyncMock(return_value=SimpleNamespace(is_dir=False, size=size))
     )
     if size is not None:
-        monkeypatch.setattr(setup.project, "read_bytes", AsyncMock(return_value=b"x" * 256_001))
+        monkeypatch.setattr(setup.project, "read_bytes", AsyncMock(return_value=b"x" * 256001))
     with pytest.raises(BadRequestError):
         await setup.selector.read_text_file("note.txt")
 
@@ -826,10 +851,10 @@ async def test_delegation_pins_context_across_parent_switch_race_and_approval_re
     from app.agents.capabilities.subagents._capability import _LazyAgent
     from app.services.agent_runner import PausedRunState
 
-    selected, other = uuid4(), uuid4()
+    selected, other = (uuid4(), uuid4())
     await setup.project.write_text("notes.md", "project A")
     await setup.selector.select(selected)
-    entered, release = asyncio.Event(), asyncio.Event()
+    entered, release = (asyncio.Event(), asyncio.Event())
     project = setup.guard.return_value
 
     async def changing_project(*_args):
@@ -898,7 +923,7 @@ async def test_delegated_agent_executor_is_owned_and_closed_only_by_the_root(
         agent_execution_available=True,
     )
     await root.select(uuid4())
-    first, second = root.snapshot_for_delegate(), root.snapshot_for_delegate()
+    first, second = (root.snapshot_for_delegate(), root.snapshot_for_delegate())
     await first.run(
         [sys.executable, "-c", "from pathlib import Path; Path('child.txt').write_text('one')"],
         timeout=5,
@@ -1106,8 +1131,7 @@ async def test_continued_project_mutations_require_fresh_reads(setup: SimpleName
 
 
 async def test_project_mount_directory_is_server_injected_without_changing_cwd_or_toolchain(
-    setup: SimpleNamespace,
-    tmp_path: Path,
+    setup: SimpleNamespace, tmp_path: Path
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1137,8 +1161,7 @@ async def test_project_mount_directory_is_server_injected_without_changing_cwd_o
 
 
 async def test_selected_project_refuses_an_executor_without_live_mount_before_running(
-    setup: SimpleNamespace,
-    tmp_path: Path,
+    setup: SimpleNamespace, tmp_path: Path
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1175,12 +1198,11 @@ async def test_mount_access_is_revoked_on_project_change_clear_and_close_failure
 
 
 async def test_real_run_owns_mount_supervisor_and_lazy_executor_binding(
-    setup: SimpleNamespace,
-    tmp_path: Path,
+    setup: SimpleNamespace, tmp_path: Path
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
-    binding_id, run_id = uuid4(), uuid4()
+    binding_id, run_id = (uuid4(), uuid4())
     opened = SimpleNamespace(
         workspace=Workspace(LocalWorkspaceBackend(tmp_path)),
         row_id=None,
@@ -1203,8 +1225,7 @@ async def test_real_run_owns_mount_supervisor_and_lazy_executor_binding(
     mounted = f"/project/{uuid4()}"
     supervisor.directory = AsyncMock(return_value=mounted)
     result = await root.run(
-        [sys.executable, "-c", "import os;print(os.environ['PROJECT_DIR'])"],
-        timeout=5,
+        [sys.executable, "-c", "import os;print(os.environ['PROJECT_DIR'])"], timeout=5
     )
     assert result.stdout.strip() == mounted
     assert supervisor.directory.await_args.kwargs["binding_id"] == binding_id
@@ -1212,8 +1233,7 @@ async def test_real_run_owns_mount_supervisor_and_lazy_executor_binding(
 
 
 async def test_mount_commits_attached_uploads_before_first_command_and_only_once(
-    setup: SimpleNamespace,
-    tmp_path: Path,
+    setup: SimpleNamespace, tmp_path: Path
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1254,8 +1274,7 @@ async def test_mount_commits_attached_uploads_before_first_command_and_only_once
 
 
 async def test_mount_never_admits_lease_if_upload_staging_fails(
-    setup: SimpleNamespace,
-    tmp_path: Path,
+    setup: SimpleNamespace, tmp_path: Path
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1291,11 +1310,7 @@ async def test_mount_never_admits_lease_if_upload_staging_fails(
     ],
 )
 async def test_project_actor_intersects_admitted_and_current_key_permissions(
-    setup: SimpleNamespace,
-    monkeypatch: pytest.MonkeyPatch,
-    admitted,
-    current,
-    expected,
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, admitted, current, expected
 ) -> None:
     from dataclasses import replace
 
@@ -1321,10 +1336,7 @@ async def test_project_actor_intersects_admitted_and_current_key_permissions(
 
 @pytest.mark.parametrize(("admitted", "current"), [(True, False), (True, True), (False, True)])
 async def test_project_actor_cannot_gain_internal_key_authority(
-    setup: SimpleNamespace,
-    monkeypatch: pytest.MonkeyPatch,
-    admitted: bool,
-    current: bool,
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, admitted: bool, current: bool
 ) -> None:
     from dataclasses import replace
 
@@ -1336,8 +1348,7 @@ async def test_project_actor_cannot_gain_internal_key_authority(
 
 
 async def test_project_actor_refuses_revoked_key_before_project_lookup(
-    setup: SimpleNamespace,
-    monkeypatch: pytest.MonkeyPatch,
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from dataclasses import replace
 
@@ -1352,9 +1363,7 @@ async def test_project_actor_refuses_revoked_key_before_project_lookup(
 
 
 async def test_mounted_project_is_recorded_as_a_file_origin_before_command_execution(
-    setup: SimpleNamespace,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    setup: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1381,8 +1390,7 @@ async def test_mounted_project_is_recorded_as_a_file_origin_before_command_execu
 
 
 async def test_mount_origin_generation_race_refuses_command_without_inventing_an_origin(
-    setup: SimpleNamespace,
-    tmp_path: Path,
+    setup: SimpleNamespace, tmp_path: Path
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1399,7 +1407,7 @@ async def test_mount_origin_generation_race_refuses_command_without_inventing_an
     selector._project_mount = SimpleNamespace(directory=AsyncMock(side_effect=admitted))
     with pytest.raises(PermissionError, match="workspace changed"):
         await selector.run([sys.executable, "-c", "open('unexpected','w').write('no')"])
-    assert selector.origins == {} and not (tmp_path / "unexpected").exists()
+    assert selector.origins == {} and (not (tmp_path / "unexpected").exists())
 
 
 async def test_nested_project_listing_paths_read_the_listed_file(setup: SimpleNamespace) -> None:
@@ -1419,10 +1427,7 @@ async def test_nested_project_listing_paths_read_the_listed_file(setup: SimpleNa
     "status", ["ready", "transport_unchecked", "gateway_unavailable", "connection_unavailable"]
 )
 async def test_live_gateway_preflight_runs_before_any_command_or_mount_lease(
-    setup: SimpleNamespace,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    status: str,
+    setup: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str
 ) -> None:
     from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
@@ -1472,9 +1477,7 @@ async def test_a_project_file_is_presented_where_it_is_kept_without_a_copy(
     await setup.project.make_dir("Quotes")
     await setup.project.write_bytes("Quotes/proposal.xlsx", b"PK\x03\x04binary")
     before = await setup.project.list_dir("Quotes")
-
     answer = json.loads(await setup.selector.present("Quotes/proposal.xlsx", project=True))
-
     assert answer["presented_file"] == {
         "origin": {
             "kind": "project",
@@ -1496,9 +1499,7 @@ async def test_an_agent_workspace_file_is_presented_by_its_workspace(
     workspace_id = uuid4()
     setup.selector.agent_workspace_id = workspace_id
     await setup.original.write_bytes("report.pdf", b"%PDF-1.7")
-
     answer = json.loads(await setup.selector.present("report.pdf"))
-
     assert answer["presented_file"]["origin"] == {
         "kind": "agent",
         "workspace_id": str(workspace_id),

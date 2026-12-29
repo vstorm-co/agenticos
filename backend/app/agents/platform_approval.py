@@ -49,9 +49,10 @@ async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[st
     if deps.organization_id is None or deps.run_person is None:
         return True
     async with get_db_context() as db:
-        ctx = await PrincipalService(db).for_member(
+        principal = await PrincipalService(db).for_member(
             organization_id=deps.organization_id, user_id=deps.run_person
         )
+        ctx = principal
         if ctx is None:
             return True
         service = TaskService(db)

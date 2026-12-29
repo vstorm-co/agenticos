@@ -112,7 +112,7 @@ DBSession = Annotated[AsyncSession, Depends(get_db_session, scope="function")]
 UserSvc = Annotated[UserService, Depends(get_user_service)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 CurrentAppAdmin = Annotated[User, Depends(_require_app_admin)]
-Auth = Annotated[AuthContext, Depends(get_auth_context)]
+Auth = Annotated[Principal, Depends(get_auth_context)]
 ```
 
 `scope="function"` on `DBSession` is load-bearing. It is what commits the

@@ -92,7 +92,7 @@ template-inherited subsystems have different coverage gates, described below.
   `docs/architecture.md#dispatching-background-work-from-a-request` and the
   `background-task` skill.
 - Collection routes use `require(...)` gates. Per-resource routes for agents, skills
-  and collections delegate to a service using `resolve_access`; a role gate must
+  and collections delegate to a service using `AuthorizationService.authorize`; a role gate must
   not reject access allowed by a resource grant. Follow `permissions-rbac`.
 - Route handlers return `-> Any` and declare `response_model` for serialization.
   Keep service and repository return types precise.
@@ -138,7 +138,8 @@ Skills live in `.claude/skills/<name>/SKILL.md`. Read the skills matching the ta
 | Native SaaS products, provider operations, connected-account OAuth | `native-integration` |
 | A reusable workflow node, ports, retries or handler | `workflow-node` |
 | Changing `AgentSpec`, `SPEC_VERSION` or publish validation | `agent-spec` |
-| Anything authorization | `permissions-rbac` |
+| Anything authorization (current `require` / `authorize` shapes) | `permissions-rbac` |
+| Migrating a type onto `authorize` / `filter_query` / `accessible_ids` (M7) | `authz-engine-migration` |
 | Filling or verifying the M0 authorization inventory | `authz-inventory` |
 | Anything with a credential at rest | `vault-secrets` |
 | MCP servers, or an integration with a SaaS product | `mcp-connections` |

@@ -14,7 +14,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, OrgMcpServerRef
-from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.resource_grant import Visibility
 from app.repositories import (
@@ -34,9 +33,11 @@ from app.services.access import (
     SKILL,
     OwnedResource,
     ResourceType,
-    accessible_ids,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.list_reach import action_for
+from app.services.authz.types import Principal
 
 
 class _NamedResource(OwnedResource, Protocol):
@@ -71,7 +72,7 @@ class KnowledgeReachService:
         self.db = db
 
     async def _reaches(
-        self, ctx: AuthContext, resources: list[OwnedResource], kind: ResourceType
+        self, ctx: Principal, resources: list[OwnedResource], kind: ResourceType
     ) -> dict[UUID, _Reach]:
         grants = await resource_grant_repo.list_for_resources(
             self.db,
@@ -95,14 +96,12 @@ class KnowledgeReachService:
             for row in resources
         }
 
-    async def for_agent(self, ctx: AuthContext, agent_id: UUID) -> AgentKnowledgeReach:
+    async def for_agent(self, ctx: Principal, agent_id: UUID) -> AgentKnowledgeReach:
         """The agent's own reach, and each source its draft binds that the caller may see."""
         agent = await AgentRegistryService(self.db).get(ctx, agent_id)
         return await self.for_spec(ctx, agent, AgentSpec.model_validate(agent.draft_spec))
 
-    async def for_spec(
-        self, ctx: AuthContext, agent: Agent, spec: AgentSpec
-    ) -> AgentKnowledgeReach:
+    async def for_spec(self, ctx: Principal, agent: Agent, spec: AgentSpec) -> AgentKnowledgeReach:
         """The agent's own reach, and each source `spec` binds that the caller may see.
 
         `spec` is any of the agent's specs - a published version's, for what it runs.
@@ -129,8 +128,11 @@ class KnowledgeReachService:
         ]
         sources: list[tuple[KnowledgeSourceKind, _NamedResource, _Reach]] = []
         for kind, resource_type, rows in bound:
-            visible = await accessible_ids(
-                self.db, ctx, rows.values(), resource_type.view, resource_type=resource_type
+            action = action_for(resource_type.key, resource_type.view)
+            if action is None:
+                raise ValueError(f"No authz action for {resource_type.key} view")
+            visible = await AuthorizationService(self.db).accessible_ids(
+                ctx, action, list(rows.values())
             )
             selected = [row for key, row in rows.items() if key in visible]
             reaches = await self._reaches(ctx, list(selected), resource_type)
@@ -146,8 +148,8 @@ class KnowledgeReachService:
         # A server left to the organization is everyone's to see; one narrowed to
         # groups is shown to those it reaches, as the Builder's own list does.
         narrowed = [row for row in servers.values() if row.visibility != Visibility.ORG.value]
-        reached = await accessible_ids(
-            self.db, ctx, narrowed, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        reached = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.MCP_MANAGE, narrowed
         )
         selected_servers = [
             row

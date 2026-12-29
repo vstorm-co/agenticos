@@ -10,12 +10,12 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.agent_trigger import AgentTrigger
 from app.repositories import agent_trigger_repo, session_repo
 from app.repositories import routine_device_wait as device_wait_repo
 from app.schemas.local_target import LocalTarget, RoutineLocalScope
 from app.services import device_hub
+from app.services.authz.types import Principal
 from app.services.routine_sources import activation_intent
 
 
@@ -31,7 +31,7 @@ class RoutineActivationObsolete(ConflictError):
     """The original waiting activation no longer has authority; no model was called."""
 
 
-async def admit_activation(db: AsyncSession, ctx: AuthContext) -> None:
+async def admit_activation(db: AsyncSession, ctx: Principal) -> None:
     """Commit start with the first run, after preparation and before model/effects."""
     if ctx.routine_activation_id is None:
         return
@@ -78,7 +78,7 @@ class _Ready(BaseModel):
     allowed: bool = Field(strict=True)
 
 
-def local_scope(ctx: AuthContext, local: LocalTarget) -> RoutineLocalScope | None:
+def local_scope(ctx: Principal, local: LocalTarget) -> RoutineLocalScope | None:
     if ctx.routine_id is None:
         if local.routine_grant is not None:
             raise AuthorizationError(message="A routine folder grant cannot be used by another run")
@@ -96,7 +96,7 @@ def local_scope(ctx: AuthContext, local: LocalTarget) -> RoutineLocalScope | Non
         ) from exc
 
 
-async def ready(db: AsyncSession, ctx: AuthContext, local: LocalTarget) -> device_hub.Device:
+async def ready(db: AsyncSession, ctx: Principal, local: LocalTarget) -> device_hub.Device:
     """Check the exact paired session and consent before opening a paid run."""
     scope = local_scope(ctx, local)
     if scope is None:
@@ -164,9 +164,7 @@ async def ready(db: AsyncSession, ctx: AuthContext, local: LocalTarget) -> devic
     return device
 
 
-async def follow_signed_in_session(
-    db: AsyncSession, trigger: AgentTrigger, ctx: AuthContext
-) -> None:
+async def follow_signed_in_session(db: AsyncSession, trigger: AgentTrigger, ctx: Principal) -> None:
     """Point a routine's computer at the person's current desktop session.
 
     A routine remembers the session its folder was approved on. Signing in to the

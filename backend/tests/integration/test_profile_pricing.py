@@ -6,25 +6,36 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import credential_repo
 from app.schemas.model_profile import ModelProfileRead, ModelProfileUpdate
 from app.schemas.token_pricing import TokenPricing
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.model_profile import ModelProfileService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def tenant(db: AsyncSession) -> AuthContext:
+async def tenant(db: AsyncSession) -> Principal:
     owner = User(email=f"{uuid4()}@example.test", is_active=True)
     db.add(owner)
     await db.flush()
     org = Organization(name="Pricing", slug=f"pricing-{uuid4()}", created_by_user_id=owner.id)
     db.add(org)
     await db.flush()
-    return AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    return Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.mark.parametrize("setting", ["extra_body", "extra_headers"])
@@ -33,8 +44,16 @@ async def test_only_budget_authority_can_rebind_transport_settings_of_a_saved_pr
     setting: str,
 ) -> None:
     ctx = await tenant(db)
-    builder = AuthContext(
-        user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.BUILDER
+    builder = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     rates = TokenPricing(input="0", output="0")
     profile = await credential_repo.create_profile(

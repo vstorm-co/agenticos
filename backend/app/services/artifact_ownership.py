@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import VoidReason
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -40,12 +40,12 @@ from app.services.artifact_consent import (
 )
 from app.services.artifact_public_data import PublicDataVoid, void_public_data
 from app.services.artifact_requests import held_level, name_of, void_all
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.notifications import NotificationService
 from app.services.sharing import Deferred, ShareChange, register_sharing_guard
 
 
-def may_change_owner(ctx: AuthContext, artifact: Artifact) -> bool:
+def may_change_owner(ctx: Principal, artifact: Artifact) -> bool:
     """Whether `ctx` may hand the page to someone else: the owner, or `artifacts:edit` at
     scope `ALL` (any page, an owner-less one included) - each as themselves.
 
@@ -59,7 +59,7 @@ def may_change_owner(ctx: AuthContext, artifact: Artifact) -> bool:
     )
 
 
-def require_may_change_owner(ctx: AuthContext, artifact: Artifact) -> None:
+def require_may_change_owner(ctx: Principal, artifact: Artifact) -> None:
     """Raise unless :func:`may_change_owner`."""
     if not may_change_owner(ctx, artifact):
         raise AuthorizationError(
@@ -78,7 +78,7 @@ async def _name_of(db: AsyncSession, user_id: UUID) -> str:
 
 
 async def change_owner(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, *, new_owner_user_id: UUID
+    db: AsyncSession, ctx: Principal, artifact: Artifact, *, new_owner_user_id: UUID
 ) -> Artifact:
     """Make `new_owner_user_id` the page's owner. The caller has been held to
     :func:`require_may_change_owner`.
@@ -154,7 +154,7 @@ async def change_owner(
 
 
 async def _confirm_edit_data(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, change: ShareChange
+    db: AsyncSession, ctx: Principal, artifact: Artifact, change: ShareChange
 ) -> None:
     """Hold a grant of `edit_data` to the owner's (or an Owner's or Admin's) own, confirmed
     act, and record the text they confirmed. A grant that is `edit_data` already needs
@@ -210,7 +210,7 @@ class ArtifactSharingGuard:
     :class:`app.services.sharing.SharingGuard`."""
 
     async def before_visibility(
-        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, visibility: Visibility
+        self, db: AsyncSession, ctx: Principal, resource: OwnedResource, visibility: Visibility
     ) -> None:
         """Adopting an owner-less page - making it private - is an ownership change, so it
         is `artifacts:edit` at scope `ALL`, as themselves, and nobody else's, and only a
@@ -220,7 +220,7 @@ class ArtifactSharingGuard:
             require_may_change_owner(ctx, resource)
 
     async def before_share(
-        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, change: ShareChange
+        self, db: AsyncSession, ctx: Principal, resource: OwnedResource, change: ShareChange
     ) -> Deferred | None:
         """Widening who opens a page that reads data is the owner's call, or an Owner's or
         Admin's for them; anyone else who may edit it files a request instead. Narrowing,
@@ -241,7 +241,7 @@ class ArtifactSharingGuard:
             await _confirm_edit_data(db, ctx, resource, change)
         return await ArtifactRequestService(db).widen(ctx, resource, change)
 
-    async def adopt(self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource) -> None:
+    async def adopt(self, db: AsyncSession, ctx: Principal, resource: OwnedResource) -> None:
         """The caller becomes the owner, with every effect of any other ownership change."""
         assert isinstance(resource, Artifact) and ctx.user_id is not None
         if (

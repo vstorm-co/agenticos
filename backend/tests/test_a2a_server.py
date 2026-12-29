@@ -7,16 +7,25 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.schemas.agent import ParkedCall
 from app.services import a2a_server as module
 from app.services.a2a_server import A2AServerService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
 ORG = uuid.uuid4()
-CTX = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
+CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=ORG,
+    active_member_role="member",
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 def _agent(**overrides: Any) -> MagicMock:
@@ -69,9 +78,7 @@ class _Served:
     def __init__(self, agent: MagicMock | None) -> None:
         self.agent = agent
         self.runner = MagicMock(
-            execute=AsyncMock(),
-            parked_calls=AsyncMock(return_value=[]),
-            get_run=AsyncMock(),
+            execute=AsyncMock(), parked_calls=AsyncMock(return_value=[]), get_run=AsyncMock()
         )
         self.conversations = MagicMock(
             for_api_run=AsyncMock(return_value=(uuid.uuid4(), None)),
@@ -110,7 +117,6 @@ class TestTheCard:
         agent = _agent()
         with _Served(agent):
             card = await A2AServerService(MagicMock()).card(agent.id)
-
         wire = card.model_dump(by_alias=True, exclude_none=True)
         assert wire["name"] == "Contracts"
         assert wire["version"] == "4"
@@ -159,9 +165,7 @@ class TestSendingATask:
         served = _Served(_agent())
         run = _run()
         served.runner.execute.return_value = ("Clause 7 is fine.", run)
-
         answer = await _ask(served, _send())
-
         task = answer["result"]
         assert answer["id"] == "req-1"
         assert task["kind"] == "task"
@@ -177,9 +181,7 @@ class TestSendingATask:
         served = _Served(_agent())
         served.runner.execute.return_value = ("ok", _run())
         context = uuid.uuid4()
-
         await _ask(served, _send(contextId=str(context)))
-
         assert served.conversations.for_api_run.await_args.args[1] == context
 
     async def test_a_run_waiting_for_a_person_is_input_required(self) -> None:
@@ -188,9 +190,7 @@ class TestSendingATask:
         served.runner.parked_calls.return_value = [
             ParkedCall(id=uuid.uuid4(), tool_name="send_email", tool_args={})
         ]
-
         task = (await _ask(served, _send()))["result"]
-
         assert task["status"]["state"] == "input-required"
         assert "send_email" in task["status"]["message"]["parts"][0]["text"]
         assert task["artifacts"] == []
@@ -201,9 +201,7 @@ class TestSendingATask:
         served.runner.execute.side_effect = BadRequestError(
             message="The model provider refused", details={"run_id": str(run_id)}
         )
-
         task = (await _ask(served, _send()))["result"]
-
         assert task["id"] == str(run_id)
         assert task["status"]["state"] == "failed"
         assert task["status"]["message"]["parts"][0]["text"] == "The model provider refused"
@@ -213,7 +211,6 @@ class TestSendingATask:
         served.runner.execute.side_effect = BadRequestError(message="Not runnable")
         answer = await _ask(served, _send())
         assert answer["error"]["message"] == "Not runnable"
-        # The thread it opened holds the question alone.
         opened = served.conversations.for_api_run.return_value[0]
         assert served.conversations.delete_conversation.await_args.args == (opened,)
 
@@ -260,9 +257,7 @@ class TestSendingATask:
         served = _Served(_agent())
         body = _send()
         body["params"]["message"]["parts"].append({"kind": kind, "data": {"x": 1}})
-
         answer = await _ask(served, body)
-
         assert answer["error"]["code"] == -32005
         assert kind in answer["error"]["message"]
         served.runner.execute.assert_not_awaited()
@@ -296,10 +291,8 @@ class TestWhoMayRunIt:
         left an empty thread behind."""
         served = _Served(_agent())
         served.registry.get.side_effect = NotFoundError(message="Agent not found")
-
         with pytest.raises(NotFoundError):
             await _ask(served, _send())
-
         served.conversations.for_api_run.assert_not_awaited()
         served.runner.execute.assert_not_awaited()
 
@@ -309,7 +302,6 @@ class TestContinuingATask:
         """The waiting run stays the one waiting; no second run starts."""
         served = _Served(_agent())
         answer = await _ask(served, _send(taskId=str(uuid.uuid4())))
-
         assert answer["error"]["code"] == -32004
         assert "decided in the console" in answer["error"]["message"]
         served.runner.execute.assert_not_awaited()
@@ -328,7 +320,6 @@ class TestReadingATask:
             module.conversation_repo, "last_answer_of_run", AsyncMock(return_value="Hello.")
         ):
             task = (await _ask(served, self._get(str(run.id))))["result"]
-
         assert task["status"]["state"] == "completed"
         assert task["artifacts"][0]["parts"][0]["text"] == "Hello."
 
@@ -355,14 +346,11 @@ class TestReadingATask:
         served = _Served(_agent())
         served.runner.get_run.return_value = _run(agent_id=uuid.uuid4())
         assert (await _ask(served, self._get(str(uuid.uuid4()))))["error"]["code"] == -32001
-
         served.runner.get_run.side_effect = NotFoundError(message="Run not found")
         assert (await _ask(served, self._get(str(uuid.uuid4()))))["error"]["code"] == -32001
 
     @pytest.mark.security
-    async def test_somebody_else_s_task_is_not_found_unless_they_may_read_every_run(
-        self,
-    ) -> None:
+    async def test_somebody_else_s_task_is_not_found_unless_they_may_read_every_run(self) -> None:
         """A task id is not a bearer token: knowing one is not reading its answer."""
         agent = _agent()
         served = _Served(agent)
@@ -371,8 +359,17 @@ class TestReadingATask:
             module.conversation_repo, "last_answer_of_run", AsyncMock(return_value=None)
         ):
             assert (await _ask(served, self._get(str(uuid.uuid4()))))["error"]["code"] == -32001
-
-            operator = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="operator")
+            operator = Principal(
+                user_id=uuid.uuid4(),
+                organization_id=ORG,
+                active_member_role="operator",
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
+            )
             with served:
                 answer = await A2AServerService(MagicMock()).handle(
                     operator, uuid.uuid4(), self._get(str(uuid.uuid4()))

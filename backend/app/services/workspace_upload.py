@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 from pydantic_ai.workspaces import Workspace
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.schemas.workspace import WorkspaceUploadProgress
 from app.services.file_limits import MIB
 
@@ -49,7 +49,7 @@ class WorkspacePart:
 
 
 async def write_workspace_part(
-    workspace: Workspace, ctx: AuthContext, *, binding: str, target: str, part: WorkspacePart
+    workspace: Workspace, ctx: Principal, *, binding: str, target: str, part: WorkspacePart
 ) -> WorkspaceUploadProgress:
     """Bind the staging name to the actor, resource, destination and total size."""
     # Distinguish the member's web session from each API key by its public row UUID.

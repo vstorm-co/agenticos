@@ -7,10 +7,11 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.skill import Skill
 from app.main import app
 from app.services import sharing
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -18,12 +19,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 @pytest.fixture
 def editable_skill(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
-) -> tuple[AuthContext, Skill]:
-    ctx = AuthContext(
+) -> tuple[Principal, Skill]:
+    ctx = Principal(
         user_id=uuid4(),
         organization_id=uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
         key_scopes=frozenset({Perm.SKILLS_EDIT}),
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     row = Skill(
         id=uuid4(),
@@ -47,7 +53,7 @@ def editable_skill(
 
 
 async def test_edit_only_key_receives_the_updated_sharing_state(
-    client: AsyncClient, editable_skill: tuple[AuthContext, Skill]
+    client: AsyncClient, editable_skill: tuple[Principal, Skill]
 ) -> None:
     _, row = editable_skill
     response = await client.patch(
@@ -64,7 +70,7 @@ async def test_edit_only_key_receives_the_updated_sharing_state(
 @pytest.mark.parametrize("method", ["GET", "PATCH"])
 async def test_edit_only_key_cannot_read_or_change_another_tenants_sharing(
     client: AsyncClient,
-    editable_skill: tuple[AuthContext, Skill],
+    editable_skill: tuple[Principal, Skill],
     mock_db_session: AsyncMock,
     method: str,
 ) -> None:
@@ -80,14 +86,19 @@ async def test_edit_only_key_cannot_read_or_change_another_tenants_sharing(
 
 
 async def test_view_only_key_cannot_change_sharing(
-    client: AsyncClient, editable_skill: tuple[AuthContext, Skill], mock_db_session: AsyncMock
+    client: AsyncClient, editable_skill: tuple[Principal, Skill], mock_db_session: AsyncMock
 ) -> None:
     ctx, row = editable_skill
-    view_only = AuthContext(
+    view_only = Principal(
         user_id=ctx.user_id,
         organization_id=ctx.organization_id,
-        role=ctx.role,
+        active_member_role=ctx.active_member_role,
         key_scopes=frozenset({Perm.SKILLS_VIEW}),
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: view_only
     response = await client.patch(

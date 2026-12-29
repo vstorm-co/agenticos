@@ -16,7 +16,7 @@ from sqlalchemy import Connection, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.conversation import Conversation, Message, ToolCall
@@ -26,11 +26,12 @@ from app.repositories import agent_run_repo
 from app.services import mcp_app_approval as module
 from app.services.approvals import ApprovalService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def _seed(db: AsyncSession) -> tuple[AuthContext, ToolCall, ToolApproval]:
+async def _seed(db: AsyncSession) -> tuple[Principal, ToolCall, ToolApproval]:
     user = User(id=uuid4(), email=f"{uuid4().hex}@example.com", hashed_password="x")
     db.add(user)
     await db.flush()
@@ -94,7 +95,17 @@ async def _seed(db: AsyncSession) -> tuple[AuthContext, ToolCall, ToolApproval]:
     db.add(approval)
     await db.commit()
     return (
-        AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.ADMIN),
+        Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.ADMIN,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         call,
         approval,
     )

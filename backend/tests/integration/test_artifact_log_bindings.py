@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.organization import Organization, OrganizationMember
@@ -52,6 +51,7 @@ from app.services.artifact_bindings import (
     reresolve,
 )
 from app.services.artifact_log_bindings import parts_of
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from tests.integration.virtual_table_support import ctx_for, make_org, make_user
 
@@ -74,8 +74,8 @@ class _World:
 
     db: AsyncSession
     org: Organization
-    boss: AuthContext
-    olga: AuthContext
+    boss: Principal
+    olga: Principal
     agent: Agent
     workflow: Workflow
     run: WorkflowRun
@@ -108,7 +108,7 @@ class _World:
         await self.db.flush()
         self.bound = [w.id for w in workflows]
 
-    async def viewer(self, level: Any = None) -> AuthContext:
+    async def viewer(self, level: Any = None) -> Principal:
         """A member holding `level` on the page (read by default) - and nothing else."""
         from app.db.models.resource_grant import GrantLevel
         from app.repositories import resource_grant_repo
@@ -137,11 +137,21 @@ class _World:
         )
         return person
 
-    async def member(self, role: str = "member") -> AuthContext:
+    async def member(self, role: str = "member") -> Principal:
         user = await make_user(self.db)
         self.db.add(OrganizationMember(organization_id=self.org.id, user_id=user.id, role=role))
         await self.db.flush()
-        return AuthContext(user_id=user.id, organization_id=self.org.id, role=role)
+        return Principal(
+            user_id=user.id,
+            organization_id=self.org.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def line(
         self,
@@ -183,8 +193,8 @@ class _World:
         request: WorkflowLogRequest | BindingRequest,
         *,
         name: str = "log",
-        person: AuthContext | None = None,
-        owner: AuthContext | str | None = "person",
+        person: Principal | None = None,
+        owner: Principal | str | None = "person",
         previous: list[Any] | None = None,
     ) -> Any:
         who = person or self.olga
@@ -258,7 +268,7 @@ class _World:
         return version
 
     async def data(
-        self, version: ArtifactVersion, viewer: AuthContext | None = None
+        self, version: ArtifactVersion, viewer: Principal | None = None
     ) -> dict[str, Any]:
         assert self.page_id is not None
         read = await ArtifactService(self.db).data(viewer or self.olga, self.page_id, version.id)
@@ -268,7 +278,7 @@ class _World:
         self,
         bindings: dict[str, Any] | None,
         *,
-        by: AuthContext | None = None,
+        by: Principal | None = None,
         body: str = "<p>v1</p>",
     ) -> artifacts.PublishedArtifact:
         person = by or self.olga

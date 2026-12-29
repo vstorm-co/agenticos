@@ -1,5 +1,4 @@
 """The quota checks, with the database stubbed: where the line is, and what a refusal is.
-
 The counting and the locking are checked against Postgres in
 `tests/integration/test_virtual_table_quotas.py`; these pin the boundary itself and the
 shape of the refusal without a database, so an off-by-one shows here first.
@@ -11,8 +10,9 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables.exceptions import QuotaExceededError
 
@@ -20,8 +20,18 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-def ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+def ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -56,11 +66,9 @@ async def test_a_record_exactly_at_the_limit_is_accepted_and_one_byte_over_is_re
     table = SimpleNamespace(id=uuid.uuid4())
     values = {"a": "xxxx"}
     monkeypatch.setattr(settings, "TABLES_MAX_RECORD_BYTES", quotas.record_size(values))
-
     await quotas.enforce_record_size(ctx, table, values)
     with pytest.raises(QuotaExceededError) as raised:
         await quotas.enforce_record_size(ctx, table, {"a": "xxxxx"})
-
     assert raised.value.details == {"quota": "record_bytes", "limit": quotas.record_size(values)}
     assert audited[0]["details"] == raised.value.details
     assert audited[0]["action"] == "table.quota_refused"
@@ -77,7 +85,6 @@ async def test_the_table_limit_refuses_at_the_ceiling_not_below_it(
 
     monkeypatch.setattr(settings, "TABLES_MAX_PER_ORGANIZATION", 3)
     monkeypatch.setattr(virtual_table_repo, "count_tables", count)
-
     if refused:
         with pytest.raises(QuotaExceededError) as raised:
             await quotas.enforce_table_count(None, ctx)
@@ -106,7 +113,6 @@ async def test_the_record_limit_takes_the_count_lock_and_refuses_at_the_ceiling(
     monkeypatch.setattr(settings, "TABLES_MAX_RECORDS_PER_TABLE", 3)
     monkeypatch.setattr(quotas, "hold_subject", hold)
     monkeypatch.setattr(virtual_table_repo, "count_records_up_to", count)
-
     if refused:
         with pytest.raises(QuotaExceededError) as raised:
             await quotas.enforce_record_count(None, ctx, table)

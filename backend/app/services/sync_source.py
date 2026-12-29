@@ -21,14 +21,15 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.base import Base
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import validate_collection_name
-from app.services.access import SECRET, resolve_access
+from app.db.models.organization_secret import OrganizationSecret
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.background_jobs import enqueue
 from app.services.organization_secret import OrganizationSecretService
 from app.services.rag.connectors import CONNECTOR_REGISTRY, BaseSyncConnector, ConnectionCheck
@@ -40,7 +41,6 @@ from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
-from app.services.authz import PrincipalService
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -52,6 +52,7 @@ from app.schemas.sync_source import (
     SyncSourceUpdate,
 )
 from app.worker.jobs import SYNC_SOURCE, Priority, SyncConnectorSource, sync_source_key
+from app.services.authz import Principal
 
 # `is_active` is how an operator pauses a source; a run refuses a paused one
 # whoever asked for it, and the scheduler already never selects one.
@@ -66,6 +67,21 @@ _CHECK_SECONDS = 20
 _RETIRED_CREDENTIAL_FIELDS = frozenset(
     {"service_account_json", "access_key_id", "secret_access_key"}
 )
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
 
 
 async def _refuse_a_credential_in_the_config(config: dict, connector_type: str) -> None:
@@ -282,7 +298,7 @@ class SyncSourceService:
         self,
         data: SyncSourceCreate,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base: KnowledgeBase | None = None,
     ) -> SyncSourceRead:
         """Create a new sync source.
@@ -353,7 +369,7 @@ class SyncSourceService:
         await self._record(source, "created", ctx=ctx)
         return self._to_read(source, secret_hint=hint)
 
-    async def check_connection(self, data: SyncSourceCheck, *, ctx: AuthContext) -> ConnectionCheck:
+    async def check_connection(self, data: SyncSourceCheck, *, ctx: Principal) -> ConnectionCheck:
         """Test a connection the way a sync would reach it, storing nothing.
 
         The refusals are create's: an unknown connector, a credential in the
@@ -395,7 +411,7 @@ class SyncSourceService:
         return result
 
     async def _target(
-        self, collection_name: str | None, knowledge_base: KnowledgeBase | None, ctx: AuthContext
+        self, collection_name: str | None, knowledge_base: KnowledgeBase | None, ctx: Principal
     ) -> UUID | None:
         """The base a source naming `collection_name` records: the one its caller resolved.
 
@@ -455,7 +471,7 @@ class SyncSourceService:
         source: SyncSource,
         event: str,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         extra: dict[str, object] | None = None,
     ) -> None:
         """Leave a trail for the decision this row *is*.
@@ -505,7 +521,7 @@ class SyncSourceService:
         config: dict[str, object],
         connector_type: str,
         secret_id: UUID | None,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         connection = config.get("connection_id")
         if connection is None:
@@ -563,7 +579,7 @@ class SyncSourceService:
             )
 
     async def _checked_secret(
-        self, secret_id: UUID | None, connector_type: str, ctx: AuthContext
+        self, secret_id: UUID | None, connector_type: str, ctx: Principal
     ) -> str | None:
         """The credential's hint, having checked it is one this caller may bind.
 
@@ -579,19 +595,18 @@ class SyncSourceService:
         shared-secret visibility could otherwise post the id of another member's
         private credential and have the worker unseal it. That is #918 in this
         table, and `AgentRegistryService._binding_problems` is the shape of the
-        answer: `resolve_access(..., Perm.SECRETS_VIEW, resource_type=SECRET)`,
-        with the refusal phrased as a miss so it cannot enumerate the vault.
+        answer: engine `authorize` with `Action.SECRETS_VIEW`, with the
+        refusal phrased as a miss so it cannot enumerate the vault.
 
         The kind is asked because a connector cannot use the wrong one: an S3
         source given a service account fails at sync time, in a worker, with the
         reason in a log rather than on the form that chose it.
 
         **A context with no subject is checked for the tenant only**, because
-        there is nobody to evaluate: `resolve_access` refuses a subjectless
-        context outright, and the one caller that has none is `rag-source-add`,
-        run by whoever has a shell on the deployment. The vault's visibility
-        model is about members of an organization, not about the operator hosting
-        it.
+        there is nobody to evaluate: the engine refuses a subjectless context
+        outright, and the one caller that has none is `rag-source-add`, run by
+        whoever has a shell on the deployment. The vault's visibility model is
+        about members of an organization, not about the operator hosting it.
 
         Answers the vault's four-character hint so a reader can tell which
         credential a source uses without being shown it.
@@ -606,9 +621,7 @@ class SyncSourceService:
         missing = refused_field("secret_id", "No such credential in this organization's vault")
         if row is None:
             raise missing
-        if ctx.user_id is not None and not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if ctx.user_id is not None and not await _authorized(self.db, ctx, row):
             raise missing
         required = CONNECTOR_REGISTRY[connector_type].SECRET_KIND
         if row.kind != required.value:
@@ -624,7 +637,7 @@ class SyncSourceService:
         source_id: str,
         data: SyncSourceClone,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base: KnowledgeBase,
     ) -> SyncSourceRead:
         """Clone an existing integration into a different knowledge base.
@@ -675,7 +688,7 @@ class SyncSourceService:
         return self._to_read(source)
 
     async def _checked_update(
-        self, existing: SyncSource, data: SyncSourceUpdate, ctx: AuthContext
+        self, existing: SyncSource, data: SyncSourceUpdate, ctx: Principal
     ) -> tuple[SyncSourceUpdate, str | None]:
         if (
             existing.collection_name is None
@@ -721,7 +734,7 @@ class SyncSourceService:
         return data.model_copy(update=updates), hint
 
     async def prepare_update(
-        self, source_id: str, data: SyncSourceUpdate, *, ctx: AuthContext
+        self, source_id: str, data: SyncSourceUpdate, *, ctx: Principal
     ) -> PreparedSourceUpdate:
         """Validate without mutation locks; the eventual write checks this snapshot."""
         source = await self.get_source(source_id)
@@ -741,7 +754,7 @@ class SyncSourceService:
         source_id: str,
         data: SyncSourceUpdate,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         prepared: PreparedSourceUpdate | None = None,
         knowledge_base: KnowledgeBase | None = None,
     ) -> SyncSourceRead:
@@ -809,7 +822,7 @@ class SyncSourceService:
         existing: SyncSource,
         updates: dict[str, object],
         knowledge_base: KnowledgeBase | None,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         """Turn a patched `collection_name` into the base the source records, in `updates`.
 
@@ -838,7 +851,7 @@ class SyncSourceService:
                 sync_state=None, last_sync_at=None, last_sync_status=None, last_error=None
             )
 
-    async def delete_source(self, source_id: str, *, ctx: AuthContext) -> None:
+    async def delete_source(self, source_id: str, *, ctx: Principal) -> None:
         """Delete a sync source.
 
         Raises:

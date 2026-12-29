@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
@@ -19,7 +19,8 @@ from app.db.models.user import User
 from app.schemas.custom_role import CustomRoleCreate
 from app.schemas.skill import SkillCreate
 from app.services.access import SKILL
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.custom_role import CustomRoleService
 from app.services.member import MemberService
 from app.services.sharing import SharingService
@@ -35,14 +36,24 @@ async def _person(db: AsyncSession) -> User:
     return user
 
 
-async def _member(db: AsyncSession, organization: Organization, role: str) -> AuthContext:
+async def _member(db: AsyncSession, organization: Organization, role: str) -> Principal:
     person = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=person.id, role=role))
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=organization.id, role=role)
+    return Principal(
+        user_id=person.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _department(db: AsyncSession, organization: Organization, *people: AuthContext) -> Group:
+async def _department(db: AsyncSession, organization: Organization, *people: Principal) -> Group:
     group = Group(organization_id=organization.id, name=f"Dept {uuid.uuid4().hex[:6]}")
     db.add(group)
     await db.flush()
@@ -53,7 +64,7 @@ async def _department(db: AsyncSession, organization: Organization, *people: Aut
     return group
 
 
-async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
+async def _setup(db: AsyncSession) -> tuple[Organization, Principal]:
     owner = await _person(db)
     organization = Organization(
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
@@ -62,12 +73,20 @@ async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return organization, AuthContext(
-        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER
+    return organization, Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
-async def _create(db: AsyncSession, ctx: AuthContext, data: SkillCreate):
+async def _create(db: AsyncSession, ctx: Principal, data: SkillCreate):
     return await SkillService(db).create(
         ctx,
         name=data.name,
@@ -78,7 +97,7 @@ async def _create(db: AsyncSession, ctx: AuthContext, data: SkillCreate):
     )
 
 
-async def _names(db: AsyncSession, ctx: AuthContext) -> list[str]:
+async def _names(db: AsyncSession, ctx: Principal) -> list[str]:
     listing = await SkillService(db).list_readable(ctx)
     return [skill.name for skill in listing.items]
 
@@ -224,7 +243,7 @@ async def test_a_group_keeps_its_icon_and_can_lose_it(db: AsyncSession) -> None:
 class TestKnowledgeReach:
     """An agent shared wider than its knowledge answers everyone from it (#2072)."""
 
-    async def _agent(self, db: AsyncSession, owner: AuthContext, **spec_fields: object):
+    async def _agent(self, db: AsyncSession, owner: Principal, **spec_fields: object):
         from app.agents.spec import AgentSpec
         from app.services.agent_registry import AgentRegistryService
 

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, checked_output_schema
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
 from app.workflows.nodes import _model_step
 
@@ -69,7 +69,7 @@ def _spec(config: AiExtractConfig) -> AgentSpec:
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a model the graph's author may not use."""
     if not isinstance(config, AiExtractConfig):

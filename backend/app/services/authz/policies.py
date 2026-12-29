@@ -1,4 +1,4 @@
-"""Named engine helpers shared by AuthorizationService and thin AuthContext adapters.
+"""Named engine helpers shared by AuthorizationService and permission lookups.
 
 `app_admin_bypass` is the single rule for whether an account admin gets every
 permission at this check. Call sites must not re-derive it from `is_app_admin`
@@ -6,7 +6,6 @@ alone when they have principal facts.
 """
 
 from app.core.permissions import (
-    AuthContext,
     OrgRoleName,
     Perm,
     RoleGrants,
@@ -90,14 +89,15 @@ def grantable_for_issuance(
     return frozenset(perm for perm in held if perm not in _NOT_GRANTABLE_ON_KEY)
 
 
-def can_create_run_artifact(member: AuthContext | None) -> bool:
+def can_create_run_artifact(member: Principal | None) -> bool:
     """Can this current membership publish a new page through an Apps-enabled agent?
 
     Built-in roles have always been able to publish through an authorized run,
     including an Operator who cannot save a chat visual directly. Custom roles
     opt in through the create permission. A missing membership grants neither.
     """
-    return member is not None and (
-        member.role in OrgRoleName
-        or role_has(member.role, Perm.ARTIFACTS_CREATE, member.role_perms)
+    if member is None or member.active_member_role is None:
+        return False
+    return member.active_member_role in OrgRoleName or role_has(
+        member.active_member_role, Perm.ARTIFACTS_CREATE, member.role_perms
     )

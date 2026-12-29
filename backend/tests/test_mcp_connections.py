@@ -72,7 +72,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.core.pinned_http import PinnedAsyncClient
 from app.core.secret_kinds import GithubOAuthAppSecret
 from app.core.vault import VaultScope, seal, unseal
@@ -88,6 +88,8 @@ from app.schemas.mcp_connection import (
 )
 from app.services import impersonation as impersonation_service
 from app.services import mcp_connection as mcp_connection_service
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.impersonation import ActiveImpersonation
 from app.services.mcp_catalog import BY_KEY, CatalogEntry
 from app.services.mcp_connection import (
@@ -220,7 +222,6 @@ def _seal_into(conn: McpConnection, plaintext: str) -> str:
 
 def _open_from(conn: McpConnection, ciphertext: str) -> str:
     return unseal(ciphertext, scope=connection_scope(conn), key_version=conn.secret_key_version)
-
 
 _PREFIX_CASES = json.loads(
     (Path(__file__).resolve().parents[2] / "frontend/src/lib/mcp-tool-prefix.cases.json").read_text(
@@ -3677,10 +3678,17 @@ class TestMcpConnectionService:
     async def test_own_scope_cannot_replace_or_reconfigure_a_shared_portal(
         self, service: McpConnectionService
     ) -> None:
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid4(),
             organization_id=uuid4(),
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            custom_role_id=uuid4(),
             role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
         )
         with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
@@ -3706,17 +3714,24 @@ class TestMcpConnectionService:
         data = McpFieldTemplate(
             name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
         )
-        restricted = AuthContext(
+        restricted = Principal(
             user_id=uuid4(),
             organization_id=org,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            custom_role_id=uuid4(),
             role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
         )
         for definition, revision in ((data, None), (data, "current"), (None, "current")):
             with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
                 await service.publish_template(restricted, "help", definition, revision)
         lock.assert_not_awaited()
-        builder = AuthContext(user_id=uuid4(), organization_id=org, role=OrgRoleName.BUILDER)
+        builder = Principal(user_id=uuid4(), organization_id=org, active_member_role=OrgRoleName.BUILDER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         with pytest.raises(NotFoundError, match="Organization not found"):
             await service.publish_template(builder, "help", None, "current")
         lock.assert_awaited_once_with(service.db, org)
@@ -3735,7 +3750,7 @@ class TestMcpConnectionService:
         from app.services.agent_registry import AgentRegistryService
 
         user = uuid4()
-        ctx = AuthContext(user_id=user, organization_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = Principal(user_id=user, organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         org = Organization(id=ctx.organization_id)
         monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))
         locked = AsyncMock(return_value=org)
@@ -3749,7 +3764,7 @@ class TestMcpConnectionService:
             name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
         )
         with pytest.raises(AuthorizationError):
-            await service.publish_template(AuthContext.anonymous(org.id), "help", data, None)
+            await service.publish_template(Principal.anonymous(org.id), "help", data, None)
         with pytest.raises(BadRequestError):
             await service.publish_template(ctx, "HELP", data, None)
         with pytest.raises(BadRequestError):
@@ -3771,7 +3786,7 @@ class TestMcpConnectionService:
         ref = PersonalMcpServerRef(account="personal", catalog_key=published.key)
         registry = AgentRegistryService(service.db)
         assert not await registry._mcp_problems(ctx, [ref], taken={})
-        other = AuthContext(user_id=user, organization_id=uuid4(), role=OrgRoleName.OWNER)
+        other = Principal(user_id=user, organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         assert await registry._mcp_problems(other, [ref], taken={})
         assert (
             await mcp_connection_service._own_specs(
@@ -4743,7 +4758,17 @@ class TestMcpConnectionService:
     async def test_org_oauth_start_is_refused_under_an_impersonation(self, service, repo):
         """The organization start binds a grant the same way, so it takes the same
         refusal - before any discovery or row - the org half of #1438 (#1490)."""
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with _impersonating(), pytest.raises(AuthorizationError):
             await service.oauth_start_for_org(ctx, name="shared", url="https://srv/mcp")
         repo.create_org_scoped.assert_not_called()
@@ -4752,7 +4777,17 @@ class TestMcpConnectionService:
     async def test_org_github_oauth_start_is_refused_under_an_impersonation(self, service, repo):
         """The GitHub org start skips `_oauth_start`, so it carries its own guard -
         refused before the org's OAuth-app credentials are even read (#1490)."""
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with _impersonating(), pytest.raises(AuthorizationError):
             await service.oauth_start_for_org_github(ctx, portal_key="any-portal")
         repo.create_org_scoped.assert_not_called()
@@ -4761,7 +4796,17 @@ class TestMcpConnectionService:
     async def test_polled_portal_oauth_start_is_refused_under_an_impersonation(self, service, repo):
         """The polled-portal start skips `_oauth_start` too, so it carries its own
         guard - the third org route #1438's single guard would have missed (#1490)."""
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with _impersonating(), pytest.raises(AuthorizationError):
             await service.oauth_start_for_polled_portal(ctx, portal_key="any-portal")
         repo.create_org_scoped.assert_not_called()
@@ -5814,8 +5859,18 @@ class TestOrganizationConnections:
     """
 
     @pytest.fixture
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    def ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.fixture
     def service(self):
@@ -5857,7 +5912,7 @@ class TestOrganizationConnections:
         monkeypatch.setattr(mcp_connection_service, "record_audit", recorder)
         return recorder
 
-    def _org_connection(self, ctx: AuthContext, **overrides) -> McpConnection:
+    def _org_connection(self, ctx: Principal, **overrides) -> McpConnection:
         return _connection(
             scope="org",
             user_id=None,
@@ -5903,7 +5958,7 @@ class TestOrganizationConnections:
     async def test_own_scope_cannot_manage_another_creators_org_server(
         self,
         service: McpConnectionService,
-        ctx: AuthContext,
+        ctx: Principal,
         repo: MagicMock,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -5911,7 +5966,7 @@ class TestOrganizationConnections:
 
         manager = replace(
             ctx,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
             custom_role_id=uuid4(),
             role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
         )
@@ -6985,6 +7040,8 @@ class TestAPreRegisteredClientIsRefusedBeforeItIsStaged:
         ),
     ],
 )
+
+
 async def test_dynamic_registration_follows_the_servers_auth_methods(
     monkeypatch: pytest.MonkeyPatch,
     supported_methods: list[str] | None,
@@ -7608,8 +7665,18 @@ class TestWebhookAccessToken:
     falls back to manual rather than registering with a scope it never had."""
 
     @staticmethod
-    def _ctx() -> AuthContext:
-        return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    def _ctx() -> Principal:
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.mark.anyio
     async def test_a_connection_without_the_scope_yields_no_token(self, monkeypatch):
@@ -7660,7 +7727,17 @@ class TestPortalGrantLookup:
         cannot see, so the catalog resolves it here - always against the
         caller's tenant, never a raw key alone."""
         service = McpConnectionService(AsyncMock())
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         grant = _connection(scope="org")
         lookup = AsyncMock(return_value=grant)
         monkeypatch.setattr(mcp_connection_service.mcp_connection_repo, "get_portal_grant", lookup)
@@ -7678,7 +7755,17 @@ class TestPortalGrantById:
     @pytest.mark.anyio
     async def test_the_orgs_own_grant_is_returned(self, monkeypatch):
         service = McpConnectionService(AsyncMock())
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         grant = _connection(scope="org")
         monkeypatch.setattr(
             mcp_connection_service.mcp_connection_repo,
@@ -7692,7 +7779,17 @@ class TestPortalGrantById:
         """The same unprobeable refusal every org-scoped lookup gives: a trigger
         created against another tenant's mailbox grant reads as missing."""
         service = McpConnectionService(AsyncMock())
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         monkeypatch.setattr(
             mcp_connection_service.mcp_connection_repo,
             "get_org_scoped_portal_by_id",
@@ -7714,8 +7811,18 @@ class TestGithubPortalOAuth:
     pytestmark = pytest.mark.anyio
 
     @pytest.fixture
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    def ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.fixture
     def service(self):
@@ -7889,7 +7996,7 @@ class TestGithubPortalOAuth:
     ) -> None:
         from app.repositories import resource_grant_repo
 
-        builder = replace(ctx, role=OrgRoleName.BUILDER)
+        builder = replace(ctx, active_member_role=OrgRoleName.BUILDER)
         repo.get_org_scoped_by_catalog_key.return_value = _connection(
             scope="org",
             organization_id=ctx.organization_id,
@@ -7930,7 +8037,7 @@ class TestGithubPortalOAuth:
         repo.get_by_oauth_state.return_value = pending
         limited = replace(
             ctx,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
             custom_role_id=uuid4(),
             role_perms=() if change == "permission" else ((Perm.MCP_MANAGE, Scope.OWN),),
         )
@@ -7952,8 +8059,16 @@ class TestGithubPortalOAuth:
         from app.services.authz import PrincipalService
 
         organization_id = uuid4()
-        initiator = AuthContext(
-            user_id=uuid4(), organization_id=organization_id, role=OrgRoleName.OWNER
+        initiator = Principal(
+            user_id=uuid4(),
+            organization_id=organization_id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=initiator))
         pending = _connection(
@@ -8054,8 +8169,18 @@ class TestPolledPortalOAuth:
     pytestmark = pytest.mark.anyio
 
     @pytest.fixture
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    def ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.fixture
     def service(self):
@@ -8244,8 +8369,18 @@ class TestStartingOutlooksConsent:
     pytestmark = pytest.mark.anyio
 
     @pytest.fixture
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    def ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.fixture
     def service(self, monkeypatch):
@@ -8587,6 +8722,8 @@ class TestPortalReadToken:
 @pytest.mark.parametrize(
     "content", ["vendor error with secret", "{}", "[]", '{"error":"wrong shape"}']
 )
+
+
 async def test_platform_adapter_does_not_reclassify_unexpected_failures(content):
     from unittest.mock import AsyncMock, MagicMock
 

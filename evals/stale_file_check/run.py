@@ -31,7 +31,6 @@ from sqlalchemy import event
 from app.agents.audience import RunAudience
 from app.agents.capabilities.sandbox._stale import STALE_CHECKED_BYTES
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
@@ -45,6 +44,7 @@ from app.db.session import (
 from app.repositories import agent_workspace as workspace_repo
 from app.schemas.sandbox_connection import SandboxConnectionCreate
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.run_project_workspace import RunProjectWorkspace
 from app.services.sandbox_connection import SandboxConnectionService
 
@@ -145,7 +145,7 @@ def _document_workspace() -> Workspace:
     return Workspace(backend)
 
 
-async def _owner(sandboxd_url: str | None) -> tuple[AuthContext, UUID | None]:
+async def _owner(sandboxd_url: str | None) -> tuple[Principal, UUID | None]:
     """A fresh organization and its owner; with a sandbox service, its default connection."""
     async with get_db_context() as db:
         user = User(id=uuid4(), email=f"{uuid4()}@example.com", hashed_password="x", is_active=True)
@@ -160,11 +160,11 @@ async def _owner(sandboxd_url: str | None) -> tuple[AuthContext, UUID | None]:
             OrganizationMember(id=uuid4(), organization_id=org.id, user_id=user.id, role="owner")
         )
         await db.flush()
+        owner = PrincipalService(db).for_provisioning_owner(
+            organization_id=org.id, owner_id=user.id
+        )
         connection_id = None
         if sandboxd_url is not None:
-            owner = PrincipalService(db).for_provisioning_owner(
-                organization_id=org.id, owner_id=user.id
-            )
             service = SandboxConnectionService(db)
             secret = await service.secrets.create(
                 owner,
@@ -185,10 +185,10 @@ async def _owner(sandboxd_url: str | None) -> tuple[AuthContext, UUID | None]:
             )
             connection_id = connection.id
         await db.commit()
-    return AuthContext(user_id=user.id, organization_id=org.id, role="owner"), connection_id
+    return owner, connection_id
 
 
-async def _project(ctx: AuthContext, backend: Backend, connection_id: UUID | None) -> UUID:
+async def _project(ctx: Principal, backend: Backend, connection_id: UUID | None) -> UUID:
     async with get_db_context() as db:
         project = Project(
             id=uuid4(),
@@ -205,7 +205,7 @@ async def _project(ctx: AuthContext, backend: Backend, connection_id: UUID | Non
         return project.id
 
 
-async def _run(ctx: AuthContext, project_id: UUID) -> RunProjectWorkspace:
+async def _run(ctx: Principal, project_id: UUID) -> RunProjectWorkspace:
     run = RunProjectWorkspace(
         _document_workspace(),
         ctx,
@@ -227,7 +227,7 @@ async def _timed(check: Callable[[], Awaitable[object]], count: int) -> list[flo
 
 async def measure(
     case: Case,
-    ctx: AuthContext,
+    ctx: Principal,
     connection_id: UUID | None,
     *,
     series: int,

@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.mcp_registry_server import McpRegistryServer
 from app.db.models.mcp_server_check import CheckOutcome, McpServerCheck
@@ -20,6 +20,8 @@ from app.repositories import (
     resource_grant_repo,
 )
 from app.services import mcp_catalog, mcp_listing
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_catalog import CatalogAuth, CatalogEntry
 
 pytestmark = pytest.mark.anyio
@@ -36,8 +38,18 @@ class ListingRepositories:
 
 
 @pytest.fixture
-def caller() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+def caller() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -80,7 +92,7 @@ def repositories(monkeypatch: pytest.MonkeyPatch) -> ListingRepositories:
 
 
 def _connection(
-    caller: AuthContext,
+    caller: Principal,
     *,
     name: str,
     url: str,
@@ -159,7 +171,7 @@ async def test_personal_templates_belong_to_one_organization(caller, repositorie
 
 
 async def test_connected_includes_custom_and_off_page_servers_without_catalog_search(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -184,7 +196,7 @@ async def test_connected_includes_custom_and_off_page_servers_without_catalog_se
 
 
 async def test_accounts_share_one_card_using_catalog_key_then_url_then_legacy_name(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -217,7 +229,7 @@ async def test_accounts_share_one_card_using_catalog_key_then_url_then_legacy_na
 
 
 async def test_custom_card_identity_survives_removing_its_first_account(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -252,7 +264,7 @@ async def test_custom_card_identity_survives_removing_its_first_account(
     ],
 )
 async def test_distinct_custom_endpoints_keep_their_own_cards_and_urls(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -281,7 +293,7 @@ async def test_distinct_custom_endpoints_keep_their_own_cards_and_urls(
 
 @pytest.mark.parametrize("state", ["all", "connected"])
 async def test_search_finds_a_custom_group_by_another_accounts_name(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -309,7 +321,7 @@ async def test_search_finds_a_custom_group_by_another_accounts_name(
     [("token", "token-account"), ("oauth", "oauth-account"), ("none", "open-account")],
 )
 async def test_sign_in_filter_matches_any_account_in_a_custom_group(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -335,7 +347,7 @@ async def test_sign_in_filter_matches_any_account_in_a_custom_group(
 
 @pytest.mark.parametrize("state", ["all", "connected"])
 async def test_a_custom_server_bookmark_resolves_its_opaque_key_without_losing_accounts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -357,7 +369,7 @@ async def test_a_custom_server_bookmark_resolves_its_opaque_key_without_losing_a
 
 
 async def test_connected_resolves_only_saved_registry_identities_even_after_a_failed_check(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -386,7 +398,7 @@ async def test_connected_resolves_only_saved_registry_identities_even_after_a_fa
 
 
 async def test_a_registry_key_collision_keeps_curated_metadata_and_one_connected_card(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -408,7 +420,7 @@ async def test_a_registry_key_collision_keeps_curated_metadata_and_one_connected
 
 
 async def test_a_self_hosted_catalog_server_keeps_its_saved_account_with_a_configured_url(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -431,7 +443,7 @@ async def test_a_self_hosted_catalog_server_keeps_its_saved_account_with_a_confi
 
 
 async def test_connected_paginates_servers_after_grouping_accounts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -470,7 +482,7 @@ async def test_connected_paginates_servers_after_grouping_accounts(
     ],
 )
 async def test_connected_combines_search_category_and_sign_in_before_counting(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -504,7 +516,7 @@ async def test_connected_combines_search_category_and_sign_in_before_counting(
 
 
 async def test_sign_in_filter_excludes_the_unchecked_registry_token_guess(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -527,13 +539,21 @@ async def test_sign_in_filter_excludes_the_unchecked_registry_token_guess(
 
 
 async def test_builder_sees_organization_audience_owner_and_grants_without_private_leaks(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
 ) -> None:
-    builder = AuthContext(
-        user_id=caller.user_id, organization_id=caller.organization_id, role=OrgRoleName.BUILDER
+    builder = Principal(
+        user_id=caller.user_id,
+        organization_id=caller.organization_id,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     public, owned, granted, denied = [
         _connection(
@@ -557,13 +577,21 @@ async def test_builder_sees_organization_audience_owner_and_grants_without_priva
 
 
 async def test_member_without_organization_management_sees_only_personal_accounts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
 ) -> None:
-    member = AuthContext(
-        user_id=caller.user_id, organization_id=caller.organization_id, role=OrgRoleName.MEMBER
+    member = Principal(
+        user_id=caller.user_id,
+        organization_id=caller.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     personal = _connection(
         caller, name="own-account", key=catalog[-1].key, url=catalog[-1].url, scope="user"
@@ -579,13 +607,13 @@ async def test_member_without_organization_management_sees_only_personal_account
 
 
 async def test_a_context_without_a_subject_has_no_connected_accounts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
 ) -> None:
     found = await mcp_listing.page(
-        mock_db_session, ctx=AuthContext.anonymous(caller.organization_id), state="connected"
+        mock_db_session, ctx=Principal.anonymous(caller.organization_id), state="connected"
     )
 
     assert found.items == ()
@@ -596,16 +624,21 @@ async def test_a_context_without_a_subject_has_no_connected_accounts(
 
 
 async def test_a_key_without_personal_run_scope_does_not_read_personal_accounts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
 ) -> None:
-    scoped_key = AuthContext(
+    scoped_key = Principal(
         user_id=caller.user_id,
         organization_id=caller.organization_id,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_VIEW}),
+        deployment_admin_granted=False,
     )
 
     found = await mcp_listing.page(mock_db_session, ctx=scoped_key, state="connected")
@@ -617,7 +650,7 @@ async def test_a_key_without_personal_run_scope_does_not_read_personal_accounts(
 
 
 async def test_all_counts_custom_servers_and_pages_them_after_the_catalog(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -638,7 +671,7 @@ async def test_all_counts_custom_servers_and_pages_them_after_the_catalog(
 
 
 async def test_not_connected_excludes_curated_accounts_before_pagination_and_counts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -663,7 +696,7 @@ async def test_not_connected_excludes_curated_accounts_before_pagination_and_cou
 
 
 async def test_a_saved_exact_key_precedes_related_results_in_a_bounded_bookmark_lookup(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -693,7 +726,7 @@ async def test_a_saved_exact_key_precedes_related_results_in_a_bounded_bookmark_
 async def test_exact_curated_keys_match_when_the_slug_is_absent_from_display_metadata(
     state: Literal["all", "connected", "not-connected"],
     query: str,
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -727,7 +760,7 @@ async def test_exact_curated_keys_match_when_the_slug_is_absent_from_display_met
 @pytest.mark.parametrize("state", ["all", "connected"])
 async def test_pruned_registry_metadata_does_not_rename_a_saved_server_bookmark(
     state: Literal["all", "connected"],
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     mock_db_session: AsyncSession,
@@ -778,7 +811,7 @@ def test_an_old_self_hosted_check_does_not_hide_the_new_remote_bigquery() -> Non
 
 
 async def test_gallery_allow_list_is_applied_before_curated_paging_and_registry_queries(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     monkeypatch: pytest.MonkeyPatch,
@@ -799,14 +832,14 @@ async def test_gallery_allow_list_is_applied_before_curated_paging_and_registry_
 
 
 async def test_only_organization_connections_approve_gallery_choices_without_revealing_private_accounts(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.schemas.console_catalogs import CatalogPolicy
 
-    caller = replace(caller, role="member")
+    caller = replace(caller, active_member_role="member")
     public = _connection(caller, name="Approved", url=catalog[0].url, key=catalog[0].key)
     private = _connection(
         caller,
@@ -833,7 +866,7 @@ async def test_only_organization_connections_approve_gallery_choices_without_rev
 
 
 async def test_empty_gallery_keeps_existing_personal_bindings_manageable(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     monkeypatch: pytest.MonkeyPatch,
@@ -861,7 +894,7 @@ async def test_empty_gallery_keeps_existing_personal_bindings_manageable(
 
 
 async def test_unrestricted_metadata_stays_the_curated_catalog(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
 ) -> None:
@@ -870,14 +903,14 @@ async def test_unrestricted_metadata_stays_the_curated_catalog(
 
 
 async def test_approved_custom_org_server_is_discoverable_without_org_management(
-    caller: AuthContext,
+    caller: Principal,
     catalog: tuple[CatalogEntry, ...],
     repositories: ListingRepositories,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.schemas.console_catalogs import CatalogPolicy
 
-    member = replace(caller, role="member")
+    member = replace(caller, active_member_role="member")
     account = _connection(member, name="Approved custom", url="https://custom.example.test/mcp")
     repositories.organization.return_value = ([account], 1)
     monkeypatch.setattr(

@@ -354,7 +354,7 @@ from app.core.exceptions import (
 )
 from app.core.logfire_setup import tracing_person
 from app.core.memory_keys import room_owner_key
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
@@ -422,7 +422,6 @@ from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
 from app.schemas.user import WorkingHours
 from app.services import change_feed
-from app.services.access import SKILL, accessible_ids
 from app.services.agent_registry import (
     DEFAULT_GRANTED_SCOPES,
     DELEGATION_CAPABILITY_ID,
@@ -452,7 +451,7 @@ from app.services.attachments import (
     find_earlier_attachments,
     restore_earlier_attachments,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, Principal, PrincipalService
 from app.services.channel_link import mcp_servers_link
 from app.services.channels.attachments import (
     ChannelFileBudget,
@@ -1647,7 +1646,7 @@ class ApprovalChannel:
     approval channel, and standing consent must not become the way a schedule
     approves itself."""
 
-    full_chat_consent: AuthContext | None = None
+    full_chat_consent: Principal | None = None
     """The signed-in person who selected full approval in the web composer.
     Keep the old optional grant separate so older clients and parked runs
     cannot acquire broader consent during an upgrade."""
@@ -2092,7 +2091,7 @@ _UNATTENDED = frozenset(
 )
 
 
-def _unattended(ctx: AuthContext, *, surface: RunSurface, routine: bool) -> bool:
+def _unattended(ctx: Principal, *, surface: RunSurface, routine: bool) -> bool:
     """Whether nobody follows the run to answer an approval (#3959).
 
     A routine, a watch, an event trigger, a schedule, the platform's own initiative
@@ -2140,7 +2139,7 @@ _NOBODY_WRITING = frozenset(
 
 
 def _with_the_person(
-    ctx: AuthContext, audience: RunAudience, *, surface: RunSurface, routine: bool
+    ctx: Principal, audience: RunAudience, *, surface: RunSurface, routine: bool
 ) -> bool:
     """Whether the run is a conversation with the person it is for (#3959).
 
@@ -2173,7 +2172,7 @@ class _StateRequest:
     names: frozenset[str]
     agent_id: UUID
     time_zone: str
-    owner: AuthContext | None
+    owner: Principal | None
     """The run's own person, as `_run_owner_context` rebuilds them on a resume."""
     private: bool
 
@@ -2573,7 +2572,7 @@ class PreparedRun:
     one fails by silently answering a different question rather than by raising.
     """
 
-    ctx: AuthContext | None = None
+    ctx: Principal | None = None
     """Who ran it, for recording a proposal in `finish`.
 
     A workspace flush needs no tenant - it writes a row it already holds - but a
@@ -3390,7 +3389,7 @@ _CHANNEL_SURFACES = CHANNEL_SURFACES
 
 
 def _routine_source(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     surface: RunSurface,
     conversation_id: UUID | None,
@@ -4107,8 +4106,8 @@ class _Delegation:
     was meant to go.
     """
 
-    ctx: AuthContext
-    models_ctx: AuthContext
+    ctx: Principal
+    models_ctx: Principal
     """Who the tree's models are resolved for - whose ChatGPT sign-in they may spend.
 
     `ctx` except on a resume, where `ctx` is the approver's and this is the run's
@@ -4259,31 +4258,36 @@ def _personal_mcp_check(
     return check
 
 
-def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], Awaitable[None]]:
+def _catalog_delegate_access(ctx: Principal, agent_id: UUID) -> Callable[[], Awaitable[None]]:
     async def check() -> None:
         from app.services.authz import PrincipalService
 
         if ctx.user_id is None or not ctx.runs_for_member:
             raise AuthorizationError(message="Discovered delegates need an identified member")
         async with get_db_context() as db:
-            current = await PrincipalService(db).for_member(
+            principal = await PrincipalService(db).for_member(
                 organization_id=ctx.organization_id, user_id=ctx.user_id
             )
+            current = principal
             if current is None:
                 raise AuthorizationError(message="The delegation's member is no longer active")
-            # Only a loss refuses. The chat socket builds its context from the
+            # Only a loss refuses. The chat socket builds its principal from the
             # membership row alone, so a deployment admin runs there without the
             # flag; reading it back from the user must neither refuse them nor
             # lend the delegate more than the run itself holds. Keep the run's
             # execution (and deployment-admin fact): for_member defaults to
             # request, which would re-admit app-admin bypass on a deferred job.
-            if current.role != ctx.role or (ctx.is_app_admin and not current.is_app_admin):
+            if (current.active_member_role or "") != (ctx.active_member_role or "") or (
+                ctx.account_is_app_admin and not current.account_is_app_admin
+            ):
                 raise AuthorizationError(message="Delegation authority changed; start a new run")
             current = replace(
                 current,
-                is_app_admin=ctx.is_app_admin,
+                account_is_app_admin=ctx.account_is_app_admin,
                 deployment_admin_granted=ctx.deployment_admin_granted,
                 execution=ctx.execution,
+                credential=ctx.credential,
+                impersonator_id=ctx.impersonator_id,
                 api_key_id=ctx.api_key_id,
                 key_scopes=ctx.key_scopes,
                 key_internal=ctx.key_internal,
@@ -4687,7 +4691,7 @@ def _mirage_config(spec: AgentSpec) -> MirageConfig | None:
     return None
 
 
-def _key_may_continue(ctx: AuthContext, run: AgentRun) -> bool:
+def _key_may_continue(ctx: Principal, run: AgentRun) -> bool:
     """Whether an organization key may read and answer the questions of its issuer's run.
 
     An owner check alone lets any of the issuer's keys through - a key holds its
@@ -4735,7 +4739,7 @@ async def platform_name(db: AsyncSession) -> str:
     return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
-def _is_room(conversation: Conversation | None, ctx: AuthContext) -> bool:
+def _is_room(conversation: Conversation | None, ctx: Principal) -> bool:
     """Whether `conversation` is one of the caller's organization's rooms (#3902)."""
     return (
         conversation is not None
@@ -4761,11 +4765,13 @@ class AgentRunnerService:
         self.transcript = TranscriptService(db)
 
     async def _unavailable_skill_notices(
-        self, ctx: AuthContext, unavailable: Sequence[UnavailableSkill]
+        self, ctx: Principal, unavailable: Sequence[UnavailableSkill]
     ) -> list[UnavailableSkillNotice]:
         """Each unavailable skill as the person running the agent may see it."""
         rows = [skill.skill for skill in unavailable if skill.skill is not None]
-        visible = await accessible_ids(self.db, ctx, rows, Perm.SKILLS_VIEW, resource_type=SKILL)
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_VIEW, rows
+        )
         return [
             UnavailableSkillNotice(
                 name=(
@@ -4798,7 +4804,7 @@ class AgentRunnerService:
 
     async def _variable_renderer(
         self,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
         *,
         organization_name: str | None,
         surface: RunSurface,
@@ -4865,7 +4871,7 @@ class AgentRunnerService:
 
     async def _state_request(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         agent_id: UUID,
@@ -4929,8 +4935,8 @@ class AgentRunnerService:
         )
 
     async def _run_owner_context(
-        self, ctx: AuthContext, existing_run: AgentRun | None
-    ) -> AuthContext | None:
+        self, ctx: Principal, existing_run: AgentRun | None
+    ) -> Principal | None:
         """Whose authority a run's platform credential carries: the run's own person.
 
         A resumed run is continued by whoever answered its approval - an operator,
@@ -4942,7 +4948,7 @@ class AgentRunnerService:
         And under the key it started with, whoever resumes it: a run an
         `agents:run` key started must not mint, on resume, a credential with the
         owner's whole role. The key's scopes ride on the run (`key_scopes`) and
-        narrow the rebuilt context as they narrowed the original one.
+        narrow the rebuilt principal as they narrowed the original one.
 
         A run with no person - a visitor's with no publisher recorded, or one
         whose starter was deleted after it parked - has nobody's authority, so it
@@ -4974,13 +4980,13 @@ class AgentRunnerService:
             return replace(own, key_scopes=narrowed)
         # Deferred resume: for_deferred_member (execution=job) so app_admin_bypass
         # does not apply; account admin stays a fact (F-646 / M6).
-        resumed = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=ctx.organization_id, user_id=existing_run.user_id
         )
-        if resumed is None:
+        if principal is None:
             return None
         return replace(
-            resumed,
+            principal,
             subject_is_publisher_fallback=existing_run.initiated_by_publisher_fallback,
             key_scopes=ceiling,
         )
@@ -4988,7 +4994,7 @@ class AgentRunnerService:
     async def _platform_credential(
         self,
         spec: AgentSpec,
-        ctx: AuthContext,
+        ctx: Principal,
         existing_run: AgentRun | None = None,
         *,
         runs_as_agent: bool = False,
@@ -5029,7 +5035,7 @@ class AgentRunnerService:
             )
         )
 
-    async def _bound_collections(self, spec: AgentSpec, ctx: AuthContext) -> dict[str, Any]:
+    async def _bound_collections(self, spec: AgentSpec, ctx: Principal) -> dict[str, Any]:
         """The agent's bound collections, as the `resources` entries that carry them.
 
         Resolved server-side and passed through deps: the model asks *what* to
@@ -5056,7 +5062,7 @@ class AgentRunnerService:
         return {"kb_collection_names": names, "kb_vector_scopes": scopes}
 
     async def _run_collections(
-        self, ctx: AuthContext, spec: AgentSpec, knowledge: RunKnowledge | None
+        self, ctx: Principal, spec: AgentSpec, knowledge: RunKnowledge | None
     ) -> dict[str, Any]:
         """The knowledge bases a system agent searches on this run, as `_bound_collections` names them.
 
@@ -5109,7 +5115,7 @@ class AgentRunnerService:
 
     async def prepare(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         # The same default `execute` carries, so the two cannot disagree about
@@ -5412,7 +5418,7 @@ class AgentRunnerService:
         )
 
     async def _completion_judge(
-        self, ctx: AuthContext, spec: AgentSpec, *, surface: RunSurface
+        self, ctx: Principal, spec: AgentSpec, *, surface: RunSurface
     ) -> ModelRequestSpec | None:
         """The model that judges this run's answer, when its completion check asks for one.
 
@@ -5440,7 +5446,7 @@ class AgentRunnerService:
         return None
 
     async def _reviewer_models(
-        self, ctx: AuthContext, spec: AgentSpec
+        self, ctx: Principal, spec: AgentSpec
     ) -> dict[UUID, ModelRequestSpec]:
         """Each run reviewer's, the approval reviewer's and the tool-call judge's model, by profile id - those that still resolve.
 
@@ -5471,7 +5477,7 @@ class AgentRunnerService:
         return models
 
     async def _allowed_to_ask_all(
-        self, ctx: AuthContext, requested: ApprovalMode, *, agent: Agent, spec: AgentSpec
+        self, ctx: Principal, requested: ApprovalMode, *, agent: Agent, spec: AgentSpec
     ) -> ApprovalMode:
         """`requested`, unless it asks about every tool on an agent that hides some.
 
@@ -5491,8 +5497,8 @@ class AgentRunnerService:
         return requested
 
     async def _ask_all_owner(
-        self, ctx: AuthContext, run: AgentRun, *, agent: Agent, spec: AgentSpec
-    ) -> AuthContext | None:
+        self, ctx: Principal, run: AgentRun, *, agent: Agent, spec: AgentSpec
+    ) -> Principal | None:
         """The member who turned on asking about every tool, as they are now.
 
         Whoever releases the run was shown its calls on their cards already, so
@@ -5516,7 +5522,7 @@ class AgentRunnerService:
         return owner
 
     async def _allowed_approval_mode(
-        self, ctx: AuthContext, requested: ApprovalMode, *, surface: RunSurface
+        self, ctx: Principal, requested: ApprovalMode, *, surface: RunSurface
     ) -> ApprovalMode:
         """The mode this caller may actually run, or a refusal.
 
@@ -5567,7 +5573,7 @@ class AgentRunnerService:
         return requested
 
     @staticmethod
-    async def _browser_session(ctx: AuthContext, local: LocalTarget) -> UUID:
+    async def _browser_session(ctx: Principal, local: LocalTarget) -> UUID:
         """Resolve only the initiating person's paired device, without opening a folder."""
         from app.services import device_hub
 
@@ -5584,7 +5590,7 @@ class AgentRunnerService:
 
     async def _assemble(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         spec: AgentSpec,
@@ -5614,7 +5620,7 @@ class AgentRunnerService:
         carded_continuations: frozenset[str] = frozenset(),
         already_stopped_plans: Collection[UUID] = (),
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
-        asked_by: AuthContext | None = None,
+        asked_by: Principal | None = None,
         local: LocalTarget | None = None,
         project_execution_target: ProjectExecutionTarget | None = None,
         answer_only: bool = False,
@@ -7111,7 +7117,7 @@ class AgentRunnerService:
         )
 
         # Everything a delegation needs, resolved while there is still a session
-        # and an auth context to resolve it with. `None` for an agent that does
+        # and a principal to resolve it with. `None` for an agent that does
         # not delegate, and then nothing new reaches `resources` at all - the
         # assembly below is what it was before delegation existed.
         run_budget = _RunBudget()
@@ -7227,7 +7233,7 @@ class AgentRunnerService:
             public_origin=public_origin,
         )
 
-        async def open_agent_executor(db: AsyncSession, actor: AuthContext) -> OpenWorkspace | None:
+        async def open_agent_executor(db: AsyncSession, actor: Principal) -> OpenWorkspace | None:
             opened = await SandboxWorkspaceService(db, operation_db=self.db).open(
                 execution_spec,
                 ctx=actor,
@@ -7729,9 +7735,9 @@ class AgentRunnerService:
 
     async def _delegation_runtime(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
-        models_ctx: AuthContext,
+        models_ctx: Principal,
         allow_mcp_apps: bool,
         personal_models_blocked: bool,
         spec: AgentSpec,
@@ -8012,7 +8018,7 @@ class AgentRunnerService:
         return offered
 
     async def _catalog_entry(
-        self, ctx: AuthContext, profile: ModelProfile
+        self, ctx: Principal, profile: ModelProfile
     ) -> ModelRequestSpec | None:
         """One profile of `_model_catalog`, resolved - or `None`, logged, if it does not."""
         try:
@@ -8589,7 +8595,7 @@ class AgentRunnerService:
 
     async def _delegate_resources(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         agent_id: UUID | None,
@@ -8704,7 +8710,7 @@ class AgentRunnerService:
     async def _add_mirage_terminal(
         self,
         resources: dict[str, Any],
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         person_id: UUID | None,
@@ -8751,7 +8757,7 @@ class AgentRunnerService:
             resources[MIRAGE_MOUNTS_RESOURCE] = terminal
 
     async def _workspace_shared(
-        self, ctx: AuthContext, scope: str, conversation_id: UUID | None
+        self, ctx: Principal, scope: str, conversation_id: UUID | None
     ) -> bool:
         """Whether other people's runs work in this run's workspace too.
 
@@ -8763,7 +8769,7 @@ class AgentRunnerService:
             return True
         return scope == "conversation" and await self._shared_for_editing(ctx, conversation_id)
 
-    async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+    async def _read_by_others(self, ctx: Principal, conversation_id: UUID | None) -> bool:
         """Whether people besides the person read the conversation: a room, a chat
         in a project, or one shared at all - a public link or a view share shows the
         next turns as surely as an edit share does."""
@@ -8781,14 +8787,14 @@ class AgentRunnerService:
             self.db, conversation_id, organization_id=ctx.organization_id
         )
 
-    async def _in_room(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+    async def _in_room(self, ctx: Principal, conversation_id: UUID | None) -> bool:
         """Whether the run is asked in one of this organization's rooms (#3902)."""
         if conversation_id is None:
             return False
         conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
         return _is_room(conversation, ctx)
 
-    async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+    async def _shared_for_editing(self, ctx: Principal, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""
         return conversation_id is not None and await conversation_share_repo.has_edit_share(
             self.db, conversation_id, organization_id=ctx.organization_id
@@ -9127,7 +9133,7 @@ class AgentRunnerService:
             ],
         )
 
-    async def tool_recording(self, ctx: AuthContext, run_id: UUID) -> ToolRecording:
+    async def tool_recording(self, ctx: Principal, run_id: UUID) -> ToolRecording:
         """The calls a past run made, ready to answer an isolated run's calls.
 
         Read from the run's `tool_calls` rows - the arguments and the result of
@@ -9770,7 +9776,7 @@ class AgentRunnerService:
         )
 
     @staticmethod
-    def _department_context(ctx: AuthContext, existing_run: AgentRun | None) -> AuthContext | None:
+    def _department_context(ctx: Principal, existing_run: AgentRun | None) -> Principal | None:
         """Whose departments cap this run: the person who started it, resumed or not.
 
         A resume runs under whoever decided the approval, and their departments
@@ -9799,7 +9805,7 @@ class AgentRunnerService:
 
     async def _group_limits(
         self,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
         *,
         exclude_run_id: UUID,
         since: datetime | None = None,
@@ -9923,7 +9929,7 @@ class AgentRunnerService:
 
     async def execute(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         prompt: str,
         *,
@@ -10188,7 +10194,7 @@ class AgentRunnerService:
         return segment.output, segment.run
 
     async def parked_calls(
-        self, ctx: AuthContext, run: AgentRun, *, for_decision: bool = False
+        self, ctx: Principal, run: AgentRun, *, for_decision: bool = False
     ) -> list[ParkedCall]:
         """What this run is waiting on a decision for, right now.
 
@@ -10407,7 +10413,7 @@ class AgentRunnerService:
 
     async def resume(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         answers: Mapping[str, object] | None = None,
@@ -10837,7 +10843,7 @@ class AgentRunnerService:
                 details={"run_id": str(run.id), "status": run.status},
             ) from exc
 
-    async def _may_stop_parked(self, ctx: AuthContext, run: AgentRun) -> bool:
+    async def _may_stop_parked(self, ctx: Principal, run: AgentRun) -> bool:
         """A decider may stop someone else's run only while its input is visible."""
         if run.user_id == ctx.user_id:
             return True
@@ -10847,7 +10853,7 @@ class AgentRunnerService:
             and not await room_input_hidden(self.db, ctx, run)
         )
 
-    async def can_stop_parked(self, ctx: AuthContext, run_id: UUID) -> bool:
+    async def can_stop_parked(self, ctx: Principal, run_id: UUID) -> bool:
         """Whether this session may stop a parked run, without exposing its data."""
         if ctx.api_key_id is not None or ctx.user_id is None:
             return False
@@ -10858,7 +10864,7 @@ class AgentRunnerService:
             and await self._may_stop_parked(ctx, run)
         )
 
-    async def cancel_parked(self, ctx: AuthContext, run_id: UUID) -> str | None:
+    async def cancel_parked(self, ctx: Principal, run_id: UUID) -> str | None:
         """Stop a parked run without executing its continuation or losing its spend.
 
         The person who started it may stop it. An approval decider may also stop
@@ -11084,7 +11090,7 @@ class AgentRunnerService:
 
     async def answer(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         responses: Mapping[str, list[Any]],
         *,
@@ -11122,7 +11128,7 @@ class AgentRunnerService:
 
     async def accept_answers(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         responses: Mapping[str, list[dict[str, JsonValue]]],
     ) -> AgentRun:
@@ -11209,7 +11215,7 @@ class AgentRunnerService:
 
     @staticmethod
     def _question_results(
-        ctx: AuthContext,
+        ctx: Principal,
         run: AgentRun,
         responses: Mapping[str, Sequence[object]],
         *,
@@ -11264,7 +11270,7 @@ class AgentRunnerService:
             )
         return results
 
-    async def parked_questions(self, ctx: AuthContext, run: AgentRun) -> list[ParkedQuestion]:
+    async def parked_questions(self, ctx: Principal, run: AgentRun) -> list[ParkedQuestion]:
         """The questions this run is waiting on the caller to answer, right now.
 
         Only for the person it asked - to anybody else a run waiting on somebody's
@@ -11293,7 +11299,7 @@ class AgentRunnerService:
         ]
 
     async def _decisions(
-        self, ctx: AuthContext, *, run: AgentRun, state: PausedRunState
+        self, ctx: Principal, *, run: AgentRun, state: PausedRunState
     ) -> tuple[dict[str, ApprovalDecision], _ResumePlan]:
         """The verdicts on this run's parked calls, and where each one has to arrive.
 
@@ -11378,7 +11384,7 @@ class AgentRunnerService:
         return decided, replace(plan, carded=carded)
 
     async def _test_connections(
-        self, ctx: AuthContext, *, environment_id: UUID | None
+        self, ctx: Principal, *, environment_id: UUID | None
     ) -> _TestConnections:
         """The overrides of the environment this run names.
 
@@ -11399,7 +11405,7 @@ class AgentRunnerService:
         )
 
     async def _with_environment_observability(
-        self, ctx: AuthContext, spec: AgentSpec, *, environment_id: UUID | None
+        self, ctx: Principal, spec: AgentSpec, *, environment_id: UUID | None
     ) -> AgentSpec:
         """The spec, with the environment's tracing choices folded in.
 
@@ -11479,7 +11485,7 @@ class AgentRunnerService:
             return spec
         return spec.model_copy(update={"budget": budget})
 
-    async def _parked_spec(self, ctx: AuthContext, run: AgentRun) -> tuple[Agent, AgentSpec]:
+    async def _parked_spec(self, ctx: Principal, run: AgentRun) -> tuple[Agent, AgentSpec]:
         """The agent and the exact spec version this run was executing.
 
         Raises:
@@ -11938,7 +11944,7 @@ class AgentRunnerService:
             )
 
     async def run_chat_askers(
-        self, ctx: AuthContext, run_ids: Sequence[UUID]
+        self, ctx: Principal, run_ids: Sequence[UUID]
     ) -> dict[UUID, ChatAskerRead]:
         """The channel account that asked, without attributing it to the publisher."""
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
@@ -11952,7 +11958,7 @@ class AgentRunnerService:
 
     async def list_runs(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID | None = None,
         parent_run_id: UUID | None = None,
@@ -11999,7 +12005,7 @@ class AgentRunnerService:
             limit=limit,
         )
 
-    async def down_rated_run_ids(self, ctx: AuthContext, run_ids: Sequence[UUID]) -> set[UUID]:
+    async def down_rated_run_ids(self, ctx: Principal, run_ids: Sequence[UUID]) -> set[UUID]:
         """Which of these runs an assistant answer was rated down on.
 
         The marker run history draws its 👎 from, computed for a whole page at
@@ -12011,7 +12017,7 @@ class AgentRunnerService:
             self.db, organization_id=ctx.organization_id, run_ids=run_ids
         )
 
-    async def origins(self, ctx: AuthContext, run_ids: Sequence[UUID]) -> dict[UUID, RunOriginRead]:
+    async def origins(self, ctx: Principal, run_ids: Sequence[UUID]) -> dict[UUID, RunOriginRead]:
         """Which of these runs a platform agent made, and what each worked on.
 
         Read under the same `runs:view` the rows are: the names and ids only say
@@ -12034,7 +12040,7 @@ class AgentRunnerService:
         }
 
     async def previews(
-        self, ctx: AuthContext, run_ids: Sequence[UUID], *, questions: Mapping[UUID, str]
+        self, ctx: Principal, run_ids: Sequence[UUID], *, questions: Mapping[UUID, str]
     ) -> dict[UUID, str]:
         """What each of these runs was asked, as a list shows it beside the run.
 
@@ -12054,9 +12060,7 @@ class AgentRunnerService:
         )
         return {run_id: _preview(text) for run_id, text in {**turns, **questions}.items()}
 
-    async def voice_chains(
-        self, ctx: AuthContext, run_ids: Sequence[UUID]
-    ) -> dict[UUID, VoiceChain]:
+    async def voice_chains(self, ctx: Principal, run_ids: Sequence[UUID]) -> dict[UUID, VoiceChain]:
         """Each listed call, every connection of it summed - Activity's one row per call (#54).
 
         Nothing to ask for a page with no calls on it. Scoped to the caller's
@@ -12068,7 +12072,7 @@ class AgentRunnerService:
             self.db, list(run_ids), organization_id=ctx.organization_id
         )
 
-    async def get_run(self, ctx: AuthContext, run_id: UUID) -> AgentRun:
+    async def get_run(self, ctx: Principal, run_id: UUID) -> AgentRun:
         """One run in the caller's organization.
 
         A run belonging to another organization reads as absent, not forbidden:
@@ -12082,7 +12086,7 @@ class AgentRunnerService:
         return run
 
     async def neighbor_run_ids(
-        self, ctx: AuthContext, run: AgentRun
+        self, ctx: Principal, run: AgentRun
     ) -> tuple[UUID | None, UUID | None]:
         """The runs either side of `run` in its conversation, for the detail view.
 
@@ -12097,7 +12101,7 @@ class AgentRunnerService:
 
     async def get_run_transcript(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         skip: int = 0,
@@ -12193,7 +12197,7 @@ class AgentRunnerService:
             )
         return run, await ConversationService(self.db).shown_calls(messages, ctx), total
 
-    async def get_run_attachment(self, ctx: AuthContext, run_id: UUID, file_id: UUID) -> ChatFile:
+    async def get_run_attachment(self, ctx: Principal, run_id: UUID, file_id: UUID) -> ChatFile:
         """One file that arrived with a turn of this run - authorized as the run is.
 
         `/files/{id}` is scoped to the uploader, which is the wrong scope for a
@@ -12237,7 +12241,7 @@ class AgentRunnerService:
             raise NotFoundError(message="File not found", details={"file_id": str(file_id)})
         return file
 
-    async def get_run_manifest(self, ctx: AuthContext, run_id: UUID) -> RunManifest:
+    async def get_run_manifest(self, ctx: Principal, run_id: UUID) -> RunManifest:
         """Recorded model input, with configuration visible only to configuration readers.
 
         Operational readers keep typed request timings, usage and called tool names.
@@ -12338,7 +12342,7 @@ class AgentRunnerService:
             created_at=manifest.created_at,
         )
 
-    async def _case_text(self, ctx: AuthContext, run: AgentRun) -> dict[str, Any]:
+    async def _case_text(self, ctx: Principal, run: AgentRun) -> dict[str, Any]:
         """The parts of this run's record sent from datasets, emptied, for a reader who may
         not view every dataset; nothing when the reader may read them.
 
@@ -12356,7 +12360,7 @@ class AgentRunnerService:
         return sent if run.surface == RunSurface.EVAL.value else {}
 
     async def transcript_ratings(
-        self, ctx: AuthContext, message_ids: list[UUID]
+        self, ctx: Principal, message_ids: list[UUID]
     ) -> dict[UUID, dict[str, Any]]:
         """Per-turn rating detail for a run transcript, batched.
 
@@ -12412,7 +12416,7 @@ class AgentRunnerService:
             for message_id in message_ids
         }
 
-    async def trace_url(self, ctx: AuthContext, run: AgentRun) -> str | None:
+    async def trace_url(self, ctx: Principal, run: AgentRun) -> str | None:
         """Where this run's trace can be read, if anywhere can.
 
         `None` on three honest paths, and a client renders no link for any of
@@ -12462,7 +12466,7 @@ class AgentRunnerService:
         )
 
     async def window_spend(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None
+        self, ctx: Principal, *, since: datetime, until: datetime | None
     ) -> OrganizationSpend:
         """Use UTC month boundaries for charges retained after run deletion."""
         return await organization_spend_breakdown(
@@ -12472,7 +12476,7 @@ class AgentRunnerService:
             until=until,
         )
 
-    async def monthly_spend(self, ctx: AuthContext, *, agent_id: UUID | None = None) -> Decimal:
+    async def monthly_spend(self, ctx: Principal, *, agent_id: UUID | None = None) -> Decimal:
         """Spend so far this calendar month, for the org or one agent.
 
         One entry point, two genuinely different sums - and the two behaving
@@ -12505,7 +12509,7 @@ class AgentRunnerService:
         return await organization_monthly_spend(self.db, ctx.organization_id)
 
     async def spend_by_provider(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self, ctx: Principal, *, since: datetime, until: datetime | None = None
     ) -> list[tuple[str | None, Decimal, int]]:
         """What each model provider was paid over a window.
 
@@ -12524,7 +12528,7 @@ class AgentRunnerService:
         )
 
     async def cache_collapses(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self, ctx: Principal, *, since: datetime, until: datetime | None = None
     ) -> list[tuple[UUID, str, str, str | None, int, int, int, int]]:
         """Prompt-cache busts and expiries per agent and model, over the Spend tab's window."""
         return await agent_run_repo.cache_collapses(
@@ -12532,7 +12536,7 @@ class AgentRunnerService:
         )
 
     async def spend_by_day(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self, ctx: Principal, *, since: datetime, until: datetime | None = None
     ) -> list[tuple[date, Decimal, int]]:
         """What the organization spent each day of a window, own spend per run.
 
@@ -12544,7 +12548,7 @@ class AgentRunnerService:
         )
 
     async def spend_by_key(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self, ctx: Principal, *, since: datetime, until: datetime | None = None
     ) -> list[tuple[UUID | None, str | None, Decimal, int]]:
         """What each stored key was spent through over a window.
 
@@ -12556,7 +12560,7 @@ class AgentRunnerService:
         )
 
     async def spend_by_agent(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self, ctx: Principal, *, since: datetime, until: datetime | None = None
     ) -> list[AgentSpendRow]:
         """One row per agent for the Spend tab - the window, the month, the cap.
 

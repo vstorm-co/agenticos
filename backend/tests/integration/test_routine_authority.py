@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_trigger import AgentTrigger
@@ -20,6 +20,7 @@ from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.routine_authority import RoutineAuthority
 from tests.routine_source_support import reviewed_sources
 
@@ -37,7 +38,7 @@ class World:
     trigger: AgentTrigger
     grant: ResourceGrant
     delegate_grant: ResourceGrant
-    ctx: AuthContext
+    ctx: Principal
 
 
 async def _world(db: AsyncSession) -> World:
@@ -90,13 +91,19 @@ async def _world(db: AsyncSession) -> World:
     await db.flush()
     policy = reviewed_sources(trigger, spec=AgentSpec(name="Monitor"), version_id=uuid4())
     await db.flush()
-    ctx = AuthContext(
-        routine_source_policy_id=policy.id,
+    ctx = Principal(
         user_id=user.id,
         organization_id=organization.id,
-        role=OrgRoleName.VIEWER,
-        routine_id=trigger.id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         fired_as_creator="schedule",
+        routine_id=trigger.id,
+        routine_source_policy_id=policy.id,
     )
     return World(
         user, owner, organization, member, agent, delegate, trigger, grant, delegate_grant, ctx
@@ -190,7 +197,7 @@ async def test_another_tenant_or_root_agent_cannot_borrow_a_routine(db: AsyncSes
         await RoutineAuthority.capture(db, world.ctx, agent_id=world.delegate.id, run=None)
     with pytest.raises(AuthorizationError):
         await RoutineAuthority.capture(
-            db, replace(world.ctx, role="owner"), agent_id=world.agent.id, run=None
+            db, replace(world.ctx, active_member_role="owner"), agent_id=world.agent.id, run=None
         )
 
 
@@ -211,7 +218,9 @@ async def test_resumption_keeps_the_original_actor_and_origin_after_deletion(
         trigger_id=world.trigger.id,
         routine_policy={"approved_sources": world.trigger.approved_sources},
     )
-    approver = replace(world.ctx, user_id=world.owner.id, role="owner", routine_id=None)
+    approver = replace(
+        world.ctx, user_id=world.owner.id, active_member_role="owner", routine_id=None
+    )
     authority = await RoutineAuthority.capture(db, approver, agent_id=world.agent.id, run=run)
     assert (
         authority is not None and authority.user_id == world.user.id and authority.role == "viewer"
@@ -286,7 +295,9 @@ async def test_a_nonpersonal_schedule_resumes_without_borrowing_creator_authorit
         routine_kind="trigger",
         routine_policy=policy,
     )
-    approver = replace(world.ctx, user_id=world.owner.id, role="owner", routine_id=None)
+    approver = replace(
+        world.ctx, user_id=world.owner.id, active_member_role="owner", routine_id=None
+    )
     resumed = await RoutineAuthority.capture(db, approver, agent_id=world.agent.id, run=run)
     assert resumed is not None and not resumed.acts_as_creator
     assert resumed.user_id == world.user.id
@@ -480,7 +491,7 @@ async def test_watch_authority_revokes_a_running_read_when_its_approval_changes(
         with pytest.raises(AuthorizationError):
             await RoutineAuthority.capture(
                 db,
-                replace(ctx, user_id=world.owner.id, role="owner"),
+                replace(ctx, user_id=world.owner.id, active_member_role="owner"),
                 agent_id=world.agent.id,
                 run=run,
             )
@@ -623,14 +634,14 @@ async def test_resumed_native_workspace_restores_the_original_routine_owner(
     approver = replace(
         world.ctx,
         user_id=world.owner.id,
-        role="owner",
+        active_member_role="owner",
         routine_id=None,
         fired_as_creator=None,
         source_conversation_id=uuid4(),
     )
     restored = authority.local_context(approver, public_origin=public_origin)
     assert restored.user_id == world.user.id
-    assert restored.role == "viewer"
+    assert restored.active_member_role == "viewer"
     assert restored.routine_id == world.trigger.id
     assert restored.source_conversation_id is None
     assert restored.fired_as_creator == ("event" if public_origin else "schedule")
@@ -885,7 +896,9 @@ async def test_a_resumed_run_meets_the_accounts_its_snapshot_recorded(db: AsyncS
             trigger_id=world.trigger.id,
             routine_policy={"approved_sources": world.trigger.approved_sources, **policy},
         )
-        approver = replace(world.ctx, user_id=world.owner.id, role="owner", routine_id=None)
+        approver = replace(
+            world.ctx, user_id=world.owner.id, active_member_role="owner", routine_id=None
+        )
         return await RoutineAuthority.capture(db, approver, agent_id=world.agent.id, run=run)
 
     recorded = {

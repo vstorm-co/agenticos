@@ -27,7 +27,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunSurface
@@ -65,7 +65,7 @@ from app.schemas.skill_check import (
 from app.schemas.skill_usage import SkillUseRecord
 from app.schemas.skill_version import SkillForkCreate
 from app.services import skill_check as skill_check_module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_data import MIN_HOLDOUT_CASES
@@ -246,7 +246,7 @@ class FakeEvals:
 
 async def _dataset(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     name: str,
     *,
     agent: Agent | None = None,
@@ -270,7 +270,7 @@ async def _dataset(
 
 @dataclass
 class Lab:
-    ctx: AuthContext
+    ctx: Principal
     skill: Skill
     a: Agent
     b: Agent
@@ -456,13 +456,16 @@ class TestWhoIsChecked:
         lab = await _lab(db)
         FakeEvals().install(monkeypatch)
         hidden = await _run_against(db, lab, lab.c)
-        real = skill_check_module.accessible_ids
+        from app.services.authz import Action
+        from app.services.authz.engine import AuthorizationService
 
-        async def accessible(db, ctx, rows, wanted, **kwargs):
-            found = await real(db, ctx, rows, wanted, **kwargs)
-            return found - {hidden.id} if wanted is Perm.DATASETS_VIEW else found
+        real = AuthorizationService.accessible_ids
 
-        monkeypatch.setattr(skill_check_module, "accessible_ids", accessible)
+        async def accessible(self, principal, action, rows):
+            found = await real(self, principal, action, rows)
+            return found - {hidden.id} if action is Action.DATASETS_VIEW else found
+
+        monkeypatch.setattr(AuthorizationService, "accessible_ids", accessible)
 
         estimate = await SkillCheckService(db).estimate(
             lab.ctx, lab.skill.id, _start(mode="thorough")
@@ -922,7 +925,7 @@ class TestAStageThatDoesNotFinish:
         stored.created_at -= skill_check_module.STALE_AFTER
         await db.flush()
 
-        async def revoked(*_: Any, **__: Any) -> AuthContext:
+        async def revoked(*_: Any, **__: Any) -> Principal:
             raise AuthenticationError(message="Key gone")
 
         async def ended(_db, run_id, *, organization_id, now):
@@ -1100,7 +1103,7 @@ class TestAPersonsVerdict:
         await _run_to_end(service, evals, lab, check.id)
         evals.outcomes = {}
 
-        async def job_context(*_: Any, **__: Any) -> AuthContext | None:
+        async def job_context(*_: Any, **__: Any) -> Principal | None:
             if starter == "key_revoked":
                 raise AuthenticationError(message="Key gone")
             return None

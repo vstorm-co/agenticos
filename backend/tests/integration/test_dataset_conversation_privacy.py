@@ -114,11 +114,11 @@ async def test_case_text_is_masked_on_every_public_read_and_export_but_not_inter
             metadata = await client.patch(f"{path}/cases/{case.case_id}", json={"tags": ["refund"]})
             assert metadata.status_code == 200 and metadata.json()["masked"]
             assert case.input not in metadata.text
-            for reader in (owner, replace(owner, role=OrgRoleName.VIEWER)):
+            for reader in (owner, replace(owner, active_member_role=OrgRoleName.VIEWER)):
                 ctx = reader
                 visible = await client.get(f"{path}/cases/{case.case_id}")
                 assert visible.status_code == 200
-                protected = uncertain and reader.role == OrgRoleName.VIEWER
+                protected = uncertain and reader.active_member_role == OrgRoleName.VIEWER
                 assert visible.json()["masked"] is protected
                 assert visible.json()["input"] == (
                     "Source unavailable or origin unverified" if protected else case.input
@@ -340,7 +340,7 @@ async def test_cases_from_one_conversation_are_masked_together_and_once_it_is_go
     then everybody once the conversation is deleted, reads a case from it masked - copied
     or generated. A case generated from no chat is never masked."""
     owner = await _owner(db)
-    as_viewer = replace(owner, role=OrgRoleName.VIEWER)
+    as_viewer = replace(owner, active_member_role=OrgRoleName.VIEWER)
     service = DatasetService(db)
     dataset = await service.create(owner, DatasetCreate(name="one conversation"))
     _, answer = await _rated_down_turn(db, owner)

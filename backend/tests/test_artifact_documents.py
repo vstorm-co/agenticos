@@ -17,10 +17,11 @@ from app.api import deps
 from app.core.blocking import run_blocking_settled
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import ArtifactMediaType, ArtifactVersion
 from app.main import app
 from app.services import artifact, artifact_documents, rate_limit
+from app.services.authz.types import Principal, Execution, Credential
 
 _PATH = f"{settings.API_V1_STR}/apps/documents"
 _VISUAL = '~~~agenticos-visual\n{"kind":"html","title":"Calculator","content":"<button>Sum</button>"}\n~~~'
@@ -69,7 +70,7 @@ def test_the_visual_cannot_escape_into_document_markup() -> None:
 
 
 def _identity(role: OrgRoleName) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
 
 
@@ -98,7 +99,7 @@ async def test_word_round_trip_has_editable_runs_and_table_cells(client: AsyncCl
 @pytest.mark.anyio
 @pytest.mark.security
 async def test_missing_app_access_cannot_use_converters(client: AsyncClient) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext.anonymous(uuid4())
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal.anonymous(uuid4())
     assert (await client.post(f"{_PATH}/export", json={"content": "A"})).status_code == 403
     assert (
         await client.post(f"{_PATH}/import", files={"file": ("x.docx", b"x")})
@@ -312,7 +313,7 @@ async def test_office_export_rate_refusal_precedes_reading_json(
 async def test_export_slots_bound_chunked_bodies_before_conversion_and_recover_after_errors(
     client: AsyncClient, kind: str, model: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=OrgRoleName.VIEWER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     path = f"{settings.API_V1_STR}/apps/{kind}/export"
     spec = app.openapi()

@@ -11,12 +11,14 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.external_agent import ExternalAgent
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import external_agent_repo, organization_secret_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.organization_secret import OrganizationSecretService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -34,7 +36,17 @@ async def test_deleting_the_key_deletes_the_registration(db) -> None:
     )
     db.add(organization)
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     secret = await OrganizationSecretService(db).create(
         ctx, name="Reviewer key", value=ApiKeySecret(api_key="sk-remote-4242"), purpose="a2a"
     )

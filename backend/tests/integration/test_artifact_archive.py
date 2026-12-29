@@ -26,7 +26,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Scope
+from app.core.permissions import Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType
 from app.db.models.audit_log import AppAdminAuditLog
@@ -38,6 +38,8 @@ from app.schemas.artifact import ArtifactPublicLinkUpdate, ArtifactUpdate
 from app.services import artifact as artifacts
 from app.services.access import ARTIFACT
 from app.services.artifact import ArtifactService
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.sharing import SharingService
 from tests.integration.virtual_table_support import ctx_for
@@ -115,7 +117,7 @@ async def _actions(db: AsyncSession, organization: Organization) -> list[str]:
 
 async def _org_wide_page(
     db: AsyncSession,
-) -> tuple[Organization, User, Agent, artifacts.PublishedArtifact, AuthContext]:
+) -> tuple[Organization, User, Agent, artifacts.PublishedArtifact, Principal]:
     """A page the whole organization reads, with its public link on, and its owner's context."""
     organization, owner, agent = await _tenant(db)
     published = await _publish(db, organization, owner, agent, "<h1>v1</h1>")
@@ -297,7 +299,7 @@ class TestArchiving:
         )
         await service.archive(ctx, published.artifact_id)
 
-        async def seen(who: AuthContext) -> list[uuid.UUID]:
+        async def seen(who: Principal) -> list[uuid.UUID]:
             listed = await service.list_readable(who, include_archived=True)
             assert listed.total == len(listed.items)
             return [item.id for item in listed.items]
@@ -336,17 +338,31 @@ class TestArchiving:
         wide = await archived("wide", other, Visibility.ORG)
         hidden = await archived("hidden", other, Visibility.PRIVATE)
 
+        reader = ctx_for(owner, organization, role="owner")
+
         async def listed(scope: Scope, grants: list[uuid.UUID] | None = None) -> set[uuid.UUID]:
-            found, _ = await artifact_repo.list_visible(
-                db,
+            if grants:
+                for resource_id in grants:
+                    await resource_grant_repo.upsert(
+                        db,
+                        organization_id=organization.id,
+                        subject_user_id=owner.id,
+                        resource_type=ARTIFACT.key,
+                        resource_id=resource_id,
+                        level=GrantLevel.EDIT,
+                    )
+            query = artifact_repo.listing_select(
                 organization_id=organization.id,
                 user_id=owner.id,
-                view_scope=Scope.ALL,
-                shared_ids=[],
                 include_archived=True,
-                edit_scope=scope,
-                edit_ids=grants,
+                archived_reach=artifact_repo._editable(
+                    user_id=owner.id, scope=scope, grant_ids=grants or []
+                ),
             )
+            query = await AuthorizationService(db).filter_query(
+                reader, Action.ARTIFACTS_VIEW, query
+            )
+            found, _ = await artifact_repo.page_listing(db, query, skip=0, limit=50)
             return {item.id for item in found}
 
         assert await listed(Scope.NONE) == set()

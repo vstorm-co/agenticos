@@ -26,7 +26,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation
@@ -53,15 +53,14 @@ from app.schemas.project import (
     ProjectUpdate,
 )
 from app.schemas.workspace import WorkspaceUploadProgress
-from app.services.access import (
-    AGENT,
-    PROJECT,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
-)
+from app.services.access import AGENT, PROJECT
 from app.services.artifact_scan import ScannedPart, scan_off_loop
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    AuthorizationService,
+    PrincipalService,
+    action_for,
+)
+from app.services.authz.types import Action, AgentTarget, Principal, ProjectTarget
 from app.services.conversation import ConversationService
 from app.services.file_limits import check_capacity, check_single_upload
 from app.services.file_storage import delete_files_best_effort
@@ -79,6 +78,33 @@ from app.services.task_access import may_edit_board_table
 from app.services.workspace_upload import WorkspacePart, write_workspace_part
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    resource: Project | Agent,
+    perm: Perm,
+    *,
+    resource_type=PROJECT,
+    **_: object,
+) -> bool:
+    action = action_for(resource_type.key, perm)
+    if action is None:
+        raise RuntimeError(f"unmapped permission: {resource_type.key}/{perm}")
+    principal = ctx
+    authz = AuthorizationService(db)
+    if resource_type is PROJECT:
+        assert isinstance(resource, Project)
+        decision = await authz.authorize(
+            principal, action, ProjectTarget(project_id=resource.id, row=resource)
+        )
+    else:
+        assert isinstance(resource, Agent)
+        decision = await authz.authorize(
+            principal, action, AgentTarget(agent_id=resource.id, row=resource)
+        )
+    return decision.allowed
 
 
 def project_path(path: str) -> str:
@@ -187,7 +213,7 @@ class ProjectService:
         self.workspaces = SandboxWorkspaceService(db)
 
     async def get(
-        self, ctx: AuthContext, project_id: UUID, *, perm: Perm = Perm.PROJECTS_VIEW
+        self, ctx: Principal, project_id: UUID, *, perm: Perm = Perm.PROJECTS_VIEW
     ) -> Project:
         """One project, when the caller may `perm` it.
 
@@ -206,12 +232,12 @@ class ProjectService:
             for_update=perm is not Perm.PROJECTS_VIEW,
         )
         missing = NotFoundError(message="Project not found", details={"project_id": project_id})
-        if project is None or not await resolve_access(
+        if project is None or not await _authorized(
             self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
         ):
             # Whether a private project exists is itself not the caller's to learn.
             raise missing
-        if perm is not Perm.PROJECTS_VIEW and not await resolve_access(
+        if perm is not Perm.PROJECTS_VIEW and not await _authorized(
             self.db, ctx, project, perm, resource_type=PROJECT
         ):
             raise AuthorizationError(
@@ -228,7 +254,7 @@ class ProjectService:
 
     async def list_projects(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         search: str | None = None,
         group_id: UUID | None = None,
@@ -236,25 +262,21 @@ class ProjectService:
         limit: int = 50,
     ) -> ProjectList:
         """A page of the projects the caller may see, most recently changed first."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
-        )
-        items, total = await project_repo.list_visible(
-            self.db,
+        if ctx.is_anonymous:
+            return ProjectList(items=[], total=0)
+        principal = ctx
+        q = project_repo.listing_select(
             organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
-            shared_ids=[] if shared is None else shared,
             search=search,
             only_ids=await shared_with_group(
                 self.db, ctx, resource_type=PROJECT, group_id=group_id
             ),
-            skip=skip,
-            limit=limit,
         )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.PROJECTS_VIEW, q)
+        items, total = await project_repo.page_listing(self.db, q, skip=skip, limit=limit)
         return ProjectList(items=await self._read_many(ctx, items), total=total)
 
-    async def read(self, ctx: AuthContext, project: Project) -> ProjectRead:
+    async def read(self, ctx: Principal, project: Project) -> ProjectRead:
         """One project as the API shows it, with what the caller may do with it."""
         (read,) = await self._read_many(ctx, [project])
         # Only the detail page offers tracker setup. Avoid a board lookup
@@ -264,7 +286,7 @@ class ProjectService:
         )
         return read.model_copy(update={"can_edit_task_board": can_edit_board})
 
-    async def _read_many(self, ctx: AuthContext, projects: list[Project]) -> list[ProjectRead]:
+    async def _read_many(self, ctx: Principal, projects: list[Project]) -> list[ProjectRead]:
         ids = [project.id for project in projects]
         unread = await project_repo.unread_projects(
             self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id, project_ids=ids
@@ -275,12 +297,10 @@ class ProjectService:
             project_ids=ids,
         )
         groups = await groups_sharing(self.db, ctx, resource_type=PROJECT, resource_ids=ids)
-        usable = await accessible_ids(
-            self.db, ctx, projects, Perm.PROJECTS_USE, resource_type=PROJECT
-        )
-        editable = await accessible_ids(
-            self.db, ctx, projects, Perm.PROJECTS_EDIT, resource_type=PROJECT
-        )
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        usable = await authz.accessible_ids(principal, Action.PROJECTS_USE, projects)
+        editable = await authz.accessible_ids(principal, Action.PROJECTS_EDIT, projects)
         agents = await agent_repo.get_many(
             self.db,
             [project.default_agent_id for project in projects if project.default_agent_id],
@@ -289,8 +309,8 @@ class ProjectService:
         # Runnable, not merely visible: the chat starts with the default agent,
         # and one the reader may only look at answered their first message with
         # a refusal after the turn was already saved.
-        runnable_agents = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_RUN, resource_type=AGENT
+        runnable_agents = await authz.accessible_ids(
+            principal, Action.AGENTS_RUN, list(agents.values())
         )
         # And one that still answers at all: a default archived, unpublished or
         # switched off since it was set is offered no more than one never allowed.
@@ -343,7 +363,7 @@ class ProjectService:
             )
         return reads
 
-    async def create(self, ctx: AuthContext, data: ProjectCreate) -> Project:
+    async def create(self, ctx: Principal, data: ProjectCreate) -> Project:
         """Create the shared workspace and pin the selected backend.
 
         Raises:
@@ -411,7 +431,7 @@ class ProjectService:
             )
         return project
 
-    async def update(self, ctx: AuthContext, project_id: UUID, data: ProjectUpdate) -> Project:
+    async def update(self, ctx: Principal, project_id: UUID, data: ProjectUpdate) -> Project:
         """Change a project's name, instructions, default agent or runtime."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
         update_data = writable(data, over=Project)
@@ -434,7 +454,7 @@ class ProjectService:
         await ProactiveService(self.db).queue_context_change(ctx.organization_id, ctx.subject_id)
         return updated
 
-    async def delete(self, ctx: AuthContext, project_id: UUID) -> None:
+    async def delete(self, ctx: Principal, project_id: UUID) -> None:
         """Delete a project and its files; its chats stay, as ordinary chats."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
         await self.workspaces.purge_project(ctx, project)
@@ -483,21 +503,19 @@ class ProjectService:
             details={"name": project.name},
         )
 
-    async def source_for_routine(self, ctx: AuthContext, project_id: UUID) -> Project:
+    async def source_for_routine(self, ctx: Principal, project_id: UUID) -> Project:
         """Authorize a metadata snapshot without holding a workspace lock over provider probes.
 
         The runner takes the workspace's ordinary lock immediately before admission;
         routine guards compare this snapshot again before every subsequent tool.
         """
         project = await self.get(ctx, project_id)
-        if not await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-        ):
+        if not await _authorized(self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT):
             raise AuthorizationError(message="This routine can no longer work in its project")
         await require_available(self.db, project)
         return project
 
-    async def for_run(self, ctx: AuthContext, conversation_id: UUID | None) -> Project | None:
+    async def for_run(self, ctx: Principal, conversation_id: UUID | None) -> Project | None:
         """The project a run works in, if its conversation is in one.
 
         Checked as the person the run is for: a chat started in a project they
@@ -521,9 +539,7 @@ class ProjectService:
         )
         if project is None:
             return None
-        if not await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-        ):
+        if not await _authorized(self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT):
             raise AuthorizationError(
                 message="This chat is in a project you can no longer work in",
                 details={"project_id": project.id},
@@ -531,12 +547,12 @@ class ProjectService:
         await require_available(self.db, project)
         return project
 
-    async def check_can_start(self, ctx: AuthContext, project_id: UUID) -> Project:
+    async def check_can_start(self, ctx: Principal, project_id: UUID) -> Project:
         """The project a new chat is to start in, when the caller may work in it."""
         return await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
 
     async def chats(
-        self, ctx: AuthContext, project_id: UUID, *, skip: int, limit: int
+        self, ctx: Principal, project_id: UUID, *, skip: int, limit: int
     ) -> tuple[list[Conversation], int]:
         """A page of the project's chats, whoever started them - for whoever may see it."""
         await self.get(ctx, project_id)
@@ -549,7 +565,7 @@ class ProjectService:
         )
 
     async def files(
-        self, ctx: AuthContext, project_id: UUID
+        self, ctx: Principal, project_id: UUID
     ) -> tuple[Project, AgentWorkspace | None, WorkspaceContents]:
         """What the project's container holds, without starting it."""
         project = await self.get(ctx, project_id)
@@ -559,7 +575,7 @@ class ProjectService:
         row, contents = listed
         return project, row, contents
 
-    async def file_bytes(self, ctx: AuthContext, project_id: UUID, *, path: str) -> bytes:
+    async def file_bytes(self, ctx: Principal, project_id: UUID, *, path: str) -> bytes:
         """One file of the project, as its file browser lists it.
 
         Raises:
@@ -573,7 +589,7 @@ class ProjectService:
         return await self.workspaces.project_bytes(ctx, project, path=path)
 
     async def editable_file(
-        self, ctx: AuthContext, project_id: UUID, *, path: str
+        self, ctx: Principal, project_id: UUID, *, path: str
     ) -> ProjectFileText:
         """A complete UTF-8 file and its revision, never a shortened preview."""
         await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
@@ -582,7 +598,7 @@ class ProjectService:
         return await _editable(target, _editable_text(data), data)
 
     async def edit_file(
-        self, ctx: AuthContext, project_id: UUID, *, path: str, content: str, revision: str
+        self, ctx: Principal, project_id: UUID, *, path: str, content: str, revision: str
     ) -> ProjectFileText:
         """Save text only if the file still matches what the editor opened."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
@@ -616,7 +632,7 @@ class ProjectService:
         return await _editable(target, content, data)
 
     async def move_path(
-        self, ctx: AuthContext, project_id: UUID, *, source: str, destination: str
+        self, ctx: Principal, project_id: UUID, *, source: str, destination: str
     ) -> str:
         """Rename or move one entry without replacing another entry."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
@@ -666,7 +682,7 @@ class ProjectService:
         await self._touched(ctx, project, "project.path_moved", target)
         return target
 
-    async def add_file(self, ctx: AuthContext, project_id: UUID, *, path: str, data: bytes) -> str:
+    async def add_file(self, ctx: Principal, project_id: UUID, *, path: str, data: bytes) -> str:
         """Put a file in the project's container, where every agent in it finds it.
 
         Raises:
@@ -698,7 +714,7 @@ class ProjectService:
         return target
 
     async def add_file_part(
-        self, ctx: AuthContext, project_id: UUID, part: WorkspacePart
+        self, ctx: Principal, project_id: UUID, part: WorkspacePart
     ) -> WorkspaceUploadProgress:
         """Publish an original in the current project generation after its final slice."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
@@ -732,7 +748,7 @@ class ProjectService:
 
     async def add_file_beside(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         project_id: UUID,
         *,
         folder: str,
@@ -790,7 +806,7 @@ class ProjectService:
             await self._touched(ctx, project, "project.file_added", target)
         return target
 
-    async def add_folder(self, ctx: AuthContext, project_id: UUID, *, path: str) -> str:
+    async def add_folder(self, ctx: Principal, project_id: UUID, *, path: str) -> str:
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
         target = project_path(path)
         opened = await self.workspaces.open_project(ctx, project)
@@ -805,7 +821,7 @@ class ProjectService:
         await self._touched(ctx, project, "project.folder_added", target)
         return target
 
-    async def remove(self, ctx: AuthContext, project_id: UUID, *, path: str) -> None:
+    async def remove(self, ctx: Principal, project_id: UUID, *, path: str) -> None:
         """Remove a file or a folder, with everything in it, from the project."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
         target = project_path(path)
@@ -837,7 +853,7 @@ class ProjectService:
                 raise result.error
         await self._touched(ctx, project, "project.file_removed", target)
 
-    async def _touched(self, ctx: AuthContext, project: Project, action: str, path: str) -> None:
+    async def _touched(self, ctx: Principal, project: Project, action: str, path: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -848,7 +864,7 @@ class ProjectService:
             details={"path": path},
         )
 
-    async def _check_runtime_change(self, ctx: AuthContext, project: Project) -> None:
+    async def _check_runtime_change(self, ctx: Principal, project: Project) -> None:
         """Refuse a new runtime once the project's container exists.
 
         A container keeps the runtime it was started on - a run reattaches it -
@@ -875,11 +891,11 @@ class ProjectService:
         ]
         return set(published) - await organization_assistant_repo.switched_off(self.db, published)
 
-    async def _check_default_agent(self, ctx: AuthContext, agent_id: UUID) -> None:
+    async def _check_default_agent(self, ctx: Principal, agent_id: UUID) -> None:
         """One the setter may run, and that runs at all: a new chat starts with it,
         and a draft or an archived agent refused that chat's first message."""
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
+        if agent is None or not await _authorized(
             self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
         ):
             raise refused_field("default_agent_id", "Choose a default agent you can run")

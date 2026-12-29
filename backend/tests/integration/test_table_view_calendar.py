@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_trigger import AgentTrigger
@@ -38,6 +37,7 @@ from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables import calendar as calendar_module
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from tests.integration.virtual_table_support import column, ctx_for, make_org, make_user
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -49,7 +49,7 @@ def _id(table: TableRead, label: str) -> uuid.UUID:
     return next(column.id for column in table.columns if column.label == label)
 
 
-async def _events(tables: VirtualTableService, ctx: AuthContext, name: str = "Events") -> TableRead:
+async def _events(tables: VirtualTableService, ctx: Principal, name: str = "Events") -> TableRead:
     return await tables.create_table(
         ctx,
         TableCreate(
@@ -73,7 +73,7 @@ async def _events(tables: VirtualTableService, ctx: AuthContext, name: str = "Ev
 
 
 async def _add(
-    tables: VirtualTableService, ctx: AuthContext, table: TableRead, **cells: object
+    tables: VirtualTableService, ctx: Principal, table: TableRead, **cells: object
 ) -> uuid.UUID:
     values = {str(_id(table, label)): value for label, value in cells.items()}
     return (await tables.create_record(ctx, table.id, RecordCreate(values=values))).record.id
@@ -94,11 +94,11 @@ async def _setup(db: AsyncSession):
     return tables, views, ctx, owner, org, table
 
 
-async def _member(db: AsyncSession, org_id: uuid.UUID, role: str = "member") -> AuthContext:
+async def _member(db: AsyncSession, org_id: uuid.UUID, role: str = "member") -> Principal:
     user = await make_user(db)
     db.add(OrganizationMember(organization_id=org_id, user_id=user.id, role=role))
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org_id, role=role)
+    return Principal(user_id=user.id, organization_id=org_id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 async def test_a_calendar_view_is_saved_with_its_columns_and_read_back(db):

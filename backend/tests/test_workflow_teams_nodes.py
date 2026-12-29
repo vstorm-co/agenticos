@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, create_autospec
 import httpx
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.services.channels.teams import TeamsAdapter
 from app.services.channels.teams_auth import TeamsCredentials
 from app.services.workflow_execution import context
@@ -31,6 +31,7 @@ from app.workflows.nodes.teams_message_send._handler import TeamsMessageSendInpu
 from app.workflows.nodes.teams_message_send._handler import handle as send
 from app.workflows.nodes.teams_message_update._handler import TeamsMessageUpdateInput
 from app.workflows.nodes.teams_message_update._handler import handle as update
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -49,7 +50,7 @@ def _dispatch(organization_id: uuid.UUID) -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=organization_id, role="owner"),
+        auth=Principal(user_id=uuid.uuid4(), organization_id=organization_id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
         resumed_agent_run_id=None,
     )
 
@@ -437,9 +438,17 @@ def _send_then_update() -> WorkflowGraph:
 
 
 class TestTheGraph:
-    def _ctx(self) -> AuthContext:
-        return AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+    def _ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def test_send_then_update_by_its_id_is_a_valid_graph(self, monkeypatch):

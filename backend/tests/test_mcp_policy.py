@@ -19,7 +19,6 @@ from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.repositories import mcp_connection_repo, organization_repo
@@ -32,6 +31,7 @@ from app.schemas.mcp_connection import (
 from app.services import mcp_connection as servers
 from app.services import mcp_policy as policy
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 NOTION = "https://mcp.notion.com/mcp"
@@ -48,11 +48,11 @@ def rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
-def actor() -> AuthContext:
-    return AuthContext(organization_id=uuid4(), user_id=uuid4(), role="owner")
+def actor() -> Principal:
+    return Principal(organization_id=uuid4(), user_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
-def row(ctx: AuthContext) -> McpConnection:
+def row(ctx: Principal) -> McpConnection:
     return McpConnection(
         id=uuid4(),
         purpose="mcp",

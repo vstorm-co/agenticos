@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.system_agents import KEY_EXTRACTOR
 from app.core.audit import record_audit
 from app.core.exceptions import AppException, AuthenticationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.case_key_draft import CaseKeyDraft, KeyDraftStatus
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.session import get_worker_db_context
@@ -26,6 +25,7 @@ from app.schemas.case_key_draft import CaseKeyDraftRead, ExtractedKeys
 from app.schemas.dataset_helpers import DatasetHelpers
 from app.schemas.scoring import MAX_KEYS, DocumentKey
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.scorers import carries
@@ -74,7 +74,7 @@ class CaseKeyDraftService:
         self.db = db
         self.datasets = DatasetService(db)
 
-    async def start(self, ctx: AuthContext, dataset_id: UUID, case_id: UUID) -> CaseKeyDraftRead:
+    async def start(self, ctx: Principal, dataset_id: UUID, case_id: UUID) -> CaseKeyDraftRead:
         """Ask for the keys of a case's reference answer. Answers at once; a job lists them.
 
         A case's earlier draft is replaced. The job is queued in this transaction,
@@ -118,7 +118,7 @@ class CaseKeyDraftService:
         )
         return _read(draft)
 
-    async def get(self, ctx: AuthContext, dataset_id: UUID, case_id: UUID) -> CaseKeyDraftRead:
+    async def get(self, ctx: Principal, dataset_id: UUID, case_id: UUID) -> CaseKeyDraftRead:
         """The case's draft, for a person who may edit the case and read its text.
 
         Raises:
@@ -151,7 +151,7 @@ class CaseKeyDraftService:
         assert listed is not None
         return (listed.reference_answer or "").strip() == (case.reference_answer or "").strip()
 
-    async def dismiss(self, ctx: AuthContext, dataset_id: UUID, case_id: UUID) -> None:
+    async def dismiss(self, ctx: Principal, dataset_id: UUID, case_id: UUID) -> None:
         """Delete the case's draft, used or not. Deleting none is not an error.
 
         Raises:
@@ -175,11 +175,12 @@ class CaseKeyDraftService:
         if draft is None or draft.status != KeyDraftStatus.RUNNING.value:
             return
         try:
-            ctx = await PrincipalService(self.db).for_job(
+            principal = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=draft.requested_by_user_id,
                 api_key_id=draft.created_by_api_key_id,
             )
+            ctx = principal
         except AuthenticationError as exc:
             await self._fail(draft_id, organization_id, exc.message)
             return

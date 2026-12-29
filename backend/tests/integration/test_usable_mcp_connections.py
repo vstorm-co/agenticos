@@ -5,10 +5,11 @@ import uuid
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService
 
 pytestmark = pytest.mark.anyio
@@ -60,7 +61,19 @@ async def test_only_the_callers_organization_servers_are_listed(db: AsyncSession
         ]
     )
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=organization.id, role="member")
+    ctx = Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=organization.id,
+    )
 
     rows = await McpConnectionService(db).list_usable(ctx)
 

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.core.resource_icons import ResourceIconName
 from app.schemas.resource_bundle import BundleContentLayer, BundleDestination, BundleResource
 from app.schemas.virtual_table import (
@@ -90,7 +90,7 @@ def table_content(table: TableRead) -> TableContent | None:
 
 
 async def export_records(
-    db: AsyncSession, ctx: AuthContext, resource: BundleResource
+    db: AsyncSession, ctx: Principal, resource: BundleResource
 ) -> BundleResource:
     service = VirtualTableService(db)
     content = TableContent.model_validate(resource.definition)
@@ -154,7 +154,7 @@ def _translate(value: CellValue, options: dict[str, str]) -> CellValue:
 
 
 async def create_table(
-    db: AsyncSession, ctx: AuthContext, content: TableContent
+    db: AsyncSession, ctx: Principal, content: TableContent
 ) -> BundleDestination:
     service = VirtualTableService(db)
     columns = []

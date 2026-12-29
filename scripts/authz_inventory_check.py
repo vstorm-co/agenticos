@@ -33,7 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = REPO_ROOT / "docs" / "plans" / "authz" / "m0"
-AUTH_CONTEXT_SOURCE = REPO_ROOT / "backend" / "app" / "core" / "permissions.py"
+AUTH_CONTEXT_SOURCE = REPO_ROOT / "backend" / "app" / "services" / "authz" / "types.py"
 
 FindingId = Annotated[str, Field(pattern=r"^F-\d{3}$")]
 RepoRef = Annotated[str, Field(pattern=r"^[^:\s]+:\d+$")]
@@ -424,13 +424,13 @@ def auth_context_fields() -> set[str]:
     """The dataclass's field names, read from source so the list cannot drift."""
     tree = ast.parse(AUTH_CONTEXT_SOURCE.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef) and node.name == "AuthContext":
+        if isinstance(node, ast.ClassDef) and node.name == "Principal":
             return {
                 item.target.id
                 for item in node.body
                 if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
             }
-    raise SystemExit(f"class AuthContext not found in {AUTH_CONTEXT_SOURCE}")
+    raise SystemExit(f"class Principal not found in {AUTH_CONTEXT_SOURCE}")
 
 
 def area_of(relative: str, areas: list[Area]) -> str:
@@ -754,7 +754,7 @@ def run(only_area: str | None, complete: bool, final: bool) -> Report:
                 report.error(where, f"area is {site.area}, expected {expected_area}")
             unknown = sorted(set(site.fields_set) - valid_fields)
             if unknown:
-                report.error(where, f"fields_set has no such AuthContext field: {unknown}")
+                report.error(where, f"fields_set has no such Principal field: {unknown}")
         if s01:
             entries = {(site.location.file, site.location.line) for site in sites.entries}
             coverage(

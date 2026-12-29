@@ -16,7 +16,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.agents.capabilities.visuals._toolset import content_problem
-from app.core.permissions import AuthContext
+from app.services.authz import PrincipalService
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import Organization, OrganizationMember
@@ -58,11 +58,8 @@ async def seed(args: SeedOptions) -> None:
             )
         if owner is None or member is None or member.role != "owner":
             raise ValueError("Choose the existing demo organization owner")
-        ctx = AuthContext(
-            user_id=args.user,
-            organization_id=args.org,
-            role=member.role,
-            is_app_admin=owner.is_app_admin,
+        ctx = PrincipalService(db).from_request(
+            user=owner, membership=member, organization_id=args.org
         )
         agent = await ensure_agent(db, ctx, "Visuals Lab", model_profile_id=None)
         apps: dict[str, str] = {}

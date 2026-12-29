@@ -13,9 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext
 from app.db.session import get_db_context
 from app.repositories import conversation_environment as environments
+from app.services.authz.types import Principal
 
 logger = logging.getLogger(__name__)
 LEASE_SECONDS = 120
@@ -28,7 +28,7 @@ class EnvironmentDriver:
     def __init__(
         self,
         resource_key: str,
-        ctx: AuthContext,
+        ctx: Principal,
         control: Literal["human", "agent", "layout"],
         check_authority: Callable[[AsyncSession], Awaitable[None]],
         *,

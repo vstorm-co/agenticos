@@ -2,22 +2,25 @@
 
 import json
 from dataclasses import replace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 from pydantic import SecretStr
+from sqlalchemy import select
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.event_source import EventSource, EventSourceCredential, EventSubscription
 from app.db.models.resource_grant import GrantLevel
+from app.repositories import resource_grant_repo
 from app.schemas.event_source import EventSourceUpdate, SourceAuth, SourceCredentials
-from app.services import access
 from app.services import event_sources as module
+from app.services.authz import Action, AuthorizationService, Principal
+from app.services.authz.types import Credential, Execution
 from app.services.event_sources import EventSourceService, credential_json
 
 pytestmark = pytest.mark.anyio
@@ -25,7 +28,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def ctx():
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER.value)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -68,13 +81,13 @@ def setup(monkeypatch, ctx, source):
     monkeypatch.setattr(module.repo, "get", AsyncMock(return_value=source))
     monkeypatch.setattr(module.repo, "credential", AsyncMock(return_value=credential))
     monkeypatch.setattr(module.repo, "save", AsyncMock(side_effect=save))
-    monkeypatch.setattr(module.repo, "list_sources", AsyncMock(return_value=([source], 1)))
+    monkeypatch.setattr(module.repo, "page_listing", AsyncMock(return_value=([source], 1)))
     monkeypatch.setattr(module.repo, "subscriptions", AsyncMock(return_value=[]))
     monkeypatch.setattr(module.repo, "target_subscription", AsyncMock(return_value=None))
     monkeypatch.setattr(module.repo, "unbind", AsyncMock())
     monkeypatch.setattr(module, "record_audit", AsyncMock())
-    monkeypatch.setattr(access.resource_grant_repo, "get_level", AsyncMock(return_value=None))
-    monkeypatch.setattr(access.resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
+    monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
     return EventSourceService(db), credential, saved
 
 
@@ -167,14 +180,14 @@ async def test_explicit_source_grants_widen_use_without_promoting_a_viewer(
     ctx, source, setup, grant, allowed
 ):
     service, _, _ = setup
-    viewer = replace(ctx, role=OrgRoleName.VIEWER.value, user_id=uuid4())
-    access.resource_grant_repo.get_level.return_value = grant
+    viewer = replace(ctx, active_member_role=OrgRoleName.VIEWER.value, user_id=uuid4())
+    resource_grant_repo.get_level.return_value = grant
     if allowed:
         assert await service.require_use(viewer, source.id) is source
     else:
         with pytest.raises(NotFoundError):
             await service.require_use(viewer, source.id)
-    assert access.resource_grant_repo.get_level.await_args.kwargs["resource_type"] == "event_source"
+    assert resource_grant_repo.get_level.await_args.kwargs["resource_type"] == "event_source"
 
 
 async def test_source_listing_reports_an_owned_source_as_usable_and_editable(ctx, source, setup):
@@ -183,6 +196,56 @@ async def test_source_listing_reports_an_owned_source_as_usable_and_editable(ctx
     assert result.total == 1
     assert result.items[0].id == source.id
     assert result.items[0].can_use and result.items[0].can_edit
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("scope", [Scope.OWN, Scope.ALL, Scope.NONE])
+async def test_source_view_predicate_uses_at_most_one_grant_query(
+    ctx: Principal, scope: Scope
+) -> None:
+    if scope is Scope.NONE:
+        ctx = replace(ctx, key_scopes=frozenset())
+    principal = ctx
+    query = select(EventSource)
+    granted_id = uuid4()
+    lookup = AsyncMock(return_value=[granted_id])
+    with (
+        patch.dict(ROLE_PERMS[ctx.active_member_role], {Perm.EVENT_SOURCES_VIEW: scope}),
+        patch("app.repositories.resource_grant_repo.list_shared_ids", lookup),
+    ):
+        filtered = await AuthorizationService(AsyncMock()).filter_query(
+            principal, Action.EVENT_SOURCES_VIEW, query
+        )
+    assert filtered.whereclause is not None
+    where = str(filtered.whereclause.compile(compile_kwargs={"literal_binds": True})).lower()
+    if scope is Scope.OWN:
+        lookup.assert_awaited_once()
+        assert "owner_user_id" in where and "visibility" not in where
+        assert granted_id.hex in where.replace("-", "")
+    else:
+        lookup.assert_not_awaited()
+        if scope is Scope.ALL:
+            assert "organization_id" in where and "owner_user_id" not in where
+        else:
+            assert "false" in where
+
+
+@pytest.mark.security
+async def test_source_listing_and_detail_agree_on_capabilities(
+    ctx: Principal,
+    source: EventSource,
+    setup: tuple[EventSourceService, EventSourceCredential, list],
+) -> None:
+    service, _, _ = setup
+    source.owner_user_id = uuid4()
+    source.visibility = "org"
+    page = await service.list(ctx, skip=2, limit=1)
+    detail = await service.read(ctx, source)
+    assert page.items == [detail]
+    assert detail.can_use and not detail.can_edit
+    page_listing = module.repo.page_listing
+    assert isinstance(page_listing, AsyncMock)
+    assert page_listing.await_args_list[0].kwargs == {"skip": 2, "limit": 1}
 
 
 @pytest.mark.security
@@ -214,11 +277,11 @@ async def test_routine_binding_requires_both_target_edit_and_run(ctx, source, se
     )
     monkeypatch.setattr(module.trigger_repo, "get_by_id", AsyncMock(return_value=trigger))
     monkeypatch.setattr(module.agent_repo, "get", AsyncMock(return_value=target))
-    access.resource_grant_repo.get_level.return_value = GrantLevel.USE
+    resource_grant_repo.get_level.return_value = GrantLevel.USE
     with pytest.raises(AuthorizationError, match="Editing and running"):
         await service.bind_routine(ctx, source.id, trigger.id)
     assert saved == []
-    access.resource_grant_repo.get_level.return_value = GrantLevel.EDIT
+    resource_grant_repo.get_level.return_value = GrantLevel.EDIT
     await service.bind_routine(ctx, source.id, trigger.id)
     assert len(saved) == 1 and isinstance(saved[0], EventSubscription)
     assert (saved[0].trigger_id, saved[0].source_id, saved[0].organization_id) == (
@@ -349,6 +412,7 @@ async def test_update_rejects_the_existing_providers_signature_as_a_delivery_id(
                 auth=SourceAuth(method="provider") if submit_auth else None,
             ),
         )
+    assert refusal.value.details is not None
     assert refusal.value.details["fields"][0]["field"] == "delivery_id_header"
     assert source.delivery_id_header == "x-event-id"
     assert saved == []
@@ -400,6 +464,7 @@ def test_generated_standard_webhook_key_is_a_valid_32_byte_symmetric_key():
         SourceAuth(method="standard_webhooks"), SourceCredentials(), generate=True
     )
     assert reveal is not None and reveal.startswith("whsec_")
+    assert credentials.secret is not None
     assert credentials.secret.get_secret_value() == reveal
     assert len(standard_key(reveal)) == 32
     same, second_reveal = module.prepare_credentials(
@@ -513,7 +578,7 @@ async def test_workflow_binding_refuses_missing_target_or_insufficient_authority
         "get",
         AsyncMock(return_value=None if state == "removed_workflow" else workflow),
     )
-    access.resource_grant_repo.get_level.return_value = GrantLevel.USE
+    resource_grant_repo.get_level.return_value = GrantLevel.USE
     error = NotFoundError if state in {"removed_entry", "foreign_entry"} else AuthorizationError
     with pytest.raises(error):
         await service.bind_workflow(ctx, source.id, exposure.id)

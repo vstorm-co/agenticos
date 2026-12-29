@@ -40,7 +40,8 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import field_details
-from app.core.permissions import AuthContext, Perm
+from app.services.authz.types import Principal
+from app.core.permissions import Perm
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.mcp_connection import McpConnection
@@ -74,8 +75,15 @@ from app.schemas.workflow_exposure import (
     delivery_url,
 )
 from app.services import portal_catalog, portals, rate_limit, trigger_events
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import WORKFLOW
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+    action_for,
+)
 from app.services.background_jobs import enqueue
 from app.services.channels.base import IncomingMessage, split_thread
 from app.services.mcp_connection import McpConnectionService, can_manage_shared_mcp
@@ -302,7 +310,7 @@ class WorkflowExposureService:
         return graph
 
     async def get_for_workflow(
-        self, ctx: AuthContext, workflow_id: UUID
+        self, ctx: Principal, workflow_id: UUID
     ) -> WorkflowExposureRead | None:
         """The workflow's webhook or schedule, if its live version starts from one.
 
@@ -318,7 +326,7 @@ class WorkflowExposureService:
         return _read(exposure, await self._version_number(exposure))
 
     async def list_for_workflow(
-        self, ctx: AuthContext, workflow_id: UUID
+        self, ctx: Principal, workflow_id: UUID
     ) -> list[WorkflowExposureRead]:
         """The registrations visible to a workflow viewer; no signing secrets."""
         workflow = await self._workflow(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
@@ -328,7 +336,7 @@ class WorkflowExposureService:
         return [_read(exposure, await self._version_number(exposure)) for exposure in exposures]
 
     async def switch_on_webhook(
-        self, ctx: AuthContext, workflow: Workflow, version: WorkflowVersion, node_id: UUID
+        self, ctx: Principal, workflow: Workflow, version: WorkflowVersion, node_id: UUID
     ) -> tuple[WorkflowExposureRead, str | None]:
         """The webhook of a version just published, run as its publisher.
 
@@ -389,7 +397,7 @@ class WorkflowExposureService:
 
     async def _switch_on_source_webhook(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         node_id: UUID,
@@ -436,7 +444,7 @@ class WorkflowExposureService:
         return _read(exposure, version.version), None
 
     async def switch_on_form(
-        self, ctx: AuthContext, workflow: Workflow, version: WorkflowVersion, node_id: UUID
+        self, ctx: Principal, workflow: Workflow, version: WorkflowVersion, node_id: UUID
     ) -> WorkflowExposureRead:
         """The form of a version just published, run as its publisher.
 
@@ -470,7 +478,7 @@ class WorkflowExposureService:
 
     async def switch_on_channel(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         node_id: UUID,
@@ -516,7 +524,7 @@ class WorkflowExposureService:
 
     async def switch_on_github(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         node_id: UUID,
@@ -565,7 +573,7 @@ class WorkflowExposureService:
         return _read(exposure, version.version), reveal
 
     async def switch_on_gmail(
-        self, ctx: AuthContext, workflow: Workflow, version: WorkflowVersion, node_id: UUID
+        self, ctx: Principal, workflow: Workflow, version: WorkflowVersion, node_id: UUID
     ) -> WorkflowExposureRead:
         """The mailbox listener of a version just published, run as its publisher.
 
@@ -585,7 +593,7 @@ class WorkflowExposureService:
         )
 
     async def switch_on_outlook(
-        self, ctx: AuthContext, workflow: Workflow, version: WorkflowVersion, node_id: UUID
+        self, ctx: Principal, workflow: Workflow, version: WorkflowVersion, node_id: UUID
     ) -> WorkflowExposureRead:
         """The Outlook listener of a version just published, run as its publisher.
 
@@ -608,7 +616,7 @@ class WorkflowExposureService:
         )
 
     @staticmethod
-    def _guard_shared_mailbox(ctx: AuthContext, version: WorkflowVersion, node_id: UUID) -> None:
+    def _guard_shared_mailbox(ctx: Principal, version: WorkflowVersion, node_id: UUID) -> None:
         """Refuse a shared mailbox the publisher may not name, as an agent's trigger does.
 
         The organization's Outlook grant reads with `Mail.Read.Shared`: every
@@ -631,7 +639,7 @@ class WorkflowExposureService:
 
     async def _switch_on_mailbox(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         node_id: UUID,
@@ -674,7 +682,7 @@ class WorkflowExposureService:
 
     async def switch_on_schedule(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         node_id: UUID,
@@ -739,7 +747,7 @@ class WorkflowExposureService:
         return _read(exposure, version.version)
 
     async def switch_off(
-        self, ctx: AuthContext, workflow: Workflow, *, keep_node_ids: frozenset[UUID] = frozenset()
+        self, ctx: Principal, workflow: Workflow, *, keep_node_ids: frozenset[UUID] = frozenset()
     ) -> None:
         """Remove registrations absent from the newly published graph."""
         exposures = await workflow_exposure_repo.list_for_workflow(
@@ -750,7 +758,7 @@ class WorkflowExposureService:
                 await self._remove(ctx, exposure)
 
     async def set_active(
-        self, ctx: AuthContext, workflow_id: UUID, exposure_id: UUID, data: WorkflowExposureUpdate
+        self, ctx: Principal, workflow_id: UUID, exposure_id: UUID, data: WorkflowExposureUpdate
     ) -> WorkflowExposureRead:
         """Pause or resume the exposure. A schedule resumed counts from now.
 
@@ -791,7 +799,7 @@ class WorkflowExposureService:
         )
         return _read(exposure, await self._version_number(exposure))
 
-    async def retime(self, ctx: AuthContext, workflow: Workflow) -> None:
+    async def retime(self, ctx: Principal, workflow: Workflow) -> None:
         """Keep the workflow's schedule in its timezone, just changed: a cron schedule
         that is on counts to its next tick there from now. An interval keeps its count."""
         exposure = await workflow_exposure_repo.get_for_workflow(
@@ -822,7 +830,7 @@ class WorkflowExposureService:
         )
         await _queue_due_check(self.db, exposure)
 
-    async def pause(self, ctx: AuthContext, workflow: Workflow) -> None:
+    async def pause(self, ctx: Principal, workflow: Workflow) -> None:
         """Archiving pauses every registration without widening authority."""
         exposures = await workflow_exposure_repo.list_for_workflow(
             self.db, workflow_id=workflow.id, organization_id=ctx.organization_id
@@ -835,7 +843,7 @@ class WorkflowExposureService:
                 await self._audit(ctx, exposure, "workflow.exposure_paused")
 
     async def rotate_secret(
-        self, ctx: AuthContext, workflow_id: UUID, exposure_id: UUID, *, audit_changes: bool = True
+        self, ctx: Principal, workflow_id: UUID, exposure_id: UUID, *, audit_changes: bool = True
     ) -> WorkflowExposureWithSecret:
         """A new signing secret for a webhook, returned once; the old one stops verifying.
 
@@ -879,7 +887,7 @@ class WorkflowExposureService:
         )
 
     async def renew_form_link(
-        self, ctx: AuthContext, workflow_id: UUID, exposure_id: UUID
+        self, ctx: Principal, workflow_id: UUID, exposure_id: UUID
     ) -> WorkflowExposureRead:
         """A new link for a form; the old one then answers as if there were no form.
 
@@ -986,7 +994,7 @@ class WorkflowExposureService:
     async def _submit(
         self,
         opened: tuple[
-            WorkflowExposure, FormTriggerConfig, tuple[AuthContext, Workflow, WorkflowVersion]
+            WorkflowExposure, FormTriggerConfig, tuple[Principal, Workflow, WorkflowVersion]
         ],
         submission: WorkflowFormSubmission,
         *,
@@ -1024,13 +1032,13 @@ class WorkflowExposureService:
 
     async def _open_form(
         self, token: str
-    ) -> tuple[WorkflowExposure, FormTriggerConfig, tuple[AuthContext, Workflow, WorkflowVersion]]:
+    ) -> tuple[WorkflowExposure, FormTriggerConfig, tuple[Principal, Workflow, WorkflowVersion]]:
         """The form behind `token`, its configuration and the context it runs in."""
         return await self._opened(await workflow_exposure_repo.get_by_form_token(self.db, token))
 
     async def _opened(
         self, exposure: WorkflowExposure | None
-    ) -> tuple[WorkflowExposure, FormTriggerConfig, tuple[AuthContext, Workflow, WorkflowVersion]]:
+    ) -> tuple[WorkflowExposure, FormTriggerConfig, tuple[Principal, Workflow, WorkflowVersion]]:
         """`exposure` as an open form: its configuration and the context it runs in.
 
         Raises:
@@ -1275,7 +1283,7 @@ class WorkflowExposureService:
 
     async def _admit_message(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         message: EmailTriggerOutput,
@@ -1291,7 +1299,7 @@ class WorkflowExposureService:
 
     async def _admit_email(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         exposure: WorkflowExposure,
@@ -1892,7 +1900,7 @@ class WorkflowExposureService:
         *,
         version_id: UUID | None = None,
         principal_user_id: UUID | None = None,
-    ) -> tuple[AuthContext, Workflow, WorkflowVersion] | None:
+    ) -> tuple[Principal, Workflow, WorkflowVersion] | None:
         """The member an exposure runs as, its workflow and pinned version - or
         None when that member can no longer run it.
 
@@ -1911,22 +1919,25 @@ class WorkflowExposureService:
         # Only to admit the run: each step's own context is built when it is
         # dispatched, from the principal the run row records. Deferred fire never
         # carries the app-admin bypass (F-107).
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=exposure.organization_id,
             user_id=principal_user_id,
         )
+        ctx = None if principal is None else principal
         if ctx is None:
             return None
         workflow = await workflow_repo.get(
             self.db, exposure.workflow_id, organization_id=exposure.organization_id
         )
-        if (
-            workflow is None
-            or workflow.status == WorkflowStatus.ARCHIVED.value
-            or not await resolve_access(
-                self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-            )
-        ):
+        if workflow is None or workflow.status == WorkflowStatus.ARCHIVED.value:
+            return None
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             return None
         version = await workflow_repo.get_version(
             self.db,
@@ -1940,7 +1951,7 @@ class WorkflowExposureService:
         return ctx, workflow, version
 
     def _still_publishable(
-        self, ctx: AuthContext, exposure: WorkflowExposure, version: WorkflowVersion
+        self, ctx: Principal, exposure: WorkflowExposure, version: WorkflowVersion
     ) -> bool:
         if exposure.adapter == ExposureAdapter.CHANNEL.value:
             return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
@@ -1977,26 +1988,35 @@ class WorkflowExposureService:
             "workflow_exposure_disabled", extra={"exposure_id": str(exposure.id), "reason": reason}
         )
 
-    async def _workflow(self, ctx: AuthContext, workflow_id: UUID, perm: Perm) -> Workflow:
+    async def _workflow(self, ctx: Principal, workflow_id: UUID, perm: Perm) -> Workflow:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, perm, resource_type=WORKFLOW
-        ):
+        action = action_for(WORKFLOW.key, perm)
+        if workflow is None or action is None:
+            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         return workflow
 
-    async def _editable(self, ctx: AuthContext, workflow_id: UUID) -> Workflow:
+    async def _editable(self, ctx: Principal, workflow_id: UUID) -> Workflow:
         """The workflow, if this caller may edit it and run it, and it is not archived."""
         workflow = await self._workflow(ctx, workflow_id, Perm.WORKFLOWS_EDIT)
         if workflow.status == WorkflowStatus.ARCHIVED.value:
             raise WorkflowArchivedError(
                 workflow_id=workflow.id, message="This workflow is archived"
             )
-        if not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             raise AuthorizationError(
                 message="A webhook or schedule runs as you, so you need to be able to run it",
                 details={"workflow_id": str(workflow_id)},
@@ -2004,7 +2024,7 @@ class WorkflowExposureService:
         return workflow
 
     async def _reusable(
-        self, ctx: AuthContext, workflow: Workflow, node_id: UUID, adapter: ExposureAdapter
+        self, ctx: Principal, workflow: Workflow, node_id: UUID, adapter: ExposureAdapter
     ) -> WorkflowExposure | None:
         """The workflow's exposure if it is this node's, of this kind - else none,
         after removing whatever other trigger's exposure the workflow had."""
@@ -2022,7 +2042,7 @@ class WorkflowExposureService:
         await self._remove(ctx, exposure)
         return None
 
-    async def _remove(self, ctx: AuthContext, exposure: WorkflowExposure) -> None:
+    async def _remove(self, ctx: Principal, exposure: WorkflowExposure) -> None:
         if exposure.source_id is not None:
             from app.services.event_sources import EventSourceService
 
@@ -2056,7 +2076,7 @@ class WorkflowExposureService:
 
     async def _register_github(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         exposure: WorkflowExposure,
         config: GithubTriggerConfig,
         secret: str,
@@ -2107,7 +2127,7 @@ class WorkflowExposureService:
         )
         return True
 
-    async def _unregister_github(self, ctx: AuthContext, exposure: WorkflowExposure) -> None:
+    async def _unregister_github(self, ctx: Principal, exposure: WorkflowExposure) -> None:
         """Take down the hook the account registered, best-effort.
 
         Never stops what called it: a hook left behind answers 404 from here on,
@@ -2143,7 +2163,7 @@ class WorkflowExposureService:
         )
 
     async def _exposure(
-        self, ctx: AuthContext, workflow: Workflow, exposure_id: UUID
+        self, ctx: Principal, workflow: Workflow, exposure_id: UUID
     ) -> WorkflowExposure:
         exposure = await workflow_exposure_repo.get(
             self.db, exposure_id, organization_id=ctx.organization_id, workflow_id=workflow.id
@@ -2164,7 +2184,7 @@ class WorkflowExposureService:
         return version.version
 
     async def _audit(
-        self, ctx: AuthContext, exposure: WorkflowExposure, action: str, **details: Any
+        self, ctx: Principal, exposure: WorkflowExposure, action: str, **details: Any
     ) -> None:
         await record_audit(
             self.db,

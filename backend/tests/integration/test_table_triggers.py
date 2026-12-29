@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from itertools import pairwise
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -29,7 +30,7 @@ from app.api import deps
 from app.core.audit import set_impersonator
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
@@ -60,6 +61,8 @@ from app.schemas.virtual_table import (
 from app.schemas.virtual_table_trigger import TableTriggerUpdate
 from app.schemas.workflow import WorkflowPublish
 from app.services.access import TABLE
+from app.services.authz import Action, Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables import triggers
 from app.services.virtual_tables.exceptions import SchemaDependencyError
 from app.services.virtual_tables.facade import VirtualTableService
@@ -167,8 +170,23 @@ class _World:
     leads: TableRead
 
     @property
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=self.owner.id, organization_id=self.org.id, role="owner")
+    def ctx(self) -> Principal:
+        return Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=self.owner.id,
+            organization_id=self.org.id,
+            custom_role_id=None,
+            role_perms=None,
+        )
 
     def column(self, label: str, table: TableRead | None = None) -> uuid.UUID:
         return next(item.id for item in (table or self.leads).columns if item.label == label)
@@ -192,7 +210,7 @@ class _World:
         return workflow
 
     async def publish(
-        self, workflow: Workflow, graph: WorkflowGraph, *, ctx: AuthContext | None = None
+        self, workflow: Workflow, graph: WorkflowGraph, *, ctx: Principal | None = None
     ) -> WorkflowVersion:
         """Make `graph` the draft and publish it, as a member does in the editor."""
         async with self.factory() as db:
@@ -215,7 +233,7 @@ class _World:
         workflow: Workflow | None = None,
         *,
         table: TableRead | None = None,
-        ctx: AuthContext | None = None,
+        ctx: Principal | None = None,
         filters: list[RecordFilter] | None = None,
         into: TableRead | None = None,
         events: tuple[str, ...] = ("created",),
@@ -300,9 +318,7 @@ class _World:
         return await drive(seeded)
 
 
-async def _table(
-    factory: async_sessionmaker[AsyncSession], ctx: AuthContext, name: str
-) -> TableRead:
+async def _table(factory: async_sessionmaker[AsyncSession], ctx: Principal, name: str) -> TableRead:
     async with factory() as db:
         made = await VirtualTableService(db).create_table(
             ctx,
@@ -328,7 +344,21 @@ async def world(engine: AsyncEngine) -> _World:
     async with factory() as db:
         owner, org = await seed_member(db)
         await db.commit()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+        custom_role_id=None,
+        role_perms=None,
+    )
     return _World(factory=factory, owner=owner, org=org, leads=await _table(factory, ctx, "Leads"))
 
 
@@ -492,7 +522,22 @@ async def test_a_principal_who_lost_access_fails_the_admission(world: _World):
         )
         await db.commit()
     trigger_id = await world.trigger(
-        ctx=AuthContext(user_id=member.id, organization_id=world.org.id, role="admin"),
+        ctx=Principal(
+            active_member_role="admin",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member.id,
+            organization_id=world.org.id,
+            custom_role_id=None,
+            role_perms=None,
+        ),
     )
     async with world.factory() as db:
         await db.execute(
@@ -675,7 +720,22 @@ class TestThePublicOrigin:
         with acting_for_no_person(True), acting_decider("call-1", decider.id):
             async with world.factory() as db:
                 await VirtualTableService(db).create_record(
-                    AuthContext(user_id=decider.id, organization_id=world.org.id, role="admin"),
+                    Principal(
+                        active_member_role="admin",
+                        account_is_app_admin=False,
+                        execution=Execution.REQUEST,
+                        credential=Credential.NONE
+                        if Execution.REQUEST
+                        in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                        else Credential.SESSION,
+                        impersonator_id=None,
+                        key_scopes=None,
+                        deployment_admin_granted=False,
+                        user_id=decider.id,
+                        organization_id=world.org.id,
+                        custom_role_id=None,
+                        role_perms=None,
+                    ),
                     world.leads.id,
                     RecordCreate(values={str(world.column("Email")): "agent@x"}),
                 )
@@ -896,7 +956,14 @@ async def test_a_publisher_who_may_not_run_the_workflow_cannot_make_it_run_as_th
     world: _World,
 ):
     with (
-        patch("app.services.workflow_triggers.resolve_access", new=AsyncMock(return_value=False)),
+        patch(
+            "app.services.workflow_triggers.AuthorizationService.authorize",
+            new=AsyncMock(
+                side_effect=lambda principal, action, target: SimpleNamespace(
+                    allowed=action is not Action.WORKFLOWS_RUN
+                )
+            ),
+        ),
         pytest.raises(AuthorizationError, match="permission to run this workflow"),
     ):
         await world.trigger()
@@ -1007,8 +1074,12 @@ async def test_a_trigger_in_a_workflow_the_caller_cannot_open_blocks_without_a_n
     async with world.factory() as db:
         with (
             patch(
-                "app.services.virtual_tables.trigger_dependents.resolve_access",
-                new=AsyncMock(return_value=False),
+                "app.services.virtual_tables.trigger_dependents.AuthorizationService.authorize",
+                new=AsyncMock(
+                    side_effect=lambda principal, action, target: SimpleNamespace(
+                        allowed=action is not Action.WORKFLOWS_VIEW
+                    )
+                ),
             ),
             pytest.raises(SchemaDependencyError) as refused,
         ):
@@ -1327,8 +1398,20 @@ async def test_table_trigger_never_uses_deployment_admin_bypass(world):
             .values(role="viewer")
         )
         await db.commit()
-    admin = AuthContext(
-        user_id=world.owner.id, organization_id=world.org.id, role="viewer", is_app_admin=True
+    admin = Principal(
+        active_member_role="viewer",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=world.owner.id,
+        organization_id=world.org.id,
+        custom_role_id=None,
+        role_perms=None,
     )
     await world.trigger(workflow, ctx=admin)
     trigger = await world.trigger_of(workflow)
@@ -1346,7 +1429,7 @@ async def test_table_trigger_never_uses_deployment_admin_bypass(world):
         assert await consumer._fire_context(trigger, table) is None
 
 
-async def _table_editor(world: _World) -> AuthContext:
+async def _table_editor(world: _World) -> Principal:
     """A member who may edit the Leads table through a grant, and nothing else."""
     async with world.factory() as db:
         member = User(
@@ -1368,7 +1451,21 @@ async def _table_editor(world: _World) -> AuthContext:
             level=GrantLevel.EDIT,
         )
         await db.commit()
-    return AuthContext(user_id=member.id, organization_id=world.org.id, role="member")
+    return Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member.id,
+        organization_id=world.org.id,
+        custom_role_id=None,
+        role_perms=None,
+    )
 
 
 @pytest.mark.security
@@ -1465,13 +1562,17 @@ async def test_a_resume_after_a_pause_it_read_too_early_still_switches_it_on(wor
 async def test_resuming_from_the_table_needs_the_right_to_run_the_workflow(world):
     trigger_id = await world.trigger()
     await world.pause(trigger_id)
-    real = triggers.resolve_access
+    real = triggers.AuthorizationService.authorize
 
-    async def without_run(db, ctx, resource, perm, **kwargs):
-        return perm is not Perm.WORKFLOWS_RUN and await real(db, ctx, resource, perm, **kwargs)
+    async def without_run(self, principal, action, target):
+        from app.services.authz import Action
+
+        if action is Action.WORKFLOWS_RUN:
+            return SimpleNamespace(allowed=False)
+        return await real(self, principal, action, target)
 
     with (
-        patch.object(triggers, "resolve_access", new=without_run),
+        patch.object(triggers.AuthorizationService, "authorize", new=without_run),
         pytest.raises(AuthorizationError),
     ):
         await world.pause(trigger_id, active=True)

@@ -24,7 +24,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation
@@ -73,6 +73,8 @@ from app.schemas.skill_version import SkillVersionCreate
 from app.services import skill_check as skill_check_module
 from app.services.api_key import ApiKeyService
 from app.services.authoring import AuthoringService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.notifications import NotificationService
@@ -101,13 +103,18 @@ pytestmark = pytest.mark.anyio
 
 def _deny(monkeypatch: pytest.MonkeyPatch, perm: Perm, *agents: uuid.UUID) -> None:
     """The caller holds `perm` on every agent but these."""
-    real = skill_check_module.accessible_ids
+    from app.services.access import AGENT
+    from app.services.authz.engine import AuthorizationService
+    from app.services.authz.list_reach import action_for
 
-    async def accessible(db, ctx, rows, wanted, **kwargs):
-        found = await real(db, ctx, rows, wanted, **kwargs)
-        return found - set(agents) if wanted is perm else found
+    real = AuthorizationService.accessible_ids
+    denied_action = action_for(AGENT.key, perm)
 
-    monkeypatch.setattr(skill_check_module, "accessible_ids", accessible)
+    async def accessible(self, principal, action, rows):
+        found = await real(self, principal, action, rows)
+        return found - set(agents) if action is denied_action else found
+
+    monkeypatch.setattr(AuthorizationService, "accessible_ids", accessible)
 
 
 async def _proposal(
@@ -239,14 +246,17 @@ class TestWhatCannotBeChecked:
         lab = await _lab(db)
         evals = FakeEvals()
         evals.install(monkeypatch)
+        from app.services.authz import Action
+        from app.services.authz.engine import AuthorizationService
+
         _deny(monkeypatch, Perm.AGENTS_RUN, lab.c.id)
-        real = skill_check_module.accessible_ids
+        real = AuthorizationService.accessible_ids
 
-        async def accessible(db, ctx, rows, wanted, **kwargs):
-            found = await real(db, ctx, rows, wanted, **kwargs)
-            return found - {lab.b.id} if wanted is Perm.AGENTS_VIEW else found
+        async def accessible(self, principal, action, rows):
+            found = await real(self, principal, action, rows)
+            return found - {lab.b.id} if action is Action.AGENTS_VIEW else found
 
-        monkeypatch.setattr(skill_check_module, "accessible_ids", accessible)
+        monkeypatch.setattr(AuthorizationService, "accessible_ids", accessible)
 
         check = await SkillCheckService(db).start(lab.ctx, lab.skill.id, _start())
 
@@ -1527,14 +1537,17 @@ class TestWhatTheCheckMeasuredIsWhatShips:
 
 
 def _deny_datasets(monkeypatch: pytest.MonkeyPatch) -> None:
-    real = skill_check_module.accessible_ids
+    from app.services.authz import Action
+    from app.services.authz.engine import AuthorizationService
 
-    async def accessible(db, ctx, rows, wanted, **kwargs):
+    real = AuthorizationService.accessible_ids
+
+    async def accessible(self, principal, action, rows):
         return (
-            set() if wanted is Perm.DATASETS_VIEW else await real(db, ctx, rows, wanted, **kwargs)
+            set() if action is Action.DATASETS_VIEW else await real(self, principal, action, rows)
         )
 
-    monkeypatch.setattr(skill_check_module, "accessible_ids", accessible)
+    monkeypatch.setattr(AuthorizationService, "accessible_ids", accessible)
 
 
 class TestATextWrittenAgainstAVersion:
@@ -1868,11 +1881,18 @@ async def test_a_caller_who_may_not_create_datasets_gets_no_test_questions(db):
     assert test_set is not None
     test_set.skill_id = None
     await db.flush()
-    key = AuthContext(
+    key = Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=frozenset({Perm.SKILLS_VIEW, Perm.SKILLS_EDIT}),
+        deployment_admin_granted=False,
         user_id=lab.ctx.user_id,
         organization_id=lab.ctx.organization_id,
-        role=OrgRoleName.OWNER,
-        key_scopes=frozenset({Perm.SKILLS_VIEW, Perm.SKILLS_EDIT}),
     )
 
     with pytest.raises(AuthorizationError):

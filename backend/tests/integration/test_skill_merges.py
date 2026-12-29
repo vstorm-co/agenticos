@@ -20,7 +20,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.exceptions import ValidationError as TooLargeToMerge
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.improvement import ImprovementStage, ImprovementStatus
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
@@ -32,6 +32,7 @@ from app.schemas.skill import SkillUpdate
 from app.schemas.skill_check import SkillCheckApply
 from app.schemas.skill_merge import MergeDescriptionEdit, MergeFilePick, MergePartEdit
 from app.schemas.skill_version import SkillForkCreate, SkillVersionCreate
+from app.services.authz import Principal
 from app.services.skill_catch_up import SkillCatchUpService
 from app.services.skill_check import SkillCheckService
 from app.services.skill_merge import MAX_LINES
@@ -46,7 +47,7 @@ CATCH_UP = SkillImprovementPurpose.CATCH_UP
 TO_MAIN = SkillImprovementPurpose.TO_MAIN
 
 
-async def _skill(db: AsyncSession, ctx: AuthContext) -> Skill:
+async def _skill(db: AsyncSession, ctx: Principal) -> Skill:
     skill = await SkillService(db).create(
         ctx,
         name="refunds",
@@ -58,7 +59,7 @@ async def _skill(db: AsyncSession, ctx: AuthContext) -> Skill:
     return skill
 
 
-async def _fork(db: AsyncSession, ctx: AuthContext, skill: Skill) -> SkillFork:
+async def _fork(db: AsyncSession, ctx: Principal, skill: Skill) -> SkillFork:
     assert skill.latest_version_id is not None
     made = await SkillVersionService(db).create_fork(
         ctx, skill.id, SkillForkCreate(name="returns", from_version_id=skill.latest_version_id)
@@ -66,7 +67,7 @@ async def _fork(db: AsyncSession, ctx: AuthContext, skill: Skill) -> SkillFork:
     return await _fork_row(db, ctx, skill, made.id)
 
 
-async def _fork_row(db: AsyncSession, ctx: AuthContext, skill: Skill, fork_id: Any) -> SkillFork:
+async def _fork_row(db: AsyncSession, ctx: Principal, skill: Skill, fork_id: Any) -> SkillFork:
     fork = await skill_version_repo.get_fork(
         db, fork_id, organization_id=ctx.organization_id, skill_id=skill.id
     )
@@ -77,7 +78,7 @@ async def _fork_row(db: AsyncSession, ctx: AuthContext, skill: Skill, fork_id: A
 
 async def _on_fork(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     skill: Skill,
     fork: SkillFork,
     *,
@@ -111,14 +112,14 @@ async def _on_fork(
     return await _fork_row(db, ctx, skill, fork.id)
 
 
-async def _main(db: AsyncSession, ctx: AuthContext, skill: Skill, **update: Any) -> None:
+async def _main(db: AsyncSession, ctx: Principal, skill: Skill, **update: Any) -> None:
     await SkillService(db).update(ctx, skill.id, SkillUpdate(**update))
     await db.refresh(skill)
 
 
 async def _session(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     skill: Skill,
     fork: SkillFork,
     purpose: SkillImprovementPurpose,
@@ -149,7 +150,7 @@ async def _session(
 
 async def _merged(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     skill: Skill,
     fork: SkillFork,
     purpose: SkillImprovementPurpose = CATCH_UP,
@@ -433,9 +434,7 @@ class TestCatchingUp:
         with pytest.raises(ConflictError, match="Main has nothing"):
             await service.merge_sides(ctx, skill=skill, fork=fork, kind=CATCH_UP)
 
-    async def _caught_up(
-        self, db: AsyncSession
-    ) -> tuple[AuthContext, Skill, SkillFork, SkillMerge]:
+    async def _caught_up(self, db: AsyncSession) -> tuple[Principal, Skill, SkillFork, SkillMerge]:
         ctx = await _owner(db)
         skill = await _skill(db, ctx)
         fork = await _fork(db, ctx, skill)
@@ -561,7 +560,7 @@ class TestMovingToMain:
 
 
 class TestEditingTheMerge:
-    async def _conflicted(self, db: AsyncSession) -> tuple[AuthContext, Skill, SkillMerge]:
+    async def _conflicted(self, db: AsyncSession) -> tuple[Principal, Skill, SkillMerge]:
         ctx = await _owner(db)
         skill = await _skill(db, ctx)
         fork = await _fork(db, ctx, skill)

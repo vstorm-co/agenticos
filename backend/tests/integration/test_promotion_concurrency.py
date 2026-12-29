@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
 from app.core.exceptions import BadRequestError, EvalSuiteInUseError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.dataset import Dataset
@@ -22,6 +21,7 @@ from app.schemas.agent_environment import EnvironmentUpdate
 from app.schemas.dataset import DatasetCaseCreate
 from app.schemas.promotion_gate import PromotionGateRead, PromotionGuardRead
 from app.services.agent_environment import AgentEnvironmentService
+from app.services.authz.types import Principal
 from app.services.dataset import DatasetService
 from app.services.eval_suite import EvalSuiteService
 from app.services.promotion_gate import PromotionGateService
@@ -42,7 +42,7 @@ async def _session(sessions: async_sessionmaker[AsyncSession]) -> AsyncIterator[
 
 @dataclass(frozen=True)
 class World:
-    ctx: AuthContext
+    ctx: Principal
     agent: UUID
     environment: UUID
     dataset: UUID
@@ -73,7 +73,7 @@ async def _prepared(sessions: async_sessionmaker[AsyncSession]) -> World:
 def _passing(monkeypatch: pytest.MonkeyPatch, world: World) -> None:
     async def check(
         self: PromotionGateService,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
         *,
         agent: Agent,
         environment: AgentEnvironment,
@@ -153,7 +153,7 @@ async def test_pin_change_waits_for_a_promotion_that_is_checking_its_gate(
 
     async def pause_gate(
         self: PromotionGateService,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         environment: AgentEnvironment,

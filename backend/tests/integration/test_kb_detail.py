@@ -6,19 +6,19 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import RAGDocument
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.knowledge_base import KnowledgeBaseService
 
 pytestmark = pytest.mark.anyio
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     owner = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
@@ -29,10 +29,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    return Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _base_in_use(db: AsyncSession, ctx: AuthContext) -> KnowledgeBase:
+async def _base_in_use(db: AsyncSession, ctx: Principal) -> KnowledgeBase:
     kb = KnowledgeBase(
         id=uuid.uuid4(),
         name="Handbook",

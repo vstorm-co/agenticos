@@ -37,7 +37,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.exceptions import ValidationError as InvalidCaseError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
@@ -68,6 +68,8 @@ from app.services import dataset as dataset_service
 from app.services import dataset_files
 from app.services.access import _scope_allows
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from app.services.dataset import DatasetService
 from app.services.dataset_files import COLUMNS
@@ -107,7 +109,7 @@ async def _org(db, *, owner: User) -> Organization:
     return org
 
 
-async def _member(db, org: Organization, role: OrgRoleName) -> AuthContext:
+async def _member(db, org: Organization, role: OrgRoleName) -> Principal:
     person = await _user(db)
     db.add(
         OrganizationMember(
@@ -115,17 +117,37 @@ async def _member(db, org: Organization, role: OrgRoleName) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=role.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _owner(db) -> AuthContext:
+async def _owner(db) -> Principal:
     person = await _user(db)
     org = await _org(db, owner=person)
-    return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _rated_down_turn(
-    db, ctx: AuthContext, *, comment: str | None = "Wrong refund window"
+    db, ctx: Principal, *, comment: str | None = "Wrong refund window"
 ) -> tuple[AgentRun, Message]:
     """A conversation with an earlier turn, then a question and an answer rated down."""
     agent = Agent(
@@ -798,7 +820,7 @@ async def dataset_http(
         yield client
 
 
-async def _dataset_key(db: AsyncSession, owner: AuthContext, *scopes: Perm) -> dict[str, str]:
+async def _dataset_key(db: AsyncSession, owner: Principal, *scopes: Perm) -> dict[str, str]:
     issued = await ApiKeyService(db).create(
         owner, ApiKeyCreate(name="File rated answers", scopes=list(scopes))
     )
@@ -1013,10 +1035,16 @@ async def test_a_good_answer_can_be_kept_as_the_reference(db) -> None:
 async def test_an_answer_from_another_organization_is_refused_as_missing(db) -> None:
     """The source must belong to the caller's organization - even for its owner."""
     ctx = await _owner(db)
-    elsewhere = AuthContext(
+    elsewhere = Principal(
         user_id=ctx.user_id,
         organization_id=(await _org(db, owner=await _user(db))).id,
-        role=OrgRoleName.OWNER.value,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     service = DatasetService(db)
     dataset = await service.create(ctx, DatasetCreate(name="mine"))
@@ -1115,7 +1143,7 @@ async def test_only_an_answer_with_a_question_before_it_can_become_a_case(db) ->
         )
 
 
-async def _reply_in_steps(db, ctx: AuthContext, *, text: str | None) -> list[Message]:
+async def _reply_in_steps(db, ctx: Principal, *, text: str | None) -> list[Message]:
     """A question, then a reply written as a step that called `write_memory`, then `text`."""
     conversation = Conversation(
         id=uuid.uuid4(), user_id=ctx.user_id, organization_id=ctx.organization_id
@@ -1645,7 +1673,7 @@ async def test_the_editable_predicate_admits_exactly_what_resolve_access_does(
     assert admitted == expected
 
 
-async def _every_shape(db, owner: AuthContext) -> list[Dataset]:
+async def _every_shape(db, owner: Principal) -> list[Dataset]:
     """One dataset per owner - the caller, somebody else, nobody - and per visibility.
 
     In the order they are built: the caller's private, team and org rows, then
@@ -1674,12 +1702,18 @@ async def test_custom_view_scope_limits_rows_counts_and_shared_tabs(
 ) -> None:
     owner = await _owner(db)
     rows = await _every_shape(db, owner)
-    ctx = AuthContext(
+    ctx = Principal(
         organization_id=owner.organization_id,
         user_id=owner.user_id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
         custom_role_id=uuid.uuid4(),
         role_perms=((Perm.DATASETS_VIEW, scope),) if scope is not Scope.NONE else (),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     granted = rows[3]  # Somebody else's private dataset.
     db.add(
@@ -1716,7 +1750,7 @@ async def test_custom_view_scope_limits_rows_counts_and_shared_tabs(
     assert shared.total == len(shared_ids)
 
 
-async def _admitted(db, owner: AuthContext, predicate: ColumnElement[bool]) -> set[uuid.UUID]:
+async def _admitted(db, owner: Principal, predicate: ColumnElement[bool]) -> set[uuid.UUID]:
     return set(
         await db.scalars(
             select(Dataset.id).where(Dataset.organization_id == owner.organization_id, predicate)
@@ -1978,7 +2012,7 @@ async def test_a_check_keeps_the_parameters_scoring_reads(db) -> None:
     assert stored.model_dump() == {"type": "json_schema", "schema": schema}
 
 
-async def _case_with_an_older_check(db) -> tuple[AuthContext, DatasetService, uuid.UUID, uuid.UUID]:
+async def _case_with_an_older_check(db) -> tuple[Principal, DatasetService, uuid.UUID, uuid.UUID]:
     """A case whose stored check scoring no longer accepts, as one written earlier holds."""
     ctx = await _owner(db)
     service = DatasetService(db)
@@ -2033,7 +2067,7 @@ async def test_a_check_scoring_no_longer_knows_still_counts_as_what_a_case_expec
     assert [problem["field"] for problem in refused.value.details["fields"]] == ["reference_answer"]
 
 
-async def _case_from_someone(db) -> tuple[AuthContext, AuthContext, uuid.UUID]:
+async def _case_from_someone(db) -> tuple[Principal, uuid.UUID]:
     """An owner's dataset holding a case taken from a member's rated-down answer."""
     owner = await _owner(db)
     member = await _member(db, Organization(id=owner.organization_id), OrgRoleName.MEMBER)
@@ -2272,7 +2306,7 @@ async def test_a_visible_dataset_names_the_missing_permission_but_an_outsider_le
     assert missing.value.details is None
 
 
-async def _test_set(db, ctx: AuthContext) -> Dataset:
+async def _test_set(db, ctx: Principal) -> Dataset:
     """A skill's own test questions: a dataset bound to a skill, every question held out."""
     skill = Skill(
         organization_id=ctx.organization_id,
@@ -2324,10 +2358,16 @@ async def test_dataset_write_responses_do_not_require_or_grant_read_access(
     prefix = f"{settings.API_V1_STR}/datasets"
 
     def use_only(perm: Perm, scope: Scope) -> None:
-        caller = AuthContext(
+        caller = Principal(
             user_id=owner.user_id,
             organization_id=owner.organization_id,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             custom_role_id=uuid.uuid4(),
             role_perms=((perm, scope),),
         )

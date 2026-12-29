@@ -16,12 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.routes.v1 import conversations, projects
 from app.api.routes.v1._workspace_bytes import read_workspace_part
 from app.core.exceptions import BadRequestError, ExternalServiceError
-from app.core.permissions import AuthContext
 from app.repositories import chat_file_repo, deployment_settings_repo
 from app.services import workspace_upload as module
 from app.services.project import ProjectService
 from app.services.sandbox_workspace import SandboxWorkspaceService, WorkspaceFlushFailure
 from app.services.workspace_upload import WorkspacePart, write_workspace_part
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 GIB = 1024**3
@@ -29,7 +29,7 @@ GIB = 1024**3
 
 @pytest.fixture
 def actor():
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    return Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 @pytest.fixture
@@ -114,7 +114,7 @@ async def test_only_complete_files_visible_and_replays_do_not_append_twice(tmp_p
 
     assert (await put(part())).received == 4
     assert (await put(part())).received == 4
-    other = AuthContext(user_id=uuid4(), organization_id=actor.organization_id, role="owner")
+    other = Principal(user_id=uuid4(), organization_id=actor.organization_id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     for item, caller in [
         (part(4, b"efgh"), other),
         (part(4, b"efgh"), replace(actor, api_key_id=uuid4())),

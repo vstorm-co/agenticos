@@ -1,6 +1,6 @@
 ---
 name: permissions-rbac
-description: Gate a route or a service on who may do it — add a permission, wire a role, decide between require() and resolve_access, share a resource with a grant, or debug "this user can see something they should not" and "a Viewer with an edit grant is being refused". Use for any authorization work, any new org-scoped route, and any review of one. There is no UserRole, RoleChecker or CurrentAdmin in this project.
+description: Gate a route or a service on who may do it — add a permission, wire a role, decide between require() and AuthorizationService.authorize, share a resource with a grant, or debug "this user can see something they should not" and "a Viewer with an edit grant is being refused". Use for any authorization work, any new org-scoped route, and any review of one. There is no UserRole, RoleChecker or CurrentAdmin in this project.
 ---
 
 # Permissions — three layers, and one rule people get wrong
@@ -20,10 +20,10 @@ editing an endpoint.
 | Route shape | Gate |
 |---|---|
 | `GET /agents`, `POST /agents`, `GET /agents/capabilities` | `dependencies=[Depends(require(Perm.AGENTS_EDIT))]` |
-| `GET/PATCH/DELETE /agents/{id}`, `POST /agents/{id}/publish` | **No route gate.** The service calls `resolve_access` |
+| `GET/PATCH/DELETE /agents/{id}`, `POST /agents/{id}/publish` | **No route gate.** The service calls `AuthorizationService.authorize` |
 
 A role gate cannot see the grants on a row. Put one on a per-resource route and it
-refuses a Viewer holding an explicit `edit` grant *before* `resolve_access` ever
+refuses a Viewer holding an explicit `edit` grant *before* `authorize` ever
 widens their access — which directly contradicts the platform's own promise that a
 grant widens what a role allows and never narrows it.
 
@@ -38,17 +38,19 @@ added a gate, the gate is the bug.
 async def create_agent(ctx: Auth, service: AgentSvc) -> Any: ...
 
 # One row — in the service, never as a route gate.
-if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(self.db).authorize(
+    ctx,
+    Action.AGENTS_EDIT,
+    AgentTarget(agent_id=agent.id, row=agent),
+)
+if not decision.allowed:
     raise AuthorizationError(message="...")
 ```
 
-Listings need the third call, or shared rows silently vanish:
-
-```python
-extra = await visible_resource_ids(db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW)
-# None means the role already reaches everything — skip the grant lookup.
-# An empty list is NOT the same as None; a context with no subject gets [].
-```
+Listings use `AuthorizationService.filter_query` on the product `Select` before
+count/pagination (M9: no repo `see_all` / reach-`shared_ids`). Per-row UI flags
+use `AuthorizationService.accessible_ids`. See `docs/permissions.md` and the
+`authz-engine-migration` skill.
 
 ## The three layers
 
@@ -80,7 +82,7 @@ them, and do not add `--role` to a CLI command. Authority inside an organization
 a membership row plus this catalog.
 
 Only two user aliases exist: `CurrentUser` and `CurrentAppAdmin`. Anything
-org-scoped goes through `Auth` (`AuthContext`) plus a permission.
+org-scoped goes through `Auth` (`Principal`) plus a permission.
 
 ## Who acts: `PrincipalService`
 
@@ -90,9 +92,8 @@ origin: `for_member`, `for_agent_tool`, `for_job`, `for_trigger_fire`,
 `for_workflow_dispatch`, `for_public_surface`, `for_continuation`,
 `for_agent_identity` (requests and keys use `from_request` and `for_api_key` through
 `Auth`). Each reads current state - active account, active membership, current role -
-and refuses on its own terms. Do not read a membership and build `AuthContext(...)`
-yourself; a new origin is a new method there, built through `_context`, the one place
-`is_app_admin` is set. See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`,
+and refuses on its own terms. Do not read a membership and build `Principal(...)`
+yourself; a new origin is a new method there. See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`,
 §5 [A].
 
 ## Adding a permission
@@ -116,14 +117,14 @@ yourself; a new origin is a new method there, built through `_context`, the one 
 - **A context with no subject** — API key, embed session, channel run. See
   `docs/permissions.md#contexts-with-no-subject`.
 - **The agent principal** — a public-line WhatsApp stranger runs as the agent: no
-  role, only the spec's grants (`AuthContext.agent_grants`). Reads act as the agent;
+  role, only the spec's grants (`Principal.agent_grants`). Reads act as the agent;
   an approved table write acts as its decider. See
   `docs/permissions.md#a-surface-with-nobody-in-front-of-it`.
 
 ## Depth
 
 `references/catalog.md` — the permission list, the role matrix, and how
-`resolve_access` decides.
+`AuthorizationService.authorize` decides.
 
 
 ## External deployment administration

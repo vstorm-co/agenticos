@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.app_task import AppTask, AppTaskEvent, AppTaskFile
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.background_job import BackgroundJob
@@ -39,6 +39,7 @@ from app.services import artifact_actions
 from app.services.app_task import AppTaskService
 from app.services.artifact import ArtifactService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.project import ProjectService
 from app.services.workflow_execution import WorkflowExecutionService
@@ -96,7 +97,7 @@ async def _setup(db: AsyncSession) -> tuple[_World, Workflow, uuid.UUID, Project
 
 
 async def _task(
-    db: AsyncSession, ctx: AuthContext, page_id: uuid.UUID, project: Project | None
+    db: AsyncSession, ctx: Principal, page_id: uuid.UUID, project: Project | None
 ) -> uuid.UUID:
     artifact = await ArtifactService(db).get(ctx, page_id)
     destination = (
@@ -112,7 +113,7 @@ async def _task(
 
 async def _submit(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     page_id: uuid.UUID,
     workflow: Workflow,
     task_id: uuid.UUID,
@@ -1326,7 +1327,7 @@ class TestATasksRunsAreReadAsTheTask:
         )
         runs = WorkflowExecutionService(db)
 
-        async def lines(ctx: AuthContext) -> tuple[set[str], set[str]]:
+        async def lines(ctx: Principal) -> tuple[set[str], set[str]]:
             listed = await runs.workflow_logs(ctx, workflow.id, filters=LogFilters())
             recent = await runs.recent_logs(ctx)
             return {row.message for row in listed.items}, {row.message for row in recent.items}

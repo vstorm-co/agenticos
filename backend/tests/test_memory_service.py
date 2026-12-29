@@ -8,15 +8,17 @@ Native memory is the only store, so one delete is the whole erasure (#2090).
 """
 
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.memory_keys import group_owner_key, organization_owner_key, person_owner_key
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.repositories.memory_claim import ClaimScope
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.memory import MemoryService, runtime
 from app.services.memory_inbox_policy import current_inbox_scopes
 
@@ -38,8 +40,18 @@ def _erasure_marks():
         yield
 
 
-def _ctx(user_id: uuid.UUID, *, role: OrgRoleName = OrgRoleName.MEMBER) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG, role=role)
+def _ctx(user_id: uuid.UUID, *, role: OrgRoleName = OrgRoleName.MEMBER) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _agent():
@@ -59,10 +71,16 @@ async def test_shared_library_and_inbox_require_shared_view_and_current_membersh
 ) -> None:
     from app.repositories import group_repo
 
-    ctx = AuthContext(
-        organization_id=ORG,
+    ctx = Principal(
         user_id=PERSON,
-        role=CUSTOM_ROLE,
+        organization_id=ORG,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         custom_role_id=uuid.uuid4(),
         role_perms=((Perm.CONTEXT_VIEW, scope),),
     )
@@ -91,15 +109,23 @@ async def test_shared_library_and_inbox_require_shared_view_and_current_membersh
     ("scope", "groups"),
     [(Scope.OWN, True), (Scope.SHARED, True), (Scope.ALL, False)],
 )
+
+
 async def test_recall_replaces_stale_groups_and_respects_the_current_view_scope(
     scope: Scope, groups: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.repositories import group_repo
 
-    ctx = AuthContext(
-        organization_id=ORG,
+    ctx = Principal(
         user_id=PERSON,
-        role=CUSTOM_ROLE,
+        organization_id=ORG,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         custom_role_id=uuid.uuid4(),
         role_perms=((Perm.CONTEXT_VIEW, scope),),
     )
@@ -148,12 +174,17 @@ class TestForgettingAPerson:
         An admin's issuer holds `members:manage`, and the key's narrower scope
         still decides: the role is intersected with the key, never added to it."""
         service = _service()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=PERSON,
             organization_id=ORG,
-            role=role,
-            api_key_id=uuid.uuid4(),
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.AGENTS_VIEW}),
+            deployment_admin_granted=False,
+            api_key_id=uuid.uuid4(),
         )
         with (
             patch(f"{REPO}.delete_for_person", new=AsyncMock()) as deleted,
@@ -168,12 +199,17 @@ class TestForgettingAPerson:
 
     async def test_a_key_issued_for_personal_consent_may_erase_its_issuer(self):
         service = _service()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=PERSON,
             organization_id=ORG,
-            role=OrgRoleName.MEMBER,
-            api_key_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.PERSONAL_CONSENT}),
+            deployment_admin_granted=False,
+            api_key_id=uuid.uuid4(),
         )
         with (
             patch(f"{REPO}.delete_for_person", new=AsyncMock(return_value=1)) as deleted,
@@ -189,12 +225,17 @@ class TestForgettingAPerson:
         """`in_person_for` admits it for consent to their own sources; erasure is
         irreversible, and the agent holding it may be following text nobody vetted."""
         service = _service()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=PERSON,
             organization_id=ORG,
-            role=OrgRoleName.MEMBER,
-            api_key_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset(),
+            deployment_admin_granted=False,
+            api_key_id=uuid.uuid4(),
             key_internal=True,
             source_conversation_id=uuid.uuid4(),
         )
@@ -215,12 +256,17 @@ class TestForgettingAPerson:
         admin's holds `members:manage`; the manager's alternative is still closed
         to it, because the agent holding it may be following text nobody vetted."""
         service = _service()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=ADMIN,
             organization_id=ORG,
-            role=OrgRoleName.ADMIN,
-            api_key_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.ADMIN,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.AGENTS_RUN}),
+            deployment_admin_granted=False,
+            api_key_id=uuid.uuid4(),
             key_internal=True,
         )
         assert PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE), "the fixture must actually hold it"
@@ -237,12 +283,17 @@ class TestForgettingAPerson:
     async def test_a_key_for_members_manage_may_erase_its_issuer(self):
         """The manager's alternative covers the issuer too, without personal consent."""
         service = _service()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=ADMIN,
             organization_id=ORG,
-            role=OrgRoleName.ADMIN,
-            api_key_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.ADMIN,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.MEMBERS_MANAGE}),
+            deployment_admin_granted=False,
+            api_key_id=uuid.uuid4(),
         )
         with (
             patch(f"{REPO}.delete_for_person", new=AsyncMock(return_value=1)) as deleted,
@@ -256,12 +307,17 @@ class TestForgettingAPerson:
     @pytest.mark.security
     async def test_a_personal_consent_key_may_not_erase_a_colleague(self):
         service = _service()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=PERSON,
             organization_id=ORG,
-            role=OrgRoleName.MEMBER,
-            api_key_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.PERSONAL_CONSENT}),
+            deployment_admin_granted=False,
+            api_key_id=uuid.uuid4(),
         )
         with (
             patch(f"{REPO}.delete_for_person", new=AsyncMock()) as deleted,
@@ -338,7 +394,10 @@ class TestClearingOneAgent:
         agent = _agent()
         with (
             patch(f"{FACADE}.agent_repo.get", new=AsyncMock(return_value=agent)),
-            patch(f"{FACADE}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{REPO}.delete_all_for_agent", new=AsyncMock(return_value=7)) as deleted,
             patch(f"{CLAIMS}.delete_for_agent", new=AsyncMock(return_value=0)),
             patch(f"{FACADE}.record_audit", new=AsyncMock()) as audit,
@@ -367,7 +426,10 @@ class TestClearingOneAgent:
         service = _service()
         with (
             patch(f"{FACADE}.agent_repo.get", new=AsyncMock(return_value=_agent())),
-            patch(f"{FACADE}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
             patch(f"{REPO}.delete_all_for_agent", new=AsyncMock()) as deleted,
             patch(f"{CLAIMS}.delete_for_agent", new=AsyncMock(return_value=0)),
             pytest.raises(NotFoundError),
@@ -383,11 +445,16 @@ class TestClearingOneAgent:
         agent = _agent()
         with (
             patch(f"{FACADE}.agent_repo.get", new=AsyncMock(return_value=agent)),
-            patch(f"{FACADE}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ) as access,
             patch(f"{REPO}.delete_all_for_agent", new=AsyncMock(return_value=0)),
             patch(f"{CLAIMS}.delete_for_agent", new=AsyncMock(return_value=0)),
             patch(f"{FACADE}.record_audit", new=AsyncMock()),
         ):
             await service.clear_agent(_ctx(PERSON, role=OrgRoleName.VIEWER), agent.id)
 
-        assert access.await_args.args[3] is Perm.AGENTS_EDIT
+        from app.services.authz import Action
+
+        assert access.await_args.args[1] is Action.AGENTS_EDIT

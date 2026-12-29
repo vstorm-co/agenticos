@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.blocking import run_blocking
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.db.models.chat_file import ChatFile
 from app.repositories import chat_file as chat_file_repo
 from app.repositories import conversation as conversation_repo
@@ -1173,7 +1173,7 @@ class FileUploadService(DocumentText):
 
     async def upload_for(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         user_id: UUID,
         file_data: bytes,

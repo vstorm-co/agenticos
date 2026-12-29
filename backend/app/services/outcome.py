@@ -18,7 +18,6 @@ from pydantic import AwareDatetime, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.notification import Notification
 from app.db.models.outcome import Outcome, OutcomeStatus
 from app.db.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
@@ -30,6 +29,7 @@ from app.repositories import (
 )
 from app.schemas.outcome import InboxItem, InboxItems, OutcomeAction, OutcomeSource
 from app.schemas.routine_notifications import RoutineFindingPublish, RoutineFindingReceipt
+from app.services.authz.types import Principal
 
 _OBSERVED_AT = TypeAdapter(AwareDatetime)
 
@@ -73,7 +73,7 @@ def routine_failure_cause(
     )
 
 
-def _caller(ctx: AuthContext) -> UUID:
+def _caller(ctx: Principal) -> UUID:
     """An outcome is addressed to a person; a key that is nobody has none."""
     if (
         ctx.user_id is None
@@ -93,7 +93,7 @@ def _caller(ctx: AuthContext) -> UUID:
 
 class OutcomeService:
     async def publish_finding(
-        self, ctx: AuthContext, item: RoutineFindingPublish
+        self, ctx: Principal, item: RoutineFindingPublish
     ) -> RoutineFindingReceipt:
         from app.services.routine_delivery import RoutineFindingService
 
@@ -204,7 +204,7 @@ class OutcomeService:
             notification.read_at = notification.dismissed_at = cleared_at
         return outcome
 
-    async def _require_private_chat(self, ctx: AuthContext) -> None:
+    async def _require_private_chat(self, ctx: Principal) -> None:
         if ctx.api_key_id is None and ctx.key_scopes is None:
             return
         _caller(ctx)
@@ -225,7 +225,7 @@ class OutcomeService:
 
     async def list_mine(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         open_only: bool,
         conversation_id: UUID | None,
@@ -253,7 +253,7 @@ class OutcomeService:
             **({"skip": skip} if skip else {}),
         )
 
-    async def inbox_items(self, ctx: AuthContext, *, item_id: UUID | None = None) -> InboxItems:
+    async def inbox_items(self, ctx: Principal, *, item_id: UUID | None = None) -> InboxItems:
         """Read the signed-in person's Inbox cards and count approvals they may see."""
         user_id = _caller(ctx)
         if ctx.source_conversation_id is not None:
@@ -319,7 +319,7 @@ class OutcomeService:
         )
 
     async def finding_sources(
-        self, ctx: AuthContext, outcomes: list[Outcome]
+        self, ctx: Principal, outcomes: list[Outcome]
     ) -> dict[UUID, OutcomeSource]:
         """Source addresses needed to continue a draft, without reopening another transcript."""
         await self._require_private_chat(ctx)
@@ -343,7 +343,7 @@ class OutcomeService:
         return sources
 
     async def settle(
-        self, ctx: AuthContext, outcome_id: UUID, action: OutcomeAction, *, via: str
+        self, ctx: Principal, outcome_id: UUID, action: OutcomeAction, *, via: str
     ) -> Outcome:
         """Acknowledge, resolve or mute the person's own outcome.
 
@@ -468,7 +468,7 @@ class OutcomeService:
             await self._move(outcome, OutcomeStatus.RESOLVED, via="inbox")
         return outcome
 
-    async def restore_finding(self, ctx: AuthContext, finding: Suggestion) -> None:
+    async def restore_finding(self, ctx: Principal, finding: Suggestion) -> None:
         """Explicit undo reopens the same case; it never replays its old deliveries."""
         if finding.organization_id != ctx.organization_id or finding.user_id != _caller(ctx):
             raise NotFoundError(message="Finding not found")

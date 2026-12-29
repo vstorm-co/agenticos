@@ -12,8 +12,8 @@ from typing import Literal
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
-from app.core.permissions import AuthContext
 from app.schemas.task import TaskBoardRead, TaskList, TaskRead
+from app.services.authz.types import Principal
 from app.services.tasks import TaskService
 
 BoardState = Literal["absent", "empty", "priorities"]
@@ -29,17 +29,17 @@ TABLE_ID = UUID("a0000099-0000-4000-8000-000000000099")
 
 
 @contextmanager
-def greeting_task_reads(ctx: AuthContext, state: BoardState) -> Iterator[None]:
+def greeting_task_reads(ctx: Principal, state: BoardState) -> Iterator[None]:
     """Replace reads only for this subject/tenant; all other reads use the real service."""
     original_boards = TaskService.boards
     original_tasks = TaskService.list_tasks
     board_id = uuid4()
     now = datetime.now(UTC)
 
-    def matches(candidate: AuthContext) -> bool:
+    def matches(candidate: Principal) -> bool:
         return candidate.user_id == ctx.user_id and candidate.organization_id == ctx.organization_id
 
-    async def boards(service: TaskService, candidate: AuthContext) -> list[TaskBoardRead]:
+    async def boards(service: TaskService, candidate: Principal) -> list[TaskBoardRead]:
         if not matches(candidate):
             return await original_boards(service, candidate)
         if state == "absent":
@@ -57,7 +57,7 @@ def greeting_task_reads(ctx: AuthContext, state: BoardState) -> Iterator[None]:
 
     async def tasks(
         service: TaskService,
-        candidate: AuthContext,
+        candidate: Principal,
         table_id: UUID,
         *,
         skip: int = 0,

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.agent_trigger import TriggerRead
 from app.schemas.outcome import InboxItem, InboxItems
@@ -18,6 +18,7 @@ from app.schemas.task import TaskBoardRead, TaskList, TaskRead
 from app.schemas.watch import WatchRead
 from app.services import run_state
 from app.services.run_state import LIMIT, RunStateService
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -25,7 +26,7 @@ NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 ZONE = ZoneInfo("Europe/Warsaw")
 PERSON = uuid.uuid4()
 AGENT = uuid.uuid4()
-CTX = AuthContext(user_id=PERSON, organization_id=uuid.uuid4(), role="member")
+CTX = Principal(user_id=PERSON, organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 def _routine(**fields: object) -> TriggerRead:
@@ -207,7 +208,7 @@ def _tasks(monkeypatch: pytest.MonkeyPatch, pages: Sequence[tuple[TaskBoardRead,
 
     # What the query's filters keep, as `TaskService.due_before` asks the table for.
     async def due_before(
-        _ctx: AuthContext,
+        _ctx: Principal,
         table_id: UUID,
         before: datetime,
         *,
@@ -404,11 +405,16 @@ class TestRole:
         assert f"{Perm.AGENTS_RUN.value} (" in text
 
     async def test_a_key_s_narrower_scopes_are_what_is_listed(self) -> None:
-        narrowed = AuthContext(
+        narrowed = Principal(
             user_id=PERSON,
             organization_id=CTX.organization_id,
-            role="member",
+            active_member_role="member",
             key_scopes=frozenset({Perm.AGENTS_RUN}),
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            deployment_admin_granted=False,
         )
 
         values = await RunStateService(MagicMock()).values(
@@ -420,11 +426,16 @@ class TestRole:
         }
 
     async def test_a_key_with_nothing_lists_none(self) -> None:
-        bare = AuthContext(
+        bare = Principal(
             user_id=PERSON,
             organization_id=CTX.organization_id,
-            role="member",
+            active_member_role="member",
             key_scopes=frozenset(),
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            deployment_admin_granted=False,
         )
 
         values = await RunStateService(MagicMock()).values(

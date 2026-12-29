@@ -29,7 +29,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_repo, conversation_repo
@@ -55,7 +55,7 @@ from app.schemas.a2a import (
 from app.schemas.agent import ParkedCall
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.conversation import ConversationService
 
 logger = logging.getLogger(__name__)
@@ -158,7 +158,7 @@ class A2AServerService:
             security=[{"bearer": []}, {"oauth": ["agents:run"]}],
         )
 
-    async def handle(self, ctx: AuthContext, agent_id: UUID, body: Any) -> dict[str, Any]:
+    async def handle(self, ctx: Principal, agent_id: UUID, body: Any) -> dict[str, Any]:
         """Answer one JSON-RPC request to an agent served over A2A.
 
         Raises:
@@ -185,7 +185,7 @@ class A2AServerService:
         return {"jsonrpc": "2.0", "id": request.id, "result": result}
 
     async def _dispatch(
-        self, ctx: AuthContext, agent: Agent, request: JsonRpcRequest
+        self, ctx: Principal, agent: Agent, request: JsonRpcRequest
     ) -> dict[str, Any]:
         if request.method == "message/send":
             return await self._send(ctx, agent, request.params)
@@ -201,7 +201,7 @@ class A2AServerService:
             raise _RpcError(UNSUPPORTED_OPERATION, f"{request.method} is not offered by this agent")
         raise _RpcError(METHOD_NOT_FOUND, f"Unknown method {request.method}")
 
-    async def _send(self, ctx: AuthContext, agent: Agent, params: dict[str, Any]) -> dict[str, Any]:
+    async def _send(self, ctx: Principal, agent: Agent, params: dict[str, Any]) -> dict[str, Any]:
         try:
             message = Message.model_validate(params.get("message"))
         except ValidationError as invalid:
@@ -273,7 +273,7 @@ class A2AServerService:
         parked = await runner.parked_calls(ctx, run)
         return self._task_for(run, output, parked).model_dump(by_alias=True, exclude_none=True)
 
-    async def _discard(self, ctx: AuthContext, conversation_id: UUID) -> None:
+    async def _discard(self, ctx: Principal, conversation_id: UUID) -> None:
         """Delete a thread this request opened and no run answered.
 
         Refused before any run began - a budget, an agent not published - it holds
@@ -284,7 +284,7 @@ class A2AServerService:
             conversation_id, organization_id=ctx.organization_id, user_id=ctx.subject_id
         )
 
-    async def _get(self, ctx: AuthContext, agent: Agent, params: dict[str, Any]) -> dict[str, Any]:
+    async def _get(self, ctx: Principal, agent: Agent, params: dict[str, Any]) -> dict[str, Any]:
         if params.get("id") is None:
             raise _RpcError(INVALID_PARAMS, "params.id names the task")
         try:

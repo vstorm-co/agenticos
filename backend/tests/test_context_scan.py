@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.context import ContextFile
 from app.db.models.context_proposal import ContextProposal
 from app.db.models.skill_proposal import ProposalStatus
@@ -19,14 +19,15 @@ from app.services import context as context_module
 from app.services import context_proposal as proposal_module
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
+from app.services.authz.types import Decision, Principal, Execution, Credential, Reason
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 FLAGGED = "# Glossary\n\nSLA: service level agreement.\n<!-- reviewer note -->"
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
 
 
 def _file() -> ContextFile:
@@ -63,7 +64,11 @@ def _proposal(file: ContextFile, status: str = ProposalStatus.PENDING.value) -> 
 class TestTheFilePage:
     @pytest.mark.parametrize("may_edit", [True, False])
     async def test_only_an_editor_reads_the_findings(self, monkeypatch, may_edit):
-        monkeypatch.setattr(context_module, "resolve_access", AsyncMock(return_value=may_edit))
+        monkeypatch.setattr(
+            context_module,
+            "_authorized",
+            AsyncMock(return_value=may_edit),
+        )
         file = _file()
 
         read = await ContextService(AsyncMock()).read(_ctx(), file)
@@ -81,7 +86,7 @@ class TestTheFilePage:
     async def test_a_comment_counts_only_in_a_markdown_file(
         self, monkeypatch, file_format, threats
     ):
-        monkeypatch.setattr(context_module, "resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(context_module, "_authorized", AsyncMock(return_value=True))
         file = _file()
         file.format = file_format
 
@@ -91,7 +96,7 @@ class TestTheFilePage:
         assert [found.threat for found in read.scan.findings] == threats
 
     async def test_a_file_with_no_description_scans_its_content(self, monkeypatch):
-        monkeypatch.setattr(context_module, "resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(context_module, "_authorized", AsyncMock(return_value=True))
         file = _file()
         file.description = None
         file.content = "Plain words."
@@ -131,14 +136,18 @@ def reviewing(monkeypatch: pytest.MonkeyPatch):
             "list_for_organization",
             AsyncMock(return_value=[proposal]),
         )
-        monkeypatch.setattr(proposal_module, "resolve_access", AsyncMock(return_value=may_edit))
+        async def authorize(_self, _ctx, action, _target):
+            allowed = may_edit or action is not proposal_module.Action.CONTEXT_EDIT
+            return Decision(Reason.ALLOWED if allowed else Reason.MISSING_PERMISSION)
 
-        async def reachable(_db, _ctx, rows, perm, **_kwargs):
-            if perm == proposal_module.Perm.CONTEXT_EDIT and not may_edit:
+        monkeypatch.setattr(proposal_module.AuthorizationService, "authorize", authorize)
+
+        async def reachable(_self, _ctx, _action, rows):
+            if _action is proposal_module.Action.CONTEXT_EDIT and not may_edit:
                 return set()
             return {row.id for row in rows}
 
-        monkeypatch.setattr(proposal_module, "accessible_ids", reachable)
+        monkeypatch.setattr(proposal_module.AuthorizationService, "accessible_ids", reachable)
         return ContextProposalService(AsyncMock()), proposal
 
     return setup

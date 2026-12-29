@@ -7,8 +7,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.virtual_table import VirtualTable, VirtualTableMedia
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables import media
 from app.services.virtual_tables.exceptions import QuotaExceededError, TableArchivedError
 
@@ -17,12 +19,22 @@ PNG = b"\x89PNG\r\n\x1a\nexample"
 
 
 @pytest.fixture
-def context() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def context() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
-def setup(context: AuthContext, monkeypatch: pytest.MonkeyPatch):
+def setup(context: Principal, monkeypatch: pytest.MonkeyPatch):
     db = MagicMock(spec=AsyncSession)
     service = media.MediaOperations(db)
     table = VirtualTable(id=uuid4(), organization_id=context.organization_id, archived_at=None)
@@ -38,7 +50,7 @@ def setup(context: AuthContext, monkeypatch: pytest.MonkeyPatch):
     found = AsyncMock(return_value=created.return_value)
     monkeypatch.setattr(media.virtual_table_repo, "create_media", created)
     monkeypatch.setattr(media.virtual_table_repo, "get_media", found)
-    return service, table, loaded, created, found
+    return (service, table, loaded, created, found)
 
 
 @pytest.mark.security
@@ -116,7 +128,7 @@ class TestPlacingDocumentPictures:
     PICTURE = "0b9c3a52-6f0e-4c1d-9a7b-2f1e0d3c4b5a"
 
     @pytest.fixture
-    def placing(self, context: AuthContext, monkeypatch: pytest.MonkeyPatch):
+    def placing(self, context: Principal, monkeypatch: pytest.MonkeyPatch):
         from app.schemas.virtual_table import ColumnDef
 
         table = VirtualTable(id=uuid4(), organization_id=context.organization_id)
@@ -138,15 +150,13 @@ class TestPlacingDocumentPictures:
             return await media.place_pictures(db, context, table, [body, title], values, copies)
 
         self.exists = exists
-        return place, body, title, table, copy, readable, found, created
+        return (place, body, title, table, copy, readable, found, created)
 
     async def test_a_picture_is_copied_once_and_shown_from_the_table(self, context, placing):
         place, body, title, table, copy, readable, _, created = placing
         text = f"See ![pump](picture:{self.PICTURE}) and ![again](picture:{self.PICTURE.upper()})"
         untouched = f"![pump](picture:{self.PICTURE})"
-
         placed = await place({str(body.id): text, str(title.id): untouched})
-
         url = media.media_url(
             organization_id=context.organization_id, table_id=table.id, media_id=copy.id
         )
@@ -158,16 +168,13 @@ class TestPlacingDocumentPictures:
     async def test_a_picture_the_table_already_holds_is_not_copied_again(self, placing):
         place, body, _, _, copy, _, found, created = placing
         found.return_value = copy
-
         placed = await place({str(body.id): f"![](picture:{self.PICTURE})"})
-
         assert str(copy.id) in placed[str(body.id)]
         created.assert_not_awaited()
 
     async def test_text_without_pictures_is_left_alone(self, placing):
         place, body, *_, readable, _, _ = placing
         values = {str(body.id): "No pictures here", "other": None}
-
         assert await place(values) == values
         readable.assert_not_awaited()
 
@@ -175,7 +182,6 @@ class TestPlacingDocumentPictures:
     async def test_a_picture_out_of_the_writers_reach_refuses_the_record(self, placing):
         place, body, *_, readable, _, created = placing
         readable.side_effect = NotFoundError(message="Picture not found")
-
         with pytest.raises(media.InvalidRecordError, match="Body"):
             await place({str(body.id): f"![](picture:{self.PICTURE})"})
         created.assert_not_awaited()
@@ -183,7 +189,6 @@ class TestPlacingDocumentPictures:
     async def test_a_picture_a_table_cannot_hold_refuses_the_record(self, placing):
         place, body, *_, readable, _, created = placing
         readable.return_value = (b"<svg/>", "image/svg+xml")
-
         with pytest.raises(media.InvalidRecordError, match="not an image a table can hold"):
             await place({str(body.id): f"![](picture:{self.PICTURE})"})
         created.assert_not_awaited()
@@ -192,10 +197,8 @@ class TestPlacingDocumentPictures:
         place, body, title, *_, readable, _, created = placing
         title.type = "rich_text"
         cell = f"![](picture:{self.PICTURE})"
-
         for _ in range(3):
             await place({str(body.id): cell, str(title.id): cell})
-
         readable.assert_awaited_once()
         created.assert_awaited_once()
 
@@ -204,9 +207,7 @@ class TestPlacingDocumentPictures:
         cell = f"![](picture:{self.PICTURE})"
         await place({str(body.id): cell})
         self.exists.return_value = False
-
         await place({str(body.id): cell})
-
         assert readable.await_count == 2
         assert created.await_count == 2
 
@@ -215,7 +216,6 @@ class TestPlacingDocumentPictures:
         place, body, *_, readable, _, _ = placing
         monkeypatch.setattr(media, "MAX_PICTURE_LOADS", 2)
         cell = " ".join(f"![](picture:{uuid4()})" for _ in range(3))
-
         with pytest.raises(media.InvalidRecordError, match="At most 2 pictures"):
             await place({str(body.id): cell})
         assert readable.await_count == 2

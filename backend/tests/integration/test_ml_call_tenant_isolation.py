@@ -16,7 +16,7 @@ import pytest
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.ml_service_call import TranscriptionSurface
@@ -25,6 +25,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import ml_service_call_repo
 from app.services import transcription_usage
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.ml import MLService
 from app.services.transcription_usage import TranscriptionCall
 
@@ -51,8 +52,18 @@ async def _org(db, *, name: str) -> tuple[Organization, User]:
     return organization, founder
 
 
-def _ctx(organization: Organization, member: User) -> AuthContext:
-    return AuthContext(user_id=member.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+def _ctx(organization: Organization, member: User) -> Principal:
+    return Principal(
+        user_id=member.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _call(db, organization: Organization, member: User, *, service: str = "ocr"):

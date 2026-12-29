@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.core.security import (
     create_access_token,
     create_magic_link_token,
@@ -46,6 +45,7 @@ from app.schemas.event_source import (
 )
 from app.schemas.user import UserUpdate
 from app.services import user as user_module
+from app.services.authz.types import Principal
 from app.services.device_pairing import DevicePairingService
 from app.services.event_sources import EventSourceService
 from app.services.session import SessionService, hash_token
@@ -501,7 +501,7 @@ class TestASourceStoppedWhenItsOwnerWasRevoked:
         source = await db.get(EventSource, created.id)
         assert source is not None and source.is_active and source.stopped_at is None
 
-    async def _stopped(self, db: AsyncSession) -> tuple[AuthContext, EventSource]:
+    async def _stopped(self, db: AsyncSession) -> tuple[Principal, EventSource]:
         user = await _user(db)
         org = await _org(db, owner=user)
         ctx = _ctx(user, org)

@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import event, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, Perm, Scope
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResource
@@ -27,6 +27,7 @@ from app.services.access import PROJECT, TABLE
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables.templates import TableTemplateService, list_templates
 from tests.integration.virtual_table_support import ctx_for, insert_rows, make_org, make_user
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -158,12 +159,18 @@ async def test_recent_orders_by_the_latest_change_a_record_write_included(db) ->
 @pytest.mark.security
 async def test_project_links_on_table_and_record_follow_the_same_grant(db: AsyncSession) -> None:
     service, member, org, tables = await _home(db)
-    ctx = AuthContext(
+    ctx = Principal(
         organization_id=org.id,
         user_id=member.subject_id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
         custom_role_id=uuid.uuid4(),
         role_perms=((Perm.TABLES_VIEW, Scope.SHARED), (Perm.PROJECTS_VIEW, Scope.OWN)),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     table = tables["everyone"]
     [record] = await insert_rows(db, table, [{}])

@@ -1,8 +1,7 @@
 """Skill repository (PostgreSQL async).
 
-Listing a skill is not a plain org filter: what a member sees depends on their
-role scope and on what was shared with them, so `list_visible` takes the
-predicate pieces the access layer resolved rather than re-deriving them here.
+Listing builds a product `Select`; view reach is applied by
+`AuthorizationService.filter_query`.
 """
 
 from collections.abc import Collection, Sequence
@@ -10,16 +9,15 @@ from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import raiseload, selectinload
 
-from app.core.permissions import Scope
 from app.core.skill_files import ResourceEncoding
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
 from app.repositories._search import contains_ci
-from app.repositories._visibility import visible_to_caller
+from app.repositories._visibility import shared_with_caller
 
 SkillSort = Literal["name", "updated"]
 
@@ -114,131 +112,28 @@ async def get_many(
     return {skill.id: skill for skill in result.scalars().all()}
 
 
-async def list_visible(
-    db: AsyncSession,
+def _product_where(
     *,
     organization_id: UUID,
     user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    search: str | None = None,
-    categories: Sequence[str] | None = None,
-    only_ids: Sequence[UUID] | None = None,
-    sort: SkillSort = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Skill], int]:
-    """The skills one member may see, filtered and paged, with the unpaged total.
-
-    Args:
-        view_scope: How far the caller may see before explicit grants.
-        shared_ids: Skill ids explicitly shared with this member.
-        shared_with_me: Narrow to rows deliberately shared with the caller -
-            org-visible or explicitly granted, and not their own - whatever
-            the role's scope.
-        only_ids: Narrow to these rows, on top of the visibility rules - the
-            skills shared with one group, or the ones in one section of an
-            arranged listing.
-
-    The total is what a pager needs and a page cannot supply: "showing 50 of 50"
-    and "50 of 380" are the same list until somebody counts the rest.
-    """
-    where = _visible_where(
-        organization_id=organization_id,
-        user_id=user_id,
-        view_scope=view_scope,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-        search=search,
-        categories=categories,
-        only_ids=only_ids,
-    )
-    items = await db.execute(
-        select(Skill).where(*where).order_by(*_order_by(sort)).offset(skip).limit(limit)
-    )
-    total = await db.scalar(select(func.count(Skill.id)).where(*where))
-    return list(items.scalars().all()), total or 0
-
-
-class SkillKey(NamedTuple):
-    """What arranging a listing needs of a skill - no body, no files."""
-
-    id: UUID
-    name: str
-    category: str | None
-    visibility: str
-
-
-async def list_visible_keys(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    search: str | None = None,
-    categories: Sequence[str] | None = None,
-    only_ids: Sequence[UUID] | None = None,
-    sort: SkillSort = "name",
-) -> list[SkillKey]:
-    """Every skill `list_visible` would page through, unpaged and in its order.
-
-    The same predicate as `list_visible`, so an arranged listing counts exactly
-    the rows the flat one would show. Light columns only: sorting a whole
-    library into sections needs names and shelves, not bodies.
-    """
-    where = _visible_where(
-        organization_id=organization_id,
-        user_id=user_id,
-        view_scope=view_scope,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-        search=search,
-        categories=categories,
-        only_ids=only_ids,
-    )
-    result = await db.execute(
-        select(Skill.id, Skill.name, Skill.category, Skill.visibility)
-        .where(*where)
-        .order_by(*_order_by(sort))
-    )
-    return [SkillKey(*row) for row in result.tuples().all()]
-
-
-def _visible_where(
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
     shared_with_me: bool,
+    shared_org_ids: Sequence[UUID],
     search: str | None,
     categories: Sequence[str] | None,
     only_ids: Sequence[UUID] | None,
 ) -> list[ColumnElement[bool]]:
-    """The listing's predicate.
-
-    Search covers the name and the description because those are the two things
-    a person remembers about a skill - the body is what the *model* reads, and
-    matching on it would return rows whose visible text explains nothing about
-    why they matched. A category, by contrast, is a shelf: it matches whole or
-    not at all, though in any letter case and around any stray spaces, since
-    `Security` and `security ` are one shelf typed twice.
-    """
+    """Product filters for skill listing; visibility reach is engine-owned via `filter_query`."""
     where: list[ColumnElement[bool]] = [Skill.organization_id == organization_id]
-    where.append(
-        visible_to_caller(
-            Skill.owner_user_id,
-            Skill.visibility,
-            Skill.id,
-            user_id=user_id,
-            scope=view_scope,
-            shared_ids=shared_ids,
-            shared_with_me=shared_with_me,
+    if shared_with_me:
+        where.append(
+            shared_with_caller(
+                Skill.owner_user_id,
+                Skill.visibility,
+                Skill.id,
+                user_id=user_id,
+                shared_ids=shared_org_ids,
+            )
         )
-    )
     if search:
         where.append(
             or_(
@@ -257,6 +152,96 @@ def _visible_where(
     return where
 
 
+def listing_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
+    search: str | None = None,
+    categories: Sequence[str] | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    sort: SkillSort = "name",
+) -> Select[Skill]:
+    """Product-only `Select` for skill listing (no see-all / grant view authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.SKILLS_VIEW, q)`.
+    `shared_with_me` is a product narrowing; grant ids feed that clause only.
+    """
+    where = _product_where(
+        organization_id=organization_id,
+        user_id=user_id,
+        shared_with_me=shared_with_me,
+        shared_org_ids=shared_org_ids,
+        search=search,
+        categories=categories,
+        only_ids=only_ids,
+    )
+    return select(Skill).where(*where).order_by(*_order_by(sort))
+
+
+def listing_keys_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
+    search: str | None = None,
+    categories: Sequence[str] | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    sort: SkillSort = "name",
+) -> Select[UUID, str, str | None, str]:
+    """Like `listing_select` but only the columns arranging a listing needs."""
+    where = _product_where(
+        organization_id=organization_id,
+        user_id=user_id,
+        shared_with_me=shared_with_me,
+        shared_org_ids=shared_org_ids,
+        search=search,
+        categories=categories,
+        only_ids=only_ids,
+    )
+    return (
+        select(Skill.id, Skill.name, Skill.category, Skill.visibility)
+        .where(*where)
+        .order_by(*_order_by(sort))
+    )
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Skill],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Skill], int]:
+    """Page and count an already-scoped skill listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
+
+
+async def list_categories_for_listing(db: AsyncSession, query: Select[Skill]) -> list[str]:
+    """Distinct categories among rows in an already-scoped listing `Select`."""
+    visible = query.subquery()
+    result = await db.execute(
+        select(visible.c.category)
+        .where(visible.c.category.is_not(None))
+        .distinct()
+        .order_by(visible.c.category.asc())
+    )
+    return [category for category in result.scalars().all() if category is not None]
+
+
+class SkillKey(NamedTuple):
+    """What arranging a listing needs of a skill - no body, no files."""
+
+    id: UUID
+    name: str
+    category: str | None
+    visibility: str
+
+
 def _order_by(sort: SkillSort) -> tuple[ColumnElement[Any], ...]:
     """The listing's order.
 
@@ -270,69 +255,16 @@ def _order_by(sort: SkillSort) -> tuple[ColumnElement[Any], ...]:
     return (Skill.name.asc(),)
 
 
-async def list_categories(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    only_ids: Sequence[UUID] | None = None,
-) -> list[str]:
-    """Every distinct category among the skills one member may see, for the listing's filter.
-
-    Drawn through `list_visible`'s own predicate, so a private skill the caller
-    cannot open never lends its shelf name to the filter. Independent of paging
-    and search on purpose: a chip that disappears because the current page
-    happens not to show its skills is a filter nobody can use to get back.
-    """
-    where = _visible_where(
-        organization_id=organization_id,
-        user_id=user_id,
-        view_scope=view_scope,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-        search=None,
-        categories=None,
-        only_ids=only_ids,
-    )
-    result = await db.execute(
-        select(Skill.category)
-        .where(*where, Skill.category.is_not(None))
-        .distinct()
-        .order_by(Skill.category.asc())
-    )
-    return [category for category in result.scalars().all() if category is not None]
-
-
 async def list_names(db: AsyncSession, *, organization_id: UUID) -> set[str]:
     """Every skill name in one organization - what the catalog top-up compares against."""
     result = await db.execute(select(Skill.name).where(Skill.organization_id == organization_id))
     return set(result.scalars().all())
 
 
-async def ids_by_name(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: Sequence[UUID],
-) -> dict[str, UUID]:
-    """Visible skill identities for installed gallery markers, never another person's private copy."""
-    statement = select(Skill.name, Skill.id).where(Skill.organization_id == organization_id)
-    statement = statement.where(
-        visible_to_caller(
-            Skill.owner_user_id,
-            Skill.visibility,
-            Skill.id,
-            user_id=user_id,
-            scope=view_scope,
-            shared_ids=shared_ids,
-        )
-    )
-    result = await db.execute(statement)
+async def ids_by_name(db: AsyncSession, query: Select[Skill]) -> dict[str, UUID]:
+    """Skill identities from an already-scoped listing `Select`, for installed gallery markers."""
+    visible = query.subquery()
+    result = await db.execute(select(visible.c.name, visible.c.id))
     return dict(result.tuples().all())
 
 

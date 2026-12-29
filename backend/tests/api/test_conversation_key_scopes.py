@@ -10,9 +10,11 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
 from app.schemas.conversation import ConversationRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -23,16 +25,21 @@ async def test_conversation_key_scopes_preserve_session_access(operation: str, c
     person, organization, conversation = uuid4(), uuid4(), uuid4()
     permission = Perm.RUNS_VIEW if operation == "list" else Perm.AGENTS_RUN
     is_key = caller.endswith("key")
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=person,
         organization_id=organization,
-        role=OrgRoleName.VIEWER if caller == "viewer" else OrgRoleName.MEMBER,
+        active_member_role=OrgRoleName.VIEWER if caller == "viewer" else OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
         api_key_id=uuid4() if is_key else None,
+        credential=Credential.API_KEY if is_key else Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({permission})
         if caller == "scoped-key"
         else frozenset()
         if is_key
         else None,
+        deployment_admin_granted=False,
     )
     saved = ConversationRead(
         id=conversation,

@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.service_connection import ServiceConnectionKind
 from app.repositories import knowledge_base_repo
@@ -46,6 +46,7 @@ from app.schemas.embedding_probe import (
 )
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.embedding_probe_call import AuthorizeProbe, run_probe_call
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import (
@@ -134,7 +135,7 @@ class EmbeddingProbeService:
 
     async def _call(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         target: EmbeddingTarget,
         model: str,
         text: str,
@@ -169,7 +170,7 @@ class EmbeddingProbeService:
         )
 
     async def measure_new(
-        self, ctx: AuthContext, data: NewEmbeddingProbeRequest
+        self, ctx: Principal, data: NewEmbeddingProbeRequest
     ) -> EmbeddingProbeResult:
         """Embed one fixed text through a custom endpoint, to learn the width it answers at.
 
@@ -202,7 +203,7 @@ class EmbeddingProbeService:
         identity = await identify_target(self.db, settings, organization_id=organization_id)
         target = await self._usable(identity, key_field="embedding_endpoint_id", kb=True)
 
-        async def authorize(db: AsyncSession, current: AuthContext) -> None:
+        async def authorize(db: AsyncSession, current: Principal) -> None:
             if not PrincipalService.holds(current, Perm.COLLECTIONS_CREATE) or (
                 data.scope == KBScope.APP.value
                 and not PrincipalService.app_admin_bypass_for(current)
@@ -237,12 +238,12 @@ class EmbeddingProbeService:
         )
         return _passed(ctx, binding, [], calls=1)
 
-    async def estimate_kb_change(self, ctx: AuthContext, kb_id: UUID) -> EmbeddingProbeEstimate:
+    async def estimate_kb_change(self, ctx: Principal, kb_id: UUID) -> EmbeddingProbeEstimate:
         kb = await self.bases.get_for_write(kb_id, ctx=ctx)
         return await self._estimate([kb])
 
     async def probe_kb_change(
-        self, ctx: AuthContext, kb_id: UUID, data: KbEmbeddingProbeRequest
+        self, ctx: Principal, kb_id: UUID, data: KbEmbeddingProbeRequest
     ) -> EmbeddingProbeResult:
         """Test the settings a base would move to, with the base's own stored chunks.
 
@@ -275,7 +276,7 @@ class EmbeddingProbeService:
             knowledge_bases=[kb],
         )
 
-        async def authorize(db: AsyncSession, current: AuthContext) -> None:
+        async def authorize(db: AsyncSession, current: Principal) -> None:
             service = KnowledgeBaseService(db)
             fresh = await service.get_for_write(kb_id, ctx=current)
             planned = await service.plan_embedding(fresh, update, ctx=current)
@@ -297,7 +298,7 @@ class EmbeddingProbeService:
         )
 
     async def estimate_connection_change(
-        self, ctx: AuthContext, connection_id: UUID
+        self, ctx: Principal, connection_id: UUID
     ) -> EmbeddingProbeEstimate:
         row = await self.connections._editable(ctx, connection_id)
         if row.kind != ServiceConnectionKind.EMBEDDING.value:
@@ -307,7 +308,7 @@ class EmbeddingProbeService:
         )
 
     async def probe_connection_change(
-        self, ctx: AuthContext, connection_id: UUID, data: ConnectionProbeRequest
+        self, ctx: Principal, connection_id: UUID, data: ConnectionProbeRequest
     ) -> EmbeddingProbeResult:
         """Test an address and key a connection would move to, against every base that uses it.
 
@@ -354,7 +355,7 @@ class EmbeddingProbeService:
         )
         active = row.is_active
 
-        async def authorize(db: AsyncSession, current: AuthContext) -> None:
+        async def authorize(db: AsyncSession, current: Principal) -> None:
             if not PrincipalService.holds(current, Perm.CONNECTIONS_MANAGE):
                 raise AuthorizationError(
                     message="You may no longer test this connection", details={}
@@ -437,7 +438,7 @@ class EmbeddingProbeService:
 
     async def _run(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         binding: ProbeBinding,
         target: EmbeddingTarget,
         pending: Sequence[_Pending],
@@ -447,7 +448,7 @@ class EmbeddingProbeService:
         return _result(ctx, binding, results)
 
     async def _probe_base(
-        self, ctx: AuthContext, item: _Pending, target: EmbeddingTarget, authorize: AuthorizeProbe
+        self, ctx: Principal, item: _Pending, target: EmbeddingTarget, authorize: AuthorizeProbe
     ) -> KnowledgeBaseProbeRead:
         chunks = await self._sample(item.kb)
         if not chunks:
@@ -462,7 +463,7 @@ class EmbeddingProbeService:
         return _read(item.kb, outcome, cosine, calls)
 
     async def _probe_width(
-        self, ctx: AuthContext, item: _Pending, target: EmbeddingTarget, authorize: AuthorizeProbe
+        self, ctx: Principal, item: _Pending, target: EmbeddingTarget, authorize: AuthorizeProbe
     ) -> KnowledgeBaseProbeRead:
         """A base with no stored chunk: nothing to compare, but its width is fixed.
 
@@ -489,7 +490,7 @@ class EmbeddingProbeService:
 
     async def _attempt(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         item: _Pending,
         target: EmbeddingTarget,
         chunks: list[StoredChunk],
@@ -538,7 +539,7 @@ def _read(
 
 
 def _result(
-    ctx: AuthContext, binding: ProbeBinding, bases: list[KnowledgeBaseProbeRead]
+    ctx: Principal, binding: ProbeBinding, bases: list[KnowledgeBaseProbeRead]
 ) -> EmbeddingProbeResult:
     failed = next((read for read in bases if ProbeOutcome(read.outcome) not in _FINE), None)
     calls = sum(read.calls for read in bases)
@@ -556,7 +557,7 @@ def _result(
 
 
 def _passed(
-    ctx: AuthContext, binding: ProbeBinding, bases: list[KnowledgeBaseProbeRead], *, calls: int
+    ctx: Principal, binding: ProbeBinding, bases: list[KnowledgeBaseProbeRead], *, calls: int
 ) -> EmbeddingProbeResult:
     token, expires_at = mint_probe_token(ctx, binding)
     every_base_empty = all(read.outcome == ProbeOutcome.NO_CHUNKS for read in bases)

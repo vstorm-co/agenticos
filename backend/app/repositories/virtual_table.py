@@ -31,6 +31,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Numeric,
+    Select,
     Text,
     and_,
     any_,
@@ -56,7 +57,6 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Scope
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import RecordComment
 from app.db.models.task_board import TaskBoard
@@ -71,7 +71,6 @@ from app.db.models.virtual_table import (
     VirtualTableSchemaVersion,
 )
 from app.repositories._search import contains_ci
-from app.repositories._visibility import reached_by_scope
 from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDirection, TableSort
 
 
@@ -292,36 +291,26 @@ async def get_live_table_by_name(
     return result.scalar_one_or_none()
 
 
-def visible_tables_where(
+def listing_select(
     *,
     organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    managed_ids: list[UUID] | None = None,
     excluded_ids: list[UUID] | None = None,
     include_archived: bool = False,
     search: str | None = None,
-) -> list[ColumnElement[bool]]:
-    """The predicates that admit the tables one member may see.
+    sort: TableSort = "name",
+    user_id: UUID | None = None,
+) -> Select[VirtualTable]:
+    """Product-only `Select` for table listing (no shareable VIEW reach).
 
-    Include tables in scope and those shared explicitly with the caller.
+    Pair with `AuthorizationService.filter_query` (and optional managed-audience
+    widening in the service). `last_change` also counts the latest write to one of
+    a table's records; `home` ranks the caller's private task board first.
     """
     where: list[ColumnElement[bool]] = [VirtualTable.organization_id == organization_id]
     if excluded_ids:
         where.append(VirtualTable.id.not_in(excluded_ids))
     if not include_archived:
         where.append(VirtualTable.archived_at.is_(None))
-    where.append(
-        reached_by_scope(
-            VirtualTable.owner_user_id,
-            VirtualTable.visibility,
-            VirtualTable.id,
-            user_id=user_id,
-            scope=view_scope,
-            granted_ids=shared_ids + (managed_ids or []),
-        )
-    )
     if search:
         where.append(
             or_(
@@ -329,23 +318,6 @@ def visible_tables_where(
                 contains_ci(VirtualTable.description, search),
             )
         )
-    return where
-
-
-async def list_tables_visible(
-    db: AsyncSession,
-    *,
-    where: Sequence[ColumnElement[bool]],
-    user_id: UUID,
-    sort: TableSort = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[VirtualTable], int]:
-    """The tables `where` admits, by name or by most recently changed, with the unpaged total.
-
-    `last_change` also counts the latest write to one of a table's records, the
-    change the Tables home shows; `updated_at` counts only the table's own.
-    """
     if sort in ("last_change", "home"):
         touched = func.coalesce(VirtualTable.updated_at, VirtualTable.created_at)
         # One probe of `virtual_table_records_table_changed_idx` per table.
@@ -374,9 +346,8 @@ async def list_tables_visible(
         )
     else:
         order_by = (VirtualTable.name.asc(), VirtualTable.id.asc())
-    # Rank inside the filtered set before pagination, including an empty board.
     query = select(VirtualTable).where(*where)
-    if sort == "home":
+    if sort == "home" and user_id is not None:
         mine = (
             select(TaskBoard.table_id)
             .where(
@@ -388,9 +359,20 @@ async def list_tables_visible(
             .exists()
         )
         query = query.order_by(mine.desc())
-    items = await db.execute(query.order_by(*order_by).offset(skip).limit(limit))
-    total = await db.scalar(select(func.count(VirtualTable.id)).where(*where))
-    return list(items.scalars().all()), total or 0
+    return query.order_by(*order_by)
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[VirtualTable],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[VirtualTable], int]:
+    """Page and count an already-scoped table listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def create_table(

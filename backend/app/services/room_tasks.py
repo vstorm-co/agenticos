@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.repositories import room_activity_repo
 from app.repositories import task as task_repo
 from app.schemas.room_activity import RoomActivity, RoomTaskCreate
@@ -29,7 +29,7 @@ class RoomTaskService:
         self.tasks = TaskService(db)
 
     async def create(
-        self, ctx: AuthContext, room_id: UUID, message_id: UUID, data: RoomTaskCreate
+        self, ctx: Principal, room_id: UUID, message_id: UUID, data: RoomTaskCreate
     ) -> RoomActivity:
         """Give a message to a person in the room, or to an agent to work on now.
 
@@ -65,7 +65,7 @@ class RoomTaskService:
         return await RoomActivityService(self.db).read(ctx, room_id)
 
     async def set_status(
-        self, ctx: AuthContext, room_id: UUID, task_id: UUID, status: TaskStatus
+        self, ctx: Principal, room_id: UUID, task_id: UUID, status: TaskStatus
     ) -> RoomActivity:
         """Move a task from where the room sees it. Its table shows the same record.
 

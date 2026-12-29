@@ -54,12 +54,12 @@ from app.agents.capabilities.sandbox._stale import (
 from app.agents.deps import AgentDeps
 from app.core.config import Settings
 from app.core.exceptions import ExternalServiceError, NotFoundError
-from app.core.permissions import AuthContext
 from app.services import run_project_workspace as module
 from app.services import sandbox_workspace
 from app.services.authz import PrincipalService
 from app.services.run_project_workspace import RunProjectWorkspace, _shown, _stale_state
 from tests.workspaces import document_workspace
+from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -106,7 +106,14 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(
         PrincipalService,
         "for_member",
-        AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False, role_perms=None)),
+        AsyncMock(
+            return_value=SimpleNamespace(
+                active_member_role="member",
+                account_is_app_admin=False,
+                custom_role_id=None,
+                role_perms=None,
+            )
+        ),
     )
     guard = AsyncMock(
         return_value=SimpleNamespace(
@@ -126,7 +133,7 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         close=AsyncMock(return_value=None),
     )
     monkeypatch.setattr(module, "SandboxWorkspaceService", lambda _: service)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
     selector = RunProjectWorkspace(
         document_workspace(),
         ctx,

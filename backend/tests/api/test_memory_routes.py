@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.memory import (
     MemoryClaimDetail,
@@ -33,6 +33,8 @@ from app.schemas.memory import (
     MemoryObjectRead,
     SharedMemoryNoteRead,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -57,7 +59,17 @@ _PAGE = MemoryNoteList(items=[_NOTE], total=1)
 async def _client(
     *, app_admin: bool = False, role: OrgRoleName = OrgRoleName.VIEWER
 ) -> AsyncIterator[AsyncClient]:
-    ctx = AuthContext(user_id=PERSON, organization_id=ORG, role=role, is_app_admin=app_admin)
+    ctx = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()
     try:
@@ -154,7 +166,6 @@ async def test_clearing_one_agents_store_names_the_agent_in_the_query() -> None:
 
     assert response.status_code == 200
     assert clear.await_args.args[1] == agent_id
-
 
 _CLAIM_ID = uuid4()
 _CLAIM = {
@@ -683,6 +694,8 @@ async def test_memory_writes_share_one_rate_per_member(monkeypatch: pytest.Monke
         ("POST", "/claims/shared/{claim_id}/resolve"),
     ],
 )
+
+
 def test_memory_changes_that_keep_history_count_against_the_write_rate(
     method: str, path: str
 ) -> None:
