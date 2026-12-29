@@ -5542,7 +5542,7 @@ class TestMcpConnectionService:
     async def test_oauth_callback_exchanges_and_clears_state(
         self, service, repo, monkeypatch, endpoint
     ):
-        audit, leave = AsyncMock(), AsyncMock()
+        audit, leave, initiator = AsyncMock(), AsyncMock(), uuid4()
         monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
         rules = mcp_connection_service.organization_tool_rule_repo
         monkeypatch.setattr(rules, "leave_server", leave)
@@ -5557,8 +5557,11 @@ class TestMcpConnectionService:
         )
         pending.oauth_pending_payload = _seal_into(
             pending,
-            _base_payload(code_verifier="verifier", server_url=endpoint).model_dump_json(),
+            _base_payload(
+                code_verifier="verifier", server_url=endpoint, mcp_initiator_id=initiator
+            ).model_dump_json(),
         )
+        monkeypatch.setattr(service, "_may_finish_org_consent", AsyncMock(return_value=True))
         repo.get_by_oauth_state = AsyncMock(return_value=pending)
         repo.get_org_scoped_by_id = AsyncMock(return_value=pending)
         repo.update.return_value = pending
@@ -5588,20 +5591,17 @@ class TestMcpConnectionService:
         left = [call.kwargs["server"]["address"]["host"] for call in leave.await_args_list]
         assert left == ([] if endpoint == pending.url else ["srv"])
         assert update_data.get("send_identity", pending.send_identity) is (endpoint == pending.url)
-        consent_audits = [
-            call
-            for call in audit.await_args_list
-            if "send_identity" in call.kwargs.get("details", {}).get("fields", [])
-        ]
-        if endpoint == pending.url:
-            assert consent_audits == []
-        else:
-            # Clearing identity consent on an endpoint change is audited, as a
-            # change made in the connection's settings is (#4267).
-            (cleared,) = consent_audits
-            assert cleared.kwargs["action"] == "mcp_connection.updated"
-            assert cleared.kwargs["organization_id"] == pending.organization_id
-            assert cleared.kwargs["details"]["send_identity"] is False
+        # A sign-in may bring another account's tokens, and moving the endpoint withdraws
+        # the consent to share member identity, so both are on record for whoever began it.
+        [recorded] = [call.kwargs for call in audit.await_args_list]
+        assert recorded["action"] == "mcp_connection.updated"
+        assert recorded["organization_id"] == pending.organization_id
+        assert recorded["actor_user_id"] == initiator
+        assert recorded["details"] == (
+            {"fields": ["oauth_payload"]}
+            if endpoint == pending.url
+            else {"fields": ["oauth_payload", "send_identity", "url"], "send_identity": False}
+        )
         payload = McpOAuthPayload.model_validate_json(
             _open_from(pending, update_data["oauth_payload"])
         )

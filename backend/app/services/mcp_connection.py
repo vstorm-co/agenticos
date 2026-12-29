@@ -3551,6 +3551,7 @@ class McpConnectionService:
             raise OAuthError("This authorization session has expired - start again.")
         # Newly staged organization flows carry the initiator in the sealed
         # pending payload. Discard it before promoting the credential.
+        initiator = payload.mcp_initiator_id
         if payload.mcp_initiator_id is not None:
             if not await self._may_finish_org_consent(
                 connection, payload.mcp_initiator_id, payload.provider
@@ -3726,8 +3727,8 @@ class McpConnectionService:
                 poll_cursor = fresh
         if previous_refresh:
             payload = payload.model_copy(update={"refresh_token": previous_refresh})
+        moved = connection.url != payload.server_url
         identity_consent_cleared = False
-        identity_consent_actor = payload.mcp_initiator_id
         if (
             connection.scope == "org"
             and connection.purpose == "mcp"
@@ -3786,17 +3787,24 @@ class McpConnectionService:
                 "last_checked_at": datetime.now(UTC),
             },
         )
-        if identity_consent_cleared and connection.organization_id is not None:
-            # The setting change is audited like one made in the connection's
-            # settings, attributed to whoever started the OAuth flow (#4267).
+        if connection.purpose == "mcp":
+            # The new tokens may be another account's, so a sign-in is recorded like a
+            # token set by hand, for whoever started it.
             await record_audit(
                 self.db,
-                actor_user_id=identity_consent_actor,
+                actor_user_id=initiator or connection.user_id,
                 organization_id=connection.organization_id,
                 action="mcp_connection.updated",
                 target_type="mcp_connection",
                 target_id=str(connection.id),
-                details={"fields": ["send_identity", "url"], "send_identity": False},
+                details={
+                    "fields": [
+                        "oauth_payload",
+                        *(["send_identity"] if identity_consent_cleared else []),
+                        *(["url"] if moved else []),
+                    ],
+                    **({"send_identity": False} if identity_consent_cleared else {}),
+                },
             )
         if connection.purpose == "portal":
             return connection
