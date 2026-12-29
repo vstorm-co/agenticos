@@ -111,7 +111,7 @@ export function usePeopleUsage(
     agentId: options?.filter?.agentId,
     groupId: options?.filter?.groupId,
   };
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.stats.usageByUser(scope, period.from, period.to, limit, filter),
     queryFn: () =>
       apiClient.get<UsageStats>("/stats/usage", {
@@ -131,6 +131,7 @@ export function usePeopleUsage(
     byUser: data?.by_user ?? [],
     withoutUse: data?.people_without_use ?? null,
     isLoading,
+    isStale: isPlaceholderData,
     error,
     refetch,
   };

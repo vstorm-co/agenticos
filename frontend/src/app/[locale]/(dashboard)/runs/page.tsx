@@ -13,6 +13,7 @@ import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
 import { RagActivityTab } from "@/components/runs/rag-activity-tab";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
+import { heldFigures } from "@/lib/query-freshness";
 import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -67,9 +68,14 @@ import { useMoney } from "@/components/providers/currency-provider";
  * disappeared on whichever tab was open. Tabular figures so switching windows
  * does not shuffle the strip sideways.
  */
-function TabCount({ children }: { children: React.ReactNode }) {
+function TabCount({ isStale = false, children }: { isStale?: boolean; children: React.ReactNode }) {
   return (
-    <span className="bg-foreground/10 text-foreground/80 ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+    <span
+      {...heldFigures(
+        isStale,
+        "bg-foreground/10 text-foreground/80 ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+      )}
+    >
       {children}
     </span>
   );
@@ -205,7 +211,7 @@ export default function RunsPage() {
     ...activityQuery(filters, period, platformWorkShown),
     enabled: canView,
   });
-  const { spend } = useSpend(range, { enabled: canView });
+  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView });
   const listColumn = useRef<HTMLDivElement>(null);
   // The list scrolls inside its own column while a run is open, so the row
   // that opened it is brought into that column's view rather than left where
@@ -294,7 +300,7 @@ export default function RunsPage() {
                 <Wallet className="size-4 shrink-0" aria-hidden />
                 {t("spend")}
                 {spent > 0 && (
-                  <TabCount>
+                  <TabCount isStale={spendIsStale}>
                     {spend && hasPartialMonthSpend(spend) ? "≈ " : ""}
                     {money.format(spent, locale)}
                   </TabCount>

@@ -75,6 +75,21 @@ describe("the Runs figure and the Spend figure", () => {
     expect(await screen.findByText("≈ $12.50")).toBeVisible();
   });
 
+  it("marks the spend badge as the last window's until the next one answers", async () => {
+    renderPage();
+    const badge = await screen.findByText("≈ $12.50");
+    expect(badge).not.toHaveAttribute("aria-busy");
+
+    const answer = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(((path: string, options: object) =>
+      path === "/spend" ? new Promise(() => {}) : answer(path, options)) as typeof apiClient.get);
+    await userEvent.click(screen.getByRole("button", { name: "Period" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Last 7 days" }));
+
+    expect(screen.getByText("≈ $12.50")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("≈ $12.50")).toHaveClass("opacity-50");
+  });
+
   it("counts runs over the very instants the spend request names", async () => {
     renderPage();
 

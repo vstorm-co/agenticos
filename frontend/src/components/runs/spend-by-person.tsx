@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { LoadingState } from "@/components/states";
 import { Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
 import { usePeopleUsage, usePermissions, useUsageStats } from "@/hooks";
+import { heldFigures } from "@/lib/query-freshness";
 import { Perm } from "@/types/permissions";
 import type { PersonUsageRow } from "@/types/stats";
 
@@ -36,7 +37,7 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const { format: formatMoney } = useMoney();
   const { can } = usePermissions();
   const maySee = can(Perm.runsView);
-  const { byUser, withoutUse, isLoading, error, refetch } = usePeopleUsage(
+  const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
     { from, to },
     { scope: "org", limit: MOST_PEOPLE, enabled: maySee },
   );
@@ -114,7 +115,7 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   ];
 
   return (
-    <div className="space-y-2 pb-4">
+    <div {...heldFigures(isStale, "space-y-2 pb-4")}>
       <DataTable<PersonUsageRow>
         columns={columns}
         rows={byUser}

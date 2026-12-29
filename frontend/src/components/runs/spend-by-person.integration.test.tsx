@@ -200,6 +200,19 @@ describe("the per-person spend breakdown", () => {
     expect(params.to).toBe("2026-08-07");
   });
 
+  it("marks the people of the last window while the next one is on its way", async () => {
+    serve(PEOPLE);
+    const view = render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    const table = await screen.findByRole("table");
+    expect(table.closest("[aria-busy='true']")).toBeNull();
+
+    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
+    view.rerender(<SpendByPerson from="2026-08-01" to="2026-08-07" />);
+
+    expect(screen.getByRole("row", { name: /Katarzyna Nowak/ })).toBeInTheDocument();
+    expect(screen.getByRole("table").closest("[aria-busy='true']")).toHaveClass("opacity-50");
+  });
+
   it("is absent for a caller without runs:view, and never asks who spent", async () => {
     // The refusal that is the point: not disabled, not a 403 after the fact - the
     // card is not rendered and the question is never put to the server.
