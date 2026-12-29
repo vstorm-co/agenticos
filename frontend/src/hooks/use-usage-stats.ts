@@ -91,7 +91,8 @@ export function useVersionUsage(
   return {
     byVersion: data?.by_version ?? [],
     isLoading,
-    isStale: isPlaceholderData,
+    // With no agent nothing is asked, so the held answer would stay old for good.
+    isStale: isPlaceholderData && agentId !== null,
     error,
     refetch,
   };
