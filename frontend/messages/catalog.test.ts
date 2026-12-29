@@ -619,6 +619,9 @@ it.each([
   ["vi", vi],
   ["zh-hans", zhHans],
   ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
 ])("%s names a row's part of the spend, not the act of sharing", (_locale, catalog) => {
   expect([catalog.chat.share, catalog.artifacts.share]).not.toContain(catalog.pages.runs.share);
 });
