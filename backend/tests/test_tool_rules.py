@@ -701,15 +701,15 @@ class TestListingArguments:
     @staticmethod
     def _listed(shape: object) -> list[tuple[str, str, tuple[str, ...]]]:
         """What is offered for a tool whose only argument has this shape."""
-        found = tool_arguments({"type": "object", "properties": {"a": shape}})
-        assert found is not None
+        found, incomplete = tool_arguments({"type": "object", "properties": {"a": shape}})
+        assert not incomplete
         return [(argument.path, argument.kind, argument.values) for argument in found]
 
     def test_the_ones_a_condition_can_compare_and_the_outermost_first(self) -> None:
         found = tool_arguments(SCHEMA)
 
-        assert found is not None
-        assert [(argument.path, argument.kind) for argument in found] == [
+        assert not found.incomplete
+        assert [(argument.path, argument.kind) for argument in found.listed] == [
             ("to", "text"),
             ("cc", "text"),
             ("subject", "text"),
@@ -769,8 +769,7 @@ class TestListingArguments:
 
         found = tool_arguments({"type": "object", "properties": fields})
 
-        assert found is not None
-        assert [argument.path for argument in found] == ["b"]
+        assert [argument.path for argument in found.listed] == ["b"]
 
     @pytest.mark.parametrize(
         "schema",
@@ -782,17 +781,17 @@ class TestListingArguments:
         ],
     )
     def test_a_tool_whose_arguments_nothing_describes(self, schema: dict[str, Any] | None) -> None:
-        assert tool_arguments(schema) is None
+        assert tool_arguments(schema) == ([], True)
 
     def test_a_tool_that_also_takes_arguments_nothing_describes(self) -> None:
         schema = {"properties": {"to": {"type": "string"}}, "additionalProperties": True}
 
-        assert tool_arguments(schema) == [("to", "text", ())]
+        assert tool_arguments(schema) == ([("to", "text", ())], True)
 
     def test_a_name_with_a_dot_in_it(self) -> None:
         schema = {"type": "object", "properties": {"filter.name": {"type": "string"}}}
 
-        assert tool_arguments(schema) == [("filter.name", "text", ())]
+        assert tool_arguments(schema) == ([("filter.name", "text", ())], False)
         assert (
             argument_problems(_rule(_condition("matches", "x", on="filter.name")).when, schema)
             == []
@@ -800,17 +799,14 @@ class TestListingArguments:
 
     def test_at_the_limit_the_list_ends(self) -> None:
         whole = tool_arguments(SCHEMA)
-        assert whole is not None
 
-        listed = [tool_arguments(SCHEMA, limit) for limit in range(300)]
+        parts = [tool_arguments(SCHEMA, limit) for limit in range(300)]
 
-        assert listed[0] is None
-        assert listed[-1] == whole
-        assert all(found is None or found == whole[: len(found)] for found in listed)
-        assert {len(found or []) for found in listed} == set(range(len(whole) + 1))
-
-    def test_a_tool_without_arguments_is_not_told_from_one_past_the_limit(self) -> None:
-        assert tool_arguments({"type": "object", "properties": {}}, 1) is None
+        assert parts[0] == ([], True)
+        assert parts[-1] == whole
+        assert all(part.listed == whole.listed[: len(part.listed)] for part in parts)
+        assert all(part.incomplete for part in parts if part.listed != whole.listed)
+        assert {len(part.listed) for part in parts} == set(range(len(whole.listed) + 1))
 
     def test_values_that_no_condition_can_hold_are_left_out(self) -> None:
         kept = ["a", "a b"]
@@ -828,7 +824,7 @@ class TestListingArguments:
         assert self._listed({"enum": [*values, "x"]}) == [("a", "text", None)]
 
     def test_a_tool_without_arguments_has_none(self) -> None:
-        assert tool_arguments({"type": "object", "properties": {}}) == []
+        assert tool_arguments({"type": "object", "properties": {}}) == ([], False)
 
     @pytest.mark.parametrize(
         "shape",
@@ -855,7 +851,7 @@ class TestListingArguments:
         assert (
             sum(
                 len(text)
-                for argument in found or []
+                for argument in found.listed
                 for text in (argument.path, *(argument.values or ()))
             )
             <= MAX_LISTING_WORK
@@ -878,9 +874,9 @@ class TestListingArguments:
         found = tool_arguments({**levels["L0"], "$defs": levels})
 
         assert time.perf_counter() - started < 2
-        assert found is not None
-        assert 1 < len(found) < 500
-        assert [argument.path for argument in found[:2]] == ["text", "f0.text"]
+        assert found.incomplete
+        assert 1 < len(found.listed) < 500
+        assert [argument.path for argument in found.listed[:2]] == ["text", "f0.text"]
 
 
 class TestTheShape:

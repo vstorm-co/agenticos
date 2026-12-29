@@ -452,6 +452,14 @@ class ToolArgument(NamedTuple):
     takes any text, `None` when it takes only some and they are not listed."""
 
 
+class ToolArguments(NamedTuple):
+    listed: list[ToolArgument]
+    """The outermost come first."""
+
+    incomplete: bool
+    """Whether there may be others: nothing describes them, or the schema is too long to read."""
+
+
 class _SpentError(Exception):
     """There is more to read than the limit allows."""
 
@@ -479,17 +487,13 @@ class _Work:
 _KEYWORDS = ("$ref", "type", "enum", "anyOf", "oneOf", "allOf", "prefixItems", "properties")
 
 
-def tool_arguments(
-    parameters: JsonSchema | None, limit: int = MAX_LISTING_WORK
-) -> list[ToolArgument] | None:
-    """The arguments of a tool that a condition can compare; `None` when they are not known.
+def tool_arguments(parameters: JsonSchema | None, limit: int = MAX_LISTING_WORK) -> ToolArguments:
+    """The arguments of a tool that a condition can compare, as many as are read within `limit`.
 
-    That is when nothing describes them, or when `limit` was reached before the first. The
-    outermost come first, and at the limit the list ends. One that :func:`argument_problems`
-    would refuse is left out.
+    One that :func:`argument_problems` would refuse is left out.
     """
     if not parameters:
-        return None
+        return ToolArguments([], incomplete=True)
     work = _Work(limit)
     found: dict[str, ToolArgument] = {}
     try:
@@ -501,10 +505,10 @@ def tool_arguments(
             values = _listed_values(schemas) if kind == "text" else ()
             work.spend(len(path) + sum(map(len, values or ())))
             found[path] = ToolArgument(path, kind, values)
-        others = any(map(_is_open, roots))
+        incomplete = any(map(_is_open, roots))
     except _SpentError:
-        others = True
-    return list(found.values()) if found or not others else None
+        incomplete = True
+    return ToolArguments(list(found.values()), incomplete)
 
 
 def _described_fields(

@@ -196,11 +196,13 @@ class RuleArgument(BaseSchema):
 class RuleTool(BaseSchema):
     tool: str = Field(description="What a rule calls it")
     description: str = Field(description="The first line of what the model reads")
-    arguments: list[RuleArgument] | None = Field(
+    arguments: list[RuleArgument] = Field(
+        description="The arguments that a condition can compare, the outermost first"
+    )
+    arguments_incomplete: bool = Field(
         description=(
-            "The arguments that a condition can compare, the outermost first. A very long schema "
-            "is listed in part, and a condition can name the others too. Null when none is "
-            "known, mostly because nothing describes the tool's arguments"
+            "Whether there may be others, which a condition can name too: nothing describes "
+            "them, or the tool's schema is too long to list whole"
         )
     )
 

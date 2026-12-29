@@ -131,7 +131,14 @@ async def test_what_a_rule_can_name_comes_with_the_arguments(
         connection_id=uuid4(),
         name="mail",
         server_address="mail.example",
-        tools=[RuleTool(tool="send", description="Send", arguments=[argument, zone])],
+        tools=[
+            RuleTool(
+                tool="send",
+                description="Send",
+                arguments=[argument, zone],
+                arguments_incomplete=True,
+            )
+        ],
     )
     unknown = RuleToolSource(source="mcp", catalog_key="notion", name="Notion", tools=None)
     service.list = AsyncMock(return_value=RuleToolSourceList(items=[known, unknown], total=2))
@@ -144,6 +151,7 @@ async def test_what_a_rule_can_name_comes_with_the_arguments(
         {"name": "priority", "type": "text", "values": ["low", "high"]},
         {"name": "zone", "type": "text", "values": None},
     ]
+    assert first["tools"][0]["arguments_incomplete"] is True
     assert (second["catalog_key"], second["tools"]) == ("notion", None)
     service.list.assert_awaited_once_with(CTX)
 

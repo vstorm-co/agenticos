@@ -120,14 +120,13 @@ def _tool(
     return RuleTool(
         tool=name,
         description=next(iter(description.strip().splitlines()), ""),
-        arguments=None
-        if arguments is None
-        else [
+        arguments=[
             RuleArgument(
                 name=found.path,
                 type=found.kind,
                 values=None if found.values is None else list(found.values),
             )
-            for found in arguments
+            for found in arguments.listed
         ],
+        arguments_incomplete=arguments.incomplete,
     )

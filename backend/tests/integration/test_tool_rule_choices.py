@@ -62,6 +62,7 @@ class TestConnections:
                     "tool": "send",
                     "description": "Send a message",
                     "arguments": [{"name": "to", "type": "text", "values": []}],
+                    "arguments_incomplete": False,
                 }
             ],
         }
@@ -96,10 +97,11 @@ class TestConnections:
         [item] = [one for one in await _offered(db, ctx) if one.connection_id is not None]
 
         assert item.tools is not None
-        assert [(tool.tool, tool.description, tool.arguments) for tool in item.tools] == [
-            ("find", "Find a file.", None),
-            ("ping", "", None),
+        assert [(tool.tool, tool.description) for tool in item.tools] == [
+            ("find", "Find a file."),
+            ("ping", ""),
         ]
+        assert all(tool.arguments == [] and tool.arguments_incomplete for tool in item.tools)
 
     async def test_only_what_the_organization_shares_with_the_caller(self, db):
         ctx, other = await _org(db), await _org(db)
@@ -155,9 +157,11 @@ class TestConnections:
         assert len(found["long"]) == 20
         for tool in found["long"]:
             assert tool.arguments
+            assert tool.arguments_incomplete
             assert all(argument.values == values for argument in tool.arguments)
         [send] = found["mail"]
-        assert [argument.name for argument in send.arguments or []] == ["to"]
+        assert [argument.name for argument in send.arguments] == ["to"]
+        assert not send.arguments_incomplete
 
     async def test_the_limit_is_for_the_tools_of_all_connections(self, db, monkeypatch):
         monkeypatch.setattr("app.services.tool_rule_choices.MAX_CONNECTIONS_WORK", 100)
@@ -165,7 +169,7 @@ class TestConnections:
 
         async def known() -> list[bool]:
             return [
-                tool.arguments is not None
+                bool(tool.arguments) and not tool.arguments_incomplete
                 for item in await _offered(db, ctx)
                 if item.connection_id
                 for tool in item.tools or []
@@ -229,7 +233,7 @@ class TestTheRest:
         assert (platform.name, platform.server_address) == (None, None)
         invite = next(tool for tool in platform.tools or [] if tool.tool == "invite_member")
         assert invite.description
-        assert "email" in [argument.name for argument in invite.arguments or []]
+        assert "email" in [argument.name for argument in invite.arguments]
 
     async def test_a_tool_whose_arguments_nothing_describes(self, db, monkeypatch):
         async def none() -> dict[str, Any]:
@@ -241,7 +245,8 @@ class TestTheRest:
 
         research = next(item for item in items if item.capability_id == "web_research")
         assert research.tools
-        assert all(tool.description and tool.arguments is None for tool in research.tools)
+        assert all(tool.description and tool.arguments == [] for tool in research.tools)
+        assert all(tool.arguments_incomplete for tool in research.tools)
 
     async def test_a_rule_can_name_every_source_and_its_tools(self, db):
         ctx = await _org(db)
@@ -265,7 +270,7 @@ async def test_every_argument_of_a_real_tool_can_be_compared() -> None:
     for contract in (*contracts, *platform_tools().values()):
         listed = tool_arguments(contract.parameters)
         assert listed == tool_arguments(contract.parameters, 1_000_000)
-        for argument in listed or []:
+        for argument in listed.listed:
             is_text = argument.kind == "text"
             name = argument.path if is_text else f"{argument.path}.{uuid.uuid4().hex}"
             when = [ToolRuleCondition(arguments=[name], test="matches", values=["x"])]
