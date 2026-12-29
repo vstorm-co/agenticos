@@ -10106,6 +10106,52 @@ class TestThePersonBehindTheRun:
 
     @pytest.mark.security
     @pytest.mark.anyio
+    async def test_a_room_run_asserts_the_member_who_asked(self):
+        """Everyone in the room reads the answer, but the gateway is told the asker,
+        the person the run's history names: asserting nobody would let a member get
+        around a per-person limit by asking there. The identity an MCP server is sent
+        names nobody in a room, so the two differ here."""
+        from app.services import agent_runner
+
+        ctx = _ctx()
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)),
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()),
+            patch.object(
+                agent_runner,
+                "build_toolsets_for_agent",
+                new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+            ) as toolsets,
+        ):
+            _prepared, built_with = await self._prepare(
+                ctx, surface=RunSurface.WEB, conversation_id=uuid.uuid4(), acts_for_sender=True
+            )
+
+        assert built_with["in_room"] is True
+        assert built_with["model_member"].person_id == ctx.user_id
+        assert toolsets.await_args.kwargs["identity_subject"] is None
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_key_run_asserts_the_key_s_issuer(self):
+        """Whoever holds the key, the gateway is told its issuer, so an integration
+        sharing one key is counted and limited as that one person. The identity an
+        MCP server is sent names the issuer only for a key with `mcp:personal:use`."""
+        from app.services import agent_runner
+
+        ctx = replace(_ctx(), api_key_id=uuid.uuid4())
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            _prepared, built_with = await self._prepare(ctx, surface=RunSurface.API)
+
+        assert built_with["model_member"].person_id == ctx.user_id
+        assert toolsets.await_args.kwargs["identity_subject"] is None
+
+    @pytest.mark.security
+    @pytest.mark.anyio
     async def test_the_admitted_terms_store_the_public_origin(self):
         """Stored, because a resume cannot recover it from the run row - without
         it an outsider's parked run would come back as its principal's own."""
