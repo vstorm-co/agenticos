@@ -1027,7 +1027,7 @@ async def api_steering_target(
     statement = select(BackgroundJob.id, BackgroundJob.started_at).where(
         _api_run_identity(job),
         BackgroundJob.status == "running",
-        BackgroundJob.lease_until > func.now(),
+        BackgroundJob.lease_until > func.clock_timestamp(),
     )
     if for_update:
         statement = statement.with_for_update()
@@ -1111,7 +1111,7 @@ async def channel_message_is_running(db: AsyncSession, *, receipt_id: UUID) -> b
                 BackgroundJob.kind == "process-channel-message",
                 BackgroundJob.status == "running",
                 BackgroundJob.payload["receipt_id"].astext == str(receipt_id),
-                BackgroundJob.lease_until > func.now(),
+                BackgroundJob.lease_until > func.clock_timestamp(),
             )
         )
     )
@@ -1126,7 +1126,7 @@ async def lock_channel_message_lease(db: AsyncSession, *, receipt_id: UUID) -> b
             BackgroundJob.kind == "process-channel-message",
             BackgroundJob.status == "running",
             BackgroundJob.payload["receipt_id"].astext == str(receipt_id),
-            BackgroundJob.lease_until > func.now(),
+            BackgroundJob.lease_until > func.clock_timestamp(),
         )
         .with_for_update()
     )

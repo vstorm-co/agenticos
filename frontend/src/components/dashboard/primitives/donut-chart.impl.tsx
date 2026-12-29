@@ -70,7 +70,7 @@ export function DonutChartImpl({
           textAnchor="middle"
           dominantBaseline="middle"
           fill="var(--color-muted-foreground)"
-          fontSize={12}
+          fontSize={11}
         >
           {centerSub}
         </text>

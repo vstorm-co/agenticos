@@ -3788,7 +3788,7 @@
           "description": "Exécutez n’importe quel agent : votre propre historique s’affiche ici, et uniquement pour vous.",
           "title": "Aucun run de votre part"
         },
-        "pending": "{count} de vos runs attendent la décision de quelqu’un",
+        "pending": "{count, plural, one {# de vos runs attend} other {# de vos runs attendent}} la décision de quelqu’un",
         "title": "Votre activité",
         "unit": "runs de votre part sur cette période",
         "description": "Vos propres runs, et ce qui attend une décision."
@@ -4622,6 +4622,7 @@
       "eveningNamed": "Bonsoir, {name}",
       "ran": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période.",
       "nothingWaiting": "Rien ne vous attend.",
+      "runsWaiting": "{count, plural, one {# de vos runs attend} other {# de vos runs attendent}} la décision de quelqu’un.",
       "waitingOn": "Vous avez <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# question à laquelle répondre} other {# questions auxquelles répondre}}",
