@@ -15612,7 +15612,8 @@
       "deleteConflict": "Jemand hat diesen Datensatz seit dem Öffnen geändert, daher wurde er behalten. Prüfen Sie ihn und versuchen Sie es erneut.",
       "added": "Hinzugefügt {when}",
       "changed": "geändert {when}",
-      "openAsPage": "Als Seite öffnen"
+      "openAsPage": "Als Seite öffnen",
+      "showEmpty": "{count, plural, one {# leeres Feld anzeigen} other {# leere Felder anzeigen}}"
     },
     "kanban": {
       "moveTo": "Verschieben nach",
@@ -16074,7 +16075,8 @@
       "link": "Link einfügen",
       "image": "Bild einfügen",
       "video": "Video einfügen",
-      "updatedBy": "Geändert von"
+      "updatedBy": "Geändert von",
+      "placeholder": "Schreiben Sie etwas oder tippen Sie / für Blöcke"
     },
     "defaults": {
       "value": "Standardwert",

@@ -1,5 +1,5 @@
 ---
-source_sha: "1966a10531af"
+source_sha: "336f5a330330"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -414,7 +414,7 @@ migawkę, którą chciałeś zachować.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
 
-**Odkrywaj** (Explore) to pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji: najpierw przypięte i ostatnio używane, potem agenci Twoich działów. Szukaj po nazwie albo opisz zadanie: gdy żadna karta nie zawiera tych słów obok siebie, lista pokazuje agentów, których nazwa, opis, tagi lub pierwsze wiadomości najlepiej do niego pasują. Gdy nic nie pasuje, zadanie możesz przekazać AgenticOS. **Filtry** zawężają listę po typie, dziale, kategorii lub tagu albo do tego, co udostępniono całej organizacji.
+**Odkrywaj** (Explore) to pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji: najpierw przypięte i ostatnio używane, potem agenci Twoich działów. Karty są podzielone na sekcje według rodzaju: agenci, aplikacje, projekty i tabele. Szukaj po nazwie albo opisz zadanie: gdy żadna karta nie zawiera tych słów obok siebie, lista pokazuje agentów, których nazwa, opis, tagi lub pierwsze wiadomości najlepiej do niego pasują. Gdy nic nie pasuje, zadanie możesz przekazać AgenticOS. **Filtry** zawężają listę po typie, dziale, kategorii lub tagu albo do tego, co udostępniono całej organizacji.
 
 **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
 
@@ -1482,7 +1482,7 @@ Ikona buźki w polu wiadomości wstawia emoji. Możesz też wpisać buźkę, na 
 
 Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Telefon z liczbą mówi, ile osób teraz tam rozmawia. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
 
-**Czat** i **Pokoje** w nawigacji liczą to, czego nie przeczytałeś: czaty z odpowiedzią, której nie otworzyłeś, oraz wiadomości w Twoich pokojach i wiadomościach bezpośrednich. Licznik pokoi wyróżnia się, gdy któraś wiadomość Cię wymienia. Na zwiniętej nawigacji zamiast liczby jest kropka.
+**Czat** i **Pokoje** w nawigacji mają migającą kropkę, dopóki jest coś nieprzeczytanego: czaty z odpowiedzią, której nie otworzyłeś, oraz wiadomości w Twoich pokojach i wiadomościach bezpośrednich. Kropka pokoi robi się fioletowa, gdy któraś wiadomość Cię wymienia. Wskaż kropkę, aby zobaczyć liczbę.
 
 Pokój, do którego wracasz, otwiera się tam, gdzie skończyłeś: linia **Nowe** stoi nad pierwszą nieprzeczytaną wiadomością. Wiadomość, która Cię wskazuje, wyróżnia się w pokoju kolorowym tłem. Małe twarze pod wiadomością pokazują, kto przeczytał pokój do tego miejsca; wybierz je albo **Kto przeczytał** w akcjach wiadomości, aby zobaczyć, kto ją przeczytał, a kto jeszcze nie. Wiadomość, która przyjdzie, gdy konsola jest w karcie schowanej za inną, liczy się jako przeczytana dopiero po Twoim powrocie.
 

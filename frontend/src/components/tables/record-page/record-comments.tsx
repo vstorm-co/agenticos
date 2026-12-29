@@ -163,7 +163,8 @@ function CommentBox({
         value={body}
         readOnly={replaces && pending}
         maxLength={MAX_COMMENT}
-        rows={3}
+        rows={1}
+        className={onCancel ? undefined : "min-h-12"}
         aria-label={t("label")}
         placeholder={t("placeholder")}
         role="combobox"
@@ -217,7 +218,13 @@ function CommentBox({
           failed={Boolean(membersError)}
         />
       )}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Nothing to send yet is no button: an empty box is one line. */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-end gap-2",
+          !onCancel && !trimmed && "hidden",
+        )}
+      >
         {onCancel && (
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             {tCommon("cancel")}
@@ -452,7 +459,7 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
 
   return (
     <ListCard bare title={t("title")} data-tour="record-comments">
-      <div className="space-y-4 p-4 sm:px-6">
+      <div className="space-y-4 px-(--card-pad) py-3">
         {/* On top, with the newest thread under it: writing is what the card is
             for, and a long discussion pushed the box below the fold. */}
         <CommentBox

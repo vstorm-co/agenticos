@@ -2434,7 +2434,8 @@
       "deleteConflict": "Bu kaydı açmanızdan sonra başka biri değiştirdi; kayıt korundu. Kontrol edip yeniden deneyin.",
       "added": "Eklendi: {when}",
       "changed": "Değiştirildi: {when}",
-      "openAsPage": "Sayfa olarak aç"
+      "openAsPage": "Sayfa olarak aç",
+      "showEmpty": "{count, plural, one {# boş alanı göster} other {# boş alanı göster}}"
     },
     "kanban": {
       "moveTo": "Şuraya taşı:",
@@ -2960,7 +2961,8 @@
       "link": "Bağlantı ekle",
       "image": "Görsel ekle",
       "video": "Video ekle",
-      "updatedBy": "Güncelleyen"
+      "updatedBy": "Güncelleyen",
+      "placeholder": "Bir şey yazın ya da bloklar için / yazın"
     },
     "viewers": {
       "viewingTable": "{count, plural, =1 {{name} bu tabloyu görüntülüyor} other {# kişi bu tabloyu görüntülüyor}}",

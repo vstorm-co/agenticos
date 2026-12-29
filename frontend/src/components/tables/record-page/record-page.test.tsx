@@ -218,6 +218,13 @@ function failFirst(failing: string) {
   };
 }
 
+async function rename(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "Northwind" }));
+  const field = screen.getByRole("textbox", { name: "Rename Northwind" });
+  await userEvent.clear(field);
+  await userEvent.type(field, `${name}{Enter}`);
+}
+
 describe("namedIn", () => {
   it("keeps only the people whose @name is still in the body, once each", () => {
     const picked = [
@@ -250,14 +257,34 @@ describe("RecordPage", () => {
     useAuthStore.setState({ user: null });
   });
 
+  it("gives a phone's title the whole line, the task's step under it", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    useOrgStore.setState({ activeOrgId: "o1" });
+    useAuthStore.setState({ user: { id: "u1" } as never });
+    boards = [{ table_id: "t1", can_edit: true }];
+    const { container } = render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const done = await screen.findByRole("button", { name: "Mark done" });
+    expect(container.querySelector("[data-page-heading]")).not.toContainElement(done);
+    useAuthStore.setState({ user: null });
+    vi.unstubAllGlobals();
+  });
+
   it("names the record by its first column, under its table, with a way back to the row", async () => {
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
     expect(await screen.findByRole("heading", { name: "Northwind" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Leads" }).getAttribute("href")).toBe("/tables/t1");
-    expect(screen.getByRole("link", { name: /open as row/i }).getAttribute("href")).toBe(
-      "/tables/t1?record=r1",
-    );
-    expect(screen.getByLabelText("Name")).toBeTruthy();
+    // Named in the title, it is not a field of its own as well.
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(
+      (await screen.findByRole("menuitem", { name: /open as row/i })).getAttribute("href"),
+    ).toBe("/tables/t1?record=r1");
+    await userEvent.keyboard("{Escape}");
     expect(await screen.findByText("Q1 renewal")).toBeTruthy();
   });
 
@@ -383,26 +410,61 @@ describe("RecordPage", () => {
       }),
     );
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
-    const name = await screen.findByLabelText("Name");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Northwind Ltd");
-    name.blur();
+    await rename("Northwind Ltd");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/t1"));
   });
 
   it("commits a field against the record's revision", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...record, revision: 4 });
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
-    const name = await screen.findByLabelText("Name");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Northwind Ltd");
-    name.blur();
+    await rename("Northwind Ltd");
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith(
         "/tables/t1/records/r1",
         expect.objectContaining({ expected_revision: 3, values: { c1: "Northwind Ltd" } }),
       ),
     );
+  });
+});
+
+describe("the record's fields on its page", () => {
+  const phone: ColumnDef = { ...columns[0]!, id: "c3", label: "Phone" };
+  const wide = { ...table, columns: [...columns, phone] };
+  const serveWide = (url: string) =>
+    (url === "/tables/t1" ? Promise.resolve(wide) : serve(url)) as never;
+
+  it("keeps empty ones behind one button", async () => {
+    vi.mocked(apiClient.get).mockImplementation(serveWide);
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const more = await screen.findByRole("button", { name: "Show 1 empty field" });
+    expect(screen.queryByLabelText("Phone")).toBeNull();
+    await userEvent.click(more);
+    expect(screen.getByLabelText("Phone")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /empty field/ })).toBeNull();
+  });
+
+  it("brings a refused name's field back with the reason", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(
+      new ApiError(409, "stale", {
+        error: { code: "REVISION_CONFLICT", message: "stale", details: null },
+      }),
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    await rename("Northwind Ltd");
+    expect(await screen.findByLabelText("Name")).toHaveValue("Northwind Ltd");
+    expect(screen.getByText("Someone else changed this field.")).toBeVisible();
+  });
+
+  it("gives a reader the name as text", async () => {
+    vi.mocked(apiClient.get).mockImplementation(
+      (url: string) =>
+        (url === "/tables/t1"
+          ? Promise.resolve({ ...table, can_edit: false })
+          : serve(url)) as never,
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    await screen.findByRole("heading", { name: "Northwind" });
+    expect(screen.queryByRole("button", { name: "Northwind" })).toBeNull();
   });
 });
 

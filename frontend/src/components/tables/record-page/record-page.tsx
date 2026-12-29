@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Rows3 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui";
+import { InlineRename } from "@/components/ui/inline-rename";
 import { ResourceIcon } from "@/components/ui/resource-icon";
 import { useDurableTasks, useLiveTasks } from "@/hooks/use-durable-tasks";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useTable, useTableRecord } from "@/hooks/use-tables";
 import { useViewing } from "@/hooks/use-table-viewers";
 import { getErrorMessage } from "@/lib/api-error";
@@ -22,6 +23,9 @@ import { TableViewersBar } from "../table-viewers-bar";
 import { RecordActivity } from "./record-activity";
 import { RecordComments } from "./record-comments";
 import { RecordLinkedFrom } from "./record-linked-from";
+
+/** Far past any name; the server has the last word. */
+const MAX_NAME = 1_000;
 
 /** Whichever copy of the record is newer: the one read, or the one the last write returned. */
 function newest(read: RecordRead | undefined, written: RecordRead | null): RecordRead | null {
@@ -45,6 +49,7 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
+  const phone = usePhoneLayout();
   const { table, isLoading: tableLoading, error: tableError, invalidate } = useTable(tableId);
   const {
     record: read,
@@ -92,27 +97,47 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
     column ? recordCellText(column, record, boolLabel, locale) : "";
   const title = text(heading?.headline) || t("untitled");
   const key = text(heading?.keyColumn);
+  // A name in plain text is edited where it is read, so it is not listed a second time.
+  const named =
+    table.can_edit && heading?.headline.type === "text" && text(heading.headline)
+      ? heading.headline
+      : null;
 
   return (
     <div className="mx-auto w-full max-w-4xl">
       <PageHeader
         className="mb-4"
-        title={title}
+        title={
+          named ? (
+            <InlineRename
+              value={title}
+              maxLength={MAX_NAME}
+              className="max-md:[&>span]:line-clamp-3 max-md:[&>span]:whitespace-normal"
+              onRename={(name) => editing.commitField(record, named.id, name)}
+            />
+          ) : (
+            title
+          )
+        }
+        compactTitle={title}
         icon={<ResourceIcon kind="table" icon={table.icon} />}
         breadcrumbs={[
           { label: tp("title"), href: ROUTES.TABLES },
           { label: table.name, href: tableHref },
           { label: key || title },
         ]}
-        secondaryActions={
-          <Button variant="outline" asChild>
-            <Link href={`${tableHref}?record=${recordId}`}>
-              <Rows3 className="size-4" aria-hidden /> {t("openAsRow")}
-            </Link>
-          </Button>
-        }
-        actions={<MarkDone tableId={tableId} recordId={recordId} />}
+        menu={[
+          {
+            kind: "link",
+            label: t("openAsRow"),
+            icon: Rows3,
+            href: `${tableHref}?record=${recordId}`,
+          },
+        ]}
+        actions={phone ? undefined : <MarkDone tableId={tableId} recordId={recordId} />}
       />
+      {/* Beside the title it left a phone room for one word of the name. */}
+      {phone && <MarkDone tableId={tableId} recordId={recordId} className="mb-3 w-full" />}
       <TableViewersBar
         tableId={tableId}
         recordId={record.id}
@@ -121,15 +146,17 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
       />
       {/* The page is the document: its properties on top, then the conversation, the
           history and what links here as its sections, each to the page's own edge. */}
-      <div className="divide-y [--card-pad:0rem]">
-        <div className="pb-6">
+      <div className="[--card-pad:0rem]">
+        <div className="pb-4">
           <RecordFieldList
+            key={record.id}
             tableId={tableId}
             columns={table.columns}
             record={record}
             canEdit={table.can_edit}
             editing={editing}
             layout="properties"
+            titled={named?.id}
           />
         </div>
         <RecordComments tableId={tableId} recordId={record.id} />
@@ -147,20 +174,30 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
   );
 }
 
-/** The one step a task's page leads with, on a board the reader may edit. */
-function MarkDone({ tableId, recordId }: { tableId: string; recordId: string }) {
-  const { boards } = useDurableTasks();
-  const board = boards.data?.find((candidate) => candidate.table_id === tableId);
-  return board?.can_edit ? <MarkTaskDone tableId={tableId} recordId={recordId} /> : null;
+interface TaskAction {
+  tableId: string;
+  recordId: string;
+  className?: string;
 }
 
-function MarkTaskDone({ tableId, recordId }: { tableId: string; recordId: string }) {
+/** The one step a task's page leads with, on a board the reader may edit. */
+function MarkDone({ className, ...task }: TaskAction) {
+  const { boards } = useDurableTasks();
+  const board = boards.data?.find((candidate) => candidate.table_id === task.tableId);
+  return board?.can_edit ? <MarkTaskDone {...task} className={className} /> : null;
+}
+
+function MarkTaskDone({ tableId, recordId, className }: TaskAction) {
   const t = useTranslations("pages.tables.record");
   const { update } = useDurableTasks();
   const task = useLiveTasks(tableId, [recordId]).get(recordId);
   if (!task || task.status === "done" || task.status === "cancelled") return null;
   return (
-    <Button loading={update.isPending} onClick={() => update.mutate({ task, status: "done" })}>
+    <Button
+      className={className}
+      loading={update.isPending}
+      onClick={() => update.mutate({ task, status: "done" })}
+    >
       <Check className="size-4" aria-hidden />
       {t("markDone")}
     </Button>

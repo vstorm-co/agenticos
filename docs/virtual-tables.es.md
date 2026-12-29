@@ -1,5 +1,5 @@
 ---
-source_sha: "76382dbd3fc7"
+source_sha: "260ab0b917e0"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -41,7 +41,7 @@ Seleccionar registros muestra una barra flotante en la parte inferior de la cuad
 
 La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero.
 
-Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
+El panel lateral de un registro muestra las fechas y los autores de creación y actualización, con avatares. La página propia de un registro los guarda en **Activity**: el título se edita en su sitio, los campos vacíos al abrirla esperan tras **Show empty fields** y las herramientas de un documento aparecen mientras escribes. Un documento con texto se abre en Preview y uno vacío en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
 
 La fila bajo los registros muestra **Calcular** en cada columna. Elige en su menú qué calcula: **Recuento**, **Vacíos** y **Rellenos** para cualquier columna, **Marcados** y **Sin marcar** para una columna sí/no, y **Suma**, **Promedio**, **Mín** y **Máx** para un número, un entero o un rollup, escritos como las celdas de la columna.
 

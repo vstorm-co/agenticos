@@ -36,7 +36,7 @@ Selecting records shows a floating bar at the bottom of the grid, without shifti
 
 The first column numbers the rows; in a table you can edit, a row's number turns into its checkbox when you point at the row, and every row shows its checkbox once one is ticked. The record opener stays pinned beside it, even in a horizontally scrolled table, and appears on hover on a desktop.
 
-Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
+A record's side panel shows created and updated times and authors, with avatars. A record's own page keeps them in **Activity**: its title is edited in place, fields that were empty when it opened wait behind **Show empty fields**, and a document's tools appear while you write in it. A document with text opens in Preview, an empty one in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
 
 The row under the records reads **Calculate** in every column. Choose what it works out from its menu: **Count**, **Empty** and **Filled** for any column, **Checked** and **Unchecked** for a yes/no, and **Sum**, **Average**, **Min** and **Max** for a number, integer or rollup, written the way the column's cells are.
 

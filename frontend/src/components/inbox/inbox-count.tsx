@@ -8,7 +8,7 @@ import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questi
 
 import { NavCount } from "./nav-count";
 
-/** How many open items wait in the inbox: a number in the column, a dot on the rail. */
+/** Marks the inbox while open items wait in it; how many is in the label. */
 export function InboxCount({ collapsed }: { collapsed: boolean }) {
   const t = useTranslations("nav");
   const { suggestions } = useSuggestions();

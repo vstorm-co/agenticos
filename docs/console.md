@@ -396,7 +396,7 @@ snapshot you meant to keep.
 
 ## Your agents in the sidebar { #agents-sidebar }
 
-**Explore** is the whole list of agents you can chat with and published apps you can open in this organization, what you pinned or used first, then your departments' agents. Search by name, or describe a task: when no card holds those words in a row, the list shows the agents whose name, description, tags or first messages match it best. When nothing matches, the task can go to AgenticOS. **Filters** narrows by type, department, category or tag, or to what is shared with the whole organization.
+**Explore** is the whole list of agents you can chat with and published apps you can open in this organization, what you pinned or used first, then your departments' agents. The cards stand in sections by kind: agents, apps, projects and tables. Search by name, or describe a task: when no card holds those words in a row, the list shows the agents whose name, description, tags or first messages match it best. When nothing matches, the task can go to AgenticOS. **Filters** narrows by type, department, category or tag, or to what is shared with the whole organization.
 
 **My departments** uses your current group memberships.
 Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
@@ -1454,7 +1454,7 @@ Choose the smiley in the composer to insert emoji, or type a face such as `:)` o
 
 A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A phone with a number says how many people talk there now. The **Rooms** card on the dashboard lists the rooms you are in, the ones that name you and the ones with the most unread messages first.
 
-**Chat** and **Rooms** in the navigation count what you have not read: chats with an answer you have not opened, and messages in your rooms and direct messages. The count of rooms stands out when one of the messages names you. On the folded navigation a dot stands for the number.
+**Chat** and **Rooms** in the navigation carry a blinking dot while something is unread: chats with an answer you have not opened, and messages in your rooms and direct messages. The dot of rooms turns violet when one of the messages names you. Point at a dot for the number.
 
 A room you come back to opens where you left off: a **New** line stands over the first message you have not read. A message that names you stands out in the room with a coloured background. Small faces under a message show who has read the room up to there; select them, or **Who read it** in a message's actions, to see who has read it and who has not. A message that arrives while the console is in a tab behind another one counts as read once you come back to it.
 

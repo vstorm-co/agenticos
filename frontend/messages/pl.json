@@ -16876,7 +16876,8 @@
       "deleteConflict": "Ktoś zmienił ten rekord od jego otwarcia, więc został zachowany. Sprawdź go i spróbuj ponownie.",
       "added": "Dodany {when}",
       "changed": "zmieniony {when}",
-      "openAsPage": "Otwórz jako stronę"
+      "openAsPage": "Otwórz jako stronę",
+      "showEmpty": "{count, plural, one {Pokaż # puste pole} few {Pokaż # puste pola} many {Pokaż # pustych pól} other {Pokaż # pustego pola}}"
     },
     "kanban": {
       "moveTo": "Przenieś do",
@@ -17338,7 +17339,8 @@
       "link": "Wstaw link",
       "image": "Wstaw obraz",
       "video": "Wstaw film",
-      "updatedBy": "Zmienione przez"
+      "updatedBy": "Zmienione przez",
+      "placeholder": "Napisz coś albo wpisz /, aby wstawić blok"
     },
     "defaults": {
       "value": "Wartość domyślna",

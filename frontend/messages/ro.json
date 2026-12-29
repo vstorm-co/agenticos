@@ -15749,7 +15749,8 @@
       "deleteConflict": "Altcineva a modificat această înregistrare de când ai deschis-o, așa că a fost păstrată. Verific-o și încearcă din nou.",
       "added": "Adăugată {when}",
       "changed": "modificată {when}",
-      "openAsPage": "Deschide ca pagină"
+      "openAsPage": "Deschide ca pagină",
+      "showEmpty": "{count, plural, one {Afișează # câmp gol} few {Afișează # câmpuri goale} other {Afișează # de câmpuri goale}}"
     },
     "kanban": {
       "moveTo": "Mută în",
@@ -16211,7 +16212,8 @@
       "link": "Inserează link",
       "image": "Inserează imagine",
       "video": "Inserează video",
-      "updatedBy": "Actualizat de"
+      "updatedBy": "Actualizat de",
+      "placeholder": "Scrieți ceva sau tastați / pentru blocuri"
     },
     "defaults": {
       "value": "Valoare implicită",

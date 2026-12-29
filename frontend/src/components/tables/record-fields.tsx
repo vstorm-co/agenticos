@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Label } from "@/components/ui";
 import {
@@ -19,7 +19,7 @@ import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 import { ColumnTypeIcon } from "./column-type-icon";
 import { TableDirectiveFences } from "./directives/directive-fences";
 import { RecordDraftTarget } from "./directives/agent-draft";
-import { DocumentProperties, RecordMetaRows } from "./document-properties";
+import { DocumentProperties } from "./document-properties";
 import { RecordCellEditor } from "./record-cell-editor";
 import { RecordConflictNow } from "./record-conflict-now";
 
@@ -76,7 +76,7 @@ export function useRecordEditing({
     draftedByRunId?: string,
   ) {
     const key = `${targetRecord.id}:${columnId}`;
-    commit(targetRecord, { [columnId]: value }, { inline: true, draftedByRunId }).then(
+    return commit(targetRecord, { [columnId]: value }, { inline: true, draftedByRunId }).then(
       (updated) => {
         clearConflict(targetRecord.id, columnId);
         refuse(key, null);
@@ -195,11 +195,13 @@ export function useRecordEditing({
 export type RecordEditing = ReturnType<typeof useRecordEditing>;
 
 /**
- * A record page's properties: a strip of cells above its document, each a quiet
- * label over a value that reads as text until it is hovered or focused.
+ * A record page's properties: a name and its value on one line, the value reading as
+ * text until it is hovered or focused. What a value has under it - a refusal, a
+ * conflict - keeps to the value's side.
  */
-const PROPERTY_CELL = "min-w-0 space-y-0.5";
-const PROPERTY_LABEL = "text-muted-foreground flex items-center gap-2 px-3 text-xs font-normal";
+const PROPERTY_CELL =
+  "grid min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] items-start [&>:nth-child(n+3)]:col-start-2";
+const PROPERTY_LABEL = "text-muted-foreground flex min-h-10 items-center gap-2 text-sm font-normal";
 const QUIET_FIELDS = cn(
   "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:border-transparent",
   "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:bg-transparent",
@@ -214,7 +216,11 @@ const QUIET_FIELDS = cn(
   "[&_p[id]]:px-3",
 );
 
-/** One editor per live column, the document last, with each field's refusal and conflict. */
+/**
+ * One editor per live column, the document last, with each field's refusal and conflict.
+ * As `properties`, the fields that were empty when the record opened wait behind one
+ * button: a page of blanks hid the few values it was opened for.
+ */
 export function RecordFieldList({
   tableId,
   columns,
@@ -222,6 +228,7 @@ export function RecordFieldList({
   canEdit,
   editing,
   layout = "form",
+  titled,
 }: {
   tableId: string;
   columns: ColumnDef[];
@@ -230,6 +237,8 @@ export function RecordFieldList({
   editing: RecordEditing;
   /** `properties` lays the short fields out as a strip, the document below it. */
   layout?: "form" | "properties";
+  /** The column the page already shows as its title, and edits there. */
+  titled?: string;
 }) {
   const properties = layout === "properties";
   const t = useTranslations("tables.sheet");
@@ -246,7 +255,27 @@ export function RecordFieldList({
     .toSorted((a, b) => Number(a.type === "rich_text") - Number(b.type === "rich_text"));
   const documentIndex = detailColumns.findIndex((column) => column.type === "rich_text");
   const documents = documentIndex < 0 ? [] : detailColumns.slice(documentIndex);
-  const short = detailColumns.slice(0, detailColumns.length - documents.length);
+  const troubled = (id: string) =>
+    conflicts[record.id]?.[id] !== undefined || `${record.id}:${id}` in refused;
+  // A title that was refused has its field back, where the reason is.
+  const short = detailColumns
+    .slice(0, detailColumns.length - documents.length)
+    .filter((column) => column.id !== titled || troubled(column.id));
+  const isEmpty = (column: ColumnDef) => {
+    const value = record.values[column.id];
+    return (
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (Array.isArray(value) && !value.length)
+    );
+  };
+  const [blank] = useState(() => new Set(short.filter(isEmpty).map((column) => column.id)));
+  const [showBlank, setShowBlank] = useState(false);
+  const hidden =
+    properties && !showBlank
+      ? short.filter((column) => blank.has(column.id) && isEmpty(column) && !troubled(column.id))
+      : [];
   const field = (column: ColumnDef) => {
     // Keyed per record *and* field: two fields of the same record can
     // each be mid-write, and one landing (or one refusing) must not
@@ -262,7 +291,7 @@ export function RecordFieldList({
         className={cn(
           "min-w-0 [overflow-wrap:anywhere] [&_input]:max-w-full [&_input]:min-w-0 [&>*]:min-w-0",
           column.type === "rich_text"
-            ? cn("space-y-2 border-t pt-6", properties && "mt-6")
+            ? cn("group/document relative space-y-2", properties ? "mt-8" : "border-t pt-6")
             : properties
               ? cn(PROPERTY_CELL, QUIET_FIELDS, column.type === "long_text" && "col-span-full")
               : "grid grid-cols-1 gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
@@ -329,14 +358,22 @@ export function RecordFieldList({
     <TableDirectiveFences recordId={record.id}>
       <RecordDraftTarget.Provider value={canEdit ? draftTarget : null}>
         {properties ? (
-          <div className="-mx-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
-            {short.map(field)}
-            <RecordMetaRows
-              metadata={record}
-              rowClassName={PROPERTY_CELL}
-              labelClassName={PROPERTY_LABEL}
-            />
-          </div>
+          <>
+            <div className="grid gap-x-10 md:grid-cols-2">
+              {short.filter((column) => !hidden.includes(column)).map(field)}
+            </div>
+            {hidden.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-muted-foreground -ms-3 px-3 font-normal"
+                onClick={() => setShowBlank(true)}
+              >
+                <ChevronDown className="size-4" aria-hidden />
+                {t("showEmpty", { count: hidden.length })}
+              </Button>
+            )}
+          </>
         ) : (
           <>
             {short.map(field)}

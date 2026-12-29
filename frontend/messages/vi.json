@@ -15980,7 +15980,8 @@
       "deleteConflict": "Có người đã thay đổi bản ghi này kể từ khi bạn mở nên nó được giữ lại. Hãy kiểm tra và thử lại.",
       "added": "Thêm {when}",
       "changed": "thay đổi {when}",
-      "openAsPage": "Mở dạng trang"
+      "openAsPage": "Mở dạng trang",
+      "showEmpty": "{count, plural, other {Hiện # trường trống}}"
     },
     "kanban": {
       "moveTo": "Chuyển tới",
@@ -16442,7 +16443,8 @@
       "link": "Chèn liên kết",
       "image": "Chèn ảnh",
       "video": "Chèn video",
-      "updatedBy": "Cập nhật bởi"
+      "updatedBy": "Cập nhật bởi",
+      "placeholder": "Viết nội dung hoặc gõ / để chèn khối"
     },
     "defaults": {
       "value": "Giá trị mặc định",

@@ -80,6 +80,13 @@ const NOTHING = { items: [], total: 0 };
 const listed = (url: string, apps: Artifact[]) =>
   url.startsWith("/apps") ? { items: apps, total: apps.length } : NOTHING;
 
+/** Radix opens on the keyboard in jsdom, where a pointer cannot be captured. */
+async function pick(filter: string, option: string) {
+  screen.getByRole("combobox", { name: filter }).focus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 it("uses the full authorized catalog, isolates pins and drops revoked entries", async () => {
   useAuthStore.setState({
     user: { id: "viewer", email: "viewer@example.com", is_active: true, created_at: "" },
@@ -114,7 +121,7 @@ it("uses the full authorized catalog, isolates pins and drops revoked entries", 
   expect(screen.getAllByRole("listitem")).toHaveLength(3);
   expect(screen.queryByLabelText("All departments")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Filters" }));
-  await user.selectOptions(screen.getByLabelText("All departments"), "Engineering");
+  await pick("All departments", "Engineering");
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
   await user.type(screen.getByPlaceholderText("Search everything here"), "product guides");
@@ -163,18 +170,24 @@ it("orders recent visits, unpins from the sidebar and combines filters", async (
   const user = userEvent.setup();
   await screen.findByText("Weekly reports");
   const click = async (name: string) => user.click(screen.getByRole("button", { name }));
+  // Each kind under its own heading, and none for a kind there is nothing of.
+  expect(
+    within(screen.getByRole("region", { name: "Apps" })).getByText("Weekly reports"),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: "Agents" })).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Tables" })).toBeNull();
   await click("My departments");
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
   await click("All available");
   await click("Filters");
-  await user.selectOptions(screen.getByLabelText("All departments"), "Organization-wide");
+  await pick("All departments", "Organization-wide");
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
   await click("Clear filters");
-  await user.selectOptions(screen.getByLabelText("All types"), "app");
-  await user.selectOptions(screen.getByLabelText("All categories"), "Operations");
+  await pick("All types", "Apps");
+  await pick("All categories", "Operations");
   expect(screen.getByText("No matches")).toBeVisible();
   await click("Clear filters");
-  await user.selectOptions(screen.getByLabelText("All tags"), "Product");
+  await pick("All tags", "Product");
   expect(screen.queryByText("Weekly reports")).toBeNull();
   await click("Clear filters");
   await user.click(screen.getByRole("link", { name: /Open/ }));
@@ -261,8 +274,8 @@ it("lists every card on a phone, with the filters behind one button", async () =
     expect(screen.queryByLabelText("All departments")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByLabelText("All departments")).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText("All types"), "app");
-    await userEvent.selectOptions(screen.getByLabelText("All types"), "");
+    await pick("All types", "Apps");
+    await pick("All types", "All types");
     await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Search everything here"), "sales");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);

@@ -15865,7 +15865,8 @@
       "deleteConflict": "Alguém alterou este registro desde que você o abriu, então ele foi mantido. Verifique e tente novamente.",
       "added": "Adicionado {when}",
       "changed": "alterado {when}",
-      "openAsPage": "Abrir como página"
+      "openAsPage": "Abrir como página",
+      "showEmpty": "{count, plural, one {Mostrar # campo vazio} many {Mostrar # campos vazios} other {Mostrar # campos vazios}}"
     },
     "kanban": {
       "moveTo": "Mover para",
@@ -16327,7 +16328,8 @@
       "link": "Inserir link",
       "image": "Inserir imagem",
       "video": "Inserir vídeo",
-      "updatedBy": "Atualizado por"
+      "updatedBy": "Atualizado por",
+      "placeholder": "Escreva algo ou digite / para inserir blocos"
     },
     "defaults": {
       "value": "Valor padrão",

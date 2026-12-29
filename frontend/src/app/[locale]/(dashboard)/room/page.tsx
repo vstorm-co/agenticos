@@ -146,7 +146,7 @@ function RoomWorkspace() {
               <RoomsSection
                 currentConversationId={id}
                 onOpenRoom={(next) =>
-                  next === id ? openRoom(next) : void turnChat(() => openRoom(next))
+                  next === id ? openRoom(next) : void turnChat(() => openRoom(next), "cut")
                 }
                 preferences={preferences}
               />

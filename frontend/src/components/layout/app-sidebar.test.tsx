@@ -500,30 +500,28 @@ describe("the navigation definition", () => {
 });
 
 describe("the inbox count (#2301)", () => {
-  it("says how many wait, as a number in the column and a dot on the rail", () => {
+  it("marks what waits with a dot, never a number, in the column and on the rail", () => {
     can.mockReturnValue(true);
     waiting.mockReturnValue([{ id: "s1" }, { id: "s2" }]);
     const { unmount } = render(<SidebarNav />);
-    expect(screen.getByLabelText("inboxCount")).toHaveTextContent("2");
+    expect(screen.getByLabelText("inboxCount")).toBeEmptyDOMElement();
     unmount();
 
     render(<SidebarNav collapsed />);
     expect(screen.getByLabelText("inboxCount")).toBeEmptyDOMElement();
   });
 
-  it("counts questions and approvals waiting on the reader with everything else", () => {
+  it.each([
+    ["an approval", approvals],
+    ["a question", questions],
+    ["a workflow's question", workflowQuestions],
+  ])("is marked by %s waiting on the reader alone", (_, source) => {
     can.mockReturnValue(true);
-    waiting.mockReturnValue([{ id: "s1" }]);
-    approvals.mockReturnValue(2);
-    questions.mockReturnValue(1);
-    workflowQuestions.mockReturnValue(3);
-    const { unmount } = render(<SidebarNav />);
-    expect(screen.getByLabelText("inboxCount")).toHaveTextContent("7");
-    unmount();
-
     waiting.mockReturnValue([]);
-    render(<SidebarNav collapsed />);
+    source.mockReturnValue(1);
+    render(<SidebarNav />);
     expect(screen.getByLabelText("inboxCount")).toBeInTheDocument();
+    source.mockReturnValue(0);
   });
 
   it("shows nothing when nothing waits", () => {

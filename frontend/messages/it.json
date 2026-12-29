@@ -15749,7 +15749,8 @@
       "deleteConflict": "Qualcuno ha modificato questo record dopo che lo hai aperto, quindi è stato mantenuto. Controllalo e riprova.",
       "added": "Aggiunto {when}",
       "changed": "modificato {when}",
-      "openAsPage": "Apri come pagina"
+      "openAsPage": "Apri come pagina",
+      "showEmpty": "{count, plural, one {Mostra # campo vuoto} many {Mostra # campi vuoti} other {Mostra # campi vuoti}}"
     },
     "kanban": {
       "moveTo": "Sposta in",
@@ -16211,7 +16212,8 @@
       "link": "Inserisci link",
       "image": "Inserisci immagine",
       "video": "Inserisci video",
-      "updatedBy": "Aggiornato da"
+      "updatedBy": "Aggiornato da",
+      "placeholder": "Scrivi qualcosa o digita / per i blocchi"
     },
     "defaults": {
       "value": "Valore predefinito",

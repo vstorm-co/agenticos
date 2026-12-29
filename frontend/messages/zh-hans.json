@@ -15552,7 +15552,8 @@
       "deleteConflict": "自你打开以来，有人更改了此记录，因此已保留。请检查后重试。",
       "added": "添加于 {when}",
       "changed": "更改于 {when}",
-      "openAsPage": "以页面打开"
+      "openAsPage": "以页面打开",
+      "showEmpty": "{count, plural, other {显示 # 个空字段}}"
     },
     "kanban": {
       "moveTo": "移动到",
@@ -16014,7 +16015,8 @@
       "link": "插入链接",
       "image": "插入图片",
       "video": "插入视频",
-      "updatedBy": "更新者"
+      "updatedBy": "更新者",
+      "placeholder": "写点什么，或输入 / 插入内容块"
     },
     "defaults": {
       "value": "默认值",

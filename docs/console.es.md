@@ -1,5 +1,5 @@
 ---
-source_sha: "1966a10531af"
+source_sha: "336f5a330330"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -437,7 +437,7 @@ instantánea que querías conservar.
 
 ## Tus agents en la barra lateral { #agents-sidebar }
 
-**Explore** es la lista completa de los agentes con los que puedes conversar y las aplicaciones publicadas que puedes abrir en esta organización: primero lo fijado y lo reciente, después los agentes de tus departamentos. Busca por nombre o describe una tarea: si ninguna tarjeta contiene esas palabras seguidas, la lista muestra los agentes cuyo nombre, descripción, etiquetas o primeros mensajes encajan mejor. Si nada encaja, la tarea puede ir a AgenticOS. **Filters** acota por tipo, departamento, categoría o etiqueta, o a lo compartido con toda la organización.
+**Explore** es la lista completa de los agentes con los que puedes conversar y las aplicaciones publicadas que puedes abrir en esta organización: primero lo fijado y lo reciente, después los agentes de tus departamentos. Las tarjetas se agrupan en secciones por tipo: agentes, aplicaciones, proyectos y tablas. Busca por nombre o describe una tarea: si ninguna tarjeta contiene esas palabras seguidas, la lista muestra los agentes cuyo nombre, descripción, etiquetas o primeros mensajes encajan mejor. Si nada encaja, la tarea puede ir a AgenticOS. **Filters** acota por tipo, departamento, categoría o etiqueta, o a lo compartido con toda la organización.
 
 **My departments** usa tus grupos actuales. Fija una tarjeta para añadir un acceso directo en la barra lateral. Lo fijado y lo reciente es propio de tu cuenta, organización y navegador. El selector de agentes del chat muestra primero los fijados y recientes, y busca en nombres, descripciones y departamentos.
 
@@ -1538,7 +1538,7 @@ Puedes ocultar un mensaje para ti en todos tus dispositivos. Al eliminar tu mens
 
 La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un teléfono con un número dice cuántas personas hablan allí ahora. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
 
-**Chat** y **Rooms** en la navegación cuentan lo que no has leído: chats con una respuesta que no has abierto, y mensajes en tus salas y mensajes directos. La cifra de las salas destaca cuando uno de los mensajes te nombra. En la navegación plegada, un punto sustituye al número.
+**Chat** y **Rooms** en la navegación llevan un punto que parpadea mientras queda algo sin leer: chats con una respuesta que no has abierto, y mensajes en tus salas y mensajes directos. El punto de las salas se vuelve violeta cuando uno de los mensajes te nombra. Señala un punto para ver el número.
 
 Una sala a la que vuelves se abre donde la dejaste: una línea **New** aparece sobre el primer mensaje que no has leído. Un mensaje que te nombra destaca en la sala con un fondo de color. Las caras pequeñas bajo un mensaje muestran quién ha leído la sala hasta ahí; selecciónalas, o **Who read it** en las acciones de un mensaje, para ver quién lo ha leído y quién no. Un mensaje que llega mientras la consola está en una pestaña tapada por otra cuenta como leído cuando vuelves a ella.
 

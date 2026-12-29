@@ -15865,7 +15865,8 @@
       "deleteConflict": "Iemand heeft dit record gewijzigd sinds je het opende, dus het is behouden. Controleer het en probeer het opnieuw.",
       "added": "Toegevoegd {when}",
       "changed": "gewijzigd {when}",
-      "openAsPage": "Openen als pagina"
+      "openAsPage": "Openen als pagina",
+      "showEmpty": "{count, plural, one {# leeg veld tonen} other {# lege velden tonen}}"
     },
     "kanban": {
       "moveTo": "Verplaatsen naar",
@@ -16327,7 +16328,8 @@
       "link": "Link invoegen",
       "image": "Afbeelding invoegen",
       "video": "Video invoegen",
-      "updatedBy": "Bijgewerkt door"
+      "updatedBy": "Bijgewerkt door",
+      "placeholder": "Schrijf iets, of typ / voor blokken"
     },
     "defaults": {
       "value": "Standaardwaarde",

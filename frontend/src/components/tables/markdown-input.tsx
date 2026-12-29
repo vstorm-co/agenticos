@@ -104,7 +104,11 @@ export function MarkdownInput({
       const point = markdownCaret(input.current);
       setPosition({
         left: Math.max(8, Math.min(point.left, input.current.clientWidth - 272)),
-        top: Math.max(8, Math.min(point.top, input.current.clientHeight - 120)),
+        // A field only a few lines tall lets the menu hang below it, off its text.
+        top:
+          input.current.clientHeight < 288
+            ? point.top
+            : Math.max(8, Math.min(point.top, input.current.clientHeight - 120)),
       });
     }
     setActive(0);

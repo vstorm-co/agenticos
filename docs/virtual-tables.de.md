@@ -1,5 +1,5 @@
 ---
-source_sha: "76382dbd3fc7"
+source_sha: "260ab0b917e0"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -41,7 +41,7 @@ Die Datensatzauswahl zeigt unten im Raster eine schwebende Leiste, ohne es zu ve
 
 Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren.
 
-Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
+Das Seitenpanel eines Datensatzes zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Die eigene Seite eines Datensatzes führt sie unter **Aktivität** (Activity): Der Titel wird an Ort und Stelle geändert, beim Öffnen leere Felder warten hinter **Leere Felder anzeigen** (Show empty fields), und die Werkzeuge eines Dokuments erscheinen beim Schreiben. Ein Dokument mit Text öffnet in Preview, ein leeres in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
 
 Die Zeile unter den Datensätzen zeigt in jeder Spalte **Berechnen**. Wähle in ihrem Menü, was sie ausrechnet: **Anzahl**, **Leer** und **Gefüllt** für jede Spalte, **Angehakt** und **Nicht angehakt** für eine Ja/Nein-Spalte sowie **Summe**, **Durchschnitt**, **Min** und **Max** für eine Zahl, eine Ganzzahl oder ein Rollup, geschrieben wie die Zellen der Spalte.
 

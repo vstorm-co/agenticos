@@ -1766,6 +1766,8 @@ function ChatUIContent({
     loadingMessages ||
     openingRoom ||
     (checkingLayout && loadingRooms);
+  // A room the person is in is known by name before its messages are read.
+  const headerRoom = room ?? (openingRoom ? targetRoom : undefined);
   const wasLoading = useRef(isLoadingConversation);
   useLayoutEffect(() => {
     if (wasLoading.current && !isLoadingConversation) fadeIn(transcriptRef.current);
@@ -2240,16 +2242,17 @@ function ChatUIContent({
           {conversationDialogs.dialogs}
           {showRail && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
-          {!compact && !room && (openingRoom || (inRoom && loadingRooms)) && (
+          {!compact && !headerRoom && (openingRoom || (inRoom && loadingRooms)) && (
             <RoomHeaderSkeleton phoneBar={menuInBar ? barSlot : null} />
           )}
-          {room && !compact && (
+          {headerRoom && !compact && (
             <RoomHeader
+              key={headerRoom.id}
               phoneBar={menuInBar ? barSlot : null}
-              room={room}
-              present={present}
-              agents={roomAgents(messages, knownAgents, roomParticipants)}
-              onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
+              room={headerRoom}
+              present={room ? present : []}
+              agents={room ? roomAgents(messages, knownAgents, roomParticipants) : []}
+              onAddAgent={!room || readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
             />
           )}
           {room && !compact && (

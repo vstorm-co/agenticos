@@ -1,5 +1,5 @@
 ---
-source_sha: "76382dbd3fc7"
+source_sha: "260ab0b917e0"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -40,7 +40,7 @@ Zaznaczanie rekordów pokazuje u dołu tabeli pływający pasek, który jej nie 
 
 Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu.
 
-Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
+Panel boczny rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Własna strona rekordu trzyma je w sekcji **Aktywność** (Activity): tytuł zmieniasz w miejscu, pola puste przy otwarciu czekają pod przyciskiem **Pokaż puste pola** (Show empty fields), a narzędzia dokumentu pojawiają się podczas pisania. Dokument z treścią otwiera się w Preview, a pusty w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
 
 Wiersz pod rekordami ma w każdej kolumnie napis **Oblicz**. Z jego menu wybierz, co ma liczyć: **Liczba**, **Puste** i **Wypełnione** dla każdej kolumny, **Zaznaczone** i **Niezaznaczone** dla kolumny tak/nie oraz **Suma**, **Średnia**, **Min** i **Maks** dla liczby, liczby całkowitej albo rollupu, zapisane tak jak komórki tej kolumny.
 

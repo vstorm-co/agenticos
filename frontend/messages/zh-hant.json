@@ -15552,7 +15552,8 @@
       "deleteConflict": "自你開啟以來，有人更改了此記錄，因此已保留。請檢查後重試。",
       "added": "新增於 {when}",
       "changed": "更改於 {when}",
-      "openAsPage": "以頁面開啟"
+      "openAsPage": "以頁面開啟",
+      "showEmpty": "{count, plural, other {顯示 # 個空欄位}}"
     },
     "kanban": {
       "moveTo": "移動到",
@@ -16014,7 +16015,8 @@
       "link": "插入連結",
       "image": "插入圖片",
       "video": "插入影片",
-      "updatedBy": "更新者"
+      "updatedBy": "更新者",
+      "placeholder": "寫點什麼，或輸入 / 插入內容區塊"
     },
     "defaults": {
       "value": "預設值",

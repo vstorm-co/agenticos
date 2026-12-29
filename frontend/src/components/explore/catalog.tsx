@@ -18,10 +18,16 @@ import { ProjectCard } from "@/components/projects/project-card";
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 import { TableCard } from "@/components/tables/home/recent-tables";
 import { ResourceIcon } from "@/components/ui/resource-icon";
-import { Button, SearchInput } from "@/components/ui";
+import { Button, SearchInput, Skeleton } from "@/components/ui";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
 import { PageToolbar } from "@/components/ui/page-toolbar";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import { useExplore } from "@/hooks/use-explore";
@@ -67,36 +73,39 @@ const textsOf = (item: CatalogItem) => [
   ...(item.agent?.starters ?? []),
 ];
 
+/** A select has no empty value to hold, so "everything" goes by a name of its own. */
+const EVERY = "@every";
+
 function Filter({
   label,
-  values,
-  first,
+  options,
   value,
   onChange,
 }: {
   label: string;
-  values: string[];
-  /** A choice above the plain values, whose stored value is not its name. */
-  first?: { value: string; label: string };
+  options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
 }) {
-  if (!values.length && !first && !value) return null;
+  if (!options.length && !value) return null;
   return (
-    <NativeSelect
-      className="h-(--field-height) w-auto max-w-full md:max-w-52"
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">{label}</option>
-      {first && <option value={first.value}>{first.label}</option>}
-      {values.map((v) => (
-        <option key={v}>{v}</option>
-      ))}
-    </NativeSelect>
+    <Select value={value || EVERY} onValueChange={(next) => onChange(next === EVERY ? "" : next)}>
+      <SelectTrigger aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={EVERY}>{label}</SelectItem>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
+
+const plain = (values: string[]) => values.map((value) => ({ value, label: value }));
 
 export function ExploreCatalog() {
   const t = useTranslations("explore");
@@ -119,36 +128,35 @@ export function ExploreCatalog() {
   const ask = useAskAgenticOS();
   const filters = (
     <>
-      <NativeSelect
-        className="h-(--field-height) w-auto"
-        aria-label={t("types")}
+      <Filter
+        label={t("types")}
+        options={CATALOG_KINDS.filter((kind) => items.some((item) => kindOf(item) === kind)).map(
+          (kind) => ({ value: kind, label: t(`kinds.${kind}`) }),
+        )}
         value={type}
-        onChange={(event) => setType(event.target.value)}
-      >
-        <option value="">{t("types")}</option>
-        {CATALOG_KINDS.filter((kind) => items.some((item) => kindOf(item) === kind)).map((kind) => (
-          <option key={kind} value={kind}>
-            {t(`kinds.${kind}`)}
-          </option>
-        ))}
-      </NativeSelect>
+        onChange={setType}
+      />
       <Filter
         label={t("department")}
-        values={departments}
-        first={
-          items.some((item) => item.organization)
-            ? { value: ORGANIZATION, label: t("organization") }
-            : undefined
-        }
+        options={[
+          ...(items.some((item) => item.organization)
+            ? [{ value: ORGANIZATION, label: t("organization") }]
+            : []),
+          ...plain(departments),
+        ]}
         value={department}
         onChange={setDepartment}
       />
-      <Filter label={t("category")} values={categories} value={category} onChange={setCategory} />
-      <Filter label={t("tag")} values={tags} value={tag} onChange={setTag} />
+      <Filter
+        label={t("category")}
+        options={plain(categories)}
+        value={category}
+        onChange={setCategory}
+      />
+      <Filter label={t("tag")} options={plain(tags)} value={tag} onChange={setTag} />
       {(query || type || department || category || tag) && (
-        <button
-          type="button"
-          className="text-muted-foreground px-2 text-sm hover:underline"
+        <Button
+          variant="ghost"
           onClick={() => {
             search("");
             setType("");
@@ -158,7 +166,7 @@ export function ExploreCatalog() {
           }}
         >
           {t("clear")}
-        </button>
+        </Button>
       )}
     </>
   );
@@ -184,7 +192,6 @@ export function ExploreCatalog() {
       ? shortcuts.recent.indexOf(a.key) - shortcuts.recent.indexOf(b.key)
       : score(b) - score(a) ||
         quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) ||
-        CATALOG_KINDS.indexOf(kindOf(a)) - CATALOG_KINDS.indexOf(kindOf(b)) ||
         Number(b.departments.length > 0) - Number(a.departments.length > 0) ||
         a.name.localeCompare(b.name),
   );
@@ -242,7 +249,10 @@ export function ExploreCatalog() {
         </p>
       )}
       {loading ? (
-        <CatalogLoading kind="explore" />
+        <div>
+          <Skeleton className="mb-3 h-5 w-16 max-md:mb-2" />
+          <CatalogLoading kind="explore" />
+        </div>
       ) : !error && !visible.length ? (
         <div className="flex flex-col items-center gap-3 py-12">
           <p role="status" className="text-muted-foreground text-center text-sm">
@@ -255,44 +265,57 @@ export function ExploreCatalog() {
           )}
         </div>
       ) : null}
-      {!loading && (
-        <ul className="grid min-w-0 gap-4 max-md:gap-2 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((item) => {
-            const pinned = shortcuts.pinned.includes(item.key);
-            return (
-              <li
-                key={item.key}
-                className="relative min-w-0 max-md:flex max-md:items-center [&_[data-preview-status]]:hidden max-md:[&>:first-child]:min-w-0 max-md:[&>:first-child]:flex-1"
-                onClickCapture={(event) => {
-                  if (event.target instanceof Element && event.target.closest("a"))
-                    shortcuts.visit(item.key);
-                }}
-              >
-                <ItemCard
-                  item={item}
-                  onAsk={(question) => {
-                    shortcuts.visit(item.key);
-                    ask(question, item.agent?.id);
-                  }}
-                />
-                <button
-                  type="button"
-                  aria-pressed={pinned}
-                  title={t(pinned ? "unpin" : "pin", { name: item.name })}
-                  aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
-                  onClick={() => shortcuts.pin(item.key)}
-                  className="md:bg-card/90 focus-visible:ring-ring flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 max-md:size-11 md:absolute md:end-3 md:top-3"
-                >
-                  <Pin
-                    aria-hidden
-                    className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {!loading &&
+        CATALOG_KINDS.map((kind) => {
+          const listed = visible.filter((item) => kindOf(item) === kind);
+          if (!listed.length) return null;
+          return (
+            <section key={kind} aria-labelledby={`explore-${kind}`} className="min-w-0">
+              <h2 id={`explore-${kind}`} className="mb-3 text-sm font-semibold max-md:mb-2">
+                {t(`kinds.${kind}`)}
+              </h2>
+              <ul className="grid min-w-0 gap-4 max-md:gap-2 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3">
+                {listed.map((item) => {
+                  const pinned = shortcuts.pinned.includes(item.key);
+                  return (
+                    <li
+                      key={item.key}
+                      className="relative min-w-0 max-md:flex max-md:items-center [&_[data-preview-status]]:hidden max-md:[&>:first-child]:min-w-0 max-md:[&>:first-child]:flex-1"
+                      onClickCapture={(event) => {
+                        if (event.target instanceof Element && event.target.closest("a"))
+                          shortcuts.visit(item.key);
+                      }}
+                    >
+                      <ItemCard
+                        item={item}
+                        onAsk={(question) => {
+                          shortcuts.visit(item.key);
+                          ask(question, item.agent?.id);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-pressed={pinned}
+                        title={t(pinned ? "unpin" : "pin", { name: item.name })}
+                        aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
+                        onClick={() => shortcuts.pin(item.key)}
+                        className="md:bg-card/90 focus-visible:ring-ring flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 max-md:size-11 md:absolute md:end-3 md:top-3"
+                      >
+                        <Pin
+                          aria-hidden
+                          className={cn(
+                            "size-4",
+                            pinned ? "fill-current" : "text-muted-foreground",
+                          )}
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
     </div>
   );
 }

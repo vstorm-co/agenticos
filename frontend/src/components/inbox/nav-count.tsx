@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** How much waits behind a menu entry: a number in the column, a dot on the rail. */
+/** Something waits behind a menu entry: a blinking dot, its number in the label and on hover. */
 export function NavCount({
   count,
   label,
@@ -9,30 +9,22 @@ export function NavCount({
 }: {
   count: number;
   label: string;
+  /** On the rail the dot sits on the icon's corner; in the column at the row's end. */
   collapsed: boolean;
   /** Something in it is for this person by name. */
   loud?: boolean;
 }) {
   if (count === 0) return null;
-  return collapsed ? (
+  return (
     <span
       role="img"
+      title={label}
       className={cn(
-        "ring-foreground/15 absolute top-1.5 right-1.5 size-[9px] rounded-full ring-1",
+        "size-[9px] shrink-0 rounded-full motion-safe:animate-pulse",
+        collapsed ? "ring-foreground/15 absolute top-1.5 right-1.5 ring-1" : "me-1",
         loud ? "bg-badge" : "bg-muted-foreground",
       )}
       aria-label={label}
     />
-  ) : (
-    <span
-      role="img"
-      className={cn(
-        "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
-        loud ? "bg-badge text-badge-foreground" : "bg-foreground/15 text-foreground",
-      )}
-      aria-label={label}
-    >
-      {count > 99 ? "99+" : count}
-    </span>
   );
 }

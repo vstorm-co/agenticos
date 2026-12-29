@@ -2520,7 +2520,8 @@ describe("the chat container - a conversation shared with the reader", () => {
         "true",
       ),
     );
-    expect(screen.queryByText(room.name)).toBeNull();
+    // Known from the person's own rooms, the name is there before anything it holds.
+    expect(screen.getByRole("heading", { name: new RegExp(room.name) })).toBeVisible();
     expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
     // The composer already stands in its place, taking nothing yet.
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-disabled", "true");

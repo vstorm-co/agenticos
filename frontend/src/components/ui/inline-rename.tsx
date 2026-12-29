@@ -26,8 +26,8 @@ interface InlineRenameProps {
 }
 
 /**
- * A name its editor changes where it is shown. Clicking the name (a pencil marks
- * it on hover) opens it as a field: Enter or leaving the field saves, Escape puts
+ * A name its editor changes where it is shown. Clicking the name (a wash and a
+ * text cursor mark it, a pencil where there is no hover) opens it as a field: Enter or leaving the field saves, Escape puts
  * it back. A refusal from the server - a name already taken, an empty one - stays
  * under the field with the attempt in it, rather than in a toast.
  *
@@ -124,7 +124,7 @@ export function InlineRename({
           aria-describedby={hint}
           title={common("rename")}
           className={cn(
-            "group/rename hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-2 rounded-md px-1 text-left focus-visible:outline-2",
+            "hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-2 rounded-md px-1 text-left focus-visible:outline-2",
             className,
           )}
           onClick={() => {
@@ -136,7 +136,8 @@ export function InlineRename({
           <span className="min-w-0 truncate">{value}</span>
           <Pencil
             aria-hidden
-            className="text-muted-foreground touch:opacity-100 size-3.5 shrink-0 opacity-0 transition-opacity group-hover/rename:opacity-100 group-focus-visible/rename:opacity-100"
+            // Not drawn where a pointer hovers: an unseen icon held a gap after every name.
+            className="text-muted-foreground touch:block hidden size-3.5 shrink-0"
           />
         </button>
         <span id={hint} hidden>

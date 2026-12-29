@@ -1,5 +1,5 @@
 ---
-source_sha: "1966a10531af"
+source_sha: "336f5a330330"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -429,7 +429,7 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
 
 ## Ihre Agents in der Seitenleiste { #agents-sidebar }
 
-**Entdecken** (Explore) ist die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen: zuerst Angeheftetes und zuletzt Verwendetes, dann die Agenten Ihrer Abteilungen. Suchen Sie nach Namen oder beschreiben Sie eine Aufgabe: Enthält keine Karte diese Wörter nebeneinander, zeigt die Liste die Agenten, deren Name, Beschreibung, Tags oder erste Nachrichten am besten dazu passen. Passt nichts, kann die Aufgabe an AgenticOS gehen. **Filter** grenzen nach Typ, Abteilung, Kategorie oder Tag ein oder auf das, was mit der ganzen Organisation geteilt ist.
+**Entdecken** (Explore) ist die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen: zuerst Angeheftetes und zuletzt Verwendetes, dann die Agenten Ihrer Abteilungen. Die Karten stehen in Abschnitten nach Art: Agenten, Apps, Projekte und Tabellen. Suchen Sie nach Namen oder beschreiben Sie eine Aufgabe: Enthält keine Karte diese Wörter nebeneinander, zeigt die Liste die Agenten, deren Name, Beschreibung, Tags oder erste Nachrichten am besten dazu passen. Passt nichts, kann die Aufgabe an AgenticOS gehen. **Filter** grenzen nach Typ, Abteilung, Kategorie oder Tag ein oder auf das, was mit der ganzen Organisation geteilt ist.
 
 **Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen, Beschreibungen und Abteilungen.
 
@@ -1572,7 +1572,7 @@ Sie können eine Nachricht für sich auf allen Geräten ausblenden. Wenn Sie ein
 
 Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Ein Telefon mit einer Zahl sagt, wie viele Personen dort gerade sprechen. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
 
-**Chat** und **Räume** in der Navigation zählen, was du nicht gelesen hast: Chats mit einer Antwort, die du nicht geöffnet hast, und Nachrichten in deinen Räumen und Direktnachrichten. Die Zahl bei den Räumen fällt auf, wenn eine der Nachrichten dich nennt. In der eingeklappten Navigation steht ein Punkt statt der Zahl.
+**Chat** und **Räume** in der Navigation tragen einen blinkenden Punkt, solange etwas ungelesen ist: Chats mit einer Antwort, die du nicht geöffnet hast, und Nachrichten in deinen Räumen und Direktnachrichten. Der Punkt bei den Räumen wird violett, wenn eine der Nachrichten dich nennt. Zeige auf einen Punkt, um die Anzahl zu sehen.
 
 Ein Raum, in den Sie zurückkehren, öffnet sich dort, wo Sie aufgehört haben: Eine Linie **Neu** steht über der ersten ungelesenen Nachricht. Eine Nachricht, die Sie nennt, hebt sich im Raum durch einen farbigen Hintergrund ab. Kleine Gesichter unter einer Nachricht zeigen, wer den Raum bis dorthin gelesen hat; wählen Sie sie oder **Wer hat es gelesen** in den Nachrichtenaktionen, um zu sehen, wer sie gelesen hat und wer noch nicht. Eine Nachricht, die eintrifft, während die Konsole in einem verdeckten Tab liegt, gilt erst als gelesen, wenn Sie dorthin zurückkehren.
 

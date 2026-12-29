@@ -15981,7 +15981,8 @@
       "deleteConflict": "Someone changed this record since you opened it, so it was kept. Check it and try again.",
       "added": "Added {when}",
       "changed": "changed {when}",
-      "openAsPage": "Open as page"
+      "openAsPage": "Open as page",
+      "showEmpty": "{count, plural, one {Show # empty field} other {Show # empty fields}}"
     },
     "kanban": {
       "moveTo": "Move to",
@@ -16443,7 +16444,8 @@
       "link": "Insert link",
       "image": "Insert image",
       "video": "Insert video",
-      "updatedBy": "Updated by"
+      "updatedBy": "Updated by",
+      "placeholder": "Write something, or type / for blocks"
     },
     "defaults": {
       "value": "Default value",

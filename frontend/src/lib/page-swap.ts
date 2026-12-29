@@ -22,7 +22,7 @@ const PHONE_HOLD_MS = 100;
 const SWAP = "data-page-swap";
 const SURFACE = "data-swap-surface";
 
-type Swap = "slide" | "fade";
+type Swap = "slide" | "fade" | "cut";
 
 const maxHold = () => (window.matchMedia?.(PHONE_QUERY).matches ? PHONE_HOLD_MS : MAX_HOLD_MS);
 
@@ -115,8 +115,14 @@ export function crossfade(from: Element | null, change: () => void): void {
  * Opening one empties the transcript before it reads the next, so the old one is
  * held until the new messages are in. A slow one lets go to its placeholder, and
  * `fadeIn` brings the messages when they come.
+ *
+ * A `"cut"` is held the same way and then simply changes: from one room to the next
+ * the frame is the same, and only the name and the messages are not.
  */
-export function turnChat<T>(change: () => T | Promise<T>): Promise<T> {
+export function turnChat<T>(
+  change: () => T | Promise<T>,
+  kind: "fade" | "cut" = "fade",
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const run = () => void Promise.resolve(change()).then(resolve, reject);
     const pane = document.querySelector<HTMLElement>("[data-chat-pane]");
@@ -125,7 +131,7 @@ export function turnChat<T>(change: () => T | Promise<T>): Promise<T> {
     const surface = pane?.getClientRects().length ? pane : document.getElementById("main");
     const sliding = document.documentElement.getAttribute(SWAP) === "slide";
     if (!pane || !surface || sliding || !canSwap(surface)) return run();
-    start("fade", surface, async () => {
+    start(kind, surface, async () => {
       const until = performance.now() + maxHold();
       await shown(surface, run);
       while (surface.querySelector('[aria-busy="true"]') && performance.now() < until)

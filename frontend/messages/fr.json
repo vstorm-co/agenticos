@@ -15301,7 +15301,8 @@
       "deleteConflict": "Quelqu’un a modifié cet enregistrement depuis que vous l’avez ouvert, il a donc été conservé. Vérifiez-le et réessayez.",
       "added": "Ajouté {when}",
       "changed": "modifié {when}",
-      "openAsPage": "Ouvrir comme page"
+      "openAsPage": "Ouvrir comme page",
+      "showEmpty": "{count, plural, one {Afficher # champ vide} many {Afficher # champs vides} other {Afficher # champs vides}}"
     },
     "kanban": {
       "moveTo": "Déplacer vers",
@@ -15763,7 +15764,8 @@
       "link": "Insérer un lien",
       "image": "Insérer une image",
       "video": "Insérer une vidéo",
-      "updatedBy": "Mis à jour par"
+      "updatedBy": "Mis à jour par",
+      "placeholder": "Écrivez, ou tapez / pour insérer un bloc"
     },
     "defaults": {
       "value": "Valeur par défaut",

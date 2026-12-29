@@ -96,6 +96,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- **Chat**, **Rooms** and **Inbox** in the navigation show a blinking dot instead of
+  a number; pointing at it says how many wait.
+- Going from one room to the next keeps the screen still: only the name and the
+  messages change.
+- **Explore** groups its cards by kind: agents, apps, projects and tables. Its filters,
+  and every plain choice list on a desktop browser that allows it, open in the same
+  menu as the rest of the console.
+- A table record's page starts with what the record holds: the title is edited in
+  place, empty fields wait behind one button, and the document's tools appear while
+  you write.
 - A file being added to a knowledge base has its row in the list from the start, and
   the row fills as it is uploaded and read. While its pages are read they are drawn
   in the row, with the page being read.
