@@ -61,7 +61,8 @@ test.describe("Dashboard", () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto("/dashboard?view=me");
-      await expect(page.getByText(/Your agents ran/)).toBeVisible();
+      // What waits on the reader arrives after the runs, and takes a second line on a phone.
+      await expect(page.getByText(/in this period\. \S/)).toBeVisible();
       const switcher = page.getByRole("group", { name: "Dashboard view" });
       const before = await switcher.boundingBox();
       expect(before).not.toBeNull();
