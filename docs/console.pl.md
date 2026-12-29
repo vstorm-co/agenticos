@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "8f2748b3858f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1517,9 +1517,9 @@ ukończenia.
 Do źródeł zdarzeń prowadzą też selektory źródeł w rutynach i workflow. Nadal
 obowiązują jawne ustawienia nawigacji dla roli w organizacji oraz ustawienia osobiste.
 
-**Wiedza** (Knowledge) jest domyślnie rozwinięte i zawiera Knowledge bases, Tables, Skills,
+**Wiedza** (Knowledge) jest domyślnie zwinięte i zawiera Knowledge bases, Tables, Skills,
 Context i Documents. Ręczny wybór rozwinięcia lub zwinięcia jest zapamiętywany.
-**Monitorowanie** (Monitoring) grupuje Activity i Background work i jest domyślnie zwinięte.
+**Monitorowanie** (Monitoring) grupuje Activity i Background work i też jest domyślnie zwinięte.
 
 **Połączenia** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) i
 **Organizacja** (Organization: Organizations, Groups) pozostają zwijane i zapamiętują wybór.
