@@ -3968,7 +3968,7 @@
         },
         "failed": "mislukt",
         "partial": "gedeeltelijk antwoord",
-        "open": "Runs openen",
+        "open": "Run openen",
         "title": "Recente fouten",
         "unknownAgent": "Onbekende agent",
         "description": "Runs die mislukten of waarvan het budget op was, meest recente eerst.",

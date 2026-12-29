@@ -3968,7 +3968,7 @@
         },
         "failed": "falhou",
         "partial": "resposta parcial",
-        "open": "Abrir execuções",
+        "open": "Abrir execução",
         "title": "Falhas recentes",
         "unknownAgent": "Agente desconhecido",
         "description": "Execuções que falharam ou excederam o orçamento, da mais recente para a mais antiga.",

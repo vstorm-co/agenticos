@@ -475,6 +475,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     options: { period: true, agent: true },
     seeAll: ROUTES.RUNS,
   },
+  // No seeAll here: the widget links the Spend tab for the period it draws.
   spend: {
     id: "spend",
     gate: holds(Perm.runsView),
@@ -482,7 +483,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   // Call minutes by agent, and the month against the organization's limit (#54).
   // What `GET /voice/usage` asks, and nothing more.
@@ -533,13 +533,13 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     // there was no URL for the tab until #934.
     seeAll: runsHref({ tab: "approvals" }),
   },
+  // No seeAll here: the widget links the failed runs of the period it draws.
   "recent-failures": {
     id: "recent-failures",
     gate: holds(Perm.runsView),
     defaultSpan: "s5",
     defaultRows: "r3",
     category: "attention",
-    seeAll: ROUTES.RUNS,
   },
   // No seeAll here: the page worth reaching from the headroom card is the
   // organization's settings, whose path carries an id this catalog has no

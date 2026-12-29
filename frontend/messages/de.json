@@ -3948,7 +3948,7 @@
         },
         "failed": "fehlgeschlagen",
         "partial": "teilweise Antwort",
-        "open": "Runs öffnen",
+        "open": "Run öffnen",
         "title": "Letzte Fehlschläge",
         "unknownAgent": "Unbekannter Agent",
         "description": "Runs, die fehlgeschlagen sind oder kein Budget mehr hatten, neueste zuerst.",

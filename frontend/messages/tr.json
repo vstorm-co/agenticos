@@ -10424,7 +10424,7 @@
         },
         "failed": "başarısız",
         "partial": "kısmi yanıt",
-        "open": "Runları aç",
+        "open": "Run'ı aç",
         "title": "Son başarısızlıklar",
         "unknownAgent": "Bilinmeyen agent",
         "description": "En yeniden başlayarak başarısız olan veya budgetı tükenen runlar.",

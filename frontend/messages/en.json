@@ -3968,7 +3968,7 @@
         },
         "failed": "failed",
         "partial": "partial answer",
-        "open": "Open runs",
+        "open": "Open run",
         "title": "Recent failures",
         "unknownAgent": "Unknown agent",
         "description": "Runs that failed or ran out of budget, most recent first.",

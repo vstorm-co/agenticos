@@ -8,6 +8,7 @@ import { AnimatedAmount, DeltaChip, Figure } from "@/components/ui";
 
 import { useProviderCatalog, useSpend } from "@/hooks";
 import { ProviderIcon } from "@/components/vault/provider-icon";
+import { runsHref } from "@/lib/runs/filter-params";
 import type { UsageStats } from "@/types/stats";
 import { deltaPercent } from "../format";
 import { BarList } from "../primitives/bar-list";
@@ -37,7 +38,7 @@ function costNothing(usage: UsageStats): boolean {
  * money went is already looking at this one; two money cards is one answer in
  * two places.
  */
-export function SpendWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function SpendWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.spend");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -47,7 +48,12 @@ export function SpendWidget({ title, hint, period, seeAll, options }: DashboardW
   const { spend } = useSpend(30, { enabled: !narrowed });
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={runsHref({ tab: "spend", period })}
+      options={options}
+    >
       <UsageBody period={period} emptyKey="spend" isEmpty={costNothing} options={options}>
         {(usage) => {
           const cost = usage.cost;
