@@ -74,6 +74,17 @@ Two things are versioned separately from this file and worth knowing about:
   at once rather than waiting. See
   [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
   (#4378)
+- A conversation a network filter refuses recovers when the model's own words
+  carry what the filter matches, not only its tool calls. The `history_shelf`
+  capability now sets aside, step by step, the reasoning that repeats a refused
+  command and, last, the messages and replies of earlier turns, keeping the
+  latest message; the transcript still shows everything. A call set aside after a
+  refusal reads as one that ran and is not to be repeated, and `recall_tool_call`
+  does not read it back, in that run or a later one, so a model cannot loop on it.
+  Reasoning set aside loses its signature, which Anthropic would refuse on the
+  placeholder. A step that would resend the same history is skipped, the steps
+  start afresh after any answered request, and one run resends a refused request
+  at most 6 times.
 
 ## [1.134.0] - 2026-12-25
 

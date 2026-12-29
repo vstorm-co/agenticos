@@ -1,5 +1,5 @@
 ---
-source_sha: "6b3ae72f80a2"
+source_sha: "ec79fc4c26e8"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3424,11 +3424,17 @@ einem Gateway kann eine Anfrage wegen ihres Inhalts ablehnen — ein Shell-Befeh
 einem früheren Tool-Aufruf genügt — mit einer HTML-Seite und Status 403. Als
 Antwort des Anbieters gelesen, ist das ein Authentifizierungsfehler, und das
 Gespräch scheitert in jedem weiteren Zug. Die Capability erkennt die Seite, legt
-alle Aufrufe vor dem laufenden Zug zurück und sendet erneut; lehnt der Filter
-weiter ab, legt sie auch die Aufrufe des laufenden Zugs zurück. Was ein Filter
+alle Aufrufe und Denkschritte vor dem laufenden Zug zurück und sendet erneut; lehnt
+der Filter weiter ab, legt sie auch die Aufrufe und Denkschritte des laufenden Zugs
+zurück. Denkschritte gehen mit den Aufrufen, weil ein Modell darin den Befehl
+wiederholt, den es gleich ausführt. Zuletzt legt sie die Nachrichten und Antworten
+früherer Züge zurück, da eine Antwort den Befehl in Worten wiedergeben kann; die
+letzte Nachricht bleibt, und das Protokoll behält alles. Ein Schritt, der denselben
+Verlauf erneut senden würde, wird übersprungen. Was ein Filter
 danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
-Ray ID für den Betreiber des Endpunkts. Wiederholungen sind pro Prozess begrenzt
-(20 in fünf Minuten), und Inhalte werden nie verschleiert oder umgeschrieben, um
+Ray ID für den Betreiber des Endpunkts. Ein nach einer Ablehnung zurückgelegter
+Aufruf wird nicht zurückgelesen, da er erneut abgelehnt würde. Wiederholungen sind
+pro Lauf (6) und pro Prozess (20 in fünf Minuten) begrenzt, und Inhalte werden nie verschleiert oder umgeschrieben, um
 einen Filter zu umgehen: Die Lösung ist eine Ausnahme beim Betreiber des Filters.
 
 **Zurücklegen kostet keinen Modellaufruf.** Es ist der günstige erste Schritt vor

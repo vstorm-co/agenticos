@@ -1,5 +1,5 @@
 ---
-source_sha: "6b3ae72f80a2"
+source_sha: "ec79fc4c26e8"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3277,10 +3277,17 @@ una pasarela puede rechazar una petición por lo que lleva —basta un comando d
 shell en una llamada anterior— con una página HTML y estado 403. Leída como
 respuesta del proveedor, parece un error de autenticación, y la conversación falla
 en cada turno siguiente. La capacidad reconoce la página, aparta todas las llamadas
-anteriores al turno en curso y reenvía; si el filtro sigue rechazando, aparta
-también las del turno en curso. Lo que un filtro rechace después termina el turno
+y todo el razonamiento anteriores al turno en curso y reenvía; si el filtro sigue
+rechazando, aparta también las llamadas y el razonamiento del turno en curso. El
+razonamiento va con las llamadas porque el modelo repite en él el comando que va a
+ejecutar. Por último aparta los mensajes y respuestas de turnos anteriores, porque
+una respuesta puede describir el comando con palabras; el último mensaje se queda y
+la transcripción lo conserva todo. Un paso que volvería a enviar el mismo historial
+se omite. Lo que un filtro rechace después termina el turno
 con una frase que dice que lo rechazó un filtro, con el Ray ID para quien opera el
-endpoint. Los reenvíos están limitados por proceso (20 en cinco minutos), y el
+endpoint. Una llamada apartada tras un rechazo no se vuelve a leer, porque se
+rechazaría otra vez. Los reenvíos están limitados por ejecución (6) y por proceso
+(20 en cinco minutos), y el
 contenido nunca se disfraza ni se reescribe para pasar un filtro: la solución es
 una excepción de quien opera el filtro.
 

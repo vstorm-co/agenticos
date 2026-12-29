@@ -1,5 +1,5 @@
 ---
-source_sha: "6b3ae72f80a2"
+source_sha: "ec79fc4c26e8"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3188,11 +3188,16 @@ nie zmienia: ludzie dalej widzą każdy krok.
 odrzucić żądanie z powodu jego treści — wystarczy polecenie powłoki we wcześniejszym
 wywołaniu narzędzia — stroną HTML z kodem 403. Odczytana jako odpowiedź dostawcy
 wygląda na błąd uwierzytelnienia i rozmowa zawodzi w każdej kolejnej turze.
-Capability rozpoznaje tę stronę, odkłada wszystkie wywołania sprzed bieżącej tury i
-wysyła żądanie ponownie; jeśli filtr nadal odmawia, odkłada też wywołania bieżącej
-tury. To, co filtr odrzuci potem, kończy turę zdaniem, że odmówił filtr, z Ray ID
-dla tego, kto obsługuje endpoint. Ponowienia są ograniczone na proces (20 na pięć
-minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
+Capability rozpoznaje tę stronę, odkłada wszystkie wywołania i fragmenty rozumowania
+sprzed bieżącej tury i wysyła żądanie ponownie; jeśli filtr nadal odmawia, odkłada
+też wywołania i rozumowanie bieżącej tury. Rozumowanie idzie razem z wywołaniami,
+bo model powtarza w nim polecenie, które zaraz uruchomi. Na końcu odkłada wiadomości
+i odpowiedzi wcześniejszych tur, bo odpowiedź może opisać polecenie słowami; ostatnia
+wiadomość zostaje, a transkrypt zachowuje wszystko. Krok, który wysłałby tę samą
+historię ponownie, jest pomijany. To, co filtr odrzuci potem, kończy turę zdaniem, że odmówił filtr, z Ray ID
+dla tego, kto obsługuje endpoint. Wywołanie odłożone po odmowie nie jest odczytywane
+z powrotem, bo zostałoby odrzucone ponownie. Ponowienia są ograniczone na przebieg (6)
+i na proces (20 na pięć minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
 rozwiązaniem jest wyjątek od tego, kto filtr obsługuje.
 
 **Odkładanie nie kosztuje wywołania modelu.** To tani pierwszy krok przed
