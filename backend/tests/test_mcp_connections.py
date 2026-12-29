@@ -65,7 +65,7 @@ from app.agents.mcp import (
 from app.agents.mcp_apps import McpAppResults, app_client
 from app.agents.mcp_oauth import McpOAuthPayload
 from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
-from app.agents.tool_rules import ToolSource, server_address
+from app.agents.tool_rules import ServerAccount, ToolSource, server_address
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -130,6 +130,17 @@ def _impersonating():
         yield
     finally:
         impersonation_service._active.reset(token)
+
+
+def _source_of(connection: McpConnection) -> ToolSource:
+    address = server_address(connection.url)
+    return ToolSource(
+        "mcp",
+        connection_ids=frozenset({connection.id}),
+        addresses=frozenset({address}),
+        catalog_key=connection.catalog_key,
+        account=ServerAccount(connection.id, address),
+    )
 
 
 def _allow_any_url(monkeypatch) -> None:
@@ -1474,7 +1485,23 @@ class TestToolsetsForAgent:
             connection_ids=frozenset({production.id, sandbox.id}),
             addresses=frozenset({server_address(production.url), server_address(sandbox.url)}),
             catalog_key="crm",
+            account=ServerAccount(sandbox.id, server_address(sandbox.url)),
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_connection_answers_the_rules_about_itself(self, monkeypatch):
+        seen = self._capture(monkeypatch)
+        bound = _connection(name="crm", url="https://crm.example/mcp", catalog_key="crm")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo, "get_org_scoped_by_ids", _batch(bound)
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(), organization_id=uuid4(), refs=[OrgMcpServerRef(connection_id=bound.id)]
+        )
+
+        assert seen[0][0].rule_source == _source_of(bound)
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -2368,6 +2395,19 @@ class TestEachPersonsOwnAccount:
         return PersonalMcpServerRef(account="personal", catalog_key="notion", **overrides)
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_the_senders_own_connection_answers_the_rules_about_itself(self, monkeypatch):
+        seen = self._capture(monkeypatch)
+        mine = _connection(url="https://mine.example.com/mcp", catalog_key="notion")
+        self._owns(monkeypatch, [mine])
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(), organization_id=uuid4(), refs=[self._personal()], sender_user_id=uuid4()
+        )
+
+        assert seen[0][0].rule_source == _source_of(mine)
+
+    @pytest.mark.anyio
     async def test_the_senders_own_connection_answers_under_the_catalog_key(self, monkeypatch):
         """Their URL and their credential; the organization's vocabulary. A tool
         the model was told about must not change its name because of who is in
@@ -2847,9 +2887,8 @@ class TestConnectingOneMidRun:
     @pytest.mark.anyio
     async def test_the_connection_just_made_comes_back_as_its_toolset(self, monkeypatch):
         db = self._session(monkeypatch)
-        lookup = self._owns(
-            monkeypatch, [_connection(url="https://mine.example.com/mcp", catalog_key="notion")]
-        )
+        mine = _connection(url="https://mine.example.com/mcp", catalog_key="notion")
+        lookup = self._owns(monkeypatch, [mine])
         seen = self._probe(monkeypatch, answers=True)
         person = uuid4()
 
@@ -2858,8 +2897,8 @@ class TestConnectingOneMidRun:
         )
 
         assert outcome == "notion"
-        assert [(spec.name, spec.url) for spec in seen] == [
-            ("notion", "https://mine.example.com/mcp")
+        assert [(spec.name, spec.url, spec.rule_source) for spec in seen] == [
+            ("notion", "https://mine.example.com/mcp", _source_of(mine))
         ]
         lookup.assert_awaited_once_with(db, user_id=person, catalog_key="notion")
 
@@ -2974,6 +3013,7 @@ class TestAWatchedConnection:
         assert spec.name == "github" and spec.account == "Work"
         assert spec.headers == {"Authorization": "Bearer secret-token"}
         assert spec.allowed_tools == ["list_prs"]
+        assert spec.rule_source == _source_of(conn)
 
     @pytest.mark.anyio
     async def test_a_custom_server_goes_by_its_name_and_a_dead_credential_by_nothing(self):

@@ -139,8 +139,9 @@ class RoutineRuleConsentRead(BaseSchema):
     created_at: datetime
     in_force: bool = Field(
         description=(
-            "False when the routine does something else since, the rule asks every time, or "
-            "the organization no longer lets anybody waive approvals"
+            "False when the routine does something else since, the connection leads to another "
+            "server, the rule asks every time, or the organization no longer lets anybody "
+            "waive approvals"
         )
     )
 
@@ -162,6 +163,13 @@ class RoutineRuledTool(BaseSchema):
     account_name: str | None = Field(
         default=None,
         description="The connection's name. Null for a personal account that is not the caller's",
+    )
+    server_address: str | None = Field(
+        default=None,
+        description=(
+            "The host of the connection's server. For a tool that is not offered, the one the "
+            "consent was given for"
+        ),
     )
     offered: bool = Field(
         default=True,

@@ -23,13 +23,14 @@ from time import monotonic
 
 from pydantic_ai.tools import ToolDefinition
 
-from app.agents.approval import ApprovalRequest, StandingConsent
+from app.agents.approval import ApprovalRequest
 from app.agents.capabilities._registry import LOAD_CAPABILITY, READ_SKILL
 from app.agents.mcp import RULE_TARGET
 from app.agents.tool_rules import (
     JsonSchema,
     RuleInForce,
     RuleTarget,
+    StandingConsent,
     ToolRuleDecision,
     ToolSource,
     applying,
@@ -83,14 +84,13 @@ class RuleBook:
         return Ruling("ask", consent=None if None in consents else consents[0])
 
     def _consent(self, rule: RuleInForce, target: RuleTarget) -> StandingConsent | None:
-        connections = target.source.connection_ids if target.source.kind == "mcp" else {None}
         return next(
             (
                 consent
                 for consent in self.consents
                 if consent.rule_id == rule.rule_id
                 and consent.tool == target.tool
-                and consent.connection_id in connections
+                and consent.is_for(target.source.account)
             ),
             None,
         )

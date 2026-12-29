@@ -354,13 +354,15 @@ async def give_routine_rule_consents(
 ) -> Any:
     """Let tools a rule asks about run in this routine without asking.
 
-    Send the `review_token` from GET: a changed rule, routine or tool is refused with
-    409 rather than consented to unseen. Needs `approvals:decide` in a console session
+    Send the `review_token` from GET: a changed rule, routine, tool or server is refused
+    with 409 rather than consented to unseen. Needs `approvals:decide` in a console session
     and the organization's standing consent setting. A rule that refuses, or that asks
     every time, accepts none.
 
-    A consent ends when the rule or the routine's work changes. It does not end when a
-    new version of the agent is published, unless the routine pins its version.
+    A consent ends when the rule or the routine's work changes, or the connection is moved
+    to another server. It does not end when the connection gets new credentials for the same
+    server, or when a new version of the agent is published, unless the routine pins its
+    version.
     """
     return await service.give(ctx, agent_id, trigger_id, data)
 

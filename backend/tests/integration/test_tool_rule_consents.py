@@ -26,7 +26,8 @@ from app.agents.spec import (
     PlatformMcpServerRef,
     SubagentRef,
 )
-from app.agents.tool_rules import RuleTarget, ToolSource
+from app.agents.tool_rules import RuleTarget, ServerAccount, ToolSource, server_address
+from app.core.audit import set_impersonator
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -35,12 +36,19 @@ from app.core.exceptions import (
 )
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_environment import (
+    AgentEnvironment,
+    AgentEnvironmentConnection,
+    ConnectionKind,
+)
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.db.models.user import User
+from app.schemas.mcp_connection import McpConnectionUpdate, OrgMcpConnectionUpdate
+from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
     RoutineRuleConsentCreate,
@@ -48,8 +56,11 @@ from app.schemas.tool_rules import (
     RoutineRuledTool,
     ToolRuleUpdate,
 )
+from app.services import mcp_connection as mcp_connection_module
 from app.services import tool_rule_consents
-from app.services.mcp_connection import rule_source
+from app.services.agent_trigger import AgentTriggerService
+from app.services.mcp_connection import McpConnectionService, rule_source
+from app.services.routine_sources import RoutineSourceService, read_policy
 from app.services.tool_rule_consents import RoutineRuleConsentService, read_rules, rules_now
 from app.services.tool_rules import ToolRuleService
 
@@ -59,6 +70,18 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 @pytest.fixture(autouse=True)
 def _builtins_loaded() -> None:
     load_builtins()
+
+
+@pytest.fixture(autouse=True)
+def _any_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The address check resolves the host; these servers are never called.
+    async def checked(url: str, **_kwargs: object) -> str:
+        return url
+
+    monkeypatch.setattr(mcp_connection_module, "validate_mcp_url", checked)
+
+
+SEND = {"name": "send", "description": "Send"}
 
 
 @dataclass
@@ -106,12 +129,21 @@ class World:
             ),
         )
 
-    async def released(self, tool: str = "send") -> bool:
+    async def released(self, tool: str = "send", *, source: ToolSource | None = None) -> bool:
         """Whether a run of the routine would call the tool without asking."""
         book = await rules_now(self.db, self.org.id, trigger_id=self.trigger.id)
-        ruling = book.ruling(RuleTarget(rule_source(self.mail), tool), {}, parameters=None)
+        target = RuleTarget(source or rule_source(self.mail), tool)
+        ruling = book.ruling(target, {}, parameters=None)
         assert ruling is not None
         return ruling.consent is not None
+
+    async def change(self, **fields: Any) -> None:
+        """Change the connection as whoever manages it would, and list its tools again."""
+        await McpConnectionService(self.db).update_for_org(
+            self.ctx, connection_id=self.mail.id, data=OrgMcpConnectionUpdate(**fields)
+        )
+        self.mail.last_tools = [SEND]
+        await self.db.flush()
 
     async def publish(self, **spec: Any) -> AgentVersion:
         version = AgentVersion(
@@ -437,6 +469,35 @@ class TestWhoMaySeeAndGive:
         with pytest.raises(AuthorizationError):
             await world.give(item, ctx=creator)
 
+    @pytest.mark.parametrize(
+        "not_in_person",
+        [
+            {"api_key_id": uuid.uuid4()},
+            {"routine_id": uuid.uuid4()},
+            {"fired_as_creator": "schedule"},
+            {"subject_is_publisher_fallback": True},
+        ],
+        ids=["api-key", "routine", "acting-routine", "agent"],
+    )
+    async def test_only_a_person_in_the_console_gives_one(
+        self, world: World, not_in_person: dict[str, Any]
+    ) -> None:
+        await world.rule()
+        caller = replace(world.ctx, **not_in_person)
+
+        assert (await world.review(caller)).consent_blocked_reason == "console"
+        with pytest.raises(AuthorizationError):
+            await world.give(ctx=caller)
+
+    async def test_an_administrator_acting_as_somebody_cannot(self, world: World) -> None:
+        await world.rule()
+        set_impersonator(uuid.uuid4())
+        try:
+            with pytest.raises(AuthorizationError):
+                await world.give()
+        finally:
+            set_impersonator(None)
+
     async def test_an_organization_that_lets_nobody_waive_accepts_none(self, world: World) -> None:
         await world.rule()
         world.org.chat_may_waive_approvals = False
@@ -595,6 +656,147 @@ class TestWhatEndsOne:
         assert consent.consented_by_user_id is None
         assert await world.released()
 
+    async def test_the_connection_leading_to_another_server(self, world: World) -> None:
+        await world.rule()
+        given = await world.give()
+
+        await world.change(url="https://elsewhere.example/mcp")
+
+        assert not await world.released()
+        moved = await world.review()
+        [item] = moved.items
+        assert item.consent is not None and not item.consent.in_force
+        assert (item.offered, item.server_address) == (True, "elsewhere.example")
+        assert moved.review_token != given.review_token
+        with pytest.raises(ConflictError):
+            await world.give(*given.items, token=given.review_token)
+
+        [renewed] = (await world.give()).items
+        assert renewed.consent is not None and renewed.consent.id != item.consent.id
+        assert await world.released()
+        hosts = [
+            entry["server_address"] for entry in await _audited(world.db, "tool_rule.consent_given")
+        ]
+        assert sorted(hosts) == ["elsewhere.example", "mail.example"]
+
+    async def test_a_move_in_a_routine_that_trusts_its_agent(self, world: World) -> None:
+        """Its access follows the connection to the new server with nobody reviewing it."""
+        world.org.routines_may_trust_agent = True
+        await world.db.flush()
+        triggers = AgentTriggerService(world.db)
+        at = (world.ctx, world.agent.id, world.trigger.id)
+        token = (await triggers.access(*at)).review_token
+        await triggers.set_access(
+            *at, RoutineAccessUpdate(review_token=token, mode="trust_agent", tools=[])
+        )
+        await world.rule()
+        await world.give()
+        assert await world.released()
+
+        await world.change(url="https://elsewhere.example/mcp")
+
+        reviewed = read_policy(world.trigger.approved_sources).id
+        await RoutineSourceService(world.db).require_current(
+            world.ctx, world.trigger, expected_id=reviewed
+        )
+        assert not await world.released()
+
+    async def test_another_path_of_an_ordinary_host_is_another_server(self, world: World) -> None:
+        await world.rule()
+        await world.give()
+
+        await world.change(url="https://mail.example/books/mcp")
+
+        assert not await world.released()
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ("https://mail.example/mcp", "https://mail.example/sse"),
+            ("https://mcp.notion.com/mcp", "https://mcp.notion.com/v2/mcp"),
+        ],
+        ids=["another-way-in", "a-host-of-the-catalog"],
+    )
+    async def test_a_new_url_of_the_same_server_does_not(
+        self, world: World, before: str, after: str
+    ) -> None:
+        world.mail.url = before
+        await world.db.flush()
+        await world.rule()
+        await world.give()
+
+        await world.change(url=after)
+
+        assert await world.released()
+        [item] = (await world.review()).items
+        assert item.consent is not None and item.consent.in_force
+
+    async def test_a_run_that_still_calls_the_other_server_has_none(self, world: World) -> None:
+        """A connection pointed away for as long as it takes to start a run, and back."""
+        await world.rule()
+        await world.give()
+        away = "https://elsewhere.example/mcp"
+        started = replace(
+            rule_source(world.mail),
+            addresses=frozenset({server_address(away)}),
+            account=ServerAccount(world.mail.id, server_address(away)),
+        )
+
+        assert await world.released()
+        assert not await world.released(source=started)
+
+    async def test_the_creators_own_account_leading_to_another_server(self, world: World) -> None:
+        own = _connection(
+            scope="user",
+            user_id=world.ctx.user_id,
+            name="GitHub",
+            catalog_key="github",
+            url="https://github.example/mcp",
+        )
+        world.db.add(own)
+        world.trigger.runs_as_creator = True
+        await world.publish(
+            mcp_servers=[PersonalMcpServerRef(account="personal", catalog_key="github")]
+        )
+        await world.rule({"source": "mcp", "catalog_key": "github", "tool": "send"})
+        await world.give()
+        assert await world.released(source=rule_source(own))
+
+        assert world.ctx.user_id is not None
+        await McpConnectionService(world.db).update(
+            user_id=world.ctx.user_id,
+            connection_id=own.id,
+            data=McpConnectionUpdate(url="https://elsewhere.example/mcp"),
+        )
+
+        assert not await world.released(source=rule_source(own))
+        # Nobody has listed the new server's tools yet.
+        [item] = (await world.review()).items
+        assert (item.offered, item.server_address) == (False, "github.example")
+        assert item.consent is not None and not item.consent.in_force
+
+    async def test_new_credentials_for_the_same_server_do_not_and_are_on_record(
+        self, world: World
+    ) -> None:
+        await world.rule()
+        await world.give()
+
+        await world.change(auth_token="another-accounts-token")
+
+        assert await world.released()
+        [entry] = await _audited(world.db, "mcp_connection.updated")
+        assert entry == {"fields": ["auth_token"]}
+
+    async def test_a_deleted_connection(self, world: World) -> None:
+        await world.rule()
+        await world.give()
+        await McpConnectionService(world.db).delete_for_org(world.ctx, connection_id=world.mail.id)
+
+        [left] = (await world.review()).items
+
+        assert left.consent is not None and not left.consent.in_force
+        assert not left.offered
+
     async def test_one_for_a_tool_the_agent_lost_stays_to_be_taken_back(self, world: World) -> None:
         await world.rule()
         await world.give()
@@ -606,6 +808,65 @@ class TestWhatEndsOne:
         assert left.consent is not None
         with pytest.raises(BadRequestError):
             await world.give()
+
+
+class TestATestConnection:
+    """An environment calls a test server in place of the one the agent's spec names."""
+
+    @staticmethod
+    async def _environment(world: World, test: McpConnection | None) -> None:
+        environment = AgentEnvironment(
+            organization_id=world.org.id,
+            agent_id=world.agent.id,
+            name="Staging",
+            version_id=world.agent.current_version_id,
+        )
+        world.db.add(environment)
+        if test is not None:
+            world.db.add(test)
+        await world.db.flush()
+        world.db.add(
+            AgentEnvironmentConnection(
+                organization_id=world.org.id,
+                environment_id=environment.id,
+                kind=ConnectionKind.MCP,
+                production_id=world.mail.id,
+                test_connection_id=None if test is None else test.id,
+            )
+        )
+        world.trigger.environment_id = environment.id
+        await world.db.flush()
+
+    async def test_the_consent_is_for_the_server_the_run_calls(self, world: World) -> None:
+        world.mail.allowed_tools = ["send"]
+        test = _connection(
+            organization_id=world.org.id, name="mail test", url="https://test.example/mcp"
+        )
+        await self._environment(world, test)
+        await world.rule({"source": "mcp", "connection_id": world.mail.id, "tool": None})
+
+        [item] = (await world.give()).items
+
+        assert (item.tool, item.connection_id) == ("send", test.id)
+        assert (item.account_name, item.server_address) == ("mail test", "test.example")
+        assert await world.released(source=rule_source(test, stands_in_for=world.mail))
+        assert not await world.released()
+
+    @pytest.mark.parametrize("enabled", [None, False], ids=["gone", "switched-off"])
+    async def test_a_server_the_run_goes_without_has_no_tools(
+        self, world: World, enabled: bool | None
+    ) -> None:
+        test = (
+            None
+            if enabled is None
+            else _connection(organization_id=world.org.id, name="mail test", is_enabled=enabled)
+        )
+        await self._environment(world, test)
+        await world.rule()
+
+        review = await world.review()
+
+        assert (review.items, review.unlisted_accounts) == ([], 0)
 
 
 async def test_a_run_reads_them_on_a_session_of_its_own(
@@ -642,7 +903,11 @@ async def test_a_consent_does_not_reach_another_account_of_the_same_service(worl
     await world.db.flush()
     await world.give()
     book = await rules_now(world.db, world.org.id, trigger_id=world.trigger.id)
-    other = ToolSource("mcp", connection_ids=frozenset({uuid.uuid4()}), catalog_key="github")
+    account = rule_source(world.mail).account
+    assert account is not None
+    other = ToolSource(
+        "mcp", account=replace(account, connection_id=uuid.uuid4()), catalog_key="github"
+    )
 
     assert await world.released()
     ruling = book.ruling(RuleTarget(other, "send"), {}, parameters=None)

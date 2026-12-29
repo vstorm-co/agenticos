@@ -32,7 +32,6 @@ from app.agents.approval import (
     ApprovalGranted,
     ApprovalPending,
     ApprovalRequest,
-    StandingConsent,
 )
 from app.agents.capabilities import CapabilityBinding, load_builtins
 from app.agents.capabilities._registry import LOAD_CAPABILITY, READ_SKILL
@@ -53,7 +52,15 @@ from app.agents.mcp import (
 )
 from app.agents.organization_rules import OrganizationRules, RuleBook, rule_target
 from app.agents.routine_actions import RoutineToolDecision
-from app.agents.tool_rules import RuleInForce, RuleTarget, ToolRule, ToolSource, server_address
+from app.agents.tool_rules import (
+    RuleInForce,
+    RuleTarget,
+    ServerAccount,
+    StandingConsent,
+    ToolRule,
+    ToolSource,
+    server_address,
+)
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.tool_identity import ToolIdentity
 from app.db.models.intercepted_tool_call import InterceptionOutcome, InterceptionReason
@@ -63,7 +70,13 @@ from app.services.operator_plan import PlanGrant
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 ARGS = {"to": "ann@acme.com"}
-MAIL = ToolSource("mcp", connection_ids=frozenset({uuid.uuid4()}))
+MAIL_ACCOUNT = ServerAccount(uuid.uuid4(), server_address("https://mail.example/mcp"))
+MAIL = ToolSource(
+    "mcp",
+    connection_ids=frozenset({MAIL_ACCOUNT.connection_id}),
+    addresses=frozenset({MAIL_ACCOUNT.address}),
+    account=MAIL_ACCOUNT,
+)
 ALLOWED = "the organization's rules do not allow"
 
 
@@ -79,7 +92,6 @@ def _rule(
     outside: str | None = None,
     every_time: bool = False,
 ) -> RuleInForce:
-    [connection_id] = MAIL.connection_ids
     when = (
         []
         if outside is None
@@ -89,7 +101,11 @@ def _rule(
         ToolRule.model_validate(
             {
                 "decision": decision,
-                "tool": {"source": "mcp", "connection_id": str(connection_id), "tool": tool},
+                "tool": {
+                    "source": "mcp",
+                    "connection_id": str(MAIL_ACCOUNT.connection_id),
+                    "tool": tool,
+                },
                 "when": when,
             }
         ),
@@ -99,9 +115,8 @@ def _rule(
 
 
 def _consent(rule: RuleInForce, tool: str = "send", **changes: Any) -> StandingConsent:
-    [connection_id] = MAIL.connection_ids
     assert rule.rule_id is not None
-    fields = {"connection_id": connection_id, "given_by": uuid.uuid4(), **changes}
+    fields = {"account": MAIL_ACCOUNT, "given_by": uuid.uuid4(), **changes}
     return StandingConsent(rule_id=rule.rule_id, tool=tool, **fields)
 
 
@@ -560,7 +575,15 @@ class TestAStandingConsent:
         assert channel.parked == {}
 
     @pytest.mark.parametrize(
-        "change", [{"tool": "reply"}, {"connection_id": uuid.uuid4()}, {"rule_id": uuid.uuid4()}]
+        "change",
+        [
+            {"tool": "reply"},
+            {"account": replace(MAIL_ACCOUNT, connection_id=uuid.uuid4())},
+            {"account": replace(MAIL_ACCOUNT, address=server_address("https://other.example/mcp"))},
+            {"account": None},
+            {"rule_id": uuid.uuid4()},
+        ],
+        ids=["tool", "account", "server", "no-account", "rule"],
     )
     async def test_it_covers_one_tool_of_one_account_under_one_rule(
         self, change: dict[str, Any]
@@ -570,6 +593,25 @@ class TestAStandingConsent:
         await _run(mail, channel, rule, consents=[replace(_consent(rule), **change)])
 
         assert mail.sent == []
+
+    @pytest.mark.parametrize(
+        ("given", "called", "whole_host", "holds"),
+        [
+            ("https://mail.example/mcp", "https://MAIL.example:443/sse", False, True),
+            ("https://gate.example/crm/mcp", "https://gate.example/books/mcp", False, False),
+            ("https://mcp.notion.com/mcp", "https://mcp.notion.com/v2/mcp", True, True),
+            ("https://mcp.notion.com/mcp", "https://notion.example/mcp", True, False),
+            ("not a url", "not a url", False, False),
+        ],
+        ids=["same", "another-path", "a-services-own-host", "another-host", "unreadable"],
+    )
+    def test_it_is_for_the_server_the_connection_had(
+        self, given: str, called: str, whole_host: bool, holds: bool
+    ) -> None:
+        account = replace(MAIL_ACCOUNT, address=server_address(given))
+        consent = _consent(_rule(), account=account, whole_host=whole_host)
+
+        assert consent.is_for(replace(account, address=server_address(called))) is holds
 
     async def test_each_rule_that_asks_needs_its_own(self) -> None:
         mail, channel = _Mail(), _channel()

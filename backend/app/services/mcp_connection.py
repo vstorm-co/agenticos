@@ -77,7 +77,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.agents.tool_rules import RuleServer, ToolSource, server_address
+from app.agents.tool_rules import RuleServer, ServerAccount, ToolSource, server_address
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -5279,7 +5279,7 @@ async def _test_spec(
         source_connection_id=test.id,
         authorization_generation=test.authorization_generation,
         # A test account answers the rules about the production one it stands in for.
-        rule_source=rule_source(*(() if production is None else (production,)), test),
+        rule_source=rule_source(test, stands_in_for=production),
         ceiling_source=(
             production.id,
             McpSourceIdentity(
@@ -5292,8 +5292,11 @@ async def _test_spec(
     )
 
 
-def rule_source(*connections: McpConnection) -> ToolSource:
-    """The server behind one account, or behind several that stand for one, as tool rules know it."""
+def rule_source(
+    connection: McpConnection, *, stands_in_for: McpConnection | None = None
+) -> ToolSource:
+    """The server an account's tools come from, as tool rules know it."""
+    connections = [one for one in (stands_in_for, connection) if one is not None]
     return ToolSource(
         "mcp",
         connection_ids=frozenset(connection.id for connection in connections),
@@ -5301,6 +5304,7 @@ def rule_source(*connections: McpConnection) -> ToolSource:
         catalog_key=next(
             (connection.catalog_key for connection in connections if connection.catalog_key), None
         ),
+        account=ServerAccount(connection.id, server_address(connection.url)),
     )
 
 

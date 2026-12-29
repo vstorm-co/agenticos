@@ -39,6 +39,13 @@ class RuleWithServer(NamedTuple):
     """The names of the server's tools, for a rule about all of them."""
 
 
+class ConsentWithServer(NamedTuple):
+    """A standing consent, and the URL its connection has now, if it is still there."""
+
+    consent: ToolRuleConsent
+    server_url: str | None
+
+
 async def get_for_update(
     db: AsyncSession, rule_id: UUID, *, organization_id: UUID
 ) -> OrganizationToolRule | None:
@@ -181,14 +188,15 @@ async def lock_for_org(db: AsyncSession, organization_id: UUID) -> None:
     )
 
 
-async def routine_consents(db: AsyncSession, routine_id: UUID) -> list[ToolRuleConsent]:
+async def routine_consents(db: AsyncSession, routine_id: UUID) -> list[ConsentWithServer]:
     """Every consent recorded for a routine, whether or not it holds now."""
-    result = await db.scalars(
-        select(ToolRuleConsent)
+    result = await db.execute(
+        select(ToolRuleConsent, McpConnection.url)
+        .outerjoin(McpConnection, McpConnection.id == ToolRuleConsent.connection_id)
         .where(ToolRuleConsent.routine_id == routine_id)
         .order_by(ToolRuleConsent.created_at, ToolRuleConsent.id)
     )
-    return list(result)
+    return [ConsentWithServer(*row) for row in result.all()]
 
 
 async def create_routine_consent(
@@ -200,6 +208,7 @@ async def create_routine_consent(
     intent_hash: str,
     tool: str,
     connection_id: UUID | None,
+    server: dict[str, str] | None,
     consented_by_user_id: UUID | None,
 ) -> ToolRuleConsent:
     consent = ToolRuleConsent(
@@ -209,6 +218,7 @@ async def create_routine_consent(
         intent_hash=intent_hash,
         tool=tool,
         connection_id=connection_id,
+        server=server,
         consented_by_user_id=consented_by_user_id,
     )
     db.add(consent)

@@ -232,6 +232,14 @@ class RuleServer(BaseModel):
 
 
 @dataclass(frozen=True)
+class ServerAccount:
+    """One MCP connection, and where its server answers."""
+
+    connection_id: UUID
+    address: ServerAddress
+
+
+@dataclass(frozen=True)
 class ToolSource:
     """Where a tool comes from, by what an agent cannot rename.
 
@@ -242,6 +250,7 @@ class ToolSource:
             connection the production one it stands in for.
         addresses: The :func:`server_address` of each of those.
         catalog_key: The catalog service the connection is to.
+        account: The one of those connections that calls go through.
     """
 
     kind: Literal["capability", "mcp", "platform"]
@@ -249,6 +258,7 @@ class ToolSource:
     connection_ids: frozenset[UUID] = frozenset()
     addresses: frozenset[ServerAddress] = frozenset()
     catalog_key: str | None = None
+    account: ServerAccount | None = None
 
 
 class RuleTarget(NamedTuple):
@@ -303,6 +313,40 @@ class RuleInForce:
 
     def covers(self, source: ToolSource, tool: str) -> bool:
         return not self.tools_at(source).isdisjoint({None, tool})
+
+
+@dataclass(frozen=True)
+class StandingConsent:
+    """One tool an organization's rule asks about, let run in advance.
+
+    For one routine or one workflow version, whose runs read it with the rules.
+    """
+
+    rule_id: UUID
+    tool: str
+    account: ServerAccount | None = None
+    """The connection it was given for, at the server it had then. `None` for a tool that is
+    not reached through one."""
+    whole_host: bool = False
+    """The server's host is one service's own, so another path there is the same server."""
+    given_by: UUID | None = None
+    """`None` once that person's account is gone. The consent stays the organization's."""
+
+    def is_for(self, account: ServerAccount | None) -> bool:
+        """Whether it was given for calls through this account.
+
+        A connection keeps its id when somebody points it at another server, and a new
+        server is not the one that was consented to. New credentials for the same server
+        do not end a consent: a rotated token cannot be told from another account's.
+        """
+        if self.account is None or account is None:
+            return self.account is account
+        given, called = self.account.address, account.address
+        return (
+            self.account.connection_id == account.connection_id
+            and bool(given.host)
+            and (given == called or (self.whole_host and given.host == called.host))
+        )
 
 
 def server_address(url: str) -> ServerAddress:

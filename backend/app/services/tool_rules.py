@@ -92,13 +92,14 @@ def _servers(found: RuleWithServer, service: CatalogEntry | None) -> list[RuleSe
     if found.server_url:
         servers.append(RuleServer.at(found.server_url, found.server_tools or ()))
     return [
-        RuleServer(address=server.address) if server.address.host in _catalog_hosts() else server
+        RuleServer(address=server.address) if server.address.host in catalog_hosts() else server
         for server in servers
     ]
 
 
 @cache
-def _catalog_hosts() -> frozenset[str]:
+def catalog_hosts() -> frozenset[str]:
+    """The hosts that are one service's own. An organization's template may share its host."""
     return frozenset(server_address(entry.url).host for entry in mcp_catalog.CATALOG if entry.url)
 
 

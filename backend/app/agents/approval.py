@@ -12,7 +12,7 @@ The cycle survived only because the annotation hid behind `TYPE_CHECKING` and
 a lazily-evaluated alias, with a comment apologising for it. Moving the types
 down a layer, below both, removes the cycle rather than tiptoeing around it.
 
-This module imports nothing from `app`.
+Of `app` this module imports the tool rules alone, which import no agent module.
 """
 
 from collections.abc import Awaitable, Callable, Generator
@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Protocol, runtime_checkable
 from uuid import UUID
+
+from app.agents.tool_rules import StandingConsent
 
 
 class ApprovalMode(StrEnum):
@@ -55,20 +57,6 @@ class ApprovalMode(StrEnum):
     APPROVE_ALL = "approve_all"
     APPROVE_EVERYTHING = "approve_everything"
     ASK_ALL = "ask_all"
-
-
-@dataclass(frozen=True)
-class StandingConsent:
-    """One tool an organization's rule asks about, let run in advance.
-
-    For one routine or one workflow version, whose runs read it with the rules.
-    """
-
-    rule_id: UUID
-    tool: str
-    connection_id: UUID | None = None
-    given_by: UUID | None = None
-    """`None` once that person's account is gone. The consent stays the organization's."""
 
 
 @dataclass(frozen=True)
