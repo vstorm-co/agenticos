@@ -184,9 +184,12 @@ class RuleArgument(BaseSchema):
             "a condition names one of them: `body.subject`."
         )
     )
-    values: list[str] = Field(
+    values: list[str] | None = Field(
         default_factory=list,
-        description="The only values the tool takes. Empty when it takes any text",
+        description=(
+            "The values the tool takes, without those that a condition cannot hold. Empty when "
+            "it takes any text. Null when it takes only some and they are not listed"
+        ),
     )
 
 
@@ -195,8 +198,9 @@ class RuleTool(BaseSchema):
     description: str = Field(description="The first line of what the model reads")
     arguments: list[RuleArgument] | None = Field(
         description=(
-            "The arguments that a condition can compare. Null when nothing describes the tool's "
-            "arguments, so their names are not checked"
+            "The arguments that a condition can compare, the outermost first. A very long schema "
+            "is listed in part, and a condition can name the others too. Null when none is "
+            "known, mostly because nothing describes the tool's arguments"
         )
     )
 

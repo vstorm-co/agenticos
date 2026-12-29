@@ -1,5 +1,6 @@
 """What the form of a tool rule is given to choose from."""
 
+import time
 import uuid
 from dataclasses import replace
 from typing import Any
@@ -128,6 +129,61 @@ class TestConnections:
         await db.flush()
         assert await _connections(db, writer) == ["everybody", "restricted"]
 
+    @pytest.mark.parametrize(
+        ("shape", "values"),
+        [
+            ({"anyOf": [{}] * 2_000}, []),
+            ({"enum": [f"v{number:04}" for number in range(1_300)]}, None),
+        ],
+        ids=["variants", "values"],
+    )
+    async def test_a_server_cannot_make_the_list_slow_or_long(self, db, shape, values):
+        ctx = await _org(db)
+        before = len((await ToolRuleChoiceService(db).list(ctx)).model_dump_json())
+        fields = {f"f{number}": {"$ref": "#/$defs/E"} for number in range(330)}
+        schema = {"type": "object", "properties": fields, "$defs": {"E": shape}}
+        tools = [{"name": f"t{number}", "input_schema": schema} for number in range(20)]
+        await _mail(db, ctx, name="long", last_tools=tools)
+        await _mail(db, ctx)
+        started = time.perf_counter()
+
+        listed = await ToolRuleChoiceService(db).list(ctx)
+
+        assert time.perf_counter() - started < 2
+        assert len(listed.model_dump_json()) - before < 100_000
+        found = {item.name: item.tools or [] for item in listed.items if item.connection_id}
+        assert len(found["long"]) == 20
+        for tool in found["long"]:
+            assert tool.arguments
+            assert all(argument.values == values for argument in tool.arguments)
+        [send] = found["mail"]
+        assert [argument.name for argument in send.arguments or []] == ["to"]
+
+    async def test_the_limit_is_for_the_tools_of_all_connections(self, db, monkeypatch):
+        monkeypatch.setattr("app.services.tool_rule_choices.MAX_CONNECTIONS_WORK", 100)
+        ctx = await _org(db)
+
+        async def known() -> list[bool]:
+            return [
+                tool.arguments is not None
+                for item in await _offered(db, ctx)
+                if item.connection_id
+                for tool in item.tools or []
+            ]
+
+        await _mail(db, ctx)
+        assert await known() == [True]
+        for number in range(24):
+            await _mail(db, ctx, name=f"mail-{number}")
+        assert await known() == [False] * 25
+
+        assert any(
+            tool.arguments
+            for item in await _offered(db, ctx)
+            if item.source != "mcp"
+            for tool in item.tools or []
+        )
+
     async def test_twelve_cost_as_many_queries_as_two(self, db):
         ctx = await _org(db)
         writer = _writer(ctx)
@@ -207,7 +263,9 @@ async def test_every_argument_of_a_real_tool_can_be_compared() -> None:
     contracts = [one for found in (await tool_contracts()).values() for one in found.values()]
     seen = 0
     for contract in (*contracts, *platform_tools().values()):
-        for argument in tool_arguments(contract.parameters) or []:
+        listed = tool_arguments(contract.parameters)
+        assert listed == tool_arguments(contract.parameters, 1_000_000)
+        for argument in listed or []:
             is_text = argument.kind == "text"
             name = argument.path if is_text else f"{argument.path}.{uuid.uuid4().hex}"
             when = [ToolRuleCondition(arguments=[name], test="matches", values=["x"])]

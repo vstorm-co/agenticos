@@ -125,12 +125,13 @@ async def test_what_a_rule_can_name_comes_with_the_arguments(
     client: AsyncClient, service: MagicMock
 ) -> None:
     argument = RuleArgument(name="priority", type="text", values=["low", "high"])
+    zone = RuleArgument(name="zone", type="text", values=None)
     known = RuleToolSource(
         source="mcp",
         connection_id=uuid4(),
         name="mail",
         server_address="mail.example",
-        tools=[RuleTool(tool="send", description="Send", arguments=[argument])],
+        tools=[RuleTool(tool="send", description="Send", arguments=[argument, zone])],
     )
     unknown = RuleToolSource(source="mcp", catalog_key="notion", name="Notion", tools=None)
     service.list = AsyncMock(return_value=RuleToolSourceList(items=[known, unknown], total=2))
@@ -140,7 +141,8 @@ async def test_what_a_rule_can_name_comes_with_the_arguments(
     assert response.status_code == 200
     first, second = response.json()["items"]
     assert first["tools"][0]["arguments"] == [
-        {"name": "priority", "type": "text", "values": ["low", "high"]}
+        {"name": "priority", "type": "text", "values": ["low", "high"]},
+        {"name": "zone", "type": "text", "values": None},
     ]
     assert (second["catalog_key"], second["tools"]) == ("notion", None)
     service.list.assert_awaited_once_with(CTX)

@@ -23,7 +23,6 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import lru_cache
 from hashlib import sha256
-from itertools import islice
 from posixpath import normpath
 from typing import Annotated, Literal, NamedTuple
 from urllib.parse import unquote
@@ -49,8 +48,12 @@ MAX_VALUES = 1_000
 MAX_TEXT_CHARS = 100_000
 """How much of one argument is read. Past any of these it cannot be told."""
 
-MAX_LISTED_FIELDS = 500
-"""How many fields of one tool's schema are looked at to list its arguments."""
+MAX_LISTING_WORK = 5_000
+"""How much is read and written to list the arguments of one tool, in parts of its schema
+and characters of the list."""
+
+MAX_LISTED_VALUES = 2_000
+"""How many characters the values of one argument may have together to be listed."""
 
 type ToolRuleDecision = Literal["ask", "deny"]
 type ToolRuleTest = Literal["matches", "not_matches", "emails_outside"]
@@ -62,6 +65,7 @@ ArgumentPath = Annotated[
 ]
 RuleValue = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 _ARGUMENT_PATH: TypeAdapter[str] = TypeAdapter(ArgumentPath)
+_RULE_VALUE: TypeAdapter[str] = TypeAdapter(RuleValue)
 
 
 class CapabilityToolSelector(BaseModel):
@@ -443,31 +447,68 @@ class ToolArgument(NamedTuple):
     kind: Literal["text", "object"]
     """An `object` holds fields that nothing describes. A condition names one of them."""
 
-    values: tuple[str, ...] = ()
-    """The only values the tool takes. Empty when it takes any text."""
+    values: tuple[str, ...] | None = ()
+    """The values the tool takes, without those that a condition cannot hold. Empty when it
+    takes any text, `None` when it takes only some and they are not listed."""
 
 
-def tool_arguments(parameters: JsonSchema | None) -> list[ToolArgument] | None:
-    """The arguments of a tool that a condition can compare; `None` when nothing describes them.
+class _SpentError(Exception):
+    """There is more to read than the limit allows."""
 
-    The outermost come first. One that :func:`argument_problems` would refuse is left out.
+
+class _Work:
+    """What is left of the limit for one tool.
+
+    A server writes the schemas of its tools, and with references a short one describes
+    millions of fields and values. So a shape counts every time it is reached.
+    """
+
+    def __init__(self, left: int) -> None:
+        self._left = left
+
+    def spend(self, amount: int) -> None:
+        if amount > self._left:
+            raise _SpentError
+        self._left -= amount
+
+    def read(self, schema: JsonSchema) -> None:
+        parts = (schema.get(keyword) for keyword in _KEYWORDS)
+        self.spend(1 + sum(len(part) for part in parts if isinstance(part, (list, Mapping, str))))
+
+
+_KEYWORDS = ("$ref", "type", "enum", "anyOf", "oneOf", "allOf", "prefixItems", "properties")
+
+
+def tool_arguments(
+    parameters: JsonSchema | None, limit: int = MAX_LISTING_WORK
+) -> list[ToolArgument] | None:
+    """The arguments of a tool that a condition can compare; `None` when they are not known.
+
+    That is when nothing describes them, or when `limit` was reached before the first. The
+    outermost come first, and at the limit the list ends. One that :func:`argument_problems`
+    would refuse is left out.
     """
     if not parameters:
         return None
-    roots = _variants([parameters], parameters, set())
-    fields = islice(_described_fields(roots, parameters), MAX_LISTED_FIELDS)
-    found = {
-        path: ToolArgument(path, kind, _listed_values(schemas) if kind == "text" else ())
-        for path, schemas in fields
-        if (kind := _compared_as(schemas)) is not None
-    }
-    if not found and any(map(_is_open, roots)):
-        return None
-    return list(found.values())
+    work = _Work(limit)
+    found: dict[str, ToolArgument] = {}
+    try:
+        roots = _variants([parameters], parameters, set(), work)
+        for path, schemas in _described_fields(roots, parameters, work):
+            kind = _compared_as(schemas)
+            if kind is None:
+                continue
+            values = _listed_values(schemas) if kind == "text" else ()
+            work.spend(len(path) + sum(map(len, values or ())))
+            found[path] = ToolArgument(path, kind, values)
+        others = any(map(_is_open, roots))
+    except _SpentError:
+        others = True
+    return list(found.values()) if found or not others else None
 
 
 def _described_fields(
-    roots: Sequence[JsonSchema], root: JsonSchema
+    roots: Sequence[JsonSchema], root: JsonSchema, work: _Work
 ) -> Iterator[tuple[str, list[JsonSchema]]]:
     """Every field that a schema describes, by path, with the shapes it allows.
 
@@ -482,17 +523,19 @@ def _described_fields(
             for key, held in properties.items() if isinstance(properties, Mapping) else ():
                 described.setdefault(prefix + key, []).append(held)
         for path, held in described.items():
-            if not _is_argument_path(path):
+            if not _is_kept(_ARGUMENT_PATH, path):
                 continue
-            shapes = _variants(held, root, set())
+            shapes = _variants(held, root, set(), work)
             yield path, shapes
-            inner = [shape for shape in shapes if id(shape) not in above]
-            pending.append((f"{path}.", inner, above.union(map(id, inner))))
+            inner = [shape for shape in shapes if "properties" in shape and id(shape) not in above]
+            if inner:
+                pending.append((f"{path}.", inner, above.union(map(id, inner))))
 
 
-def _is_argument_path(path: str) -> bool:
+def _is_kept(rules: TypeAdapter[str], text: str) -> bool:
+    """Whether a condition can hold the text, exactly as it is."""
     try:
-        return _ARGUMENT_PATH.validate_python(path) == path
+        return rules.validate_python(text) == text
     except ValidationError:
         return False
 
@@ -505,14 +548,16 @@ def _compared_as(schemas: Sequence[JsonSchema]) -> Literal["text", "object"] | N
     return None
 
 
-def _listed_values(schemas: Sequence[JsonSchema]) -> tuple[str, ...]:
+def _listed_values(schemas: Sequence[JsonSchema]) -> tuple[str, ...] | None:
     values: dict[str, None] = {}
     for schema in filter(_holds_text, schemas):
         listed = _listed(schema)
         if listed is None:
             return ()
         values |= dict.fromkeys(value for value in listed if isinstance(value, str))
-    return tuple(values)
+    if sum(map(len, values)) > MAX_LISTED_VALUES:
+        return None
+    return tuple(value for value in values if _is_kept(_RULE_VALUE, value)) or None
 
 
 def _applies(
@@ -837,7 +882,9 @@ def _listed(schema: JsonSchema) -> list[object] | None:
     return listed if isinstance(listed, list) else None
 
 
-def _variants(schemas: Iterable[object], root: JsonSchema, seen: set[int]) -> list[JsonSchema]:
+def _variants(
+    schemas: Iterable[object], root: JsonSchema, seen: set[int], work: _Work | None = None
+) -> list[JsonSchema]:
     """Every shape the schemas allow, through references, unions and lists.
 
     Each once: `seen` holds the `id` of those already given. A few that refer to each
@@ -850,6 +897,8 @@ def _variants(schemas: Iterable[object], root: JsonSchema, seen: set[int]) -> li
         if not isinstance(schema, Mapping) or id(schema) in seen:
             continue
         seen.add(id(schema))
+        if work is not None:
+            work.read(schema)
         reference = schema.get("$ref")
         if isinstance(reference, str):
             pending.append(_referenced(reference, root))

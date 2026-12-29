@@ -4,6 +4,8 @@ Only what is stored is read. No MCP server is asked for its tools, so a connecti
 never tested has none to show, and the number of queries is the same for any number of
 connections.
 
+The servers write the schemas of their tools, so what is read of them all has a limit.
+
 A member's own connection is not in the list, and nothing says that there is one. A rule
 reaches it through the server's catalog service.
 """
@@ -13,7 +15,12 @@ from collections.abc import Iterator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import all_capabilities
-from app.agents.tool_rules import JsonSchema, server_address, tool_arguments
+from app.agents.tool_rules import (
+    MAX_LISTING_WORK,
+    JsonSchema,
+    server_address,
+    tool_arguments,
+)
 from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import mcp_connection_repo
@@ -22,6 +29,9 @@ from app.services import mcp_catalog
 from app.services.capability_contracts import ToolContract, tool_contracts
 from app.services.mcp_catalog import CatalogEntry
 from app.services.tool_rules import nameable, platform_tools
+
+MAX_CONNECTIONS_WORK = 250_000
+"""As :data:`MAX_LISTING_WORK`, for the tools of all connections together."""
 
 
 class ToolRuleChoiceService:
@@ -33,10 +43,13 @@ class ToolRuleChoiceService:
         connections, _ = await mcp_connection_repo.list_org_scoped(
             self.db, organization_id=ctx.organization_id
         )
+        connections = await nameable(self.db, ctx, connections)
+        tools = sum(len(connection.last_tools or ()) for connection in connections)
+        limit = min(MAX_LISTING_WORK, MAX_CONNECTIONS_WORK // max(tools, 1))
         templates = await mcp_catalog.organization_entries(self.db, ctx.organization_id)
         items = [
             *_capabilities(await tool_contracts()),
-            *map(_connection, await nameable(self.db, ctx, connections)),
+            *(_connection(connection, limit) for connection in connections),
             *map(_service, (*templates, *mcp_catalog.CATALOG)),
             _platform(),
         ]
@@ -60,7 +73,7 @@ def _capabilities(contracts: dict[str, dict[str, ToolContract]]) -> Iterator[Rul
             )
 
 
-def _connection(connection: McpConnection) -> RuleToolSource:
+def _connection(connection: McpConnection, limit: int) -> RuleToolSource:
     tools = connection.last_tools
     return RuleToolSource(
         source="mcp",
@@ -71,7 +84,7 @@ def _connection(connection: McpConnection) -> RuleToolSource:
         tools=None
         if tools is None
         else [
-            _tool(tool["name"], tool.get("description") or "", tool.get("input_schema"))
+            _tool(tool["name"], tool.get("description") or "", tool.get("input_schema"), limit)
             for tool in tools
         ],
     )
@@ -97,15 +110,24 @@ def _platform() -> RuleToolSource:
     )
 
 
-def _tool(name: str, description: str, parameters: JsonSchema | None) -> RuleTool:
-    arguments = tool_arguments(parameters)
+def _tool(
+    name: str,
+    description: str,
+    parameters: JsonSchema | None,
+    limit: int = MAX_LISTING_WORK,
+) -> RuleTool:
+    arguments = tool_arguments(parameters, limit)
     return RuleTool(
         tool=name,
         description=next(iter(description.strip().splitlines()), ""),
         arguments=None
         if arguments is None
         else [
-            RuleArgument(name=found.path, type=found.kind, values=list(found.values))
+            RuleArgument(
+                name=found.path,
+                type=found.kind,
+                values=None if found.values is None else list(found.values),
+            )
             for found in arguments
         ],
     )

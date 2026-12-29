@@ -9,7 +9,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.agents.tool_rules import (
-    MAX_LISTED_FIELDS,
+    MAX_LISTED_VALUES,
+    MAX_LISTING_WORK,
     MAX_TEXT_CHARS,
     MAX_VALUE_CHARS,
     MAX_VALUES,
@@ -797,17 +798,68 @@ class TestListingArguments:
             == []
         )
 
-    def test_only_so_many_fields_are_looked_at(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("app.agents.tool_rules.MAX_LISTED_FIELDS", 2)
-        fields = {name: {"type": "string"} for name in "abc"}
+    def test_at_the_limit_the_list_ends(self) -> None:
+        whole = tool_arguments(SCHEMA)
+        assert whole is not None
 
-        assert tool_arguments({"type": "object", "properties": fields}) == [
-            ("a", "text", ()),
-            ("b", "text", ()),
+        listed = [tool_arguments(SCHEMA, limit) for limit in range(300)]
+
+        assert listed[0] is None
+        assert listed[-1] == whole
+        assert all(found is None or found == whole[: len(found)] for found in listed)
+        assert {len(found or []) for found in listed} == set(range(len(whole) + 1))
+
+    def test_a_tool_without_arguments_is_not_told_from_one_past_the_limit(self) -> None:
+        assert tool_arguments({"type": "object", "properties": {}}, 1) is None
+
+    def test_values_that_no_condition_can_hold_are_left_out(self) -> None:
+        kept = ["a", "a b"]
+
+        assert self._listed({"enum": ["\t", *kept, "", " a", "x" * 501]}) == [
+            ("a", "text", tuple(kept))
         ]
+        assert self._listed({"enum": ["\t", ""]}) == [("a", "text", None)]
+
+    def test_values_too_long_to_list_are_not_taken_for_any_text(self) -> None:
+        fits = "x" * 500
+        values = [f"{number}{fits[1:]}" for number in range(MAX_LISTED_VALUES // 500)]
+
+        assert self._listed({"enum": values}) == [("a", "text", tuple(values))]
+        assert self._listed({"enum": [*values, "x"]}) == [("a", "text", None)]
 
     def test_a_tool_without_arguments_has_none(self) -> None:
         assert tool_arguments({"type": "object", "properties": {}}) == []
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {"anyOf": [{}] * 2_450},
+            {"anyOf": [1] * 3_300},
+            {"type": ["a"] * 1_900},
+            {"enum": [f"v{number:04}" for number in range(1_300)]},
+            {"enum": ["x" * 490 + str(number) for number in range(4)]},
+            {"properties": {f".{number}": 1 for number in range(900)}},
+            {"$ref": "#" + "/x" * 4_500},
+        ],
+        ids=["variants", "no-schemas", "types", "values", "long-values", "names", "reference"],
+    )
+    def test_a_shape_that_many_fields_repeat_costs_little(self, shape: object) -> None:
+        fields = {f"f{number}": {"$ref": "#/$defs/E"} for number in range(330)}
+        schema = {"type": "object", "properties": fields, "$defs": {"E": shape}}
+        started = time.perf_counter()
+
+        for _ in range(20):
+            found = tool_arguments(schema)
+
+        assert time.perf_counter() - started < 1
+        assert (
+            sum(
+                len(text)
+                for argument in found or []
+                for text in (argument.path, *(argument.values or ()))
+            )
+            <= MAX_LISTING_WORK
+        )
 
     def test_a_schema_that_multiplies_is_listed_in_part_and_quickly(self) -> None:
         """Every level of it has ten fields, each with the next level inside."""
@@ -827,7 +879,7 @@ class TestListingArguments:
 
         assert time.perf_counter() - started < 2
         assert found is not None
-        assert 1 < len(found) <= MAX_LISTED_FIELDS
+        assert 1 < len(found) < 500
         assert [argument.path for argument in found[:2]] == ["text", "f0.text"]
 
 
