@@ -19,119 +19,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Fixed
-
-- Give the CodeQL analysis 30 minutes. The Python analysis takes 12 to 20, so on
-  a slow runner the 20-minute limit cancelled it and blocked the merge. (#4389)
-- Balance the four backend test jobs in CI. The slowest took about 40 minutes
-  at worst, because one or two pytest workers ran every migration test while
-  the others sat idle; tests are now handed out one at a time, and the recorded
-  test durations are refreshed. (#4394)
-- Choosing another **Source** in Activity loads that source's runs and their
-  count at once, and going back to **Any source** shows all of them again. The
-  list used to keep the rows it already had, while the CSV export followed the
-  filter. (#4397)
-- A page asked for while offline, such as the next page of a knowledge base's
-  documents, is fetched once the network is back even if the window was hidden
-  meanwhile. Hiding the window released cached data no view was showing, and that
-  cancelled a request still waiting for the network, so the step failed with an
-  error instead of finishing.
-- The Traditional Chinese choice shows no flag, because the language is used in
-  several regions.
-- **Read a file** and **CSV to JSON** now refuse a CSV with a quote left open to
-  the end of the file. Before, every later row was read into that one cell, so the
-  step handed on fewer rows than the file has. Text after a closing quote in the
-  same cell (`"x"y`) is refused too, instead of being joined into `xy`.
-- A private conversation's hidden history now follows every run reviewer's
-  model, and the approval reviewer's when it reads the conversation, as it
-  follows the agent's own model. Moving such a reviewer's profile to another
-  endpoint, connection or fallback no longer sends earlier hidden tool results
-  to the new destination: the next turn starts from the visible chat. (#4325)
-
-### Upgrading
-
-- Agents with run reviewers, or with an approval reviewer that has
-  `include_conversation` on, cannot resume a run that was waiting for an
-  approval or an answer before the upgrade: it is refused with "This run's
-  agent or model destination changed after it paused". Finish or approve those
-  runs before upgrading, or start them again afterwards. The next chat turn of
-  such an agent rebuilds its history from the visible chat once. Other agents
-  are not affected.
-- Concurrent auxiliary model calls in one run - a tool-call judge asking once
-  per sibling tool call, the approval and run reviewers, the completion check,
-  a system reminder, a tool-output or compaction summary, a knowledge search's
-  query expansion and filter inference - can no longer spend past a budget cap
-  by one request each. Each holds its estimated cost until it
-  finishes, and near a cap they take turns, so together they pass it by at most
-  one request. A call that cannot get room within its request timeout is
-  skipped, as at an exhausted budget. See
-  [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
-  (#4324)
-- Image, video and speech tools and a coding agent's sandbox session, called at
-  once beside other priced calls, can no longer each pass a budget cap. Each
-  holds its price, or the largest request the run has booked, until its cost is
-  booked; near a cap one that does not fit beside the calls in flight is refused
-  at once rather than waiting. See
-  [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
-  (#4378)
-- A conversation a network filter refuses recovers when the model's own words
-  carry what the filter matches, not only its tool calls. The `history_shelf`
-  capability now sets aside, step by step, the reasoning that repeats a refused
-  command and, last, the messages and replies of earlier turns, keeping the
-  latest message; the transcript still shows everything. A call set aside after a
-  refusal reads as one that ran and is not to be repeated, and `recall_tool_call`
-  does not read it back, in that run or a later one, so a model cannot loop on it.
-  Reasoning set aside loses its signature, which Anthropic would refuse on the
-  placeholder. A step that would resend the same history is skipped, the steps
-  start afresh after any answered request, and one run resends a refused request
-  at most 6 times.
-### Added
-
-- The console is available in Bulgarian, along with the channel bot's replies
-  and the desktop start screens. The legal documents stay in English.
-### Added
-
-- Italian (`it`) for the console, backend notifications, channel bot phrases,
-  desktop shell and widgets, mobile apps (iOS and Android), and `README.it.md`.
-  The product's own nouns (agent, spec, capability, run, budget, workspace, MCP
-  and the rest of the translation-guide list) stay in English, and the legal
-  policy documents stay in English while the cookie controls are translated.
-### Added
-
-- Romanian (`ro`) for the console, backend notifications, channel bot phrases,
-  desktop shell and widgets, mobile apps (iOS and Android), and `README.ro.md`.
-  The product's own nouns (agent, spec, capability, run, budget, workspace, MCP
-  and the rest of the translation-guide list) stay in English, cardinal counts
-  use Romanian's `one`/`few`/`other` plural forms, and the legal policy documents
-  stay in English while the cookie controls are translated.
-### Added
-
-- Use Voight as an OpenAI-compatible provider with a vault key and the default
-  endpoint or your own URL. The model picker lists Voight's catalog. Set token
-  prices on the profile to use a spending limit.
-### Added
-
-- Use TrustedRouter as an OpenAI-compatible provider with a vault key and the
-  default endpoint or your own URL. The model picker reads its public list
-  before a key is stored. Set token prices on the profile to use a spending
-  limit.
-### Added
-
-- Choose [Xindu](docs/models.md#hosted) in a model profile and list models with
-  its vault key. Profiles use Responses by default and offer Chat Completions.
-  Set token prices on the profile for runs with a dollar limit.
-
-### Fixed
-
-- Refreshing a model list that now returns no models clears its old suggestions.
-  The next lookup asks the provider again, keeping other keys' lists intact.
-- The chat model picker lists models at a saved gateway's custom endpoint with
-  the selected key. It waits for the profile before requesting the catalog.
-### Added
-
-- See the current indexing step, progress counts, and last update for each
-  knowledge base document. Editors can retry a stalled document from its saved
-  original. (#4368)
 ### Added
 
 - **Zalo** is a channel, for one-to-one chats through the official Zalo Bot
@@ -139,96 +26,116 @@ Two things are versioned separately from this file and worth knowing about:
   agent, then choose **Register Zalo webhook** in the channel's settings.
   Members link with `/link`, approvals and questions are answered with a
   number, and photos, files and voice messages are read. Group chats are not
-  served. See [Zalo](docs/channels.md#zalo).
-
-### Upgrading
-
-- Apply `0518_zalo_channel.py`, which lets `agent_exposures.surface` be `zalo`.
-  Its downgrade deletes Zalo bots and their bindings.
-### Added
-
+  served. See [Zalo](docs/channels.md#zalo). (#4369)
 - Transcribe on your own server. A Whisper on your network, behind an
   OpenAI-compatible `/audio/transcriptions` route, is a service connection of
-  the new kind `speech` (provider `openai_compatible`), with an optional key
-  and the `response_format` to ask for. The organization's speech-to-text
-  default names it in place of a key (`speech_to_text_service_id`), so
-  dictation and channel voice notes inherit it, and
-  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Moving the
-  connection to another address unnames it until the organization chooses it
-  again, and deleting it unnames it for good; either is recorded in each
-  organization's audit log as `organization.speech_server_unnamed`. A
-  recording sent after that commits is refused rather than sent to the new
-  address on the old choice. Choosing, changing or clearing the server is
-  audited as `organization.speech_server_changed`. A settings change racing a
-  move or a deletion of the server waits for it, and may then be refused with
-  nothing saved: with a 400 when the server it relied on is no longer named,
-  or a 409 `CONCURRENT_CHANGE` when another request named a different one
-  meanwhile; one that waited for the organization's deletion is answered 404.
-  Turn a server off before deleting it: the deletion waits for every
-  transcription still being recorded on it, a channel turn's until the turn
-  commits, where turning it off waits for none.
-  The server's answer is bounded (unencoded, 4 MB, 60 seconds, no
-  redirect, a length and a transcript no longer than the recording's measured
-  length could hold), and its usage row names the connection, or none once it
-  is deleted. A server that answers no JSON is refused as `not_json`, which
-  says to ask for `json` or to check the connection's address; the console's
-  dictation then tells whoever may manage connections what to check, and a
-  hosted page or a widget says voice input is unavailable, rather than
-  offering to retry. Dictation readiness reports a missing server as
-  `no_server`. Agents and channel bots cannot name a server of their own yet,
-  and the console does not offer one yet: set it through the API. See
-  [the ML services](docs/ml-services.md#a-self-hosted-server).
+  the new kind `speech`, with an optional key and the `response_format` to ask
+  for. The organization's speech-to-text default names it in place of a key, so
+  dictation and channel voice notes use it, and
+  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Choosing,
+  changing or losing the server is recorded in the audit log, and moving it to
+  another address unnames it until the organization chooses it again. Set it
+  through the API: the console does not offer it yet, and an agent or a channel
+  bot cannot name a server of its own. See
+  [A self-hosted server](docs/ml-services.md#a-self-hosted-server). (#4356)
+- The **HTTP files** capability moves files between an HTTPS service and the
+  selected sandbox project without passing them, or the credential, through the
+  model. An agent downloads up to 32 files at a time from one configured folder
+  and sends a finished file of up to 100 MB to one configured address. Each
+  upload waits for approval of the file name and its SHA-256, unless
+  **Approve everything** is on in that chat. (#4259)
+- Organization owners and admins can switch off Rooms, including Global and
+  direct messages, from governance settings. Switching them back on restores the
+  rooms and their history. (#4358)
+- See the current indexing step, progress counts and last update of each
+  knowledge base document. Editors can retry a stalled document from its saved
+  original. (#4368)
+- The console, channel bot replies and desktop start screens are available in
+  Bulgarian, Italian and Romanian. Italian and Romanian also cover the phone
+  apps and the README. The legal documents stay in English in all three.
+  (#4380, #4373, #4374)
+- Use [TrustedRouter](docs/models.md#hosted), [Voight](docs/models.md#hosted) and
+  [Xindu](docs/models.md#hosted) as model providers with a vault key, at their
+  default endpoint or your own URL. Set token prices on the profile to use a
+  spending limit. (#4414, #4423, #4392)
+
+### Changed
+
+- **Read a file** and **CSV to JSON** refuse a CSV with a quote left open to the
+  end of the file. Before, every later row was read into that one cell, so the
+  step handed on fewer rows than the file has. Text after a closing quote in the
+  same cell (`"x"y`) is refused too, instead of being joined into `xy`. (#4372)
+- The Traditional Chinese choice shows no flag, because the language is used in
+  several regions. (#4415)
 
 ### Fixed
 
-- Deleting an organization no longer deadlocks with an edit or a deletion of
-  one of its service connections running at the same time, which PostgreSQL
-  broke by failing one of the two: the deletion locks the organization's
-  connections before the organization, without holding off a write that only
-  refers to one, and records `organization.deleted` in the audit log after its
-  teardown rather than before it.
-  Where another change holds one of those connections when the deletion comes
-  to remove it, the deletion is refused with a 409 `CONCURRENT_CHANGE` and
-  nothing is deleted; try again. A transcription being recorded on one of the
-  organization's servers, or a collection being created on one of its
-  connections, at that moment can cause the same refusal.
-- A chained Ogg recording - streams one after another, as two recordings
-  joined end to end are - is measured at the length of all of them, not of the
-  first. Dictation's limit, a channel's longest voice note and a self-hosted
-  server's bound on its answer all read that length, so a second's stream in
-  front of a long one no longer passes for a second. Every whole Ogg page's
-  checksum is verified, as a decoder does: a page whose checksum fails, or of
-  a version other than 0, is one a decoder drops while still playing the pages
-  hidden inside it, so it now makes the length unknown rather than letting a
-  minute pass for a second. So do junk between pages and a stream that does
-  not start with an Opus or Vorbis header.
-- A WAV whose frame size is not what its channels and sample width make is
-  an unknown length, rather than a minute measured at 29 milliseconds. An
-  MP4's length is at least each track's sample durations added up, so a
-  movie header rewritten to say a second no longer shortens a minute, and a
-  fragment is counted in its own track's timescale rather than the first
-  track's, after the samples the movie holds, and with every sample counted
-  where decode times step back. A sample table timing other samples than
-  its `stsz` or `stz2` sizes, a second box of a kind a track holds one of, a
-  fragment of a track the movie does not have, a run on a default duration
-  nothing states, or samples that take no time is an unknown length.
+- Auxiliary model calls made at once in one run - a tool-call judge, the approval
+  and run reviewers, the completion check, a compaction or tool-output summary, a
+  knowledge search's query expansion - can no longer each pass a budget cap. Each
+  holds its estimated cost until it finishes, and near a cap they take turns, so
+  together they pass it by at most one request. A call that gets no room within
+  its request timeout is skipped, as at an exhausted budget. See
+  [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
+  (#4324)
+- Image, video and speech tools and a coding agent's sandbox session hold their
+  price against a budget cap too, until their cost is booked. Near a cap, one that
+  does not fit beside the calls in flight is refused at once. (#4378)
+- A private conversation's hidden history follows every run reviewer's model, and
+  the approval reviewer's when it reads the conversation, as it follows the
+  agent's own model. Moving such a reviewer's profile to another endpoint,
+  connection or fallback no longer sends earlier hidden tool results to the new
+  destination: the next turn starts from the visible chat. (#4325)
+- A conversation a network filter refuses recovers when the model's own words
+  carry what the filter matches, not only its tool calls. `history_shelf` sets
+  aside, step by step, the reasoning that repeats a refused command and, last, the
+  messages and replies of earlier turns; the transcript still shows everything. A
+  call set aside after a refusal is not read back, so a model cannot loop on it,
+  and one run resends a refused request at most 6 times. (#4375)
+- The chat model picker lists models at a saved gateway's own endpoint with the
+  selected key, and refreshing a list that now returns no models clears the old
+  suggestions. (#4392)
+- Choosing another **Source** in Activity loads that source's runs and their count
+  at once, and going back to **Any source** shows all of them again. The list used
+  to keep the rows it already had, while the CSV export followed the filter.
+  (#4397)
+- A page asked for while offline, such as the next page of a knowledge base's
+  documents, is fetched once the network is back even if the window was hidden
+  meanwhile. (#4413)
+- Deleting an organization no longer deadlocks with an edit or a deletion of one of
+  its service connections. Where another change holds a connection the deletion
+  needs, the deletion is refused with a 409 `CONCURRENT_CHANGE` and nothing is
+  deleted; try again. (#4356)
+- A recording's length is measured from everything a player would play: chained Ogg
+  streams, an MP4's tracks and fragments, and a WAV's real frame size. A file that
+  states a length its content contradicts is an unknown length, so it can no longer
+  pass a dictation or voice-note limit. (#4356)
+- CI hands backend tests to its workers one at a time, and the CodeQL analysis has
+  30 minutes. (#4394, #4389)
 
 ### Upgrading
 
-- Migration `0518_speech_service_connections` adds `speech` to the service
-  connection kinds, a `response_format` column on service connections,
-  `speech_to_text_service_id` on organizations and `service_connection_id` on
-  ML usage rows. Nothing existing changes. Downgrading refuses while a `speech`
-  connection exists or an organization's speech-to-text default is
-  `openai_compatible`.
+- Agents with run reviewers, or with an approval reviewer that has
+  `include_conversation` on, cannot resume a run that was waiting for an approval
+  or an answer before the upgrade: it is refused with "This run's agent or model
+  destination changed after it paused". Finish or approve those runs before
+  upgrading, or start them again afterwards. The next chat turn of such an agent
+  rebuilds its history from the visible chat once. Other agents are not affected.
+- Apply `0518_rag_document_progress.py`, which adds `ingestion_progress` to
+  `rag_documents`.
+- Apply `0519_rooms_enabled.py`, which adds `rooms_enabled` to `organizations`, on
+  for every existing organization.
+- Apply `0520_speech_service_connections.py`, which adds the `speech` kind and
+  `response_format` to service connections, `speech_to_text_service_id` to
+  `organizations` and `service_connection_id` to `ml_service_calls`. Its downgrade
+  stops while a `speech` connection exists or an organization transcribes on one.
+- Apply `0521_zalo_channel.py`, which lets `agent_exposures.surface` be `zalo`. Its
+  downgrade deletes Zalo bots and their bindings.
 
 ## [1.134.0] - 2026-12-25
 
 ### Added
 
-- Organization owners and admins can pause Rooms, including Global and direct
-  messages, from governance settings. Re-enabling restores the retained rooms
-  and message history. (#4358)
 - Give an agent a [tool-call judge](docs/governance.md#tool-call-judge)
   (`tool_call_judge` in the spec): a second model that can refuse a tool call
   before it runs or waits for approval. It never approves a call; every other
@@ -842,9 +749,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- HTTP files can download individual files or batches into a selected project
-  sandbox, clear temporary downloads at run close and stream an approved
-  output to a fixed multipart endpoint using a Vault credential.
 - Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
   Taiwan wording) for the console, notifications, desktop app and widgets.
   The desktop app uses the system script or region to pick the initial
