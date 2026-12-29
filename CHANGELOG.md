@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A page asked for while offline, such as the next page of a knowledge base's
+  documents, is fetched once the network is back even if the window was hidden
+  meanwhile. Hiding the window released cached data no view was showing, and that
+  cancelled a request still waiting for the network, so the step failed with an
+  error instead of finishing.
+
 ## [1.134.0] - 2026-12-25
 
 ### Added
