@@ -54,7 +54,7 @@ import asyncio
 import hashlib
 import json
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field, replace
@@ -12379,7 +12379,8 @@ class AgentRunnerService:
         - `reactions` are the emoji people put on the turn, grouped as the chat
           shows them. They are not ratings and count for nothing in quality
           numbers; Activity shows them beside the thumbs so a reader sees what
-          the people in the chat said about the answer.
+          the people in the chat said about the answer. A reader without
+          `members:view` gets every count and no other member's name.
 
         Every id in `message_ids` gets an entry, so a caller can attach the result
         to each turn without a membership test; a turn nobody rated maps to
@@ -12401,7 +12402,12 @@ class AgentRunnerService:
         comments = await message_rating_repo.get_down_rating_comments_for_messages(
             self.db, message_ids=message_ids
         )
-        reactions = await reactions_by_message(self.db, message_ids, ctx.user_id)
+        reactions = await reactions_by_message(
+            self.db,
+            message_ids,
+            ctx.user_id,
+            names_others=PrincipalService.holds(ctx, Perm.MEMBERS_VIEW),
+        )
         return {
             message_id: {
                 "user_rating": user_ratings.get(message_id),
@@ -12427,7 +12433,8 @@ class AgentRunnerService:
 
         A reader without `members:view` gets no other member's name: a signed turn
         then gets an entry that takes away its `sender`, and the channel account of
-        a member with it. Their own questions keep both.
+        a member with it. An unsigned turn keeps the account without the id of the
+        member who linked it. Their own questions keep all of it.
         """
         questions = [m for m in messages if isinstance(m, Message) and m.role == "user"]
         if run.conversation_id is None or not questions:
@@ -12436,12 +12443,15 @@ class AgentRunnerService:
         await conversations.name_senders(questions, run.conversation_id)
         await conversations.attach_authors(questions)
         sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
-        named: dict[UUID, dict[str, Any]] = {}
+        named: defaultdict[UUID, dict[str, Any]] = defaultdict(dict)
         if not sees_members:
             for m in questions:
                 sender = getattr(m, "sender", None)
+                account = getattr(m, "author", None)
                 if sender is not None and sender.user_id != ctx.user_id:
                     named[m.id] = {"sender": None, "author": None}
+                elif account is not None and account.user_id not in (None, ctx.user_id):
+                    named[m.id] = {"author": account.model_copy(update={"user_id": None})}
         unsigned = [
             m
             for m in questions
@@ -12473,12 +12483,12 @@ class AgentRunnerService:
             author = authors.get(message.channel_identity_id)
             if starter is not None and starter.for_a_visitor:
                 account = accounts.get(message.run_id)
-                named[message.id] = {"asked_in_chat": account, "asked_by_visitor": account is None}
+                named[message.id] |= {"asked_in_chat": account, "asked_by_visitor": account is None}
             elif starter is not None and starter.user_id is not None:
                 if starter.user_id in people:
-                    named[message.id] = {"sender": ChatPerson.of(people[starter.user_id])}
+                    named[message.id] |= {"sender": ChatPerson.of(people[starter.user_id])}
             elif author is not None:
-                named[message.id] = {
+                named[message.id] |= {
                     "asked_in_chat": ChatAskerRead(
                         platform=author.platform, name=agent_run_repo.chat_account_name(author)
                     )

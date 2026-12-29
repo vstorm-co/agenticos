@@ -1055,6 +1055,7 @@ export interface ReactionGroup {
   count: number;
   /** Whether the reader is one of those who put it there. */
   mine: boolean;
-  /** The first few people who reacted, by name, the reader included. */
+  /** The first few people who reacted, by name, the reader included. Fewer than
+   *  reacted, or none, for a reader of a run who may not see members. */
   people: string[];
 }

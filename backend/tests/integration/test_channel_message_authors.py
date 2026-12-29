@@ -312,3 +312,36 @@ class TestTheRunPanel:
         assert [
             (*_names(q), q.asked_in_chat.name if q.asked_in_chat else None) for q in questions
         ] == [(None, None, None), (None, None, None), (None, "ada", "ada")]
+
+    @pytest.mark.security
+    async def test_a_reader_who_may_not_see_members_gets_no_id_behind_an_account(self, db) -> None:
+        thread = await _Thread.open(db)
+        reader = await _member(db, thread.organization, "Rita Reader")
+        nora = await _member(db, thread.organization, "Nora Lind")
+        hers = await _account(db, "nora.l", user=nora)
+        own = await _account(db, "rita.r", user=reader)
+        for account in (hers, own):
+            run = await thread.run(account, runs_as_agent=True)
+            await thread.say(account, run=run)
+        may_not = AuthContext(
+            user_id=reader.id,
+            organization_id=thread.organization.id,
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
+        )
+
+        def shown(
+            questions: list[RunTranscriptMessage],
+        ) -> list[tuple[str | None, uuid.UUID | None]]:
+            return [
+                (q.author and q.author.display_name, q.author and q.author.user_id)
+                for q in questions
+            ]
+
+        assert shown(await self._asked(thread, run)) == [
+            ("nora.l", nora.id),
+            ("rita.r", reader.id),
+        ]
+        hidden = await self._asked(thread, run, may_not)
+        assert shown(hidden) == [("nora.l", None), ("rita.r", reader.id)]
+        assert [q.asked_in_chat and q.asked_in_chat.name for q in hidden] == ["nora.l", "rita.r"]

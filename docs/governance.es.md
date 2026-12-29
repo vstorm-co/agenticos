@@ -1,5 +1,5 @@
 ---
-source_sha: "a8a2b9e7435b"
+source_sha: "e0a5bebd3e54"
 ---
 
 # Governance { #governance }
@@ -1137,7 +1137,8 @@ lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verif
 un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
 Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
 cualquiera puede escribir el nombre que quiera. Quien no tiene `members:view` no ve el
-nombre de otros miembros: sobre esa pregunta aparece «Prompt».
+nombre de otros miembros: sobre esa pregunta aparece «Prompt», y una reacción muestra
+cuántas personas la dejaron y solo nombra a quien lee.
 
 ### Qué muestran los agregados del dashboard { #what-the-dashboards-aggregates-show }
 
