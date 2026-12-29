@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "489fc11ad2f9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -762,7 +762,7 @@ Gdy połączenie zostanie zerwane, konsola działa jak dotąd i sama się ponown
 
 Wspólne pokoje, czaty projektowe i rozmowy udostępnione do edycji odtwarzają widoczne tury czatu zamiast ukrytych checkpointów modelu. Kolejny uczestnik nie dziedziczy prywatnych wyników narzędzi ani rozumowania poprzedniego autora; w razie potrzeby agent ponawia odczyt przez połączenia bieżącej osoby. Fork wspólnej rozmowy także pomija ukryty checkpoint. Prywatne czaty webowe i wiadomości bezpośrednie zachowują ustrukturyzowaną historię modelu.
 
-Prywatny checkpoint jest przypisany do agenta, rzeczywistych celów połączeń z modelami (w tym fallback) oraz kont, adresów i wersji autoryzacji MCP użytych w tej turze. Zmiana agenta, endpointu lub połączenia odtwarza historię z widocznych wiadomości zamiast wysyłać wcześniejsze ukryte wyniki narzędzi innemu odbiorcy.
+Prywatny checkpoint jest przypisany do agenta, rzeczywistych celów połączeń z modelami (w tym fallback), celów każdego drugiego modelu, który czyta rozmowę (każdego [recenzenta runu](governance.md#run-reviewers) oraz sędziego wywołań narzędzi albo [recenzenta zatwierdzeń](governance.md#approval-reviewer) z `include_conversation`), oraz kont, adresów i wersji autoryzacji MCP użytych w tej turze. Zmiana agenta, endpointu lub połączenia odtwarza historię z widocznych wiadomości zamiast wysyłać wcześniejsze ukryte wyniki narzędzi innemu odbiorcy.
 
 Starsze checkpointy bez tych danych także korzystają z widocznego zapisu. Oczekujący run nie wznowi się po zmianie celu: przywróć poprzednią konfigurację albo rozpocznij nową turę. Runy zaparkowane przed dodaniem informacji o odbiorcy wymagają ponownego uruchomienia.
 

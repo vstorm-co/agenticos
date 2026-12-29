@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "ce14ad0d55d8"
 ---
 
 # Governance { #governance }
@@ -1658,6 +1658,12 @@ und der Organisation geprüft und auf dem Run gebucht, bepreist als das Modell d
 Reviewers. Ein wegen des Budgets abgelehnter Aufruf wird übersprungen, und ein
 Reviewer, der scheitert, wird geloggt; keines von beiden lässt den Run scheitern.
 Ein Agent ohne Reviewer macht keine zusätzlichen Modellaufrufe.
+
+Das Modell eines Reviewers erhält die Unterhaltung, daher binden seine Ziele den
+[privaten Verlauf](console.md#chat) des Runs wie das Modell des Agents: Zieht sein
+Profil auf einen anderen Endpunkt, eine andere Verbindung oder einen anderen
+Fallback um, baut der nächste Turn auf dem sichtbaren Chat auf, und ein wartender
+Run muss neu beginnen.
 
 ### Code-Modus { #code-mode }
 

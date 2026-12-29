@@ -42,6 +42,21 @@ Two things are versioned separately from this file and worth knowing about:
   the end of the file. Before, every later row was read into that one cell, so the
   step handed on fewer rows than the file has. Text after a closing quote in the
   same cell (`"x"y`) is refused too, instead of being joined into `xy`.
+- A private conversation's hidden history now follows every run reviewer's
+  model, and the approval reviewer's when it reads the conversation, as it
+  follows the agent's own model. Moving such a reviewer's profile to another
+  endpoint, connection or fallback no longer sends earlier hidden tool results
+  to the new destination: the next turn starts from the visible chat. (#4325)
+
+### Upgrading
+
+- Agents with run reviewers, or with an approval reviewer that has
+  `include_conversation` on, cannot resume a run that was waiting for an
+  approval or an answer before the upgrade: it is refused with "This run's
+  agent or model destination changed after it paused". Finish or approve those
+  runs before upgrading, or start them again afterwards. The next chat turn of
+  such an agent rebuilds its history from the visible chat once. Other agents
+  are not affected.
 
 ## [1.134.0] - 2026-12-25
 

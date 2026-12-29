@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "ce14ad0d55d8"
 ---
 
 # Governance { #governance }
@@ -1570,6 +1570,11 @@ organización antes de hacerse y se anotan en el run, al precio del modelo del
 revisor. Una rechazada por el budget se omite, y un revisor que falla queda
 registrado; ninguna de las dos hace fallar el run. Un agente sin revisor no hace
 llamadas de modelo adicionales.
+
+El modelo de un revisor recibe la conversación, así que sus destinos vinculan el
+[historial privado](console.md#chat) del run como el modelo del agente: mover su
+perfil a otro endpoint, conexión o respaldo reconstruye el siguiente turno desde
+el chat visible, y una ejecución en espera tiene que empezar de nuevo.
 
 ### Modo código { #code-mode }
 

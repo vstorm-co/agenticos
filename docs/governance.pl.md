@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "ce14ad0d55d8"
 ---
 
 # Governance { #governance }
@@ -1563,6 +1563,11 @@ zostaną wykonane, i księgowane na runie po cenie modelu recenzenta. Wywołanie
 odrzucone z powodu budżetu jest pomijane, a recenzent, który zawiedzie, jest
 logowany; żadne z nich nie przerywa runu. Agent bez recenzenta nie wykonuje
 dodatkowych wywołań modelu.
+
+Model recenzenta dostaje rozmowę, więc jego cele wiążą
+[prywatną historię](console.md#chat) runu tak jak model agenta: przeniesienie
+jego profilu na inny endpoint, połączenie albo fallback odtwarza następną turę z
+widocznego czatu, a oczekujący run trzeba uruchomić od nowa.
 
 ### Tryb kodu { #code-mode }
 
