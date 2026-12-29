@@ -1,5 +1,5 @@
 ---
-source_sha: "a7a43b1aa7ac"
+source_sha: "c1b25d63fd54"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1607,10 +1607,10 @@ Die Quellenauswahl von Routinen und Workflows verlinkt ebenfalls auf die
 Ereignisquellen. Ausdrückliche Navigationseinstellungen für Organisationsrollen
 und persönliche Einstellungen gelten weiterhin.
 
-**Wissen** (Knowledge) ist standardmäßig geöffnet und enthält Knowledge bases, Tables,
+**Wissen** (Knowledge) ist standardmäßig eingeklappt und enthält Knowledge bases, Tables,
 Skills, Context und Documents. Die manuelle Wahl zwischen geöffnet und geschlossen
 wird gespeichert. **Überwachung** (Monitoring) enthält Activity und Background work und ist
-standardmäßig eingeklappt.
+ebenfalls standardmäßig eingeklappt.
 
 **Verbindungen** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) und
 **Organisation** (Organization: Organizations, Groups) bleiben einklappbar und speichern Ihre
