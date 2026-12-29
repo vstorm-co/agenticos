@@ -246,7 +246,7 @@ class ToolRuleReachService:
         changed: list[KeptWork] = []
         for item in dict.fromkeys(keep):
             one = listed.get((item.kind, item.id))
-            if one is None or one.token != item.token:
+            if one is None or one.token != item.review_token:
                 changed.append(item)
             else:
                 kept.append(one)
@@ -665,7 +665,7 @@ def _item(ctx: AuthContext, reached: _Reached) -> ReachedWork:
         agent_id=None if work.agent is None else work.agent.id,
         agent_name=None if work.agent is None else work.agent.name,
         workflow_id=None if work.workflow is None else work.workflow.id,
-        token=reached.token,
+        review_token=reached.token,
         suggested=reached.reason is None,
         not_suggested_reason=reached.reason,
         follows_published_agent=work.follows_published_agent,

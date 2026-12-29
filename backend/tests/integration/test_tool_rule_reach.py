@@ -317,7 +317,7 @@ class World:
 
 
 def _keep(*items: ReachedWork) -> list[dict[str, Any]]:
-    return [{"kind": item.kind, "id": item.id, "token": item.token} for item in items]
+    return [{"kind": item.kind, "id": item.id, "review_token": item.review_token} for item in items]
 
 
 def _unasked(connection: McpConnection, **fields: Any) -> OrgMcpServerRef:
@@ -1144,7 +1144,7 @@ class TestWhoIsTold:
 class TestTheToken:
     async def _token(self, world: World, **fields: Any) -> str:
         [item] = (await world.preview(**fields)).items
-        return item.token
+        return item.review_token
 
     async def test_the_same_list_gives_the_same_token(self, world: World) -> None:
         await world.routine()

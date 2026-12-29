@@ -57,8 +57,8 @@ class KeptWork(BaseModel):
 
     kind: Literal["routine", "workflow"]
     id: UUID
-    token: Fingerprint = Field(
-        description="The item's `token`. The save is refused when the item is another now"
+    review_token: Fingerprint = Field(
+        description="The item's `review_token`. The save is refused when the item is another now"
     )
 
 
@@ -199,7 +199,7 @@ class ReachedWork(BaseSchema):
     agent_id: UUID | None = Field(default=None, description="The routine's agent")
     agent_name: str | None = None
     workflow_id: UUID | None = None
-    token: Fingerprint = Field(description="Names the item exactly as it is shown here")
+    review_token: Fingerprint = Field(description="Names the item exactly as it is shown here")
     suggested: bool = Field(
         description=(
             "Offer it as kept. False when a consent would do more than let it go on as it "
