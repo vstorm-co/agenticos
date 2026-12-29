@@ -13,6 +13,8 @@ vi.mock("@/hooks", () => ({
 const others = vi.hoisted(() => ({
   value: { review: 0, suites: 0, suggestions: 0, settled: true },
 }));
+const pendingMock = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-pending-approvals", () => ({ usePendingApprovals: pendingMock }));
 vi.mock("@/hooks/use-waiting-on-me", async (original) => ({
   ...(await original<typeof import("@/hooks/use-waiting-on-me")>()),
   useWaitingOnMe: () => others.value,
@@ -36,6 +38,7 @@ function mount(canRun = true) {
 beforeEach(() => {
   useUsageStatsMock.mockReset();
   others.value = { review: 0, suites: 0, suggestions: 0, settled: true };
+  pendingMock.mockReturnValue({ count: 0, isLoading: false, error: null });
   user = { full_name: "Kacper Włodarczyk", email: "kacper@example.com" };
 });
 
@@ -56,14 +59,16 @@ describe("partOfDay and firstName", () => {
 
 describe("the Me view's header", () => {
   it("greets the person by name and sums up their period", () => {
+    // The queue they decide, not the one approval parked by their own runs.
     useUsageStatsMock.mockReturnValue({ usage: { total_runs: 73, pending_approvals: 1 } });
+    pendingMock.mockReturnValue({ count: 3, isLoading: false, error: null });
     mount();
 
     expect(screen.getByRole("heading")).toHaveTextContent(
       /(Good (morning|afternoon|evening)|Hello), Kacper/,
     );
     expect(screen.getByText(/73 times/)).toBeVisible();
-    expect(screen.getByText("1 action to approve")).toBeVisible();
+    expect(screen.getByText("3 actions to approve")).toBeVisible();
     expect(useUsageStatsMock).toHaveBeenCalledWith(
       { from: PERIOD.from, to: PERIOD.to },
       { scope: "own", enabled: true },
@@ -113,6 +118,18 @@ describe("the Me view's header", () => {
   it("claims nothing waits only once every list it reads has answered", () => {
     useUsageStatsMock.mockReturnValue({ usage: { total_runs: 4, pending_approvals: 0 } });
     others.value = { review: 0, suites: 0, suggestions: 0, settled: false };
+    mount();
+
+    expect(screen.getByText(/4 times/)).toBeVisible();
+    expect(screen.queryByText(/Nothing is waiting on you/)).toBeNull();
+  });
+
+  it.each([
+    ["is still loading", { count: 0, isLoading: true, error: null }],
+    ["failed to load", { count: 0, isLoading: false, error: new Error("offline") }],
+  ])("does not claim nothing waits while the approval queue %s", (_, pending) => {
+    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 4, pending_approvals: 0 } });
+    pendingMock.mockReturnValue(pending);
     mount();
 
     expect(screen.getByText(/4 times/)).toBeVisible();

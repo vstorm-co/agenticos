@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useUsageStats } from "@/hooks";
 import { useLocalClock } from "@/hooks/use-local-clock";
+import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
 import { useAuthStore } from "@/stores";
 import type { Period } from "@/lib/dashboard/period";
@@ -88,7 +89,9 @@ export function MeHeader({
   );
   const runs = usage?.total_runs ?? 0;
   const others = useWaitingOnMe();
-  const waiting = waitingOn(usage?.pending_approvals ?? 0, others).map(([kind, count]) =>
+  // The same queue the list under this sentence shows, not only the reader's own runs.
+  const approvals = usePendingApprovals();
+  const waiting = waitingOn(approvals.count, others).map(([kind, count]) =>
     t(`waiting.${kind}`, { count }),
   );
   const bold = (chunks: ReactNode) => <span className="text-foreground font-medium">{chunks}</span>;
@@ -103,7 +106,7 @@ export function MeHeader({
                   items: new Intl.ListFormat(locale, { type: "conjunction" }).format(waiting),
                   b: bold,
                 })
-              : others.settled && t("nothingWaiting")}
+              : others.settled && !approvals.isLoading && !approvals.error && t("nothingWaiting")}
           </>
         ) : (
           tPage("views.me.description")
