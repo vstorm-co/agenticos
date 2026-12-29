@@ -218,7 +218,7 @@ class RoutineFindingService:
             self.db,
             outcome,
             summary=item.title,
-            context_url=f"/chat/{conversation.id}",
+            context_url=f"/chat?id={conversation.id}",
             source_run_id=run.id,
             source_conversation_id=conversation.id,
         )

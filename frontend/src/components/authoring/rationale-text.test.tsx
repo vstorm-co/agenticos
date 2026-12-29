@@ -35,7 +35,10 @@ it("links a conversation inside the Improve wizard", () => {
       conversations={{ [SECOND]: "c2" }}
     />,
   );
-  expect(screen.getByRole("link", { name: "conversation 2" })).toHaveAttribute("href", "/chat/c2");
+  expect(screen.getByRole("link", { name: "conversation 2" })).toHaveAttribute(
+    "href",
+    "/chat?id=c2",
+  );
 });
 
 it("names a run by the label the improver read it under", () => {

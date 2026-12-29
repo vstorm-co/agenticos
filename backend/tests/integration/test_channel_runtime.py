@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.background_job import BackgroundJob
@@ -187,6 +187,24 @@ async def test_an_expired_or_unstarted_job_cannot_steer_as_the_active_worker(
     assert await jobs.lock_channel_message_lease(db, receipt_id=receipt)
     row.lease_until = datetime.now(UTC) - timedelta(seconds=1)
     await db.flush()
+    assert not await jobs.channel_message_is_running(db, receipt_id=receipt)
+    assert not await jobs.lock_channel_message_lease(db, receipt_id=receipt)
+
+
+async def test_a_lease_that_ended_since_the_transaction_began_has_ended(db: AsyncSession) -> None:
+    receipt = uuid4()
+    db.add(
+        BackgroundJob(
+            kind="process-channel-message",
+            pool="agent",
+            payload={"receipt_id": str(receipt)},
+            status="running",
+            max_attempts=1,
+            lease_until=await db.scalar(select(func.clock_timestamp())),
+        )
+    )
+    await db.flush()
+
     assert not await jobs.channel_message_is_running(db, receipt_id=receipt)
     assert not await jobs.lock_channel_message_lease(db, receipt_id=receipt)
 

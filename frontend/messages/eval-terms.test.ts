@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import de from "./de.json";
+import en from "./en.json";
 import terms from "./eval-terms.json";
 import pl from "./pl.json";
+import uk from "./uk.json";
 
 /**
  * That the eval screens say one word for one thing in Polish and German.
@@ -173,5 +175,46 @@ describe("eval terminology", () => {
     ["de", de as Catalog, MIXED.de],
   ])("in %s, says one word for one thing on the eval screens", (_locale, catalog, mixed) => {
     expect(offences(catalog, mixed)).toEqual([]);
+  });
+});
+
+/** The other places in the console that speak of a dataset's cases. */
+const UK_SCOPE = [...SCOPE, "notifications.kind.evalReason.", "stepFailure.", "workflows.evals."];
+
+/** Keys where the English "case" is a letter case, so "регістр" is right. */
+const LETTER_CASE = [
+  "agents.variableNameRule",
+  "evals.case.expect.check.",
+  "pages.agents.discoveryHelp",
+  "pages.settings.useStrongUniquePassword",
+];
+
+/** Keys that speak of a dataset's case in English and do not say "випадок" in Ukrainian. */
+function unnamedCases(english: Catalog, ukrainian: Catalog): string[] {
+  const translated = new Map(flatten(ukrainian));
+  return flatten(english)
+    .filter(([key]) => UK_SCOPE.some((prefix) => key.startsWith(prefix)))
+    .filter(([key]) => !LETTER_CASE.some((prefix) => key.startsWith(prefix)))
+    .filter(([, value]) => /\bcases?\b/i.test(prose(value)))
+    .map(([key]) => [key, prose(translated.get(key) ?? "")] as const)
+    .filter(([, value]) => !/випад/i.test(value) || /регістр/i.test(value))
+    .map(([key]) => key);
+}
+
+describe("an eval case in Ukrainian", () => {
+  it.each([
+    ["datasets.addCase", "Add case", "Додати регістр"],
+    [
+      "datasets.caseCount",
+      "{count, plural, one {# case} other {# cases}}",
+      "{count, plural, one {# регістр} few {# випадки} other {# випадків}}",
+    ],
+    ["stepFailure.step.no_scorer", "No case is scored", "Приклад не оцінено"],
+  ])("refuses %s reading %j as %j", (key, english, ukrainian) => {
+    expect(unnamedCases(single(key, english), single(key, ukrainian))).toEqual([key]);
+  });
+
+  it("is one word on every screen that names one", () => {
+    expect(unnamedCases(en, uk)).toEqual([]);
   });
 });
