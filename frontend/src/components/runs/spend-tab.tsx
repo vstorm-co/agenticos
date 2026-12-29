@@ -226,6 +226,8 @@ export function SpendTab({
             <AgentAvatar
               agentId={row.agent_id}
               slug={row.agent_slug}
+              hasAvatar={row.agent_has_avatar}
+              colorSlot={row.agent_avatar_color}
               size="sm"
               className="h-5 w-5"
             />

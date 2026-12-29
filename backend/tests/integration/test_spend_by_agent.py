@@ -125,6 +125,27 @@ class TestWhatARowSays:
         assert rows["Billing clerk"].cost_usd == Decimal("1.50")
         assert rows["Billing clerk"].run_count == 2
 
+    async def test_the_agents_own_picture_and_colour_come_with_it(self, db) -> None:
+        org, owner = await _org(db)
+        pictured = await _agent(db, org, name="Pictured")
+        pictured.avatar_url = "avatars/pictured.png"
+        coloured = await _agent(db, org, name="Coloured")
+        coloured.avatar_color = 4
+        plain = await _agent(db, org, name="Plain")
+        for agent in (pictured, coloured, plain):
+            await _run(db, org, agent, cost="1.00", cache_busts=1)
+        faces = {"Pictured": (True, None), "Coloured": (False, 4), "Plain": (False, None)}
+
+        rows = await _rows(db, org, owner)
+        collapses = await AgentRunnerService(db).cache_collapses(
+            _ctx(org, owner), since=datetime.now(UTC) - timedelta(days=30)
+        )
+
+        assert {
+            name: (row.agent_has_avatar, row.agent_avatar_color) for name, row in rows.items()
+        } == faces
+        assert {row[1]: row[8:] for row in collapses} == faces
+
     async def test_the_cap_comes_off_the_published_spec(self, db) -> None:
         org, owner = await _org(db)
         capped = await _agent(db, org, name="Capped", cap=50.0)

@@ -283,6 +283,38 @@ function agentRow(overrides: Partial<CostByAgent> = {}): CostByAgent {
 }
 
 describe("the agent facet, which is the tab's opening view", () => {
+  it("draws the picture and the colour each agent was given, in both tables", async () => {
+    const pictured = { agent_id: "a-1", agent_name: "Pictured", agent_has_avatar: true };
+    const coloured = { agent_id: "a-2", agent_name: "Coloured", agent_avatar_color: 4 };
+    const cache = {
+      agent_slug: "analyst",
+      model_label: null,
+      busts: 1,
+      expiries: 0,
+      missed_tokens: 10,
+      run_count: 1,
+    };
+    serve({
+      by_agent: [agentRow(pictured), agentRow(coloured)],
+      cache_by_agent_model: [
+        { ...cache, ...pictured },
+        { ...cache, ...coloured },
+      ],
+    });
+
+    const { container } = render(<Tab />, { wrapper });
+    await screen.findAllByText("Pictured");
+
+    const faces = (id: string) => [...container.querySelectorAll(`[data-agent-avatar="${id}"]`)];
+    expect(faces("a-1")).toHaveLength(2);
+    // An uploaded picture is waited for, so no generated face stands in for it.
+    for (const face of faces("a-1")) expect(face.querySelector("svg")).toBeNull();
+    expect(faces("a-2")).toHaveLength(2);
+    for (const face of faces("a-2")) {
+      expect(face.querySelector("g.mo-root path")).toHaveStyle({ fill: "var(--avatar-4)" });
+    }
+  });
+
   it("names the agent, which is what the row is", async () => {
     // It rendered `model_label` here once, which this endpoint sends as null on
     // every row - so the column read "-" all the way down. Before the backend

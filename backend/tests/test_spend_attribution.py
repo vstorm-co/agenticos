@@ -72,7 +72,7 @@ class TestAggregation:
 
     @pytest.mark.anyio
     async def test_cache_collapses_are_read_per_agent_and_model_in_the_callers_org(self):
-        rows = [(uuid.uuid4(), "Clerk", "clerk", "gpt-4.1", 2, 0, 900, 1)]
+        rows = [(uuid.uuid4(), "Clerk", "clerk", "gpt-4.1", 2, 0, 900, 1, False, None)]
         ctx = _ctx()
         with patch(
             f"{RUNNER}.agent_run_repo.cache_collapses", new=AsyncMock(return_value=rows)

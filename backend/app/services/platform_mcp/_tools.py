@@ -1659,14 +1659,22 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         since = midnight - timedelta(days=days)
         spend = await api.request("GET", "/spend", params={"from": since.isoformat()})
-        # An answer past the size limit is cut to its totals, so rows carry no empty fields.
+        # An answer past the size limit is cut to its totals, so rows carry no empty fields
+        # and nothing that only draws an agent's face.
+        face = ("agent_has_avatar", "agent_avatar_color")
         spend["by_agent"] = [
             {
                 key: value
                 for key, value in row.items()
-                if value is not None and (not key.startswith("background_") or Decimal(value))
+                if key not in face
+                and value is not None
+                and (not key.startswith("background_") or Decimal(value))
             }
             for row in spend["by_agent"]
+        ]
+        spend["cache_by_agent_model"] = [
+            {key: value for key, value in row.items() if key not in face}
+            for row in spend["cache_by_agent_model"]
         ]
         return spend
 

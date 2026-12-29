@@ -590,6 +590,9 @@ export interface CostByAgent {
   agent_slug: string;
   /** The agent's name. Null only on the usage email's rows, which group by model. */
   agent_name: string | null;
+  /** The face the agent was given. Older servers do not say. */
+  agent_has_avatar?: boolean;
+  agent_avatar_color?: number | null;
   /** The model, on the usage email's per-model rows only. Null on the Spend tab. */
   model_label: string | null;
   cost_usd: string;
@@ -685,6 +688,9 @@ export interface CacheByAgentModel {
   agent_id: string;
   agent_slug: string;
   agent_name: string;
+  /** The face the agent was given. Older servers do not say. */
+  agent_has_avatar?: boolean;
+  agent_avatar_color?: number | null;
   model_label: string | null;
   busts: number;
   expiries: number;

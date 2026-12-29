@@ -2003,6 +2003,8 @@ class AgentSpendRow:
     agent_slug: str
     """The handle, which is what the generated face beside this row is drawn
     from - so the spend table draws the same picture every other surface does."""
+    agent_has_avatar: bool
+    agent_avatar_color: int | None
     cost_usd: Decimal
     run_count: int
     partial_run_count: int
@@ -2072,6 +2074,8 @@ async def spend_by_agent(
             Agent.id,
             Agent.name,
             Agent.slug,
+            Agent.avatar_url.is_not(None),
+            Agent.avatar_color,
             func.coalesce(func.sum(AgentRun.cost_usd).filter(top_level), 0),
             func.count(AgentRun.id).filter(top_level),
             func.count(AgentRun.id).filter(top_level, AgentRun.cost_is_partial)
@@ -2099,7 +2103,7 @@ async def spend_by_agent(
             # agent whose only runs predate the window leaks in as a $0.00 line.
             or_(and_(*window), AgentRun.started_at >= month_since),
         )
-        .group_by(Agent.id, Agent.name, Agent.slug, cap.as_float())
+        .group_by(Agent.id, cap.as_float())
         .order_by(func.coalesce(func.sum(AgentRun.cost_usd).filter(top_level), 0).desc())
     )
     return [
@@ -2107,6 +2111,8 @@ async def spend_by_agent(
             agent_id=agent_id,
             agent_name=name,
             agent_slug=slug,
+            agent_has_avatar=has_avatar,
+            agent_avatar_color=avatar_color,
             cost_usd=Decimal(cost),
             run_count=runs,
             partial_run_count=unpriced,
@@ -2120,6 +2126,8 @@ async def spend_by_agent(
             agent_id,
             name,
             slug,
+            has_avatar,
+            avatar_color,
             cost,
             runs,
             unpriced,
@@ -2138,12 +2146,13 @@ async def cache_collapses(
     organization_id: UUID,
     since: datetime,
     until: datetime | None = None,
-) -> list[tuple[UUID, str, str, str | None, int, int, int, int]]:
+) -> list[tuple[UUID, str, str, str | None, int, int, int, int, bool, int | None]]:
     """Prompt-cache busts and expiries per agent and model over a window (#2109).
 
     Returns (agent_id, agent_name, agent_slug, model_label, busts, expiries,
-    missed_tokens, run_count) rows, for pairs with at least one of either, most
-    busts first. Every run counts, a delegate's too: each row is its own requests.
+    missed_tokens, run_count, agent_has_avatar, agent_avatar_color) rows, for
+    pairs with at least one of either, most busts first. Every run counts, a
+    delegate's too: each row is its own requests.
     """
     collapsed = or_(AgentRun.cache_busts > 0, AgentRun.cache_expiries > 0)
     busts = func.sum(AgentRun.cache_busts)
@@ -2157,6 +2166,8 @@ async def cache_collapses(
             func.sum(AgentRun.cache_expiries),
             func.sum(AgentRun.cache_missed_tokens),
             func.count(AgentRun.id),
+            Agent.avatar_url.is_not(None),
+            Agent.avatar_color,
         )
         .join(Agent, Agent.id == AgentRun.agent_id)
         .where(
@@ -2165,12 +2176,12 @@ async def cache_collapses(
             *([] if until is None else [AgentRun.started_at <= until]),
             collapsed,
         )
-        .group_by(Agent.id, Agent.name, Agent.slug, AgentRun.model_label)
+        .group_by(Agent.id, AgentRun.model_label)
         .order_by(busts.desc(), Agent.name)
     )
     return [
-        (agent_id, name, slug, model, int(b), int(e), int(missed), int(runs))
-        for agent_id, name, slug, model, b, e, missed, runs in result.all()
+        (agent_id, name, slug, model, int(b), int(e), int(missed), int(runs), has_avatar, color)
+        for agent_id, name, slug, model, b, e, missed, runs, has_avatar, color in result.all()
     ]
 
 

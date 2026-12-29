@@ -26,6 +26,8 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
         agent_id=uuid4(),
         agent_name="Billing clerk",
         agent_slug="billing-clerk",
+        agent_has_avatar=True,
+        agent_avatar_color=4,
         cost_usd=Decimal("1.50"),
         run_count=40,
         partial_run_count=3,
@@ -42,7 +44,11 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
         spend_by_provider=AsyncMock(return_value=[]),
         spend_by_key=AsyncMock(return_value=[]),
         spend_by_day=AsyncMock(return_value=[]),
-        cache_collapses=AsyncMock(return_value=[]),
+        cache_collapses=AsyncMock(
+            return_value=[
+                (row.agent_id, "Billing clerk", "billing-clerk", "gpt-4.1", 2, 1, 900, 3, True, 4)
+            ]
+        ),
     )
     app.dependency_overrides[deps.get_agent_runner_service] = lambda: service
     app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
@@ -57,6 +63,8 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
             "agent_id": str(row.agent_id),
             "agent_name": "Billing clerk",
             "agent_slug": "billing-clerk",
+            "agent_has_avatar": True,
+            "agent_avatar_color": 4,
             "model_label": None,
             "cost_usd": "1.50",
             "run_count": 40,
@@ -66,5 +74,19 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
             "background_partial_run_count": 1,
             "month_to_date_usd": "2.00",
             "monthly_cap_usd": "10.0",
+        }
+    ]
+    assert answer.json()["cache_by_agent_model"] == [
+        {
+            "agent_id": str(row.agent_id),
+            "agent_name": "Billing clerk",
+            "agent_slug": "billing-clerk",
+            "agent_has_avatar": True,
+            "agent_avatar_color": 4,
+            "model_label": "gpt-4.1",
+            "busts": 2,
+            "expiries": 1,
+            "missed_tokens": 900,
+            "run_count": 3,
         }
     ]
