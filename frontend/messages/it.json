@@ -3443,6 +3443,7 @@
       "heading": "Agent",
       "thinking": "Sta pensando",
       "waitingApproval": "Aspetta la tua approvazione",
+      "waitingOthers": "Deve approvare qualcun altro",
       "waitingAnswer": "Ha una domanda per te",
       "stopped": "Interrotto",
       "done": "Risposta pronta",
@@ -3874,7 +3875,7 @@
           "description": "Esegui un agent qualsiasi: qui compare la tua cronologia, visibile solo a te.",
           "title": "Ancora nessun tuo run"
         },
-        "pending": "{count} dei tuoi run sono in attesa della decisione di qualcuno",
+        "pending": "{count, plural, one {# dei tuoi run è} other {# dei tuoi run sono}} in attesa della decisione di qualcuno",
         "title": "La tua attività",
         "unit": "run avviati da te in questo periodo",
         "description": "I tuoi run e ciò che aspetta una decisione."
@@ -4735,6 +4736,7 @@
       "eveningNamed": "Buonasera, {name}",
       "ran": "I tuoi agent hanno eseguito <b>{runs, plural, =0 {0 attività} =1 {1 attività} other {# attività}}</b> in questo periodo.",
       "nothingWaiting": "Non c'è nulla che ti aspetta.",
+      "runsWaiting": "{count, plural, one {# dei tuoi run è} other {# dei tuoi run sono}} in attesa della decisione di qualcuno.",
       "waitingOn": "Hai <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# domanda a cui rispondere} other {# domande a cui rispondere}}",
@@ -9728,6 +9730,7 @@
       "resumeFailed": "Impossibile riprendere il run.",
       "resumeRun": "Riprendi",
       "runCouldNotBeRead": "Impossibile leggere questo run",
+      "runNeedsPermission": "Per leggere un run serve il permesso runs:view, che questo account non ha. Chiedi a un amministratore di questa organizzazione.",
       "runCount": "{count, plural, =1 {1 run} other {# run}}",
       "runDetail": "Dettaglio run",
       "runHistory2": "Cronologia dei run",
