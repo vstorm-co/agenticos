@@ -23,6 +23,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Give the CodeQL analysis 30 minutes. The Python analysis takes 12 to 20, so on
   a slow runner the 20-minute limit cancelled it and blocked the merge. (#4389)
+- Balance the four backend test jobs in CI. The slowest took about 40 minutes
+  at worst, because one or two pytest workers ran every migration test while
+  the others sat idle; tests are now handed out one at a time, and the recorded
+  test durations are refreshed. (#4394)
 
 ## [1.134.0] - 2026-12-25
 
