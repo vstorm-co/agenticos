@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 
+import type { AgentRun, AgentRunList } from "../src/types/runs";
 import { AUTH_STATE, pageHeading } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
@@ -100,4 +101,54 @@ test.describe("Activity", () => {
     await expect(empty).toHaveCount(1);
     await expect(empty).toBeVisible();
   });
+
+  for (const way of ["its close button", "Back"] as const) {
+    test(`closing a run with ${way} keeps what was chosen beside it`, async ({ page }) => {
+      const run: AgentRun = {
+        id: "00000000-0000-4000-8000-000000000003",
+        agent_id: "00000000-0000-4000-8000-000000000001",
+        agent_version_id: null,
+        user_id: null,
+        surface: "web",
+        status: "completed",
+        model_label: null,
+        provider: null,
+        input_tokens: 40,
+        output_tokens: 10,
+        cost_usd: "0.05",
+        cost_is_partial: false,
+        logfire_trace_id: null,
+        error: null,
+        preview: "Compare the renewal terms for the next quarter.",
+        down_rated: false,
+        conversation_id: null,
+        modality: "text",
+        voice_chain: null,
+        started_at: "2026-11-01T10:00:00Z",
+        ended_at: "2026-11-01T10:00:01Z",
+        parent_run_id: null,
+        subagent_task_id: null,
+      };
+      const runs: AgentRunList = {
+        items: [run],
+        total: 1,
+        background_left_out: { run_count: 3, cost_usd: "0.42", partial_run_count: 0 },
+      };
+      await page.route(/\/api\/runs(?:\?|$)/, (route) => route.fulfill({ json: runs }));
+      await page.goto("/runs");
+      await page.getByRole("cell", { name: "Completed" }).click();
+      const detail = page.getByRole("complementary", { name: "Run detail" });
+      await expect(detail).toBeVisible();
+      await expect(page).toHaveURL(`/runs?run=${run.id}`);
+
+      await page.getByRole("button", { name: "Show it", exact: true }).click();
+      await expect(page).toHaveURL(`/runs?run=${run.id}&background=show`);
+      if (way === "Back") await page.goBack();
+      else await page.getByRole("button", { name: "Close the run detail" }).click();
+
+      await expect(detail).toHaveCount(0);
+      await expect(page).toHaveURL("/runs?background=show");
+      await expect(page.getByRole("button", { name: "Leave it out", exact: true })).toBeVisible();
+    });
+  }
 });

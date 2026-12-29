@@ -87,6 +87,7 @@ const PAGE_SIZE = 50;
 function listed(rows: AgentRun[], asked: Record<string, string>) {
   const matching = rows.filter(
     (row) =>
+      (!asked.agent_id || row.agent_id === asked.agent_id) &&
       (!asked.surface || row.surface === asked.surface) &&
       (!asked.status || asked.status.split(",").includes(row.status)) &&
       (!asked.source || !PLATFORM_WORK.has(row.id)),
@@ -161,13 +162,14 @@ const rowNames = () =>
 const badge = () => screen.getByRole("tab", { name: /^Runs/ }).textContent;
 const line = () => screen.queryByText(/^Platform work is /)?.textContent ?? null;
 
-/** Pick a surface in the filters, which stay open for the next one. */
-async function chooseSurface(name: string) {
-  const surface = () => screen.queryByRole("combobox", { name: "Filter by surface" });
-  if (surface() === null) await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  await userEvent.click(surface()!);
+/** Pick one of a filter's options; the filters stay open for the next one. */
+async function choose(filter: string, name: string) {
+  const picker = () => screen.queryByRole("combobox", { name: filter });
+  if (picker() === null) await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  await userEvent.click(picker()!);
   await userEvent.click(await screen.findByRole("option", { name }));
 }
+const chooseSurface = (name: string) => choose("Filter by surface", name);
 
 /** What the list was last asked. */
 const asked = () =>
@@ -296,10 +298,10 @@ describe("platform work on Activity", () => {
   });
 
   it.each([
-    ["", "Show it", "Platform work is included. Leave it out"],
-    ["background=show", "Leave it out", "Platform work is left out: 2 runs, $0.42. Show it"],
+    ["", "Show it", "Platform work is included. Leave it out", { background: "show" }],
+    ["background=show", "Leave it out", "Platform work is left out: 2 runs, $0.42. Show it", {}],
   ])("stays as chosen beside an open run once that run is closed, from ?%s", async (...row) => {
-    const [query, press, said] = row;
+    const [query, press, said, kept] = row;
     await open(query);
     await userEvent.click((await screen.findAllByTitle("Chat"))[0]!);
     expect(await screen.findByRole("complementary", { name: "Run detail" })).toBeVisible();
@@ -308,9 +310,30 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(line()).toBe(said));
     await userEvent.click(screen.getByRole("button", { name: "Close the run detail" }));
 
-    await waitFor(() => expect(address()).not.toHaveProperty("run"));
+    await waitFor(() => expect(address()).toEqual(kept));
     expect(screen.queryByRole("complementary", { name: "Run detail" })).toBeNull();
     expect(line()).toBe(said);
+  });
+
+  it("leaves the filters chosen beside an open run once that run is closed", async () => {
+    serve([CHAT, { ...WATCH, agent_id: "agent-2" }], ["runs:view", "agents:view"]);
+    const answer = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/agents"
+        ? { items: [{ id: "agent-2", name: "Scout", slug: "scout" }], total: 1 }
+        : answer(path, options),
+    );
+    await open();
+    await userEvent.click((await screen.findAllByTitle("Chat"))[0]!);
+    expect(await screen.findByRole("complementary", { name: "Run detail" })).toBeVisible();
+
+    await choose("Filter by agent", "Scout");
+    await chooseSurface("Proactive");
+    await userEvent.click(screen.getByRole("button", { name: "Close the run detail" }));
+
+    await waitFor(() => expect(address()).toEqual({ agent: "agent-2", surface: "proactive" }));
+    await waitFor(() => expect(rowNames()).toEqual(["Watch"]));
+    expect(asked()).toMatchObject({ agent_id: "agent-2", surface: "proactive" });
   });
 
   it("says nothing about a list it has no answer for yet", async () => {
