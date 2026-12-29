@@ -1053,7 +1053,8 @@ list: the member, the channel account with the note that nobody verified it, or 
 anonymous participant. "You" stands only above the reader's own questions. A read
 with `for_model=true` leaves these names out, because anybody can type any name into
 a channel account. A reader without `members:view` sees no other member's name: that
-question says "Prompt".
+question says "Prompt", and a reaction shows how many people left it and names only
+the reader.
 
 ### What the dashboard's aggregates show
 
