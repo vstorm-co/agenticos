@@ -1950,7 +1950,9 @@ describe("the chat container - @-mentions (#2189)", () => {
       useConversationStore.getState().setCurrentMessages(history);
       mount();
       if (source.endsWith("-file")) {
-        await screen.findByText("Model not found");
+        // The controls come with the right to write, and Retry would come with them.
+        await screen.findByRole("button", { name: "Chat controls" });
+        expect(screen.getByText("Model not found")).toBeVisible();
         expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
         return;
       }
