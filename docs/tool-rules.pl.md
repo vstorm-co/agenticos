@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "a967efcd657f"
+source_sha: "ca4bf4cacaf0"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -136,6 +136,60 @@ czego:
 | `arguments_unchecked` | Narzędzie nie opisuje swoich argumentów, więc ich nazw nie sprawdzono |
 | `runs_locally` | Narzędzie może uruchamiać sam provider modelu. Reguła sprawia, że uruchamia je AgenticOS, zob. [niżej](#what-the-model-provider-runs) |
 
+### Zobacz, co reguła zatrzyma, zanim ją zapiszesz { #before-you-save }
+
+Rutyna albo workflow, które używały narzędzia bez pytania, zatrzymują się na regule od
+chwili jej zapisania. Najpierw sprawdź, które to są:
+
+- `POST /api/v1/tool-rules/preview` dla nowej reguły,
+- `POST /api/v1/tool-rules/{id}/preview` dla zmiany reguły.
+
+Wyślij to, co chcesz zapisać. Nic nie zostanie zapisane. Odpowiedź podaje w `items` każdą
+aktywną rutynę i każdy opublikowany workflow, które dziś używają narzędzia bez pytania
+kogokolwiek. Nie ma w niej tego, co już pyta, bo tam reguła niczego nie zmienia. Warunki
+nie są porównywane z żadnym wywołaniem, więc na liście jest też to, czego wywołania mogą
+ich nigdy nie spełnić.
+
+Żeby część z tego działała dalej, wymień te pozycje w `keep` przy zapisie:
+
+```json
+{
+  "decision": "ask",
+  "tool": {
+    "source": "mcp",
+    "connection_id": "6b0f1c1e-3a53-4e0f-9a43-5a2f6f0a7c11",
+    "tool": "send_email"
+  },
+  "keep": [
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "token": "..."}
+  ]
+}
+```
+
+Każda staje się Twoją [zgodą](#standing-consent), więc potrzebujesz tego samego, co przy
+każdej zgodzie. `can_consent` mówi, czy to masz. Jeśli pozycja wygląda inaczej, niż
+w podglądzie, zapis jest odrzucany z kodem 409, nic się nie zapisuje, a odpowiedź podaje
+tę pozycję.
+
+| W odpowiedzi | Znaczenie |
+|---|---|
+| `suggested` | `false`, gdy zgoda pozwoliłaby na więcej niż dziś, bo część wywołań teraz pyta albo jest odrzucana |
+| `follows_published_agent` | Używana jest opublikowana wersja agenta, więc zgoda obejmuje też instrukcje napisane później |
+| `not_listed` | Ile jest ich jeszcze. Jeden podgląd pokazuje 500, a reszty reguła też dotyczy |
+| `hidden` | Ile jest jeszcze takich, których nie możesz otworzyć. Reguła ich dotyczy |
+| `unlisted_accounts` | Ile kont na serwerze nie ma znanych narzędzi. Przetestuj ich połączenia i sprawdź ponownie, bo tego, co ich używa, nie ma na liście |
+
+Zmiana reguły kończy wszystkie zgody na nią. Podgląd zmiany pokazuje więc także to, co
+działa na podstawie takiej zgody, a `keep` udziela nowej.
+
+**Kto się dowiaduje.** Twórca każdej rutyny i osoba, która opublikowała każdy workflow
+zatrzymany przez regułę, dostają jedno powiadomienie, najwyżej z pięcioma nazwami. Gdy
+osoba publikująca odeszła z organizacji, dostaje je właściciel workflow. Powiadomienie nie
+pokazuje warunków reguły.
+
+Lista i powiadomienia obejmują tylko rutyny i workflow. Reguła obejmuje też czaty, kanały,
+obserwacje i ewaluacje.
+
 ## Co obejmuje reguła { #what-a-rule-holds }
 
 - **Każdego agenta**, gdziekolwiek działa: czat, kanały, głos, API, embedy, rutyny,
@@ -256,6 +310,18 @@ zawsze pyta.
 `"every_time": true` sprawia, że reguła pyta przy każdym wywołaniu, także w rutynach i
 workflow. Żadna zgoda na nią nie działa, również udzielona wcześniej.
 
+### Prośba o zgodę { #asking-for-a-consent }
+
+Twórca rutyny albo osoba edytująca workflow często nie może wyrazić zgody. Może jednak
+poprosić tych, którzy mogą: `POST` na adres listy z `/request` na końcu, z zalogowanej
+sesji w konsoli. Każdy, kto ma `approvals:decide` i może otworzyć agenta albo workflow,
+dostaje powiadomienie. Mówi ono, kto prosi, o jakie narzędzia i w której rutynie albo
+workflow. Nie pokazuje warunków reguły.
+
+O tę samą listę można poprosić raz dziennie, a jedna osoba może prosić 10 razy na godzinę.
+Gdy nie ma na co się zgodzić albo nie ma kogo poprosić, prośba jest odrzucana, a `reason`
+mówi dlaczego.
+
 ### Co kończy zgodę { #what-ends-a-consent }
 
 - **Zmiana reguły**, dowolna, albo jej usunięcie.
@@ -279,7 +345,8 @@ Każda reguła napisana, zmieniona lub usunięta trafia do
 `tool_rule.deleted`) razem z całą treścią, a przy zmianie także z poprzednią. Tak samo
 każda zgoda udzielona lub cofnięta (`tool_rule.consent_given`,
 `tool_rule.consent_revoked`), z narzędziem, hostem serwera oraz rutyną albo wersją
-workflow.
+workflow. Jest tam też prośba o zgodę (`tool_rule.consent_requested`), z narzędziami
+i liczbą poproszonych osób.
 
 Wywołanie wykonane na podstawie zgody widać wśród zatwierdzeń, z argumentami i osobą,
 która się zgodziła. Jest tam też wywołanie agenta odrzucone przez regułę. Jest i takie,
