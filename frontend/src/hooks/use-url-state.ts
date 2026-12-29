@@ -70,8 +70,15 @@ export function useUrlOverlay(
   // By the time `popstate` fires, the address is already the entry gone back to.
   const left = useRef<URL | null>(null);
   useEffect(() => {
-    const ours = keepParams && appHistoryState()[OVERLAY_ENTRY] === key;
-    left.current = ours ? new URL(window.location.href) : null;
+    if (!keepParams) return;
+    if (appHistoryState()[OVERLAY_ENTRY] === key) {
+      left.current = new URL(window.location.href);
+      return;
+    }
+    // The router hears of Back first and can draw the page before `onTraverse` runs,
+    // so the address is let go of only once that event is over.
+    const over = window.setTimeout(() => (left.current = null));
+    return () => window.clearTimeout(over);
   });
   // Back can return before the router ever renders the pushed parameter. Its
   // unchanged value then cannot clear the optimistic overlay by itself.
@@ -86,10 +93,8 @@ export function useUrlOverlay(
   });
   useEffect(() => {
     const traversed = () => onTraverse();
-    // Captured, to run before the router's own listener. That one draws the page gone
-    // back to at once, and the address left behind would be lost.
-    window.addEventListener("popstate", traversed, true);
-    return () => window.removeEventListener("popstate", traversed, true);
+    window.addEventListener("popstate", traversed);
+    return () => window.removeEventListener("popstate", traversed);
   }, []);
   // The object already being closed: a dialog can report closing twice before Back lands.
   const closing = useRef<string | null>(null);

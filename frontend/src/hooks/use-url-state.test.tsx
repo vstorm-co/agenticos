@@ -326,6 +326,20 @@ describe("a page that keeps its parameters when the object is closed", () => {
     expect(window.location.search).toBe("?status=completed");
   });
 
+  it("leaves a page alone that was opened over the object", async () => {
+    await chooseBesideAnOpenRun(true);
+    act(() => {
+      window.history.pushState({}, "", "/runs");
+      router();
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    window.history.pushState({}, "", "/runs?tab=spend");
+
+    await landed(() => window.history.back());
+
+    expect(window.location.search).toBe("");
+  });
+
   it("goes back to the page as it was unless the page asks", async () => {
     await chooseBesideAnOpenRun();
 
