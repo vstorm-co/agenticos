@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Use TrustedRouter as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker reads its public list
+  before a key is stored. Set token prices on the profile to use a spending
+  limit.
+
 ## [1.134.0] - 2026-12-25
 
 ### Added

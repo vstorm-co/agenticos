@@ -417,6 +417,18 @@ class _OpenCodeGoProvider(OpenAICompatibleProvider):
         )
 
 
+class _TrustedRouterProvider(OpenAICompatibleProvider):
+    """TrustedRouter, told the application's name so its usage is attributed to it.
+
+    The name is a client default, so an `X-Title` in a profile's `extra_headers`
+    still wins.
+    """
+
+    def __init__(self, *, api_key: str, base_url: str) -> None:
+        super().__init__("trustedrouter", base_url=base_url, api_key=api_key)
+        self._client = self._client.with_options(default_headers={"X-Title": "AgenticOS"})
+
+
 class _EndpointOpenRouterProvider(OpenRouterProvider):
     """Keep OpenRouter's native model handling and SDK-owned client lifecycle."""
 
@@ -475,6 +487,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "worldrouter": "https://inference-api.worldrouter.ai/v1",
     "cheaper_inference": "https://api.cheaperinference.com/v1",
     "hopscotch": "https://api.hopscotchlabs.ai/v1",
+    "trustedrouter": "https://api.trustedrouter.com/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -497,6 +510,7 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "cheaper_inference",
         "worldrouter",
         "hopscotch",
+        "trustedrouter",
     }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
@@ -585,6 +599,12 @@ PROVIDERS: dict[str, ProviderSpec] = {
             model_prefix="openai-chat",
         ),
         _api_key("hopscotch", "Hopscotch", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key(
+            "trustedrouter",
+            "TrustedRouter",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+        ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
         # A CLIProxyAPI gateway the operator or person runs: it holds account
@@ -919,6 +939,11 @@ def _build_provider(
                 api_key=secret.api_key.get_secret_value(),
                 base_url=credential.base_url or default,
                 session=session or uuid4().hex,
+            )
+        if spec.id == "trustedrouter":
+            return _TrustedRouterProvider(
+                api_key=secret.api_key.get_secret_value(),
+                base_url=credential.base_url or default,
             )
         # A compatible API is a different history authority, not an OpenAI proxy.
         return OpenAICompatibleProvider(

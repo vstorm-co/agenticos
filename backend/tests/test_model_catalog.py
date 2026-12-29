@@ -1352,6 +1352,51 @@ async def test_bf16_listing_reads_names_context_and_output_modalities() -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("base_url", [None, "https://trustedrouter.example/v1/"])
+async def test_trustedrouter_lists_its_public_text_models_without_the_key(
+    base_url: str | None,
+) -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek/deepseek-v4-flash",
+                        "name": "DeepSeek: DeepSeek V4 Flash",
+                        "context_length": 1048576,
+                        "architecture": {"output_modalities": ["text"]},
+                    }
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for(
+                "trustedrouter", api_key="trustedrouter-test-key", base_url=base_url
+            )
+    assert source == "live"
+    assert models == [
+        model_catalog.CatalogModel(
+            id="deepseek/deepseek-v4-flash",
+            name="DeepSeek: DeepSeek V4 Flash",
+            context_length=1048576,
+            output_modalities=("text",),
+        )
+    ]
+    endpoint = (
+        "https://trustedrouter.example/v1" if base_url else "https://api.trustedrouter.com/v1"
+    )
+    (request,) = received
+    assert str(request.url) == f"{endpoint}/models?output_modalities=text"
+    assert "Authorization" not in request.headers
+
+
+@pytest.mark.anyio
 async def test_explicit_refresh_bypasses_only_the_requested_catalog_cache() -> None:
     old = [model_catalog.CatalogModel(id="vendor/old", name="Old")]
     new = [model_catalog.CatalogModel(id="vendor/new", name="New")]

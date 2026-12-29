@@ -1,5 +1,5 @@
 ---
-source_sha: "25aac99d52b0"
+source_sha: "47b151ab71eb"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -495,6 +495,7 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
 | WorldRouter | `worldrouter` | API-Key | ✓ |
 | Cheaper Inference | `cheaper_inference` | API-Key | ✓ |
 | Hopscotch | `hopscotch` | API-Key | ✓ |
+| TrustedRouter | `trustedrouter` | API-Key | ✓ |
 | Mistral | `mistral` | API-Key | |
 | MiniMax | `minimax` | API-Key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API-Key | ✓ |
@@ -540,7 +541,7 @@ Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbi
 
 OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, TrustedRouter, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
@@ -555,6 +556,7 @@ OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-He
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
+| TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -578,6 +580,8 @@ verfügbar und ihre Kosten unbepreist.
 **Preise von Cheaper Inference.** Die Liste enthält Modelle, die Chat Completions unterstützen. Die [Preise](https://api.cheaperinference.com/public/models) können je nach Route variieren. Lege im Profil die Preise für Eingabe- und Ausgabetoken fest, um ein Kostenlimit zu nutzen. Ohne diese Preise bleiben Läufe ohne Kostenlimit möglich, aber es gibt keine Kostenschätzung.
 
 **Hopscotch-Preise.** Die Liste enthält die Hopscotch-Modelle, die Chat Completions unterstützen; Embedding-Modelle erscheinen dort nicht. Derselbe Filter gilt für einen eigenen Endpoint: Jedes dort gelistete Modell braucht `chat_completions` in `uniblock.endpoint_families`. Ein Proxy, der Modell-IDs ohne dieses Feld liefert, zeigt deshalb eine leere Liste, auch wenn Chat-Anfragen funktionieren. Modell-IDs werden als `provider/model` angegeben, zum Beispiel `z-ai/glm-5.3`. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Hopscotch-Kosten gelten als unbepreist. Siehe die [Hopscotch-Dokumentation](https://docs.hopscotchlabs.ai/integrations/overview).
+
+**TrustedRouter.** [TrustedRouter](https://trustedrouter.com) leitet Anfragen an Modelle vieler Anbieter. Lege einen Key aus der [Konsole](https://trustedrouter.com/console/api-keys) im Vault ab. Die Auswahl liest die öffentliche Modellliste und füllt sich deshalb, bevor ein Key gespeichert ist; auch ein eigener Endpoint wird ohne Key nach dieser Liste gefragt. Die Preise hängen von Modell und Route ab. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre TrustedRouter-Kosten gelten als unbepreist. Siehe [TrustedRouter-Dokumentation](https://trustedrouter.com/docs).
 
 **MartLLM-Preise.** Die Marktplatzpreise hängen von der Route ab. AgenticOS berechnet keine Rechnung aus der Preisliste des Modellherstellers oder dem gleitenden Katalogdurchschnitt. Lege für Runs mit einem Dollar-Limit eigene Tokenpreise im Profil fest; ohne diese bleiben Runs ohne Kostenlimit verfügbar und ihre Kosten unbepreist. Eigene Preise sind deine Abrechnungsregel, keine bestätigte Marktplatzrechnung. Siehe [MartLLM-Abrechnung und Preislimits](https://martllm.com/docs/pricing).
 
@@ -896,7 +900,7 @@ Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `trustedrouter`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
@@ -904,8 +908,8 @@ ihr `models/` voran — jede wird deshalb durch Daten beschrieben statt durch ei
 Zweig. Im Prozess eine Stunde lang zwischengespeichert; diese Listen bewegen sich
 im Wochenrhythmus.
 
-**Fünf davon brauchen überhaupt keine Zugangsdaten** — `openrouter`,
-`sambanova`, `vercel`, `ovhcloud` und `huggingface` — und genau das macht sie
+**Sechs davon brauchen überhaupt keine Zugangsdaten** — `openrouter`,
+`trustedrouter`, `sambanova`, `vercel`, `ovhcloud` und `huggingface` — und genau das macht sie
 wertvoll: die Auswahl füllt sich, bevor irgendjemand einen Key für diesen
 Provider hinterlegt hat. Die übrigen Provider werden mit dem eigenen Key der
 Organisation gefragt, sofern es einen gibt.
