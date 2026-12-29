@@ -1,5 +1,5 @@
 ---
-source_sha: "3ab8ea15d717"
+source_sha: "4d190f59c69d"
 ---
 
 # Governance { #governance }
@@ -1150,7 +1150,8 @@ najnowszy, gdy tura ściągnęła więcej niż jeden sprzeciw.
 nikt go nie zweryfikował, albo anonimowego uczestnika. „You” stoi tylko nad własnymi
 pytaniami czytającego. Odczyt z `for_model=true` pomija te nazwy, bo na koncie w
 kanale każdy może wpisać dowolną nazwę. Kto nie ma `members:view`, nie widzi nazw
-innych członków: nad takim pytaniem stoi „Prompt”.
+innych członków: nad takim pytaniem stoi „Prompt”, a przy reakcji widać, ile osób
+ją zostawiło, a z nazwy tylko czytającego.
 
 ### Co pokazują agregaty na dashboardzie { #what-the-dashboards-aggregates-show }
 

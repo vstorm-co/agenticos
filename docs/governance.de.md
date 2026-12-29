@@ -1,5 +1,5 @@
 ---
-source_sha: "3ab8ea15d717"
+source_sha: "4d190f59c69d"
 ---
 
 # Governance { #governance }
@@ -1215,7 +1215,8 @@ verifiziert hat, oder einen anonymen Teilnehmer. „You“ steht nur über den e
 Fragen des Lesers. Ein Abruf mit `for_model=true` lässt diese Namen weg, denn in
 einem Kanalkonto kann jeder einen beliebigen Namen eintragen. Wer `members:view`
 nicht hat, sieht keine Namen anderer Mitglieder: Über einer solchen Frage steht
-„Prompt“.
+„Prompt“, und eine Reaktion zeigt, wie viele Personen sie hinterlassen haben, und
+nennt nur den Leser selbst.
 
 ### Was die Aggregate des Dashboards zeigen { #what-the-dashboards-aggregates-show }
 

@@ -460,6 +460,27 @@ describe("what people said about it", () => {
     expect(chip).toBeVisible();
     expect(chip).toBeDisabled();
   });
+
+  it("counts the emoji of people whose names the reader may not see", () => {
+    serve({
+      items: [
+        turn({
+          id: "m-1",
+          reactions: [
+            { emoji: "🎉", count: 2, mine: false, people: [] },
+            { emoji: "👍", count: 2, mine: true, people: ["Ada"] },
+          ],
+        }),
+      ],
+    });
+
+    renderTimeline();
+
+    const chip = screen.getByRole("button", { name: "🎉 2" });
+    expect(chip).toHaveTextContent("2");
+    expect(chip).not.toHaveAttribute("title");
+    expect(screen.getByRole("button", { name: "👍 2: Ada" })).toHaveTextContent("2");
+  });
 });
 
 describe("adding an answer to a dataset", () => {
