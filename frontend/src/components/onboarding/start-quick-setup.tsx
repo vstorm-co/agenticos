@@ -25,7 +25,7 @@ import { useOrgMcpConnections } from "@/hooks/use-org-mcp-connections";
 import { useOrganizations } from "@/hooks/use-organizations";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useStart } from "@/hooks/use-start";
-import { getLocaleFlag, getLocaleLabel } from "@/i18n";
+import { getLocaleChoice } from "@/i18n";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
 import { useRouter } from "@/lib/locale-navigation";
@@ -420,7 +420,7 @@ export function useAnswer(step: QuickStep): string | null | undefined {
   }
   if (step === "language") {
     const locale = locales.find((item) => item === current) ?? "en";
-    return `${getLocaleFlag(locale)} ${getLocaleLabel(locale)}`;
+    return getLocaleChoice(locale);
   }
   if (step === "role") {
     const presentation = experience.data?.presentation;

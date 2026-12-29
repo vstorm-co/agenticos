@@ -20,6 +20,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.ingestion_progress import IngestionProgressSnapshot
 from app.db.base import Base, TimestampMixin
 from app.db.vector_tables import VectorWriterKind
 
@@ -145,6 +146,9 @@ class RAGDocument(TimestampMixin, Base):
     # the uploader asked to differ, and is null when they asked for nothing.
     ingestion_config: Mapped[dict[str, object]] = mapped_column(
         JSONB, nullable=False, server_default="{}"
+    )
+    ingestion_progress: Mapped[IngestionProgressSnapshot | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
     )
     ingestion_override: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
     # The Docling Serve task a parse of this document is waiting on, so a retry

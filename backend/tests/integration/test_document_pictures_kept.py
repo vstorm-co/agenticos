@@ -39,7 +39,7 @@ async def _document(db: AsyncSession, collection: str = "org_handbook") -> RAGDo
 
 
 async def _keep(db: AsyncSession, doc: RAGDocument, sha: str, page: int = 1) -> uuid.UUID:
-    return await pictures.keep(
+    picture_id, _ = await pictures.keep(
         db,
         rag_document_id=doc.id,
         image_sha256=sha,
@@ -47,6 +47,7 @@ async def _keep(db: AsyncSession, doc: RAGDocument, sha: str, page: int = 1) -> 
         page_num=page,
         storage_path=f"rag/pictures/{doc.id}/{sha}",
     )
+    return picture_id
 
 
 class TestKeepingAPicture:
@@ -68,9 +69,17 @@ class TestKeepingAPicture:
         doc = await _document(db)
 
         first = await _keep(db, doc, A)
-        second = await _keep(db, doc, A)
+        second, path = await pictures.keep(
+            db,
+            rag_document_id=doc.id,
+            image_sha256=A,
+            mime_type="image/png",
+            page_num=1,
+            storage_path="a-different-path",
+        )
 
         assert first == second
+        assert path == f"rag/pictures/{doc.id}/{A}"
         rows = await db.scalars(
             select(RAGDocumentPicture.id).where(RAGDocumentPicture.rag_document_id == doc.id)
         )

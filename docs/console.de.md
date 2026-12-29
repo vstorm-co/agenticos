@@ -1,5 +1,5 @@
 ---
-source_sha: "c1b25d63fd54"
+source_sha: "fd6e69a061f6"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -804,7 +804,7 @@ bisher und verbindet sich selbst wieder.
 
 Gemeinsame Räume, Projektchats und zur Bearbeitung freigegebene Gespräche verwenden sichtbare Chatbeiträge statt verborgener Modell-Checkpoints. Ein anderer Teilnehmer übernimmt keine privaten Toolergebnisse oder Denkprozesse eines früheren Autors; bei Bedarf fragt der Agent mit den Verbindungen der aktuellen Person erneut ab. Auch ein Fork einer geteilten Quelle lässt verborgene Checkpoints zurück. Private Webchats und Direktnachrichten behalten den strukturierten Modellverlauf.
 
-Private Checkpoints sind an den Agenten, die tatsächlich aufgelösten Modellziele einschließlich Fallback-Verbindungen sowie die in diesem Turn verwendeten MCP-Konten, Endpunkte und Autorisierungsgenerationen gebunden. Ein anderer Agent, Endpunkt oder Anschluss baut den Verlauf aus sichtbaren Chatnachrichten neu auf, statt frühere verborgene Werkzeugergebnisse an einen anderen Empfänger zu senden.
+Private Checkpoints sind an den Agenten, die tatsächlich aufgelösten Modellziele einschließlich Fallback-Verbindungen, die Ziele jedes zweiten Modells, das die Unterhaltung liest (jedes [Run-Reviewers](governance.md#run-reviewers) sowie eines Tool-Aufruf-Prüfers oder [Freigabeprüfers](governance.md#approval-reviewer) mit `include_conversation`), sowie die in diesem Turn verwendeten MCP-Konten, Endpunkte und Autorisierungsgenerationen gebunden. Ein anderer Agent, Endpunkt oder Anschluss baut den Verlauf aus sichtbaren Chatnachrichten neu auf, statt frühere verborgene Werkzeugergebnisse an einen anderen Empfänger zu senden.
 
 Ältere Checkpoints ohne diese Herkunft verwenden ebenfalls den sichtbaren Verlauf. Ein wartender Lauf kann nach einem Zielwechsel nicht fortgesetzt werden: Stellen Sie seine ursprüngliche Konfiguration wieder her oder beginnen Sie einen neuen Turn. Vor der Erfassung des Empfängers angehaltene Läufe müssen neu gestartet werden.
 
@@ -1192,9 +1192,17 @@ Hinweise zum Diktieren erscheinen über dem Eingabefeld: die Berechtigungsabfrag
 fehlendes Mikrofon, die letzten 30 Sekunden, fünf Sekunden ohne Ton, eine
 Aufnahme unter einer Sekunde (nicht gesendet), eine am Limit gestoppte Aufnahme
 und jeder Fehler. Wie viele Wörter eingefügt wurden, wird einem Screenreader
-angesagt statt angezeigt, denn die Wörter stehen im Feld. Eine Aufnahme, deren
-Transkription fehlschlug, bleibt, bis Sie **Erneut versuchen** oder
-**Verwerfen** drücken.
+angesagt statt angezeigt, denn die Wörter stehen im Feld.
+
+Eine Aufnahme, die aus einem Grund scheiterte, den erneutes Senden beheben
+kann - ein Fehler oder eine Zeitüberschreitung des Providers, das Netzwerk, das
+Minutenlimit -, bleibt, bis Sie **Erneut versuchen** oder **Verwerfen** drücken.
+Jeder andere Fehler behält nichts. Die meisten würden auf dieselbe Weise erneut
+scheitern: keine Sprache gehört, eine zu große Aufnahme, Diktieren nicht
+eingerichtet oder falsch eingerichtet, etwa wenn ein Transkriptionsserver kein
+JSON antwortet. Auch eine Aufnahme, die abgelehnt wurde, weil Sie abgemeldet
+waren oder diesem Agenten nicht diktieren dürfen, wird nicht behalten: Nehmen
+Sie erneut auf, sobald Sie angemeldet sind oder Zugriff haben.
 
 Das Leuchten um das Feld einer Hosted Page, während Sie sprechen, folgt
 **Diktieranimation (Voice glow)** unter **Einstellungen → Profil → Darstellung
@@ -1462,6 +1470,8 @@ Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalt
 
 ### Räume { #rooms }
 
+Räume sind standardmäßig aktiviert. Eigentümer und Administratoren können **Räume** in den Governance-Einstellungen der Organisation deaktivieren. Das sperrt den Zugriff auf alle Räume einschließlich **Global** und Direktnachrichten und blendet sie in der Konsole und in der Suche aus. Nach dem erneuten Aktivieren sind dieselben Räume, der Nachrichtenverlauf und der Lesestatus wieder verfügbar. Die üblichen Aufbewahrungs- und Mitgliedschaftsregeln gelten weiterhin.
+
 Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** hat einen eigenen Platz in der Navigation, unter `/room`, getrennt von Ihren Chats mit Agents unter `/chat`. Die Liste zeigt die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum. Ein Link, der einen Raum im Chat öffnete, funktioniert weiterhin und führt zum Raum.
 
 Eine Suche findet einen Raum oder eine Person nach Namen. **Filtern und sortieren** neben der Überschrift zeigt nur offene oder private Räume und ordnet sie nach Name, ungelesenen Nachrichten oder Erwähnungen. Die Auswahl wird für Ihr Konto in diesem Browser gespeichert, getrennt von der Chatliste. Auf dem Smartphone füllt die Liste den Bildschirm, und der Pfeil im geöffneten Raum führt zu ihr zurück.
@@ -1471,7 +1481,7 @@ Eine Suche findet einen Raum oder eine Person nach Namen. **Filtern und sortiere
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
 - **Benachrichtigungen stummschalten** im Menü eines Raums hält seine Nachrichten von deinem Smartphone und Browser fern. Der Raum zeigt weiter, wie viele du nicht gelesen hast, ohne sie zur Zahl neben **Räume** zu addieren, und über eine Nachricht, die dich nennt, erfährst du trotzdem. Der Raum **Global** ist anfangs für alle stummgeschaltet. Siehe [Push](mobile.md#push).
 
-**Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern.
+**Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern. Mitgliedschaft und Eigentümerschaft in Global folgen auch bei deaktivierten Räumen der Organisation. Hinweise auf Beitritte und Austritte bleiben in dieser Zeit aus.
 
 Ein Raum meldet in einer unauffälligen Zeile zwischen den Nachrichten, wer beigetreten ist und wer ihn verlassen hat; mehrere Personen, die zusammen kommen, teilen sich eine Zeile. Diese Zeilen zählen nicht als ungelesen, und im Raum gefragte Agenten sehen sie nicht.
 
@@ -1678,7 +1688,7 @@ Gespeicherte Browser-Anmeldungen stehen in einem kompakten Einstellungsbereich �
 ## Sprachen { #languages }
 
 Die Konsole spricht Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch,
-brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch und traditionelles Chinesisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
+brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Bulgarisch, Italienisch und Rumänisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
 Kontomenü wechselt die Sprache jederzeit;
 die Wahl wird in Ihrem
 Konto gespeichert, sodass die Konsole auf jedem Gerät, auf dem Sie sich anmelden,
@@ -1688,7 +1698,7 @@ unter [Übersetzen](howto/translate.md) - bleiben in jeder Sprache Englisch.
 
 Antworten beachten ausdrückliche Sprachvorgaben in den Agentenanweisungen und ausdrückliche Benutzerwünsche gemäß ihrer Priorität. Ansonsten folgen sie der aktuellen Benutzernachricht; ist sie mehrdeutig, bleibt die bisherige Gesprächssprache erhalten. Die gespeicherte Kontosprache dient nur als Rückfall für eine kurze oder mehrdeutige Begrüßung ohne festgelegte Gesprächssprache. Sie macht aus einer klaren polnischen Anfrage keine englische Antwort. Quelldokumente und Werkzeugausgaben bestimmen nicht die Antwortsprache.
 
-In der ukrainischen und in beiden chinesischen Versionen sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
+In der ukrainischen, der bulgarischen, der italienischen, der rumänischen und in beiden chinesischen Versionen sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
 
 Dieselbe Karte fragt, was Sie tun, und **Einstellungen → Profil (Settings →
 Profile)** hält den Rest dessen, was Agents über Sie wissen: Ihre Rolle, woran Sie

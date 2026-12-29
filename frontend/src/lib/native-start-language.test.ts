@@ -23,6 +23,8 @@ it("recognizes supported languages without accepting a URL as a locale", () => {
   expect(languageOf("zh-TW")).toBe("zh-hant");
   expect(languageOf("zh-Hant-HK")).toBe("zh-hant");
   expect(languageOf("zh-MO")).toBe("zh-hant");
+  expect(languageOf("it-IT")).toBe("it");
+  expect(languageOf("ro-RO")).toBe("ro");
   expect(languageOf("https://example.com")).toBe("en");
   expect(translated("Get started", "pl")).toBe("Zacznij");
   expect(translated(" Get started ", "pl")).toBe(" Zacznij ");
@@ -58,15 +60,25 @@ it("uses Ukrainian system preferences in the native start", async () => {
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "uk" });
 });
 
-it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi", "zh-hans", "zh-hant"] as const)(
-  "translates the complete native catalog in %s",
-  (locale) => {
-    for (const [source, translations] of Object.entries(TRANSLATIONS)) {
-      expect(translations, source).toHaveProperty(locale);
-      expect(translated(source, locale), source).toBeTruthy();
-    }
-  },
-);
+it.each([
+  "pl",
+  "de",
+  "tr",
+  "pt",
+  "nl",
+  "uk",
+  "vi",
+  "zh-hans",
+  "zh-hant",
+  "bg",
+  "it",
+  "ro",
+] as const)("translates the complete native catalog in %s", (locale) => {
+  for (const [source, translations] of Object.entries(TRANSLATIONS)) {
+    expect(translations, source).toHaveProperty(locale);
+    expect(translated(source, locale), source).toBeTruthy();
+  }
+});
 
 it("keeps Vietnamese native copy and connection language together", async () => {
   vi.spyOn(window.navigator, "language", "get").mockReturnValue("vi-VN");
@@ -104,4 +116,30 @@ it("keeps Traditional Chinese native copy and connection language together", asy
   expect(document.querySelector("h1")?.textContent).toBe("開始使用");
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "zh-hant" });
   expect(translated("Continue setup", "zh-hant")).toBe("繼續設定");
+});
+
+it("keeps Italian native copy and connection language together", async () => {
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("it-IT");
+  document.body.innerHTML =
+    '<select id="language"><option value="en">English</option><option value="it">Italiano</option></select><h1>Get started</h1>';
+  const invoke = vi.fn().mockResolvedValue(undefined);
+  await startLanguage(invoke);
+  expect(document.documentElement.lang).toBe("it");
+  expect(document.querySelector("h1")?.textContent).toBe("Inizia");
+  expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "it" });
+  expect(translated("Continue setup", "it")).toBe("Continua configurazione");
+  expect(translated("Preparing AgenticOS… 50%", "it")).toBe("Preparazione di AgenticOS… 50%");
+});
+
+it("keeps Romanian native copy and connection language together", async () => {
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("ro-RO");
+  document.body.innerHTML =
+    '<select id="language"><option value="en">English</option><option value="ro">Română</option></select><h1>Get started</h1>';
+  const invoke = vi.fn().mockResolvedValue(undefined);
+  await startLanguage(invoke);
+  expect(document.documentElement.lang).toBe("ro");
+  expect(document.querySelector("h1")?.textContent).toBe("Începe");
+  expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "ro" });
+  expect(translated("Continue setup", "ro")).toBe("Continuă configurarea");
+  expect(translated("Preparing AgenticOS… 50%", "ro")).toBe("Se pregătește AgenticOS… 50%");
 });

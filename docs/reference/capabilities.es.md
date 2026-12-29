@@ -1,5 +1,5 @@
 ---
-source_sha: "c3c14c13e4aa"
+source_sha: "5f275e3e8115"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -170,6 +170,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `ask_user` | Preguntar al usuario | utility | `ask_user_question` | — | — | en pantalla |
 | `drafts` | Borradores | utility | `write_draft` | — | — | no disponible |
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | no disponible |
+| `http_files` | Archivos HTTP | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Siete de ellas no tienen herramientas a propósito. `thinking` cambia cómo trabaja
 el modelo, no qué puede alcanzar, `clock` añade el día de la semana, la fecha y la hora a las instrucciones,
@@ -187,8 +188,9 @@ declara una herramienta. Una capability sin herramientas de verdad lo dice con
 [Añadir una capability](../howto/add-capability.md).
 
 **Esta columna es lo que una capability declara, que no siempre es lo que se le
-ofrece a un modelo.** La delegación es el único sitio donde ambas difieren:
-`create_agent` y `delegate` aparecen solo bajo `allow_dynamic`, y
+ofrece a un modelo.** `http_files` ofrece solo lo que está configurado: sin carpeta
+de descarga no hay herramientas de descarga, y sin dirección de subida no hay herramienta de
+subida. En la delegación, `create_agent` y `delegate` aparecen solo bajo `allow_dynamic`, y
 `answer_subagent` no aparece para nadie — las dos cosas se explican en
 [Delegación](#delegation) más abajo.
 
@@ -223,6 +225,12 @@ bot vinculado en _Where this agent is available_, y la publicación rechaza un s
 que intente llevarla — consulta
 [Consulta del canal de chat](#chat-channel-lookup).
 
+## Archivos HTTP { #http-files }
+
+Elige un proyecto sandboxd, una credencial HTTP de la bóveda y una carpeta HTTPS terminada en barra. Descarga lotes de hasta 32 archivos con Content-Length, cuatro a la vez y con dos reintentos ante fallos transitorios. Los miembros del proyecto pueden ver los archivos. Al cerrar o pausar la ejecución se eliminan las entradas temporales. Usa `temporary=false` para conservarlas en `uploads/`. Revisa la carpeta temporal tras una caída del servicio.
+
+Cada envío desde `outputs/` a la dirección HTTPS fija mediante el campo multipart `file` exige autorización y verificación SHA-256 de la copia temporal. De forma predeterminada se solicita autorización para cada archivo. En el chat web, un usuario autorizado puede aprobar los envíos de esa conversación por adelantado con **Approve everything**. Deja vacía la dirección de envío para desactivarlo.
+
 ## Qué ejecuta un eval { #what-an-eval-runs }
 
 Un eval ejecuta el agent de verdad, así que ejecuta una herramienta solo cuando
@@ -249,6 +257,7 @@ y que un eval retiene y registra:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -1955,8 +1964,10 @@ duplicación de precios de Gemini el 01-01-2027.
 
 **Se registra mientras se dice, un clip cada vez.** Cada trozo de un texto largo
 se registra cuando llega su audio, así que un fallo o un run cancelado a medias
-sigue registrando los trozos que volvieron. La comprobación del budget no reserva
-nada, así que la herramienta hace una llamada cada vez. `instructions` tiene un
+sigue registrando los trozos que volvieron. Un clip reserva su precio en el budget
+hasta que se registra, así que uno pedido junto a otras llamadas de pago se rechaza
+cuando juntas pasarían un tope. La herramienta hace una llamada cada vez, así que
+los clips llegan al provider en orden. `instructions` tiene un
 límite de 1000 caracteres, va al provider con cada trozo y no se tarifica.
 
 **Tiene efectos secundarios**, por las mismas razones que la generación de
@@ -3275,10 +3286,17 @@ una pasarela puede rechazar una petición por lo que lleva —basta un comando d
 shell en una llamada anterior— con una página HTML y estado 403. Leída como
 respuesta del proveedor, parece un error de autenticación, y la conversación falla
 en cada turno siguiente. La capacidad reconoce la página, aparta todas las llamadas
-anteriores al turno en curso y reenvía; si el filtro sigue rechazando, aparta
-también las del turno en curso. Lo que un filtro rechace después termina el turno
+y todo el razonamiento anteriores al turno en curso y reenvía; si el filtro sigue
+rechazando, aparta también las llamadas y el razonamiento del turno en curso. El
+razonamiento va con las llamadas porque el modelo repite en él el comando que va a
+ejecutar. Por último aparta los mensajes y respuestas de turnos anteriores, porque
+una respuesta puede describir el comando con palabras; el último mensaje se queda y
+la transcripción lo conserva todo. Un paso que volvería a enviar el mismo historial
+se omite. Lo que un filtro rechace después termina el turno
 con una frase que dice que lo rechazó un filtro, con el Ray ID para quien opera el
-endpoint. Los reenvíos están limitados por proceso (20 en cinco minutos), y el
+endpoint. Una llamada apartada tras un rechazo no se vuelve a leer, porque se
+rechazaría otra vez. Los reenvíos están limitados por ejecución (6) y por proceso
+(20 en cinco minutos), y el
 contenido nunca se disfraza ni se reescribe para pasar un filtro: la solución es
 una excepción de quien opera el filtro.
 

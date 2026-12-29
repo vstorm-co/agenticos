@@ -1,5 +1,5 @@
 ---
-source_sha: "16a54ebd2cce"
+source_sha: "9b6790a26915"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ comprobaciones de tenant — cambia la superficie, no el agent.
 | **Telegram** | un token de bot | una cuenta de Telegram, opcionalmente vinculada |
 | **Mattermost** | un token de bot y la URL de tu servidor | una cuenta de Mattermost, opcionalmente vinculada |
 | **WhatsApp** | una app de Meta, un número de empresa y un token de acceso | una cuenta de WhatsApp, vinculada con un código enviado desde el chat |
+| **Zalo** | un token de bot | una cuenta de Zalo, vinculada opcionalmente |
 | **Feishu / Lark** | una app propia con WebSocket saliente o un webhook HTTPS público | una cuenta de Feishu o Lark, vinculada con un enlace enviado desde el chat |
 
 El dashboard también se abre como [aplicación de escritorio](desktop.md): una
@@ -840,9 +841,10 @@ una cabecera propia que solo puede enviar el origen de este despliegue. Un
 
 Los rechazos llevan el mismo `details.reason` que la
 [ruta del composer](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` o `too_large`, 503 `not_configured`, `provider_error` o
-`timeout`. A diferencia de la ruta del composer, esta rechaza como
-`unsupported_type` una grabación comprimida cuya duración no se puede leer
+`unsupported_type` o `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` o `timeout`. A diferencia de la ruta del composer, esta
+rechaza como `unsupported_type` una grabación comprimida cuya duración no se
+puede leer
 ([más abajo](#what-it-costs-and-what-bounds-it)). Todo lo relativo al propio embed - desconocido, en pausa, no en
 `server`, un origen que no permite - es 404. Una vez admitido un widget, cada
 respuesta lleva su origen en `Access-Control-Allow-Origin`, rechazos incluidos;
@@ -879,12 +881,14 @@ que `dictation_max_seconds` se rechaza como `too_large`, con tres segundos de
 margen porque el navegador solo detiene la grabación una vez por segundo. Por
 defecto una grabación es PCM en crudo y su duración es su tamaño: el servidor
 cuenta las muestras, así que la cifra no puede ser otra que la real. Donde el
-despliegue acepta audio comprimido, la duración de una grabación WebM, Ogg o MP4
-se lee de su propia cabecera - la última página Ogg, las marcas de tiempo de los
-bloques WebM, las cabeceras de película o de fragmento de MP4 - y una cuya
-duración no puede leerse se rechaza como `unsupported_type`. Un límite de bytes
-no bastaría: Opus a un bitrate bajo mete horas en los bytes de una grabación de
-cinco minutos.
+despliegue acepta audio comprimido, la duración de una grabación WebM, Ogg o
+MP4 se lee de su propia cabecera - la posición de gránulo más avanzada de cada
+flujo Ogg, con la suma de verificación de cada página completa comprobada,
+sumadas cuando los flujos van encadenados uno tras otro, las marcas de tiempo de
+los bloques WebM, la cabecera de película, las tablas de muestras o las
+cabeceras de fragmento de MP4 - y una cuya duración no puede leerse se rechaza
+como `unsupported_type`. Un límite de bytes no bastaría: Opus a un bitrate bajo
+mete horas en los bytes de una grabación de cinco minutos.
 
 !!! danger "El peor caso para un enlace filtrado o público"
 
@@ -2729,7 +2733,7 @@ la confirmación. Los intentos agotados aparecen en **Admin → System → Backg
 
 ### Respuestas de rutinas en un chat privado { #routine-answers-in-a-private-chat }
 
-Cuando una rutina creada en un chat privado de Telegram, Slack, Mattermost, Teams, Google Chat, Discord o Matrix abre un chat nuevo para cada ejecución (`chat_mode=per_run`), el bot también publica la respuesta de cada ejecución en el chat donde se creó, para que la persona la lea donde la pidió. La ejecución completa queda en su propio chat de la consola.
+Cuando una rutina creada en un chat privado de Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix o Zalo abre un chat nuevo para cada ejecución (`chat_mode=per_run`), el bot también publica la respuesta de cada ejecución en el chat donde se creó, para que la persona la lea donde la pidió. La ejecución completa queda en su propio chat de la consola.
 
 El envío de la respuesta de una rutina a un chat privado tiene un único intento registrado de forma duradera. Si el worker se detiene o la plataforma no confirma la recepción, la entrega se marca como no disponible y no se repite automáticamente. La respuesta completa permanece en la consola. Así se evitan mensajes duplicados tras un envío de resultado incierto.
 
@@ -2806,8 +2810,8 @@ respuesta - la tarjeta de valoración y su formulario de comentario, `/help` y l
 demás comandos, la invitación a vincular la cuenta, el mensaje ante una respuesta
 vacía y lo que dice el mensaje mientras el agente trabaja ("Searching the web…",
 "Preparing the answer…", el "is thinking…" de Slack, el "On it." de Discord) -
-sigue el idioma que el miembro vinculado eligió para la consola. El francés está
-traducido; una frase aún sin traducir queda en inglés. Quien no tiene la cuenta
+sigue el idioma que el miembro vinculado eligió para la consola. El francés, el búlgaro, el italiano y el rumano están
+traducidos; una frase aún sin traducir queda en inglés. Quien no tiene la cuenta
 vinculada recibe inglés, salvo en Discord, donde el formulario de valoración
 sigue el idioma de su cliente de Discord. El menú de comandos de Telegram y el
 paquete de la app de Teams se fijan una vez por bot y quedan en inglés.
@@ -3926,6 +3930,29 @@ contraseñas ni leer conversaciones. Un callback correcto no demuestra entrega n
 vinculación del agente. El registro sigue siendo una acción explícita y separada
 con `channel-webhook-register`; no cambia permisos de macOS ni Private API.
 
+
+## Zalo { #zalo }
+
+Un bot de Zalo funciona sobre la [Zalo Bot Platform](https://bot.zapps.me/docs/) oficial y responde en chats individuales. Zalo ofrece los chats de grupo en beta, así que un mensaje de un grupo se ignora.
+
+1. En la app de Zalo, abre la cuenta oficial **Zalo Bot Manager** y elige **Tạo bot**. El nombre del bot debe empezar por `Bot`. Zalo te envía su token en Zalo.
+2. Registra el bot: **Canales → Añadir canal**, plataforma **Zalo**, y pega el token. Queda sellado en el vault.
+3. Publica el agent y vincúlalo al bot en **Canales → Vincular agent** o en la pestaña **Disponibilidad** del agent.
+4. Edita el canal y elige **Register Zalo webhook**. Desde una terminal, `uv run agenticos cmd channel-webhook-register --bot-id <uuid>` hace lo mismo.
+
+**Vuelve a registrarlo después de cambiar el token.** Un token nuevo sustituye el secreto del webhook, así que el bot al que pertenecía el token anterior ya no puede entregar mensajes.
+
+Zalo prueba la dirección en cuanto se registra, y la consola muestra el motivo si falla. Zalo llama a `/api/v1/zalo/{bot_id}/webhook` en el origen de `PUBLIC_BASE_URL` con el user agent `Java/<version>`: un cortafuegos o una CDN que lo bloquee (`webhook.http.403`) tiene que dejarlo pasar. Cada petición lleva el secreto propio del bot en `X-Bot-Api-Secret-Token`, que se comprueba antes de leer el cuerpo.
+
+**Quién habla** es el ID de usuario de Zalo del remitente. Para usar el bot como miembro de AgenticOS, envía `/link` y confirma en la consola.
+
+**Cómo se ven las respuestas.** Zalo no puede editar un mensaje enviado, así que el bot muestra que está escribiendo y después responde completo. Una respuesta de más de 2.000 caracteres se divide. Se dibujan la negrita, la cursiva, los títulos, las listas y las citas; una tabla pasa a ser líneas simples y un enlace se escribe entero.
+
+**Las aprobaciones y las preguntas van numeradas.** Zalo no tiene botones: responde solo con el número que se muestra.
+
+**Archivos.** El agent lee las fotos, los archivos y los mensajes de voz que alguien envía, hasta el límite de subida; los stickers se ignoran. Envía fotos de hasta 10 MB, y documentos, archivos comprimidos, imágenes, audio y vídeo habituales de hasta 50 MB.
+
+**Los límites son de Zalo.** Su plan limita los mensajes que un bot envía al mes y las personas a las que atiende, y cuenta cada parte de una respuesta dividida, cada archivo y cada pregunta. Cuando se agota la cuota, Zalo rechaza la respuesta; esta queda en la consola.
 
 ## Historial anterior y vistas autenticadas { #history-pages-and-live-views }
 

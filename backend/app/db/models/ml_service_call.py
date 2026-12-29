@@ -148,6 +148,16 @@ class MLServiceCall(Base, TimestampMixin):
     records a run's - so "which key costs most" has one answer across chat and
     speech. SET NULL: deleting a key does not unmake what it paid for."""
 
+    service_connection_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("service_connections.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    """The self-hosted server (a `speech` connection) a transcription was sent to,
+    in place of `secret_id`: whose server, and whose key if it carries one, did
+    the work. SET NULL for the same reason as the key."""
+
     audio_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """How long the recording was, in milliseconds, or null where nobody said.
 

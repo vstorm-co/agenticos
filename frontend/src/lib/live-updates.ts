@@ -55,6 +55,7 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
   // The organization's settings, the AI Architect's among them.
   organization: (orgId) => [
     qk.organizations.all(),
+    ...roomPolicyQueries(),
     qk.channelBots.discordRoleMappings(),
     qk.assistant(orgId),
     // Access changes also arrive as anonymous organization hints after a
@@ -114,6 +115,16 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
   // Somebody came to a table, moved in it or left: only who is on it is read again.
   table_viewers: (_orgId, id) => (id ? [qk.tables.viewers(id)] : []),
 };
+
+export function roomPolicyQueries(): QueryKey[] {
+  return [
+    qk.rooms.all(),
+    qk.conversationShares.accessAll(),
+    qk.conversations.searches(),
+    qk.notifications.inbox(),
+    qk.notifications.unreadCount(),
+  ];
+}
 
 export function staleQueries(event: ChangeEvent): QueryKey[] {
   const keys = STALE[event.resource](event.organization_id, event.id);

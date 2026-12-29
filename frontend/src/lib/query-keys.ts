@@ -550,6 +550,7 @@ export const qk = {
         opts.statuses?.join(",") ?? "any-status",
         opts.partial ?? "any-answer",
         opts.surface ?? "any-surface",
+        opts.source ?? "any-source",
         opts.modality ?? "any-modality",
         opts.modelLabel ?? "any-model",
         opts.userId ?? "anyone",
@@ -884,6 +885,7 @@ export const qk = {
     list: (orgId: string) => ["invitations", orgId] as const,
   },
   conversations: {
+    searches: () => ["conversations", "search"] as const,
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,
     unreadCount: (org: string | null) => ["conversations", "unread-count", org] as const,

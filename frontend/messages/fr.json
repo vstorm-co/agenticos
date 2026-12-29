@@ -2926,6 +2926,8 @@
         "keptBody": "Votre enregistrement de {duration} est conservé jusqu’à ce que vous réessayiez ou l’abandonniez.",
         "notSetUpTitle": "La dictée n’est pas configurée.",
         "notSetUpBody": "Le provider de reconnaissance vocale de cet agent n’a plus de clé utilisable.",
+        "notJson": "<strong>La dictée n’est pas correctement configurée.</strong> Le serveur de transcription n’a pas répondu dans un format que la dictée peut lire. Demandez à un administrateur de l’organisation de vérifier le serveur de transcription.",
+        "notJsonAdmin": "<strong>La dictée n’est pas correctement configurée.</strong> Le serveur de transcription n’a pas répondu en JSON. Assurez-vous que sa connexion demande du json (réglage via l’API) et vérifiez l’adresse de la connexion.",
         "speechDenied": "Autorisez la reconnaissance vocale pour cette application dans les réglages iOS, puis réessayez."
       },
       "pill": "Dictée",
@@ -4010,7 +4012,8 @@
           "web": "Chat web",
           "workflow": "Workflow",
           "proactive": "Proactif",
-          "table": "Table"
+          "table": "Table",
+          "zalo": "Zalo"
         },
         "title": "D’où viennent les runs",
         "description": "D’où viennent les runs : chat web, API, canaux.",
@@ -4098,7 +4101,8 @@
           "email": "E-mail",
           "imessage": "iMessage",
           "discord": "Discord",
-          "matrix": "Matrix"
+          "matrix": "Matrix",
+          "zalo": "Zalo"
         },
         "webhook": "à l’écoute",
         "polling": "interrogation",
@@ -6863,6 +6867,10 @@
         "title": "AgenticOS sur les pages partagées",
         "body": "Affichez un petit badge AgenticOS flottant avec un lien GitHub sur les applications, tableaux de bord et rapports publics, et sous les conversations partagées."
       },
+      "org-rooms": {
+        "title": "Salons",
+        "body": "Activez ou désactivez les salons, Global et les messages directs pour toute l’organisation."
+      },
       "org-public-live-data": {
         "title": "Données en direct sur les pages publiques",
         "body": "Indique si les liens et intégrations publics peuvent afficher des données de table à des personnes sans compte. C’est désactivé par défaut, et le propriétaire de chaque page doit toujours confirmer sa page."
@@ -8946,7 +8954,6 @@
       "botTokenHintImessage": "Le mot de passe du serveur BlueBubbles. Il est stocké dans le vault ; ne le mettez pas dans l’URL du serveur.",
       "imessageRegisterWebhook": "Enregistrer le webhook iMessage",
       "imessageWebhookHint": "Enregistrez d’abord toute modification du point d’accès ou du mot de passe. Cela enregistre un rappel authentifié sur le serveur BlueBubbles enregistré. Pour une adresse AgenticOS sur un réseau privé, son administrateur BlueBubbles doit autoriser les webhooks de l’API à atteindre les adresses locales.",
-      "imessageWebhookRegistered": "Webhook iMessage enregistré",
       "imessageReactionHint": "Facultatif. Les tapbacks iMessage exigent l’API privée BlueBubbles ; laissez désactivé si vous n’utilisez qu’AppleScript.",
       "botTokenHintDiscord": "Le token sous Bot dans le Discord Developer Portal. Activez-y Message Content Intent et désactivez Public Bot, puis invitez le bot avec les scopes bot et applications.commands.",
       "botTokenHintMatrix": "Le token d’accès du compte Matrix du bot : un token de compatibilité obtenu avec `mas-cli manage issue-compatibility-token` sur un homeserver avec MAS, ou le token d’une connexion par mot de passe sans MAS. Invitez ensuite le bot dans chaque salon où il doit répondre.",
@@ -8993,7 +9000,11 @@
       "noBindableAgents": "Aucun agent que vous avez le droit de publier ne peut être associé ici.",
       "unbindAgent": "Dissocier @{agent} de {bot}",
       "unbindAgentConfirm": "Dissocier",
-      "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle."
+      "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle.",
+      "botTokenHintZalo": "Le token que Zalo Bot Creator vous envoie dans Zalo lorsque vous créez un bot. Après l'enregistrement, ouvrez les paramètres du bot et enregistrez le webhook.",
+      "zaloWebhookHint": "Zalo envoie les messages à l'adresse publique de ce déploiement. Enregistrez le webhook une fois le bot sauvegardé, puis à nouveau après tout changement de token. Zalo teste l'adresse aussitôt : le pare-feu ou le CDN doit laisser passer ses requêtes.",
+      "zaloRegisterWebhook": "Enregistrer le webhook Zalo",
+      "webhookRegistered": "Webhook enregistré"
     },
     "invitations": {
       "acceptInvitation": "Accepter l’invitation",
@@ -9091,6 +9102,10 @@
       "moreUploads": "{count, plural, one {# fichier de plus dans la file de téléversement} other {# fichiers de plus dans la file de téléversement}}",
       "indexDocument": "Indexer",
       "retryDocument": "Réessayer",
+      "ingestionStage": "{stage, select, waiting {En attente de démarrage} reading_pages {Lecture des pages} describing_pictures {Description des images} indexing {Indexation} other {Analyse du fichier}}",
+      "ingestionCount": "{step}, {completed, number} sur {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Dernier progrès à {date}",
+      "ingestionMayBeStuck": "Peut être bloqué",
       "missingPictures": "Descriptions d’images manquantes",
       "indexDocumentNamed": "Indexer {name}",
       "retryPictures": "Réessayer les descriptions manquantes",
@@ -9724,7 +9739,8 @@
         "agentRuns": "Exécutions des agents",
         "context_summary": "Résumé de conversation",
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -11767,6 +11783,9 @@
     "publicAttributionSaved": "Marque des pages partagées enregistrée",
     "publicAttributionFailed": "Impossible de mettre à jour la marque des pages partagées",
     "publicLiveData": "Pages publiques avec données en direct",
+    "roomsDescription": "Autoriser les membres à utiliser les salons, y compris Global et les messages directs.",
+    "roomsSaved": "Paramètre des salons enregistré.",
+    "roomsSaveFailed": "Impossible d’enregistrer le paramètre des salons.",
     "publicLiveDataDescription": "Indique si les pages publiques peuvent afficher des données de table à des personnes sans compte.",
     "publicLiveDataHint": "Désactivé par défaut. Activé, le lien public d’une page et ses intégrations affichent ses données de table une fois que le propriétaire l’a confirmé. Le désactiver masque les données partout mais conserve les confirmations.",
     "publicLiveDataOn": "Les pages publiques peuvent désormais afficher des données en direct",
@@ -16424,6 +16443,14 @@
       "needs": "Pour le contrôle, un modèle juge et son effort de raisonnement. Utilisé pour les runs par API, planifiés et de workflow, pas dans le chat.",
       "never": "Ne bloque jamais un run : un juge qui ne peut pas répondre laisse la réponse telle quelle, marquée comme non vérifiée. Un juge à faible effort refuse des réponses correctes."
     },
+    "http_files": {
+      "name": "Fichiers HTTP",
+      "does": "Télécharge des fichiers dans la sandbox du projet sélectionné et envoie les résultats approuvés à un endpoint HTTPS fixe.",
+      "example1": "Télécharge un plan à relire",
+      "example2": "Envoie le fichier relu pour approbation",
+      "needs": "Un projet sélectionné avec une sandbox et un identifiant HTTP du coffre.",
+      "never": "L'identifiant n'entre jamais dans la sandbox. Les envois demandent une approbation, sauf si le chat est réglé sur Tout approuver."
+    },
     "history_shelf": {
       "name": "Étagère d’historique",
       "does": "Met de côté les arguments et résultats des anciens appels d’outils dans ce qui est envoyé au modèle, pour que la conversation continue quand un filtre réseau la bloque ou qu’elle devient trop longue. L’agent peut toujours relire chaque étape.",
@@ -17161,6 +17188,20 @@
       "effort": {
         "title": "Effort du juge",
         "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Dossier de téléchargement",
+        "description": "URL HTTPS du dossier, terminée par une barre oblique. Seuls les fichiers de ce dossier peuvent être demandés."
+      },
+      "upload_url": {
+        "title": "URL d'envoi",
+        "description": "Endpoint HTTPS fixe acceptant un fichier multipart. Laissez vide pour désactiver les envois."
+      },
+      "scheme": {
+        "title": "Schéma d'autorisation",
+        "description": "Préfixe du jeton enregistré dans l'identifiant HTTP."
       }
     },
     "history_shelf": {
@@ -31329,6 +31370,7 @@
     "calendarMeetings": "Afficher les réunions de mon agenda"
   },
   "rooms": {
+    "disabled": "Les salons sont désactivés pour cette organisation.",
     "mute": "Couper les notifications",
     "unmute": "Activer les notifications",
     "muted": "Notifications coupées",

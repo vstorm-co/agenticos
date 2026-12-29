@@ -2724,9 +2724,17 @@ class NotificationService:
         before the entry exists. That costs one extra query on an
         administrator's action, which is the price of the order being total
         rather than conventional.
+
+        The organization's row is held `FOR KEY SHARE` too, after the users, for
+        the same reason: each notification references it. Deleting an
+        organization holds its row `FOR UPDATE` and audits `organization.deleted`
+        last, so a notification reaching for the row after this chain lock waited
+        for the deletion while the deletion waited for the chain.
         """
         audience = sorted(await self._security_audience(organization_id))
         await user_repo.hold_key_share(self.db, audience)
+        if organization_id is not None:
+            await organization_repo.hold_key_share(self.db, organization_id)
         return audience
 
     async def hold_configuration_audience(self) -> list[UUID]:

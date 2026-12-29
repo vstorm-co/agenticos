@@ -10,6 +10,7 @@ from sqlalchemy import ColumnElement, Select, Text, cast, func, null, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import JSONB, array, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.chat_costs import ChatCostVisibility
 from app.core.permissions import OrgRoleName
@@ -36,10 +37,40 @@ async def get_by_id(db: AsyncSession, org_id: UUID) -> Organization | None:
     return await db.get(Organization, org_id)
 
 
+def rooms_allowed(organization_id: UUID | InstrumentedAttribute[UUID]) -> ColumnElement[bool]:
+    """A live policy predicate for a tenant id or a correlated resource column."""
+    return (
+        select(Organization.id)
+        .where(Organization.id == organization_id, Organization.rooms_enabled)
+        .correlate_except(Organization)
+        .exists()
+    )
+
+
+async def rooms_enabled(db: AsyncSession, organization_id: UUID) -> bool:
+    """Read current policy without reusing an organization from the identity map."""
+    return bool(await db.scalar(select(rooms_allowed(organization_id))))
+
+
 async def get_by_id_for_update(db: AsyncSession, org_id: UUID) -> Organization | None:
     """Fetch an organization row and acquire a SELECT FOR UPDATE lock."""
     result = await db.execute(
         select(Organization).where(Organization.id == org_id).with_for_update()
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_by_id_for_no_key_update(db: AsyncSession, org_id: UUID) -> Organization | None:
+    """Fetch an organization row and acquire a SELECT FOR NO KEY UPDATE lock.
+
+    The lock an update of the row takes anyway, for an edit that keeps the row's
+    key: it excludes another edit and the organization's deletion, which locks the
+    row `FOR UPDATE`, but not the `FOR KEY SHARE` a write referencing the row takes
+    through its foreign key. `key_share=True` is SQLAlchemy's spelling of FOR NO KEY
+    UPDATE.
+    """
+    result = await db.execute(
+        select(Organization).where(Organization.id == org_id).with_for_update(key_share=True)
     )
     return result.scalar_one_or_none()
 
@@ -51,6 +82,9 @@ async def hold_key_share(db: AsyncSession, org_id: UUID) -> None:
     transaction about to lock a row inside the organization and then insert
     something referencing it holds the organization first, the order a
     teardown that locks the organization `FOR UPDATE` takes them in (#2682).
+    An insert that also names a service connection takes this after
+    `service_connection_repo.hold_key_share`: an organization's deletion locks
+    its connections before the organization.
     """
     await db.execute(
         select(Organization.id)
@@ -424,6 +458,13 @@ async def set_public_agenticos_attribution(
     return org
 
 
+async def set_rooms_enabled(db: AsyncSession, org: Organization, *, enabled: bool) -> Organization:
+    org.rooms_enabled = enabled
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_public_live_data(
     db: AsyncSession, org: Organization, *, allowed: bool
 ) -> Organization:
@@ -454,24 +495,74 @@ async def set_speech_settings(
     provider: str | None,
     model: str | None,
     secret_id: UUID | None,
+    service_id: UUID | None,
     language: str | None,
     max_seconds: int,
 ) -> Organization:
-    """Write all five speech settings at once (#1797).
+    """Write all six speech settings at once (#1797).
 
-    One setter for the five because they are validated together - the pair is
+    One setter for the six because they are validated together - the pair is
     both-or-neither and must be one the catalog offers, and its key goes with
     it - and because :func:`update` skips a `None` argument, so it cannot clear
-    a provider, a key or a language.
+    a provider, a key, a server or a language.
     """
     org.speech_to_text_provider = provider
     org.speech_to_text_model = model
     org.speech_to_text_secret_id = secret_id
+    org.speech_to_text_service_id = service_id
     org.speech_to_text_language = language
     org.dictation_max_seconds = max_seconds
     await db.flush()
     await db.refresh(org)
     return org
+
+
+async def hold_speech_settings(db: AsyncSession, org: Organization) -> Organization | None:
+    """Lock the organization's row and re-read its speech settings under it.
+
+    Re-read over the session's copy, which may predate a move or a deletion that
+    unnamed the server: what the caller compares and writes against is then what
+    the row holds, and nothing else changes it until the caller's commit. `None`
+    when the organization was deleted since the session read it.
+
+    `FOR NO KEY UPDATE`, not `FOR UPDATE`. It still excludes everything that changes
+    these settings - another PATCH, a move or a deletion of a server unnaming it,
+    both updates of the row - and the organization's deletion. What it no longer
+    waits for is a write that only references the organization. A channel turn
+    stores an attachment, which holds the row `FOR KEY SHARE` until the turn
+    commits, and then writes its voice note's usage row, which waits for the server
+    the PATCH already holds: under `FOR UPDATE` the PATCH waited for the turn, and
+    the turn for the PATCH.
+    """
+    if await get_by_id_for_no_key_update(db, org.id) is None:
+        return None
+    await db.refresh(
+        org,
+        attribute_names=[
+            "speech_to_text_provider",
+            "speech_to_text_model",
+            "speech_to_text_secret_id",
+            "speech_to_text_service_id",
+            "speech_to_text_language",
+            "dictation_max_seconds",
+        ],
+    )
+    return org
+
+
+async def forget_speech_server(db: AsyncSession, service_id: UUID) -> list[UUID]:
+    """Unname this `speech` connection from every organization's default; who named it.
+
+    The pair stays, so the default reads as "choose a server", as it does when the
+    connection is deleted and its reference set to NULL.
+    """
+    result = await db.execute(
+        sql_update(Organization)
+        .where(Organization.speech_to_text_service_id == service_id)
+        .values(speech_to_text_service_id=None)
+        .returning(Organization.id)
+    )
+    return list(result.scalars())
 
 
 async def delete(db: AsyncSession, org: Organization) -> None:

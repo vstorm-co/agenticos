@@ -9,7 +9,7 @@ import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useReportStartStep } from "@/hooks/use-report-start-step";
 import { useStart } from "@/hooks/use-start";
-import { getLocaleFlag, getLocaleLabel } from "@/i18n";
+import { getLocaleChoice } from "@/i18n";
 import { getErrorMessage } from "@/lib/api-error";
 import { useRouter } from "@/lib/locale-navigation";
 import { locales } from "@/lib/locales";
@@ -258,7 +258,7 @@ function useAnswer(step: MemberStep): string | null | undefined {
   if (step === "name" || step === "job" || step === "work" || step === "hours") return about;
   if (step === "language") {
     const locale = locales.find((item) => item === current) ?? "en";
-    return `${getLocaleFlag(locale)} ${getLocaleLabel(locale)}`;
+    return getLocaleChoice(locale);
   }
   if (step === "role") {
     const presentation = experience.data?.presentation;

@@ -1,9 +1,9 @@
 ---
 name: channel-bot
-description: Work with messaging-channel bots — Telegram, Slack, Mattermost, Microsoft Teams, Discord, Matrix, WhatsApp or Feishu / Lark. Register a bot, route inbound messages through an agent, choose webhook vs polling, handle an @slug mention, or add a new channel adapter. Use when wiring chat into a messaging platform or debugging bot delivery, identity linking or "the bot answered as itself".
+description: Work with messaging-channel bots — Telegram, Slack, Mattermost, Microsoft Teams, Discord, Matrix, WhatsApp, Zalo or Feishu / Lark. Register a bot, route inbound messages through an agent, choose webhook vs polling, handle an @slug mention, or add a new channel adapter. Use when wiring chat into a messaging platform or debugging bot delivery, identity linking or "the bot answered as itself".
 ---
 
-# Channels — Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix, WhatsApp, Feishu / Lark
+# Channels — Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix, WhatsApp, Zalo, Feishu / Lark
 
 **Read `docs/channels.md`.** Code: `app/services/channels/` — a thick service with
 per-platform adapters plus a router that funnels inbound messages into the **same**
@@ -22,6 +22,7 @@ agent pipeline as the web chat.
 | `whatsapp.py`, `whatsapp_payload.py`, `whatsapp_format.py`, `whatsapp_graph.py`, `whatsapp_window.py`, `whatsapp_templates.py`, `whatsapp_customers.py`, `whatsapp_inbound.py`, `whatsapp_nudge.py` | WhatsApp over Meta's Cloud API (#2076): HMAC-verified webhook batches queued durably in the webhook transaction and grouped per customer, Markdown converted and split to 4096 UTF-16 units, the Graph client (a refused token marks the bot down in the console list); the 24-hour window: the customer record the webhook keeps, late answers and fixed chat notices in the bot's utility template or held until the customer writes, and a one-button nudge before the window closes on a run awaiting approval |
 | `feishu.py`, `feishu_auth.py`, `feishu_protocol.py`, `feishu_inbound.py`, `feishu_socket.py`, `feishu_frames.py`, `feishu_cards.py` | Feishu / Lark adapter, tenant tokens and signatures, payloads, WebSocket and webhook admission and durable card receipts |
 | `matrix.py`, `matrix_protocol.py` | Matrix over the Client-Server API, no library (#2081): a `/sync` long-poll, threaded replies, `m.replace` edits, numbered prompts; the protocol module holds the pure content, mention and media rules. Unencrypted rooms only |
+| `zalo.py`, `zalo_format.py` | Zalo over the official Bot API, one-to-one chats only: webhook only, its secret minted here and replaced with the token; no edits and no buttons, so whole answers and numbered prompts. The token is in the API path, so `_TokenTransport` adds it at the wire and no log or error carries it |
 | `ingress.py` | Durable normalized admission, per-thread queue and same-sender additions at model boundaries |
 | `reply_receipts.py` | Terminal reply snapshot and single submission fence; never replay model/tool effects |
 | `router.py` | Inbound platform message → conversation/session → agent run → reply |

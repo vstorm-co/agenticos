@@ -1,11 +1,13 @@
 import { createTranslator } from "next-intl";
 import { expect, it } from "vitest";
 import en from "../../messages/en.json";
-import pl from "../../messages/pl.json";
-import de from "../../messages/de.json";
-import tr from "../../messages/tr.json";
 import type { Suggestion } from "./suggestions-api";
 import { suggestionChatPrompt } from "./suggestion-chat-prompt";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const pl = await loadCatalog("pl");
+const de = await loadCatalog("de");
+const tr = await loadCatalog("tr");
 
 const item: Suggestion = {
   id: "private-id",

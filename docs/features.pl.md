@@ -1,5 +1,5 @@
 ---
-source_sha: "755aee4272b7"
+source_sha: "7f549b47ade7"
 ---
 
 # Funkcje { #features }
@@ -177,6 +177,7 @@ Publikujesz raz. Ten sam runner odpowiada na wszystkich tych:
 - **Feishu** i **Lark**, przez WebSocket lub szyfrowane webhooki, w czatach bezpośrednich
   i w wątkach grupowych, z odpowiedziami w kartach, których przyciski służą do
   zatwierdzeń i pytań
+- **Zalo**, w czatach bezpośrednich, z zatwierdzeniami i pytaniami, na które odpowiada się numerem
 
 Zamiana mowy na tekst działa na nich na własnym providerze organizacji:
 dyktowanie w czacie webowym, na hostowanej stronie i w widgecie oraz

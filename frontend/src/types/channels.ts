@@ -17,6 +17,7 @@ export type ChannelPlatform =
   | "email"
   | "imessage"
   | "whatsapp"
+  | "zalo"
   | "feishu";
 
 /** Feishu (`cn`, open.feishu.cn) or Lark (`intl`, open.larksuite.com): two deployments, never mixed. */

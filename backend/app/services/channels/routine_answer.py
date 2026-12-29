@@ -41,7 +41,17 @@ from app.worker.jobs import RoutineChatAnswer
 logger = logging.getLogger(__name__)
 
 ROUTINE_CHAT_PLATFORMS: Final = frozenset(
-    {"telegram", "slack", "mattermost", "teams", "discord", "matrix", "google_chat", "feishu"}
+    {
+        "telegram",
+        "slack",
+        "mattermost",
+        "teams",
+        "discord",
+        "matrix",
+        "google_chat",
+        "zalo",
+        "feishu",
+    }
 )
 """The chat platforms a routine's answer is posted to. SMS, iMessage and email are not."""
 

@@ -76,6 +76,7 @@ from app.repositories.conversation import (
     visible_to_run_reviewer,
 )
 from app.repositories.conversation_member import sources_visible
+from app.repositories.organization import rooms_allowed
 
 
 async def create_run(
@@ -1183,6 +1184,7 @@ async def questions_asked(
                     ConversationMember.organization_id == organization_id,
                     ConversationMember.conversation_id == Conversation.id,
                     ConversationMember.user_id == reader_id,
+                    rooms_allowed(organization_id),
                 )
                 .exists(),
             ),

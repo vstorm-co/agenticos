@@ -1,5 +1,5 @@
 ---
-source_sha: "16a54ebd2cce"
+source_sha: "9b6790a26915"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ kontrole tenanta — zmienia się powierzchnia, nie agent.
 | **Telegram** | token bota | konto Telegrama, opcjonalnie powiązane |
 | **Mattermost** | token bota i URL twojego serwera | konto Mattermosta, opcjonalnie powiązane |
 | **WhatsApp** | aplikacja Mety, numer firmowy i token dostępu | konto WhatsApp, powiązane kodem wysłanym z czatu |
+| **Zalo** | token bota | konto Zalo, opcjonalnie powiązane |
 | **Feishu / Lark** | własna aplikacja z wychodzącym połączeniem WebSocket lub publicznym webhookiem HTTPS | konto Feishu lub Lark, powiązane linkiem wysłanym z czatu |
 
 Dashboard otwiera się też jako [aplikacja desktopowa](desktop.md): okno wokół tej
@@ -828,9 +829,9 @@ socket** nie ma do czego dyktować i dostaje odpowiedź 404.
 
 Odmowy niosą ten sam `details.reason` co
 [route composera](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` albo `too_large`, 503 `not_configured`, `provider_error` albo
-`timeout`. Inaczej niż route composera, ten odrzuca skompresowane nagranie,
-którego długości nie da się odczytać, jako `unsupported_type`
+`unsupported_type` albo `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` albo `timeout`. Inaczej niż route composera, ten odrzuca
+skompresowane nagranie, którego długości nie da się odczytać, jako `unsupported_type`
 ([niżej](#what-it-costs-and-what-bounds-it)). Wszystko, co dotyczy samego embeda — nieznany, zapauzowany, nie na
 `server`, origin, na który nie pozwala — to 404. Gdy widget zostanie wpuszczony,
 każda odpowiedź niesie jego origin w `Access-Control-Allow-Origin`, łącznie
@@ -862,13 +863,15 @@ limity startów rozmów głosowych.
 **Długość jest mierzona, zanim provider zostanie wywołany**, a nagranie dłuższe
 niż `dictation_max_seconds` jest odrzucane jako `too_large`, z trzema sekundami
 zapasu na zatrzymanie przez przeglądarkę raz na sekundę. Domyślnie nagranie to
-surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik nie
-może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio, długość
-nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka — ostatniej
-strony Ogg, znaczników czasu bloków WebM, nagłówków filmu albo fragmentów MP4 —
-a nagranie, którego długości nie da się odczytać, jest odrzucane jako
-`unsupported_type`. Sam limit bajtów by nie wystarczył: Opus przy niskim
-bitrate mieści godziny w bajtach pięciominutowego nagrania.
+surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik
+nie może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio,
+długość nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka —
+najdalszej pozycji granuli każdego strumienia Ogg, po sprawdzeniu sumy
+kontrolnej każdej pełnej strony, z sumowaniem strumieni połączonych jeden po
+drugim, znaczników czasu bloków WebM, nagłówka filmu, tablic próbek albo
+nagłówków fragmentów MP4 — a nagranie, którego długości nie da się odczytać,
+jest odrzucane jako `unsupported_type`. Sam limit bajtów by nie wystarczył: Opus
+przy niskim bitrate mieści godziny w bajtach pięciominutowego nagrania.
 
 !!! danger "Najgorszy przypadek dla wyciekniętego albo publicznego linku"
 
@@ -2654,7 +2657,7 @@ Wyczerpane próby widać w **Admin → System → Background jobs** (`deliver-ch
 
 ### Odpowiedzi rutyn w czacie prywatnym { #routine-answers-in-a-private-chat }
 
-Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie lub Matrixie otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
+Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie, Matrixie lub Zalo otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
 
 Wysyłka wyniku rutyny do prywatnego czatu ma jedną trwałą próbę. Gdy worker się zatrzyma lub platforma nie potwierdzi przyjęcia, wynik zostaje oznaczony jako niedostępny zamiast automatycznie wysłany ponownie. Pełna odpowiedź pozostaje w konsoli. Takie zachowanie zapobiega powielaniu wiadomości po niepewnym wyniku wysyłki.
 
@@ -2728,7 +2731,7 @@ komentarza, `/help` i pozostałe polecenia, zaproszenie do połączenia konta,
 komunikat przy pustej odpowiedzi oraz to, co wiadomość mówi, gdy agent pracuje
 ("Searching the web…", "Preparing the answer…", "is thinking…" Slacka, "On it."
 Discorda) - jest w języku, który połączony członek wybrał
-dla konsoli. Francuski jest przetłumaczony; zdanie jeszcze nieprzetłumaczone
+dla konsoli. Francuski, bułgarski, włoski i rumuński są przetłumaczone; zdanie jeszcze nieprzetłumaczone
 zostaje po angielsku. Osoba bez połączonego konta dostaje angielski, z wyjątkiem
 Discorda, gdzie formularz oceny jest w języku jej klienta Discorda. Menu poleceń
 Telegrama i pakiet aplikacji Teams ustawia się raz na bota i zostają po
@@ -3859,6 +3862,29 @@ haseł ani czytania rozmów. Zgodny callback nie dowodzi dostarczenia wiadomośc
 ani powiązania agenta. Rejestracja webhooka pozostaje osobną, jawną operacją
 `channel-webhook-register`; polecenie nie zmienia uprawnień macOS ani Private API.
 
+
+## Zalo { #zalo }
+
+Bot Zalo działa na oficjalnej [Zalo Bot Platform](https://bot.zapps.me/docs/) i odpowiada w czatach jeden na jeden. Czaty grupowe Zalo oznacza jako beta, więc wiadomość z grupy jest ignorowana.
+
+1. W aplikacji Zalo otwórz oficjalne konto **Zalo Bot Manager** i wybierz **Tạo bot**. Nazwa bota musi zaczynać się od `Bot`. Zalo wyśle Ci token w Zalo.
+2. Zarejestruj bota: **Kanały → Dodaj kanał**, platforma **Zalo**, i wklej token. Zostanie zapieczętowany w vaulcie.
+3. Opublikuj agenta i powiąż go z botem w **Kanały → Powiąż agenta** albo na karcie **Dostępność** agenta.
+4. Otwórz edycję kanału i wybierz **Zarejestruj webhook Zalo**. W terminalu to samo robi `uv run agenticos cmd channel-webhook-register --bot-id <uuid>`.
+
+**Po zmianie tokena zarejestruj ponownie.** Nowy token zastępuje sekret webhooka, więc bot, do którego należał stary token, nie może już dostarczać wiadomości.
+
+Zalo sprawdza adres od razu przy rejestracji, a konsola pokazuje powód, gdy to się nie uda. Zalo wywołuje `/api/v1/zalo/{bot_id}/webhook` pod adresem z `PUBLIC_BASE_URL` z user agentem `Java/<version>`: zapora lub CDN, które go blokują (`webhook.http.403`), muszą go przepuścić. Każde żądanie niesie własny sekret bota w `X-Bot-Api-Secret-Token`, sprawdzany przed odczytaniem treści.
+
+**Kto mówi**, to identyfikator użytkownika Zalo nadawcy. Aby korzystać z bota jako członek AgenticOS, wyślij `/link` i potwierdź w konsoli.
+
+**Jak wyglądają odpowiedzi.** Zalo nie pozwala edytować wysłanej wiadomości, więc bot pokazuje, że pisze, a potem odpowiada w całości. Odpowiedź dłuższa niż 2000 znaków jest dzielona. Pogrubienie, kursywa, nagłówki, listy i cytaty są rysowane; tabela staje się zwykłymi wierszami, a link jest zapisany w całości.
+
+**Zatwierdzenia i pytania są numerowane.** Zalo nie ma przycisków: odpowiedz samym pokazanym numerem.
+
+**Pliki.** Agent czyta zdjęcia, pliki i wiadomości głosowe, które ktoś wysyła, do limitu przesyłania; naklejki są ignorowane. Wysyła zdjęcia do 10 MB oraz popularne dokumenty, archiwa, obrazy, audio i wideo do 50 MB.
+
+**Limity ustala Zalo.** Plan ogranicza liczbę wiadomości wysyłanych przez bota w miesiącu i liczbę obsługiwanych osób, a liczy się każda część podzielonej odpowiedzi, każdy plik i każde pytanie. Gdy limit się wyczerpie, Zalo odrzuca odpowiedź; zostaje ona w konsoli.
 
 ## Starsza historia i uwierzytelnione podglądy { #history-pages-and-live-views }
 

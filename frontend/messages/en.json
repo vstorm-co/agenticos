@@ -2994,6 +2994,8 @@
         "keptBody": "Your {duration} recording is kept until you retry or discard it.",
         "notSetUpTitle": "Dictation isn't set up.",
         "notSetUpBody": "This agent's speech-to-text provider has no usable key any more.",
+        "notJson": "<strong>Dictation isn't set up correctly.</strong> The transcription server didn't answer in a format dictation can read. Ask an organization admin to check the transcription server.",
+        "notJsonAdmin": "<strong>Dictation isn't set up correctly.</strong> The transcription server didn't answer in JSON. Make sure its connection asks for json (set through the API), and check the connection's address.",
         "speechDenied": "Allow Speech Recognition for this app in iOS Settings, then try dictating again."
       },
       "pill": "Dictation",
@@ -4095,7 +4097,8 @@
           "workflow": "Workflow",
           "proactive": "Proactive",
           "table": "Table",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Where runs come from",
         "description": "Where runs come from - web chat, API, channels.",
@@ -4205,7 +4208,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "listening",
         "polling": "polling",
@@ -7183,6 +7187,10 @@
         "title": "AgenticOS on shared pages",
         "body": "Show a small floating AgenticOS badge with a GitHub link on public apps, dashboards and reports, and below shared conversations."
       },
+      "org-rooms": {
+        "title": "Rooms",
+        "body": "Use the Rooms switch to enable or disable rooms, Global and direct messages for everyone in the organization."
+      },
       "org-public-live-data": {
         "title": "Live data on public pages",
         "body": "Whether public links and embeds may show table data to people without an account. It's off by default, and each page's owner still has to confirm their page."
@@ -9268,7 +9276,6 @@
       "botTokenHintImessage": "The BlueBubbles server password. It is stored in the vault; do not put it in the server URL.",
       "imessageRegisterWebhook": "Register iMessage webhook",
       "imessageWebhookHint": "Save any endpoint or password changes first. This registers an authenticated callback on the saved BlueBubbles server. For an AgenticOS address on a private network, its BlueBubbles administrator must allow API webhooks to reach local addresses.",
-      "imessageWebhookRegistered": "iMessage webhook registered",
       "imessageReactionHint": "Optional. iMessage tapbacks require BlueBubbles Private API; leave this off when using AppleScript only.",
       "botTokenHintDiscord": "The token under Bot in the Discord Developer Portal. Switch on Message Content Intent and switch off Public Bot there, then invite the bot with the bot and applications.commands scopes.",
       "botTokenHintMatrix": "The access token of the bot's Matrix account: a compatibility token from `mas-cli manage issue-compatibility-token` on a homeserver with MAS, or the token of a password login without it. Then invite the bot to each room it should answer in.",
@@ -9445,7 +9452,11 @@
       "mattermostPluginOrganization": "Organization ID: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin and installation instructions",
       "mattermostPluginFinishHint": "After connecting in Mattermost, refresh the channels here. Each person must link their own AgenticOS account before chatting.",
-      "mattermostPluginRefresh": "Refresh channels"
+      "mattermostPluginRefresh": "Refresh channels",
+      "botTokenHintZalo": "The token Zalo Bot Creator sends you in Zalo when you create a bot. After saving, open the bot's settings and register the webhook.",
+      "zaloWebhookHint": "Zalo delivers messages to this deployment's public address. Register once the bot is saved, and again after changing its token. Zalo tests the address at once: a firewall or CDN must let its requests through.",
+      "zaloRegisterWebhook": "Register Zalo webhook",
+      "webhookRegistered": "Webhook registered"
     },
     "invitations": {
       "acceptInvitation": "Accept invitation",
@@ -9542,6 +9553,10 @@
       "moreUploads": "{count, plural, one {# more file in the upload queue} other {# more files in the upload queue}}",
       "indexDocument": "Index",
       "retryDocument": "Retry",
+      "ingestionStage": "{stage, select, waiting {Waiting to start} reading_pages {Reading pages} describing_pictures {Describing pictures} indexing {Indexing} other {Parsing}}",
+      "ingestionCount": "{step}, {completed, number} of {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Last progress at {date}",
+      "ingestionMayBeStuck": "May be stuck",
       "missingPictures": "Missing picture descriptions",
       "indexDocumentNamed": "Index {name}",
       "retryPictures": "Retry missing descriptions",
@@ -10188,7 +10203,8 @@
         "agentRuns": "Agent runs",
         "context_summary": "Conversation summary",
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",
@@ -12352,6 +12368,9 @@
     "publicAttributionSaved": "Shared-page branding saved",
     "publicAttributionFailed": "Could not update shared-page branding",
     "publicLiveData": "Public pages with live data",
+    "roomsDescription": "Allow members to use rooms, including Global and direct messages.",
+    "roomsSaved": "Rooms setting saved.",
+    "roomsSaveFailed": "Could not save the Rooms setting.",
     "publicLiveDataDescription": "Whether public pages may show table data to people without an account.",
     "publicLiveDataHint": "Off by default. When on, a page's public link and embeds show its table data once the owner confirms it. Turning it off hides the data everywhere but keeps the confirmations.",
     "publicLiveDataOn": "Public pages may now show live data",
@@ -17184,6 +17203,14 @@
       "needs": "An account connected in Vault with the required product scopes.",
       "never": "Never reads another person’s account; writes require approval."
     },
+    "http_files": {
+      "name": "HTTP files",
+      "does": "Download files to the selected project sandbox and send approved results to a fixed HTTPS endpoint.",
+      "example1": "Download a drawing for review",
+      "example2": "Send the reviewed file for approval",
+      "needs": "A selected project with a sandbox and an HTTP credential from the vault.",
+      "never": "The credential never enters the sandbox. Uploads ask for approval unless the chat is set to Approve everything."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Uses Google Drive through a connected account.",
@@ -18148,6 +18175,20 @@
       "connection_ids": {
         "title": "Organization accounts",
         "description": "The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Download folder",
+        "description": "HTTPS folder URL ending in a slash. Only files in this folder can be requested."
+      },
+      "upload_url": {
+        "title": "Upload URL",
+        "description": "Fixed HTTPS endpoint accepting a multipart file. Leave blank to disable uploads."
+      },
+      "scheme": {
+        "title": "Authorization scheme",
+        "description": "Prefix for the token stored in the HTTP credential."
       }
     },
     "google_drive": {
@@ -33292,6 +33333,7 @@
     "calendarMeetings": "Show meetings from my calendar"
   },
   "rooms": {
+    "disabled": "Rooms are disabled for this organization.",
     "mute": "Mute notifications",
     "unmute": "Turn notifications on",
     "muted": "Notifications muted",

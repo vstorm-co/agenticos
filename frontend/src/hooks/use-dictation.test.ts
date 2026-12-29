@@ -520,6 +520,21 @@ describe("useDictation", () => {
     },
   );
 
+  it("does not keep a recording a server answered with no JSON: its setting decides, not luck", async () => {
+    api.dictate.mockRejectedValueOnce(refusal(503, { reason: "not_json" }));
+    const view = setup();
+    await record(view);
+    await wait(1500);
+
+    await act(async () => view.result.current.actions.stop());
+
+    expect(view.result.current.state.phase).toBe("failed");
+    expect(view.result.current.state.reason).toBe("not_json");
+    expect(view.result.current.state.canRetry).toBe(false);
+    await act(async () => view.result.current.actions.retry());
+    expect(api.dictate).toHaveBeenCalledOnce();
+  });
+
   it("holds a rate-limited retry until the wait has passed", async () => {
     api.dictate.mockRejectedValueOnce(refusal(429, { retry_after_seconds: 40 }));
     const view = setup();
