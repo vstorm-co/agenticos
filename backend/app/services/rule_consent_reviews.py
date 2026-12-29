@@ -134,7 +134,7 @@ class AgentTools(NamedTuple):
     """The tools an agent and its delegates reach, and the accounts whose tools nobody knows."""
 
     tools: list[OfferedTool]
-    unlisted: set[UUID]
+    unlisted: dict[UUID, ToolSource]
 
 
 async def agent_tools(
@@ -158,25 +158,27 @@ async def agent_tools(
         local: The run works on a person's own computer.
     """
     found: dict[OfferedTool, None] = {}
-    unlisted: set[UUID] = set()
+    unlisted: dict[UUID, ToolSource] = {}
     replaced = stand_ins or {}
 
     for spec in await _agents_reached(db, root, owner.organization_id):
         by_delegate = spec is not root
-        found.update(dict.fromkeys(_capability_tools(spec, by_delegate=by_delegate, local=local)))
-        if as_person:
-            found.update(dict.fromkeys(_platform_tools(spec, by_delegate=by_delegate)))
+        found.update(
+            dict.fromkeys(
+                own_tools(spec, as_person=as_person, by_delegate=by_delegate, local=local)
+            )
+        )
         for ref, bound in await RoutineAccessService(db).accounts(
             owner, spec, as_creator=as_person
         ):
             connection = replaced.get(bound.id, bound)
             if connection is None:
                 continue
+            source = rule_source(connection, stands_in_for=bound)
             listed = listed_tools(ref, connection)
             if listed is None:
-                unlisted.add(connection.id)
+                unlisted[connection.id] = source
                 continue
-            source = rule_source(connection, stands_in_for=bound)
             for item in listed:
                 if bound.allowed_tools is not None and item.name not in bound.allowed_tools:
                     continue
@@ -351,20 +353,28 @@ class RuleConsentReviews:
                 if before.consent.intent_hash == work.intent_hash and _at_its_server(before):
                     continue
                 await organization_tool_rule_repo.delete_consent(self.db, before.consent)
-            server = review.servers.get(target.connection_id)
-            consent = await organization_tool_rule_repo.create_consent(
-                self.db,
-                organization_id=self.ctx.organization_id,
-                rule_id=target.rule_id,
-                routine_id=work.routine_id,
-                workflow_version_id=work.workflow_version_id,
-                intent_hash=work.intent_hash,
-                tool=target.tool,
-                connection_id=target.connection_id,
-                server=None if server is None else asdict(server),
-                consented_by_user_id=self.ctx.subject_id,
-            )
-            await self._audit(work, consent, "tool_rule.consent_given")
+            await self.record(work, target, review.servers.get(target.connection_id))
+
+    async def record(
+        self, work: ConsentedWork, target: RuleConsentTarget, server: ServerAddress | None
+    ) -> None:
+        """Write down that the caller lets one tool of the work run under one rule.
+
+        Whoever calls this has checked that they may, and that there is none yet.
+        """
+        consent = await organization_tool_rule_repo.create_consent(
+            self.db,
+            organization_id=self.ctx.organization_id,
+            rule_id=target.rule_id,
+            routine_id=work.routine_id,
+            workflow_version_id=work.workflow_version_id,
+            intent_hash=work.intent_hash,
+            tool=target.tool,
+            connection_id=target.connection_id,
+            server=None if server is None else asdict(server),
+            consented_by_user_id=self.ctx.subject_id,
+        )
+        await self._audit(work, consent, "tool_rule.consent_given")
 
     async def revoke(
         self, work: ConsentedWork, given: Iterable[ConsentWithServer], consent_id: UUID
@@ -442,6 +452,19 @@ async def _agents_reached(
             if version is not None:
                 reached.append(AgentSpec.model_validate(version.spec))
     return reached
+
+
+def own_tools(
+    spec: AgentSpec, *, as_person: bool, by_delegate: bool = False, local: bool = False
+) -> list[OfferedTool]:
+    """What an agent has without an account: its capabilities' tools and the platform's.
+
+    Args:
+        as_person: The run acts as a person, so it has the platform's tools.
+        local: The run works on a person's own computer.
+    """
+    tools = _capability_tools(spec, by_delegate=by_delegate, local=local)
+    return [*tools, *_platform_tools(spec, by_delegate=by_delegate)] if as_person else tools
 
 
 def _capability_tools(spec: AgentSpec, *, by_delegate: bool, local: bool) -> list[OfferedTool]:

@@ -9,17 +9,22 @@ The audit log holds the whole rule before and after each change, conditions
 included, because the question it answers is who loosened a rule and how.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from fastmcp.tools import Tool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import all_capabilities
-from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef
+from app.agents.spec import (
+    AgentSpec,
+    OrgMcpServerRef,
+    PersonalMcpServerRef,
+    PlatformMcpServerRef,
+)
 from app.agents.tool_rules import (
     CapabilityToolSelector,
     JsonSchema,
@@ -62,6 +67,46 @@ MAX_RULES = 200
 """How many rules one organization may have. Every tool call is held against all of them."""
 
 
+class BoundServers(NamedTuple):
+    """The MCP servers that agents are bound to: shared connections, and catalog services."""
+
+    connections: Mapping[UUID, McpConnection]
+    services: Mapping[str, CatalogEntry]
+
+    def source(self, ref: OrgMcpServerRef | PersonalMcpServerRef) -> ToolSource:
+        """Where the tools of one binding come from, whoever's account a run uses."""
+        if isinstance(ref, OrgMcpServerRef):
+            connection = self.connections.get(ref.connection_id)
+            url = connection.url if connection else None
+            key = connection.catalog_key if connection else None
+            named = frozenset({ref.connection_id})
+        else:
+            key, named = ref.catalog_key, frozenset()
+            service = self.services.get(key)
+            url = service.url if service else None
+        addresses = frozenset({server_address(url)}) if url else frozenset()
+        return ToolSource("mcp", connection_ids=named, addresses=addresses, catalog_key=key)
+
+
+async def bound_servers(
+    db: AsyncSession, organization_id: UUID, specs: Iterable[AgentSpec]
+) -> BoundServers:
+    """The servers that these agents are bound to, read together."""
+    refs = [ref for spec in specs for ref in spec.mcp_servers]
+    return BoundServers(
+        await mcp_connection_repo.get_org_scoped_by_ids(
+            db,
+            connection_ids=[ref.connection_id for ref in refs if isinstance(ref, OrgMcpServerRef)],
+            organization_id=organization_id,
+        ),
+        await mcp_catalog.entries_for(
+            db,
+            {ref.catalog_key for ref in refs if isinstance(ref, PersonalMcpServerRef)},
+            organization_id=organization_id,
+        ),
+    )
+
+
 async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleInForce]:
     """The organization's rules, ready to be held against a call."""
     rows = await organization_tool_rule_repo.list_for_org(db, organization_id)
@@ -70,15 +115,16 @@ async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleIn
         {found.rule.catalog_key for found in rows if found.rule.catalog_key},
         organization_id=organization_id,
     )
-    return [
-        RuleInForce(
-            stored_rule(found.rule),
-            _servers(found, services.get(found.rule.catalog_key or "")),
-            rule_id=found.rule.id,
-            every_time=found.rule.every_time,
-        )
-        for found in rows
-    ]
+    return [_in_force(found, services.get(found.rule.catalog_key or "")) for found in rows]
+
+
+def _in_force(found: RuleWithServers, service: CatalogEntry | None) -> RuleInForce:
+    return RuleInForce(
+        stored_rule(found.rule),
+        _servers(found, service),
+        rule_id=found.rule.id,
+        every_time=found.rule.every_time,
+    )
 
 
 def _servers(found: RuleWithServers, service: CatalogEntry | None) -> list[RuleServer]:
@@ -360,14 +406,11 @@ class ToolRuleService:
                 message=f"An organization can have at most {MAX_RULES} tool rules.",
                 details={"limit": MAX_RULES},
             )
-        connection = await self._connection(ctx, rule)
-        server = await self._checked_server(ctx, rule, connection)
-        await _check_arguments(rule, connection)
         row = await organization_tool_rule_repo.create(
             self.db,
             organization_id=ctx.organization_id,
             created_by_user_id=ctx.subject_id,
-            columns=_columns(rule, server),
+            columns=await self._checked(ctx, rule),
         )
         await self._audit(
             ctx,
@@ -385,22 +428,13 @@ class ToolRuleService:
         connection can still be tightened.
         """
         row = await self._get(ctx, rule_id)
-        before = stored_rule(row)
+        before, named = stored_rule(row), row.server_name
         rule = _changed(before, data)
         if rule == before:
             [unchanged] = await _read_all(self.db, ctx.organization_id, rule_id=row.id)
             return unchanged
-        connection = await self._connection(ctx, rule)
-        named = row.server_name
-        server = None if named is None else _Server(named, _kept(row))
-        if rule.tool != before.tool:
-            server = await self._checked_server(ctx, rule, connection)
-            if server is not None and _same_server(rule.tool, before.tool):
-                server = _Server(server.name, _kept_with(row, server))
-        if (rule.tool, rule.when) != (before.tool, before.when):
-            await _check_arguments(rule, connection, conditions_sent=data.when is not None)
         row = await organization_tool_rule_repo.replace(
-            self.db, row, columns=_columns(rule, server)
+            self.db, row, columns=await self._checked_change(ctx, row, rule, data)
         )
         ended = await organization_tool_rule_repo.end_consents(self.db, row)
         await self._audit(
@@ -452,37 +486,72 @@ class ToolRuleService:
 
     async def _sources(self, ctx: AuthContext, spec: AgentSpec) -> Sequence[ToolSource]:
         """Where an agent's tools come from, its inline specialists' included."""
-        connections = await mcp_connection_repo.get_org_scoped_by_ids(
-            self.db,
-            connection_ids=[
-                ref.connection_id for ref in spec.mcp_servers if isinstance(ref, OrgMcpServerRef)
-            ],
-            organization_id=ctx.organization_id,
-        )
-        sources = [
-            ToolSource("capability", capability_id=capability_id)
-            for capability_id in bound_capability_ids(spec)
+        servers = await bound_servers(self.db, ctx.organization_id, [spec])
+        return [
+            *(
+                ToolSource("capability", capability_id=capability_id)
+                for capability_id in bound_capability_ids(spec)
+            ),
+            *(
+                ToolSource("platform")
+                if isinstance(ref, PlatformMcpServerRef)
+                else servers.source(ref)
+                for ref in spec.mcp_servers
+            ),
         ]
-        for ref in spec.mcp_servers:
-            if isinstance(ref, OrgMcpServerRef):
-                connection = connections.get(ref.connection_id)
-                url = connection.url if connection else None
-                key = connection.catalog_key if connection else None
-                named = frozenset({ref.connection_id})
-            elif isinstance(ref, PersonalMcpServerRef):
-                key, named = ref.catalog_key, frozenset()
-                entry = await mcp_catalog.entry_for(
-                    self.db, key, organization_id=ctx.organization_id
-                )
-                url = entry.url if entry else None
-            else:
-                sources.append(ToolSource("platform"))
-                continue
-            addresses = frozenset({server_address(url)}) if url else frozenset()
-            sources.append(
-                ToolSource("mcp", connection_ids=named, addresses=addresses, catalog_key=key)
-            )
-        return sources
+
+    async def created(self, ctx: AuthContext, rule: OrganizationToolRuleSpec) -> RuleInForce:
+        """A rule as it would be in force once written, after the same checks."""
+        return await self._unsaved(ctx, None, await self._checked(ctx, rule))
+
+    async def changed(
+        self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate
+    ) -> tuple[RuleInForce, bool]:
+        """A rule as it would be in force after a change, and whether that changes it."""
+        row = await self._get(ctx, rule_id)
+        before = stored_rule(row)
+        rule = _changed(before, data)
+        columns = await self._checked_change(ctx, row, rule, data)
+        return await self._unsaved(ctx, row.id, columns), rule != before
+
+    async def _unsaved(
+        self, ctx: AuthContext, rule_id: UUID | None, columns: RuleColumns
+    ) -> RuleInForce:
+        row = OrganizationToolRule(id=rule_id, organization_id=ctx.organization_id, **columns)
+        servers = await organization_tool_rule_repo.shared_servers(
+            self.db, ctx.organization_id, columns
+        )
+        key = columns["catalog_key"]
+        service = (
+            None
+            if key is None
+            else await mcp_catalog.entry_for(self.db, key, organization_id=ctx.organization_id)
+        )
+        return _in_force(RuleWithServers(row, servers), service)
+
+    async def _checked(self, ctx: AuthContext, rule: OrganizationToolRuleSpec) -> RuleColumns:
+        connection = await self._connection(ctx, rule)
+        server = await self._checked_server(ctx, rule, connection)
+        await _check_arguments(rule, connection)
+        return _columns(rule, server)
+
+    async def _checked_change(
+        self,
+        ctx: AuthContext,
+        row: OrganizationToolRule,
+        rule: OrganizationToolRuleSpec,
+        data: ToolRuleUpdate,
+    ) -> RuleColumns:
+        before = stored_rule(row)
+        connection = await self._connection(ctx, rule)
+        server = None if row.server_name is None else _Server(row.server_name, _kept(row))
+        if rule.tool != before.tool:
+            server = await self._checked_server(ctx, rule, connection)
+            if server is not None and _same_server(rule.tool, before.tool):
+                server = _Server(server.name, _kept_with(row, server))
+        if (rule.tool, rule.when) != (before.tool, before.when):
+            await _check_arguments(rule, connection, conditions_sent=data.when is not None)
+        return _columns(rule, server)
 
     async def _get(self, ctx: AuthContext, rule_id: UUID) -> OrganizationToolRule:
         """One of this organization's rules, locked for a change."""

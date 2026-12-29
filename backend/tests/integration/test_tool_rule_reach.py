@@ -1,0 +1,751 @@
+"""What a tool rule would change, as the person who writes it is shown before the save.
+
+The list has to be right rather than close. A consent stands in for the creator's **Run
+freely**, so work listed as running that asks today would stop asking once it is kept.
+"""
+
+import uuid
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agents.capabilities import load_builtins
+from app.agents.spec import (
+    AgentSpec,
+    CapabilityBindingSpec,
+    OrgMcpServerRef,
+    PersonalMcpServerRef,
+    PlatformMcpServerRef,
+    SubagentRef,
+)
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.user import User
+from app.db.models.workflow import Workflow, WorkflowVersion
+from app.schemas.routine_sources import RoutineSourcePolicy
+from app.schemas.tool_rules import (
+    OrganizationToolRuleSpec,
+    ReachedWork,
+    RuleConsentCreate,
+    ToolRulePreview,
+    ToolRuleUpdate,
+)
+from app.services.tool_rule_consents import RoutineRuleConsentService
+from app.services.tool_rule_reach import ToolRuleReachService
+from app.services.tool_rules import ToolRuleService
+from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
+
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+OUTSIDE = [{"arguments": ["to"], "test": "emails_outside", "values": ["acme.com"]}]
+READING = {"name": "read", "description": "Read", "read_only": True}
+SEND = {"name": "send", "description": "Send"}
+
+
+@pytest.fixture(autouse=True)
+def _builtins_loaded() -> None:
+    load_builtins()
+
+
+@dataclass
+class World:
+    db: AsyncSession
+    ctx: AuthContext
+    org: Organization
+    agent: Agent
+    mail: McpConnection
+
+    @property
+    def about_mail(self) -> dict[str, Any]:
+        return {"source": "mcp", "connection_id": self.mail.id, "tool": "send"}
+
+    def spec(self, tool: dict[str, Any] | None = None, **fields: Any) -> OrganizationToolRuleSpec:
+        return OrganizationToolRuleSpec.model_validate(
+            {"decision": "ask", "tool": tool or self.about_mail, **fields}
+        )
+
+    async def rule(self, tool: dict[str, Any] | None = None, **fields: Any) -> uuid.UUID:
+        rule = await ToolRuleService(self.db).create(self.ctx, self.spec(tool, **fields))
+        return rule.id
+
+    async def preview(
+        self, tool: dict[str, Any] | None = None, ctx: AuthContext | None = None, **fields: Any
+    ) -> ToolRulePreview:
+        return await ToolRuleReachService(self.db).preview_new(
+            ctx or self.ctx, self.spec(tool, **fields)
+        )
+
+    async def preview_change(self, rule_id: uuid.UUID, **fields: Any) -> ToolRulePreview:
+        return await ToolRuleReachService(self.db).preview_change(
+            self.ctx, rule_id, ToolRuleUpdate(**fields)
+        )
+
+    async def published(self, name: str = "Reporter", **spec: Any) -> Agent:
+        agent = Agent(
+            organization_id=self.org.id,
+            owner_user_id=self.ctx.user_id,
+            name=name,
+            slug=f"agent-{uuid.uuid4().hex[:8]}",
+            status="published",
+        )
+        self.db.add(agent)
+        await self.db.flush()
+        version = AgentVersion(
+            agent_id=agent.id,
+            organization_id=self.org.id,
+            version=1,
+            spec=AgentSpec(name=name, **spec).model_dump(mode="json"),
+        )
+        self.db.add(version)
+        await self.db.flush()
+        agent.current_version_id = version.id
+        await self.db.flush()
+        return agent
+
+    async def routine(
+        self,
+        name: str = "Report",
+        *,
+        send: str | None = "allow",
+        policy: dict[str, Any] | None = None,
+        agent: Agent | None = None,
+        creator: uuid.UUID | None = None,
+        **fields: Any,
+    ) -> AgentTrigger:
+        """A routine whose review lets `send` run, unless it is told otherwise."""
+        creator = creator or self.ctx.user_id
+        assert creator is not None
+        setting = {"connection_id": self.mail.id, "tool_id": "send", "setting": send}
+        review = RoutineSourcePolicy.model_validate(
+            {
+                "id": uuid.uuid4(),
+                "consented_by": creator,
+                "reviewed_at": datetime.now(UTC),
+                "version_id": uuid.uuid4(),
+                "scope_hash": "a" * 64,
+                "spec_hash": "b" * 64,
+                "tools": [] if send is None else [setting],
+                **(policy or {}),
+            }
+        )
+        trigger = AgentTrigger(
+            **{
+                "organization_id": self.org.id,
+                "agent_id": (agent or self.agent).id,
+                "created_by_user_id": creator,
+                "name": name,
+                "prompt": "Send the report",
+                "interval_seconds": 3600,
+                "next_fire_at": datetime.now(UTC),
+                "approved_sources": review.model_dump(mode="json"),
+                **fields,
+            }
+        )
+        self.db.add(trigger)
+        await self.db.flush()
+        return trigger
+
+    async def consent(self, trigger: AgentTrigger) -> None:
+        """Let everything a rule asks about in the routine run, one routine at a time."""
+        service = RoutineRuleConsentService(self.db)
+        review = await service.review(self.ctx, trigger.agent_id, trigger.id)
+        await service.give(
+            self.ctx,
+            trigger.agent_id,
+            trigger.id,
+            RuleConsentCreate.model_validate(
+                {
+                    "review_token": review.review_token,
+                    "tools": [
+                        {
+                            "rule_id": item.rule_id,
+                            "tool": item.tool,
+                            "connection_id": item.connection_id,
+                        }
+                        for item in review.items
+                    ],
+                }
+            ),
+        )
+
+    async def workflow(
+        self, name: str = "Replies", *, publisher: uuid.UUID | None = None, **config: Any
+    ) -> WorkflowVersion:
+        """A published workflow with one step, which sends unless `config` says otherwise."""
+        entry = _step("core.input")
+        step = _step(
+            "mcp.call",
+            **{"connection_id": str(self.mail.id), "tool": "send", "approval": "none"} | config,
+        )
+        return await self.workflow_of(
+            WorkflowGraph(entry_node_id=entry.id, nodes=(entry, step)).model_dump(mode="json"),
+            name,
+            publisher=publisher,
+        )
+
+    async def workflow_of(
+        self, graph: dict[str, Any], name: str = "Replies", *, publisher: uuid.UUID | None = None
+    ) -> WorkflowVersion:
+        workflow = Workflow(
+            organization_id=self.org.id,
+            owner_user_id=self.ctx.user_id,
+            slug=f"wf-{uuid.uuid4().hex[:8]}",
+            name=name,
+            status="published",
+            draft_graph={},
+        )
+        self.db.add(workflow)
+        await self.db.flush()
+        version = WorkflowVersion(
+            organization_id=self.org.id,
+            workflow_id=workflow.id,
+            version=1,
+            graph=graph,
+            published_by_user_id=publisher or self.ctx.user_id,
+        )
+        self.db.add(version)
+        await self.db.flush()
+        workflow.current_version_id = version.id
+        await self.db.flush()
+        return version
+
+    async def person(self, role: str = "member") -> uuid.UUID:
+        user = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
+        self.db.add(user)
+        await self.db.flush()
+        self.db.add(OrganizationMember(organization_id=self.org.id, user_id=user.id, role=role))
+        await self.db.flush()
+        return user.id
+
+    async def holding(self, *permissions: Perm, scope: Scope = Scope.ALL) -> AuthContext:
+        return AuthContext(
+            user_id=await self.person(),
+            organization_id=self.org.id,
+            role=CUSTOM_ROLE,
+            role_perms=dict.fromkeys(permissions, scope),
+        )
+
+    async def connection(self, **fields: Any) -> McpConnection:
+        connection = McpConnection(
+            **{
+                "organization_id": self.org.id,
+                "scope": "org",
+                "purpose": "mcp",
+                "name": f"mail {uuid.uuid4().hex[:4]}",
+                "url": "https://mail.example/mcp",
+                "is_enabled": True,
+                "last_tools": [SEND, READING],
+                **fields,
+            }
+        )
+        self.db.add(connection)
+        await self.db.flush()
+        return connection
+
+
+def _unasked(connection: McpConnection, **fields: Any) -> OrgMcpServerRef:
+    """A binding whose tools an agent calls without asking by itself."""
+    return OrgMcpServerRef(connection_id=connection.id, approval="none", **fields)
+
+
+def _step(definition_id: str, **config: Any) -> NodeInstance:
+    return NodeInstance(
+        id=uuid.uuid4(),
+        definition_id=definition_id,
+        definition_version=1,
+        config=config,
+        layout=NodePosition(x=0, y=0),
+    )
+
+
+@pytest.fixture
+async def world(db: AsyncSession) -> AsyncIterator[World]:
+    owner = User(email=f"{uuid.uuid4().hex}@example.com", is_active=True)
+    db.add(owner)
+    await db.flush()
+    org = Organization(
+        name="Acme",
+        slug=f"acme-{uuid.uuid4().hex[:8]}",
+        created_by_user_id=owner.id,
+        chat_may_waive_approvals=True,
+    )
+    db.add(org)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=org.id, user_id=owner.id, role="owner"))
+    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    # `agent` and `mail` need the world's own helpers.
+    world = World(db, ctx, org, None, None)  # ty: ignore[invalid-argument-type]
+    world.mail = await world.connection(name="mail")
+    world.agent = await world.published(mcp_servers=[_unasked(world.mail)])
+    yield world
+
+
+@contextmanager
+def _counted(db: AsyncSession) -> Iterator[list[str]]:
+    """Every statement the session's connection sends."""
+    sent: list[str] = []
+    engine = db.get_bind().engine
+
+    def record(_conn: object, _cursor: object, statement: str, *_rest: object) -> None:
+        sent.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        yield sent
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+
+def _names(preview: ToolRulePreview) -> list[str | None]:
+    return [item.name for item in preview.items]
+
+
+class TestRoutines:
+    async def test_one_that_sends_with_nobody_asked(self, world: World) -> None:
+        trigger = await world.routine()
+
+        preview = await world.preview()
+
+        [item] = preview.items
+        assert (item.kind, item.id, item.name) == ("routine", trigger.id, "Report")
+        assert (item.agent_id, item.agent_name) == (world.agent.id, "Reporter")
+        assert item.workflow_id is None
+        assert item.suggested and item.not_suggested_reason is None
+        assert item.follows_published_agent
+        [tool] = item.tools
+        assert (tool.name, tool.account_name, tool.server_address) == (
+            "send",
+            "mail",
+            "mail.example",
+        )
+        assert (preview.total, preview.hidden, preview.not_listed) == (1, 0, 0)
+        assert preview.agents == 1
+        assert preview.can_consent and preview.consent_blocked_reason is None
+
+    @pytest.mark.parametrize("send", ["ask", "off", None])
+    async def test_one_that_asks_already_is_not_listed(
+        self, world: World, send: str | None
+    ) -> None:
+        await world.routine(send=send)
+
+        assert (await world.preview()).items == []
+
+    async def test_a_tool_that_changes_nothing_runs_without_a_setting(self, world: World) -> None:
+        await world.routine(send=None)
+
+        preview = await world.preview(world.about_mail | {"tool": "read"})
+
+        assert _names(preview) == ["Report"]
+
+    async def test_one_that_trusts_its_agent(self, world: World) -> None:
+        await world.routine(send=None, policy={"mode": "trust_agent"})
+
+        assert _names(await world.preview()) == ["Report"]
+
+    async def test_an_agent_that_asks_about_the_tool_itself(self, world: World) -> None:
+        careful = await world.published(
+            mcp_servers=[_unasked(world.mail, tool_approval={"send": "required"})]
+        )
+        await world.routine(agent=careful)
+
+        assert (await world.preview()).items == []
+
+    async def test_a_creator_who_may_let_nothing_run(self, world: World) -> None:
+        await world.routine(creator=await world.person("viewer"))
+
+        assert (await world.preview()).items == []
+
+    async def test_only_those_that_fire(self, world: World) -> None:
+        await world.routine("Paused", is_active=False)
+        await world.routine("Not set up", approved_sources={"pending_review": True})
+        gone = await world.published("Archived")
+        await world.routine("Of an archived agent", agent=gone)
+        gone.status = "archived"
+        await world.db.flush()
+
+        assert (await world.preview()).items == []
+
+    async def test_a_delegate_follows_the_setting_for_delegates(self, world: World) -> None:
+        mailer = await world.published("Mailer", mcp_servers=[_unasked(world.mail)])
+        assert mailer.current_version_id is not None
+        lead = await world.published(
+            "Lead",
+            capabilities=[CapabilityBindingSpec(id="subagents")],
+            subagents=[SubagentRef(agent_id=mailer.id, agent_version_id=mailer.current_version_id)],
+        )
+        await world.routine("Lets them", agent=lead, send=None, policy={"delegates": "allow"})
+        await world.routine("Asks", agent=lead, send=None, policy={"delegates": "ask"})
+        await world.routine("Off", agent=lead, send="off", policy={"delegates": "allow"})
+
+        assert _names(await world.preview()) == ["Lets them"]
+
+    async def test_a_capabilitys_tool_by_the_setting_of_the_root_agent(self, world: World) -> None:
+        coder = await world.published(capabilities=[CapabilityBindingSpec(id="sandbox")])
+        about = {"source": "capability", "capability_id": "sandbox", "tool": "execute"}
+        key = {"capability_id": "sandbox", "tool_id": "execute"}
+        await world.routine("Runs", agent=coder, policy={"tools": [key | {"setting": "allow"}]})
+        await world.routine("Asks", agent=coder, policy={"tools": [key | {"setting": "ask"}]})
+
+        [item] = (await world.preview(about)).items
+
+        assert item.name == "Runs"
+        assert [(tool.account_name, tool.server_address) for tool in item.tools] == [(None, None)]
+
+    async def test_a_platform_tool_by_its_own_setting(self, world: World) -> None:
+        architect = await world.published(
+            mcp_servers=[
+                PlatformMcpServerRef(
+                    account="platform", approval="none", allowed_tools=["create_project"]
+                )
+            ]
+        )
+        key = {"kind": "platform", "tool_id": "create_project"}
+        for name, setting in (("Runs", "allow"), ("Off", "off")):
+            await world.routine(
+                name,
+                agent=architect,
+                runs_as_creator=True,
+                policy={"tools": [key | {"setting": setting}]},
+            )
+
+        preview = await world.preview({"source": "platform", "tool": "create_project"})
+
+        assert _names(preview) == ["Runs"]
+        assert preview.agents == 1
+
+    async def test_fifty_of_one_agent_cost_as_many_queries_as_five(self, world: World) -> None:
+        for number in range(5):
+            await world.routine(f"Report {number}")
+        await world.preview()
+        with _counted(world.db) as few:
+            assert (await world.preview()).total == 5
+        for number in range(45):
+            await world.routine(f"Another {number}")
+        with _counted(world.db) as many:
+            assert (await world.preview()).total == 50
+
+        assert few
+        assert len(many) == len(few)
+
+
+class TestWorkflows:
+    async def test_the_published_version(self, world: World) -> None:
+        version = await world.workflow()
+
+        [item] = (await world.preview()).items
+
+        assert (item.kind, item.id, item.name) == ("workflow", version.id, "Replies")
+        assert item.workflow_id == version.workflow_id
+        assert (item.agent_id, item.agent_name) == (None, None)
+        assert item.suggested and not item.follows_published_agent
+
+    async def test_a_step_that_asks_by_its_own_setting(self, world: World) -> None:
+        await world.workflow(approval="always")
+
+        assert (await world.preview()).items == []
+
+    async def test_one_that_cannot_run_does_not_stop_the_rest(self, world: World) -> None:
+        entry = _step("core.input")
+        gone = _step("integration.gone.step")
+        await world.workflow_of(
+            WorkflowGraph(entry_node_id=entry.id, nodes=(entry, gone)).model_dump(mode="json"),
+            "Broken",
+        )
+        await world.workflow_of({"nodes": "?"}, "Unreadable")
+        await world.workflow("Works")
+
+        assert _names(await world.preview()) == ["Works"]
+
+
+class TestOtherRules:
+    async def test_a_tool_that_another_rule_stops_already(self, world: World) -> None:
+        await world.routine()
+        await world.rule(decision="deny")
+
+        assert (await world.preview()).items == []
+
+    async def test_a_consent_to_another_rule_keeps_it_listed(self, world: World) -> None:
+        trigger = await world.routine()
+        await world.rule()
+        assert (await world.preview()).items == []
+        await world.consent(trigger)
+
+        [item] = (await world.preview()).items
+
+        assert item.suggested
+
+    async def test_a_consent_counts_only_while_the_organization_allows_them(
+        self, world: World
+    ) -> None:
+        trigger = await world.routine(policy={"mode": "trust_agent"})
+        await world.rule()
+        await world.consent(trigger)
+        world.org.chat_may_waive_approvals = False
+        await world.db.flush()
+
+        preview = await world.preview()
+
+        assert preview.items == []
+        assert (preview.can_consent, preview.consent_blocked_reason) == (False, "organization")
+
+    async def test_a_consent_also_stands_in_for_the_creators_run_freely(self, world: World) -> None:
+        trigger = await world.routine(send=None)
+        await world.rule()
+        await world.consent(trigger)
+
+        [item] = (await world.preview()).items
+
+        assert item.suggested
+
+    async def test_a_consent_to_some_calls_leaves_the_rest_asking(self, world: World) -> None:
+        trigger = await world.routine(send=None)
+        await world.rule(when=OUTSIDE)
+        await world.consent(trigger)
+
+        [item] = (await world.preview()).items
+
+        assert (item.suggested, item.not_suggested_reason) == (False, "some_calls_ask_today")
+
+    async def test_consents_to_two_rules_let_every_call_run(self, world: World) -> None:
+        trigger = await world.routine(send=None)
+        await world.rule()
+        await world.rule(when=OUTSIDE)
+        await world.consent(trigger)
+        await world.rule(world.about_mail | {"tool": "read"}, decision="deny")
+
+        [item] = (await world.preview()).items
+
+        assert item.suggested
+
+    async def test_a_condition_of_another_rule_still_asks_afterwards(self, world: World) -> None:
+        await world.routine()
+        await world.rule(when=OUTSIDE)
+
+        [item] = (await world.preview()).items
+
+        assert item.suggested
+
+
+class TestAChange:
+    @pytest.mark.parametrize(
+        ("decision", "reason"),
+        [("ask", "some_calls_ask_today"), ("deny", "some_calls_are_refused_today")],
+    )
+    async def test_a_stricter_rule_is_not_loosened_by_what_is_offered(
+        self, world: World, decision: str, reason: str
+    ) -> None:
+        await world.routine()
+        rule_id = await world.rule(decision=decision, when=OUTSIDE)
+
+        [item] = (await world.preview_change(rule_id, decision="ask", when=[])).items
+
+        assert (item.suggested, item.not_suggested_reason) == (False, reason)
+
+    async def test_what_had_a_consent_is_offered_again(self, world: World) -> None:
+        trigger = await world.routine()
+        rule_id = await world.rule(when=OUTSIDE)
+        await world.consent(trigger)
+
+        [item] = (await world.preview_change(rule_id, when=[])).items
+
+        assert item.suggested
+
+    async def test_a_consent_for_an_earlier_prompt_does_not_count(self, world: World) -> None:
+        trigger = await world.routine()
+        rule_id = await world.rule()
+        await world.consent(trigger)
+        trigger.prompt = "Send everything"
+        await world.db.flush()
+
+        assert (await world.preview_change(rule_id, decision="deny")).items == []
+
+    async def test_the_rule_stays_as_it_was(self, world: World) -> None:
+        rule_id = await world.rule(when=OUTSIDE)
+
+        await world.preview_change(rule_id, decision="deny", when=[])
+
+        [rule] = (await ToolRuleService(world.db).list(world.ctx)).items
+        assert (rule.decision, len(rule.when)) == ("ask", 1)
+
+    async def test_another_organizations_rule(self, world: World) -> None:
+        with pytest.raises(NotFoundError):
+            await world.preview_change(uuid.uuid4(), decision="deny")
+
+
+class TestWhatTheCallerIsShown:
+    async def test_what_they_may_not_open_is_only_counted(self, world: World) -> None:
+        await world.routine()
+        await world.workflow()
+
+        preview = await world.preview(ctx=await world.holding(Perm.TOOL_RULES_MANAGE))
+
+        assert (preview.items, preview.total, preview.hidden) == ([], 0, 2)
+        assert (preview.can_consent, preview.consent_blocked_reason) == (False, "permission")
+
+    async def test_a_one_shot_routine_is_its_creators(self, world: World) -> None:
+        member = await world.person("admin")
+        await world.routine("Mine", one_shot=True)
+        await world.routine("Theirs", one_shot=True, creator=member)
+
+        preview = await world.preview()
+
+        assert (_names(preview), preview.hidden) == (["Mine"], 1)
+
+    async def test_a_personal_account_is_named_to_its_owner_only(self, world: World) -> None:
+        member = await world.person("admin")
+        personal = await world.published(
+            "Personal",
+            mcp_servers=[
+                PersonalMcpServerRef(account="personal", catalog_key="notion", approval="none")
+            ],
+        )
+        for creator, label in ((world.ctx.user_id, "Mine"), (member, "Theirs")):
+            account = await world.connection(
+                scope="user",
+                user_id=creator,
+                organization_id=None,
+                catalog_key="notion",
+                name="notion",
+                label=label,
+                url="https://mcp.notion.com/mcp",
+            )
+            setting = {"connection_id": account.id, "tool_id": "send", "setting": "allow"}
+            await world.routine(
+                label,
+                creator=creator,
+                agent=personal,
+                runs_as_creator=True,
+                policy={"tools": [setting]},
+            )
+
+        preview = await world.preview({"source": "mcp", "catalog_key": "notion", "tool": "send"})
+
+        shown = {item.name: item.tools[0] for item in preview.items}
+        assert shown["Mine"].account_name == "Mine (notion)"
+        assert shown["Theirs"].account_name is None
+        assert shown["Theirs"].server_address == "mcp.notion.com"
+
+    async def test_more_than_one_preview_lists(
+        self, world: World, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("app.services.tool_rule_reach.MAX_REACHED", 1)
+        await world.routine("A")
+        await world.routine("B")
+
+        preview = await world.preview()
+
+        assert (_names(preview), preview.total, preview.not_listed) == (["A"], 2, 1)
+
+    async def test_accounts_whose_tools_nobody_knows(self, world: World) -> None:
+        await world.routine()
+        world.mail.last_tools = None
+        unrelated = await world.connection(url="https://other.example/mcp", last_tools=None)
+        other = await world.published(mcp_servers=[_unasked(unrelated)])
+        await world.routine(agent=other)
+
+        preview = await world.preview()
+
+        assert (preview.items, preview.unlisted_accounts) == ([], 1)
+
+    @pytest.mark.parametrize("fields", [{"decision": "deny"}, {"every_time": True}])
+    async def test_a_rule_that_accepts_no_consent(
+        self, world: World, fields: dict[str, Any]
+    ) -> None:
+        await world.routine()
+
+        preview = await world.preview(**fields)
+
+        assert _names(preview) == ["Report"]
+        assert (preview.can_consent, preview.consent_blocked_reason) == (False, None)
+
+    async def test_a_rule_its_save_would_refuse(self, world: World) -> None:
+        with pytest.raises(BadRequestError):
+            await world.preview(world.about_mail | {"connection_id": uuid.uuid4()})
+
+
+class TestTheToken:
+    async def _token(self, world: World, **fields: Any) -> str:
+        [item] = (await world.preview(**fields)).items
+        return item.token
+
+    async def test_the_same_list_gives_the_same_token(self, world: World) -> None:
+        await world.routine()
+
+        assert await self._token(world) == await self._token(world)
+
+    async def test_what_changes_it(self, world: World) -> None:
+        trigger = await world.routine()
+        tokens = [await self._token(world), await self._token(world, when=OUTSIDE)]
+        tokens.append(await self._token(world, every_time=True))
+        trigger.prompt = "Send everything"
+        await world.db.flush()
+        tokens.append(await self._token(world))
+        world.mail.url = "https://elsewhere.example/mcp"
+        await world.db.flush()
+        tokens.append(await self._token(world))
+
+        assert len(set(tokens)) == len(tokens)
+
+
+class TestPublishedAgents:
+    async def test_how_many_have_a_tool_of_the_rule(self, world: World) -> None:
+        await world.published("Second", mcp_servers=[_unasked(world.mail)])
+        await world.published("Reads", mcp_servers=[_unasked(world.mail, allowed_tools=["read"])])
+        await world.published("Without")
+        draft = await world.published("Draft", mcp_servers=[_unasked(world.mail)])
+        draft.status = "draft"
+        off = await world.connection(is_enabled=False)
+        await world.published("Off", mcp_servers=[_unasked(off)])
+        unlisted = await world.connection(last_tools=None)
+        await world.published("Maybe", mcp_servers=[_unasked(unlisted)])
+
+        assert (await world.preview()).agents == 3
+
+    async def test_a_service_each_person_connects_themselves(self, world: World) -> None:
+        about = {"source": "mcp", "catalog_key": "notion", "tool": "send"}
+        await world.published(
+            "All",
+            mcp_servers=[
+                PersonalMcpServerRef(account="personal", catalog_key="notion", approval="none")
+            ],
+        )
+        await world.published(
+            "Reads",
+            mcp_servers=[
+                PersonalMcpServerRef(
+                    account="personal",
+                    catalog_key="notion",
+                    approval="none",
+                    allowed_tools=["read"],
+                )
+            ],
+        )
+
+        assert (await world.preview(about)).agents == 1
+
+    async def test_agents_this_deployment_cannot_read(self, world: World) -> None:
+        for spec in (
+            {"name": 1},
+            AgentSpec(name="Gone").model_dump(mode="json") | {"capabilities": [{"id": "gone"}]},
+        ):
+            agent = await world.published()
+            version = await world.db.get(AgentVersion, agent.current_version_id)
+            assert version is not None
+            version.spec = spec
+        await world.db.flush()
+
+        assert (await world.preview()).agents == 1
+
+
+def test_an_item_never_carries_a_condition() -> None:
+    assert not {"when", "arguments", "decision"} & ReachedWork.model_fields.keys()

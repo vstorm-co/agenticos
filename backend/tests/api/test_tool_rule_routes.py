@@ -17,7 +17,15 @@ from app.api import deps
 from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.main import app
-from app.schemas.tool_rules import AgentToolRuleList, AgentToolRuleRead, ToolRuleRead
+from app.schemas.tool_rules import (
+    AgentToolRuleList,
+    AgentToolRuleRead,
+    ReachedTool,
+    ReachedWork,
+    ToolRulePreview,
+    ToolRuleRead,
+    ToolRuleUpdate,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -104,3 +112,38 @@ async def test_the_rules_of_an_agent_are_read_from_its_own_address(
     assert response.status_code == 200
     assert response.json()["items"] == [covered.model_dump(mode="json")]
     service.for_agent.assert_awaited_once_with(CTX, agent_id)
+
+
+async def test_a_preview_says_what_the_rule_would_change(client: AsyncClient) -> None:
+    shown = ToolRulePreview(
+        agents=2,
+        items=[
+            ReachedWork(
+                kind="routine",
+                id=uuid4(),
+                name="Report",
+                agent_id=uuid4(),
+                agent_name="Reporter",
+                token="a" * 64,
+                suggested=False,
+                not_suggested_reason="some_calls_ask_today",
+                follows_published_agent=True,
+                tools=[ReachedTool(name="send", account_name="mail")],
+            )
+        ],
+        total=1,
+        hidden=3,
+        can_consent=True,
+    )
+    reach = MagicMock(
+        preview_new=AsyncMock(return_value=shown), preview_change=AsyncMock(return_value=shown)
+    )
+    app.dependency_overrides[deps.get_tool_rule_reach_service] = lambda: reach
+    rule_id = uuid4()
+
+    new = await client.post(f"{RULES}/preview", json=RULE)
+    changed = await client.post(f"{RULES}/{rule_id}/preview", json={"decision": "deny"})
+
+    assert new.status_code == changed.status_code == 200
+    assert new.json() == changed.json() == shown.model_dump(mode="json")
+    reach.preview_change.assert_awaited_once_with(CTX, rule_id, ToolRuleUpdate(decision="deny"))

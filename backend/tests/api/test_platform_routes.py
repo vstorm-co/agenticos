@@ -328,6 +328,13 @@ CALLS: tuple[Call, ...] = (
         Perm.TOOL_RULES_MANAGE,
         body={"decision": "ask", "tool": {"source": "platform", "tool": "invite_member"}},
     ),
+    Call(
+        "POST",
+        "/tool-rules/preview",
+        Perm.TOOL_RULES_MANAGE,
+        body={"decision": "ask", "tool": {"source": "platform", "tool": "invite_member"}},
+    ),
+    Call("POST", "/tool-rules/{rule_id}/preview", Perm.TOOL_RULES_MANAGE, body={}),
     Call("PATCH", "/tool-rules/{rule_id}", Perm.TOOL_RULES_MANAGE, body={"decision": "deny"}),
     Call("DELETE", "/tool-rules/{rule_id}", Perm.TOOL_RULES_MANAGE),
     Call("GET", "/api-keys/scopes", Perm.API_KEYS_CREATE),

@@ -3,7 +3,7 @@
 from typing import Any, NamedTuple, TypedDict
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, cast, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, cast, func, literal, or_, select
 from sqlalchemy import delete as sql_delete
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +68,13 @@ async def get_for_update(
     )
 
 
+# Only the names: a server's whole list, with its schemas, can be very long, and every
+# run reads this again and again.
+_TOOL_NAMES = func.jsonb_path_query_array(
+    McpConnection.last_tools, cast("$[*].name", JSONPATH), type_=JSONB
+)
+
+
 async def list_for_org(
     db: AsyncSession, organization_id: UUID, *, rule_id: UUID | None = None
 ) -> list[RuleWithServers]:
@@ -76,16 +83,11 @@ async def list_for_org(
     A member's own connection says nothing of where a service is: it could name any
     server, and stop the whole organization from using it.
     """
-    # Only the names: a server's whole list, with its schemas, can be very long, and
-    # every run reads this again and again.
-    names = func.jsonb_path_query_array(
-        McpConnection.last_tools, cast("$[*].name", JSONPATH), type_=JSONB
-    )
     result = await db.execute(
         select(
             OrganizationToolRule,
             McpConnection.url,
-            case((OrganizationToolRule.tool.is_(None), names)),
+            case((OrganizationToolRule.tool.is_(None), _TOOL_NAMES)),
         )
         .outerjoin(
             McpConnection,
@@ -116,6 +118,28 @@ async def list_for_org(
         if url is not None:
             servers.append(SharedServer(url, tools))
     return [*found.values()]
+
+
+async def shared_servers(
+    db: AsyncSession, organization_id: UUID, columns: RuleColumns
+) -> list[SharedServer]:
+    """The servers `list_for_org` would find for a rule with these columns."""
+    connection_id, catalog_key = columns["connection_id"], columns["catalog_key"]
+    if connection_id is None and catalog_key is None:
+        return []
+    result = await db.execute(
+        select(McpConnection.url, case((literal(columns["tool"] is None), _TOOL_NAMES)))
+        .where(
+            McpConnection.organization_id == organization_id,
+            McpConnection.scope == "org",
+            McpConnection.purpose == "mcp",
+            McpConnection.id == connection_id
+            if connection_id is not None
+            else McpConnection.catalog_key == catalog_key,
+        )
+        .order_by(McpConnection.created_at, McpConnection.id)
+    )
+    return [SharedServer(url, tools) for url, tools in result if url is not None]
 
 
 async def count_for_org(db: AsyncSession, organization_id: UUID) -> int:
@@ -235,6 +259,11 @@ async def workflow_consents(
         ToolRuleConsent.workflow_version_id == workflow_version_id,
         ToolRuleConsent.organization_id == organization_id,
     )
+
+
+async def consents_for_org(db: AsyncSession, organization_id: UUID) -> list[ConsentWithServer]:
+    """Every consent recorded in the organization, whether or not it holds now."""
+    return await _consents(db, ToolRuleConsent.organization_id == organization_id)
 
 
 async def _consents(db: AsyncSession, *where: ColumnElement[bool]) -> list[ConsentWithServer]:

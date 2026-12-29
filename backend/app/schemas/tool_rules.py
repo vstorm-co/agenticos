@@ -40,6 +40,10 @@ class OrganizationToolRuleSpec(ToolRule):
         return every_time
 
 
+MAX_REACHED = 500
+"""How many routines and workflows one preview lists."""
+
+
 class ToolRuleUpdate(BaseModel):
     """A change to a rule. A field left out, or null, stays as it is.
 
@@ -128,6 +132,85 @@ class AgentToolRuleRead(BaseSchema):
 class AgentToolRuleList(BaseSchema):
     items: list[AgentToolRuleRead]
     total: int
+
+
+type NotSuggestedReason = Literal["some_calls_ask_today", "some_calls_are_refused_today"]
+
+
+class ReachedTool(BaseSchema):
+    """A tool that runs with nobody asked today, and that the rule is about."""
+
+    name: str = Field(description="What the agent that has the tool calls it")
+    account_name: str | None = Field(
+        default=None,
+        description="The connection's name. Null for a personal account that is not the caller's",
+    )
+    server_address: str | None = Field(
+        default=None, description="The host of the connection's server"
+    )
+
+
+class ReachedWork(BaseSchema):
+    """A routine, or the published version of a workflow, that uses such a tool today."""
+
+    kind: Literal["routine", "workflow"]
+    id: UUID = Field(description="The routine, or the workflow's published version")
+    name: str | None = Field(default=None, description="Null for a routine nobody named")
+    agent_id: UUID | None = Field(default=None, description="The routine's agent")
+    agent_name: str | None = None
+    workflow_id: UUID | None = None
+    token: Fingerprint = Field(description="Names the item exactly as it is shown here")
+    suggested: bool = Field(
+        description=(
+            "Offer it as kept. False when a consent would do more than let it go on as it "
+            "does today: some calls that wait or are refused now would run too"
+        )
+    )
+    not_suggested_reason: NotSuggestedReason | None = None
+    follows_published_agent: bool = Field(
+        description=(
+            "It runs whatever version of its agent is published, so a consent also holds for "
+            "instructions written later"
+        )
+    )
+    tools: list[ReachedTool]
+
+
+class ToolRulePreview(BaseSchema):
+    """What a rule would change on the day it is saved.
+
+    Only what uses the rule's tools with nobody asked today. The rest already asks.
+    """
+
+    agents: int = Field(
+        description="How many published agents, as they run by default, have a tool of the rule"
+    )
+    items: list[ReachedWork]
+    total: int
+    not_listed: int = Field(
+        default=0,
+        description=(
+            "How many more there are than one preview lists. The rule applies to them too"
+        ),
+    )
+    hidden: int = Field(
+        default=0,
+        description="How many more there are that the caller may not open. The rule applies to them",
+    )
+    unlisted_accounts: int = Field(
+        default=0,
+        description=(
+            "How many accounts of the rule's server need a connection check before their tools "
+            "are known. What uses them is not in this preview"
+        ),
+    )
+    can_consent: bool = Field(
+        description=(
+            "Whether the caller may consent to this rule for the listed work. False for a rule "
+            "that refuses or asks every time, with no `consent_blocked_reason`"
+        )
+    )
+    consent_blocked_reason: AllowBlockedReason | None = None
 
 
 class RuleConsentRead(BaseSchema):

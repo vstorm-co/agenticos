@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.permissions import Scope
-from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import (
@@ -375,6 +375,28 @@ async def scheduled_before(
         )
         .order_by(AgentTrigger.next_fire_at, AgentTrigger.id)
         .limit(limit)
+    )
+    return [(trigger, agent) for trigger, agent in result.all()]
+
+
+async def list_active(
+    db: AsyncSession, *, organization_id: UUID
+) -> list[tuple[AgentTrigger, Agent]]:
+    """Every routine that fires, one-shot ones included, with its agent, by name.
+
+    For the organization's own decisions about them. What a member may see of them is
+    `list_visible_by_ids`.
+    """
+    result = await db.execute(
+        select(AgentTrigger, Agent)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.is_active.is_(True),
+            AgentTrigger.created_by_user_id.is_not(None),
+            Agent.status != AgentStatus.ARCHIVED.value,
+        )
+        .order_by(AgentTrigger.name, AgentTrigger.id)
     )
     return [(trigger, agent) for trigger, agent in result.all()]
 
