@@ -181,6 +181,11 @@ def _recorded(connection: McpConnection, tool: str) -> dict[str, Any] | None:
     return next((t for t in connection.last_tools or [] if t.get("name") == tool), None)
 
 
+def recorded_read_only(connection: McpConnection, tool: str) -> bool:
+    """Whether the connection's last test recorded the tool as one that changes nothing."""
+    return bool((_recorded(connection, tool) or {}).get("read_only"))
+
+
 def _may_have_acted(*, called: bool, keyed: bool, read_only: bool) -> bool:
     """Whether a failure left it unknown if the tool acted: it was called, with no key
     for the server to recognise a repeat by, and it is not known to leave things alone."""
@@ -479,9 +484,8 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
             )
         # Read now: the session closes before the call, and the row with it.
         url, server = connection.url, connection.label or connection.name
-        recorded = _recorded(connection, config.tool) or {}
-        recorded_read_only = bool(recorded.get("read_only"))
-        schema = recorded.get("input_schema")
+        read_only = recorded_read_only(connection, config.tool)
+        schema = (_recorded(connection, config.tool) or {}).get("input_schema")
         call = StepCall(
             target=RuleTarget(rule_source(connection), config.tool),
             title=f"Call {config.tool} on {server}?"[:200],
@@ -511,8 +515,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         ask_first=not cleared.by_person and config.approval == "writes",
         # A "writes" approval exists because the live listing said "write"; the
         # resume does not list again, so a recorded read-only mark must not undo that.
-        recorded_read_only=recorded_read_only
-        and not (cleared.by_person and config.approval == "writes"),
+        recorded_read_only=read_only and not (cleared.by_person and config.approval == "writes"),
         before_call=before_call,
     )
     if answer == "ask":

@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import load_builtins
@@ -391,11 +391,21 @@ class TestWhatTheListShows:
 
         assert (review.items, review.unlisted_accounts) == ([], 1)
 
-    async def test_a_routine_whose_creator_left_reaches_nothing(self, world: World) -> None:
+    @pytest.mark.parametrize("account", ["deleted", "left-the-organization"])
+    async def test_a_routine_whose_creator_left_reaches_nothing(
+        self, world: World, account: str
+    ) -> None:
         await world.rule()
         await world.give()
         reader = await world.member(Perm.APPROVALS_DECIDE)
-        world.trigger.created_by_user_id = None
+        if account == "deleted":
+            world.trigger.created_by_user_id = None
+        else:
+            await world.db.execute(
+                delete(OrganizationMember).where(
+                    OrganizationMember.user_id == world.trigger.created_by_user_id
+                )
+            )
         await world.db.flush()
 
         [left] = (await world.review(reader)).items

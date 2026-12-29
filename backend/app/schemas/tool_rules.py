@@ -205,11 +205,14 @@ class RoutineRuleConsents(RuleConsents):
     )
 
 
-class RuledWorkflowStep(BaseSchema):
-    """A step that calls a tool, itself or through its agent."""
-
+class WorkflowStepName(BaseSchema):
     node_id: UUID
     name: str = Field(description="The step's label, or what kind of step it is")
+
+
+class RuledWorkflowStep(WorkflowStepName):
+    """A step that calls a tool, itself or through its agent."""
+
     asks_anyway: bool = Field(
         description=(
             "The step or its agent asks a person about this tool by its own settings, so a "
@@ -233,6 +236,13 @@ class WorkflowRuleConsents(RuleConsents):
             "A step runs whatever version of its agent is published, so a consent also holds "
             "for instructions written later. Pin the version in the step to keep the two together"
         )
+    )
+    open_steps: list[WorkflowStepName] = Field(
+        default_factory=list,
+        description=(
+            "Python steps that pick an MCP tool or an agent only when they run. What they "
+            "call is not listed, and a consent to a listed tool holds for them too"
+        ),
     )
 
 
