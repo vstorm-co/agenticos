@@ -46,6 +46,7 @@ class TestRendering:
             ("zh-hans", "Simplified Chinese"),
             ("zh-hant", "Traditional Chinese"),
             ("bg", "Bulgarian"),
+            ("it", "Italian"),
             (None, "English"),
             ("unknown {{user_email}}", "English"),
         ],

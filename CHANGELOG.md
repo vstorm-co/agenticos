@@ -89,6 +89,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The console is available in Bulgarian, along with the channel bot's replies
   and the desktop start screens. The legal documents stay in English.
+### Added
+
+- Italian (`it`) for the console, backend notifications, channel bot phrases,
+  desktop shell and widgets, mobile apps (iOS and Android), and `README.it.md`.
+  The product's own nouns (agent, spec, capability, run, budget, workspace, MCP
+  and the rest of the translation-guide list) stay in English, and the legal
+  policy documents stay in English while the cookie controls are translated.
 
 ## [1.134.0] - 2026-12-25
 

@@ -372,6 +372,7 @@
 				de,
 				en,
 				es,
+				it,
 				pl,
 			);
 			mainGroup = 2A28C654DE16E9262FE70487;

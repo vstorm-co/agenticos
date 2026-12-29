@@ -61,6 +61,7 @@ HEADING = {
     "zh-hans": "你的监视有 {count} 条新发现：",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "你的監視有 {count} 條新發現：",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Нови находки от вашите наблюдения ({count}):",
+    "it": "Novità dai tuoi monitoraggi ({count}):",
 }
 MORE = {
     "en": "…and {count} more.",
@@ -75,6 +76,7 @@ MORE = {
     "zh-hans": "…还有 {count} 条。",
     "zh-hant": "…還有 {count} 條。",
     "bg": "…и още {count}.",
+    "it": "…e altre {count}.",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
@@ -89,6 +91,7 @@ OPEN = {
     "zh-hans": "在收件箱中查看全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "在收件匣中檢視全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Всичко е във Входящи: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
+    "it": "Trovi tutto nella sezione In arrivo: {url}",
 }
 
 
@@ -105,6 +108,7 @@ NEEDS_MODEL = {
     "zh-hans": "建议功能已开启，但尚未选择模型。请选择一个：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "建議功能已開啟，但尚未選擇模型。請選擇一個：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "bg": "Предложенията са включени, но още не е избран модел. Изберете модел: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
+    "it": "I suggerimenti sono attivi, ma non è ancora stato scelto un modello. Scegline uno: {url}",
 }
 """Said to whoever may choose the suggestions' model, while there is none."""
 
@@ -253,6 +257,17 @@ LABELS = {
         "въпроси",
         "пропуснали стъпка, за която сте нужни вие",
         "Ново в паметта ви: {count}. Прегледайте или отменете: {url}",
+    ),
+    "it": _Labels(
+        "Stanotte",
+        "completati",
+        "non riusciti",
+        "fermati da un budget",
+        "In tua attesa",
+        "approvazioni",
+        "domande",
+        "hanno saltato un passaggio che richiedeva te",  # codespell:ignore te
+        "Novità nella tua memoria: {count}. Controlla o annulla: {url}",
     ),
 }
 """The day's sections, as `label: count` pairs so no language needs plurals."""

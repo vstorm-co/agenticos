@@ -84,6 +84,7 @@ GREETING = {
         "Добре дошли в {organization}! Аз съм {bot}, тукашният AI асистент. Питайте ме каквото "
         "пожелаете направо в този чат или отворете конзолата: {url}"
     ),
+    "it": "Ti diamo il benvenuto in {organization}! Sono {bot}, l'assistente AI qui. Chiedimi pure quello che vuoi in questa chat, oppure apri la console: {url}",
 }
 
 # No WhatsApp: a member is found by email, and WhatsApp has no lookup by one (#2076).

@@ -12,6 +12,7 @@ export const LANGUAGES = [
   "zh-hans",
   "zh-hant",
   "bg",
+  "it",
 ];
 /** Regions and scripts that write Chinese in traditional characters. */
 const TRADITIONAL = new Set(["hant", "tw", "hk", "mo"]);

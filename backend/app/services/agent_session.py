@@ -213,6 +213,7 @@ _SETUP_REPLY_CONNECT = {
         "и задачите. Преди да мога да отговоря, ми трябва AI модел. Свържете модел по някой от "
         "начините по-долу и ме попитайте отново."
     ),
+    "it": "Ciao, sono {name}. Posso aiutarti a pianificare, lavorare sui documenti e portare a termine le attività. Prima di rispondere mi serve un modello AI. Collegane uno in uno dei modi qui sotto, poi rifammi la domanda.",  # codespell:ignore termine
 }
 _SETUP_REPLY_ASK_ADMIN = {
     "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
@@ -236,6 +237,7 @@ _SETUP_REPLY_ASK_ADMIN = {
         "може да свърже модел за целия екип и не ви трябва собствен ключ. Попитайте ме отново, "
         "когато това е направено."  # noqa: RUF001 - Bulgarian Cyrillic
     ),
+    "it": "Ciao, sono {name}. Posso aiutarti a pianificare, lavorare sui documenti e portare a termine le attività, ma non ho ancora un modello AI collegato. Chi amministra il tuo workspace può collegarne uno per tutto il team e non ti serve una chiave personale. Quando è fatto, rifammi la domanda.",  # codespell:ignore termine
 }
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client

@@ -74,6 +74,15 @@ describe("RootLayout", () => {
     expect(element.props.lang).toBe("zh-hant");
   });
 
+  it("declares an Italian page as Italian before hydration", async () => {
+    vi.mocked(getLocale).mockResolvedValue("it");
+
+    const element = await RootLayout({ children: null });
+
+    expect(element.type).toBe("html");
+    expect(element.props.lang).toBe("it");
+  });
+
   it("declares an English page as English", async () => {
     vi.mocked(getLocale).mockResolvedValue("en");
 

@@ -27,6 +27,12 @@
             "state": "translated",
             "value": "Esperando"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa"
+          }
         }
       }
     },
@@ -55,6 +61,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamar a un agente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiama un agent"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "Una llamada de voz con tu agente"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una chiamata vocale con il tuo agent"
+          }
         }
       }
     },
@@ -113,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat nuevo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova chat"
           }
         }
       }
@@ -143,6 +167,12 @@
             "state": "translated",
             "value": "Un chat nuevo en AgenticOS"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nuova chat in AgenticOS"
+          }
         }
       }
     },
@@ -171,6 +201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dictar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta"
           }
         }
       }
@@ -201,6 +237,12 @@
             "state": "translated",
             "value": "Dicta un mensaje"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta un messaggio"
+          }
         }
       }
     },
@@ -229,6 +271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "presupuesto restante"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "budget rimanente"
           }
         }
       }
@@ -259,6 +307,12 @@
             "state": "translated",
             "value": "Lo que te espera y lo que está en curso"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa ti aspetta e cosa è in corso"
+          }
         }
       }
     },
@@ -287,6 +341,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld esperando · %2$lld en curso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld in attesa · %2$lld in corso"
           }
         }
       }
@@ -317,6 +377,12 @@
             "state": "translated",
             "value": "Abre AgenticOS"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri AgenticOS"
+          }
         }
       }
     },
@@ -345,6 +411,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "en curso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in corso"
           }
         }
       }
@@ -435,6 +507,24 @@
               }
             }
           }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in corso"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in corso"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -463,6 +553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "por aprobar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "da approvare"
           }
         }
       }
@@ -553,6 +649,24 @@
               }
             }
           }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ti aspetta"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ti aspettano"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -581,6 +695,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un chat nuevo con un agente fijado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nuova chat con un agent fissato"
           }
         }
       }
@@ -611,6 +731,12 @@
             "state": "translated",
             "value": "Fija un agente en su página de AgenticOS"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fissa un agent nella sua pagina in AgenticOS"
+          }
         }
       }
     },
@@ -639,6 +765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agentes fijados"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent fissati"
           }
         }
       }
@@ -669,6 +801,12 @@
             "state": "translated",
             "value": "Chat nuevo"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova chat"
+          }
         }
       }
     },
@@ -697,6 +835,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat rápido"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat rapida"
           }
         }
       }
@@ -727,6 +871,12 @@
             "state": "translated",
             "value": "Inicia un chat, dicta, llama o abre la bandeja de entrada o los agentes."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia una chat, detta, chiama oppure apri la posta in arrivo o gli agent."
+          }
         }
       }
     },
@@ -755,6 +905,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pregúntale a AgenticOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi ad AgenticOS"
           }
         }
       }
@@ -785,6 +941,12 @@
             "state": "translated",
             "value": "Bandeja de entrada"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posta in arrivo"
+          }
         }
       }
     },
@@ -813,6 +975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
           }
         }
       }
@@ -843,6 +1011,12 @@
             "state": "translated",
             "value": "Chats recientes"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat recenti"
+          }
         }
       }
     },
@@ -872,6 +1046,12 @@
             "state": "translated",
             "value": "Abre uno de tus dos chats más recientes."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri una delle tue due chat più recenti."
+          }
         }
       }
     },
@@ -900,6 +1080,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre un chat en la aplicación. Si ocultas las vistas previas, la lista queda vacía."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri una chat nell’app. Se nascondi le anteprime, questo elenco resta vuoto."
           }
         }
       }

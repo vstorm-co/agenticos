@@ -70,6 +70,8 @@ export function getLocaleLabel(locale: Locale): string {
     "zh-hant": "繁體中文",
     // i18n-exempt: invariant native language autonym, as with the other language names.
     bg: "Български",
+    // i18n-exempt: invariant native language autonym, as with the other language names.
+    it: "Italiano",
   };
   return labels[locale];
 }
@@ -89,6 +91,8 @@ export function getLocaleFlag(locale: Locale): string {
     // Traditional Chinese is used in several regions, so no one flag stands for it.
     "zh-hant": "",
     bg: "🇧🇬",
+    it: "🇮🇹",
+    ro: "🇷🇴",
   };
   return flags[locale];
 }

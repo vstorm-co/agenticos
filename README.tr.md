@@ -1,4 +1,4 @@
-<!-- source_sha: 5ca7f999a132 -->
+<!-- source_sha: 285e9a640a82 -->
 
 <div align="center">
 
@@ -63,7 +63,8 @@
   <a href="README.pl.md">Polski</a> &middot;
   <a href="README.de.md">Deutsch</a> &middot;
   <a href="README.es.md">Español</a> &middot;
-  <b>Türkçe</b>
+  <b>Türkçe</b> &middot;
+  <a href="README.it.md">Italiano</a>
 </p>
 
 <p><sub>Bu README Türkçedir. Türkçe çevirisi bulunmayan dokümantasyon bağlantıları İngilizce sayfalara gider.</sub></p>

@@ -27,6 +27,12 @@
             "state": "translated",
             "value": "Aprobaciones"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approvazioni"
+          }
         }
       }
     },
@@ -55,6 +61,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamar a un agente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiama un agent"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "Dictar"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta"
+          }
         }
       }
     },
@@ -113,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para escanear el código de vinculación de tu consola y hacer una foto para un mensaje."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per scansionare il codice di associazione mostrato nella console e scattare una foto per un messaggio."
           }
         }
       }
@@ -143,6 +167,12 @@
             "state": "translated",
             "value": "Para desbloquear AgenticOS."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per sbloccare AgenticOS."
+          }
         }
       }
     },
@@ -171,6 +201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat nuevo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova chat"
           }
         }
       }
@@ -201,6 +237,12 @@
             "state": "translated",
             "value": "Para transcribir un mensaje dictado. Si el reconocimiento en el dispositivo no está disponible, iOS puede enviar la grabación a Apple."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per trascrivere un messaggio dettato. Se il riconoscimento sul dispositivo non è disponibile, iOS potrebbe inviare la registrazione ad Apple."
+          }
         }
       }
     },
@@ -229,6 +271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para dictar mensajes y hablar por voz con tus agentes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per dettare un messaggio e parlare a voce con i tuoi agent."
           }
         }
       }

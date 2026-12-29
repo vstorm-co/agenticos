@@ -59,7 +59,7 @@ export async function LegalPage({ title, summary, lastUpdated, locale, children 
 
         <article
           className="prose-legal mt-12 wrap-anywhere"
-          lang={locale === "uk" || locale === "bg" ? "en" : undefined}
+          lang={locale === "uk" || locale === "bg" || locale === "it" ? "en" : undefined}
         >
           {children}
         </article>
@@ -103,6 +103,7 @@ const DATE_LOCALE: Record<Locale, string> = {
   "zh-hans": "zh-CN",
   "zh-hant": "zh-TW",
   bg: "bg-BG",
+  it: "it-IT",
 };
 
 function formatDate(iso: string, locale: Locale): string {

@@ -16,6 +16,7 @@ import bg from "./bg.json";
 import vi from "./vi.json";
 import zhHans from "./zh-hans.json";
 import zhHant from "./zh-hant.json";
+import itCatalog from "./it.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -174,6 +175,7 @@ describe.each([
   ["zh-hans.json", zhHans],
   ["zh-hant.json", zhHant],
   ["bg.json", bg],
+  ["it.json", itCatalog],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -782,5 +784,59 @@ describe("Traditional Chinese catalogue", () => {
 
   it("agrees with the Simplified catalogue on which messages exist", () => {
     expect(entries(zhHant).map(([key]) => key)).toEqual(entries(zhHans).map(([key]) => key));
+  });
+});
+
+describe("Italian catalogue", () => {
+  it("covers the current English catalogue, except the legal documents, without removed keys", () => {
+    const sourceKeys = new Set(entries(en).map(([key]) => key));
+    const translatedKeys = new Set(entries(itCatalog).map(([key]) => key));
+    expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+    expect(
+      [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+    ).toEqual([]);
+    expect([...translatedKeys].filter((key) => key.startsWith("legal.")).sort()).toEqual(
+      entries(uk)
+        .map(([key]) => key)
+        .filter((key) => key.startsWith("legal."))
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag, selector and exact count", () => {
+    const translated = new Map(entries(itCatalog));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      if (value === undefined) return [];
+      return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("translates readable labels while keeping the product's own nouns in English", () => {
+    expect(itCatalog.agents.signingSecret).toBe("Segreto di firma");
+    expect(itCatalog.pages.runs.systemPrompt).toBe("Prompt di sistema");
+    expect(itCatalog.tables.cells.true).toBe("Vero");
+    expect(itCatalog.tables.cells.false).toBe("Falso"); // codespell:ignore falso
+    expect(itCatalog.desktop.blobby.lines.byte["1"]).toBe("Codice di uscita 0.");
+    expect(itCatalog.artifacts.embedSnippet).toBe("Codice embed");
+    expect(itCatalog.notifications.kind.routineBudgetPaused).toContain("budget");
+  });
+
+  it("formats counts with the actual number", () => {
+    const t = createTranslator({
+      locale: "it",
+      messages: { inboxCount: itCatalog.nav.inboxCount },
+    });
+    expect(t("inboxCount", { count: 1 })).toBe("1 in attesa");
+    expect(t("inboxCount", { count: 12 })).toBe("12 in attesa");
+  });
+
+  it("holds the legal consent controls in Italian", () => {
+    const t = createTranslator({ locale: "it", messages: itCatalog.legal });
+    expect(t("acceptAll")).toBe("Accetta tutto");
+    expect(t("savePreferences")).toBeTruthy();
   });
 });
