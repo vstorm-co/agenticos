@@ -141,7 +141,7 @@ class TestWritingARule:
             ctx, _spec(_on(mail), when=[OUTSIDE], every_time=True)
         )
 
-        assert rule.server_name == "mail"
+        assert (rule.server_name, rule.server_address) == ("mail", "mail.example")
         assert rule.warnings == []
         assert rule.every_time
         assert rule.created_by_user_id == ctx.user_id
@@ -319,7 +319,28 @@ class TestChangingARule:
                 ctx, rule.id, ToolRuleUpdate.model_validate({"tool": _on(mail, None)})
             )
 
+        assert _fields(refused) == ["tool.mcp.tool"]
+        with pytest.raises(BadRequestError) as refused:
+            await rules.update(
+                ctx,
+                rule.id,
+                ToolRuleUpdate.model_validate({"tool": _on(mail, None), "when": [OUTSIDE]}),
+            )
         assert _fields(refused) == ["when"]
+
+    async def test_conditions_that_do_not_fit_the_new_tool_are_refused_on_the_tool(self, db):
+        ctx = await _org(db)
+        ping = {"name": "ping", "input_schema": {"type": "object", "properties": {}}}
+        mail = await _mail(db, ctx, last_tools=[SEND, ping])
+        rules = ToolRuleService(db)
+        rule = await rules.create(ctx, _spec(_on(mail), when=[OUTSIDE]))
+
+        with pytest.raises(BadRequestError) as refused:
+            await rules.update(
+                ctx, rule.id, ToolRuleUpdate.model_validate({"tool": _on(mail, "ping")})
+            )
+
+        assert _fields(refused) == ["tool.mcp.tool"]
 
     async def test_a_refusing_rule_cannot_ask_every_time(self, db):
         ctx = await _org(db)
@@ -443,16 +464,16 @@ class TestConsents:
 
 class TestTheServerARuleIsAbout:
     @staticmethod
-    def _decides(rules: list[RuleInForce], url: str) -> str | None:
+    def _decides(rules: list[RuleInForce], url: str, tool: str = "send") -> str | None:
         source = ToolSource("mcp", addresses=frozenset({server_address(url)}))
-        return decision_of(applying(rules, source, "send", {}, parameters=None))
+        return decision_of(applying(rules, source, tool, {}, parameters=None))
 
     async def test_a_rule_stays_on_the_server_after_its_connection_is_deleted(self, db):
         ctx = await _org(db)
         mail = await _mail(db, ctx)
         rules = ToolRuleService(db)
         rule = await rules.create(ctx, _spec(_on(mail), decision="deny"))
-        moved = "https://mail.example/v2/mcp"
+        moved = "https://mail.example:8443/mcp"
         mail.url, mail.name = moved, "post"
         await db.flush()
 
@@ -465,10 +486,61 @@ class TestTheServerARuleIsAbout:
         assert self._decides(await rules_in_force(db, ctx.organization_id), moved) == "deny"
         [listed] = (await rules.list(ctx)).items
         assert (listed.warnings, listed.server_name) == (["server_removed"], "post")
+        assert listed.server_address == "mail.example:8443"
         changed = await rules.update(
             ctx, rule.id, ToolRuleUpdate.model_validate({"when": [OUTSIDE]})
         )
         assert changed.when[0].values == ["acme.com"]
+
+    async def test_a_rule_about_a_server_takes_from_its_host_the_tools_it_has(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        await ToolRuleService(db).create(ctx, _spec(_on(mail, None), decision="deny"))
+        beside = "https://mail.example/sse"
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, beside) == "deny"
+        assert self._decides(in_force, beside, "book_invoice") is None
+
+        for unknown in ([], None):
+            mail.last_tools = unknown
+            await db.flush()
+            in_force = await rules_in_force(db, ctx.organization_id)
+            assert self._decides(in_force, beside, "book_invoice") == "deny"
+
+        mail.url, mail.last_tools = "https://post.example/mcp", [SEND]
+        await db.flush()
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, beside, "book_invoice") == "deny"
+        assert self._decides(in_force, mail.url, "book_invoice") is None
+
+    async def test_a_catalog_rule_covers_the_service_s_host(self, db):
+        ctx = await _org(db)
+        key = f"org-crm-{ctx.organization_id.hex}"
+        org = await db.get(Organization, ctx.organization_id)
+        org.mcp_field_templates = {
+            key: {
+                "name": "CRM",
+                "description": "Customers",
+                "url": "https://crm.example/mcp",
+                "personal_fields": [
+                    {"name": "TOKEN", "label": "Token", "header": "X-Crm-Token", "required": True}
+                ],
+                "grant": str(uuid.uuid4()),
+            }
+        }
+        await db.flush()
+        rules = ToolRuleService(db)
+        for named in ("notion", key):
+            tool = {"source": "mcp", "catalog_key": named}
+            rule = await rules.create(ctx, _spec(tool, decision="deny"))
+            assert rule.server_address is None
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+
+        assert self._decides(in_force, "https://mcp.notion.com/sse") == "deny"
+        assert self._decides(in_force, "https://crm.example/sse") == "deny"
+        assert self._decides(in_force, "https://other.example/mcp") is None
 
     async def test_one_organization_s_rules_are_not_another_s(self, db):
         ctx, other = await _org(db), await _org(db)
@@ -538,6 +610,28 @@ class TestTheRulesOfAnAgent:
         }
         assert "acme.com" not in answer.model_dump_json()
         assert answer.total == 5
+
+    async def test_a_rule_about_a_server_names_its_tools_on_another_connection(self, db):
+        ctx = await _org(db)
+        mail = await _mail(db, ctx, last_tools=[SEND, {"name": "read"}])
+        second = await _mail(db, ctx, name="mail-eu", url="https://mail.example/sse")
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec(_on(mail, None)))
+        agent = await _agent(
+            db,
+            ctx,
+            mcp_servers=[
+                {"account": "organization", "connection_id": str(one.id)} for one in (mail, second)
+            ],
+        )
+
+        answer = await rules.for_agent(ctx, agent.id)
+
+        assert [(item.connection_id, item.tool) for item in answer.items] == [
+            (mail.id, None),
+            (second.id, "read"),
+            (second.id, "send"),
+        ]
 
     async def test_an_agent_the_caller_may_not_read_is_not_found(self, db):
         ctx, other = await _org(db), await _org(db)

@@ -20,7 +20,6 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-from hashlib import sha256
 from posixpath import normpath
 from typing import Annotated, Literal, NamedTuple
 from urllib.parse import urlsplit
@@ -35,6 +34,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from app.core.sanitize import wire_spelling
 
 MAX_VALUE_CHARS = 20_000
 MAX_VALUES = 1_000
@@ -77,8 +78,9 @@ class McpToolSelector(BaseModel):
     connection_id: UUID | None = Field(
         default=None,
         description=(
-            "The organization's connection to the server. The rule also covers every other "
-            "connection to the same address, a member's own included."
+            "The organization's connection to the server. The rule also reaches every other "
+            "connection to the same host and port, a member's own included: there it covers "
+            "the tool it names, or each tool this connection is known to have."
         ),
         json_schema_extra={"x-resource": "mcp_connection"},
     )
@@ -88,7 +90,7 @@ class McpToolSelector(BaseModel):
         pattern=r"^[a-z0-9][a-z0-9-]*$",
         description=(
             "The catalog service, for people's own accounts on one the organization "
-            "has no connection to."
+            "has no connection to. The rule also covers any connection to the service's host."
         ),
     )
     tool: ToolName | None = Field(
@@ -220,46 +222,58 @@ class RuleTarget(NamedTuple):
 
 @dataclass(frozen=True)
 class RuleInForce:
-    """A rule, and the addresses of the server its connection leads to.
+    """A rule, and the MCP servers it is about.
 
-    `rule_id` is what a standing consent names; a rule without one has none.
+    Attributes:
+        rule: What the rule says.
+        servers: The :func:`server_address` of each server, with the tools it is known
+            to have, or `None` when nobody knows them.
+        rule_id: What a standing consent names. A rule without one has none.
+        every_time: The rule accepts no standing consent.
     """
 
     rule: ToolRule
-    addresses: frozenset[str] = field(default_factory=frozenset)
+    servers: Mapping[str, frozenset[str] | None] = field(default_factory=dict)
     rule_id: UUID | None = None
     every_time: bool = False
-    """The rule accepts no standing consent."""
 
-    def reaches(self, source: ToolSource) -> bool:
-        """Whether the rule is about this source, whichever of its tools it names."""
+    def tools_at(self, source: ToolSource) -> frozenset[str | None]:
+        """The tools of a source the rule is about. `None` among them is every tool.
+
+        One host may serve several MCP servers under different paths, and one server
+        may answer at several paths, so an address alone does not tell the two apart.
+        A rule about a whole server therefore takes, from another connection to its
+        host, the tools that its own server has.
+        """
         selector = self.rule.tool
         if selector.source != source.kind:
-            return False
+            return frozenset()
         if isinstance(selector, CapabilityToolSelector):
-            return selector.capability_id == source.capability_id
-        if isinstance(selector, McpToolSelector):
-            return (
-                selector.connection_id in source.connection_ids
-                or not self.addresses.isdisjoint(source.addresses)
-                or (selector.catalog_key is not None and selector.catalog_key == source.catalog_key)
+            named = selector.capability_id == source.capability_id
+        elif isinstance(selector, McpToolSelector):
+            named = selector.connection_id in source.connection_ids or (
+                selector.catalog_key is not None and selector.catalog_key == source.catalog_key
             )
-        return True
+        else:
+            named = True
+        shared = [self.servers[at] for at in source.addresses if at in self.servers]
+        if named or (shared and selector.tool is not None):
+            return frozenset({selector.tool})
+        return frozenset(tool for tools in shared for tool in (tools or {None}))
 
     def covers(self, source: ToolSource, tool: str) -> bool:
-        return self.rule.tool.tool in (None, tool) and self.reaches(source)
+        return not self.tools_at(source).isdisjoint({None, tool})
 
 
 def server_address(url: str) -> str:
-    """What makes two connections one server: the host and path, not how they are written.
+    """The host a server is at, and the port when it is not the web's own.
 
-    Hashed, because the path of some servers' URLs is a credential.
+    Without the path: many servers answer at two, and anybody may add a connection
+    through the other one.
     """
     parts = urlsplit(url)
-    host = (parts.hostname or "").rstrip(".")
-    usual = {"http": 80, "https": 443}.get(parts.scheme)
-    port = "" if parts.port in (None, usual) else f":{parts.port}"
-    return sha256(f"{host}{port}{parts.path.rstrip('/')}".encode()).hexdigest()
+    host = wire_spelling((parts.hostname or "").rstrip("."))
+    return host if parts.port in (None, 80, 443) else f"{host}:{parts.port}"
 
 
 def applying(
@@ -372,51 +386,57 @@ def _test(condition: ToolRuleCondition, value: str) -> bool | None:
     )
 
 
-_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://")
+_URL = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://[^/?#]*)([^?#]*)(.*)", re.DOTALL)
+_AS_IN_A_BROWSER = str.maketrans({"\\": "/", "\t": None, "\r": None, "\n": None})
+_ENCODED_DOT = re.compile("%2e", re.IGNORECASE)
 
 
 def _normalized(value: str) -> str:
-    """The value as the path it leads to: without `..`, `.` and doubled slashes."""
-    scheme = _SCHEME.match(value)
-    prefix = scheme.group() if scheme else ""
-    rest = value[len(prefix) :]
-    path = normpath(rest)
+    """The value as the path it leads to: without `..`, `.` and doubled slashes.
+
+    A URL is read the way a browser reads it. Its host stays: no `..` leads out of it.
+    """
+    written = value.strip()
+    origin = rest = ""
+    if url := _URL.fullmatch(written.translate(_AS_IN_A_BROWSER)):
+        origin, written, rest = url.groups()
+        written = _ENCODED_DOT.sub(".", written)
+    path = normpath(written) if written else ""
     if path.startswith("//"):
         path = path[1:]
-    if rest.endswith("/") and not path.endswith("/"):
+    if written.endswith("/") and not path.endswith("/"):
         path += "/"
-    return prefix + path
+    return origin + path + rest
 
 
 _QUOTED = re.compile(r'"[^"]*"')
 _ENTRIES = re.compile(r"[,;\r\n]+")
-_AROUND_ADDRESSES = re.compile(r"""[\s<>()\[\]'"]+""")
+_AROUND_ADDRESSES = re.compile(r"""[\s<>()\[\]'",;]+""")
 _DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)+")
 
 
 def _any_outside(value: str, domains: Sequence[str]) -> bool | None:
     """Whether an address in the text is in none of the domains.
 
-    `None` when an entry of a list holds no address, such as an alias: nobody can say
-    where it leads.
+    `None` when there is no address, or an entry of a list holds none, such as an
+    alias: nobody can say where it leads.
     """
-    # A quoted display name may hold commas and an address of its own; only what
-    # follows it receives the mail.
-    text = _QUOTED.sub('""', unicodedata.normalize("NFKC", value))
-    unread = False
-    for entry in _ENTRIES.split(text):
-        if not entry.strip():
-            continue
-        addresses = [part for part in _AROUND_ADDRESSES.split(entry) if "@" in part]
-        unread = unread or not addresses
-        for address in addresses:
-            for after in address.split("@")[1:]:
-                domain = _domain(after)
-                if domain is None:
-                    unread = True
-                elif not any(_inside(domain, allowed) for allowed in domains):
-                    return True
-    return None if unread else False
+    text = unicodedata.normalize("NFKC", value)
+    # A quoted name may hold a comma, so it is one entry with what follows it. An
+    # address inside it still counts: not every mail server reads quotes alike.
+    for entry in _ENTRIES.split(_QUOTED.sub('""', text)):
+        if entry.strip() and "@" not in entry:
+            return None
+    found = False
+    for part in _AROUND_ADDRESSES.split(text):
+        for after in part.split("@")[1:]:
+            domain = _domain(after)
+            if domain is None:
+                return None
+            if not any(_inside(domain, allowed) for allowed in domains):
+                return True
+            found = True
+    return False if found else None
 
 
 def _inside(domain: str, allowed: str) -> bool:
@@ -426,10 +446,7 @@ def _inside(domain: str, allowed: str) -> bool:
 def _domain(text: str) -> str | None:
     name = text.rstrip(".").lower()
     if not name.isascii():
-        try:
-            name = name.encode("idna").decode("ascii")
-        except UnicodeError:
-            return None
+        name = wire_spelling(name)
     return name if _DOMAIN.fullmatch(name) else None
 
 
@@ -453,13 +470,17 @@ class _Argument:
         self._defaults: dict[tuple[int, int], object] = {}
         self._schemas: list[list[JsonSchema]] = [[] for _ in range(ends + 1)]
         if parameters:
-            self._schemas[0] = _variants([parameters], parameters)
-            for start in range(ends):
-                for end in range(start + 1, ends + 1):
-                    self._describe(start, end, parameters)
+            self._schemas[0] = _variants([parameters], parameters, set())
+            for end in range(1, ends + 1):
+                seen: set[int] = set()
+                for start in range(end):
+                    reached = self._describe(start, end)
+                    self._schemas[end] += _variants(reached, parameters, seen)
 
-    def _describe(self, start: int, end: int, root: JsonSchema) -> None:
+    def _describe(self, start: int, end: int) -> list[object]:
+        """Note what the schemas at `start` say about the key up to `end`; give its schemas."""
         key = self._key(start, end)
+        reached: list[object] = []
         for schema in self._schemas[start]:
             properties = schema.get("properties")
             extra = schema.get("additionalProperties")
@@ -471,10 +492,13 @@ class _Argument:
                     self._defaults[start, end] = found["default"]
             elif _is_open(schema):
                 self._open[start] = True
-                found = extra if isinstance(extra, Mapping) else {}
+                found = extra if isinstance(extra, Mapping) else _ANYTHING
+            elif not _types(schema):
+                found = _ANYTHING
             else:
                 continue
-            self._schemas[end].extend(_variants([found], root))
+            reached.append(found)
+        return reached
 
     def _key(self, start: int, end: int) -> str:
         return ".".join(self._parts[start:end])
@@ -539,9 +563,14 @@ def _blank(value: object) -> bool:
     return value is None or value == [] or (isinstance(value, str) and not value.strip())
 
 
-def _types(schema: JsonSchema) -> Sequence[object]:
+_ANYTHING: JsonSchema = {}
+
+
+def _types(schema: JsonSchema) -> list[str | None]:
+    """The types a schema names: `[None]` when it names none, `[]` when they are not names."""
     kind = schema.get("type")
-    return kind if isinstance(kind, list) else [kind]
+    kinds = kind if isinstance(kind, list) else [kind]
+    return [name for name in kinds if name is None or isinstance(name, str)]
 
 
 def _is_open(schema: JsonSchema) -> bool:
@@ -557,27 +586,29 @@ def _is_open(schema: JsonSchema) -> bool:
 def _holds_text(schema: JsonSchema) -> bool:
     kinds = _types(schema)
     if kinds != [None]:
-        return "string" in kinds
+        return "string" in kinds or not kinds
     listed = schema.get("enum", [schema["const"]] if "const" in schema else None)
     if isinstance(listed, list):
         return any(isinstance(item, str) for item in listed)
     return "properties" not in schema
 
 
-def _variants(schemas: Iterable[object], root: JsonSchema) -> list[JsonSchema]:
-    """Every shape the schemas allow, through references, unions and lists."""
+def _variants(schemas: Iterable[object], root: JsonSchema, seen: set[int]) -> list[JsonSchema]:
+    """Every shape the schemas allow, through references, unions and lists.
+
+    Each once: `seen` holds the `id` of those already given. A few that refer to each
+    other would otherwise multiply with every part of an argument's path.
+    """
     found: list[JsonSchema] = []
-    followed: set[str] = set()
     pending = list(schemas)
     while pending:
-        schema = {} if (schema := pending.pop()) is True else schema
-        if not isinstance(schema, Mapping):
+        schema = _ANYTHING if (schema := pending.pop()) is True else schema
+        if not isinstance(schema, Mapping) or id(schema) in seen:
             continue
+        seen.add(id(schema))
         reference = schema.get("$ref")
         if isinstance(reference, str):
-            if reference not in followed:
-                followed.add(reference)
-                pending.append(_referenced(reference, root))
+            pending.append(_referenced(reference, root))
             continue
         choices = [
             choice
