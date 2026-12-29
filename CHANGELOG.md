@@ -38,6 +38,10 @@ Two things are versioned separately from this file and worth knowing about:
   error instead of finishing.
 - The Traditional Chinese choice shows no flag, because the language is used in
   several regions.
+- **Read a file** and **CSV to JSON** now refuse a CSV with a quote left open to
+  the end of the file. Before, every later row was read into that one cell, so the
+  step handed on fewer rows than the file has. Text after a closing quote in the
+  same cell (`"x"y`) is refused too, instead of being joined into `xy`.
 
 ## [1.134.0] - 2026-12-25
 
