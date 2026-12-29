@@ -94,6 +94,7 @@ it.each(["context", "skill", "secret"] as const)(
         return { items: [row], total: 1 };
       if (path === "/context/r1" || path === "/skills/r1") return row;
       if (path.startsWith("/skills/r1/usage")) return USAGE;
+      if (path.startsWith("/skills/r1/versions/")) return { ...row, number: 1 };
       return { items: [], total: 0 };
     });
     await renderPage(kind);
@@ -147,6 +148,7 @@ it.each(["context", "skill", "secret"] as const)(
         return { items: [row], total: 1 };
       if (path === "/context/r1" || path === "/skills/r1") return row;
       if (path.startsWith("/skills/r1/usage")) return USAGE;
+      if (path.startsWith("/skills/r1/versions/")) return { ...row, number: 1 };
       return { items: [], total: 0 };
     });
     await renderPage(kind);

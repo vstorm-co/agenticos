@@ -16,7 +16,6 @@ Static enumeration of `.ts`/`.tsx` files under `frontend/src`, excluding `.test.
 
 | Module                                                                                               | Importing source files |
 | ---------------------------------------------------------------------------------------------------- | ---------------------: |
-| [`alert-dialog`](../../../frontend/src/components/ui/alert-dialog.tsx)                               |                      6 |
 | [`alert`](../../../frontend/src/components/ui/alert.tsx)                                             |                     24 |
 | [`animated-counter`](../../../frontend/src/components/ui/animated-counter.tsx)                       |                      1 |
 | [`animated-number`](../../../frontend/src/components/ui/animated-number.tsx)                         |                      4 |

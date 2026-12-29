@@ -139,14 +139,3 @@ export {
   ResourceCardFooter,
 } from "./resource-card";
 export { StepBars, type StepBar } from "./step-bars";
-export {
-  AlertDialog,
-  AlertDialogTrigger,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogAction,
-  AlertDialogCancel,
-} from "./alert-dialog";

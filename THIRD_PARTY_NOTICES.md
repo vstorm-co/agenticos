@@ -23,7 +23,7 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 106 | 290 |
+| MIT | 106 | 289 |
 | Apache-2.0 | 72 | 24 |
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 22 |
@@ -295,7 +295,7 @@ names no author is in the evidence column below.
 
 ## Frontend image (npm)
 
-351 distributions.
+350 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -335,7 +335,6 @@ names no author is in the evidence column below.
 | @playwright/test | 1.63.0 | Apache-2.0 | https://github.com/microsoft/playwright | package.json license |
 | @radix-ui/number | 1.1.3 | MIT | https://github.com/radix-ui/primitives | package.json license |
 | @radix-ui/primitive | 1.1.7 | MIT | https://github.com/radix-ui/primitives | package.json license |
-| @radix-ui/react-alert-dialog | 1.1.23 | MIT | https://github.com/radix-ui/primitives | package.json license |
 | @radix-ui/react-arrow | 1.1.15 | MIT | https://github.com/radix-ui/primitives | package.json license |
 | @radix-ui/react-avatar | 1.2.6 | MIT | https://github.com/radix-ui/primitives | package.json license |
 | @radix-ui/react-checkbox | 1.3.11 | MIT | https://github.com/radix-ui/primitives | package.json license |
