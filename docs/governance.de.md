@@ -1,5 +1,5 @@
 ---
-source_sha: "343fca5f96e0"
+source_sha: "1bd13c8d7847"
 ---
 
 # Governance { #governance }
@@ -1231,9 +1231,8 @@ Beobachtung, eine Tabellenspalte, ein Workflow-Schritt oder die automatische Ant
 eines Agents in einem Kanal. Zwei Arten von Runs fehlen in den Zahlen zu Runs, Latenz
 und Personen. Evals messen einen Agent, und einen Workflow-Schritt an seinen Fällen
 auszuprobieren misst diesen Schritt. Die Hintergrundarbeit der Plattform kümmert
-sich ungefragt um Menschen: Sie sucht nach etwas Mitteilenswertem, räumt ihr
-Gedächtnis auf, schlägt Anschlussfragen vor und entscheidet, ob ein Kanal eine
-Antwort will.
+sich ungefragt um Menschen: Sie bereitet nächtliche Vorschläge vor, räumt ihr Gedächtnis
+auf, bietet Folgefragen an und entscheidet, ob ein Kanal eine Antwort will.
 
 Beide kosten trotzdem Geld, deshalb nennt `cost` jeden Teil: `model_usd` für die
 Arbeit der Agents, `eval_usd`, `authoring_usd`, `background_usd` für die

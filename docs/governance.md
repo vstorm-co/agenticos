@@ -1094,8 +1094,8 @@ call or a channel message, and also a routine, a watch, a table column, a workfl
 step or an agent's automatic reply in a channel. Two kinds of run are left out of
 the counts, the latency and the people. Evals measure an agent, and trying a workflow
 step on its cases measures that step. The platform's background work looks after people
-without being asked: it looks for something worth telling them, tidies their memory,
-suggests follow-up questions and decides whether a channel wants an answer.
+without being asked: it prepares nightly suggestions, tidies their memory, proposes
+follow-up questions and decides whether a channel wants an answer.
 
 Both still cost money, so `cost` names every part: `model_usd` for the agents' work,
 `eval_usd`, `authoring_usd`, `background_usd` for the platform's background work, and

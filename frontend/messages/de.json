@@ -9085,7 +9085,7 @@
       "openTheTraceInLogfire": "Den Trace in Logfire öffnen",
       "peopleNotListed": "{count, plural, =1 {1 weitere Person ist nicht aufgeführt} other {# weitere Personen sind nicht aufgeführt}}",
       "platformWork": "Arbeit der Plattform",
-      "platformWorkHint": "Die Arbeit der Plattform wird getrennt von den Kosten gezählt. Sie umfasst, was die Plattform von sich aus für Personen tut: zum Beispiel nach Neuigkeiten suchen, ihr Gedächtnis aufräumen und Folgefragen vorschlagen.",
+      "platformWorkHint": "Die Arbeit der Plattform wird getrennt von den Kosten gezählt. Sie umfasst, was die Plattform von sich aus für Personen tut: zum Beispiel nächtliche Vorschläge vorbereiten, ihr Gedächtnis aufräumen und Folgefragen anbieten.",
       "platformWorkInMonth": "Der Monatsbetrag unter dem Namen eines Agents enthält die Arbeit der Plattform, weil sein Monatsbudget sie mitzählt.",
       "platformWorkLeftOutCount": "Die Arbeit der Plattform ist ausgeblendet: {count, plural, =1 {1 Run} other {# Runs}}, {amount}. <toggle>Einblenden</toggle>",
       "platformWorkLeftOut": "Die Arbeit der Plattform ist ausgeblendet. <toggle>Einblenden</toggle>",

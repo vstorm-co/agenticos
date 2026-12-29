@@ -1,5 +1,5 @@
 ---
-source_sha: "343fca5f96e0"
+source_sha: "1bd13c8d7847"
 ---
 
 # Governance { #governance }
@@ -1165,8 +1165,8 @@ wywołanie API albo wiadomość na kanale, ale też rutyna, obserwacja, kolumna 
 krok workflow i automatyczna odpowiedź agenta na kanale. Dwa rodzaje runów nie
 wchodzą do liczby runów, opóźnień ani osób. Ewaluacje mierzą agenta, a uruchomienie
 kroku workflow na jego przypadkach mierzy ten krok. Praca platformy w tle dba o ludzi
-bez pytania: szuka czegoś, o czym warto im powiedzieć, porządkuje ich pamięć, podpowiada
-kolejne pytania i decyduje, czy kanał oczekuje odpowiedzi.
+bez pytania: przygotowuje nocne sugestie, porządkuje ich pamięć, podpowiada kolejne
+pytania i decyduje, czy kanał oczekuje odpowiedzi.
 
 Obie nadal kosztują, więc `cost` nazywa każdą część: `model_usd` to praca agentów,
 dalej `eval_usd`, `authoring_usd`, `background_usd` za pracę platformy w tle i

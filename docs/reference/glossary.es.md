@@ -1,5 +1,5 @@
 ---
-source_sha: "7820ea4ee4f4"
+source_sha: "8692e652dd0b"
 ---
 
 # Glosario { #glossary }
@@ -55,7 +55,7 @@ tal como se ven en pantalla.
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |
-| Platform work | Lo que la plataforma hace por las personas por su cuenta, como buscar novedades, ordenar su memoria y sugerir preguntas de seguimiento; cuesta dinero, pero no cuenta como uso | `background_usd` |
+| Platform work | Lo que la plataforma hace por las personas por su cuenta, como preparar sugerencias nocturnas, ordenar su memoria y proponer preguntas de seguimiento; cuesta dinero, pero no cuenta como uso | `background_usd` |
 | Environment | Una etapa con nombre, como producción, que apunta a una versión | `environment` |
 | Guardiana | Una suite de evals que un entorno exige que pase en una versión antes de aceptarla | `guard_suite_ids` |
 | Excepción | Una promoción por encima de guardianas que no pasaron, con un motivo | `override_reason` |

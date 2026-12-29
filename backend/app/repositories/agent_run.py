@@ -1376,8 +1376,8 @@ def _channel_turn() -> ColumnElement[bool]:
 def platform_work() -> ColumnElement[bool]:
     """Runs the platform made on its own to look after people, which nobody uses.
 
-    Looking for something worth telling a person, keeping their memory tidy,
-    suggesting a next question, deciding whether a channel wants an answer. Its cost
+    Preparing nightly suggestions, keeping a person's memory tidy, proposing
+    follow-up questions, deciding whether a channel wants an answer. Its cost
     is real and stays in every bill; it is not a run, a person or a latency. A watch
     and a message in a watched channel are an agent's own work on the same surface.
     The platform's work never delegates, so a delegated run here is one of theirs.

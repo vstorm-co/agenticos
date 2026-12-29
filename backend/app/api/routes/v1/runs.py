@@ -98,10 +98,10 @@ async def list_runs(
         True,
         description=(
             "`false` leaves out what the platform does on its own to look after people: "
-            "looking for something to tell them, tidying their memory, suggesting follow-ups "
-            "and deciding whether to answer in a watched channel. `background_left_out` then "
-            "says how many runs that was and what they cost. A run waiting for somebody's "
-            "decision is listed either way"
+            "preparing nightly suggestions, tidying their memory, proposing follow-up "
+            "questions and deciding whether to answer in a watched channel. "
+            "`background_left_out` then says how many runs that was and what they cost. A run "
+            "waiting for somebody's decision is listed either way"
         ),
     ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),

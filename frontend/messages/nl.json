@@ -9803,7 +9803,7 @@
       "openTheTraceInLogfire": "De trace openen in Logfire",
       "peopleNotListed": "{count, plural, =1 {Nog 1 persoon staat niet in de lijst} other {Nog # personen staan niet in de lijst}}",
       "platformWork": "Werk van het platform",
-      "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nieuws zoeken, hun geheugen opruimen en vervolgvragen voorstellen.",
+      "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nachtelijke suggesties voorbereiden, hun geheugen opruimen en vervolgvragen voorstellen.",
       "platformWorkInMonth": "Het maandbedrag onder de naam van een agent bevat ook werk van het platform, omdat het maandbudget dat meetelt.",
       "platformWorkLeftOutCount": "Werk van het platform is weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
       "platformWorkLeftOut": "Werk van het platform is weggelaten. <toggle>Tonen</toggle>",

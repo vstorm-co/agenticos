@@ -1,5 +1,5 @@
 ---
-source_sha: "343fca5f96e0"
+source_sha: "1bd13c8d7847"
 ---
 
 # Governance { #governance }
@@ -1174,8 +1174,8 @@ una columna de tabla, un paso de workflow o la respuesta automática de un agent
 canal. Dos tipos de run quedan fuera del número de runs, de la latencia y de las
 personas. Los evals miden un agent, y probar un paso de workflow con sus casos mide ese
 paso. El trabajo en segundo plano de la plataforma cuida de las personas sin que nadie lo
-pida: busca algo que merezca la pena contarles, ordena su memoria, sugiere preguntas de
-seguimiento y decide si un canal espera respuesta.
+pida: prepara sugerencias nocturnas, ordena su memoria, propone preguntas de seguimiento
+y decide si un canal espera respuesta.
 
 Ambos cuestan dinero igualmente, así que `cost` nombra cada parte: `model_usd` por el
 trabajo de los agents, `eval_usd`, `authoring_usd`, `background_usd` por el trabajo en

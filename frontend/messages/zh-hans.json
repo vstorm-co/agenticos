@@ -9503,7 +9503,7 @@
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
       "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
       "platformWork": "平台工作",
-      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如查找新消息、整理他们的记忆和建议后续问题。",
+      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。",
       "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
       "platformWorkLeftOutCount": "已隐藏平台工作：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>",
       "platformWorkLeftOut": "已隐藏平台工作。<toggle>显示</toggle>",
