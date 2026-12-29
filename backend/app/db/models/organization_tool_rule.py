@@ -46,6 +46,7 @@ class OrganizationToolRule(Base, TimestampMixin):
         JSONB, nullable=False, default=list, server_default="[]"
     )
     """Where the MCP server was when the rule was written, then each address it left since.
+    A catalog service with no address of its own has only those that shared connections left.
 
     Each is a :class:`app.agents.tool_rules.RuleServer`. The rule keeps covering them, or
     moving a connection away would lift it, and whoever may move one need not be allowed

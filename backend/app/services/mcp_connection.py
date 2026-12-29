@@ -4217,7 +4217,7 @@ class McpConnectionService:
         return connection
 
     async def _leave_server(self, organization_id: UUID, connection: McpConnection) -> None:
-        """Keep the tool rules about a shared connection on the server it is leaving.
+        """Keep the tool rules about a shared connection, or its service, on the server it leaves.
 
         Whoever may move or delete a connection need not be allowed to lift a rule.
         """
@@ -4226,6 +4226,7 @@ class McpConnectionService:
             self.db,
             organization_id=organization_id,
             connection_id=connection.id,
+            catalog_key=connection.catalog_key,
             server=RuleServer.at(connection.url, tools).model_dump(mode="json"),
             server_name=connection.name,
         )

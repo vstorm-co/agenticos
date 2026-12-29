@@ -3,7 +3,7 @@
 from typing import Any, NamedTuple, TypedDict
 from uuid import UUID
 
-from sqlalchemy import and_, case, cast, func, select
+from sqlalchemy import and_, case, cast, func, or_, select
 from sqlalchemy import delete as sql_delete
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +12,8 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
 
 MAX_SERVERS_LEFT = 50
-"""How many addresses a rule keeps beside the one it was written for. The oldest go first."""
+"""How many addresses a rule keeps beside its first, the one it was written for if there was
+one. The oldest go first."""
 
 
 class RuleColumns(TypedDict):
@@ -30,13 +31,19 @@ class RuleColumns(TypedDict):
     every_time: bool
 
 
-class RuleWithServer(NamedTuple):
-    """A rule, and what is known of its connection now. Nothing is, once that is gone."""
+class SharedServer(NamedTuple):
+    """What a shared connection says of its server now."""
+
+    url: str
+    tools: list[object] | None
+    """The names of the server's tools, for a rule about all of them."""
+
+
+class RuleWithServers(NamedTuple):
+    """A rule, with its connection, or with every shared connection to its catalog service."""
 
     rule: OrganizationToolRule
-    server_url: str | None
-    server_tools: list[object] | None
-    """The names of the server's tools, for a rule about all of them."""
+    servers: list[SharedServer]
 
 
 async def get_for_update(
@@ -54,8 +61,14 @@ async def get_for_update(
     )
 
 
-async def list_for_org(db: AsyncSession, organization_id: UUID) -> list[RuleWithServer]:
-    """The organization's rules in the order they were written."""
+async def list_for_org(
+    db: AsyncSession, organization_id: UUID, *, rule_id: UUID | None = None
+) -> list[RuleWithServers]:
+    """The organization's rules in the order they were written, or one of them.
+
+    A member's own connection says nothing of where a service is: it could name any
+    server, and stop the whole organization from using it.
+    """
     # Only the names: a server's whole list, with its schemas, can be very long, and
     # every run reads this again and again.
     names = func.jsonb_path_query_array(
@@ -70,14 +83,32 @@ async def list_for_org(db: AsyncSession, organization_id: UUID) -> list[RuleWith
         .outerjoin(
             McpConnection,
             and_(
-                McpConnection.id == OrganizationToolRule.connection_id,
                 McpConnection.organization_id == OrganizationToolRule.organization_id,
+                McpConnection.scope == "org",
+                McpConnection.purpose == "mcp",
+                or_(
+                    McpConnection.id == OrganizationToolRule.connection_id,
+                    McpConnection.catalog_key == OrganizationToolRule.catalog_key,
+                ),
             ),
         )
-        .where(OrganizationToolRule.organization_id == organization_id)
-        .order_by(OrganizationToolRule.created_at, OrganizationToolRule.id)
+        .where(
+            OrganizationToolRule.organization_id == organization_id,
+            *(() if rule_id is None else (OrganizationToolRule.id == rule_id,)),
+        )
+        .order_by(
+            OrganizationToolRule.created_at,
+            OrganizationToolRule.id,
+            McpConnection.created_at,
+            McpConnection.id,
+        )
     )
-    return [RuleWithServer(*row) for row in result.all()]
+    found: dict[UUID, RuleWithServers] = {}
+    for rule, url, tools in result:
+        servers = found.setdefault(rule.id, RuleWithServers(rule, [])).servers
+        if url is not None:
+            servers.append(SharedServer(url, tools))
+    return [*found.values()]
 
 
 async def count_for_org(db: AsyncSession, organization_id: UUID) -> int:
@@ -131,14 +162,14 @@ async def leave_server(
     connection_id: UUID | None = None,
     catalog_key: str | None = None,
 ) -> None:
-    """Keep the rules about a connection, or about a catalog service, on a server it leaves.
+    """Keep the rules about a shared connection and its catalog service on a server it leaves.
 
-    Before it is moved or deleted: afterwards nothing else says that it was there.
+    Before it is moved or deleted: afterwards nothing else says that it was there. An
+    organization's own service leaves one too, with no connection.
     """
-    named = (
-        OrganizationToolRule.catalog_key == catalog_key
-        if connection_id is None
-        else OrganizationToolRule.connection_id == connection_id
+    named = or_(
+        *(() if connection_id is None else (OrganizationToolRule.connection_id == connection_id,)),
+        *(() if catalog_key is None else (OrganizationToolRule.catalog_key == catalog_key,)),
     )
     rules = await db.scalars(
         select(OrganizationToolRule)
@@ -152,7 +183,9 @@ async def leave_server(
         left = server if rule.tool is None else server | {"tools": None}
         later = [kept for kept in rule.servers[1:] if kept != left] + [left]
         rule.servers = rule.servers[:1] + later[-MAX_SERVERS_LEFT:]
-        rule.server_name = server_name
+        # A rule about a service goes by the service's name, not one connection's.
+        if rule.connection_id == connection_id:
+            rule.server_name = server_name
     await db.flush()
 
 
