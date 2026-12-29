@@ -35,7 +35,8 @@ Two things are versioned separately from this file and worth knowing about:
   which needs a wildcard DNS record, a wildcard certificate and a proxy route,
   on a registrable domain separate from the console's, the API's and
   `ARTIFACT_ORIGIN`'s. Startup refuses one that shares it, a sibling host
-  included; see [Serving live app previews](docs/deploy.md#live-app-previews).
+  included. `sandboxd` also needs `SANDBOXD_PREVIEWS_ENABLED=true`; see
+  [Serving live app previews](docs/deploy.md#live-app-previews).
 
 ## [1.134.0] - 2026-12-25
 

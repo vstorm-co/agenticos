@@ -1,5 +1,5 @@
 ---
-source_sha: "2880789a4df1"
+source_sha: "4fbc611987a6"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -828,10 +828,12 @@ Entwicklungsserver mit `execute`, losgelöst im Hintergrund, und ruft dann
 `open_preview` mit dem Port auf. Der Tab folgt dem Server: Eine Änderung, die
 der Entwicklungsserver neu lädt, lädt auch die Vorschau neu.
 
-Sie ist doppelt ausgeschaltet, und beides muss eingeschaltet sein:
+Sie ist dreifach ausgeschaltet, und alle drei müssen eingeschaltet sein:
 
 - Das Deployment setzt `SANDBOX_PREVIEW_BASE_URL`, eine Site mit einem
   Wildcard-Host; siehe [Konfiguration](configuration.md#agent-workspaces).
+- `sandboxd` läuft mit `SANDBOXD_PREVIEWS_ENABLED=true`. Dort ist es
+  standardmäßig aus, und `sandboxd` lehnt jede Vorschau ab, bis es gesetzt ist.
 - Das Sandbox-Binding des Agenten schaltet **Live-Vorschau für Apps
   (Live app previews)** (`dev_server_preview`) ein. Die Veröffentlichung lehnt
   es auf dem `state`-Backend und auf einem Deployment ohne die Einstellung ab.
@@ -865,10 +867,13 @@ eigenes Cookie tauscht, gültig auf genau diesem einen Host. Jede Anfrage mit
 diesem Cookie prüft erneut, dass die Person noch Mitglied mit einer aktiven
 Anmeldung ist und das Gespräch noch hat und dass die Vorschau noch offen ist.
 Eine positive Prüfung wird fünf Sekunden lang wiederverwendet, weil der erste
-Ladevorgang eines Entwicklungsservers Hunderte Anfragen umfasst. Ein offener
-WebSocket und eine Antwort, die noch fließt, etwa ein Event-Stream, werden alle
-30 Sekunden erneut geprüft. Ein API-Schlüssel kann keine Vorschau öffnen, und
-eine Impersonation-Session kann keine öffnen, auflisten oder schließen.
+Ladevorgang eines Entwicklungsservers Hunderte Anfragen umfasst. Eine Anfrage,
+die noch läuft, wird alle 30 Sekunden erneut geprüft: eine, die auf eine
+langsame erste Kompilierung wartet, eine Antwort, die noch fließt, etwa ein
+Event-Stream, und ein offener WebSocket. Geht der Zugang verloren, bevor die App
+antwortet, erscheint eine Seite; danach wird die Antwort abgebrochen. Ein
+API-Schlüssel kann keine Vorschau öffnen, und eine Impersonation-Session kann
+keine öffnen, auflisten oder schließen.
 
 **Was die App bekommt und was nicht.** Jede Vorschau hat einen eigenen Host auf
 der Vorschau-Site, und diese Site liegt auf einer anderen registrierbaren
@@ -884,19 +889,27 @@ selbst gesetzt hat. Sie entfernt `Authorization`, den API-Key-Header und alles,
 was an `sandboxd` adressiert ist, und sendet `Origin` als
 `http://localhost:<port>`, die Adresse, die die App als ihren Host bekommt,
 sodass ein Framework, das beide vergleicht, ein abgeschicktes Formular annimmt.
-Sie lehnt eine Anfrage oder einen WebSocket ab, den die Seite einer anderen Site
-gestartet hat.
+Ein WebSocket bekommt dieselben Cookies und denselben `Origin`.
 
-Aus der Antwort entfernt sie Cookies, die für eine weitere Domain
-gesetzt sind, lehnt eine Weiterleitung auf eine andere Site ab und markiert die
-Antwort als `private`, sodass ein geteilter Cache nichts davon speichert. Die
-App kann nur von der Konsole eingebettet werden.
+Die API lehnt eine
+Anfrage oder einen WebSocket ab, den die Seite einer anderen Site gestartet hat.
+Eine Seite, die keinen Referrer sendet, sendet mit ihren Formularen
+`Origin: null`; der Header `Sec-Fetch-Site` des Browsers, den keine Seite setzen
+kann, unterscheidet die Formulare der Vorschau selbst, die durchgehen, von denen
+einer anderen Site.
+
+Aus der Antwort entfernt sie Cookies, die für eine weitere Domain gesetzt sind,
+lehnt eine Weiterleitung auf eine andere Site ab, markiert die Antwort als
+`private` und entfernt Cache-Header, die nur für ein CDN gedacht sind, etwa
+`CDN-Cache-Control` und `Surrogate-Control`, sodass ein geteilter Cache nichts
+davon speichert. Die App kann nur von der Konsole eingebettet werden.
 
 **Grenzen.** Ein Anfragekörper oder eine WebSocket-Nachricht hat höchstens
-8 MiB, die Anfrage-Header 16 KiB. Ein API-Prozess leitet 16 Anfragen einer
-Vorschau gleichzeitig weiter; weitere warten bis zu 15 Sekunden auf ihren Platz
-und bekommen dann 429 mit `Retry-After`. Die App hat 120 Sekunden, um mit einer
-Antwort zu beginnen. Eine Antwort oder ein Upload, der abbricht, wird
+8 MiB, die Anfrage-Header 16 KiB. Ein API-Prozess leitet 16 Anfragen und
+WebSockets einer Vorschau gleichzeitig weiter; weitere warten bis zu 15 Sekunden
+auf ihren Platz und bekommen dann 429 mit `Retry-After` oder ein Schließen des
+WebSockets mit Code 1013. Sobald der Anfragekörper gesendet ist, hat die App
+120 Sekunden, um mit einer Antwort zu beginnen. Eine Antwort oder ein Upload, der abbricht, wird
 abgebrochen und nicht beendet, sodass keine Seite eine halbe Datei für eine
 ganze hält.
 

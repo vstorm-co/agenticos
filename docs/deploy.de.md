@@ -1,5 +1,5 @@
 ---
-source_sha: "49b9e815ef25"
+source_sha: "af9cec2d917d"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -606,7 +606,8 @@ stattdessen oder zusätzlich auf einer eigenen Maschine:
 ### Live-Vorschauen von Apps ausliefern { #live-app-previews }
 
 [Live-Vorschauen von Apps](sandbox.md#live-app-previews) bleiben aus, bis Sie
-`SANDBOX_PREVIEW_BASE_URL` setzen. Die API liefert jede Vorschau auf einem
+`SANDBOX_PREVIEW_BASE_URL` für die API und `SANDBOXD_PREVIEWS_ENABLED=true` für
+`sandboxd` setzen. Die API liefert jede Vorschau auf einem
 eigenen Host aus, `<32 Hexadezimalzeichen>.preview.example.net`, daher braucht
 der Proxy drei weitere Dinge:
 
@@ -636,11 +637,16 @@ http:
 ```
 
 Mit Nginx kopieren Sie den `server`-Block der API, setzen
-`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` und das
-Wildcard-Zertifikat und behalten seine WebSocket-Upgrade-Header. Ein
-Anfragekörper einer Vorschau hat höchstens 8 MiB. Setzen Sie dann
-`SANDBOX_PREVIEW_BASE_URL` in `backend/.env`, das API und Konsole beide lesen,
-und deployen Sie.
+`server_name "~^[0-9a-f]{32}\.preview\.example\.net$";` und das
+Wildcard-Zertifikat und behalten seine WebSocket-Upgrade-Header. Der reguläre
+Ausdruck steht in Anführungszeichen, weil er geschweifte Klammern enthält.
+Erhöhen Sie `proxy_read_timeout` über 120 Sekunden, die Zeit, die eine App hat,
+um mit einer Antwort zu beginnen; der Block der API setzt 60. Ein Anfragekörper
+einer Vorschau hat höchstens 8 MiB. Setzen Sie dann `SANDBOX_PREVIEW_BASE_URL`
+und `SANDBOXD_PREVIEWS_ENABLED=true` in `backend/.env`, das API, Konsole und der
+mitgelieferte `sandboxd` lesen, und deployen Sie. Ein
+[`sandboxd` auf einem eigenen Host](howto/remote-sandbox.md) braucht die zweite
+Einstellung dort.
 
 ## Eine Änderung deployen { #deploying-a-change }
 

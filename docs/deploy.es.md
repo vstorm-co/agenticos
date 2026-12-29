@@ -1,5 +1,5 @@
 ---
-source_sha: "49b9e815ef25"
+source_sha: "af9cec2d917d"
 ---
 
 # Despliega en un servidor { #deploy-to-a-server }
@@ -587,7 +587,8 @@ una máquina propia, en su lugar o a su lado:
 ### Servir vistas previas de aplicaciones en vivo { #live-app-previews }
 
 Las [vistas previas de aplicaciones en vivo](sandbox.md#live-app-previews) siguen
-desactivadas hasta que fijas `SANDBOX_PREVIEW_BASE_URL`. La API sirve cada vista
+desactivadas hasta que fijas `SANDBOX_PREVIEW_BASE_URL` para la API y
+`SANDBOXD_PREVIEWS_ENABLED=true` para `sandboxd`. La API sirve cada vista
 previa en un host propio, `<32 caracteres hexadecimales>.preview.example.net`,
 así que el proxy necesita tres cosas más:
 
@@ -616,11 +617,16 @@ http:
 ```
 
 Con Nginx, copia el bloque `server` de la API, fija
-`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` y el certificado
-comodín, y conserva sus cabeceras de upgrade a WebSocket. El cuerpo de una
-petición de vista previa tiene como mucho 8 MiB. Después fija
-`SANDBOX_PREVIEW_BASE_URL` en `backend/.env`, que leen tanto la API como la
-consola, y despliega.
+`server_name "~^[0-9a-f]{32}\.preview\.example\.net$";` y el certificado
+comodín, y conserva sus cabeceras de upgrade a WebSocket. La expresión regular
+va entre comillas porque contiene llaves. Sube `proxy_read_timeout` por encima
+de 120 segundos, el tiempo que tiene una aplicación para empezar a responder;
+el bloque de la API fija 60. El cuerpo de una petición de vista previa tiene
+como mucho 8 MiB. Después fija `SANDBOX_PREVIEW_BASE_URL` y
+`SANDBOXD_PREVIEWS_ENABLED=true` en `backend/.env`, que leen la API, la consola
+y el `sandboxd` incluido, y despliega. Un
+[`sandboxd` en un host propio](howto/remote-sandbox.md) necesita allí el segundo
+ajuste.
 
 ## Desplegar un cambio { #deploying-a-change }
 

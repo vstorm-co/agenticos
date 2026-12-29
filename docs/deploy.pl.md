@@ -1,5 +1,5 @@
 ---
-source_sha: "49b9e815ef25"
+source_sha: "af9cec2d917d"
 ---
 
 # Wdrożenie na serwer { #deploy-to-a-server }
@@ -568,7 +568,8 @@ zamiast tego lub obok:
 ### Serwowanie podglądów działających aplikacji { #live-app-previews }
 
 [Podglądy działających aplikacji](sandbox.md#live-app-previews) pozostają
-wyłączone, dopóki nie ustawisz `SANDBOX_PREVIEW_BASE_URL`. API serwuje każdy
+wyłączone, dopóki nie ustawisz `SANDBOX_PREVIEW_BASE_URL` dla API i
+`SANDBOXD_PREVIEWS_ENABLED=true` dla `sandboxd`. API serwuje każdy
 podgląd na własnym hoście, `<32 znaki szesnastkowe>.preview.example.net`, więc
 proxy potrzebuje jeszcze trzech rzeczy:
 
@@ -597,10 +598,16 @@ http:
 ```
 
 W Nginx skopiuj blok `server` API, ustaw
-`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` i wieloznaczny
-certyfikat, i zachowaj jego nagłówki przejścia na WebSocket. Treść żądania
-podglądu ma najwyżej 8 MiB. Potem ustaw `SANDBOX_PREVIEW_BASE_URL` w
-`backend/.env`, które czytają i API, i konsola, i wdróż.
+`server_name "~^[0-9a-f]{32}\.preview\.example\.net$";` i wieloznaczny
+certyfikat, i zachowaj jego nagłówki przejścia na WebSocket. Wyrażenie
+regularne jest w cudzysłowie, bo zawiera nawiasy klamrowe. Podnieś
+`proxy_read_timeout` powyżej 120 sekund, czasu, jaki aplikacja ma na
+rozpoczęcie odpowiedzi; blok API ustawia 60. Treść żądania podglądu ma
+najwyżej 8 MiB. Potem ustaw `SANDBOX_PREVIEW_BASE_URL` i
+`SANDBOXD_PREVIEWS_ENABLED=true` w `backend/.env`, które czytają API, konsola
+i dołączony `sandboxd`, i wdróż.
+[`sandboxd` na osobnym hoście](howto/remote-sandbox.md) potrzebuje tam
+drugiego ustawienia.
 
 ## Wdrażanie zmiany { #deploying-a-change }
 

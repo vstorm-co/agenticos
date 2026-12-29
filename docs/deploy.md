@@ -557,7 +557,8 @@ instead, or beside it: [Run sandboxes on their own machine](howto/remote-sandbox
 ### Serving live app previews { #live-app-previews }
 
 [Live app previews](sandbox.md#live-app-previews) stay off until you set
-`SANDBOX_PREVIEW_BASE_URL`. The API serves each preview on a host of its own,
+`SANDBOX_PREVIEW_BASE_URL` for the API and `SANDBOXD_PREVIEWS_ENABLED=true` for
+`sandboxd`. The API serves each preview on a host of its own,
 `<32 hex characters>.preview.example.net`, so the proxy needs three more things:
 
 - A wildcard DNS record, `*.preview.example.net A 203.0.113.10`, on a
@@ -585,10 +586,15 @@ http:
 ```
 
 With Nginx, copy the API's `server` block, set
-`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` and the wildcard
-certificate, and keep its WebSocket upgrade headers. A preview request body is
-at most 8 MiB. Then set `SANDBOX_PREVIEW_BASE_URL` in `backend/.env`, which the
-API and the console both read, and deploy.
+`server_name "~^[0-9a-f]{32}\.preview\.example\.net$";` and the wildcard
+certificate, and keep its WebSocket upgrade headers. The regular expression is
+quoted because it holds braces. Raise `proxy_read_timeout` above 120 seconds,
+the time an app has to start an answer; the API's block sets 60. A preview
+request body is at most 8 MiB. Then set `SANDBOX_PREVIEW_BASE_URL` and
+`SANDBOXD_PREVIEWS_ENABLED=true` in `backend/.env`, which the API, the console
+and the bundled `sandboxd` read, and deploy. A
+[`sandboxd` on a host of its own](howto/remote-sandbox.md) needs the second
+setting there.
 
 ## Deploying a change
 

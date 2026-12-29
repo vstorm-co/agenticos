@@ -1,5 +1,5 @@
 ---
-source_sha: "2880789a4df1"
+source_sha: "4fbc611987a6"
 ---
 
 # La sandbox { #the-sandbox }
@@ -805,10 +805,12 @@ agent sigue editándola. El agent arranca el servidor de desarrollo con
 pestaña sigue al servidor: un cambio que recarga el servidor de desarrollo
 también lo recarga la vista previa.
 
-Está desactivada por partida doble, y las dos cosas tienen que estar activadas:
+Está desactivada por partida triple, y las tres cosas tienen que estar activadas:
 
 - El despliegue fija `SANDBOX_PREVIEW_BASE_URL`, un sitio con un host comodín;
   ver [Configuración](configuration.md#agent-workspaces).
+- `sandboxd` se ejecuta con `SANDBOXD_PREVIEWS_ENABLED=true`. Allí está
+  desactivado por defecto, y `sandboxd` rechaza toda vista previa hasta que se fija.
 - El binding Sandbox del agent activa **Live app previews**
   (`dev_server_preview`). La publicación lo rechaza en el backend `state` y en
   un despliegue sin ese ajuste.
@@ -842,10 +844,13 @@ cookie propia, válida solo en ese host. Cada petición con esa cookie vuelve a
 comprobar que la persona sigue siendo miembro con un inicio de sesión vigente y
 sigue teniendo la conversación, y que la vista previa sigue abierta. Una
 comprobación positiva se reutiliza durante cinco segundos, porque la primera
-carga de un servidor de desarrollo son cientos de peticiones. Un WebSocket
-abierto, y una respuesta que todavía fluye, como un flujo de eventos, se vuelven
-a comprobar cada 30 segundos. Una clave API no puede abrir una vista previa, y
-una sesión de suplantación no puede abrirla, listarla ni cerrarla.
+carga de un servidor de desarrollo son cientos de peticiones. Una petición que
+sigue en curso se vuelve a comprobar cada 30 segundos: una que espera una
+primera compilación lenta, una respuesta que todavía fluye, como un flujo de
+eventos, y un WebSocket abierto. Si el acceso se pierde antes de que la
+aplicación responda, se muestra una página; después, la respuesta se corta.
+Una clave API no puede abrir una vista previa, y una sesión de suplantación no
+puede abrirla, listarla ni cerrarla.
 
 **Qué recibe la aplicación y qué no.** Cada vista previa tiene un host propio en
 el sitio de vistas previas, y ese sitio está en un dominio registrable distinto
@@ -861,19 +866,27 @@ propia cookie de `Cookie`, así que la aplicación recibe solo las cookies que
 fijó ella. Quita `Authorization`, la cabecera de la clave API y todo lo
 dirigido a `sandboxd`, y envía `Origin` como `http://localhost:<port>`, la
 dirección que la aplicación recibe como su host, para que un framework que
-compara ambas acepte el envío de un formulario. Rechaza una petición o un
-WebSocket que inició la página de otro sitio.
+compara ambas acepte el envío de un formulario. Un WebSocket recibe las mismas
+cookies y el mismo `Origin`.
 
-De la respuesta quita las cookies
-fijadas para un dominio más amplio, rechaza una redirección a otro sitio y
-marca la respuesta como `private`, para que una caché compartida no guarde nada
-de ella. Solo la consola puede enmarcar la aplicación.
+La API rechaza una petición o un WebSocket que inició la
+página de otro sitio. Una página que no envía referrer envía `Origin: null` con
+sus formularios; la cabecera `Sec-Fetch-Site` del navegador, que ninguna página
+puede fijar, distingue los formularios de la propia vista previa, que pasan, de
+los de otro sitio.
+
+De la respuesta quita las cookies fijadas para un dominio más amplio, rechaza
+una redirección a otro sitio, marca la respuesta como `private` y quita las
+cabeceras de caché pensadas solo para una CDN, como `CDN-Cache-Control` y
+`Surrogate-Control`, para que una caché compartida no guarde nada de ella. Solo
+la consola puede enmarcar la aplicación.
 
 **Límites.** El cuerpo de una petición o un mensaje WebSocket tiene como mucho
 8 MiB, y las cabeceras de la petición 16 KiB. Un proceso de la API retransmite
-16 peticiones de una vista previa a la vez; las demás esperan su turno hasta 15
-segundos y luego reciben un 429 con `Retry-After`. La aplicación tiene 120
-segundos para empezar a responder. Una respuesta o una subida que se corta se
+16 peticiones y WebSockets de una vista previa a la vez; los demás esperan su
+turno hasta 15 segundos y luego reciben un 429 con `Retry-After`, o un cierre
+del WebSocket con el código 1013. Una vez enviado el cuerpo de la petición, la
+aplicación tiene 120 segundos para empezar a responder. Una respuesta o una subida que se corta se
 aborta, no se termina, así que ningún lado toma medio archivo por uno entero.
 
 ## Cuánto sobrevive cada cosa { #how-long-anything-survives }

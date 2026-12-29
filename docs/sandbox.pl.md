@@ -1,5 +1,5 @@
 ---
-source_sha: "2880789a4df1"
+source_sha: "4fbc611987a6"
 ---
 
 # Sandbox { #the-sandbox }
@@ -784,10 +784,12 @@ agent dalej ją edytuje. Agent uruchamia serwer deweloperski przez `execute`, w
 tle, a potem wywołuje `open_preview` z numerem portu. Karta podąża za serwerem:
 zmianę, którą przeładuje serwer deweloperski, przeładowuje też podgląd.
 
-Podgląd jest wyłączony podwójnie i oba warunki muszą być spełnione:
+Podgląd jest wyłączony potrójnie i wszystkie trzy warunki muszą być spełnione:
 
 - Wdrożenie ustawia `SANDBOX_PREVIEW_BASE_URL`, witrynę z hostem wieloznacznym
   (wildcard); zob. [Konfiguracja](configuration.md#agent-workspaces).
+- `sandboxd` działa z `SANDBOXD_PREVIEWS_ENABLED=true`. Domyślnie podglądy są
+  tam wyłączone i `sandboxd` odrzuca każdy podgląd, dopóki to nie jest ustawione.
 - Binding Sandbox agenta włącza **Podgląd aplikacji na żywo (Live app previews)**
   (`dev_server_preview`). Publikacja go odrzuca na backendzie `state` i na
   wdrożeniu bez tego ustawienia.
@@ -818,10 +820,13 @@ który host podglądu wymienia na własne cookie, ważne tylko na tym jednym ho�
 Każde żądanie z tym cookie sprawdza ponownie, czy osoba nadal jest członkiem z
 aktywnym logowaniem i nadal ma dostęp do rozmowy oraz czy podgląd jest nadal
 otwarty. Pozytywny wynik sprawdzenia jest używany ponownie przez pięć sekund, bo
-pierwsze ładowanie serwera deweloperskiego to setki żądań. Otwarty WebSocket
-oraz odpowiedź, która nadal płynie, na przykład strumień zdarzeń, są sprawdzane
-ponownie co 30 sekund. Klucz API nie może otworzyć podglądu, a sesja
-impersonacji nie może go otworzyć, wyświetlić na liście ani zamknąć.
+pierwsze ładowanie serwera deweloperskiego to setki żądań. Żądanie, które
+nadal trwa, jest sprawdzane ponownie co 30 sekund: takie, które czeka na
+powolną pierwszą kompilację, odpowiedź, która nadal płynie, na przykład
+strumień zdarzeń, i otwarty WebSocket. Utrata dostępu, zanim aplikacja
+odpowie, pokazuje stronę z komunikatem; później odpowiedź zostaje przerwana.
+Klucz API nie może otworzyć podglądu, a sesja impersonacji nie może go
+otworzyć, wyświetlić na liście ani zamknąć.
 
 **Co aplikacja dostaje, a czego nie.** Każdy podgląd ma własny host w witrynie
 podglądów, a ta witryna leży w domenie rejestrowalnej innej niż domena konsoli,
@@ -836,18 +841,25 @@ cookie, więc aplikacja dostaje z powrotem tylko cookies, które sama ustawiła.
 Usuwa `Authorization`, nagłówek klucza API i wszystko, co jest adresowane do
 `sandboxd`, a `Origin` wysyła jako `http://localhost:<port>`, adres, który
 aplikacja dostaje jako swój host, więc framework porównujący te dwa przyjmie
-wysłany formularz. Odrzuca żądanie lub WebSocket rozpoczęte przez stronę innej
+wysłany formularz. WebSocket dostaje te same cookies i ten sam `Origin`.
+
+API odrzuca żądanie lub WebSocket rozpoczęte przez stronę innej witryny. Strona,
+która nie wysyła referera, wysyła ze swoimi formularzami `Origin: null`;
+nagłówek przeglądarki `Sec-Fetch-Site`, którego żadna strona nie może ustawić,
+odróżnia formularze samego podglądu, które przechodzą, od formularzy innej
 witryny.
 
 Z odpowiedzi usuwa cookies ustawione dla szerszej domeny, odrzuca
-przekierowanie do innej witryny i oznacza odpowiedź jako `private`, więc
-współdzielona pamięć podręczna niczego z niej nie przechowuje. Aplikację może
-osadzić w ramce tylko konsola.
+przekierowanie do innej witryny, oznacza odpowiedź jako `private` i usuwa
+nagłówki pamięci podręcznej przeznaczone tylko dla CDN, takie jak
+`CDN-Cache-Control` i `Surrogate-Control`, więc współdzielona pamięć podręczna
+niczego z niej nie przechowuje. Aplikację może osadzić w ramce tylko konsola.
 
 **Limity.** Treść żądania lub wiadomość WebSocket ma najwyżej 8 MiB, a nagłówki
-żądania 16 KiB. Jeden proces API przekazuje naraz 16 żądań jednego podglądu;
-kolejne czekają na swoją kolej do 15 sekund, a potem dostają 429 z
-`Retry-After`. Aplikacja ma 120 sekund, żeby zacząć odpowiedź. Odpowiedź lub
+żądania 16 KiB. Jeden proces API przekazuje naraz 16 żądań i WebSocketów
+jednego podglądu; kolejne czekają na swoją kolej do 15 sekund, a potem dostają
+429 z `Retry-After` albo zamknięcie WebSocketu z kodem 1013. Gdy treść żądania
+zostanie wysłana, aplikacja ma 120 sekund, żeby zacząć odpowiedź. Odpowiedź lub
 upload, który się urwie, jest przerywany, a nie kończony, więc żadna strona nie
 weźmie połowy pliku za cały.
 
