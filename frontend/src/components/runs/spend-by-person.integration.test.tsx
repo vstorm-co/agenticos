@@ -115,6 +115,16 @@ describe("the per-person spend breakdown", () => {
     expect(screen.getByText("pages.runs.perPersonDisclosure")).toBeVisible();
   });
 
+  it("breaks the platform work heading on a phone, so the amount under it stays on screen", async () => {
+    serve(PEOPLE);
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+
+    expect(
+      await screen.findByRole("columnheader", { name: "pages.runs.platformWork" }),
+    ).toHaveClass("max-sm:whitespace-normal");
+  });
+
   it("shows what the platform did for each of them apart from the cost", async () => {
     serve(PEOPLE);
 

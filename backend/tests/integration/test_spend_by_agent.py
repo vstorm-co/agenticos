@@ -234,11 +234,16 @@ class TestTheTwoFiguresAreDifferentQuestions:
         org, owner = await _org(db)
         agent = await _agent(db, org, name="Clerk", cap=10.0)
         await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+        now = datetime.now(UTC)
 
-        rows = await _rows(db, org, owner, since=datetime.now(UTC) + timedelta(days=1))
+        later = await _rows(db, org, owner, since=now + timedelta(days=1))
+        earlier = await _rows(
+            db, org, owner, since=now - timedelta(days=7), until=now - timedelta(days=1)
+        )
 
-        assert (rows["Clerk"].background_usd, rows["Clerk"].background_run_count) == (0, 0)
-        assert rows["Clerk"].month_to_date_usd == Decimal("0.30")
+        for rows in (later, earlier):
+            assert (rows["Clerk"].background_usd, rows["Clerk"].background_run_count) == (0, 0)
+            assert rows["Clerk"].month_to_date_usd == Decimal("0.30")
 
 
 class TestTheWindowAndTheTenant:

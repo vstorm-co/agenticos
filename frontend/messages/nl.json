@@ -9766,7 +9766,7 @@
       "nextRun": "Volgende run",
       "noAccessToRuns": "Geen toegang tot runactiviteit",
       "noAgentHasSpent": "Nog geen agent heeft iets gekost.",
-      "onlyPlatformWorkHasSpent": "Alleen het werk van het platform heeft iets gekost.",
+      "onlyPlatformWorkHasSpent": "Afgezien van het werk van het platform heeft geen agent iets gekost.",
       "noInstructionsSent": "Er zijn geen instructies met deze run meegestuurd.",
       "noRequestsRecorded": "Deze run deed geen modelverzoek.",
       "noRunsInWindow": "Geen runs in deze periode",
