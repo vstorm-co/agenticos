@@ -1,5 +1,5 @@
 ---
-source_sha: "4d9be8e7b072"
+source_sha: "0f50cc3b6145"
 ---
 
 # Governance { #governance }
@@ -747,9 +747,10 @@ Prompt jest też pomijany, gdy brakuje celu, gdy spec jest nieczytelny albo gdy
 ostatnie uruchomienie rutyny zostało odrzucone, a także gdy ostatni run uruchomionej
 już rutyny usunęła retencja: nieznany wynik nie może wycofać odmowy.
 
-Prompt zredagowany przez guardrail przechodzi, a zadanie czyta go tak, jak jest
-zapisany, bez redakcji
-([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+To, co guardrail redaguje w wiadomości z czatu albo w prompcie rutyny, jest
+zredagowane także dla zadania, a więc i w cytatach, które zapisuje ono przy
+propozycji. Wiadomość sprzed wersji 1.74.0 nie ma zredagowanej kopii: gdy retencja
+usunęła jej run, zadanie czyta ją tak, jak jest zapisana.
 
 Ponadto runy z własnej inicjatywy każdej osoby w miesiącu kalendarzowym ogranicza
 **limit pracy z własnej inicjatywy** organizacji - domyślnie 1 $, ustawiany na tej

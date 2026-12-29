@@ -699,8 +699,10 @@ The prompt is also left out when the target is missing, the spec is unreadable o
 the routine's latest fire was refused, and when the routine fired but its last run
 was pruned: an unknown verdict cannot clear a refusal.
 
-A prompt a guardrail redacted passes, and the job reads it as stored, unredacted
-([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+What a guardrail redacts from a chat message or a routine's prompt is redacted for
+the job too, and so in the quotes it keeps with a suggestion. A message from before
+version 1.74.0 has no redacted copy: once run retention deleted its run, the job
+reads it as it is stored.
 
 On top of that, each person's proactive runs in a calendar month are capped by
 the organization's **proactive limit** - $1 by default, set on the same card

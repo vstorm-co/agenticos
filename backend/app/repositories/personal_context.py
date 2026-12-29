@@ -82,6 +82,7 @@ async def conversation_revision(
                 Message.id,
                 Message.role,
                 Message.content,
+                Message.model_content,
                 Message.author_user_id,
                 ChannelIdentity.user_id,
                 ChannelIdentity.is_active,

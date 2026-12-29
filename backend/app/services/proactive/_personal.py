@@ -127,11 +127,10 @@ class PersonalLook(NightlyLook):
             )
             if not page:
                 break
-            admissible = await self._past_the_input_edge(
+            asked = await self._past_the_input_edge(
                 ctx.organization_id,
                 [PersonRequest(message, run) for message, run in page if message.role == "user"],
             )
-            admitted_runs = {row.message.run_id for row in admissible}
             authors = await conversation_repo.authors_of(
                 self.db,
                 [
@@ -141,7 +140,8 @@ class PersonalLook(NightlyLook):
                 ],
             )
             for message, run in page:
-                if message.role == "user" and message.run_id not in admitted_runs:
+                text = asked.get(message.id) if message.role == "user" else message.content
+                if text is None:
                     continue
                 # Outputs from a model-less failed run are not input-edge evidence.
                 if (
@@ -170,7 +170,7 @@ class PersonalLook(NightlyLook):
                                 else None,
                             ),
                             role="user" if message.role == "user" else "assistant",
-                            text=message.content,
+                            text=text,
                         )
                     )
                 # Raw external results stay out. Native submitted values can be
@@ -181,7 +181,7 @@ class PersonalLook(NightlyLook):
                             continue
                         human = answered_question_turns([call])
                         if human:
-                            text = "\n".join(value for role, value in human if role == "user")
+                            answer = "\n".join(value for role, value in human if role == "user")
                             turns.append(
                                 ContextTurn(
                                     id=f"answer:{call.id}",
@@ -189,7 +189,7 @@ class PersonalLook(NightlyLook):
                                     occurred_at=call.completed_at or call.started_at,
                                     speaker_id=str(ctx.user_id),
                                     role="user",
-                                    text=text,
+                                    text=answer,
                                 )
                             )
                             receipts.append(

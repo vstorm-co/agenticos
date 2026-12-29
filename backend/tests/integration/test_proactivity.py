@@ -576,6 +576,10 @@ _GUARDED: dict[str, object] = {
         {"id": "guardrails", "config": {"blocked_keywords_in": "project falcon"}},
     ],
 }
+_REDACTING = {
+    **_GUARDED,
+    "capabilities": [{"id": "guardrails", "config": {"redact_pii_in": True}}],
+}
 _BLOCKED = "Summarize project falcon's budget"
 _CLEAN = "Draft the Monday sales report"
 
@@ -712,6 +716,17 @@ class TestOnlyWhatPassedTheInputEdgeIsRead:
         await self._prompt(db, chat, _CLEAN, run=stopped)
 
         assert await self._read(db, org, person) == [_CLEAN]
+
+    async def test_a_prompt_its_agent_redacts_is_read_redacted(self, db) -> None:
+        person = await _person(db)
+        org = await _organization(db, person)
+        agent = await _agent(db, org, slug="careful", spec=_REDACTING)
+        chat = Conversation(id=uuid.uuid4(), user_id=person.id, organization_id=org.id)
+        db.add(chat)
+        run = await _turn(db, org, agent, person, version=agent.current_version_id)
+        await self._prompt(db, chat, "Write to sales@acme.test", run=run)
+
+        assert await self._read(db, org, person) == ["Write to [redacted:email]"]
 
     async def test_an_agent_with_no_input_rules_refuses_nothing(self, db) -> None:
         person = await _person(db)
@@ -2043,20 +2058,56 @@ async def test_the_personal_look_knows_what_starts_a_routine_whose_prompt_it_doe
 
 
 @pytest.mark.security
-async def test_the_personal_look_gets_a_prompt_its_agent_only_redacts_as_stored(db, monkeypatch):
+async def test_the_personal_look_gets_a_routine_prompt_as_its_agent_redacts_it(db, monkeypatch):
     person = await _person(db)
     org = await _organization(db, person)
     await _turned_on(db, org)
-    guardrails = {"id": "guardrails", "config": {"redact_pii_in": True}}
-    agent = await _agent(db, org, spec={**_GUARDED, "capabilities": [guardrails]})
+    agent = await _agent(db, org, spec=_REDACTING)
     agent.visibility = "org"
-    prompt = "Send the summary to sales@acme.test"
-    db.add(_weekly(org, agent, person, name="Summary", prompt=prompt))
+    # Only the first 2000 characters are sent, and they end inside the address.
+    opening = "x" * 1989 + " "
+    db.add_all(
+        [
+            _weekly(org, agent, person, name="Summary", prompt="Send it to sales@acme.test"),
+            _weekly(org, agent, person, name="Long", prompt=f"{opening}sales@acme.test"),
+        ]
+    )
     await db.commit()
 
-    _, routines = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+    sent, routines = await _sent_by_the_personal_look(db, monkeypatch, org, person)
 
-    assert routines["Summary"]["prompt"] == prompt
+    assert "sales@acme" not in sent
+    assert routines["Summary"]["prompt"] == "Send it to [redacted:email]"
+    assert "prompt_withheld" not in routines["Summary"]
+    assert routines["Long"]["prompt"] == f"{opening}[redacted:email]"[:2000]
+
+
+@pytest.mark.security
+async def test_the_personal_look_does_not_get_the_title_of_a_chat_that_waits_for_an_answer(
+    db, monkeypatch
+):
+    """A chat is titled with the first words of its first message, as they were typed."""
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_REDACTING)
+    chat = Conversation(
+        id=uuid.uuid4(),
+        user_id=person.id,
+        organization_id=org.id,
+        title="Write to sales@acme.test",
+    )
+    db.add(chat)
+    await db.flush()
+    run = await _turn(db, org, agent, person, status=RunStatus.AWAITING_ANSWER)
+    run.conversation_id = chat.id
+    run.paused_state = {"questions": ["ask"]}
+    await db.commit()
+
+    sent, _ = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert "sales@acme.test" not in sent
+    assert str(chat.id) in sent
 
 
 async def test_routine_prompts_are_not_read_for_a_whole_organization(db):

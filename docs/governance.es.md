@@ -1,5 +1,5 @@
 ---
-source_sha: "4d9be8e7b072"
+source_sha: "0f50cc3b6145"
 ---
 
 # Governance { #governance }
@@ -761,8 +761,10 @@ también se omite si falta el destino, si el spec es ilegible o si la última
 ejecución de la rutina fue rechazada, y también si la retención eliminó el último
 run de una rutina ya ejecutada: un resultado desconocido no puede anular un rechazo.
 
-Un prompt que un guardrail redactó pasa, y la tarea lo lee tal como está guardado,
-sin redactar ([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+Lo que un guardrail redacta en un mensaje del chat o en el prompt de una rutina queda
+redactado también para la tarea, y por tanto en las citas que guarda con una
+sugerencia. Un mensaje anterior a la versión 1.74.0 no tiene copia redactada: si la
+retención borró su run, la tarea lo lee tal como está guardado.
 
 Además, los runs por iniciativa propia de cada persona en un mes natural los
 limita el **límite de trabajo por iniciativa propia** de la organización - 1 $ por

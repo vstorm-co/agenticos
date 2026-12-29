@@ -1,5 +1,5 @@
 ---
-source_sha: "4d9be8e7b072"
+source_sha: "0f50cc3b6145"
 ---
 
 # Governance { #governance }
@@ -796,9 +796,10 @@ unlesbar ist oder der letzte Lauf der Routine abgelehnt wurde, und wenn der letz
 Run einer bereits gestarteten Routine durch die Aufbewahrung gelöscht wurde: Ein
 unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
 
-Ein Prompt, den ein Guardrail geschwärzt hat, passiert, und der Job liest ihn so,
-wie er gespeichert ist, also ungeschwärzt
-([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+Was ein Guardrail in einer Chat-Nachricht oder im Prompt einer Routine schwärzt, ist
+auch für den Job geschwärzt und damit auch in den Zitaten, die er zu einem Vorschlag
+speichert. Eine Nachricht von vor Version 1.74.0 hat keine geschwärzte Kopie: Hat die
+Aufbewahrung ihren Run gelöscht, liest der Job sie so, wie sie gespeichert ist.
 
 Darüber hinaus begrenzt das **Limit für Arbeit aus eigener Initiative** der
 Organisation die Runs jeder Person in einem Kalendermonat - standardmäßig 1 $,

@@ -34,7 +34,10 @@ from tests.integration._keys import provider_key
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
-SPEC = {"capabilities": [{"id": "memory_files", "enabled": True, "config": {}}]}
+SPEC = {
+    "name": "Finance",
+    "capabilities": [{"id": "memory_files", "enabled": True, "config": {}}],
+}
 
 
 async def _world(db: AsyncSession, *, spec: dict | None = None):

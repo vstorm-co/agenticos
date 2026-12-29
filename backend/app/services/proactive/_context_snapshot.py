@@ -23,7 +23,7 @@ from app.schemas.personal_context import ContextPacket
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
-from app.services.proactive._nightly import _passes
+from app.services.proactive._nightly import _screened
 from app.services.project import ProjectService
 from app.services.tasks import TaskService
 from app.services.virtual_tables import VirtualTableService
@@ -83,16 +83,17 @@ async def current_packet(
     routine_rows, routine_total = await AgentTriggerService(db).list_for_organization(
         ctx, skip=0, limit=100
     )
-    # The proactivity model has no guardrails of its own, so a prompt the routine's agent would
-    # refuse stays out. The routine and what starts it stay in, or it would be proposed again.
+    # The proactivity model has no guardrails of its own, so a prompt goes out as the routine's
+    # agent lets a model read it, and one it would refuse stays out. The routine and what starts
+    # it stay in, or it would be proposed again.
     screened = {
-        routine.id: routine.prompt
+        routine.id: prompt
         for routine in await agent_trigger_repo.routine_prompts_for_screening(
             db,
             organization_id=ctx.organization_id,
             trigger_ids=[row.id for row in routine_rows],
         )
-        if _passes(routine.spec, routine.prompt)
+        if (prompt := _screened(routine.spec, routine.prompt)) is not None
     }
     routines = [
         json_record(
@@ -273,8 +274,10 @@ async def current_packet(
                     user_id=ctx.user_id,
                     time_zone=user.time_zone or "UTC",
                 ),
+                # A chat is titled with the first words typed in it, before any guardrail.
                 "pending_questions": [
-                    question.model_dump(mode="json") for question in questions.items
+                    question.model_dump(mode="json", exclude={"conversation_title"})
+                    for question in questions.items
                 ],
                 "prior_decisions": [
                     {

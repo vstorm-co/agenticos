@@ -28,6 +28,13 @@ Two things are versioned separately from this file and worth knowing about:
   schedule or event, without the prompt. This covers every routine a person can
   see, other people's included. See
   [Proactive work](docs/governance.md#proactive-work). (#4499)
+- Nightly suggestions read a chat message or a routine's prompt the way the input
+  guardrail of its agent leaves it. What that guardrail redacts, such as an email
+  address or a key, went to the suggestions model as typed and could be quoted in
+  a saved suggestion. The title of a chat that waits for an answer is no longer
+  sent either, because it is the first words typed there. Each person's next look
+  reads the affected chats again and replaces their open suggestions. The ones
+  they already accepted or dismissed keep their quotes. (#4499)
 
 ### Fixed
 
