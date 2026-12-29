@@ -184,6 +184,11 @@ workflow, the request goes to the approvers the step names, or to everybody with
 permission when it names nobody. A named approver who has lost the permission can no
 longer decide it.
 
+When a rule is written while a step already waits for an answer, the answer counts for
+the rule only if whoever gives it has the permission. Otherwise the step asks once more:
+the approvers it names who have the permission, or everybody who has it when none of
+them does.
+
 The request says that the organization requires it. Its answer counts once:
 
 - It cannot be remembered for the chat, and a chat that approves everything still

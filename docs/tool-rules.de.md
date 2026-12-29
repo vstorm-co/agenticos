@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "a967efcd657f"
+source_sha: "d08383cd430d"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -196,6 +196,11 @@ Nur ein Mitglied, das `approvals:decide` **im Moment der Entscheidung** hat. In 
 Workflow geht die Anfrage an die Freigebenden, die der Schritt nennt, oder an alle mit
 dieser Berechtigung, wenn er niemanden nennt. Ein genannter Freigebender, der die
 Berechtigung verloren hat, kann nicht mehr entscheiden.
+
+Wird eine Regel geschrieben, während ein Schritt schon auf eine Antwort wartet, zählt die
+Antwort für die Regel nur, wenn sie von jemandem mit der Berechtigung kommt. Sonst fragt der
+Schritt noch einmal: die genannten Freigebenden, die die Berechtigung haben, oder, wenn
+keiner von ihnen sie hat, alle, die sie haben.
 
 Die Anfrage sagt, dass die Organisation sie verlangt. Die Antwort zählt einmal:
 
