@@ -91,6 +91,7 @@ beforeEach(() => {
   vi.mocked(useVersionUsage).mockReturnValue({
     byVersion: [VERSION],
     isLoading: false,
+    isStale: false,
     error: null,
     refetch: vi.fn(),
   } as ReturnType<typeof useVersionUsage>);
@@ -119,6 +120,7 @@ describe("a window with partial answers", () => {
     vi.mocked(useVersionUsage).mockReturnValue({
       byVersion: [{ ...VERSION, runs: 5, completed_runs: 4, partial_runs: 2 }],
       isLoading: false,
+      isStale: false,
       error: null,
       refetch: vi.fn(),
     } as ReturnType<typeof useVersionUsage>);
