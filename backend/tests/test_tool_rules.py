@@ -251,10 +251,10 @@ class TestWhichTool:
         assert (server_address(url) == server_address("https://mcp.acme.com/crm/mcp")) is same
 
     def test_a_path_is_not_kept_readable(self) -> None:
-        kept = RuleServer.at("https://mcp.acme.com/s3cret/mcp", ["send"]).model_dump_json()
+        kept = RuleServer.at("https://mcp.acme.com/s3cret/mcp", ["send"])
 
-        assert "mcp.acme.com" in kept
-        assert "s3cret" not in kept
+        assert kept.address.host == "mcp.acme.com"
+        assert "s3cret" not in kept.model_dump_json()
 
 
 class TestDecisions:
