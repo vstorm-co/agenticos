@@ -18,6 +18,7 @@ import {
 import { useVersionUsage } from "@/hooks";
 import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
+import { heldFigures } from "@/lib/query-freshness";
 import { completedShare, formatCompletedShare, versionTally } from "@/lib/run-outcomes";
 import type { VersionUsageRow } from "@/types/stats";
 
@@ -38,7 +39,7 @@ import type { VersionUsageRow } from "@/types/stats";
  */
 export function VersionStrip({ agentId, period }: { agentId: string; period: Period }) {
   const t = useTranslations("pages.runs");
-  const { byVersion, isLoading, error, refetch } = useVersionUsage(agentId, period);
+  const { byVersion, isLoading, isStale, error, refetch } = useVersionUsage(agentId, period);
   const { data: agent } = useAgentCard(agentId);
   const currentVersionId = agent?.current_version_id ?? null;
 
@@ -66,7 +67,7 @@ export function VersionStrip({ agentId, period }: { agentId: string; period: Per
             cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
           />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div {...heldFigures(isStale, "grid gap-3 sm:grid-cols-2 lg:grid-cols-3")}>
             {byVersion.map((row) => (
               <VersionCard
                 key={row.agent_version_id ?? "deleted"}
