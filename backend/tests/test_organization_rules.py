@@ -704,6 +704,72 @@ class TestWhatAPersonApproved:
         assert settled == [None]
 
 
+class TestARuleThatBeganToAsk:
+    """The channel granted a call before the organization wanted a person's answer to it."""
+
+    @pytest.fixture(autouse=True)
+    def _read_again_at_once(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(
+            "app.agents.capabilities.approval._capability.AFTER_A_DECISION_SECONDS", 0
+        )
+
+    async def test_a_consent_given_in_the_chat_does_not_answer_it(self) -> None:
+        mail, channel = _Mail(asks=True), _channel(standing_consent_by=uuid.uuid4())
+        agent = mail.agent(ApprovalGate(rules=_rules(channel, later=RuleBook([_rule()]))))
+
+        first = await agent.run("go", deps=_deps(channel))
+        assert mail.sent == []
+        assert "Call it again" in first.output
+
+        second = await agent.run("go", deps=_deps(channel))
+        assert mail.sent == []
+        assert isinstance(second.output, DeferredToolRequests)
+        assert [entry.required_by_org for entry in channel.requested] == [False, True]
+
+    async def test_a_standing_consent_taken_back_meanwhile_does_not_answer_it(self) -> None:
+        mail, channel, rule = _Mail(), _channel(), _rule()
+        rules = _rules(channel, rule, consents=[_consent(rule)], later=RuleBook([rule]))
+        agent = mail.agent(ApprovalGate(rules=rules))
+
+        first = await agent.run("go", deps=_deps(channel))
+        assert mail.sent == []
+        assert "Call it again" in first.output
+
+        second = await agent.run("go", deps=_deps(channel))
+        assert mail.sent == []
+        assert isinstance(second.output, DeferredToolRequests)
+
+    async def test_a_persons_answer_does(self) -> None:
+        mail = _Mail(asks=True)
+        channel = _channel(decided={"call-0": ApprovalGranted(ARGS, by_person=True)})
+        gate = ApprovalGate(rules=_rules(channel, later=RuleBook([_rule()])))
+
+        await mail.agent(gate).run("go", deps=_deps(channel))
+
+        assert mail.sent == [ARGS["to"]]
+
+    async def test_a_plan_approved_under_the_rule_still_does(self) -> None:
+        settled: list[object | None] = []
+        mail = _Mail()
+        channel = _channel(decided={"call-0": ApprovalGranted(ARGS, on_result=settled.append)})
+
+        await _run(mail, channel, _rule())
+
+        assert mail.sent == [ARGS["to"]]
+        assert settled == ["sent"]
+
+    async def test_a_plan_whose_step_waits_after_all_is_told_it_did_not_run(self) -> None:
+        settled: list[object | None] = []
+        mail = _Mail(asks=True)
+        channel = _channel(decided={"call-0": ApprovalGranted(ARGS, on_result=settled.append)})
+        gate = ApprovalGate(rules=_rules(channel, later=RuleBook([_rule()])))
+
+        await mail.agent(gate).run("go", deps=_deps(channel))
+
+        assert mail.sent == []
+        assert settled == [None]
+
+
 class TestTheOtherGuards:
     async def test_a_refused_call_is_not_put_to_the_judge(self) -> None:
         mail, channel = _Mail(), _channel()
@@ -858,3 +924,21 @@ class TestAScript:
         assert mail.sent == []
         assert channel.requested == []
         assert "outside the script" in result.output
+
+    async def test_a_rule_that_began_to_ask_raises_in_the_script(self) -> None:
+        mail, channel = _Mail(asks=True), _channel(standing_consent_by=uuid.uuid4())
+        gate = ApprovalGate(rules=_rules(channel, later=RuleBook([_rule()])))
+        code = (
+            "try:\n    await send(to='ann@acme.com')\nexcept Exception as error:\n    print(error)"
+        )
+
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(
+                "app.agents.capabilities.approval._capability.AFTER_A_DECISION_SECONDS", 0
+            )
+            result = await self._agent(mail, gate, self._script(code)).run(
+                "go", deps=_deps(channel)
+            )
+
+        assert mail.sent == []
+        assert "Call it again" in result.output

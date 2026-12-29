@@ -72,6 +72,7 @@ from app.agents.approval import (
     approved_by_a_person,
     needs_a_person,
     refusal,
+    rule_asks_now,
     rule_refusal,
 )
 from app.agents.audience import acting_decider
@@ -526,6 +527,17 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 if decision.on_result is not None:
                     decision.on_result(None)
                 return self._refused_by_rule(rules, ctx, call, tool_def, decision.tool_args)
+            asks = ruling is not None and ruling.consent is None
+            if asks and not (required_by_org or decision.by_person):
+                # Granted in advance, before the organization asked for a person's answer.
+                if decision.on_result is not None:
+                    decision.on_result(None)
+                if active_code.get() == call.tool_call_id:
+                    raise RuntimeError(
+                        "The organization's rules now need a person's approval for this tool "
+                        "call. Call it again to ask for it"
+                    )
+                return rule_asks_now(tool_def.name)
         # The arguments approved are what runs. When they are this call's own, run
         # them as the tool validated them, so an id is a `UUID` again and not its text.
         # Any others are JSON from the row, so they are validated as a model call would

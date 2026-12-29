@@ -335,3 +335,14 @@ def rule_refusal(tool_name: str) -> str:
         "it, and tell the user what you were about to do and that the organization's rules "
         "do not allow it."
     )
+
+
+def rule_asks_now(tool_name: str) -> str:
+    """What the model reads when a rule began to ask about a call that nobody was asked about.
+
+    Unlike a refusal it is not final: the next call is the one a person answers.
+    """
+    return (
+        f"'{tool_name}' was not performed: the organization's rules changed and now need a "
+        "person's approval for this call. Call it again with the same arguments to ask for it."
+    )
