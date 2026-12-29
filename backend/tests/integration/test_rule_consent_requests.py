@@ -105,7 +105,9 @@ class TestWhoIsAsked:
         assert notice.recipient_user_id == world.ctx.user_id
         assert "in the workflow Mails: send" in notice.summary
         assert notice.context_url is not None
-        assert notice.context_url.startswith(f"/workflows/{version.workflow_id}")
+        assert notice.context_url.startswith(
+            f"/workflows/{version.workflow_id}?rules={version.id}&org="
+        )
         [entry] = await _audited(world)
         assert (entry.target_type, entry.target_id) == ("workflow", str(version.workflow_id))
         assert entry.details is not None and entry.details["version_id"] == str(version.id)
