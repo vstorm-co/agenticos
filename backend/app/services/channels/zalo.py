@@ -17,6 +17,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 import httpx
 import httpx2
+import logfire
 from pydantic import BaseModel, Field, JsonValue, SecretStr, ValidationError
 
 from app.core.config import settings
@@ -168,7 +169,9 @@ class _TokenTransport(httpx.AsyncBaseTransport):
             extensions=request.extensions.copy(),
         )
         try:
-            return await self._inner.handle_async_request(wire)
+            # The transport is instrumented too, and its span would carry the token's URL.
+            with logfire.suppress_instrumentation():
+                return await self._inner.handle_async_request(wire)
         finally:
             wire.url = request.url
 

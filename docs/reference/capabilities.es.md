@@ -188,8 +188,9 @@ declara una herramienta. Una capability sin herramientas de verdad lo dice con
 [Añadir una capability](../howto/add-capability.md).
 
 **Esta columna es lo que una capability declara, que no siempre es lo que se le
-ofrece a un modelo.** La delegación es el único sitio donde ambas difieren:
-`create_agent` y `delegate` aparecen solo bajo `allow_dynamic`, y
+ofrece a un modelo.** `http_files` ofrece solo lo que está configurado: sin carpeta
+de descarga no hay herramientas de descarga, y sin dirección de subida no hay herramienta de
+subida. En la delegación, `create_agent` y `delegate` aparecen solo bajo `allow_dynamic`, y
 `answer_subagent` no aparece para nadie — las dos cosas se explican en
 [Delegación](#delegation) más abajo.
 

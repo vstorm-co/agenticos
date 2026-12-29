@@ -308,7 +308,7 @@ marcados con `missing_key` hasta que reciban otra, también uno delante de un
 gateway. Solo un perfil guardado sin clave a propósito sigue ejecutándose sin
 ella ([Un perfil sin clave](models.md#a-profile-without-a-key)).
 
-**Conexiones de servicio.** Una conexión de embeddings del estilo compatible con OpenAI puede nombrar
+**Conexiones de servicio.** Una conexión de embeddings o de voz del estilo compatible con OpenAI puede nombrar
 una clave del vault, una clave de API cuyo propósito es `openai_compatible`. Solo una conexión propiedad
 de la organización puede tenerla; una conexión de todo el deployment no tiene clave. Vincular una clave
 es prestarla, como en un perfil de modelo: elegirla, al crear y en cada cambio de clave, exige

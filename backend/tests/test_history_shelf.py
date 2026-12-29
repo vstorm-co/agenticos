@@ -482,6 +482,50 @@ class TestReasoning:
             (capability_module.REASONING_PLACEHOLDER, None)
         ]
 
+    @pytest.mark.parametrize(
+        ("part", "sent"),
+        [
+            pytest.param(
+                ThinkingPart(
+                    f"Something like {COMMAND}",
+                    id="rs_1",
+                    signature="encrypted",
+                    provider_name="openai",
+                ),
+                (capability_module.REASONING_PLACEHOLDER, "encrypted"),
+                id="openai-item-keeps-its-encrypted-reasoning",
+            ),
+            pytest.param(
+                ThinkingPart("", id="redacted", signature="sealed", provider_name="anthropic"),
+                ("", "sealed"),
+                id="part-without-text-is-left-alone",
+            ),
+        ],
+    )
+    async def test_reasoning_a_provider_needs_back_keeps_its_signature(
+        self, part: ThinkingPart, sent: tuple[str, str]
+    ):
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(
+                parts=[part, ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]
+            ),
+        ]
+
+        await Agent(FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]).run(
+            "thanks", message_history=history, deps=_deps()
+        )
+
+        thinking = [
+            part
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, ThinkingPart)
+        ]
+        assert (thinking[0].content, thinking[0].signature) == sent
+        assert thinking[1].content == capability_module.REASONING_PLACEHOLDER
+
     async def test_the_note_joins_an_earlier_summary(self):
         model = _Filtered()
         history: list[ModelMessage] = [

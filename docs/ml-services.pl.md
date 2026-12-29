@@ -180,6 +180,11 @@ Zostaw `response_format` pusty tylko dla serwera, który domyślnie odpowiada JS
 serwer, którego domyślnym formatem jest `text`, kończy każde nagranie błędem
 `not_json`, więc poproś go o `json`.
 
+Serwer ma 60 sekund na odpowiedź dla jednego nagrania, niezależnie od jego długości.
+Sprawdź najdłuższe nagranie, jakie przyjmujesz: na serwerze bez GPU zmniejsz limit
+dyktowania organizacji albo wybierz mniejszy model, bo wolniejsza odpowiedź kończy się
+błędem `timeout`.
+
 Domyślne ustawienie zamiany mowy na tekst organizacji wskazuje połączenie
 **zamiast klucza**: `speech_to_text_provider` `openai_compatible`,
 `speech_to_text_model` nazwa, pod którą serwer zna swój model — katalog nie

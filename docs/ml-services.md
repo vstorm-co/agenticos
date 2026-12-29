@@ -179,6 +179,10 @@ link-local or instance-metadata host.
 Leave `response_format` unset only for a server whose default answer is JSON: one
 whose default is `text` fails every recording as `not_json`, so ask it for `json`.
 
+The server has 60 seconds to answer one recording, whatever its length. Test the
+longest recording you accept: on a server without a GPU, lower the organization's
+dictation limit or choose a smaller model, because a slower answer fails as `timeout`.
+
 The organization's speech-to-text default names the connection **in place of a
 key**: `speech_to_text_provider` `openai_compatible`, `speech_to_text_model` the
 name the server knows its model by - the catalog lists none, so any name is

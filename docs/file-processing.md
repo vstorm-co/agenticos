@@ -1260,7 +1260,8 @@ Limitations:
   still passes.
 - A Test samples **3 chunks**. An endpoint that matches those and differs elsewhere is not
   caught.
-- Chat, speech and image providers do not use service connections yet.
+- Chat and image providers do not use service connections yet; speech to text does, through
+  [a server of its own kind](ml-services.md#a-self-hosted-server).
 - The platform MCP tool `create_knowledge_base` cannot create a custom knowledge base: it
   has no probe token. Use the console.
 

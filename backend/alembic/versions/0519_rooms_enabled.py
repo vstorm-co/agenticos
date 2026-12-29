@@ -4,8 +4,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0518_rooms_enabled"
-down_revision = "0517_mcp_identity"
+revision = "0519_rooms_enabled"
+down_revision = "0518_rag_document_progress"
 branch_labels = None
 depends_on = None
 

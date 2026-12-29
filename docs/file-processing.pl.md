@@ -1326,7 +1326,8 @@ Ograniczenia:
   identyfikator klucza nadal przechodzi.
 - Test próbkuje **3 chunki**. Endpoint, który się z nimi zgadza, a gdzie indziej różni,
   nie zostanie wykryty.
-- Providery czatu, mowy i obrazów nie używają jeszcze połączeń usług.
+- Providery czatu i obrazów nie używają jeszcze połączeń usług; zamiana mowy na tekst już tak,
+  przez [serwer własnego rodzaju](ml-services.md#a-self-hosted-server).
 - Narzędzie platform MCP `create_knowledge_base` nie utworzy własnej bazy wiedzy: nie ma
   tokenu testu. Użyj konsoli.
 

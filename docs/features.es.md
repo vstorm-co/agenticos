@@ -180,6 +180,7 @@ Publica una vez. El mismo runner responde en todas estas:
 - **Feishu** y **Lark**, mediante WebSocket o webhooks cifrados, en chats directos
   y en hilos de grupo, con respuestas en tarjetas cuyos botones sirven para
   aprobaciones y preguntas
+- **Zalo**, en chats directos, con aprobaciones y preguntas que se responden con un número
 
 La transcripción de voz también funciona en ellas con el propio provider de la
 organización: dictado en el chat web, en una página alojada y en el widget, y

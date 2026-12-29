@@ -23,8 +23,8 @@ Downgrade refuses while a `speech` connection exists, like `0366_docling_parser`
 and while an organization's pair is still `openai_compatible`, which the older code
 would read as a vendor with no address.
 
-Revision ID: 0518_speech_service_connections
-Revises: 0517_mcp_identity
+Revision ID: 0520_speech_service_connections
+Revises: 0519_rooms_enabled
 Create Date: 2026-12-24
 """
 
@@ -33,8 +33,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0518_speech_service_connections"
-down_revision: str = "0517_mcp_identity"
+revision: str = "0520_speech_service_connections"
+down_revision: str = "0519_rooms_enabled"
 branch_labels: None = None
 depends_on: None = None
 

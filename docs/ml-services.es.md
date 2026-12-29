@@ -186,6 +186,11 @@ Deja `response_format` sin valor solo para un servidor que por defecto responde 
 JSON: uno cuyo valor por defecto es `text` hace fallar cada grabación como
 `not_json`, así que pídele `json`.
 
+El servidor tiene 60 segundos para responder a una grabación, dure lo que dure. Prueba
+la grabación más larga que aceptes: en un servidor sin GPU, reduce el límite de dictado
+de la organización o elige un modelo más pequeño, porque una respuesta más lenta falla
+con `timeout`.
+
 El valor por defecto de voz a texto de la organización nombra la conexión **en
 lugar de una clave**: `speech_to_text_provider` `openai_compatible`,
 `speech_to_text_model` el nombre con el que el servidor conoce su modelo - el

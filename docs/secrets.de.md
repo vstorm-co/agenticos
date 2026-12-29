@@ -322,7 +322,7 @@ bekommen, auch eines vor einem Gateway. Ohne Key läuft nur ein Profil weiter, d
 absichtlich ohne Key gespeichert wurde
 ([Ein Profil ohne Schlüssel](models.md#a-profile-without-a-key)).
 
-**Dienstverbindungen.** Eine Embedding-Verbindung im OpenAI-kompatiblen Stil kann einen
+**Dienstverbindungen.** Eine Embedding- oder Sprachverbindung im OpenAI-kompatiblen Stil kann einen
 Vault-Schlüssel benennen, einen API-Schlüssel mit dem Zweck `openai_compatible`. Nur eine Verbindung der
 Organisation kann einen halten; eine deploymentweite Verbindung ist schlüssellos. Einen Schlüssel zu
 binden heißt, ihn zu verleihen, wie bei einem Modellprofil: Seine Auswahl, beim Anlegen und bei jeder

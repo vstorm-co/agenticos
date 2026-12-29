@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
-from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceUnavailableError
+from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
 from app.core.exceptions import AuthorizationError, BadRequestError, ExternalServiceError
@@ -204,6 +204,21 @@ async def test_empty_and_hardlinked_outputs_are_refused(
         await port.http_output(port.project_id, "link", BytesIO())
 
 
+async def test_an_oversized_output_is_refused_before_it_is_read(
+    selected: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "outputs"
+    folder.mkdir()
+    with (folder / "sparse.bin").open("wb") as stream:
+        stream.truncate(100 * MIB + 1)
+    read = AsyncMock()
+    monkeypatch.setattr(Workspace, "read_bytes", read)
+    port = selected.selector
+    with pytest.raises(BadRequestError, match="100 MB"):
+        await port.http_output(port.project_id, "sparse.bin", BytesIO())
+    read.assert_not_awaited()
+
+
 async def test_short_output_chunk_is_never_sent(
     selected: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -272,7 +287,7 @@ async def test_independent_downloads_share_capacity_and_release_cancelled_parts(
 
 
 async def test_cleanup_reports_lost_access_after_cleaning_the_next_project(
-    selected: SimpleNamespace, tmp_path: Path
+    selected: SimpleNamespace, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     port = selected.selector
     current = selected.guard.return_value
@@ -283,9 +298,9 @@ async def test_cleanup_reports_lost_access_after_cleaning_the_next_project(
     second.parent.mkdir()
     second.write_bytes(b"pdf")
     selected.guard.side_effect = [AuthorizationError(message="Access revoked", details={}), current]
-    with pytest.raises(WorkspaceUnavailableError, match="1 project") as failure:
-        await port.close_agent(keep_spills=False)
-    assert isinstance(failure.value.__cause__, AuthorizationError)
+    await port.close_agent(keep_spills=False)
+    assert "Temporary HTTP downloads were left behind" in caplog.text
+    assert "Access revoked" in caplog.text
     assert not second.exists()
     assert list(port._http_scratch) == [lost]
 
@@ -295,8 +310,8 @@ def test_browser_cannot_use_the_small_http_chunk_path() -> None:
         WorkspacePart(uuid4(), "input.pdf", 3, 0, b"pdf")
 
 
-async def test_http_cleanup_surfaces_a_failed_workspace_close(
-    selected: SimpleNamespace,
+async def test_a_failed_cleanup_is_logged_and_does_not_fail_the_run(
+    selected: SimpleNamespace, caplog: pytest.LogCaptureFixture
 ) -> None:
     port = selected.selector
     current = selected.guard.return_value
@@ -304,7 +319,7 @@ async def test_http_cleanup_surfaces_a_failed_workspace_close(
     port._http_scratch[key] = {"temporary/download.pdf"}
     error = ExternalServiceError(message="Cleanup failed to persist", details={})
     selected.service.close.return_value = WorkspaceFlushFailure(error=error)
-    with pytest.raises(WorkspaceUnavailableError, match="1 project") as failure:
-        await port.close_agent(keep_spills=False)
-    assert failure.value.__cause__ is error
+    await port.close_agent(keep_spills=False)
+    assert "Temporary HTTP downloads were left behind" in caplog.text
+    assert "Cleanup failed to persist" in caplog.text
     assert key in port._http_scratch

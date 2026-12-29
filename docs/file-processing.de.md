@@ -1404,7 +1404,8 @@ Einschränkungen:
   erneut getestet** - dieselbe Schlüssel-ID besteht weiterhin.
 - Ein Test prüft **3 Chunks**. Ein Endpunkt, der damit übereinstimmt und sonst abweicht,
   wird nicht erkannt.
-- Chat-, Sprach- und Bild-Provider nutzen noch keine Dienstverbindungen.
+- Chat- und Bild-Provider nutzen noch keine Dienstverbindungen; die Spracherkennung schon, über
+  [einen Server eigener Art](ml-services.md#a-self-hosted-server).
 - Das Platform-MCP-Tool `create_knowledge_base` kann keine eigene Wissensbasis anlegen:
   Es hat kein Test-Token. Nutzen Sie die Konsole.
 

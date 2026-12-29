@@ -1363,7 +1363,8 @@ Limitaciones:
   el mismo id de clave sigue pasando.
 - Un Test muestrea **3 chunks**. Un endpoint que coincide en ellos y difiere en otros
   sitios no se detecta.
-- Los providers de chat, voz e imagen todavía no usan conexiones de servicio.
+- Los providers de chat e imagen todavía no usan conexiones de servicio; la voz a texto sí,
+  mediante [un servidor de su propio tipo](ml-services.md#a-self-hosted-server).
 - La herramienta de la plataforma MCP `create_knowledge_base` no puede crear una base de
   conocimiento propia: no tiene token de prueba. Usa la consola.
 

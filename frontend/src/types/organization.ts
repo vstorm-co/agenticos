@@ -172,6 +172,8 @@ export interface Organization {
    * dictation waits for another to be chosen.
    */
   speech_to_text_secret_id: string | null;
+  /** The self-hosted server the pair is sent to in place of a key. Absent on older servers. */
+  speech_to_text_service_id?: string | null;
   /** An ISO-639-1 code recordings are pinned to, or `null` to auto-detect. */
   speech_to_text_language: string | null;
   /** The longest dictation in seconds (10-600); the composer's timer stops there. */

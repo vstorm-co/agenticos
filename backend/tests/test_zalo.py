@@ -10,8 +10,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import httpx2
+import logfire
 import pytest
 from fastapi import HTTPException
+from logfire.testing import CaptureLogfire
+from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from pydantic import ValidationError
 
 from app.api.routes.v1 import zalo_webhook as route
@@ -242,6 +245,23 @@ class TestTheTokenStaysUnseen:
         assert TOKEN not in caplog.text
         assert TOKEN not in f"{refused.value} {refused.value.details}"
         assert refused.value.__cause__ is None and refused.value.__suppress_context__
+
+    async def test_no_span_of_the_instrumented_transport_carries_it(
+        self, monkeypatch: pytest.MonkeyPatch, capfire: CaptureLogfire
+    ) -> None:
+        """`logfire.instrument_httpx` patches the transport itself, below the token's hiding."""
+        monkeypatch.setattr("app.services.channels.zalo.API_URL", "http://127.0.0.1:1")
+        logfire.instrument_httpx()
+        adapter = ZaloAdapter()
+        try:
+            with logfire.span("turn"), pytest.raises(ZaloApiError):
+                await adapter.send_message(TOKEN, _out("x"))
+        finally:
+            HTTPXClientInstrumentor().uninstrument()
+            await adapter.aclose()
+        spans = capfire.exporter.exported_spans_as_dict(include_instrumentation_scope=True)
+        assert any(span["name"] == "turn" for span in spans)
+        assert TOKEN not in json.dumps(spans, default=str)
 
 
 class TestPrompts:

@@ -188,6 +188,11 @@ Link-local- oder Instanz-Metadaten-Host.
 antwortet: Einer, dessen Voreinstellung `text` ist, lässt jede Aufnahme als
 `not_json` scheitern, also für ihn `json` anfragen.
 
+Der Server hat 60 Sekunden für die Antwort auf eine Aufnahme, unabhängig von ihrer
+Länge. Teste die längste Aufnahme, die du annimmst: Auf einem Server ohne GPU das
+Diktierlimit der Organisation senken oder ein kleineres Modell wählen, denn eine
+langsamere Antwort scheitert als `timeout`.
+
 Die Spracherkennungs-Voreinstellung der Organisation benennt die Verbindung
 **anstelle eines Schlüssels**: `speech_to_text_provider` `openai_compatible`,
 `speech_to_text_model` der Name, unter dem der Server sein Modell kennt - der

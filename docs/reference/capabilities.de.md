@@ -189,8 +189,9 @@ statt das Argument wegzulassen; siehe
 [Eine Capability hinzufügen](../howto/add-capability.md).
 
 **Diese Spalte zeigt, was eine Capability deklariert, und das ist nicht immer das,
-was einem Modell angeboten wird.** Die Delegation ist die einzige Stelle, an der
-beides auseinandergeht: `create_agent` und `delegate` erscheinen nur unter
+was einem Modell angeboten wird.** `http_files` bietet nur an, was konfiguriert ist:
+ohne Download-Ordner keine Download-Tools, ohne Upload-Adresse kein Upload-Tool. Bei der
+Delegation gilt: `create_agent` und `delegate` erscheinen nur unter
 `allow_dynamic`, und `answer_subagent` erscheint überhaupt niemandem — beides wird
 unten unter [Delegation](#delegation) erklärt.
 

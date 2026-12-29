@@ -20,7 +20,7 @@ from app.agents.capabilities.http_files import HttpFilesConfig, _build, _toolset
 from app.agents.capabilities.http_files._capability import Download
 from app.agents.capabilities.sandbox._project import PROJECT_WORKSPACE_RESOURCE
 from app.agents.spec import CapabilityBindingSpec
-from app.core.pinned_http import PinnedAsyncClient
+from app.core.pinned_http import PinnedAsyncClient, PinnedTransport
 from app.core.secret_kinds import HttpCredentialSecret
 from app.services import workspace_upload
 
@@ -346,3 +346,62 @@ async def test_pinned_upload_streams_verified_bytes_once(
     else:
         assert "201" in result
         assert received.digest() == expected.digest()
+
+
+async def test_an_upload_tries_the_next_address_while_nothing_was_sent(
+    service: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    attempts: list[str] = []
+
+    class Receiver(httpx2.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+            attempts.append(request.url.host)
+            if len(attempts) == 1:
+                raise httpx2.ConnectError("no route")
+            assert isinstance(request.stream, httpx2.AsyncByteStream)
+            assert DATA in b"".join([chunk async for chunk in request.stream])
+            return httpx2.Response(201)
+
+    def snapshot(_id, _name, target):
+        target.write(DATA)
+        target.seek(0)
+        return DIGEST
+
+    service.port.http_output.side_effect = snapshot
+    monkeypatch.setattr(
+        "app.core.sanitize.socket.getaddrinfo",
+        lambda host, port, **kw: [
+            (2, 1, 6, "", (ip, port)) for ip in ("93.184.216.34", "93.184.216.35")
+        ],
+    )
+    monkeypatch.setattr(
+        _toolset, "PinnedAsyncClient", partial(PinnedAsyncClient, transport=Receiver())
+    )
+    assert "201" in await service.upload(service.port.project_id, "sheet.pdf", DIGEST)
+    assert len(set(attempts)) == 2
+
+
+async def test_a_single_use_body_must_be_asynchronous() -> None:
+    transport = PinnedTransport(httpx2.MockTransport(lambda _request: httpx2.Response(200)))
+    request = httpx2.Request(
+        "POST",
+        "https://93.184.216.34/",
+        content=iter([b"x"]),
+        extensions={"stream_once": True},
+    )
+    with pytest.raises(TypeError, match="asynchronous"):
+        await transport.handle_async_request(request)
+
+
+@pytest.mark.parametrize(
+    ("config", "offered"),
+    [
+        (
+            HttpFilesConfig(download_folder="https://files.example/downloads/"),
+            {"download_project_file", "download_project_files"},
+        ),
+        (HttpFilesConfig(upload_url="https://files.example/upload"), {"upload_project_file"}),
+    ],
+)
+def test_only_configured_tools_are_offered(config: HttpFilesConfig, offered: set[str]) -> None:
+    assert set(_toolset.build_tools(config, SECRET, None).tools) == offered

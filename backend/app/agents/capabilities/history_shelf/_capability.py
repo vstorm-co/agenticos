@@ -403,8 +403,10 @@ def _without_reasoning(
     for index, message in enumerate(messages):
         if index < end and isinstance(message, ModelResponse):
             parts = [
-                replace(part, content=REASONING_PLACEHOLDER, signature=None)
-                if isinstance(part, ThinkingPart) and part.content != REASONING_PLACEHOLDER
+                _set_aside_reasoning(part)
+                if isinstance(part, ThinkingPart)
+                and part.content
+                and part.content != REASONING_PLACEHOLDER
                 else part
                 for part in message.parts
             ]
@@ -413,6 +415,20 @@ def _without_reasoning(
                 message = replace(message, parts=parts)
         out.append(message)
     return out, changed
+
+
+def _set_aside_reasoning(part: ThinkingPart) -> ThinkingPart:
+    """`part` with a placeholder for its text.
+
+    A signature vouches for the text it came with, so it goes too. An OpenAI
+    reasoning item is the exception: its signature is the encrypted reasoning
+    itself, apart from the summary replaced here, and OpenAI refuses the item
+    without it.
+    """
+    encrypted = (part.id or "").startswith("rs_")
+    return replace(
+        part, content=REASONING_PLACEHOLDER, signature=part.signature if encrypted else None
+    )
 
 
 def _without_words(messages: Sequence[ModelMessage], end: int) -> tuple[list[ModelMessage], bool]:

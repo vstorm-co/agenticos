@@ -185,6 +185,7 @@ Einmal veröffentlichen. Derselbe Runner antwortet auf all diesen:
 - **Feishu** und **Lark**, per WebSocket oder verschlüsseltem Webhook, in Direktchats
   und in Gruppen-Threads, mit Antworten als Karten, deren Schaltflächen für
   Freigaben und Fragen dienen
+- **Zalo**, in Direktchats, mit Freigaben und Fragen, die mit einer Nummer beantwortet werden
 
 Spracherkennung läuft auch hier über den eigenen Provider der Organisation:
 Diktieren im Web-Chat, auf einer gehosteten Seite und im Widget sowie

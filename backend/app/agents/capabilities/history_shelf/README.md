@@ -24,7 +24,9 @@ read as an authentication error.
   reasoning repeats the command it is about to run; a reasoning part keeps its
   place with a one-line placeholder, so a provider that expects reasoning next to
   a tool call still gets one. It loses its signature: a signature vouches for the
-  text it came with, and Anthropic refuses one sent with other text. If it still refuses, the messages and replies of
+  text it came with, and Anthropic refuses one sent with other text. An OpenAI
+  reasoning item keeps its signature, which is the encrypted reasoning itself, and a
+  part that has no text is left as it is. If it still refuses, the messages and replies of
   earlier turns are set aside last, since a reply can spell the command out in
   prose and a message can carry it as written; the latest message stays, and the
   person still sees everything in the transcript. A step that would send the same

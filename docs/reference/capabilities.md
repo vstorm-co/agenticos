@@ -178,7 +178,8 @@ tools says so with `tools=()` rather than omitting the argument; see
 [Add a capability](../howto/add-capability.md).
 
 **This column is what a capability declares, which is not always what a model is
-offered.** Delegation is the one place the two differ: `create_agent` and `delegate`
+offered.** `http_files` offers only what is configured: no download folder means no
+download tools, no upload address no upload tool. In delegation `create_agent` and `delegate`
 appear only under `allow_dynamic`, and `answer_subagent` appears to nobody at all —
 both explained under [Delegation](#delegation) below.
 

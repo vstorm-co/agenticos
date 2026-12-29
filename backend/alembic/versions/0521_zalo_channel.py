@@ -1,7 +1,7 @@
 """A Zalo bot can be an agent's exposure surface.
 
-Revision ID: 0518_zalo_channel
-Revises: 0517_mcp_identity
+Revision ID: 0521_zalo_channel
+Revises: 0520_speech_service_connections
 Create Date: 2026-12-26
 
 Downgrade deletes Zalo bindings and bots: nothing older can serve them.
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0518_zalo_channel"
-down_revision: str | None = "0517_mcp_identity"
+revision: str = "0521_zalo_channel"
+down_revision: str | None = "0520_speech_service_connections"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

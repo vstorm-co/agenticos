@@ -186,7 +186,8 @@ ma narzędzi, mówi to przez `tools=()`, a nie przez pominięcie argumentu — z
 [Dodaj capability](../howto/add-capability.md).
 
 **Ta kolumna mówi, co capability deklaruje, a to nie zawsze jest to, co dostaje
-model.** Delegowanie jest jedynym miejscem, w którym jedno różni się od drugiego:
+model.** `http_files` oferuje tylko to, co skonfigurowano: bez folderu pobierania
+nie ma narzędzi pobierania, a bez adresu wysyłki narzędzia wysyłki. W delegowaniu
 `create_agent` i `delegate` pojawiają się tylko przy `allow_dynamic`, a
 `answer_subagent` nie pojawia się nikomu — oba wyjaśnione niżej w sekcji
 [Delegowanie](#delegation).
