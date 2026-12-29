@@ -16,6 +16,10 @@ describe("labelMargins", () => {
     });
   });
 
+  it("leaves more room for Chinese characters, which are wider", () => {
+    expect(labelMargins(["12月29日"], axis)).toMatchObject({ right: 27 });
+  });
+
   it("counts the room there already is on the right", () => {
     expect(labelMargins(["12/28, 07:00 PM"], { ...axis, right: 12 })).toMatchObject({ right: 42 });
   });

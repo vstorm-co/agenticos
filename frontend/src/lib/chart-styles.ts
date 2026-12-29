@@ -20,8 +20,13 @@ export const CHART_TOOLTIP_ITEM = {
   fontVariantNumeric: "tabular-nums",
 } as const;
 
-/** How wide a character of `font-mono` is, as a part of the font size. */
-const MONO_CHARACTER = 0.6;
+/**
+ * How wide a label in `font-mono` is, as a multiple of the font size: 0.6 for each
+ * character, and 1 for a Chinese one, which another font draws.
+ */
+function monoWidth(label: string): number {
+  return [...label].reduce((width, character) => width + (character > "\u2e7f" ? 1 : 0.6), 0);
+}
 
 /**
  * Margins that keep an axis's first and last labels inside the chart, for labels
@@ -36,7 +41,7 @@ export function labelMargins(
   labels: readonly string[],
   { fontSize, left, right = 0 }: { fontSize: number; left: number; right?: number },
 ): { left: number; right: number } {
-  const half = (label = "") => Math.ceil((label.length * fontSize * MONO_CHARACTER) / 2);
+  const half = (label = "") => Math.ceil((monoWidth(label) * fontSize) / 2);
   return {
     left: Math.max(0, half(labels[0]) - left),
     right: Math.max(16, half(labels.at(-1)) - right),
