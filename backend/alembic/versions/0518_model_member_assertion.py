@@ -1,11 +1,11 @@
 """Let a model profile tell its gateway which member each request is for.
 
 `model_profiles.member_assertion` holds how a profile on the organization's own
-OpenAI-compatible gateway signs, into each request, the member the run is for:
-the header, the issuer, which subject it names, the token's lifetime, what a run
-for nobody sends, and the vault id of the signing key. A JSON column rather than
-six, because it is one contract read and written whole, and null - every
-existing profile - asserts nobody. The key stays in the vault; deleting it
+OpenAI-compatible gateway signs, into each request, the member the run is for,
+as described by `app.schemas.model_profile.MemberAssertion` (the vault id of the
+signing key among its settings, never the key). A JSON column rather than one
+column per setting, because it is one contract read and written whole, and
+null - every existing profile - asserts nobody. The key stays in the vault; deleting it
 leaves the id behind and refuses the profile's runs, as a deleted provider key
 does, rather than sending them unsigned.
 

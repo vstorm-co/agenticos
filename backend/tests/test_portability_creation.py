@@ -158,6 +158,31 @@ async def test_an_imported_model_is_created_with_the_assertion_its_definition_ca
         assert assertion is None
 
 
+async def test_an_imported_assertion_without_include_email_does_not_send_the_email(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bundle written before the option existed carries no `include_email`:
+    # it must come in as the default, off, not as whatever the import assumes.
+    create = AsyncMock(return_value=SimpleNamespace(id=uuid4()))
+    monkeypatch.setattr(
+        "app.services.portability.facade.ModelProfileService.create_profile", create
+    )
+    payload: dict[str, JsonValue] = {
+        "label": "Gateway",
+        "provider": "openai_compatible",
+        "model": "team-model",
+        "base_url": "https://gateway.example/v1",
+        "member_assertion": {"secret_id": str(uuid4()), "header": "X-Team-Member"},
+    }
+    await PortabilityService(mock_db_session)._create(
+        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        BundleResourceKind.MODEL_PROFILE,
+        payload,
+    )
+    assert create.await_args is not None
+    assert create.await_args.kwargs["member_assertion"].include_email is False
+
+
 def _asserted_model(assertion: dict[str, JsonValue]) -> BundleResource:
     """A gateway profile's bundle entry, as an export writes it before its references."""
     return BundleResource(

@@ -113,10 +113,9 @@ class ModelProfile(Base, TimestampMixin):
         JSONB, nullable=False, server_default="[]"
     )
     # How each request tells the organization's own gateway which member it is
-    # for (`app.schemas.model_profile.MemberAssertion`): the header, issuer,
-    # subject, lifetime, what a run for nobody sends, and the vault id of the key
-    # it is signed with - never the key. Null for a profile that asserts nobody,
-    # which is every profile until one opts in.
+    # for: the settings of `app.schemas.model_profile.MemberAssertion`, the vault
+    # id of the signing key among them - never the key. Null for a profile that
+    # asserts nobody, which is every profile until one opts in.
     member_assertion: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
