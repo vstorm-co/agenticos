@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ vi.mock("@/lib/api-client", () => ({ apiClient: { patch, upload } }));
 
 import {
   useSaveAgentContext,
+  useSaveCalendarPresence,
   useSaveProactiveOptOut,
   useUploadAccountAvatar,
 } from "./use-account-profile";
@@ -38,6 +40,22 @@ describe("useSaveAgentContext", () => {
     await expect(result.current({ job_title: "Sales" })).rejects.toThrow("nope");
     expect(useAuthStore.getState().user?.job_title).toBeNull();
   });
+});
+
+it("does not give a different account a previous calendar preference", async () => {
+  const client = new QueryClient();
+  const saved = { id: "u-1", calendar_presence: true };
+  patch.mockResolvedValue(saved);
+  const { result } = renderHook(() => useSaveCalendarPresence(), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  const pending = result.current(true);
+  const other = { id: "u-2", calendar_presence: false } as User;
+  useAuthStore.setState({ user: other });
+  await expect(pending).resolves.toBe(saved);
+  expect(useAuthStore.getState().user).toBe(other);
 });
 
 describe("useSaveProactiveOptOut", () => {

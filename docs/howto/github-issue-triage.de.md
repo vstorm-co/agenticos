@@ -36,8 +36,8 @@ Nichts davon ist ein echtes Repository oder eine echte Meldung.
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Lassen Sie die Toolbox für diesen Versuch leer: Er soll nur eine Zustellung lesen und darüber urteilen. **Date and time** genügt, wenn die Triage sich auf das heutige Datum beziehen soll.
-3. Setzen Sie als Instruktionen den Prompt der mitgelieferten Vorlage und klicken Sie dann auf **Publish**:
+2. Lassen Sie die Toolbox für diesen Versuch leer: Er soll nur eine Zustellung lesen und darüber urteilen. **Datum und Uhrzeit** (Date and time) genügt, wenn die Triage sich auf das heutige Datum beziehen soll.
+3. Setzen Sie als Instruktionen den Prompt der mitgelieferten Vorlage und klicken Sie dann auf **Veröffentlichen** (Publish):
 
 ```text
 You triage new GitHub issues from the delivery described in the task message.
@@ -108,4 +108,4 @@ Bewahren Sie den signierten Payload, den Filter des Triggers, den Run in Activit
 
 ## Nächste Schritte { #next-steps }
 
-Damit der Agent handelt statt nur vorschlägt, binden Sie eine [GitHub-MCP-Verbindung](../mcp.md#development) oder die Schreibrechte der GitHub App und entscheiden Sie, wer ein Label oder einen Kommentar vor dem Posten prüft. MCP-Tools haben keine eigene Genehmigung pro Tool, also muss diese Prüfung von einem Menschen kommen, der den Run beobachtet, oder vom Chat-Modus **Ask about everything**, genauso wie beim [Umwandeln von Meeting-Notizen in Tasks](meeting-to-tasks.md). Ein Trigger läuft immer als [das Mitglied, das ihn erstellt hat](../concepts.md#it-runs-as-a-person). Geben Sie diese Rolle also der Person, die für einen fehlauslösenden Trigger verantwortlich sein soll, nicht der, die ihn zufällig eingerichtet hat.
+Damit der Agent handelt statt nur vorschlägt, binden Sie eine [GitHub-MCP-Verbindung](../mcp.md#development) oder die Schreibrechte der GitHub App und entscheiden Sie, wer ein Label oder einen Kommentar vor dem Posten prüft. MCP-Tools haben keine eigene Genehmigung pro Tool, also muss diese Prüfung von einem Menschen kommen, der den Run beobachtet, oder vom Chat-Modus **Zu allem fragen** (Ask about everything), genauso wie beim [Umwandeln von Meeting-Notizen in Tasks](meeting-to-tasks.md). Ein Trigger läuft immer als [das Mitglied, das ihn erstellt hat](../concepts.md#it-runs-as-a-person). Geben Sie diese Rolle also der Person, die für einen fehlauslösenden Trigger verantwortlich sein soll, nicht der, die ihn zufällig eingerichtet hat.

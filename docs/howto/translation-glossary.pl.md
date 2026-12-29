@@ -72,8 +72,8 @@ or software is described here.
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Skills** i przypisz skill `fenwick-glossary`.
-3. Wpisz poniższe instrukcje, a potem **Publish**.
+2. W **Narzędzia** (Toolbox) włącz **Skille** (Skills) i przypisz skill `fenwick-glossary`.
+3. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You translate documents into Polish.

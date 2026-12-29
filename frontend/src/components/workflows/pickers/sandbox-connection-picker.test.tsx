@@ -12,9 +12,18 @@ vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => mayView() }),
 }));
 
+const OPEN_SANDBOX_ID = "a38d8da1-2d09-45cd-b1c8-c368a5bb9eef";
+
 const HOSTS = [
   { id: "h1", name: "Build host", kind: "docker", is_default: true, is_active: true },
   { id: "h2", name: "Old host", kind: "docker", is_default: false, is_active: false },
+  {
+    id: OPEN_SANDBOX_ID,
+    name: "OpenSandbox",
+    kind: "opensandbox",
+    is_default: false,
+    is_active: true,
+  },
   { id: "d1", name: "Daytona", kind: "daytona", is_default: false, is_active: true },
 ];
 
@@ -25,7 +34,7 @@ beforeEach(() => {
 });
 
 describe("SandboxConnectionPicker", () => {
-  it("offers the default and every sandboxd host, never a Daytona one", async () => {
+  it("offers the default and Docker hosts and excludes Daytona", async () => {
     const onChange = vi.fn();
     render(<SandboxConnectionPicker value={null} onChange={onChange} />);
 
@@ -36,6 +45,18 @@ describe("SandboxConnectionPicker", () => {
     await userEvent.click(screen.getByRole("option", { name: /Old host/ }));
     expect(onChange).toHaveBeenCalledWith("h2");
     expect(connections).toHaveBeenCalledWith(true);
+  });
+
+  it("selects and displays a saved OpenSandbox host", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<SandboxConnectionPicker value={null} onChange={onChange} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Sandbox host" }));
+    await userEvent.click(screen.getByRole("option", { name: "OpenSandbox" }));
+    expect(onChange).toHaveBeenCalledWith(OPEN_SANDBOX_ID);
+
+    rerender(<SandboxConnectionPicker value={OPEN_SANDBOX_ID} onChange={onChange} />);
+    expect(screen.getByRole("combobox", { name: "Sandbox host" }).textContent).toBe("OpenSandbox");
+    expect(screen.queryByText(/The host this step names/)).toBeNull();
   });
 
   it("is called what its field is called, when the field names itself", () => {
@@ -59,7 +80,7 @@ describe("SandboxConnectionPicker", () => {
     );
 
     rerender(<SandboxConnectionPicker value="gone" onChange={vi.fn()} error="Pick a host" />);
-    expect(screen.getByText(/The host this step names is gone/)).toBeTruthy();
+    expect(screen.getByText(/The host this step names is missing or unsupported/)).toBeTruthy();
     expect(screen.getByText("Pick a host")).toBeTruthy();
   });
 

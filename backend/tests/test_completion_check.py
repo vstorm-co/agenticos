@@ -861,13 +861,12 @@ class TestTheCapability:
 
 def test_the_harness_field_refine_rounds_are_carried_in_still_has_its_shape() -> None:
     """Pinned to the harness release: a change in what it holds fails here, loudly."""
-    from dataclasses import fields
-
     from pydantic_ai_harness.refine_output import RefineOutput
+    from pydantic_ai_harness.refine_output._capability import _Rounds
 
-    assert "_rounds_started" in {each.name for each in fields(RefineOutput)}
-    refine = RefineOutput(instructions="x")
-    assert refine._rounds_started == 0 and isinstance(refine._rounds_started, int)
+    assert RefineOutput._rounds.factory is _Rounds
+    rounds = _Rounds()
+    assert rounds.started == 0 and isinstance(rounds.started, int)
 
 
 class TestTheCauseAStandDownRecords:

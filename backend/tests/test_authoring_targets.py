@@ -193,6 +193,7 @@ def test_a_configuration_is_a_target_only_where_the_capability_opts_in():
         "compaction",
         "context",
         "conversation_search",
+        "history_shelf",
         "knowledge",
         "media",
         "planning",

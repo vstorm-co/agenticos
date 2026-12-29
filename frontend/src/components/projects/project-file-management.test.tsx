@@ -113,6 +113,37 @@ describe("project text editor", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.saveProjectFile).not.toHaveBeenCalled();
   });
+  it("warns of flagged text and still saves it", async () => {
+    const scan = {
+      findings: [
+        {
+          location: "notes.md",
+          threat: "html_comment" as const,
+          pattern: "html_comment",
+          excerpt: "<!-- reviewer note -->",
+        },
+      ],
+      complete: true,
+    };
+    vi.mocked(api.readEditableProjectFile).mockResolvedValue({
+      content: "# Notes\n<!-- reviewer note -->\n",
+      revision: "a".repeat(64),
+      scan,
+    });
+    vi.mocked(api.saveProjectFile).mockImplementation(async (_id, _path, file) => ({
+      ...file,
+      revision: "b".repeat(64),
+      scan: { findings: [], complete: true },
+    }));
+    const editor = await open();
+    expect(screen.getByText("One passage matches an attack pattern")).toBeVisible();
+    await userEvent.type(editor, "done");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.saveProjectFile).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByText("One passage matches an attack pattern")).not.toBeInTheDocument(),
+    );
+  });
   it("keeps the draft on a save failure", async () => {
     vi.mocked(api.saveProjectFile).mockRejectedValue(new Error("unavailable"));
     const editor = await open();

@@ -57,6 +57,7 @@ from app.schemas.message_rating import RatingValue
 from app.services.email import templates
 from app.services.email.exceptions import EmailTemplateError
 from app.services.model_profile import validate_endpoint_url
+from tests.retrieval_fakes import reads_everything
 
 
 class TestSummary:
@@ -530,6 +531,7 @@ class TestDetailsDescribeTheRefusalNotTheServer:
             "https://openrouter.ai/api/v1/embeddings?api-key=sk-live-9f3ca2"
         )
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.retrieve = AsyncMock(side_effect=upstream)
         with (
             patch(
@@ -558,6 +560,7 @@ class TestDetailsDescribeTheRefusalNotTheServer:
     ):
         """Which path was taken is the operator's first question and is free to answer."""
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.retrieve_multi = AsyncMock(side_effect=RuntimeError("pgvector: no such table"))
         with (
             patch(

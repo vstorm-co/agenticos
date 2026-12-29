@@ -48,7 +48,7 @@ import logging
 import secrets
 import time
 from collections.abc import AsyncGenerator, Callable, Generator
-from contextlib import asynccontextmanager, contextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
 from threading import Lock
 from uuid import UUID
@@ -247,6 +247,24 @@ async def consume_floored(*, surface: str, caller: str, limit: Limit) -> Decisio
     return Decision(allowed=False, retry_after_seconds=limit.window_seconds, metered=False)
 
 
+async def require_write_budget(
+    *,
+    surface: str,
+    organization_id: UUID,
+    user_id: UUID,
+    member_limit: Limit,
+    organization_limit: Limit,
+) -> None:
+    """Bound writes that can notify an entire organization, even during a Redis outage."""
+    for name, caller, limit in (
+        (surface, f"{organization_id}:{user_id}", member_limit),
+        (f"{surface}_org", str(organization_id), organization_limit),
+    ):
+        decision = await consume_floored(surface=name, caller=caller, limit=limit)
+        if not decision.allowed:
+            raise RateLimitError(details={"retry_after_seconds": decision.retry_after_seconds})
+
+
 async def exhausted(*, surface: str, caller: str, limit: Limit) -> bool:
     """Whether `caller` has used all of `limit` on `surface`, without counting a hit.
 
@@ -406,11 +424,13 @@ async def _renew_claim(redis: RedisClient, key: str, token: str, ttl_seconds: in
         await asyncio.sleep(ttl_seconds / 3)
         try:
             held = await redis.expire_if_equals(key, token, ttl_seconds)
-        except RedisError, OSError, TimeoutError:
-            logger.warning("in_flight_limit_renewal_unavailable", exc_info=True)
+        except (RedisError, OSError, TimeoutError) as error:
+            logger.warning(
+                "in_flight_limit_renewal_unavailable", extra={"error_type": type(error).__name__}
+            )
             continue
         if not held:
-            logger.warning("in_flight_limit_claim_lost", extra={"key": key})
+            logger.warning("in_flight_limit_claim_lost")
             return
 
 
@@ -468,6 +488,29 @@ async def one_in_flight(
                 _held_here.discard(key)
             if redis is not None:
                 await _release(redis, key, token)
+
+
+async def reserve_slot(stack: AsyncExitStack, surface: str, owner: UUID, slots: int) -> bool:
+    """Reserve one renewable slot across workers, falling back locally with Redis down."""
+    # Spread concurrent opens over the organization budget instead of
+    # probing every occupied slot first on each new connection.
+    start = secrets.randbelow(slots)
+    for offset in range(slots):
+        slot = (start + offset) % slots
+        try:
+            await stack.enter_async_context(
+                one_in_flight(
+                    surface,
+                    f"{owner}:{slot}",
+                    ttl_seconds=90,
+                    renew=True,
+                    message="No free slots",
+                )
+            )
+        except RateLimitError:
+            continue
+        return True
+    return False
 
 
 @asynccontextmanager

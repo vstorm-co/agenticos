@@ -142,6 +142,8 @@ class RoutineAuthority:
     sources: WatchSources | None = None
     mcp_sources: dict[UUID, McpSourceIdentity] | None = None
     local_target_hash: str | None = None
+    delivers_to: UUID | None = None
+    """The conversation the routine answered in when the run was admitted."""
     source_policy: RoutineSourcePolicy | None = None
     """The access review as the run was admitted: its sources and its tool settings.
 
@@ -285,6 +287,7 @@ class RoutineAuthority:
         mcp_sources: dict[UUID, McpSourceIdentity] | None = None
         local_target_hash: str | None = None
         reviewed_sources: RoutineSourcePolicy | None = None
+        delivers_to: UUID | None = None
         result_mode: Literal["report", "inbox"] = "report"
         chat_mode: Literal["per_run", "shared"] | None = None
         acts_as_creator = (
@@ -323,6 +326,8 @@ class RoutineAuthority:
                 else (run.routine_policy or {}).get("result_mode", "report")
             )
             result_mode = "inbox" if mode == "inbox" else "report"
+            if run is None:
+                delivers_to = trigger.delivery_conversation_id
             reviewed_sources = read_policy(
                 trigger.approved_sources
                 if run is None
@@ -380,6 +385,7 @@ class RoutineAuthority:
             mcp_sources=mcp_sources,
             source_policy=reviewed_sources,
             local_target_hash=local_target_hash,
+            delivers_to=delivers_to,
         )
         await authority.check_in(db, agent_id)
         return authority

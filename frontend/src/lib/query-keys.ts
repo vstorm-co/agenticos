@@ -12,6 +12,18 @@ import type { SharingResourceType } from "@/types/sharing";
 import type { FillMode } from "@/types/tables";
 
 export const qk = {
+  presence: {
+    /** One person's presence in one organization, whoever reads it: what their arrival marks stale. */
+    of: (organizationId: string | null, userId: string | null) =>
+      ["presence", organizationId, userId] as const,
+    person: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["presence", organizationId, userId, subjectId] as const,
+  },
+  people: {
+    /** A member's card, as one reader in one organization sees it. */
+    card: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["people", organizationId, userId, subjectId] as const,
+  },
   currencies: {
     all: () => ["currencies"] as const,
     current: (org: string | null) => ["currencies", org, "current"] as const,
@@ -172,6 +184,11 @@ export const qk = {
     ) => ["memory", orgId, "merge-candidates", library, id, q, cursor] as const,
     noteRevisions: (orgId: string, noteId: string, skip: number) =>
       ["memory", orgId, "note-revisions", noteId, skip] as const,
+    /** What one of the caller's own notes matches, as saved. */
+    noteScan: (orgId: string, noteId: string) => ["memory", orgId, "note-scan", noteId] as const,
+    /** One claim with its ancestry, read from a library. */
+    claimDetail: (orgId: string, library: string, claimId: string) =>
+      ["memory", orgId, "detail", library, claimId] as const,
     /** The claims recorded about the caller; history adds what they replaced. */
     claims: (
       orgId: string,
@@ -654,6 +671,10 @@ export const qk = {
     version: (skillId: string, versionId: string) =>
       ["skills", skillId, "version", versionId] as const,
     forks: (skillId: string) => ["skills", skillId, "forks"] as const,
+    github: (skillId: string) => ["skills", skillId, "github"] as const,
+    githubAttention: () => ["skills", "github-attention"] as const,
+    githubFile: (skillId: string, commitSha: string, name: string) =>
+      ["skills", skillId, "github", commitSha, name] as const,
     agents: (skillId: string) => ["skills", skillId, "agents"] as const,
     improvements: (skillId: string, forkId: string | null) =>
       ["skills", skillId, "improvements", forkId ?? "main"] as const,
@@ -871,6 +892,7 @@ export const qk = {
   conversations: {
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,
+    unreadCount: (org: string | null) => ["conversations", "unread-count", org] as const,
     all: () => ["conversations"] as const,
     /**
      * One page of the sidebar, under the filters it was fetched with.
@@ -909,7 +931,24 @@ export const qk = {
     boardColumn: (column: string, orgId: string | null) =>
       ["conversations", "board", column, orgId] as const,
   },
+  rooms: {
+    all: () => ["rooms"] as const,
+    list: (orgId: string | null) => ["rooms", "joined", orgId] as const,
+    directory: (orgId: string | null, page: number) => ["rooms", "directory", orgId, page] as const,
+    members: (roomId: string, orgId: string | null) => ["rooms", "members", roomId, orgId] as const,
+    /** Outside `rooms`: a message read in a room refreshes the list, not what the room keeps. */
+    activity: (roomId: string, orgId: string | null) => ["room-activity", roomId, orgId] as const,
+    /** Under every organization, for the socket's news of one room. */
+    activityOf: (roomId: string) => ["room-activity", roomId] as const,
+    search: (roomId: string, orgId: string | null, query: string) =>
+      ["room-search", roomId, orgId, query] as const,
+    searchesOf: (roomId: string) => ["room-search", roomId] as const,
+    catchUpsOf: (roomId: string) => ["room-catch-up", roomId] as const,
+    catchUp: (roomId: string, orgId: string | null, since: string | null) =>
+      ["room-catch-up", roomId, orgId, since] as const,
+  },
   conversationShares: {
+    accessAll: () => ["conversation-shares", "access"] as const,
     all: () => ["conversation-shares"] as const,
     list: (conversationId: string) => ["conversation-shares", conversationId] as const,
     sharedLists: () => ["conversation-shares", "shared-with-me"] as const,
@@ -931,6 +970,10 @@ export const qk = {
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
+    // Which files are versions of one document, and what waits for a decision.
+    editions: (id: string, query?: object) =>
+      ["kb", id, "editions", ...(query ? [query] : [])] as const,
+    documentSearch: (id: string, text: string) => ["kb", id, "document-search", text] as const,
     // One numbered page of the documents list, beside the per-document keys
     // under the same prefix; `isDocumentsPage` tells the two apart.
     documentsPage: (id: string, page: number, query = "") =>
@@ -1099,6 +1142,8 @@ export const qk = {
     // Keyed by filter: the reviewer's list is the pending ones, and a page
     // showing every decided proposal must not overwrite it in the cache.
     list: (status: string) => ["skill-changes", "list", status] as const,
+    // A run rewrites a waiting change in place, so one change is read per revision.
+    detail: (id: string, revision: number) => ["skill-changes", "detail", id, revision] as const,
   },
   serviceConnections: {
     all: () => ["service-connections"] as const,
@@ -1315,6 +1360,8 @@ export const qk = {
     lists: () => ["tables", "list"] as const,
     catalog: () => ["tables", "list", "catalog"] as const,
     detail: (id: string) => ["tables", id] as const,
+    /** Who has the table open (#3902): under the table, so it goes with it. */
+    viewers: (id: string) => ["tables", id, "viewers"] as const,
     schemaVersions: (id: string) => ["tables", id, "schema-versions"] as const,
     // The workflows a table runs when a record is added, and what each record led to.
     triggers: (id: string) => ["tables", id, "triggers"] as const,

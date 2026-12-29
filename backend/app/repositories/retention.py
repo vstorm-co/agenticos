@@ -46,6 +46,7 @@ from app.db.models.organization import Organization
 from app.db.models.purged_run_spend import PurgedRunSpend
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.resource_grant import ResourceGrant
+from app.db.models.room_activity import RoomScheduledPost
 from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.virtual_table import (
     VirtualTableOutbox,
@@ -85,8 +86,8 @@ async def organizations_with_retention(
 
 async def lock_expiring_conversations(
     db: AsyncSession, *, organization_id: UUID, cutoff: datetime, limit: int
-) -> list[UUID]:
-    """One locked batch for both file collection and deletion.
+) -> dict[UUID, str]:
+    """One locked batch for both file collection and deletion, each with its kind.
 
     Appends update the same conversation row. SKIP LOCKED leaves an in-flight
     append alone; active and parked runs keep their conversations even when a
@@ -101,18 +102,28 @@ async def lock_expiring_conversations(
         )
         .exists()
     )
+    # A message somebody asked to be sent later is still to be said there.
+    to_be_sent = (
+        select(RoomScheduledPost.id)
+        .where(
+            RoomScheduledPost.conversation_id == Conversation.id,
+            RoomScheduledPost.refusal.is_(None),
+        )
+        .exists()
+    )
     rows = await db.execute(
-        select(Conversation.id)
+        select(Conversation.id, Conversation.kind)
         .where(
             Conversation.organization_id == organization_id,
             Conversation.updated_at < cutoff,
             ~active_run,
+            ~to_be_sent,
         )
         .order_by(Conversation.updated_at, Conversation.id)
         .limit(limit)
         .with_for_update(skip_locked=True)
     )
-    return list(rows.scalars().all())
+    return {row.id: row.kind for row in rows}
 
 
 async def stored_paths_for_expiring_conversations(

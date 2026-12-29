@@ -4,21 +4,42 @@ import { AppIcon } from "@/components/icons/product-icons";
 import {
   AppWindow,
   ArrowLeft,
+  Clock3,
   FolderOpen,
+  Gavel,
   Globe,
+  ListTodo,
   Monitor,
   PanelRightClose,
+  Pin,
   Shapes,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconButton, IconTooltip } from "@/components/ui";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
-import { useChatWorkspace, type WorkspacePanel } from "./chat-workspace-context";
+import {
+  isRoomPanel,
+  ROOM_PANELS,
+  useChatWorkspace,
+  type WorkspacePanel,
+} from "./chat-workspace-context";
 import { usePreviewWorkspace } from "./sandbox-preview-context";
 
-const PANELS = ["apps", "visuals", "preview", "browser", "desktop", "files"] as const;
+const PANELS = [
+  ...ROOM_PANELS,
+  "apps",
+  "visuals",
+  "preview",
+  "browser",
+  "desktop",
+  "files",
+] as const;
 const ICONS = {
+  tasks: ListTodo,
+  decisions: Gavel,
+  pins: Pin,
+  scheduled: Clock3,
   apps: AppIcon,
   preview: AppWindow,
   visuals: Shapes,
@@ -41,23 +62,26 @@ const RAIL_STEPS: Readonly<Record<string, number>> = {
 /** Keep the same tabs and preview mounted when rotating or resizing the window. */
 export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
   const t = useTranslations("chat.workspace");
+  const keeps = useTranslations("rooms.keeps.tab");
   const nav = useTranslations("nav");
   const phone = usePhoneLayout();
   const workspace = useChatWorkspace();
   const previews = usePreviewWorkspace();
   if (!workspace?.shared || workspace.activePanel !== panel) return null;
   const available = PANELS.filter((one) =>
-    one === "apps"
-      ? workspace.apps.length > 0
-      : one === "preview"
-        ? previews?.available
-        : one === "visuals"
-          ? workspace.selection !== null
-          : one === "browser"
-            ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
-            : one === "desktop"
-              ? workspace.environmentPanels.includes("desktop")
-              : true,
+    isRoomPanel(one)
+      ? workspace.room
+      : one === "apps"
+        ? workspace.apps.length > 0
+        : one === "preview"
+          ? previews?.available
+          : one === "visuals"
+            ? workspace.selection !== null
+            : one === "browser"
+              ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
+              : one === "desktop"
+                ? workspace.environmentPanels.includes("desktop")
+                : true,
   );
   return (
     <nav
@@ -116,8 +140,9 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
         {available.map((one) => {
           const Icon = ICONS[one];
           const selected = panel === one;
+          const label = isRoomPanel(one) ? keeps(one) : t(one);
           return (
-            <IconTooltip key={one} label={t(one)}>
+            <IconTooltip key={one} label={label}>
               <button
                 type="button"
                 role="tab"
@@ -125,7 +150,7 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
                 id={`${workspace.id}-tab-${one}`}
                 aria-controls={`${workspace.id}-panel-${one}`}
                 aria-selected={selected}
-                aria-label={t(one)}
+                aria-label={label}
                 tabIndex={selected ? 0 : -1}
                 // The open tab closes the panel, as a toolbar toggle does.
                 onClick={() => (selected ? workspace.close() : workspace.openPanel(one))}
@@ -138,7 +163,7 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
               >
                 <Icon className="size-[18px]" aria-hidden />
                 {phone && (
-                  <span className="max-w-full truncate text-[11px] font-medium">{t(one)}</span>
+                  <span className="max-w-full truncate text-[11px] font-medium">{label}</span>
                 )}
               </button>
             </IconTooltip>

@@ -379,8 +379,11 @@ async def test_expired_page_decisions_are_refused_before_the_queue_sweep(
     approval.status = ApprovalStatus.PENDING.value
     approval.created_at -= module.APP_APPROVAL_LIFETIME + timedelta(seconds=1)
     monkeypatch.setattr(module.agent_run_repo, "get_approval", AsyncMock(return_value=approval))
+    get_run = AsyncMock()
+    monkeypatch.setattr(module.agent_run_repo, "get_run", get_run)
     with pytest.raises(BadRequestError, match="expired"):
         await ApprovalService(mock_db_session).decide(context, approval.id, approved=True)
+    get_run.assert_not_awaited()
 
 
 async def test_a_page_action_cannot_be_remembered_as_agent_consent(

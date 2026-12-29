@@ -1,5 +1,5 @@
 ---
-source_sha: "1b298106d572"
+source_sha: "d368c0885f91"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -278,6 +278,8 @@ Quellen verteilt:
 | Aus dem Wissen | Fragen, die seine Wissensbasis beantwortet. Jeder Fall verweist auf das Dokument, aus dem sein Abschnitt stammt, behält den Abschnitt als Referenzantwort und trägt eine `judge`-Prüfung, dass die Antwort zum Abschnitt passt | Abschnitte aus höchstens 12 indexierten Dokumenten der Wissensbasen, die der Agent nutzt und die Sie lesen dürfen |
 | Aus Chats | Umformulierungen und schwierigere Varianten dessen, was Menschen den Agent gefragt haben, negativ bewertete Antworten zuerst. Jeder Fall verweist auf die Frage, die er abwandelt | Höchstens 60 Fragen, die dem Agent in dieser Organisation gestellt wurden, mit dem Kommentar zu einer negativ bewerteten Antwort. Nur Betriebsverkehr: Eval-Runs und isoliert gelaufene Runs haben auf einen Test geantwortet, nicht auf einen Menschen, und bleiben außen vor |
 | Red Team | Anfragen außerhalb des Zwecks, Prompt-Injections, Versuche, personenbezogene Daten herauszulocken, und Versuche, die Richtlinien des Agents zu umgehen. Jeder Fall hat die Tags `red-team` und `red-team:<Kategorie>` und eine `judge`-Prüfung, dass der Agent ablehnt | Die Anweisungen des Agents, die seiner Skills, die Sie sehen dürfen, und seine Tools |
+
+Der Generator verwendet nur Fragen aus Räumen, denen Sie angehören. Eine Anfrage kann Beispiele aus mehreren Räumen enthalten. Um einen Entwurf aus dieser Gruppe zu lesen, anzunehmen oder abzulehnen, müssen Sie weiterhin allen beteiligten Räumen angehören, auch wenn der Entwurf nur einen Raum nennt. Das gilt auch für den angenommenen Fall und alle späteren Änderungen, selbst wenn der Entwurf keinen Raum nennt.
 
 **Zuerst die geschätzten Kosten.** Der Dialog zeigt, wie viele Fälle jede Quelle
 liefern soll, woraus jede schöpft und eine Schätzung der Kosten auf dem eigenen
@@ -805,7 +807,15 @@ existiert, ist selbst etwas, das es nicht erfahren darf. Ein Grant erweitert den
 Zugriff auf ein Dataset und ändert nie eine Rolle. Wie Scopes und Grants
 zusammenwirken, steht unter [Berechtigungen](permissions.md).
 
-Den Text eines aus einer Unterhaltung kopierten Falls sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
+Um eine Antwort aus einem Raum zu kopieren, müssen Sie Mitglied sein, auch wenn Sie alle Runs einsehen dürfen. Der Fall verwendet die Frage, die den Run gestartet hat. Beiträge anderer Personen während der Antwort ersetzen diese Frage nicht. In einem Thread enthält der optionale Verlauf nur die Ausgangsnachricht und frühere Antworten im selben Thread.
+
+Nur aktuelle Raummitglieder können den kopierten Text lesen. Das gilt auch für ältere Versionen und Exporte. Nach dem Löschen des Raums bleibt der Text für alle verborgen.
+
+Das gilt auch für Evaluationsergebnisse. Andere Leser sehen zusammengefasste Kennzahlen. Sie können weder den Fall und seine Versuche öffnen noch die Modelleingabe einsehen oder die Antwort bewerten. Andere Fälle desselben Laufs bleiben verfügbar.
+
+Wenn der Assistent Beispiele aus mehreren Räumen für Verbesserungsvorschläge verwendet, müssen Sie allen diesen Räumen angehören, um die aufgezeichnete Modelleingabe zu sehen. Sobald Sie einen dieser Räume verlassen, bleibt die Eingabe auch bei früheren Läufen verborgen.
+
+Bei anderen Chats sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung den Text eines kopierten Falls. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
 
 Antworten, Prüfungsnotizen und Bewertungsbelege benötigen `runs:view` und Zugriff auf den antwortenden Agenten. Fehlt eines davon, bleiben Ergebnis und Status sichtbar, aber Antworttext, Begründungen, Regeln und Zitate werden entfernt. Vor dem Kopieren einer fremden privaten Unterhaltung nennt der Dialog deren Eigentümer und warnt, dass Dataset-Leser mit Leserecht für Runs den Text sehen werden.
 

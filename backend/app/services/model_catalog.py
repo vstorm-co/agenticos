@@ -456,6 +456,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "bf16": True,
     "worldrouter": True,
     "cheaper_inference": True,
+    "hopscotch": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,

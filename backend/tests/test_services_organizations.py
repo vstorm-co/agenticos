@@ -26,6 +26,7 @@ from app.schemas.user import UserCreate
 from app.services.deployment_settings import DeploymentSettingsService, NewAccountPlacement
 from app.services.organization import OrganizationService, _org_read
 from app.services.proactive import ProactiveService
+from app.services.room import RoomService
 from app.services.user import UserService
 
 _SPEECH_KEY = uuid.uuid4()
@@ -106,6 +107,12 @@ class TestOrganizationService:
             ),
         ):
             yield
+
+    @pytest.fixture(autouse=True)
+    def global_room(self):
+        """Its rows are proven in `tests/integration/test_global_room.py`."""
+        with patch("app.services.organization.RoomService.join_global", new=AsyncMock()) as made:
+            yield made
 
     @pytest.fixture(autouse=True)
     def seed_system_agents(self):
@@ -1698,6 +1705,9 @@ class TestWhereANewAccountStarts:
             joined = stack.enter_context(
                 patch("app.services.organization.member_repo.create", new=AsyncMock())
             )
+            self.in_global = stack.enter_context(
+                patch.object(RoomService, "join_global", new=AsyncMock())
+            )
             self.welcomed = stack.enter_context(
                 patch.object(ProactiveService, "queue_welcome", new=AsyncMock())
             )
@@ -1728,6 +1738,7 @@ class TestWhereANewAccountStarts:
             await service.settle_new_account(user, "ada@acme.com")
 
         self.welcomed.assert_awaited_once_with(company, user)
+        self.in_global.assert_awaited_once_with(company, user)
 
     @pytest.mark.anyio
     async def test_a_company_deployment_joins_the_default_organization_only(self, service, placed):

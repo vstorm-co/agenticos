@@ -52,7 +52,7 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `API_V1_STR` | `/api/v1` | API version prefix |
 | `DEBUG` | `false` | Enable debug mode (verbose errors, auto-reload) |
 | `ENVIRONMENT` | `local` | One of: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | IANA timezone (e.g. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | IANA timezone (e.g. `UTC`, `Europe/Warsaw`, `America/New_York`). Also the zone a run's sandbox commands and web browser keep when neither the agent nor the person names one - see [the sandbox's clock](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directory for cached ML models |
 | `MEDIA_DIR` | `./media` | Directory for uploaded files |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Per original in projects and knowledge bases, in MiB |
@@ -531,6 +531,7 @@ reaches the database the API does. Every setting below is per worker process.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` in the shipped compose files) | Child processes for parsing and embedding, one job each at a time |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | What one child may hold, with whatever it started, before the watchdog stops it |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs a child runs before it is replaced |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Seconds without a job after which a child is stopped, giving its memory back. The next file waits while a new one starts and imports the application. `0` keeps the children running |
 | `WORKER_LEASE_SECONDS` | `60` | How long a claimed job is held without a heartbeat |
 | `WORKER_BREAKER_DEATHS` | `5` | Worker deaths in a row, across one kind's jobs, that pause the kind |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | The file the container probe reads |
@@ -988,7 +989,7 @@ are only for a container-backed one.
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Native read or write on a sandboxd host in the supplied Compose files, in bytes. Check remote hosts separately |
-| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace: its files, directories and the SHA-256 digest kept for each file. Past it a write is refused with a message the model reads |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
 | `SANDBOX_PREVIEW_BASE_URL` | (empty) | The site [live app previews](sandbox.md#live-app-previews) are served from, such as `https://preview.example.net`. Empty turns previews off. An origin only: `https`, or `http` on a `localhost` host for development; no path. Startup refuses a site on the console's or the API's registrable domain, a sibling such as `preview.example.com` beside `console.example.com` included |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | How long one preview stays open, from 60 to 86400. Opening it again starts a new one |
@@ -1391,16 +1392,23 @@ Production validation: `CORS_ORIGINS` cannot contain `"*"` in
 
 ## Rate limiting
 
-Applied to the surfaces a stranger can reach, and only those: the public run API,
-the widget's script, its config, either surface's socket handshake, a hosted
-page's config and logo, and a visitor's upload, dictation and voice call. The console's own routes are
-behind a session and are not metered, with one exception: writes to
-[Virtual Tables](virtual-tables.md), which store a snapshot per change. Whether the
-whole API should carry a ceiling is a separate decision, not this one.
+Rate limits protect the public run API, widget, hosted pages, socket handshakes and visitor uploads, dictation and calls. The signed-in console also limits selected writes, including [Virtual Tables](virtual-tables.md) and messages in [rooms](console.md#rooms).
+
+The chat socket allows eight connections per person and 256 per organization, separately from live updates. Across all rooms and tabs, a person can submit ten messages in ten seconds and an organization can submit 100. At most two writes per person and six per organization can run at once. Redis shares these limits across workers. If Redis is unavailable, each worker enforces them locally.
+
+Setting and clearing a status share a limit of 12 attempts per person and 120 per organization per minute. Saving the same status, end time and note again sends no update. Creating rooms allows ten attempts per person and 100 per organization per hour. These limits use Redis with a local limit per worker during an outage.
+
+Room membership and settings changes share a limit of 30 attempts per person and 300 per organization per minute. A repeated join, invitation or unchanged edit sends no update. A person can enable meeting status six times per minute. They can always turn it off.
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, per caller |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Rooms a person can create in one organization. Leaving or transferring ownership does not release a slot. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Rooms the organization can retain, including private and archived rooms. Deleting a room releases its slot in both quotas. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reserved for human room messages across the organization. Each post counts its text, client ID and mention names in UTF-8, the original attachment bytes and 1 KiB for the post, each mention and each attachment. A saved retry uses no extra space. The charge remains until the room is deleted. |
+| `ROOM_CALL_STUN_URLS` | `[]` | JSON list of STUN servers for voice calls in rooms, such as `["stun:stun.example.com:3478"]`. They tell a browser its own public address. Empty by default, because a public STUN server learns the address of everybody who joins a call. |
+| `ROOM_CALL_TURN_URLS` | `[]` | JSON list of TURN relays, for browsers whose networks cannot reach each other directly. Used only together with the secret. |
+| `ROOM_CALL_TURN_SECRET` | empty | The relay's shared secret (`static-auth-secret` in coturn). It stays on the server; each browser gets a password made from it that ends after six hours. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Every `auth.py` route — login, register, refresh, the reset/magic-link request and verify routes. Counted **per IP and, where the body carries one, per submitted address**. See below |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Per address, and **two separate counters of this size**: one for `widget.js`, one for admission — the widget's `/config` plus either surface's socket handshake. See below |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | A hosted page's config, **per page** — and its logo, on a counter of its own. A workflow's [form](workflows.md#from-a-form) is read on a counter of this size per form. See below |

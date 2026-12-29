@@ -1,5 +1,5 @@
 ---
-source_sha: "25ba8e1da2d4"
+source_sha: "28afea3d3ce0"
 ---
 
 # Gałęzie i to, co je chroni { #branches-and-what-protects-them }
@@ -303,9 +303,9 @@ tydzień i ścieżka wydawnicza, której nikt nie umie opisać.
 Backend chodzi co tydzień, z frameworkami agentowymi zgrupowanymi osobno od
 reszty — zmieniają się szybko, a ten codebase ma za nimi nadążać. `fastmcp` i
 `fastmcp-slim` mają własną grupę: `fastmcp` nie zawiera kodu i przypina
-`fastmcp-slim` do własnego wydania, a override uv w backendzie zastępuje to
-przypięcie, więc oba są proponowane razem, a `tests/test_fastmcp_override.py`
-nie przechodzi, gdy się rozjadą. Frontend chodzi co miesiąc, po siedmiodniowym
+`fastmcp-slim` do własnego wydania, a backend deklaruje oba, więc są
+proponowane razem, a `tests/test_mcp_transport.py` nie przechodzi, gdy się
+rozjadą. Frontend chodzi co miesiąc, po siedmiodniowym
 okresie schłodzenia.
 
 Dependabot proponuje aktualizacje **bezpośrednich** zależności. Wszystko pod nimi

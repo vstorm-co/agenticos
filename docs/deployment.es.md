@@ -1,5 +1,5 @@
 ---
-source_sha: "6fe7c27ccc4c"
+source_sha: "bd1a0be5e3c3"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -637,21 +637,18 @@ En tu propia fila de `/admin/users`, el panel oculta las opciones de suspender
 la cuenta y actuar como ese usuario. La API rechaza ambas acciones y explica
 por qué no puedes borrar tu propia cuenta.
 
-Para otra cuenta, abre las acciones de la cuenta para ver el comando de la CLI
-que corresponde a su estado actual. Ejecuta `agenticos cmd create-app-admin EMAIL`
-en el servidor para conceder permisos de administrador del despliegue o añade
-`--revoke` para retirarlos. Sustituye `EMAIL` por la dirección de correo de la
-cuenta. Antes de retirar los permisos, comprueba que otro administrador activo
-del despliegue pueda iniciar sesión.
+En **Acciones de la cuenta** de otra persona, elige conceder o retirar el acceso de
+administrador del despliegue. Comprueba el correo. Confirma cada cambio con tu propia
+contraseña y, si usas un autenticador, con un código nuevo o de recuperación.
+El cambio cierra las sesiones de la cuenta afectada y queda registrado en la auditoría.
+No puedes cambiar tus propios permisos ni ascender a una cuenta suspendida.
 
-El despliegue no puede quedarse sin ningún app admin a través de la API: el único
-privilegio global se concede solo por CLI (`agenticos cmd create-app-admin`) y no
-hay petición que lo quite, así que el conjunto de app admins solo mengua por
-borrado, y borrar al *último* es borrarte a ti, lo cual se rechaza. Quitar a un
-administrador que se marcha de verdad es la acción de otro administrador, que es
-también lo que mantiene legible el rastro de auditoría. La recuperación, si
-alguna vez hace falta, sigue siendo `create-app-admin` desde una shell en el
-despliegue.
+La consola exige una sesión personal y acceso con contraseña local. Si el despliegue
+exige MFA, iniciar sesión con un proveedor no basta. Si no puedes confirmar el cambio
+localmente, ejecuta `agenticos cmd create-app-admin EMAIL` en el servidor y añade
+`--revoke` para retirar el acceso. Comprueba antes que otro administrador activo
+pueda iniciar sesión. La consola bloquea el conjunto de administradores y vuelve
+a comprobar los permisos del solicitante.
 
 Ese argumento va sobre el *conjunto*, y durante un tiempo el código iba sobre una
 fila.

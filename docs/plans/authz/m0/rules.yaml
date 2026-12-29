@@ -55,22 +55,30 @@ entries:
     target_milestone: M5
     description: >-
       Anyone may erase every memory note and claim about themselves in the active
-      organization; erasing another person needs members:manage at any scope (app
-      admin holds it). The self branch ignores the key's scopes, so any API key may
-      erase its issuer's memory.
+      organization in person: signed in, or through a key issued for
+      personal:consent (in_person_for). Erasing anybody needs members:manage at
+      any scope (app admin holds it); a key's scopes narrow both branches. A run
+      credential key is refused for every target, even one that inherited
+      members:manage.
     finding_ids: [F-201]
     existing_tests:
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_anybody_may_erase_themselves
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_for_something_else_may_not_erase_its_issuer
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_issued_for_personal_consent_may_erase_its_issuer
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_personal_consent_key_may_not_erase_a_colleague
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_run_credential_in_their_private_chat_may_not_erase_its_person
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_an_admins_run_credential_may_not_erase_despite_members_manage
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_for_members_manage_may_erase_its_issuer
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_erasing_somebody_else_needs_members_manage
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_member_manager_may_erase_a_colleague
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/facade.py:1553"
-        shows: "Self (ctx.user_id == user_id) passes unconditionally; otherwise ctx.has(MEMBERS_MANAGE) is required."
-      - ref: "backend/app/services/authz/policies.py:43"
-        shows: "has() is true at any scope, and permissions are filtered by key_scopes (line 751), so the other-person branch respects the key's scopes."
+      - ref: "backend/app/services/memory/facade.py:1566"
+        shows: "A run credential key is refused first, whatever its scopes; then self passes only with in_person_for(ctx), otherwise PrincipalService.holds(ctx, MEMBERS_MANAGE) is required."
+      - ref: "backend/app/services/authz/policies.py:57"
+        shows: "current_scope answers NONE for a permission outside key_scopes before any role or bypass, so holds() respects the key's scopes on both branches."
       - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin context holds every permission, including members:manage."
       - ref: "backend/app/api/routes/v1/memory.py:569"
@@ -9790,7 +9798,7 @@ entries:
     action: stop
     inputs: [ownership, resource_state]
     monotonic: false
-    forbid_condition: "Only the principal whose organization:user marker the turn was begun with may stop it; an organization owner, an app admin or anyone with runs:view is refused, and so is every caller when Redis is unreachable."
+    forbid_condition: "Only the principal whose organization:user marker the turn was begun with may stop it or add to it; a turn in a room carries organization:room instead, which any caller names once found to be a member (R-276); an organization owner, an app admin or anyone with runs:view is refused, and so is every caller when Redis is unreachable."
     on_refusal: returns_false
     target_milestone: M5
     description: >-
@@ -9826,7 +9834,7 @@ entries:
     action: stop_attached_turn
     inputs: [ownership, resource_state, other_relation]
     monotonic: false
-    forbid_condition: "A stop frame is honoured only for the room the socket is in, while the person can still read the conversation (_still_reads), and only for the turn this principal owns (R-275); a different room, a revoked reader, a stale turn id or another organization's socket gets turn_stop_failed whatever their role."
+    forbid_condition: "A stop frame is honoured only for the room the socket is in, while the person can still read the conversation (_still_reads), and only for the turn this principal owns, or any turn where the conversation is a room and so theirs together (R-275); a different room, a revoked reader, a stale turn id or another organization's socket gets turn_stop_failed whatever their role."
     on_refusal: returns_false
     target_milestone: M5
     description: >-

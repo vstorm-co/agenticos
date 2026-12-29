@@ -61,10 +61,10 @@ from app.agents.capabilities.system_reminders._capability import (
     _prompt_text,
     _recent_texts,
     _should_fire,
-    _wrap,
     goal_reanchor_producer,
     llm_reminder_producer,
     static_producer,
+    wrap_reminder,
 )
 
 pytestmark = pytest.mark.anyio
@@ -430,10 +430,10 @@ class TestShouldFire:
 
 class TestWrap:
     def test_a_tag_wraps_the_text(self):
-        assert _wrap("hi", "system-reminder") == "<system-reminder>\nhi\n</system-reminder>"
+        assert wrap_reminder("hi", "system-reminder") == "<system-reminder>\nhi\n</system-reminder>"
 
     def test_no_tag_returns_the_raw_text(self):
-        assert _wrap("hi", None) == "hi"
+        assert wrap_reminder("hi", None) == "hi"
 
 
 class TestHasUserContent:

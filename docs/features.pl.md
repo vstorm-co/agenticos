@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5830169f5d"
+source_sha: "755aee4272b7"
 ---
 
 # Funkcje { #features }
@@ -174,6 +174,9 @@ Publikujesz raz. Ten sam runner odpowiada na wszystkich tych:
   osoba, która go wysłała — a nie jako bot
 - **WhatsApp**, w czatach bezpośrednich, z odpowiedziami tekstem i członkiem
   powiązanym kodem wysłanym z czatu
+- **Feishu** i **Lark**, przez WebSocket lub szyfrowane webhooki, w czatach bezpośrednich
+  i w wątkach grupowych, z odpowiedziami w kartach, których przyciski służą do
+  zatwierdzeń i pytań
 
 Zamiana mowy na tekst działa na nich na własnym providerze organizacji:
 dyktowanie w czacie webowym, na hostowanej stronie i w widgecie oraz

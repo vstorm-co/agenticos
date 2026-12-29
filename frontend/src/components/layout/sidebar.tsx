@@ -3,6 +3,8 @@
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import dynamic from "next/dynamic";
 import { ROUTES } from "@/lib/constants";
+import { usePathname } from "next/navigation";
+import { stripLocale } from "@/lib/active-route";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PhoneRoutePrefetch } from "./phone-route-prefetch";
 import { useTranslations } from "next-intl";
@@ -36,6 +38,8 @@ export function Sidebar() {
   const { isOpen, open, close, drawerMode, setDrawerMode } = useSidebarStore();
   const phone = usePhoneLayout();
   const chatOnly = drawerMode === "chat";
+  const path = stripLocale(usePathname());
+  const showChats = chatOnly && path !== ROUTES.ROOM;
   const ModeIcon = chatOnly ? CodeXml : MessageCircle;
   const destination = chatOnly ? "developer" : "chat";
   const mountList = useResponsiveChatShell()?.mountDrawerList;
@@ -88,9 +92,9 @@ export function Sidebar() {
           <SidebarNav
             onNavigate={close}
             chatOnly={chatOnly}
-            embeddedChats={chatOnly && (!!mountList || phone)}
+            embeddedChats={showChats && (!!mountList || phone)}
           />
-          {chatOnly && (mountList || (isOpen && phone)) && (
+          {showChats && (mountList || (isOpen && phone)) && (
             <div
               ref={mountList}
               data-drawer-chats

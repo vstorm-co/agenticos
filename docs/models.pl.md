@@ -1,5 +1,5 @@
 ---
-source_sha: "9b964904fe1b"
+source_sha: "25aac99d52b0"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -462,6 +462,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | bf16.ai | `bf16` | klucz API | ✓ |
 | WorldRouter | `worldrouter` | klucz API | ✓ |
 | Cheaper Inference | `cheaper_inference` | klucz API | ✓ |
+| Hopscotch | `hopscotch` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -507,7 +508,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -521,6 +522,7 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | bf16.ai | `https://api.bf16.ai/v1` |
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
+| Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -541,6 +543,8 @@ bez nich uruchomienia bez limitu pozostają dostępne, a koszty pozostają niewy
 **Ceny bf16.ai.** bf16.ai nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu, a aliasy routingu, takie jak `bf16/auto`, wybierają model dla każdego żądania. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w bf16.ai pozostaje niewycenione. Zobacz [ceny bf16.ai](https://bf16.ai/pricing) oraz [dokumentację bf16.ai](https://bf16.ai/docs).
 
 **Ceny Cheaper Inference.** Na liście znajdziesz modele obsługujące Chat Completions. [Stawki](https://api.cheaperinference.com/public/models) mogą zależeć od trasy. Aby użyć limitu wydatków, ustaw w profilu ceny tokenów wejściowych i wyjściowych. Bez tych cen nadal możesz korzystać z modeli bez limitu wydatków, ale nie zobaczysz szacunkowego kosztu.
+
+**Ceny Hopscotch.** Na liście znajdziesz modele Hopscotch obsługujące Chat Completions; modeli embeddingów na niej nie ma. Ten sam filtr dotyczy własnego Endpointu: każdy model na jego liście musi mieć `chat_completions` w `uniblock.endpoint_families`, więc proxy zwracające identyfikatory modeli bez tego pola pokaże pustą listę, nawet jeśli zapytania czatu działają. Identyfikatory modeli mają postać `provider/model`, na przykład `z-ai/glm-5.3`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Hopscotch pozostaje niewycenione. Zobacz [dokumentację Hopscotch](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -575,13 +579,13 @@ Wszystkie grupy połączeń są od razu widoczne. Podłączone subskrypcje pokaz
 Modele subskrypcji korzystają z instrukcji i narzędzi AgenticOS w runtime Pydantic AI. Nie uruchamiają Claude Code ani innego harnessu programistycznego. W Capabilities grupa **Delegowanie do agentów** łączy subagentów, **Claude Code i Codex** oraz **Inne zainstalowane agenty**. Coding Agent pozostaje włączony w domyślnym szablonie AgenticOS. Kolejność grup to codzienna praca, wiedza, research, wyniki, delegowanie, automatyzacja i kanały, a zaawansowane ustawienia są zwinięte na końcu. W każdej grupie najpierw są włączone capability, potem zalecane.
 
 Osoby logują się do własnych subskrypcji z konsoli, a modele dostawcy
-**Subscription accounts** działają na nich. W **Ustawienia → Subskrypcje** każda osoba łączy konta Claude (Pro, Max), ChatGPT (Codex),
+**Konta subskrypcyjne** (Subscription accounts) działają na nich. W **Ustawienia → Subskrypcje** każda osoba łączy konta Claude (Pro, Max), ChatGPT (Codex),
 Google Antigravity, Grok, Kimi, Devin lub Meta AI. Logowanie pokazuje kod do
 wpisania na stronie dostawcy albo prosi o adres, na którym przeglądarka
 skończyła po zatwierdzeniu.
 
 Profil tego dostawcy przyjmuje tylko identyfikator modelu, bez klucza i bez
-endpointu. **Add model** pokazuje modele, które serwują Twoje własne konta. Gdy
+endpointu. **Dodaj model** (Add model) pokazuje modele, które serwują Twoje własne konta. Gdy
 osoba rozmawia z agentem na takim profilu, uruchomienie korzysta z kont tej
 osoby i niczyich innych. Uruchomienie rozpoczęte kluczem API, przez gościa
 opublikowanego agenta albo przez pracę w tle nie ma za sobą osoby, więc jest
@@ -671,7 +675,7 @@ zapisany pod nazwą dostawcy mówi o tym dostawcy.
     więc oba zapisy działają — ale to katalog API jest tym, o co pyta
     platforma.
 
-**Load models** czyta listę z tego samego endpointu, tym samym kluczem, więc
+**Pobierz modele** (Load models) czyta listę z tego samego endpointu, tym samym kluczem, więc
 lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
@@ -739,14 +743,14 @@ domyślnie krótkim kodem:
 
 1. W **Vault → add a secret** (albo w **Agents → add a model**, z wybranym
    **ChatGPT (Codex subscription)**, albo w **Settings → Coding accounts**)
-   wybierz **Sign in with a code**. Strona urządzeń ChatGPT otwiera się w nowej
+   wybierz **Zaloguj kodem** (Sign in with a code). Strona urządzeń ChatGPT otwiera się w nowej
    karcie, a formularz pokazuje kod.
 2. Wpisz kod na tej stronie i zatwierdź logowanie. Formularz sam zauważy
    zatwierdzenie i dokończy; niczego nie trzeba wklejać.
 
 Kod działa przez 15 minut, tylko dla osoby, która rozpoczęła logowanie. Jeśli
-Twoje konto nie obsługuje kodów urządzeń, otwórz **Paste an address instead**:
-wybierz **Sign in with ChatGPT**, zatwierdź logowanie i wklej do formularza adres,
+Twoje konto nie obsługuje kodów urządzeń, otwórz **Wklej adres zamiast tego** (Paste an address instead):
+wybierz **Zaloguj się przez ChatGPT** (Sign in with ChatGPT), zatwierdź logowanie i wklej do formularza adres,
 na który ChatGPT przekieruje przeglądarkę (`http://localhost:1455/...`, który się
 nie załaduje). Ten adres też działa raz, tylko dla osoby, która rozpoczęła
 logowanie, i tylko przez 15 minut.
@@ -755,7 +759,7 @@ Token dostępu wygasa i jest odświeżany w trakcie działania modeli. Każde
 odświeżenie zużywa refresh token, więc nowa para jest od razu zapieczętowywana
 z powrotem w tym samym sekrecie w vault. Dwa runy odświeżające w tej samej
 chwili wciąż mogą się ścigać. Ten, który przegra, zostaje odrzucony, a
-rozwiązaniem jest **Reconnect** na sekrecie, który loguje ponownie bez zmiany
+rozwiązaniem jest **Połącz ponownie** (Reconnect) na sekrecie, który loguje ponownie bez zmiany
 jego id.
 
 !!! warning "Czym logowanie do ChatGPT nie jest"
@@ -847,7 +851,7 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
@@ -1153,7 +1157,7 @@ Profile decyzyjne używają natywnego API `decisions` zamiast generowania tekstu
 
 Adaptery pochodzą z Pydantic AI. Obecne sugestie obejmują OpenAI `gpt-6-luna`, Google `gemini-decision-1` oraz TypeSafe `jev-1.14.0` / `jev-latest`. OpenRouter pobiera katalog modeli decyzyjnych osobno od tekstowych. Własny System One wymaga adresu i identyfikatora modelu. Dostępność zależy od dostawcy i konta; sugestia nie gwarantuje dostępu.
 
-Kroki **Decision models** w workflow wybierają profil natywny. Istniejące identyfikatory `decide.*` i konfiguracje z kluczem TypeSafe nadal działają. Odpowiedź poniżej progu pewności kieruje do portu `unsure`. Każde wykonanie ponownie sprawdza uprawnienia i klucz; koszt wchodzi do budżetu workflow i organizacji.
+Kroki **Modele decyzyjne** (Decision models) w workflow wybierają profil natywny. Istniejące identyfikatory `decide.*` i konfiguracje z kluczem TypeSafe nadal działają. Odpowiedź poniżej progu pewności kieruje do portu `unsure`. Każde wykonanie ponownie sprawdza uprawnienia i klucz; koszt wchodzi do budżetu workflow i organizacji.
 
 Automatyczne dołączanie do rozmów na kanałach może korzystać z modelu natywnego lub zwykłego LLM ze structured output. Natywna decyzja tak/nie zwraca prawdopodobieństwo dołączenia; ograniczone pole liczbowe zachowuje tę wartość. LLM zwraca ocenę przydatności 0–100, a nie skalibrowane prawdopodobieństwo. Obie wartości porównujemy z suwakiem progu, włącznie z samą granicą. Klasyfikator nie ma narzędzi. Funkcja wymaga włączenia i respektuje ustawione interwały; główny agent może używać organizacyjnych kont MCP, nigdy prywatnych danych uczestnika.
 

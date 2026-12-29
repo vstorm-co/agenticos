@@ -76,7 +76,7 @@ Die Referenzantwort, damit Sie eine Antwort mit den Quellzeilen abgleichen könn
 
 ## Den Server verbinden { #connect-the-server }
 
-1. Wählen Sie unter **Toolbox → MCP servers** eines Agents **Connect a server** und wählen Sie **PostgreSQL** aus dem Katalog, oder verbinden Sie ihn einmal unter **MCP servers** in den Organisationseinstellungen, damit mehr als ein Agent ihn binden kann.
+1. Wählen Sie unter **Toolbox → MCP servers** eines Agents **Einen Server verbinden** (Connect a server) und wählen Sie **PostgreSQL** aus dem Katalog, oder verbinden Sie ihn einmal unter **MCP-Server** (MCP servers) in den Organisationseinstellungen, damit mehr als ein Agent ihn binden kann.
 2. Richten Sie die Verbindung auf Ihren eigenen laufenden Postgres-MCP-Server (zum Beispiel [`crystaldba/postgres-mcp`](https://github.com/crystaldba/postgres-mcp)), konfiguriert mit dem Connection-String von `shop_readonly` und seinem eingeschränkten, reinen Lesemodus. Fügen Sie das Bearer-Token ein, das dieser Server prüft - nicht das Datenbankpasswort - als Token der Verbindung.
 3. Schränken Sie in der Bindung des Agents `allowed_tools` auf die reinen Lese-Tools ein, die der Server anbietet, zusätzlich zu dem, was die Verbindung selbst bereits erlaubt.
 4. Binden Sie nur diese Verbindung, setzen Sie ein Budget, und setzen Sie Instruktionen, die die beiden Views nennen und dem Agent sagen, dass er sagen soll, wenn eine Frage eine Spalte oder eine Tabelle braucht, die die Views nicht führen, statt zu raten.

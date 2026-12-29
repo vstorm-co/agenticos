@@ -1,5 +1,5 @@
 ---
-source_sha: "d9f7675f2dbb"
+source_sha: "939711648d5b"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -54,7 +54,7 @@ Der Begrüßungsbildschirm bietet **Scan a code** und **Enter the address**, dar
 **I don't have a server**. Dieser Bildschirm erklärt, dass AgenticOS auf einem
 Server läuft, mit dem sich das Telefon verbindet, dass eine Firma vielleicht schon
 einen betreibt und dass die Desktop-App AgenticOS auf einem Computer ausführt.
-**Get the desktop app** öffnet das
+**Desktop-App herunterladen** (Get the desktop app) öffnet das
 [GitHub-Release](https://github.com/vstorm-co/agenticos/releases/latest) im
 Systembrowser. Der lokale Workspace der Desktop-App antwortet nur auf dem Loopback
 dieses Computers; deshalb sagt der Bildschirm klar, dass das Telefon einen Server
@@ -161,6 +161,8 @@ Die Benachrichtigungen jedes Ereignisses - E-Mail, Push - werden je Ereignis unt
 Einstellungen → Benachrichtigungen gewählt, wo die Spaltenüberschrift eines Kanals
 ihn auch für alle Ereignisse auf einmal ein- oder ausschaltet. Eine Benachrichtigung öffnet ihre Seite
 durch die Sperre der App.
+
+Eine Nachricht in einem Raum oder eine Direktnachricht erreicht die Smartphones und Browser der anderen, sofern sie sie nicht innerhalb weniger Sekunden gelesen haben. Eine Antwort in einem Thread erreicht die Personen, die darin geschrieben haben. Ein Raum zeigt immer nur eine Benachrichtigung, die neueste. Aus einem Raum, den du stummgeschaltet hast, und von Personen, die du blockiert hast, kommt nichts, und während **Fokus** kommt sie ohne Ton. Eine Nachricht, die dich nennt, wird stattdessen als Erwähnung gemeldet. Die Antwort eines Agenten in deinem eigenen Chat erreicht dich, wenn du ihn verlassen hast.
 
 Push einer Anmeldung endet, sobald diese Sitzung widerrufen wird oder abläuft.
 Ein verknüpftes Token wird nur verwendet, wenn seine Sitzung demselben Benutzer

@@ -72,6 +72,8 @@ from app.services.channels.directory import BoundChannelDirectory
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
+from app.services.channels.feishu_auth import room_scope
+from app.services.channels.feishu_protocol import destination as feishu_destination
 from app.services.channels.formatting import (
     LINK_ACCOUNT_INSTRUCTION,
     PICTURE_DELIVERY_UNCONFIRMED,
@@ -1902,6 +1904,14 @@ class ChannelMessageRouter:
         elif mode == "group_only":
             allowed: list[str] = [str(x) for x in policy.get("allowed_groups", [])]
             native_group = channel_key(incoming.platform_chat_id)
+            if incoming.platform == "feishu":
+                scope = room_scope(
+                    bot.organization_id,
+                    bot.feishu_region or "",
+                    bot.feishu_app_id or "",
+                    bot.feishu_tenant_key or "",
+                )
+                native_group, _ = feishu_destination(incoming.platform_chat_id, scope)
             if incoming.platform == "matrix":
                 from app.services.channels.matrix_protocol import room_of
 

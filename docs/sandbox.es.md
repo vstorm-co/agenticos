@@ -1,5 +1,5 @@
 ---
-source_sha: "c4c53ec8f80a"
+source_sha: "f4341afdd7be"
 ---
 
 # La sandbox { #the-sandbox }
@@ -263,6 +263,31 @@ Lo que separa un tenant de otro:
   pool de `SANDBOXD_MAX_SESSIONS` (20), así que una organización no puede
   quedarse con la instalación. Por encima del techo el servicio rechaza con
   `already holds 10 of 10`.
+
+### Su reloj es el de la persona { #its-clock-is-the-persons }
+
+Una imagen de sandbox mantiene UTC. Para que `date`, el `datetime.now()` de un script
+y la hora de modificación de un archivo marquen la hora de la persona para la que es
+un run, cada comando que ejecutan allí las herramientas del agent - la shell, la
+ejecución de código, el coding agent, el escritorio de computer use - recibe `TZ`
+con una zona IANA, elegida al empezar el run:
+
+1. el `time_zone` propio del agent, cuando nombra una zona y no `system` ni `user`;
+2. la zona de la persona: la que su navegador informó para este chat, o la guardada
+   en su cuenta;
+3. el [`TIMEZONE`](configuration.md) del despliegue, `UTC` mientras un operador no lo
+   configure.
+
+La zona viaja con cada comando, no con el contenedor: `sandboxd` no acepta ajustes de
+contenedor de un cliente, y una sesión puede atender runs de personas en zonas
+distintas. Un comando que fija `TZ` por sí mismo conserva el suyo. Solo se usa un
+nombre escrito como lo escribe la base de datos tz, porque los archivos de zona del
+contenedor distinguen mayúsculas y un `TZ` desconocido se lee como UTC sin aviso. El
+propio ordenador de la persona no se toca; ya mantiene su hora.
+
+El [navegador web](reference/capabilities.md#browser-automation) informa la misma zona
+cuando su propio `timezone` está vacío. Un navegador o escritorio que sigue abierto
+con un chat privado no lo abre el run, así que conserva su propio reloj.
 
 ## Qué entornos puede pedir un agent { #which-environments-an-agent-may-ask-for }
 
@@ -974,7 +999,9 @@ sesión que limpiar.
 - **E2B y el ordenador propio de la persona** también son sandboxes: una con la
   clave propia de la organización, el otro sujeto a lo que la persona concedió en él.
 
-El backend `state` incluye archivos y directorios vacíos en el límite de almacenamiento, también al fusionar cambios simultáneos. Si los documentos aceptados por separado no caben juntos, el documento compartido no cambia y el estado posterior se confirma como copia de recuperación en **Documents**. La ejecución registra un error con el identificador de la copia; una modificación del proyecto devuelve un conflicto en lugar de éxito. Las copias de proyectos requieren permisos de visualización y uso. Una clave foránea elimina la copia junto con su origen, incluso durante una eliminación de datos simultánea. Reducir el límite por debajo del tamaño de un documento existente permite seguir reduciendo ese documento.
+El backend `state` incluye en el límite de almacenamiento sus archivos, directorios y el hash SHA-256 que se guarda de cada archivo, también al fusionar cambios simultáneos. Reducir el límite por debajo del tamaño de un documento existente permite seguir reduciendo ese documento.
+
+Si los documentos aceptados por separado no caben juntos, el documento compartido no cambia y el estado posterior se confirma como copia de recuperación en **Documents**. La ejecución registra un error con el identificador de la copia; una modificación del proyecto devuelve un conflicto en lugar de éxito. Las copias de proyectos requieren permisos de visualización y uso. Una clave foránea elimina la copia junto con su origen, incluso durante una eliminación de datos simultánea.
 
 Las instrucciones de workbench explican que los comandos usan POSIX `/bin/sh`, no Bash. Por ejemplo, `mkdir -p sources inbox notes` crea tres carpetas; esta shell no expande `{sources,inbox,notes}`. El ejecutor activo conserva su carpeta de trabajo. Con acceso en vivo, `PROJECT_DIR` apunta a `/project/<UUID de concesión>`; usa esa ruta para archivos compartidos. El directorio personal (`~`) queda fuera. Cada comando inicia un proceso nuevo: las variables y los cambios de directorio no pasan a la siguiente llamada. Se indica al agente que revise los fallos y verifique los archivos antes de anunciar el éxito.
 

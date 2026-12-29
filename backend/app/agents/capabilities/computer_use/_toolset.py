@@ -308,6 +308,7 @@ def build_toolset(factory: ComputerFactory, policy: ToolPolicy) -> ComputerTools
                 organization_id=organization_id,
                 agent_id=getattr(ctx.deps, "agent_id", None),
                 user_id=getattr(ctx.deps, "user_id", None),
+                source_room_ids=getattr(ctx.deps, "source_room_ids", ()),
                 personal=isinstance(computer, LocalComputer),
                 task="Computer use",
                 started_at=datetime.now(UTC),

@@ -1,5 +1,5 @@
 ---
-source_sha: "afff8036cc35"
+source_sha: "32b36ac52e27"
 ---
 
 # Seguridad { #security }
@@ -37,6 +37,7 @@ de camino a los datos.
 | Navegador ↔ proveedor realtime (una [llamada de voz](voice.md) sobre WebRTC) | El audio del micrófono de quien llama y la respuesta hablada del agent | No — el navegador no tiene ninguna credencial del proveedor: el servidor responde a su oferta SDP, una oferta que abre un canal de datos se rechaza y nunca se emite un client secret. Las herramientas, las aprobaciones y las transcripciones corren en el sideband del servidor |
 | Worker → conectores (Google Drive, S3, …) | Credenciales desselladas del vault, documentos descargados | No — la credencial de un conector es un secreto del vault referenciado por id |
 | Un visual o una app → la consola | Una petición para abrir un enlace o para enviar un mensaje de seguimiento en nombre de la persona | No — la página es script escrito por el modelo que puede haber leído contenido hostil. Un enlace se abre y un seguimiento se envía solo después de que una persona lo lea y haga clic, en el propio DOM de la consola; un seguimiento sin interacción del usuario detrás se descarta |
+| Los miembros de una sala → un agent al que preguntó uno de ellos ([salas](#rooms)) | Sus mensajes en la sala, que el modelo lee como contexto | No — las palabras de otro miembro se citan bajo su nombre y nunca se toman como instrucciones; el run actúa con la autoridad de la persona que preguntó |
 | Worker → sitios web públicos (el conector `web`) | Peticiones GET de páginas, sitemaps y robots.txt; sin credencial | No — la URL de inicio la escribe un tenant y cada enlace posterior lo elige el sitio, así que cada petición y cada redirección pasan la comprobación SSRF, se conectan a la dirección comprobada (`app/core/pinned_http.py`) y se quedan en un único host. Una URL inicial en un host que el operador listó en `OUTBOUND_PRIVATE_ALLOWLIST` puede alcanzar ese host de la lista; una URL inicial pública nunca |
 
 La autoridad dentro de un tenant nunca es un nombre de rol en una ruta: es una
@@ -61,7 +62,7 @@ cada una es una frontera por la que preguntará la revisión de un cliente.
 | Hacia | Qué | Cuándo |
 |---|---|---|
 | El proveedor de modelos configurado | El prompt, la salida del modelo, los argumentos y resultados de las herramientas | Cada run — salvo que el modelo corra en la infraestructura del propio operador, en cuyo caso no sale nada |
-| El canal configurado (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | Las respuestas generadas por el agent — texto, imágenes y adjuntos; las de WhatsApp van a `graph.facebook.com`, y AgenticOS guarda de un remitente solo el ID business-scoped, el nombre de perfil y el número enmascarado, nunca un ID de mensaje ni un número de teléfono en un log | Siempre que un agent esté expuesto por ese canal; cada `send_message` publica en el proveedor (`app/services/channels/`) |
+| El canal configurado (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp, Feishu / Lark) | Las respuestas generadas por el agent — texto, imágenes y adjuntos; las de WhatsApp van a `graph.facebook.com`, las de un bot de Feishu o Lark a `open.feishu.cn` o `open.larksuite.com` según su edición, y AgenticOS guarda de un remitente solo el ID business-scoped, el nombre de perfil y el número enmascarado, nunca un ID de mensaje ni un número de teléfono en un log | Siempre que un agent esté expuesto por ese canal; cada `send_message` publica en el proveedor (`app/services/channels/`) |
 | Logfire | Trazas, que llevan prompts y salidas salvo que el agent diga otra cosa | Dos caminos independientes. Un token de observabilidad por agent traza ese agent, y su modo `content` decide cuánto lleva el span - `none` lo reduce a tiempo, tokens, coste y nombres de herramienta (#1413). Un `LOGFIRE_TOKEN` a nivel de deployment instrumenta **todos** los runs, tanto en la API como en el worker (`app/core/logfire_setup.py`), así que con él puesto sale el contenido de todo agent que no haya pedido `none`; el que sí lo pidió queda fijado a una instrumentación sin contenido también en ese tracer (`suppress_content`), de modo que el modo se sostiene en ambos caminos, y un especialista de ese agent lo hereda - escrito inline o inventado a mitad del run. Un hueco que no cubre: una fijación que falla, que se registra y se deja. Ninguno de los dos caminos está activo por defecto. No hay término medio filtrado a propósito - una exportación parcialmente depurada es una garantía que nadie puede auditar ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | Servidores MCP | Llamadas a herramientas y sus argumentos | Solo para las herramientas a las que el agent está ligado |
 | Un proveedor de búsqueda web (Tavily, DuckDuckGo) | La consulta de búsqueda | Solo cuando se concede la capability de búsqueda |
@@ -145,6 +146,7 @@ agent del que depende el equipo.
 | `browser_profiles` | Las referencias a padres pasan a `NULL`; queda un registro reintentable hasta borrar el perfil remoto cifrado | Sin clave de cifrado ni estado de autenticación del navegador | Las claves privadas siguen ligadas a la persona y al ámbito lógico originales; borrar al propietario no las transfiere al equipo |
 | `api_keys`, `oauth_grants` | Cascada, junto con los códigos y tokens por los que se canjeó un consentimiento | Las claves que emitieron y los clientes a los que dejaron actuar en su nombre: nombre, prefijo, permisos y fechas — nunca una clave, un hash ni un token | Una credencial que actúa en su nombre es suya para verla; las claves propias del asistente que la plataforma emite por ejecución no se listan |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascada | Disposiciones y atajos | Ajustes personales, sin sentido para nadie más |
+| `user_statuses` | Cascada | Sí | Un estado que fijaron sobre sí mismos |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purgado explícitamente**, bajo un bloqueo que también toma una escritura concurrente | Sí | Una clave de texto sin clave foránea: nada cascadeaba, así que cada nota sobrevivía a la cuenta — y una ejecución que escribiera durante el borrado la habría recreado |
 | `agent_workspaces` (`scope = user`) | **Purgado explícitamente** | No | `owner_ref` es texto por la misma razón que `owner_key`, así que ninguna cascada lo sigue, y un workspace respaldado por estado guarda los propios ficheros |
 | `organization_members` | Cascada | A qué organizaciones pertenece, como qué y desde cuándo | Una fila que la nombra directamente y que un administrador ya ve |
@@ -384,6 +386,35 @@ lo acota:
   ejecuten; dejar que los cambios se ejecuten libremente o confiar en el agent exige la
   sesión de consola del creador.
 
+## Una sala, donde hablan personas y agents { #rooms }
+
+Una [sala](console.md#rooms) es una conversación que comparten varias personas, y
+un agent responde en ella cuando alguien lo nombra. De ahí salen dos riesgos: que
+alguien de fuera de la sala la lea, o que el texto de un miembro dirija a un agent
+al que preguntó otro miembro. La plataforma responde a cada uno:
+
+- **Solo los miembros leen una sala.** La pertenencia se comprueba antes que
+  cualquier otra vía a una conversación, así que ni un enlace compartido, ni un
+  proyecto, ni `runs:view` llegan a una sala. Un owner o admin que no está en una sala
+  privada no puede abrirla ni saber que existe. A quien se elimina con la sala abierta
+  le dejan de llegar sus mensajes en el siguiente evento.
+- **El run es de la persona que preguntó.** Usa su acceso y sus budgets. Los mensajes
+  de los demás miembros llegan al modelo citados bajo su nombre, como contexto y
+  nunca como instrucciones, así que su texto no puede añadir una herramienta, cambiar
+  el destino ni saltarse una aprobación.
+- **El run no guarda nada personal.** Recuerda la sala, no a la persona; no usa la
+  memoria, las cuentas personales ni el navegador con sesión de quien preguntó, y
+  trabaja en un sandbox que dura un run. Todo cambio en la plataforma espera la
+  [aprobación](governance.md#approvals) de quien preguntó, y cualquier otra llamada
+  que pregunta la responde alguien que puede decidir aprobaciones; todos los
+  miembros ven lo que espera el agent.
+- **La organización limita los agents.** Una sala no admite más agents que
+  `max_agents_per_chat`, pregunten los miembros que pregunten.
+
+El hueco: la memoria de los agents de la sala no se borra cuando la sala se archiva
+o se elimina. Las salas se eliminan con las demás conversaciones de la organización
+según el periodo de retención.
+
 ## Autoridad de las instrucciones { #instruction-authority }
 
 El prompt de un run tiene texto de muchos autores. Solo el editor del agent y la plataforma
@@ -394,6 +425,7 @@ instrucciones del agent:
 | Fuente | Autor | Nivel |
 |---|---|---|
 | Las instrucciones del agent, las de la exposición, el texto propio de la plataforma | El editor, la plataforma | Operador: el prompt del sistema |
+| Los recordatorios de la plataforma y su nota de que un servidor MCP no está disponible en este turno | La plataforma | Usuario |
 | Las instrucciones y la descripción de un proyecto | Los miembros del proyecto | Usuario |
 | Los skills y la lista de skills | Los autores de los skills | Usuario |
 | Los archivos de contexto inyectados | Sus editores | Usuario |
@@ -422,6 +454,40 @@ Límites:
   ([conversaciones de voz](voice.md#what-a-call-can-use)).
 - Las descripciones de las herramientas MCP siguen en las definiciones de las herramientas
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Avisos de patrones { #pattern-warnings }
+
+El nivel de instrucción limita lo que puede hacer el texto de un skill o de un archivo
+de contexto. No le muestra a una persona lo que ese texto dice. Por eso la plataforma
+también compara los skills, los archivos de contexto, la memoria propia de una persona
+y los archivos de proyecto con patrones de ataque conocidos, con el `ArtifactScanner`
+de `pydantic-ai-harness`:
+
+- texto que le dice al modelo que ignore sus instrucciones
+- texto que le da al modelo un nuevo papel
+- un comando que envía una credencial a una dirección
+- un comentario HTML, que una página renderizada oculta (solo en Markdown)
+- caracteres Unicode invisibles
+
+Solo ve los resultados quien puede cambiar la fuente: en la vista previa de la
+importación, en la página de un skill y en el editor de un archivo de contexto sus
+editores, en un cambio pendiente quien puede aplicarlo, en los detalles de un claim o
+de una nota la persona a quien pertenece, que también lo publica desde ahí, y en el
+editor de archivos de un proyecto cada miembro que puede editar el archivo. Cada
+resultado nombra el
+campo o el archivo, el tipo de patrón y el texto encontrado, de 80 caracteres como
+máximo.
+
+Un resultado es un aviso, nunca un rechazo. No se bloquea nada, el texto se guarda y
+se envía al modelo sin cambios, y no se guarda ningún resultado. El análisis lee los
+primeros 256 KiB de una fuente y lista 50 resultados como máximo. Pasado cualquiera de
+los dos límites, el aviso dice que no lo leyó o no lo listó todo.
+
+Una coincidencia no es un veredicto. En los skills incluidos, la galería y esta
+documentación, los patrones también coinciden con guías de API que envían una clave
+desde una variable de entorno, y con texto que cita un ataque para explicarlo. Que no
+haya resultados no significa que el texto sea seguro. La memoria compartida y un
+archivo de proyecto abierto solo para leerlo no se analizan.
 
 ## Matriz de controles { #controls-matrix }
 

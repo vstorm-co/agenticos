@@ -3,6 +3,7 @@
 Contains database operations for SyncSource entities.
 """
 
+from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -35,6 +36,22 @@ async def lock(db: AsyncSession, source_id: UUID) -> SyncSource | None:
         .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
+
+
+async def hold_key_share(db: AsyncSession, source_ids: Collection[UUID]) -> set[UUID]:
+    """Which of these sources exist, each held `FOR KEY SHARE` until the transaction ends.
+
+    What a claim naming the source takes for its foreign key, taken before it: a
+    deletion in flight is waited for, and the source is then missing here instead
+    of failing the claim.
+    """
+    rows = await db.scalars(
+        select(SyncSource.id)
+        .where(SyncSource.id.in_(source_ids))
+        .order_by(SyncSource.id)
+        .with_for_update(read=True, key_share=True)
+    )
+    return set(rows.all())
 
 
 async def get_all(

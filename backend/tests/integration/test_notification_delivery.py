@@ -15,10 +15,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.agents.spec import AgentSpec
 from app.core.config import settings
 from app.core.exceptions import AppException
+from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.announcement import Announcement
@@ -28,11 +30,18 @@ from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import deployment_settings_repo
+from app.schemas.room import RoomCreate
 from app.services.email.providers.base import SendResult
 from app.services.email.service import EmailKey
 from app.services.email.templates import render_email
-from app.services.notification_center import APPROVABLE_BY, APPROVABLE_CALLS
+from app.services.notification_center import (
+    APPROVABLE_BY,
+    APPROVABLE_CALLS,
+    NotificationCenterService,
+)
 from app.services.notification_delivery import NotificationDeliveryService
+from app.services.notifications import NotificationService
+from app.services.room import RoomService
 
 pytestmark = pytest.mark.anyio
 
@@ -674,6 +683,141 @@ class TestSendAndSettlePreference:
 
 
 class TestRenderDispatch:
+    @pytest.mark.security
+    @pytest.mark.parametrize("quoted", [False, True])
+    @pytest.mark.parametrize("own", [False, True])
+    async def test_room_approval_is_written_only_for_current_members(
+        self, db: AsyncSession, own: bool, quoted: bool
+    ) -> None:
+        """In the room, or in the chat where an agent works on the room's task."""
+        owner = await _user(db)
+        org = await _org(db, owner)
+        person = await _member(db, org, role="builder")
+        inside = await _member(db, org, role="admin")
+        await _user(db, is_app_admin=True)
+        ctx = AuthContext(user_id=person.id, organization_id=org.id, role="builder")
+        rooms = RoomService(db)
+        room = await rooms.create(
+            ctx, RoomCreate(name="Cases", visibility="private", member_ids=[inside.id])
+        )
+        call = await _own_platform_call(db, org, person)
+        if not own:
+            call.tool_id = "send_email"
+            call.platform_call = False
+            call.always_asks = False
+        call.tool_args = {"recipient": "private@example.com"}
+        run = await db.get(AgentRun, call.run_id)
+        agent = await db.get(Agent, call.agent_id)
+        assert run is not None and agent is not None
+        if quoted:
+            run.source_room_ids = [room.id]
+        else:
+            run.conversation_id = room.id
+            run.was_in_room = True
+        await db.flush()
+        notifications = NotificationService(db)
+        spec = AgentSpec(name=agent.name)
+        await notifications.approval_requested(run, agent=agent, spec=spec, approvals=[call])
+        rows = list(
+            await db.scalars(
+                select(Notification).where(
+                    Notification.organization_id == org.id,
+                    Notification.event_type == NotificationEventType.APPROVAL_REQUESTED.value,
+                )
+            )
+        )
+        assert {n.recipient_user_id for n in rows} == {person.id, inside.id}
+        assert all(n.render_context["approval_room_ids"] == [str(room.id)] for n in rows)
+        mine = next(row for row in rows if row.recipient_user_id == person.id)
+        assert (APPROVABLE_BY in mine.render_context) is own
+        center = NotificationCenterService(db)
+        assert (await center.gate_for(ctx, mine)).visible
+        await rooms.leave(ctx, room.id)
+        assert not (await center.gate_for(ctx, mine)).visible
+        inbox, _, _ = await center.list_inbox(ctx, after=None, limit=20)
+        assert mine.id not in [item.id for item in inbox]
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("linked", [True, False])
+    async def test_no_approval_is_written_when_the_asker_or_room_is_gone(
+        self, db: AsyncSession, linked: bool
+    ) -> None:
+        owner = await _user(db)
+        org = await _org(db, owner)
+        person = await _member(db, org, role="builder")
+        ctx = AuthContext(user_id=person.id, organization_id=org.id, role="builder")
+        rooms = RoomService(db)
+        room = await rooms.create(ctx, RoomCreate(name="Cases", visibility="private"))
+        call = await _own_platform_call(db, org, person)
+        run = await db.get(AgentRun, call.run_id)
+        agent = await db.get(Agent, call.agent_id)
+        assert run is not None and agent is not None
+        run.was_in_room = True
+        run.conversation_id = room.id if linked else None
+        await rooms.leave(ctx, room.id)
+        await NotificationService(db).approval_requested(
+            run, agent=agent, spec=AgentSpec(name=agent.name), approvals=[call]
+        )
+        assert (
+            await db.scalar(
+                select(Notification.id).where(
+                    Notification.organization_id == org.id,
+                    Notification.event_type == NotificationEventType.APPROVAL_REQUESTED.value,
+                )
+            )
+            is None
+        )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("reader", ["member", "owner", "former", "app_admin", "invalid"])
+    async def test_room_approval_email_rechecks_membership_before_rendering_arguments(
+        self, db: AsyncSession, reader: str
+    ) -> None:
+        owner = await _user(db)
+        org = await _org(db, owner)
+        inside = await _member(db, org, role="operator")
+        ctx = AuthContext(user_id=inside.id, organization_id=org.id, role="operator")
+        rooms = RoomService(db)
+        room = await rooms.create(ctx, RoomCreate(name="Refunds", visibility="private"))
+        recipient = inside
+        if reader == "owner":
+            recipient = owner
+        if reader == "app_admin":
+            recipient = await _user(db, is_app_admin=True)
+        now = datetime.now(UTC)
+        delivery = await _delivery(
+            db,
+            recipient=recipient,
+            organization_id=org.id,
+            event_type=NotificationEventType.APPROVAL_REQUESTED,
+            render_context={
+                "approval_room_ids": ["bad-id" if reader == "invalid" else str(room.id)],
+                "tools": "send_email",
+                "approvals_url": "https://app.example.com/runs",
+                "calls": [
+                    {"action": "Send email", "arguments": [{"value": "private@example.com"}]}
+                ],
+            },
+            claimed_at=now,
+            attempts=1,
+        )
+        if reader == "former":
+            await rooms.leave(ctx, room.id)
+        mail = _sent()
+        with patch(f"{MODULE}.get_email_service", mail):
+            outcome = await NotificationDeliveryService(db).send_and_settle(
+                delivery.id, claimed_at=now
+            )
+        if reader == "member":
+            assert outcome == "sent"
+            mail.return_value.send.assert_awaited_once()
+            assert "private@example.com" in str(
+                mail.return_value.send.call_args.kwargs["context"]["calls"]
+            )
+        else:
+            assert outcome == "skipped"
+            mail.return_value.send.assert_not_awaited()
+
     async def test_an_event_type_with_no_bespoke_template_uses_the_generic_fallback(self, db):
         """The stored value carries an origin here on purpose: this is a row of
         the shape written before `context_url` became a path, and nothing

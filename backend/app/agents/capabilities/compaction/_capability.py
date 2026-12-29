@@ -34,6 +34,7 @@ window the gauge showed at 77% sat beside a trigger that had noticed nothing.
 """
 
 import logging
+import math
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
@@ -197,6 +198,18 @@ class CompactionConfig(BaseModel):
         # as a one-line box: this is paragraphs, and it is read as much as it is
         # written.
         json_schema_extra={"x-advanced": True, "x-multiline": True},
+    )
+    trigger_tokens: int | None = Field(
+        title="Compact past this many tokens",
+        default=None,
+        ge=1_000,
+        description=(
+            "A fixed token count past which the history is compacted, whatever the "
+            "model's window. The lower of this and the share of the window applies, so "
+            "a model with a smaller window still compacts before it is full. Also what "
+            "the chat's context gauge divides by. Leave empty to compact at the share "
+            "of the window alone"
+        ),
     )
     context_window: int | None = Field(
         title="Context window override",
@@ -433,6 +446,11 @@ def build_strategy(
     its tiers until the history is under `max_fraction` of it.
     """
     window = config.context_window or recorded_window
+    if config.trigger_tokens is not None:
+        # `tiered` aims under `max_fraction` of its window, so the window that puts
+        # that aim at the fixed trigger - or the real one, where it is smaller.
+        fixed = math.ceil(config.trigger_tokens / config.max_fraction)
+        window = fixed if window is None else min(window, fixed)
 
     def clearing() -> ClearToolResults[Any]:
         return _ErrorPreservingClearToolResults(keep_pairs=config.keep_tool_pairs)
@@ -497,6 +515,10 @@ class CompactionTrigger(AbstractCapability[Any]):
     fraction: float
     context_window: int | None = None
     fallback_context_window: int = DEFAULT_CONTEXT_WINDOW
+    limit_tokens: int | None = None
+    """A fixed count past which to compact, whatever the window. The lower of this
+    and `fraction` of the window applies: a fixed number alone would let a model
+    with a smaller window fill it and be refused by its provider first."""
 
     def window(self, model: AbstractModel) -> int:
         """The window `fraction` is of, for a request to `model`."""
@@ -507,7 +529,8 @@ class CompactionTrigger(AbstractCapability[Any]):
 
     def limit(self, model: AbstractModel) -> int:
         """The token count past which a request to `model` is compacted."""
-        return max(1, int(self.window(model) * self.fraction))
+        by_window = max(1, int(self.window(model) * self.fraction))
+        return by_window if self.limit_tokens is None else min(self.limit_tokens, by_window)
 
     async def prepare_model_request(
         self, ctx: RunContext[Any], request_context: ModelRequestContext
@@ -528,6 +551,7 @@ def build_trigger(
         fraction=config.max_fraction,
         context_window=config.context_window or recorded_window,
         fallback_context_window=config.fallback_context_window,
+        limit_tokens=config.trigger_tokens,
     )
 
 
@@ -715,11 +739,17 @@ class MeteredCompaction(WrapperCapability[AgentDepsT]):
         """
         if not isinstance(self.wrapped, SummarizingCompaction | TieredCompaction):
             return False
-        window = None if self.trigger is None else self.trigger.context_window
         overhead = None if self.gauge is None else self.gauge.overhead
-        if self.trigger is None or not window or not overhead:
+        if self.trigger is None or not overhead:
             return False
-        trigger = int(window * self.trigger.fraction)
+        window = self.trigger.context_window
+        limits = [] if not window else [int(window * self.trigger.fraction)]
+        if self.trigger.limit_tokens is not None:
+            limits.append(self.trigger.limit_tokens)
+        if not limits:
+            return False
+        trigger = min(limits)
+        window = window or trigger
         if overhead < trigger:
             return False
         if self._said_it_cannot:

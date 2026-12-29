@@ -43,8 +43,9 @@ from app.db.models.skill_version import (
     SkillFork,
     SkillVersion,
     SkillVersionSource,
+    VersionOrigin,
 )
-from app.repositories import member_repo, skill_repo, skill_version_repo
+from app.repositories import member_repo, skill_github_repo, skill_repo, skill_version_repo
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_version import (
     PersonRef,
@@ -120,6 +121,24 @@ class SkillVersionService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    async def refuse_linked(self, skill: Skill) -> None:
+        """Refuse a change made here to a main line that follows a GitHub repository.
+
+        Raises:
+            ConflictError: The skill is linked. Its forks are edited as any other's.
+        """
+        source = await skill_github_repo.get(
+            self.db, skill.id, organization_id=skill.organization_id
+        )
+        if source is not None:
+            raise ConflictError(
+                message=(
+                    f"'{skill.name}' follows {source.repository} on GitHub, so its main line "
+                    "is not changed here. Change a fork of it, or unlink it first."
+                ),
+                details={"reason": "github_linked", "repository": source.repository},
+            )
+
     async def record_main(
         self,
         ctx: AuthContext,
@@ -129,15 +148,24 @@ class SkillVersionService:
         proposal_id: UUID | None = None,
         restored_from_id: UUID | None = None,
         merged_from_id: UUID | None = None,
+        origin: VersionOrigin | None = None,
     ) -> SkillVersion:
         """Record the `skills` row as it stands now as the next main version.
 
         Locks the row, which also re-reads it with its files: the version is what
         the row says once every write before this one in the transaction landed.
+
+        Every change of main ends here, so this is what keeps a linked one GitHub's:
+        only a version with an `origin` is recorded on it.
+
+        Raises:
+            ConflictError: The skill follows a GitHub repository, and this is not from it.
         """
         locked = await skill_repo.lock(self.db, skill.id)
         if locked is None:
             raise NotFoundError(message="Skill not found", details={"skill_id": skill.id})
+        if origin is None:
+            await self.refuse_linked(locked)
         manifest, bodies = manifest_of(
             (
                 (resource.name, resource.description, resource.content)
@@ -171,6 +199,7 @@ class SkillVersionService:
             library_fingerprint=(
                 locked.library_fingerprint if source is SkillVersionSource.LIBRARY else None
             ),
+            origin=origin,
             created_by_user_id=ctx.user_id,
         )
         await skill_repo.update(
@@ -345,6 +374,7 @@ class SkillVersionService:
                     others.get(version.merged_from_id) if version.merged_from_id else None
                 ),
                 proposal_id=version.proposal_id,
+                origin=version.origin,
                 created_by=(
                     people.get(version.created_by_user_id) if version.created_by_user_id else None
                 ),

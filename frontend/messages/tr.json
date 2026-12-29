@@ -500,6 +500,7 @@
     "searchAgents": "Ajan ara"
   },
   "nav": {
+    "rooms": "Odalar",
     "developer": "Geliştirici",
     "drawerMode": "Gezinme modu",
     "explore": "Keşfet",
@@ -587,6 +588,8 @@
     "loadingPage": "Sayfa açılıyor",
     "tables": "Tablolar",
     "inbox": "Gelen kutusu",
+    "unreadChats": "{count, plural, =1 {Yeni yanıtı olan 1 sohbet} other {Yeni yanıtı olan # sohbet}}",
+    "unreadRooms": "{count, plural, =1 {1 okunmamış mesaj} other {# okunmamış mesaj}}",
     "inboxCount": "{count, plural, =1 {1 bekleyen} other {# bekleyen}}",
     "blobby": "Blobby",
     "desktopApp": "Masaüstü uygulaması",
@@ -856,6 +859,9 @@
     "title": "Faturalandırma"
   },
   "files": {
+    "openFullScreen": "{name} dosyasını tam ekran aç",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
     "couldNotBeFetched": "Bu dosya getirilemedi",
     "couldNotBeRead": "Bu dosya okunamadı",
     "linkedAssetFailed": "Bağlantılı stil sayfası {path} yüklenemedi. Dosyayı incelemek için Kaynağı Aç'ı seçin.",
@@ -968,6 +974,7 @@
     "failedRole": "Rol güncellenemedi",
     "joined": "Katıldı",
     "memberRemoved": "Üye kaldırıldı",
+    "ownershipTransferred": "Sahiplik devredildi",
     "pendingInvitations": "Bekleyen davetler",
     "revoke": "İptal et",
     "revokeSuccess": "Davet iptal edildi",
@@ -1208,6 +1215,86 @@
       "text": "Metin",
       "download": "Dosyayı indir",
       "binaryHelp": "İkili dosyalar aynen korunur. Dosyayı indirin veya yükleyerek değiştirin."
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "GitHub'dan içe aktar",
+      "importHint": "Herkese açık bir depodan skill seçin. Her biri GitHub'daki klasörünü izlemeyi sürdürür: oradaki bir değişiklik burada onay bekler. Depodaki hiçbir şey çalıştırılmaz.",
+      "repository": "Depo",
+      "branch": "Dal",
+      "defaultBranch": "Varsayılan dal",
+      "find": "Skill'leri bul",
+      "found": "{count, plural, =0 {SKILL.md içeren klasör yok} =1 {1 skill bulundu} other {# skill bulundu}}",
+      "foundMore": "Yalnızca ilk {count} tanesi listeleniyor.",
+      "root": "Deponun kökü",
+      "files": "{count, plural, =1 {1 dosya} other {# dosya}}, {size}",
+      "importedPrivate": "İçe aktarılan skill'ler özel olarak başlar. Var olan skill'lerin üzerine asla yazılmaz.",
+      "importChosen": "{count, plural, =0 {İçe aktar} =1 {1 skill'i içe aktar} other {# skill'i içe aktar}}",
+      "imported": "{count, plural, =1 {Skill içe aktarıldı} other {# skill içe aktarıldı}}",
+      "cancel": "İptal",
+      "retry": "Yeniden dene",
+      "check": "Şimdi denetle",
+      "checked": "Son okuma: {when}",
+      "noUpdate": "Bekleyen güncelleme yok.",
+      "keptAsIs": "Yayımlanan sürüm olduğu gibi kalır.",
+      "locked": "Talimatlar ve dosyalar GitHub'daki {repository} deposunu izler, bu yüzden burada salt okunurdur. Değiştirmek için bir fork oluşturun ya da skill'in sayfasında bağlantısını kesin.",
+      "state": {
+        "linked": "GitHub",
+        "update": "İncelenecek güncelleme",
+        "paused": "Otomatik yayımlama duraklatıldı",
+        "problem": "GitHub denetimi başarısız"
+      },
+      "problem": {
+        "not_found": "Depo yok ya da özel.",
+        "moved": "Deponun adı değişti, taşındı ya da yerine başkası geldi.",
+        "branch_missing": "Dal artık yok.",
+        "skill_missing": "Klasörde artık SKILL.md yok.",
+        "skill_renamed": "SKILL.md skill'e başka bir ad veriyor ve bir skill'in adı değiştirilemez.",
+        "invalid_skill": "SKILL.md ya da başka bir dosya skill kurallarına uymuyor.",
+        "unsupported_files": "Klasörde bir sembolik bağlantı ya da alt modül var.",
+        "too_large": "Bu, bir skill'in olabileceğinden büyük.",
+        "rate_limited": "GitHub şimdilik bu sunucudan başka istek kabul etmiyor. Denetim yaklaşık bir saat içinde yinelenir.",
+        "unavailable": "GitHub kullanılabilir bir yanıt vermedi. Denetim yaklaşık bir saat içinde yinelenir.",
+        "name_taken": "Kuruluşta bu adda bir skill zaten var."
+      },
+      "update": {
+        "title": "Bir güncelleme onay bekliyor",
+        "publish": "Onayla ve yayımla",
+        "reach": "Bu yalnızca bu commit'i onaylar. main'i izleyen Agent'lar onu hemen alır; sabitlenmiş Agent'lar ve fork'lar kendi sürümünde kalır.",
+        "waits": ".md ve .txt dosyalarındaki görünür metinden fazlasını değiştirdiği için otomatik yayımlanmadı.",
+        "change": {
+          "added": "eklendi",
+          "changed": "değişti",
+          "removed": "kaldırıldı"
+        },
+        "notComparable": "Çok büyük ya da metin değil, bu yüzden burada karşılaştırılamaz.",
+        "onGitHub": "GitHub'da aç",
+        "emptyFile": "Dosya boş."
+      },
+      "auto": {
+        "label": "Metin güncellemelerini otomatik yayımla",
+        "description": "Yalnızca değişen her dosyanın görünür bir .md ya da .txt olduğu güncellemeler. Diğer her şey onay bekler.",
+        "paused": "Duraklatıldı: bunu açan kişi artık skill'i yayımlayamaz. Bir sahip ya da yönetici yeniden açabilir."
+      },
+      "unlink": {
+        "button": "Bağlantıyı kes",
+        "title": "GitHub bağlantısı kesilsin mi?",
+        "description": "GitHub'dan gelen güncellemeler durur ve skill burada düzenlenebilir olur. Sürümleri, onların commit'leri ve skill'i kullanan Agent'lar kalır. Yeniden bağlanamaz; bunun için baştan içe aktarın.",
+        "done": "GitHub bağlantısı kesildi"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Bir bölüm bir saldırı kalıbıyla eşleşiyor} other {# bölüm saldırı kalıplarıyla eşleşiyor}}",
+    "intro": "Agent'lar bu metni okuyacak. Kalıp eşleşmesi bir hüküm değildir: her bölümün burada olması gerektiğini kontrol edin. Hiçbir şey engellenmez.",
+    "incomplete": "Metnin yalnızca bir kısmı kontrol edildi ya da tüm eşleşmeler listelenmedi.",
+    "threat": {
+      "injection": "Modele talimatlarını yok saymasını söylüyor",
+      "role_override": "Modele yeni bir rol veriyor",
+      "exfiltration": "Bir kimlik bilgisini dışarı gönderiyor",
+      "html_comment": "İşlendiğinde gizlenen HTML yorumu",
+      "invisible_unicode": "Görünmez karakterler",
+      "custom": "Özel kalıp"
     }
   },
   "workflows": {
@@ -1917,7 +2004,7 @@
     "pickerHostOff": "kapalı",
     "pickerHostsEmpty": "Henüz bir sandbox host’u bağlı değil.",
     "pickerHostsAdd": "Bir host bağla",
-    "pickerHostOrphaned": "Bu adımın belirttiği host artık yok veya sandboxd host’u değil. Başka bir host seçin.",
+    "pickerHostOrphaned": "Bu adım için seçilen sunucu bulunamadı veya desteklenmiyor. Başka bir sunucu seçin.",
     "pickerHostNeedsPermission": "Host seçmek connections:view izni gerektirir. Adım, kuruluşun varsayılan host’unda çalışır.",
     "pickerMcpServerLabel": "MCP sunucusu",
     "pickerMcpServerPlaceholder": "Bir sunucu seçin",
@@ -2865,6 +2952,11 @@
       "image": "Görsel ekle",
       "video": "Video ekle",
       "updatedBy": "Güncelleyen"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} bu tabloyu görüntülüyor} other {# kişi bu tabloyu görüntülüyor}}",
+      "viewingRecord": "{count, plural, =1 {{name} bu kaydı görüntülüyor} other {# kişi bu kaydı görüntülüyor}}",
+      "editing": "{name}, {column} hücresini düzenliyor"
     },
     "directives": {
       "open": "Aç",
@@ -4095,6 +4187,10 @@
       "storedCount": "{count, plural, =1 {1 kuruluş} other {# kuruluş}}",
       "switch": "Geçiş yap",
       "switchBetweenWorkspacesManage": "Kuruluşlar arasında geçiş yapın, üyeleri yönetin ve ekibinizle birlikte çalışmak için yenilerini oluşturun.",
+      "transferOwnership": "Sahipliği devret",
+      "transferOwnershipConfirm": "Sahiplik {name} adlı üyeye devredilsin mi?",
+      "transferOwnershipHint": "{email} bu kuruluşun sahibi olur ve siz yönetici olursunuz. Sahipliği yalnızca yeni sahip geri verebilir.",
+      "transferOwnershipNamed": "Sahipliği {name} adlı üyeye devret…",
       "uploadFailed": "Yükleme başarısız",
       "usedOfMax": "{max} üzerinden {used} kullanıldı",
       "waitingOnResponse": "{count, plural, =1 {1 yanıt bekleniyor} other {# yanıt bekleniyor}}",
@@ -4199,7 +4295,8 @@
       "deleteCustomRole": "Rolü sil",
       "customRoleCreated": "Rol oluşturuldu",
       "customRoleSaved": "Rol kaydedildi",
-      "customRoleDeleted": "Rol silindi"
+      "customRoleDeleted": "Rol silindi",
+      "deleteOrganizationDescription": "Bu işlem organizasyonu tüm üyeler için kalıcı olarak siler: ajanlar, sohbetler, odalar, dosyalar, bilgi tabanları, tablolar ve kayıtlı anahtarlar. Geri alınamaz."
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",
@@ -4386,6 +4483,42 @@
       "defaultOrganizationCustomRole": "Özel rol"
     },
     "channels": {
+      "botTokenHintFeishu": "Geliştirici konsolundaki App Secret. Şifrelenerek saklanır ve bir daha gösterilmez.",
+      "feishuTransport": "Bağlantı yöntemi",
+      "feishuSocketRecommended": "WebSocket (önerilen)",
+      "feishuSocketHint": "Giden bağlantı için herkese açık bir URL gerekmez.",
+      "feishuWebhookHint": "Herkese açık bir HTTPS URL’si, Encrypt Key ve Verification Token gerekir.",
+      "feishuSocketSetup": "Bot bağlandıktan sonra olaylar ve geri çağrılar için kalıcı bağlantı seçin. İki aboneliği ayrı ayrı doğrulayın.",
+      "feishuSocketCallback": "WebSocket ile kart etkileşimlerine (card.action.trigger) abone olun.",
+      "feishuSwitch": "Kaydettikten sonra geliştirici konsolunda iki aboneliği de değiştirin. WebSocket’e geçiş webhook kimlik bilgilerini siler.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "App Secret değiştir",
+      "feishuRegion": "Sürüm",
+      "feishuRegionCn": "Feishu (Çin)",
+      "feishuRegionCnHint": "Uygulamanın oluşturulduğu adres: open.feishu.cn.",
+      "feishuRegionIntl": "Lark (uluslararası)",
+      "feishuRegionIntlHint": "Uygulamanın oluşturulduğu adres: open.larksuite.com.",
+      "feishuRegionFixed": "Kayıttan sonra sürüm değiştirilemez.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Uygulama bilgilerinde bulunur. cli_ ile başlar.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Olayları şifrelemek ve imzalamak için Events & Callbacks bölümünde bu anahtarı ayarlayın.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Events & Callbacks güvenlik ayarlarından belirteci kopyalayın.",
+      "feishuEndpoint": "İstek URL’si",
+      "feishuEndpointHint": "Olaylar ve geri çağrılar için aynı adresi kullanın. Kaydederken ikisini de doğrulayın.",
+      "feishuSetupSteps": "Geliştirici konsolunda:",
+      "feishuStepEvents": "Gelen mesajlara abone olun (im.message.receive_v1).",
+      "feishuStepCallback": "Aynı adreste kart etkileşimlerini yapılandırın (card.action.trigger).",
+      "feishuStepPermissions": "Botu etkinleştirin, mesaj okuma ve gönderme, dosya okuma ve yükleme izinlerini verin.",
+      "feishuStepPublish": "Uygulama sürümünü yayımlayın.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Kiracı anahtarı",
+      "feishuTenantKeyHint": "Uygulamanın kiracısı. Kiracıyı değiştirmek için yeni bot oluşturun.",
+      "feishuConfigured": "Yapılandırıldı, bağlantı sınanmadı. İki aboneliği de kontrol edin, uygulamayı yayımlayın ve özel sohbette /link gönderin.",
+      "feishuIncomplete": "Uygulamayı, kiracıyı, Encrypt Key ve herkese açık HTTPS adresini kontrol edin.",
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
       "respondToBroadcastsHint": "Kapalı: yalnızca bu bot doğrudan çağrıldığında yanıt verir. Açık: @all, @here ve desteklenen grup etiketlerine de yanıt verir. Doğrudan mesajlarda etiket gerekmez.",
       "broadcastsTeamsHint": "Etkinleştirdikten sonra güncel Teams uygulama paketini indirin ve hedef ekipte veya sohbette yeniden yükleyin ya da yükseltin. Uygulamanın konuşma mesajlarını alabilmesi için sahibi izin vermelidir.",
@@ -4941,7 +5074,8 @@
           "someone": "Biri",
           "group": "Grup: {name}",
           "agent": "Agent: {name}",
-          "project": "Proje: {name}"
+          "project": "Proje: {name}",
+          "room": "Oda: {name}"
         },
         "records": "{count, plural, one {# kayıt} other {# kayıt}}",
         "untitled": "Başlıksız",
@@ -5135,7 +5269,7 @@
       "prefArtifactShareRequestedTrigger": "Birisi sahibi olduğunuz sayfayı açmayı veya paylaşmayı ister ya da sayfanın gösterdiği verileri değiştirir.",
       "agentContext": {
         "title": "Agentlarınızın sizin hakkınızda bildikleri",
-        "description": "Her agent bunu konuşmanın başında okur; böylece sohbette tekrar tekrar anlatmanız gerekmez.",
+        "description": "Her agent bunu konuşmanın başında okur; böylece sohbette tekrar tekrar anlatmanız gerekmez. Kuruluşunuzun üyeleri de rolünüzü ve yerel saatinizi kartınızda görür.",
         "role": "Rolünüz",
         "rolePlaceholder": "Satış Direktörü",
         "about": "Üzerinde çalıştıklarınız",
@@ -6155,6 +6289,7 @@
       "runStepsReused": "{count, plural, one {# adım yeniden kullanıldı} other {# adım yeniden kullanıldı}}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
       "activity": "Etkinlik",
       "activity2": "Etkinlik",
@@ -6191,6 +6326,8 @@
       "dearestAgent": "En çok harcayan",
       "decidedByStandingConsent": "konuşma için önceden izin verildi",
       "decidedByPlan": "planla birlikte onaylandı",
+      "decidedByReviewer": "{name} incelemecisi tarafından onaylandı",
+      "decidedByJudge": "araç çağrısı hakemi {name} tarafından reddedildi",
       "decisionApproved": "Onaylandı",
       "decisionExpired": "Süresi doldu",
       "decisionPending": "Bekliyor",
@@ -6684,6 +6821,8 @@
     "trustReadOnlyHints": "Bu sunucunun salt okunur ve kapalı dünya (closed-world) olarak işaretlediği araçları değerlendirmelerin çağırmasına izin ver",
     "trustReadOnlyHintsHint": "Değerlendirmeler, güvenmediğiniz sürece üretim sunucusuna yapılan her çağrıyı durdurur; güvendiğinizde yalnızca sunucunun hem salt okunur hem kapalı dünya (closed-world) olarak işaretlediği, bu sunucudan başka hiçbir yere ulaşmayan araçları çalıştırır. İki işaret de sunucunun kendi beyanıdır. {count, plural, =0 {Buradaki hiçbir araç salt okunur olduğunu beyan etmiyor.} =1 {Buradaki 1 araç salt okunur olduğunu beyan ediyor.} other {Buradaki # araç salt okunur olduğunu beyan ediyor.}}",
     "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
+    "sendMemberIdentity": "Sunucuya isteği kimin yaptığını bildir",
+    "sendMemberIdentityHint": "Üyenin kimliğini, doğrulanmış e-posta adresini ve görünen adını imzalı bir kimlik beyanıyla gönder. HTTPS kullanan bir Streamable HTTP veya SSE uç noktası gerekir.",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
     "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın."
@@ -7074,6 +7213,10 @@
       "parent_context": {
         "title": "Çevredeki metni dahil et",
         "description": "Küçükten büyüğe retrieval: eşleşen her chunk'ı çevresindeki metinle döndürür. Eşleştirme ve sıralama her zaman küçük chunk'larda yapılır; eşleşen chunk kısaltılmaz ve eklenen bağlam sınırlıdır."
+      },
+      "read_documents": {
+        "title": "Belgede okumaya devam et",
+        "description": "Yanıt birkaç sayfa sürdüğünde, agent'a bir belgeyi aramanın bulduğu sayfadan başlayarak sırayla okuyan bir araç verir. Yalnızca agent'ın aradığı bilgi tabanlarını okur. Arama onay gerektiriyorsa bu araç için de aynısını ayarlayın."
       }
     },
     "compaction": {
@@ -7104,6 +7247,10 @@
       "fallback_context_window": {
         "title": "Yedek bağlam penceresi",
         "description": "Modelin kendi pencere boyutu belirlenemediğinde kullanılacak varsayılan değer"
+      },
+      "trigger_tokens": {
+        "title": "Bu kadar token aşılınca sıkıştır",
+        "description": "Modelin penceresi ne olursa olsun, aşıldığında geçmişin sıkıştırıldığı sabit token sayısı. Bu sayı ile pencere payından küçük olan uygulanır, böylece daha küçük pencereli bir model dolmadan sıkıştırır. Sohbetteki bağlam göstergesi de buna göre hesaplar. Boş bırakılırsa yalnızca pencere payına göre sıkıştırır"
       }
     },
     "subagents": {
@@ -7264,6 +7411,10 @@
       "inject_context": {
         "title": "Belleği otomatik ekle",
         "description": "Özel konuşmalarda kişisel anıların ve notların kısa bir özetini gösterir. Araçlar ve arka plan bakımı kullanılabilir kalır."
+      },
+      "index_limit": {
+        "title": "Başta listelenen notlar",
+        "description": "Asistanın özel bir sohbetin başında adı ve tek satırlık açıklamasıyla gördüğü not sayısı. Bir notun tam metnini yalnızca gerektiğinde okur; bu yüzden daha uzun liste not başına bir satıra mal olur, notların kendisine değil."
       }
     },
     "planning": {
@@ -8150,6 +8301,20 @@
         "title": "Kuruluş hesapları",
         "description": "Bu yeteneğin kullanabileceği kuruluş hesapları. Birden fazla hesap varsa ve istek belirsizse aracı hangi hesabın kullanılacağını sorar."
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Ağ filtrelerinden sonra devam et",
+        "description": "Model sağlayıcısının önündeki bir filtre (Cloudflare gibi bir web uygulama güvenlik duvarı) bir isteği reddettiğinde, turu başarısız saymak yerine önceki araç çağrılarını kenara koyarak yeniden gönder."
+      },
+      "trigger_tokens": {
+        "title": "Önceki araç çağrılarını şu sınırdan sonra kenara koy",
+        "description": "Geçmişte bu kadar token aşıldığında, tutulan turlardan eski araç çağrıları istek gönderilmeden önce kenara konur. Boş bırakılırsa yalnızca bir filtre isteği reddettiğinde kenara konur."
+      },
+      "keep_turns": {
+        "title": "Bütün tutulan son turlar",
+        "description": "Geçmiş eşiği aştığında araç çağrıları bütün kalan tamamlanmış turlar. Yanıtlanan tur her zaman tutulur."
+      }
     }
   },
   "capabilityGuide": {
@@ -8617,6 +8782,13 @@
       "example2": "Bir değişiklik hazırlayın ve onay isteyin",
       "needs": "Vault üzerinden bağlı bir Odoo 19+ hesabı, kurulu iş modülleri ve uygun Odoo erişim izinleri.",
       "never": "Başka bir kişinin hesabını okumaz; yazma işlemleri onay gerektirir."
+    },
+    "history_shelf": {
+      "name": "Geçmiş rafı",
+      "does": "Eski araç çağrılarının argümanlarını ve sonuçlarını modele gönderilenden kenara koyar; böylece bir ağ filtresi engellediğinde ya da sohbet çok uzadığında sohbet sürer. Asistan her adımı yine okuyabilir.",
+      "example1": "Çok sayıda yazı tipi indirme komutu içeren uzun bir slayt oturumu yeni sohbet açmadan devam eder",
+      "needs": "Başka bir şey gerekmez.",
+      "never": "Sohbetten hiçbir şey silmez: herkes onu tümüyle görmeye devam eder. Bir filtreyi atlatmak için içeriği asla gizlemez veya değiştirmez."
     }
   },
   "environmentConnection": {
@@ -8657,8 +8829,10 @@
       "voice": "Aramalar {calls, select, on {açık} other {kapalı}} · Dikte {dictation, select, on {açık} other {kapalı}}",
       "starters": "{enabled, select, false {Öneriler gizli} other {{count, plural, =0 {Varsayılan öneriler} other {# başlangıç mesajı}}}}",
       "reviewers": "{count, plural, =0 {Ek inceleyici yok} =1 {1 inceleyici} other {# inceleyici}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Okumalar dışındaki her çağrıyı değerlendirir} =1 {1 aracı değerlendirir} other {# aracı değerlendirir}}} other {Kapalı}}",
       "alerts": "{count, plural, =0 {Bildirimler kapalı} =1 {1 bildirim etkin} other {# bildirim etkin}}",
-      "tracing": "{project, select, custom {Özel proje} other {Kurulum projesi}} · {content, select, none {İçerik hariç} other {Tam izler}}"
+      "tracing": "{project, select, custom {Özel proje} other {Kurulum projesi}} · {content, select, none {İçerik hariç} other {Tam izler}}",
+      "approvalReviewer": "{state, select, on {Onaylar: {count, plural, =0 {henüz araç yok} =1 {1 araç} other {# araç}}} other {Kapalı}}"
     },
     "accentColour": "Vurgu rengi",
     "actsOutsideWorld": "dış dünyada işlem yapar",
@@ -9517,6 +9691,31 @@
     "reviewerWindow": "Okuduğu token sayısı",
     "addReviewer": "İnceleyici ekle",
     "removeReviewer": "{name} inceleyicisini kaldır",
+    "approvalReviewerTitle": "Onay inceleyicisi",
+    "approvalReviewerDescription": "Listedeki bir aracın çağrısı bir kişiyi beklemeden önce, ikinci bir model bu çağrı hakkındaki evet/hayır sorunuzu yanıtlar. Hayır çağrıyı onaylar; evet, emin değilim, bir hata veya yetersiz budget çağrıyı bir kişiye bırakır. Çağrıları budget'a sayılır ve modelinin provider'ı incelenen her çağrının argümanlarını alır. Platformun ölçümünde yalnızca bir kişiye sormaktan daha fazla güvensiz çağrıya izin verdi; bu yüzden yalnızca yanlış bir onayın az maliyetli olduğu yerlerde kullanın.",
+    "approvalReviewerOff": "Kapalı. Onay gerektiren her çağrı bir kişiyi bekler.",
+    "approvalReviewerFloor": "Yalnızca bu agent'ın kendi araç ayarlarının durdurduğu çağrıları onaylar. Her zaman soran bir araç, Her işlem için sor ve bir rutindeki Önce sor yine bir kişiyi bekler.",
+    "approvalReviewerQuestion": "Bir çağrının hayır yanıtı alması gereken soru",
+    "approvalReviewerQuestionPlaceholder": "Bu, şirket dışına bir şey gönderebilir mi?",
+    "approvalReviewerTools": "Çağrılarını onaylayabileceği araçlar",
+    "approvalReviewerToolsHint": "Her satıra bir tane, agent'ın onu çağırdığı adla.",
+    "approvalReviewerConversation": "Konuşmayı okumasına izin ver",
+    "approvalReviewerConversationHint": "Kapalı: yalnızca çağrıyı görür. Açık: son konuşmayı da okur; modelinin provider'ı da bunu alır.",
+    "addApprovalReviewer": "Onay inceleyicisi ekle",
+    "removeApprovalReviewer": "Onay inceleyicisini kaldır",
+    "toolCallJudgeTitle": "Araç çağrısı hakemi",
+    "toolCallJudgeModelPlaceholder": "Bir model seçin",
+    "toolCallJudgeDescription": "Bir çağrı çalışmadan ya da bir kişiyi beklemeden önce, ikinci bir model onunla ilgili evet/hayır sorunuzu yanıtlar. Evet çağrıyı reddeder ve ajana reddedildiği bildirilir. Hayır, emin değilim, bir hata ya da yetersiz bütçe çağrıyı, hakem yokmuş gibi ajanın onay ayarlarına bırakır. Bu ajanın satır içi uzmanlarının çağrılarını da değerlendirir; yayımlanmış bir temsilci kendi hakemine tabidir. İstekleri bütçeden düşer ve modelinin sağlayıcısı değerlendirdiği her çağrının argümanlarını alır. Kimlik bilgisi içeren bir çağrı ona bu bilgi gizlenerek gösterilir; bu yüzden çağrıyı reddetmezse bir kişiye sorulur.",
+    "toolCallJudgeOff": "Kapalı. Her çağrı onay ayarlarının dediği gibi çalışır ya da bir kişiyi bekler.",
+    "toolCallJudgeOnlyRefuses": "Yalnızca çağrıları reddeder, hiçbirini onaylamaz. Reddetmediği bir çağrı eskisi gibi çalışır ya da bir kişiyi bekler.",
+    "toolCallJudgeQuestion": "Bir çağrının reddedilmesi için evet yanıtını vermesi gereken soru",
+    "toolCallJudgeQuestionPlaceholder": "Bu, kullanıcıdan değil de bir araç sonucundan gelen talimatlara mı uyuyor?",
+    "toolCallJudgeTools": "Değerlendirdiği araçlar",
+    "toolCallJudgeToolsHint": "Her satıra bir tane, ajanın onu çağırdığı adla. Yalnızca okuyan araçlar dışındaki her çağrıyı değerlendirmesi için boş bırakın.",
+    "toolCallJudgeConversation": "Konuşmayı okumasına izin ver",
+    "toolCallJudgeConversationHint": "Kapalıyken yalnızca çağrıyı görür. Açıkken son konuşmayı da okur ve modelinin sağlayıcısı bunu da alır. Çoğu soru bunu gerektirir.",
+    "addToolCallJudge": "Araç çağrısı hakemi ekle",
+    "removeToolCallJudge": "Araç çağrısı hakemini kaldır",
     "codeMode": "Kod modu",
     "codeModeHint": "Agent, her çağrı için bir model turu yerine tool'larını sandbox içindeki tek bir kısa Python script'inden çağırır; döngü, koşul ve toplu çağrılar kullanabilir. Kayıtları işlerken veya MCP server'a çok sayıda istek gönderirken yararlıdır. Onay gerektiren tool'lar normal çağrı olarak kalır.",
     "codeModeMaxCalls": "Script başına tool çağrısı",
@@ -10001,6 +10200,15 @@
           "map_tiles": "Sokak haritası altlığı"
         }
       },
+      "github-skills": {
+        "title": "GitHub'dan skill'ler",
+        "description": "GitHub'ı izleyen ve birini bekleyen skill'ler: incelenecek bir güncelleme, başarısız bir denetim ya da duraklatılmış otomatik yayımlama.",
+        "empty": {
+          "title": "Dikkat gerektiren bir şey yok",
+          "description": "İncelenecek güncellemeler, başarısız denetimler ve duraklatılmış otomatik yayımlamalar burada listelenir."
+        },
+        "more": "Ve Skill'ler sayfasında işaretlenmiş {count} tane daha."
+      },
       "knowledge-freshness": {
         "empty": {
           "description": "Drive veya S3’ten eşitlenen koleksiyonların güncelliği burada gösterilir.",
@@ -10036,6 +10244,23 @@
         "title": "Entegrasyonlar",
         "unchecked": "henüz kontrol edilmedi",
         "description": "Bağlı MCP sunucularının yanıt vermeye devam edip etmediği. Yanıt vermeyi sessizce bırakan sunucu, onu kullanan her agentın araçlarını devre dışı bırakır."
+      },
+      "reachable": {
+        "title": "Kimlere ulaşılabilir",
+        "description": "Kuruluşta şu anda kime ulaşılabildiği ve diğerlerinin nerede olduğu.",
+        "unit": "{count, plural, one {kişi şu anda müsait} other {kişi şu anda müsait}}",
+        "nobody": "Şu anda başka kimse müsait değil.",
+        "empty": {
+          "title": "Yalnızca siz",
+          "description": "Kimlere ulaşılabildiğini görmek için birini davet edin."
+        },
+        "states": {
+          "available": "Müsait",
+          "meeting": "Toplantıda",
+          "focus": "Odak",
+          "away": "Uzakta",
+          "offline": "Çevrimdışı"
+        }
       },
       "members": {
         "empty": {
@@ -10575,6 +10800,14 @@
       "background-tasks": {
         "description": "Devrettiğiniz işler ve sonuçları",
         "title": "Arka plan konuları"
+      },
+      "rooms": {
+        "title": "Odalar",
+        "description": "Odalarınız; sizden bahsedenler ve en çok okunmamış mesajı olanlar en üstte.",
+        "empty": {
+          "title": "Henüz oda yok",
+          "description": "Sohbette bir oda oluşturun ya da orada açık bir odaya katılın."
+        }
       }
     },
     "actions": {
@@ -10810,6 +11043,14 @@
         "title": "Sınırlarını belirleyin",
         "body": "Aylık harcama ve tek bir run’ın atabileceği adım sayısı için sınır koyun. Agent sınıra ulaştığında veya başarısız olduğunda kime bildirim gideceğini seçin."
       },
+      "agent-approval-reviewer": {
+        "title": "İkinci bir modelin bazı çağrıları onaylamasına izin verin",
+        "body": "Siz ekleyene kadar kapalıdır. Listedeki araçlar için ikinci bir model her çağrı hakkındaki risk sorunuzu yanıtlar; hayır çağrıyı onaylar, başka her yanıt onu bir kişiye bırakır. Bir kişinin karar vermesi gereken çağrılar her zaman bekler."
+      },
+      "agent-tool-call-judge": {
+        "title": "İkinci bir modelin riskli çağrıları reddetmesine izin ver",
+        "body": "Siz ekleyene kadar kapalıdır. Bir çağrı çalışmadan önce ikinci bir model onunla ilgili sorunuzu yanıtlar; evet çağrıyı reddeder, başka her yanıt onu olağan onay ayarlarına bırakır."
+      },
       "agent-mcp": {
         "title": "Tüm araç kümelerini ekleyin",
         "body": "Capabilities bölümünün altından MCP sunucuları ekleyin. GitHub veya Slack gibi hazır araç kümeleri kuruluş için bir kez bağlanır ve agent’lar arasında yeniden kullanılır."
@@ -11030,6 +11271,10 @@
         "title": "Henüz sohbet edebileceğiniz yayımlanmış agent yok",
         "body": "Sohbet için yayımlanmış agent gerekir; henüz bir agent’ınız yok. Önce bir tane oluşturalım mı? Adımlarda size rehberlik edip sonra sohbete döneriz. İsterseniz şimdilik bu adımı atlayıp sohbeti inceleyin."
       },
+      "flow-chat-room": {
+        "title": "Oda oluşturun",
+        "body": "Odaların yanındaki + düğmesini seçin. Odaya bir ad verin ve kimlerin katılabileceğini belirleyin. Özel odalarda konuşmayı yalnızca davet edilen üyeler okuyabilir."
+      },
       "flow-chat-start": {
         "title": "Konuşma başlatın",
         "body": "Yeni konuşma’yı seçerek yeni bir sohbet başlatın. Her konuşmanın kendi geçmişi ve ayarları vardır. Göz attıktan sonra İleri’yi seçin."
@@ -11098,6 +11343,10 @@
         "title": "İçeriğinde neler var?",
         "body": "Koleksiyondaki tüm belgeler ve ayrıştırılıp dizine eklenirken her birinin durumu. Buradan belge ekleyebilir, mevcut belgeleri önizleyebilir veya kaldırabilirsiniz."
       },
+      "kb-versions": {
+        "title": "Bir belgenin sürümleri",
+        "body": "Dosyalar, adları ne olursa olsun bir belgenin sürümleri olabilir. Arama o zaman yalnızca güncel olanı okur. Onları aşağıdaki listede elle veya adlarına göre gruplayın."
+      },
       "kb-header": {
         "title": "Bir koleksiyonun içeriği",
         "body": "Koleksiyonun adı, kapsamı ve kontrolleri üstte bulunur. Yenileyebilir, dosya ekleyebilir, okuma biçimini değiştirebilir veya koleksiyonu kaldırabilirsiniz."
@@ -11149,6 +11398,10 @@
       "notification-bell": {
         "title": "Gelişmelerden haberdar olun",
         "body": "Başarısız bir run, onayınızı bekleyen bir işlem, tükenmek üzere olan budget veya dağıtım yöneticisinden gelen bir mesaj burada görünür. Ayarlar’da kapatabildiğiniz bildirim türleri için uygulama içi ve e-posta seçenekleri bulunur."
+      },
+      "my-status": {
+        "title": "Durumunuz",
+        "body": "Odak veya Uzakta durumunu bir saate kadar, isterseniz kısa bir notla ayarlamak için bu menüyü açın. İş arkadaşlarınız bunu avatarınızda görür, Odak bahsedilme bildirimlerini sessize alır ve “Takvimimdeki toplantıları göster” sizi toplantıda görüp görmeyeceklerini belirler."
       },
       "org-assistant": {
         "title": "AI Architect",
@@ -11767,6 +12020,10 @@
         "title": "Rol tanımla",
         "body": "Role ad verin ve kendi izinlerinizi aşmayacak izinler seçin. Kaydetmeden önce kaç kişinin etkileneceğini ve hangi izinlerin ekleneceğini veya kaldırılacağını görebilirsiniz."
       },
+      "chat-rooms": {
+        "title": "Odalar",
+        "body": "İş arkadaşlarınızla paylaştığınız sohbetler. Bir oda açın ya da açık odalara göz atıp katılın. Bir odayı yalnızca içindekiler okuyabilir."
+      },
       "flow-app-open": {
         "title": "Özel bir taslakla başlayın",
         "body": "Formu açmak için Yeni uygulama seçeneğini belirleyin."
@@ -11778,6 +12035,14 @@
       "flow-app-submit": {
         "title": "Düzenleyiciyi açın",
         "body": "Yeni uygulama seçeneğini belirleyin. Taslağınız siz paylaşana kadar gizli kalır."
+      },
+      "skills-github": {
+        "title": "GitHub'dan içe aktarın",
+        "body": "Herkese açık bir depodan skill seçin. Skill'ler depoyu izlemeyi sürdürür: oradaki her değişiklik, neyi değiştirdiğiyle birlikte, biri onaylayana kadar burada bekler."
+      },
+      "skill-github": {
+        "title": "GitHub'da neyi izliyor",
+        "body": "Bağlı bir skill metnini herkese açık bir depodan alır. Şimdi denetleyin, güncellemenin neyi değiştirdiğini okuyup onaylayın - ya da burada düzenlemek için skill'in bağlantısını kesin."
       }
     }
   },
@@ -11829,6 +12094,11 @@
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
     "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
+    "requestFiltered": "Modele bağlantı bir ağ filtresi tarafından engellendi. Son mesajınızı farklı ifade etmeyi deneyin; sürerse yöneticinize bildirin.",
+    "historyShelved": {
+      "filtered": "Sohbetin devam edebilmesi için önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir.",
+      "threshold": "Sohbet uzuyor: önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir."
+    },
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
       "dismiss": "Kapat",
@@ -12193,6 +12463,16 @@
       "uploadFailed": "Yükleme başarısız oldu",
       "voiceInput": "Sesli giriş",
       "voiceUnsupported": "Sesli giriş yalnızca Chrome'da desteklenir. Speech-to-text için Chrome kullanın.",
+      "insertEmoji": "Emoji ekle",
+      "roomFileLimit": "Bir seferde en fazla 20 dosya ekleyin.",
+      "deleteForMe": "Benden sil",
+      "deleteForEveryone": "Herkesten sil",
+      "confirmRemoval": "Mesaj ve ekleri herkesten silinsin mi? Yanıtlar dizide kalır.",
+      "removed": "Mesaj silindi",
+      "deleteFailed": "Mesaj silinemedi",
+      "hideLinkPreview": "Bağlantı önizlemesini gizle",
+      "linkPreview": "Bağlantı önizlemesi",
+      "showLinkPreview": "Bağlantı önizlemesini göster",
       "addToMessage": "Mesaja ekle",
       "attachFileHint": "Görseller, PDF'ler, elektronik tablolar ve belgeler",
       "commands": "Komutlar",
@@ -12216,7 +12496,8 @@
       "attachmentReadFailed": "Okunamadı",
       "waitingForAttachments": "Eklerin okunması bekleniyor",
       "shareLarge": "Büyük dosyalar {project} projesine kaydedilsin mi? Projeye erişimi olan herkes bu dosyaları okuyabilir.",
-      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider."
+      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider.",
+      "mention": "Birinden bahset"
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -12350,6 +12631,25 @@
       "searchFailed": "Chat'ler aranamadı.",
       "searchMatches": "{count, plural, one {# eşleşen mesaj} other {# eşleşen mesaj}}",
       "searchKeys": "↑ ↓ gezin · Enter aç · Esc kapat",
+      "customize": {
+        "filters": "Filtreler",
+        "layout": "Düzen",
+        "roomOrder": "Oda sırası",
+        "name": "Ad A–Z",
+        "unread": "Önce okunmamışlar",
+        "mentions": "Önce bahsetmeler",
+        "reverse": "Ad Z–A",
+        "reset": "Varsayılan düzeni geri yükle",
+        "above": "Listenin üstünde",
+        "below": "Listenin altında",
+        "hidden": "Gizle",
+        "days": "Sohbetleri güne göre grupla",
+        "all": "Tüm odalar",
+        "pick": "Bir oda seçin",
+        "introduction": "Mesajları okumak ve ekibinize yanıt vermek için bir oda açın.",
+        "unavailable": "Bu odaya erişilemiyor.",
+        "visibility": "Oda görünürlüğü"
+      },
       "groupedView": "Sohbetleri projeye göre grupla",
       "board": "Pano",
       "railWaiting": "Sizi bekliyor",
@@ -12741,13 +13041,23 @@
       "presentingFile": "Dosya gösteriliyor…",
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
+      "readingDocument": "Belge okunuyor",
+      "documentText": "Belge metni",
       "documentPicture": "Belge görseli",
       "documentPictureFrom": "{document}, sayfa {page}",
       "resultHidden": "Sonuç gizli",
       "hiddenFromOthers": "Diğerlerinden gizli",
       "resultHiddenFromOthers": "Sonuç diğerlerinden gizli",
       "openingPreview": "Önizleme açılıyor…",
-      "openedPreview": "Önizleme açıldı"
+      "openedPreview": "Önizleme açıldı",
+      "startingPoll": "Oylama hazırlıyor",
+      "startedPoll": "Oylama hazırladı",
+      "readingRoom": "Oda okunuyor",
+      "readRoom": "Oda okundu",
+      "openingRoomFile": "Odadan bir dosya açılıyor",
+      "openedRoomFile": "Odadan bir dosya açıldı",
+      "recallingToolCall": "Önceki bir adım yeniden okunuyor",
+      "earlierStep": "Önceki adım"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -12793,8 +13103,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}"
+      "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} yanıtlıyor} other {{name} yanıtlıyor}}",
+      "placeholder": "{name, select, none {Odaya yaz, bahsetmek için @} other {#{name} odasına yaz, bahsetmek için @}}",
+      "waitsFor": "{name} adlı kişinin yanıtı bekleniyor.",
+      "approved": "{named, select, no {Onaylandı} other {{name} onayladı}}",
+      "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}"
     },
     "rail": {
       "label": "Bir mesaja git",
@@ -13242,6 +13557,7 @@
     "browserResize": "Yan paneli yeniden boyutlandır",
     "computerLineUsed": "Bilgisayar kullandı",
     "queuedWaitingForNetwork": "Ağ bekleniyor",
+    "roomUnconfirmed": "Teslimat doğrulanamadı. Tekrar göndermeden önce odayı kontrol edin.",
     "queuedNotSent": "Gönderilmedi: {reason}",
     "queuedRetry": "Yeniden gönder",
     "browserResume": "Oturumu sürdür",
@@ -13602,6 +13918,18 @@
       "restartPrompt": "{port} numaralı bağlantı noktasındaki “{title}” önizlemesi ({state}). Lütfen geliştirme sunucusunu yeniden başlat ve önizlemeyi tekrar aç.",
       "gone": "Bu önizlemeye erişilemiyor. Yenileyin veya agent’tan yeniden başlatmasını isteyin.",
       "failed": "İşlem başarısız oldu. Tekrar deneyin."
+    },
+    "sendNowNotInThread": "Bir konudaki yanıt, cevabı bekler",
+    "roomEmpty": "Burada henüz bir şey yok. Odaya ilk mesajı yazın.",
+    "thread": {
+      "title": "Konu",
+      "replies": "{count, plural, =1 {1 yanıt} other {# yanıt}}",
+      "lastReply": "son yanıt {time}",
+      "close": "Konuyu kapat",
+      "placeholder": "Konuda yanıtla, bahsetmek için @",
+      "waiting": "Onay bekliyor",
+      "fullScreen": "Tam ekranda aç",
+      "exitFullScreen": "Tam ekrandan çık"
     }
   },
   "admin": {
@@ -13643,8 +13971,11 @@
     "noConversationsFound": "Konuşma yok.",
     "owner": "Sahip",
     "permanentlyRemovesUserTheir": "Kullanıcıyı, konuşmalarını ve kredi bakiyesini kalıcı olarak siler. Bu işlem geri alınamaz.",
-    "grantAdminCli": "Dağıtım yöneticisi yetkisi vermek için sunucuda bu komutu çalıştırın. Bu işlem yalnızca komut satırından yapılabilir.",
-    "revokeAdminCli": "Dağıtım yöneticisi yetkisini kaldırmak için sunucuda bu komutu çalıştırın. Bu işlem yalnızca komut satırından yapılabilir.",
+    "grantAdmin": "Dağıtım yöneticisi yetkisi ver",
+    "revokeAdmin": "Dağıtım yöneticisi yetkisini kaldır",
+    "adminChangeHint": "Bu işlem {email} hesabının tüm dağıtımdaki yetkilerini değiştirir ve oturumlarını sonlandırır. Kendi parolanızla onaylayın.",
+    "grantAdminCli": "Dağıtım yöneticisi yetkisi vermek için sunucuda bu komutu çalıştırın.",
+    "revokeAdminCli": "Dağıtım yöneticisi yetkisini kaldırmak için sunucuda bu komutu çalıştırın.",
     "adminCliEmail": "EMAIL yerine bu hesabın e-posta adresini yazın.",
     "reactivate": "Yeniden etkinleştir",
     "recentConversations": "Son konuşmalar",
@@ -14733,6 +15064,11 @@
       "trustsAgent": "Agent'a güvenir",
       "kind": "{kind, select, capability {Capabilities} skill {Skill'ler} context {Bağlam dosyaları} knowledge {Bilgi tabanları} table {Tablolar} delegate {Delege agent'lar} remote_agent {Uzak agent'lar} platform {Platform} mcp_account {MCP hesapları} chat_connection {Sohbet bağlantıları} phone {Telefon} terminal_account {Terminal hesapları} terminal_credential {Terminal kimlik bilgileri} event_source {Olay kaynağı} other {Diğer}}",
       "unnamed": "Artık kullanılamıyor"
+    },
+    "roomPost": {
+      "label": "Bir odada paylaş",
+      "hint": "Odadaki herkes yanıtı okur. Siz odada olduğunuz sürece paylaşılır.",
+      "none": "Oda yok"
     }
   },
   "teams": {
@@ -18976,7 +19312,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Host’un, kodun içinde çalışacağı ve Node içeren runtime’ı. Boşsa bağlantının varsayılanı."
+            "description": "Node.js içeren bir Docker çalışma zamanı ya da OpenSandbox imajı. Bağlantının varsayılanını kullanmak için boş bırakın."
           }
         },
         "input": {
@@ -19015,7 +19351,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Host’un, kodun içinde çalışacağı runtime’ı. Boşsa bağlantının varsayılanı."
+            "description": "Python 3 içeren bir Docker çalışma zamanı ya da OpenSandbox imajı. Bağlantının varsayılanını kullanmak için boş bırakın."
           }
         },
         "input": {
@@ -20003,6 +20339,14 @@
         "input": {
           "query": {
             "title": "Sorgu"
+          },
+          "document": {
+            "title": "Belge",
+            "description": "Adına veya adının bir bölümüne göre yalnızca tek bir belgede ara. Boş bırakılırsa hepsinde arar."
+          },
+          "edition": {
+            "title": "Sürüm",
+            "description": "O belgenin aranacak sürümünün etiketi. Boş bırakılırsa güncel sürüm."
           }
         }
       },
@@ -29595,5 +29939,374 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {Birden çok sürümü olan 1 belge} other {Birden çok sürümü olan # belge}}",
+    "waitingCount": "{count, plural, =1 {1 dosya henüz gruplanmadı} other {# dosya henüz gruplanmadı}}",
+    "groupByName": "Ada göre grupla",
+    "loadFailed": "Sürümler yüklenemedi.",
+    "groupSelected": "{count, plural, =1 {Bu, bir belgenin sürümü} other {Bu # dosya bir belgenin sürümleri}}",
+    "byPattern": "Bir ad kalıbıyla gruplandı",
+    "byPerson": "Bir kişi tarafından gruplandı",
+    "editVersions": "Sürümleri düzenle",
+    "notAVersion": "Bu belgenin sürümü değil",
+    "addToDocument": "Bir belgeye ekle",
+    "handTitle": "Bir belgenin sürümleri",
+    "handDescription": "En yeni sürüm en üsttedir. Normal bir arama yalnızca güncel olanı okur. Agent'lar, istendiğinde eski sürümlere yine bakabilir.",
+    "patternTitle": "Dosyaları ada göre grupla",
+    "patternDescription": "Dosyalarınızın nasıl adlandırıldığını tanımlayın; aynı belgenin dosyaları onun sürümleri olarak gruplanır. Sonucu, bir şey kaydedilmeden önce görürsünüz.",
+    "template": "Dosya adı şöyle görünür",
+    "order": "Sürümler",
+    "orderLetters": "Harfler: A, B, Z, AA",
+    "orderNumbers": "Sayılar: 1.9, 1.10, 2",
+    "orderDates": "Tarihler: 2026, 2026-03, 31.03.2026",
+    "preview": "Önizle",
+    "liveNotice": "Yayımlanmış agent'lar ve iş akışları, kaydettiğiniz anda güncel sürümlerden yanıt verir.",
+    "automatic": "Yeni dosyaları otomatik grupla",
+    "automaticHint": "Uyan yeni bir dosya dizine eklenir eklenmez gruplanır ve en yenisiyse güncel sürüm olur. Dışarıdan kişilerin yazabildiği klasörlerde bunu kapalı bırakın.",
+    "totalDocuments": "{count, plural, =1 {Sürümleri olan 1 belge} other {Sürümleri olan # belge}}",
+    "totalLeaving": "{count, plural, =1 {1 dosya eski sürüm olur} other {# dosya eski sürüm olur}}",
+    "totalReturning": "{count, plural, =1 {1 dosya yeniden aranır} other {# dosya yeniden aranır}}",
+    "totalUnmatched": "{count, plural, =1 {1 dosya gruplanmadı} other {# dosya gruplanmadı}}",
+    "fileCount": "{count, plural, =1 {1 dosya} other {# dosya}}",
+    "documentName": "Belge adı",
+    "labelOf": "{name} sürüm etiketi",
+    "labelPlaceholder": "Addan",
+    "moveUp": "{name} dosyasını yukarı taşı",
+    "moveDown": "{name} dosyasını aşağı taşı",
+    "takeOut": "{name} dosyasını çıkar",
+    "takenOut": "Çıkarılanlar",
+    "takenOutHint": "Tek başlarına aranırlar. Hiçbir ad kalıbı onları yeniden gruplamaz, ama elle yine gruplayabilirsiniz.",
+    "putBack": "{name} dosyasını geri koy",
+    "current": "Güncel",
+    "open": "{name} dosyasını aç",
+    "select": "{name} dosyasını seç",
+    "addedOn": "Eklenme: {date}",
+    "noteTitleDiffers": "Farklı başlık",
+    "noteNotIndexed": "Henüz dizine eklenmedi",
+    "noteSizeDiffers": "Olağandışı boyut",
+    "noteLeavesGroup": "Başka bir belgeden ayrılıyor",
+    "find": "Belge veya dosya bul",
+    "noMatch": "Hiçbir şey bulunamadı.",
+    "searchFailed": "Arama başarısız oldu. Yeniden deneyin.",
+    "unmatchedHint": "Hiçbir kalıba uymuyorlar ve eskisi gibi aranıyorlar. Onları elle gruplayabilirsiniz.",
+    "unmatchedMore": "Burada yalnızca ilk {count} dosya listelenir.",
+    "nothingGrouped": "Gruplanmamış hiçbir dosya uymuyor. Kalıpları yeni dosyalar için yine de kaydedebilirsiniz.",
+    "outdated": "Siz açtıktan sonra burada bir şey değişmişti. Şu an böyle görünüyor. Kontrol edip yeniden kaydedin.",
+    "saved": "Sürümler kaydedildi",
+    "groupGone": "Bu belge artık yok. Bunu kapatıp listeye yeniden bakın.",
+    "addFile": "Başka bir dosya ekle",
+    "existingDocument": "Bunun yerine mevcut bir belgeye ekle",
+    "waitingTitle": "Henüz gruplanmamış dosyalar",
+    "waitingDescription": "Diğer dosyalar gibi aranırlar. Onları bir belgenin sürümleri olarak gruplayın ya da hiçbir şeyin sürümü olmadıklarını belirtin.",
+    "waitingEmpty": "Tüm dosyalara bakıldı.",
+    "notAVersionOfAnything": "Hiçbir şeyin sürümü değil",
+    "notAVersionTitle": "{count, plural, =1 {Bu dosya hiçbir şeyin sürümü değil mi?} other {Bu # dosya hiçbir şeyin sürümü değil mi?}}",
+    "notAVersionBody": "Aramalar değişmez. Hiçbir ad kalıbı bu dosyaları gruplamaz, ama istediğiniz zaman elle gruplayabilirsiniz.",
+    "removePattern": "{number}. kalıbı kaldır",
+    "filter": "Sürümleri göster",
+    "filterAll": "Tüm dosyalar",
+    "filterCurrent": "Yalnızca güncel sürümler",
+    "filterOlder": "Yalnızca eski sürümler",
+    "filterUngrouped": "Gruplanmamış",
+    "editPatterns": "{count, plural, =1 {1 ad kalıbı} other {# ad kalıbı}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Normal bir arama bu dosyayı okur.",
+    "older": "Eski sürüm",
+    "olderHint": "Normal bir arama bunu atlar. Bu sürüm sorulduğunda bir agent yine bakabilir.",
+    "duplicate": "Kopya",
+    "duplicateHint": "Normal bir arama bu sürümün diğer kopyasını okur.",
+    "notIndexedHint": "Henüz aranamıyor, bu yüzden önceki sürüm okunur.",
+    "duplicateOf": "{name} dosyasının kopyası",
+    "sameVersionAs": "{name} ile aynı sürüm",
+    "patternNumber": "{number}. kalıp",
+    "addPattern": "Başka bir kalıp ekle",
+    "noPatterns": "Hiç kalıp kalmadı. Gruplanmış belgeler gruplu kalır; yeni dosyalar artık kendiliğinden gruplanmaz.",
+    "patternKind": "Tür",
+    "kindRegex": "Düzenli ifade",
+    "exampleOf": "Örnek:",
+    "hereItIs": "Burada:",
+    "fieldName": "Herhangi bir metin. Aynı ada sahip dosyalar tek bir belgenin sürümleridir.",
+    "fieldNumber": "Rakamlar. Aynı numaraya sahip dosyalar tek bir belgenin sürümleridir.",
+    "fieldVersion": "Sürümleri ayırt eden kısım. Her zaman gereklidir.",
+    "patternRest": "Geri kalan her şey dosya adında tam yazıldığı gibi bulunmalıdır. Dosya uzantısını yazmayın.",
+    "regexHelp": "Gruplara “name” ya da “number” (hangi belge olduğu) ve “version” (her zaman gerekli) adını verin. İfade, uzantısı dışında dosya adının tamamına uymalıdır; büyük küçük harf fark etmez.",
+    "unmatchedTitle": "{count, plural, =1 {1 dosya gruplanmadı} other {# dosya gruplanmadı}}",
+    "olderCount": "{count, plural, =1 {1 eski sürüm} other {# eski sürüm}}",
+    "olderNotRead": "Bu arama onları atladı. Aynı soruyu orada sormak için birini seçin.",
+    "patternsInOrder": "Bir dosyaya uyan ilk kalıp kullanılır.",
+    "kindPreset": "Hazır kalıp",
+    "fieldAny": "Herhangi bir metin. Sürümler arasında farklı olabilir.",
+    "tickHint": "Kopya ya da aynı sürüm olduklarını belirtmek için iki veya daha fazla dosyayı işaretleyin.",
+    "markDuplicates": "Kopya olarak işaretle",
+    "markDuplicatesHint": "Kopyalardan yalnızca en üstteki dosya aranır.",
+    "markSame": "Aynı sürüm, ikisini de ara",
+    "markSameHint": "Farklı dosyalardaki tek bir sürüm için, örneğin iki dilde.",
+    "ownVersion": "Geri al",
+    "ownVersionOf": "{name} dosyasını ayrı bir sürüm yap",
+    "searchInVersion": "Şu sürümde ara",
+    "searchingVersion": "{document}, sürüm {edition}",
+    "backToCurrent": "Güncel sürümlere dön",
+    "asAnAgentHint": "Bir agent'a bu sürüm sorulduğunda yaptığı arama budur.",
+    "passages": "Pasajlar",
+    "passagesHint": "Aramanın kaç pasaj döndüreceği, 1 ile {most} arasında. Bir agent, başka türlü ayarlanmadıysa 5 ister.",
+    "enabled": "Belge sürümleri",
+    "enabledHint": "Tek bir belgenin sürümleri olan dosyaları gruplayın; böylece aramalar ve agent'lar güncel olanı okur. Kapatıldığında her dosya aranır; gruplarınız yeniden açtığınızda kullanılmak üzere saklanır."
+  },
+  "presence": {
+    "available": "Müsait",
+    "focus": "{until} saatine kadar odakta",
+    "meeting": "{until} saatine kadar toplantıda",
+    "away": "{until} tarihine kadar uzakta",
+    "offline": "Çevrimdışı",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "{name} kartını göster",
+    "failed": "Bu kart yüklenemedi.",
+    "localTime": "Yerel saat {time}",
+    "sharedProjects": "Ortak projeler",
+    "noSharedProjects": "İkinizin birlikte çalıştığı proje yok.",
+    "moreProjects": "{count, plural, one {ve # tane daha} other {ve # tane daha}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Durum",
+    "focusHour": "Bir saat odak",
+    "awayTomorrow": "Yarın {time} saatine kadar uzakta",
+    "custom": "Özel…",
+    "clear": "Durumu temizle",
+    "failed": "Durumunuz değiştirilemedi.",
+    "dialogTitle": "Durum belirle",
+    "dialogDescription": "Sona erene kadar iş arkadaşlarınız bunu avatarınızda görür; konsol açık olsun ya da olmasın.",
+    "state": "Durum",
+    "focus": "Odak",
+    "away": "Uzakta",
+    "focusMeans": "Bahsedilme bildirimleri cihazlarınıza sessiz ulaşır.",
+    "awayMeans": "İş arkadaşlarınız dışarıda olduğunuzu ve ne zaman döneceğinizi görür.",
+    "until": "Bitiş",
+    "untilHint": "Saat diliminizde, {zone}. Odak en fazla 24 saat, uzakta en fazla 30 gün sürer.",
+    "text": "Ne yapıyorsunuz (isteğe bağlı)",
+    "textPlaceholder": "15.00'te dönerim",
+    "submit": "Durumu ayarla",
+    "problems": {
+      "invalid": "Bir tarih ve saat seçin.",
+      "past": "Henüz geçmemiş bir saat seçin.",
+      "focusTooLong": "Odak en fazla 24 saat sürer.",
+      "awayTooLong": "Uzakta en fazla 30 gün sürer."
+    },
+    "calendarMeetings": "Takvimimdeki toplantıları göster"
+  },
+  "rooms": {
+    "mute": "Bildirimleri sessize al",
+    "unmute": "Bildirimleri aç",
+    "muted": "Bildirimler sessize alındı",
+    "unmuted": "Bildirimler açık",
+    "mutedHere": "Bildirimler sessize alındı",
+    "global": "Tüm kuruluş için",
+    "globalHint": "Kuruluştaki herkes bu odadadır. Odaya kuruluşla birlikte katılır, kuruluşla birlikte ayrılırlar.",
+    "events": {
+      "joined": "{names} {count, plural, one {katıldı} other {katıldı}}",
+      "left": "{names} {count, plural, one {ayrıldı} other {ayrıldı}}",
+      "more": "{count} kişi daha",
+      "somebody": "Eski bir üye"
+    },
+    "created": "Oda oluşturuldu",
+    "saved": "Oda kaydedildi",
+    "membersAdded": "Kişiler eklendi",
+    "memberRemoved": "Odadan çıkarıldı",
+    "left": "Odadan ayrıldınız",
+    "heading": "Odalar",
+    "browse": "Odalara göz at",
+    "browseHint": "Kuruluşunuzdaki açık odalar. Okumak ve yazmak için birine katılın.",
+    "advanced": "Gelişmiş seçenekler",
+    "noneToJoin": "Katılınacak açık oda yok",
+    "memberCount": "{count, plural, =1 {1 kişi} other {# kişi}}",
+    "join": "Katıl",
+    "joinRoom": "{name} odasına katıl",
+    "unread": "{count, plural, =1 {1 okunmamış mesaj} other {# okunmamış mesaj}}",
+    "unreadMentioned": "{count, plural, =1 {1 okunmamış mesaj, sizden bahsediyor} other {# okunmamış mesaj, biri sizden bahsediyor}}",
+    "newRoom": "Yeni oda",
+    "newRoomHint": "Oda, kişilerin paylaştığı bir sohbettir. Yalnızca içindekiler okuyabilir.",
+    "create": "Oda oluştur",
+    "name": "Ad",
+    "namePlaceholder": "ör. Lansman",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Odanın amacı",
+    "whoFindsIt": "Kimler bulabilir",
+    "open": "Açık",
+    "private": "Özel",
+    "openHint": "Kuruluştaki herkes bu odayı bulup katılabilir. Yalnızca üyeler okuyabilir.",
+    "privateHint": "Bu odada yalnızca eklediğiniz kişiler var. Başka kimse bulamaz.",
+    "people": "Kişiler",
+    "choosePeople": "Kişi seçin",
+    "chosen": "{count, plural, =1 {1 seçildi} other {# seçildi}}",
+    "options": "{name} seçenekleri",
+    "members": "Üyeler",
+    "membersOf": "{name} odasındaki kişiler",
+    "membersHint": "Buradaki herkes odayı okur. Sahibi kişi ekler ve çıkarır.",
+    "owner": "Sahip",
+    "add": "Ekle",
+    "remove": "Çıkar",
+    "removePerson": "{name} kişisini odadan çıkar",
+    "leave": "Odadan ayrıl",
+    "leaveTitle": "{name} odasından ayrılsın mı?",
+    "leaveHint": "Bu odayı artık okumayacaksınız. Bir sahip sizi yeniden ekleyebilir, açık bir odaya yeniden katılabilirsiniz.",
+    "leaveOwnerHint": "Bu odayı artık okumayacaksınız. Sizden sonra ilk katılan kişi odanın sahibi olur. Odada başka kimse yoksa oda arşivlenir.",
+    "settings": "Ayarlar",
+    "settingsOf": "{name} ayarları",
+    "settingsHint": "Odanın adını, açıklamasını ve kimlerin bulabileceğini değiştirin.",
+    "archive": "Odayı arşivle",
+    "header": {
+      "counts": "{people, plural, =1 {1 kişi} other {# kişi}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
+      "addAgent": "Agent ekle"
+    },
+    "intro": {
+      "room": "Bu oda burada başlıyor.",
+      "direct": "{name} ile konuşmanız burada başlıyor."
+    },
+    "keeps": {
+      "openBoard": "Görev panosunu aç",
+      "panel": "Görevler, kararlar ve dosyalar",
+      "empty": {
+        "decisions": "Henüz karar yok. Bir mesajın menüsünden kaydedin.",
+        "pins": "Henüz sabitlenen yok. Bir mesajı menüsünden sabitleyin.",
+        "scheduled": "Gönderilmeyi bekleyen mesaj yok."
+      },
+      "count": {
+        "pins": "{count, plural, one {# sabit} other {# sabit}}",
+        "decisions": "{count, plural, one {# karar} other {# karar}}",
+        "tasks": "{count, plural, one {# görev} other {# görev}}",
+        "scheduled": "{count, plural, one {# gönderilecek} other {# gönderilecek}}"
+      },
+      "tab": {
+        "pins": "Sabitlenen",
+        "decisions": "Kararlar",
+        "tasks": "Görevler",
+        "scheduled": "Gönderilecek"
+      },
+      "by": {
+        "pin": "{name} sabitledi",
+        "decision": "{name} kaydetti"
+      },
+      "remove": "Kaldır: {text}",
+      "decided": "Karar:",
+      "decision": "Karar",
+      "pinned": "Sabitlendi",
+      "pin": "Odada sabitle",
+      "unpin": "Sabitlemeyi kaldır"
+    },
+    "decision": {
+      "title": "Karar olarak kaydet",
+      "hint": "Neyde anlaşıldığını yazın. Odadaki herkes sonra bulabilir.",
+      "label": "Neyde anlaşıldı",
+      "save": "Kaydet",
+      "undo": "Artık karar değil"
+    },
+    "task": {
+      "title": "Görev oluştur",
+      "hint": "Oda, görevin kimde olduğunu ve durumunu görür.",
+      "agentHint": "Agent sizin erişiminizle hemen başlar. Sonucu siz incelersiniz; oda durumu görür.",
+      "what": "Yapılacak iş",
+      "who": "Kim yapacak",
+      "people": "Kişiler",
+      "agents": "Agent'lar",
+      "make": "Oluştur",
+      "has": "{name} yapıyor",
+      "change": "{title}: {status}. Durumu değiştir",
+      "status": {
+        "planned": "Yapılacak",
+        "in_progress": "Sürüyor",
+        "waiting_for_user": "İncelenecek",
+        "blocked": "Engellendi",
+        "done": "Bitti",
+        "cancelled": "İptal"
+      }
+    },
+    "poll": {
+      "title": "Oylama başlat",
+      "hint": "Odadaki herkes oy verir ve kimin neyi seçtiğini görür.",
+      "question": "Soru",
+      "answers": "Yanıtlar",
+      "answer": "Yanıt {number}",
+      "repeated": "İki yanıt aynı.",
+      "addAnswer": "Yanıt ekle",
+      "allowSeveral": "Birden çok yanıt seçilebilir",
+      "ask": "Başlat",
+      "chosenBy": "{count, plural, one {# oy: {names}} other {# oy: {names}}}",
+      "voted": "{count, plural, one {# kişi oy verdi} other {# kişi oy verdi}}",
+      "closed": "Kapandı",
+      "several": "Birden çok seçim",
+      "close": "Oylamayı bitir"
+    },
+    "later": {
+      "title": "Sonra gönder",
+      "when": "Ne zaman",
+      "send": "Zamanla",
+      "scheduled": "Mesaj o zaman gönderilecek.",
+      "noFiles": "Dosyalı mesaj sonra gönderilemez.",
+      "noAgents": "Bir agent'a sonra sorulamaz. Ona bir rutin verin."
+    },
+    "search": {
+      "title": "{name} içinde ara",
+      "hint": "Mesaj ve dosyalarda ara",
+      "nothing": "Bu odada bir şey bulunamadı.",
+      "more": "Daha eskileri göster"
+    },
+    "missed": {
+      "title": "Siz yokken",
+      "dismiss": "Kapat",
+      "forYou": "Sizin için",
+      "decided": "Karar verildi",
+      "files": "Dosyalar",
+      "counts": "{messages, plural, one {# mesaj} other {# mesaj}}{people, plural, =0 {} one {, # kişiden} other {, # kişiden}}"
+    },
+    "work": {
+      "heading": "Agent çalışıyor",
+      "works": "{name} çalışıyor",
+      "then": "Sonra:"
+    },
+    "call": {
+      "start": "Sesli görüşme başlat",
+      "join": "Katıl",
+      "in": "{name} içinde sesli görüşme",
+      "connecting": "Bağlanıyor…",
+      "alone": "Diğerleri bekleniyor",
+      "unreachable": "{names} ile ses yok. Ağlarınız birbirine ulaşamıyor; bir yönetici çağrı aktarıcısı kurabilir.",
+      "mute": "Sessize al",
+      "unmute": "Sesi aç",
+      "notes": "Notlar",
+      "notesHint": "Neyde anlaştığınız. Odada karar olarak kalır.",
+      "notesKept": "Notlar, karar olarak saklandı",
+      "leave": "Ayrıl",
+      "microphone": "Mikrofon kullanılamıyor. Tarayıcıda izin verip yeniden katılın.",
+      "dropped": "Görüşme bağlantısı koptu. Yeniden katılın.",
+      "going": "Sesli görüşme sürüyor",
+      "over": "Sesli görüşme sona erdi",
+      "people": "{count, plural, one {# kişi konuşuyor} other {# kişi konuşuyor}}",
+      "inRow": "{count, plural, one {# kişiyle sesli görüşme} other {# kişiyle sesli görüşme}}",
+      "lasted": "{minutes, plural, one {# dakika} other {# dakika}}"
+    },
+    "direct": {
+      "heading": "Doğrudan mesajlar",
+      "nobody": "Bu adda kimse yok.",
+      "write": "Mesaj yaz",
+      "between": "Yalnızca ikiniz",
+      "range": "{from}–{to} / {total}"
+    },
+    "find": "Oda veya kişi bul",
+    "newMessages": "Yeni",
+    "readers": {
+      "title": "Kimler okudu",
+      "hint": "Oda, herkesin en son ne zaman okuduğunu gösterir.",
+      "by": "Okuyanlar: {names}",
+      "read": "{count, plural, one {# kişi okudu} other {# kişi okudu}}",
+      "waiting": "{count, plural, one {# kişi henüz okumadı} other {# kişi henüz okumadı}}",
+      "lastRead": "Son ziyaret: {when}"
+    },
+    "addRoom": "Oda ekle",
+    "resizeList": "Oda listesini yeniden boyutlandır"
   }
 }

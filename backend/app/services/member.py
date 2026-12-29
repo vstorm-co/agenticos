@@ -30,6 +30,7 @@ from app.services.custom_role import label_of, resolve_choice, role_snapshot
 from app.services.membership_policy import outranks_role
 from app.services.organization import OrganizationService
 from app.services.personal_policy import as_themselves
+from app.services.room import RoomService
 
 
 def _requester_principal(
@@ -61,13 +62,16 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     Grants made to the person directly go too, as their group memberships do: a
     widget, page or channel a departed publisher left behind lends only what a
     Viewer has, and a grant still naming them would lend more.
+    Rooms go the same way: inviting them back must not reopen a private room.
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
+    await member_repo.get(db, organization_id=organization_id, user_id=user_id, for_update=True)
     await group_repo.delete_memberships_in_org(db, organization_id=organization_id, user_id=user_id)
     await resource_grant_repo.revoke_for_member(
         db, organization_id=organization_id, user_id=user_id
     )
+    await RoomService(db).leave_organization(organization_id, user_id)
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )
@@ -441,8 +445,9 @@ class MemberService:
 
         Raises:
             AuthorizationError: The requester is not the Owner.
-            BadRequestError: The requester named themselves, or the new owner
-                already owns as many organizations as the deployment allows.
+            BadRequestError: The requester named themselves, the new owner's
+                account is disabled, or the new owner already owns as many
+                organizations as the deployment allows.
             NotFoundError: The named user is not a member of this organization.
         """
         requester = await member_repo.get(
@@ -473,7 +478,7 @@ class MemberService:
         # remove, leaving the org with no owner (#1136). Locking the incoming
         # owner's row makes a transfer that races their deletion wait, then find
         # them gone at the membership check below.
-        await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
+        account = await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
 
         new_owner = await member_repo.get(
             self.db, organization_id=organization_id, user_id=new_owner_user_id
@@ -483,8 +488,12 @@ class MemberService:
                 message="Target user is not a member of this organization",
                 details={"user_id": str(new_owner_user_id)},
             )
+        # The member list shows disabled accounts too; an owner who cannot sign in
+        # leaves nobody able to administer the organization or hand it back.
+        if account is None or not account.is_active:
+            raise BadRequestError(message="A disabled account cannot become the owner")
 
-        await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id)
+        await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id, transfer=True)
         # Engine admits only the current owner membership; demote that row always.
         if requester is None:
             raise AuthorizationError(message="Only the Owner can transfer ownership")
@@ -493,6 +502,9 @@ class MemberService:
         # a membership it made must not read as one it still maintains.
         await member_repo.update_role(
             self.db, new_owner, role=OrgRole.OWNER.value, source=MembershipSource.MANUAL
+        )
+        await RoomService(self.db).hand_over_global(
+            organization_id, from_user_id=ctx.subject_id, to_user_id=new_owner_user_id
         )
         await record_audit(
             self.db,

@@ -4,7 +4,7 @@ Contains database operations for RAGDocument entities.
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, Self, cast
 from uuid import UUID
@@ -12,7 +12,9 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     String,
+    all_,
     and_,
+    any_,
     case,
     column,
     exists,
@@ -28,7 +30,7 @@ from sqlalchemy import (
 )
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import CursorResult
@@ -214,6 +216,11 @@ async def get_all(
     return list(rows), int(total)
 
 
+def _ids(vector_ids: Collection[str]) -> ColumnElement[Sequence[str]]:
+    """One array parameter, because a base can have more of them than a statement takes."""
+    return literal(list(vector_ids), ARRAY(String))
+
+
 async def get_for_kb(
     db: AsyncSession,
     kb_id: UUID,
@@ -226,6 +233,9 @@ async def get_for_kb(
     status: str | None = None,
     sort_by: Literal["filename", "parser", "status"] | None = None,
     direction: Literal["asc", "desc"] = "asc",
+    ungrouped: bool = False,
+    only: Collection[str] | None = None,
+    without: Collection[str] = (),
 ) -> tuple[list[RAGDocument], int]:
     """Page through documents linked to a Knowledge Base. Returns (rows, total).
 
@@ -235,6 +245,17 @@ async def get_for_kb(
     base = select(RAGDocument).where(RAGDocument.knowledge_base_id == kb_id)
     if filename is not None:
         base = base.where(RAGDocument.filename == filename)
+    if ungrouped:
+        base = base.where(RAGDocument.document_group_id.is_(None))
+    if only is not None:
+        base = base.where(RAGDocument.vector_document_id == any_(_ids(only)))
+    if without:
+        base = base.where(
+            or_(
+                RAGDocument.vector_document_id.is_(None),
+                RAGDocument.vector_document_id != all_(_ids(without)),
+            )
+        )
     if name_contains:
         base = base.where(RAGDocument.filename.icontains(name_contains, autoescape=True))
     parsed_with = RAGDocument.ingestion_config["pdf_parser"].as_string()
@@ -872,7 +893,7 @@ async def refresh_names(
     sync_source_id: UUID,
     scope: CollectionScope,
     names: dict[str, str],
-) -> None:
+) -> list[UUID]:
     """Give the rows a source claims the names the source now reports, by stored document id.
 
     `names` maps `vector_document_id` to the file's current name. Only rows the
@@ -881,13 +902,17 @@ async def refresh_names(
     column is left out: renaming a row to it would fail the statement, and the
     sync's own ingest path refuses such a file for the same reason. So is a name
     with a NUL byte, which Postgres text cannot hold (`storable_filename`).
+
+    Returns:
+        The rows that were renamed.
     """
+    changed: list[UUID] = []
     pairs = sorted((doc, name) for doc, name in names.items() if storable_filename(name))
     for start in range(0, len(pairs), CLAIM_BATCH):
         renamed = values(column("doc", String), column("name", String), name="renamed").data(
             pairs[start : start + CLAIM_BATCH]
         )
-        await db.execute(
+        rows = await db.scalars(
             sql_update(RAGDocument)
             .where(
                 RAGDocument.vector_document_id == renamed.c.doc,
@@ -899,9 +924,12 @@ async def refresh_names(
                 ),
             )
             .values(filename=renamed.c.name)
+            .returning(RAGDocument.id)
             .execution_options(synchronize_session=False)
         )
+        changed += rows.all()
     await db.flush()
+    return changed
 
 
 async def transfer_claims(db: AsyncSession, *, from_ids: list[UUID], to_id: UUID) -> None:

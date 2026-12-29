@@ -13,6 +13,7 @@ import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
 import type { SkillSummary } from "@/types/providers";
 import { categoryLabel } from "@/components/skills/category-input";
+import { SkillGitHubBadge, gitHubState } from "@/components/skills/skill-github-badge";
 import { ROUTES } from "@/lib/constants";
 
 interface SkillCardProps {
@@ -28,6 +29,7 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
     return (
       <PhoneResourceRow
         name={skill.name}
+        subtitle={skill.github ? t(`github.state.${gitHubState(skill.github)}`) : undefined}
         href={ROUTES.SKILL_DETAIL(skill.id)}
         access={access}
         avatar={
@@ -55,6 +57,7 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
           >
             {skill.name}
           </span>
+          {skill.github && <SkillGitHubBadge status={skill.github} />}
           {skill.built_in && <Badge variant="secondary">built-in</Badge>}
           {skill.architect && (
             <Badge variant="outline" title={t("architectHint")}>

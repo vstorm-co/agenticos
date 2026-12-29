@@ -66,7 +66,7 @@ Die Referenz: zwei Entscheidungen (den Umfrageschritt streichen; den Tooltip-Abl
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Lassen Sie die Toolbox leer. Hier braucht nichts ein Tool.
 3. Legen Sie Budget und Schrittlimit für den Versuch fest.
-4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You turn a pasted meeting transcript into three sections: Decisions,

@@ -290,6 +290,8 @@ def _row(
     run = SimpleNamespace(
         id=uuid.uuid4(),
         conversation_id=uuid.uuid4(),
+        was_in_room=False,
+        source_room_ids=None,
         status="completed",
         error=error,
         user_id=user_id,
@@ -320,7 +322,7 @@ class TestService:
         present = AsyncMock(return_value={asker, commenter})
         monkeypatch.setattr(personal_data_repo, "present_among", present)
         service = EvidenceService(mock_db_session)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
         pack = await service.for_agent(ctx, uuid.uuid4(), window_days=30)
 
         kept = await service.forget_erased(pack)
@@ -344,7 +346,7 @@ class TestService:
                 ]
             ),
         )
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         pack = await EvidenceService(mock_db_session).for_agent(ctx, uuid.uuid4(), window_days=30)
 
@@ -361,6 +363,7 @@ def _train_row(*, case_id: uuid.UUID, arm: SimpleNamespace, answer: str) -> Simp
     return SimpleNamespace(
         run=SimpleNamespace(id=uuid.uuid4(), user_id=None, initiated_by_publisher_fallback=False),
         case=SimpleNamespace(
+            source_room_ids=(),
             case_id=case_id,
             dataset_id=uuid.uuid4(),
             checks=[],
@@ -414,7 +417,7 @@ class TestTrainingFeedback:
             "compare",
             AsyncMock(return_value=SimpleNamespace(cases=[], verdict="better")),
         )
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         packed, feedback = await EvidenceService(mock_db_session)._train(
             ctx, uuid.uuid4(), window_days=30
@@ -469,7 +472,7 @@ class TestTrainingFeedback:
             "compare",
             AsyncMock(return_value=SimpleNamespace(cases=[], verdict="better")),
         )
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         (run,), _ = await EvidenceService(mock_db_session)._train(ctx, uuid.uuid4(), window_days=30)
 
@@ -543,7 +546,7 @@ class TestTrainingFeedback:
         monkeypatch.setattr(
             EvalRunService, "outcomes", AsyncMock(return_value={case_id: (False, (), ())})
         )
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         (run,), _ = await EvidenceService(mock_db_session)._train(ctx, uuid.uuid4(), window_days=30)
 
@@ -590,7 +593,7 @@ class TestTrainingFeedback:
                 )
             ),
         )
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         (run,), feedback = await EvidenceService(mock_db_session)._train(
             ctx, uuid.uuid4(), window_days=30
@@ -629,7 +632,7 @@ class TestTrainingFeedback:
                 )
             ),
         )
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         (run,), feedback = await EvidenceService(mock_db_session)._train(
             ctx, uuid.uuid4(), window_days=30
@@ -642,7 +645,7 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         monkeypatch.setattr(authoring_evidence, "accessible_ids", AsyncMock(return_value=set()))
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
 
         packed, feedback = await EvidenceService(mock_db_session)._train(
             ctx, uuid.uuid4(), window_days=30
@@ -705,7 +708,7 @@ class TestASessionsEvidenceAsAnalyzed:
 class TestProposalSourceIdentities:
     async def _ids(self, monkeypatch, mock_db_session, *, request_id, request):
         monkeypatch.setattr(authoring_repo, "get_request", AsyncMock(return_value=request))
-        ctx = SimpleNamespace(organization_id=uuid.uuid4())
+        ctx = SimpleNamespace(organization_id=uuid.uuid4(), user_id=uuid.uuid4())
         batch = SimpleNamespace(request_id=request_id)
         return await AuthoringService(mock_db_session).evidence_run_ids(ctx, batch)
 

@@ -28,7 +28,9 @@ STALE_TRACKED_FILES = 20
 """How many project files a run keeps checking, most recently read or written first."""
 
 STALE_CHECKED_BYTES = 1 << 20
-"""How many bytes of those files one check reads; a file that does not fit waits for the next."""
+"""How many bytes of a sandbox project's files one check reads; a file that does not fit waits.
+
+A stored project's check compares stored digests and reads no file."""
 
 STALE_REPORTED_FILES = 20
 """How many paths one notice names; the rest are counted."""

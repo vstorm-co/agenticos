@@ -1423,6 +1423,7 @@ async def _settle_document_row(
                     replaced_document_id=result.replaced_document_id,
                     warnings=result.warnings,
                     attempt=1,
+                    claimed_by=inherited,
                 ):
                     await documents.discard_untracked(
                         collection_name, result.document_id, scope=ingester.scope
@@ -1433,8 +1434,8 @@ async def _settle_document_row(
                 await documents.fail_ingestion(
                     row_id, result.error_message or "Ingestion failed", attempt=1
                 )
-            if inherited:
-                await documents.add_claims(row_id, sync_source_ids=set(inherited))
+                if inherited:
+                    await documents.add_claims(row_id, sync_source_ids=inherited)
     except NotFoundError:
         # The base was deleted mid-sync and took the row with it (#2561). Raising
         # here escaped the per-file loop's own handler and failed the whole run.

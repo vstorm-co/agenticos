@@ -72,9 +72,18 @@ class KnowledgeSearchLog:
         )
 
     def record(
-        self, query: str, collection_names: Sequence[str], results: Sequence[SearchResult]
+        self,
+        query: str,
+        collection_names: Sequence[str],
+        results: Sequence[SearchResult],
+        *,
+        one_document: bool = False,
     ) -> None:
-        """Keep one search and the best similarity among what it returned."""
+        """Keep one search and the best similarity among what it returned.
+
+        A search inside `one_document` keeps only what it found: a poor match there
+        says that the document does not hold the answer, not that the base does not.
+        """
         knowledge_base_ids = tuple(
             base_id for name in collection_names for base_id in self.collections.get(name, ())
         )
@@ -91,6 +100,8 @@ class KnowledgeSearchLog:
                 )
                 for result in results[:MAX_FOUND]
             )
+        if one_document:
+            return
         similarities = [r.similarity for r in results if r.similarity is not None]
         self.records.append(
             KnowledgeSearchRecord(

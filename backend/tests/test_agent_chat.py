@@ -266,6 +266,7 @@ async def _run(
     agent_id: uuid.UUID | None = None,
     conversation_id: uuid.UUID | None = None,
     prompt_message_id: uuid.UUID | None = None,
+    room_prompt_id: uuid.UUID | None = None,
     on_run_open: Any = None,
     ask_user: Any = None,
     stream: Any = _nothing,
@@ -287,6 +288,7 @@ async def _run(
         message_history=[] if history is None else history,
         conversation_id=conversation_id,
         prompt_message_id=prompt_message_id,
+        room_prompt_id=room_prompt_id,
         on_run_open=on_run_open,
         attachments=attachments,
         ask_user=ask_user or AsyncMock(return_value=[]),
@@ -932,6 +934,17 @@ class TestLinkingThePromptToTheRun:
     not lose what somebody typed. There is no run row to name at that moment, so
     the link is made here, as soon as `prepare` has opened one.
     """
+
+    async def test_a_handover_keeps_the_original_room_question_on_its_own_run(self):
+        prepared = _prepared()
+        prompt = uuid.uuid4()
+        with (
+            _runner(prepared),
+            patch("app.services.agent_chat.conversation_repo") as conversations,
+        ):
+            await _run(_db(), conversation_id=uuid.uuid4(), room_prompt_id=prompt)
+        conversations.link_message_to_run.assert_not_called()
+        assert prepared.run.room_prompt_id == prompt
 
     async def test_the_prompt_is_stamped_with_the_run_that_answers_it(self):
         prepared = _prepared()

@@ -11,6 +11,7 @@ import { SectionCard } from "@/components/settings/settings-section";
 import { useAuthStore } from "@/stores";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useShell } from "@/hooks/use-shell";
+import { isConversationPath } from "@/lib/active-route";
 import { isMobileShell, reportShellFailure } from "@/lib/desktop/shell";
 import {
   readMobilePushPreferences,
@@ -102,7 +103,7 @@ export function MobilePushFocus() {
   const user = useAuthStore((s) => s.user?.id);
   const path = usePathname();
   const params = useSearchParams();
-  const id = /\/chat\/?$/.test(path) ? params.get("id") : null;
+  const id = isConversationPath(path) ? params.get("id") : null;
   const queued = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     if (!isMobileShell(shell) || !user) return;

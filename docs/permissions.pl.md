@@ -1,5 +1,5 @@
 ---
-source_sha: "d8b650bc3c1b"
+source_sha: "da8724af8b24"
 ---
 
 # Uprawnienia { #permissions }
@@ -97,7 +97,7 @@ Dwa rodzaje uprawnień, i zachowują się różnie.
 **Globalne** uprawnienia są binarne i obejmują całą organizację: `members:view`, `members:manage`,
 `roles:manage`, `org:settings`, `org:delete`, `budgets:manage`,
 `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
-`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
+`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`, `rooms:create`.
 
 **Tworzenie** to osobne uprawnienie globalne dla każdego typu zasobu:
 `agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
@@ -129,9 +129,9 @@ Pamięć organizacji wymaga `context:view` z zakresem co najmniej `SHARED`. Tre�
 Klucze API i granty OAuth wydane przed tym podziałem dostały uprawnienie create dla
 każdego `edit`, który miały (`0494_create_permissions.py`).
 
-Jawny scope `mcp:personal:use` pozwala zewnętrznym runom API lub OAuth korzystać z osobistych połączeń MCP wystawcy credentiala. Wybierz go w **Custom** i potwierdź delegację; żaden preset, także **Full access**, go nie zawiera, a istniejące credentiale zachowują dostęp wyłącznie do zasobów organizacji. Nie daje dostępu do osobistej pamięci, wyszukiwania rozmów ani zgody na routines. Wznowienie po zatwierdzeniu zachowuje pierwotnego właściciela i credential; przed wywołaniem osobistego narzędzia ponownie sprawdzane są połączenia, aktualne scope’y klucza oraz dostęp do agenta głównego i automatycznie dobranych subagentów.
+Jawny scope `mcp:personal:use` pozwala zewnętrznym runom API lub OAuth korzystać z osobistych połączeń MCP wystawcy credentiala. Wybierz go w **Własny** (Custom) i potwierdź delegację; żaden preset, także **Pełny dostęp** (Full access), go nie zawiera, a istniejące credentiale zachowują dostęp wyłącznie do zasobów organizacji. Nie daje dostępu do osobistej pamięci, wyszukiwania rozmów ani zgody na routines. Wznowienie po zatwierdzeniu zachowuje pierwotnego właściciela i credential; przed wywołaniem osobistego narzędzia ponownie sprawdzane są połączenia, aktualne scope’y klucza oraz dostęp do agenta głównego i automatycznie dobranych subagentów.
 
-Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Full access**. Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
+Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Własny** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp**. Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
 
 `approvals:decide` odpowiada na kolejkę akceptacji organizacji. Wyjątkiem jest
 wywołanie platformy, które pyta za każdym razem - Architekt akceptujący ulepszenie
@@ -149,6 +149,12 @@ powstało w żadnej rozmowie.
 [środowisko strzeżone przez suity evali](environments.md#guarding-a-promotion-with-evals),
 choć te na niej nie przeszły, i zmienia, które suity go strzegą. Mają je owner i
 admin; sama promocja nadal wymaga `agents:publish` na agencie.
+
+`rooms:create` pozwala otworzyć [pokój](console.md#rooms), rozmowę, którą ludzie
+dzielą przez członkostwo. Mają je wszystkie wbudowane role poza `viewer`. Można je też nadać roli własnej. To, kto czyta
+pokój, zależy od członkostwa, nie od roli: owner lub admin spoza prywatnego pokoju
+go nie widzi, a otwarty pokój można znaleźć i do niego dołączyć, ale nie czytać go
+z zewnątrz.
 
 `api_keys:create` pozwala członkowi wydawać [klucze
 API](api.md#organization-api-keys) dla siebie, a każdy widzi i unieważnia własne.
@@ -251,9 +257,9 @@ własnych.
 | --- | --- | --- | --- | --- |
 | `owner` | jest właścicielem organizacji | wszystko `ALL` | `ALL` | wszystko, łącznie z `org:delete` |
 | `admin` | prowadzi ją na co dzień | wszystko `ALL` | `ALL` | wszystko **poza** `org:delete` |
-| `builder` | buduje i uczy się od całej organizacji | `view`/`run` `ALL`, `edit`/`publish` `SHARED` | `view` `SHARED`, `edit` `OWN` | `mcp:manage` `SHARED`, `connections:view`+`connections:manage`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view` |
-| `operator` | utrzymuje działający system w zdrowiu | `view`/`run` `ALL`, bez edycji | `view` `SHARED` | `approvals:decide`, `connections:view`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view` |
-| `member` | codzienny użytkownik | `view`/`run` `SHARED`, `edit` `OWN` | `view` `SHARED`, `edit` `OWN` | `ml:invoke`, `api_keys:create`, `members:view` |
+| `builder` | buduje i uczy się od całej organizacji | `view`/`run` `ALL`, `edit`/`publish` `SHARED` | `view` `SHARED`, `edit` `OWN` | `mcp:manage` `SHARED`, `connections:view`+`connections:manage`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
+| `operator` | utrzymuje działający system w zdrowiu | `view`/`run` `ALL`, bez edycji | `view` `SHARED` | `approvals:decide`, `connections:view`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
+| `member` | codzienny użytkownik | `view`/`run` `SHARED`, `edit` `OWN` | `view` `SHARED`, `edit` `OWN` | `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
 | `viewer` | czyta | `view` `SHARED` | żadne | `members:view` |
 
 Rozróżnienie między `builder` a `admin` jest tym ciekawym: builder widzi całą
@@ -332,6 +338,15 @@ pytający, więc Adminowi oferowano Admina i odrzucano go po wpisaniu adresu e-m
 
 Szczegóły członka pozwalają zmienić jego rolę, gdy serwer zezwala na tę operację, a w katalogu jest rola, którą można nadać. Zmiana roli nadanej przez katalog lub Discord wymaga potwierdzenia przejścia na ręczne zarządzanie członkostwem.
 
+Na stronie **Członkowie** otwórz szczegóły innego członka i wybierz
+**Działania na koncie** → **Przekaż własność**. Przed potwierdzeniem sprawdź imię
+i nazwisko oraz adres e-mail. Otrzymasz rolę Admin. Tylko nowy Owner może oddać ci własność.
+
+Tylko Owner działający osobiście może przekazać organizację, która nie jest osobista.
+`POST /orgs/{id}/transfer-ownership` wymaga niedawnego logowania. Jeśli konto odbiorcy
+jest wyłączone lub osiągnęło limit organizacji w tym wdrożeniu, zobaczysz powód,
+a obie role pozostają bez zmian.
+
 ### Role własne { #custom-roles }
 
 Organizacja może zdefiniować własne role na stronie **Role**: nazwę, opis i
@@ -394,7 +409,7 @@ Poniższe uporządkowane poziomy dotyczą zasobów innych niż agenci; zobacz [P
 | `edit` | dodatkowo go zmienić |
 | `edit_data` | dodatkowo zmienić dane, które pokazuje strona — [tylko strony](#a-page-that-reads-data) |
 
-W konsoli to jeden dialog, tak jak udostępnia się dokument: przycisk **Share**
+W konsoli to jeden dialog, tak jak udostępnia się dokument: przycisk **Udostępnij** (Share)
 przy agencie, skillu, bazie wiedzy lub pliku kontekstu - w dowolnej chwili po
 utworzeniu, nie tylko przy tworzeniu - dodaje osobę lub grupę na danym poziomie, pokazuje, kto ma dostęp, z
 właścicielem na początku, i ustawia **Dostęp ogólny** - _Tylko osoby z dostępem_

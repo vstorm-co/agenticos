@@ -67,3 +67,35 @@ describe("skill editor loading", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open full view" }));
   });
 });
+
+describe("the catalog editor", () => {
+  it("warns of flagged text on main beside the Save it does not block", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path === "/skills/s1"
+        ? {
+            ...skill,
+            scan: {
+              findings: [
+                {
+                  location: "SKILL.md",
+                  threat: "html_comment",
+                  pattern: "html_comment",
+                  excerpt: "<!-- reviewer note -->",
+                },
+              ],
+              complete: true,
+            },
+          }
+        : { items: [], total: 0, categories: [], suggested_categories: [] },
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<SkillDetailDialog id="s1" name="returns" canEdit onClose={vi.fn()} />, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    expect(await screen.findByText("HTML comment hidden when rendered")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+  });
+});

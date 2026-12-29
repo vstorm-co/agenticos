@@ -622,6 +622,10 @@ class ImprovementSearchVariant(Base):
 
     __tablename__ = "improvement_search_variants"
 
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
+
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )

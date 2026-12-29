@@ -26,6 +26,8 @@ from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.user import User
+from app.repositories.conversation_member import is_member, sources_visible
+from app.repositories.room_activity import shown_in_room
 
 SEARCH_CONFIG = "simple"
 """The text search configuration, which must be the one the column was generated
@@ -61,6 +63,8 @@ def readable_by(
     person who lost the project must not find its later turns here. Internal
     workflow threads remain excluded even inside a readable project, matching
     `ConversationService._may_read`.
+
+    A room is read by its members and by no other way in (#3902), as there.
     """
     outside_projects = Conversation.project_id.is_(None)
     ways_in: list[ColumnElement[bool]] = [
@@ -79,7 +83,16 @@ def readable_by(
         ways_in.append(Conversation.id.in_(participant_ids))
     if project_ids:
         ways_in.append(Conversation.project_id.in_(project_ids))
-    return and_(Conversation.origin.is_distinct_from("workflow"), or_(*ways_in))
+    is_room = Conversation.kind == "room"
+    return or_(
+        and_(is_room, is_member(user_id)),
+        and_(
+            ~is_room,
+            Conversation.origin.is_distinct_from("workflow"),
+            sources_visible(Conversation.source_room_ids, Conversation.organization_id, user_id),
+            or_(*ways_in),
+        ),
+    )
 
 
 _LENGTH_NORMALISATION = 1
@@ -144,6 +157,7 @@ async def search(
     *,
     query: str,
     organization_id: UUID,
+    reader_id: UUID,
     readable: ColumnElement[bool],
     limit: int,
 ) -> list[ConversationHit]:
@@ -170,6 +184,9 @@ async def search(
         Message.guardrail_refused.is_(False),
         Conversation.organization_id == organization_id,
         readable,
+        # In a room a reader hides messages and authors withdraw them, and it says
+        # who came and went; none of that is found there, so none of it is here.
+        or_(Conversation.kind != "room", shown_in_room(reader_id)),
     )
     ranked = (
         select(
@@ -251,7 +268,7 @@ class ReadableConversation(NamedTuple):
 async def destination_is_shared(
     db: AsyncSession, *, organization_id: UUID, conversation_id: UUID
 ) -> bool:
-    """A read-only or public share also lets others see new turns."""
+    """Whether others read new turns here: a project's chat, a shared one, a room."""
     has_share = (
         select(ConversationShare.id)
         .where(ConversationShare.conversation_id == Conversation.id)
@@ -263,7 +280,7 @@ async def destination_is_shared(
         .where(
             Conversation.id == conversation_id,
             Conversation.organization_id == organization_id,
-            or_(Conversation.project_id.is_not(None), has_share),
+            or_(Conversation.kind == "room", Conversation.project_id.is_not(None), has_share),
         )
         .exists()
     )

@@ -101,6 +101,7 @@ class Question:
     comment: str | None
     askers: tuple[UUID, ...] = ()
     """Whose question it is, as an erasure counts it (`AskedQuestion.askers`)."""
+    room_ids: tuple[UUID, ...] = ()
 
 
 @dataclass
@@ -114,6 +115,11 @@ class Material:
     excluded_collections: int = 0
     # The readable ones its passages come from, which the generator may search.
     knowledge_base_ids: list[UUID] = field(default_factory=list)
+
+    @property
+    def source_room_ids(self) -> tuple[UUID, ...]:
+        """Every room represented in the prompt, irrespective of the citations returned."""
+        return tuple(dict.fromkeys(room for q in self.questions for room in q.room_ids))
 
 
 def _clip(text: str, limit: int) -> str:
@@ -291,7 +297,11 @@ class SourceGatherer:
                 "sources", "Drafting cases from conversations needs permission to view runs"
             )
         asked = await agent_run_repo.questions_asked(
-            self.db, organization_id=ctx.organization_id, agent_id=agent.id, limit=MAX_QUESTIONS
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=agent.id,
+            reader_id=ctx.user_id,
+            limit=MAX_QUESTIONS,
         )
         if not asked:
             raise refused_field("sources", "Nobody has asked this agent anything yet")
@@ -304,6 +314,7 @@ class SourceGatherer:
                 text=_private(_clip(question.content, MAX_QUESTION)),
                 rated_down=question.rated_down,
                 comment=_private(question.comment) if question.comment else None,
+                room_ids=question.room_ids,
                 askers=question.askers,
             )
             for index, question in enumerate(asked, start=1)

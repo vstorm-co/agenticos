@@ -42,17 +42,16 @@ async function ask(user: ReturnType<typeof userEvent.setup>, question: string) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("searching one knowledge base", () => {
-  it("asks that base's collection only, with no scope to choose", async () => {
+  it("asks that base's collection only, for as many passages as an agent", async () => {
     vi.mocked(searchDocuments).mockResolvedValue({ results: [] });
     const { user } = show();
 
     expect(screen.getByRole("button", { name: "rag.search.button" })).toHaveClass("h-10");
-    expect(screen.queryByRole("combobox")).toBeNull();
     await ask(user, "onboarding");
 
     await waitFor(() =>
       expect(searchDocuments).toHaveBeenCalledWith(
-        { query: "onboarding", collection_names: ["handbook"], limit: 10 },
+        { query: "onboarding", collection_names: ["handbook"], limit: 5 },
         expect.any(AbortSignal),
       ),
     );
@@ -126,6 +125,7 @@ describe("searching one knowledge base", () => {
             score: 1,
             metadata: { filename: "old.txt", collection: "handbook" },
             parent_doc_id: "previous-source",
+            older_editions: null,
             page: null,
           },
         ],
@@ -145,6 +145,7 @@ describe("searching one knowledge base", () => {
           score: 1,
           metadata: { filename: "handbook.txt", collection: "handbook" },
           parent_doc_id: "vec-1",
+          older_editions: null,
           page: null,
         },
       ],
@@ -160,6 +161,72 @@ describe("searching one knowledge base", () => {
     expect(screen.getByPlaceholderText("rag.search.placeholder")).toHaveValue("");
   });
 
+  it("asks the same question in an older version, as an agent would, and goes back", async () => {
+    const result = {
+      content: "Handbook answer",
+      score: 1,
+      metadata: { filename: "rules D.pdf" },
+      parent_doc_id: "d",
+      older_editions: { document: "House rules", editions: ["C", "B"] },
+      page: null,
+    };
+    vi.mocked(searchDocuments).mockResolvedValue({ results: [result] });
+    const { user } = show();
+    await ask(user, "policy");
+    await user.click(await screen.findByRole("button", { name: "editions.olderCount" }));
+    await user.click(screen.getByRole("menuitem", { name: "C" }));
+
+    const asked = { query: "policy", collection_names: ["handbook"], limit: 5 };
+    await waitFor(() =>
+      expect(searchDocuments).toHaveBeenLastCalledWith(
+        { ...asked, document: "House rules", edition: "C" },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(screen.getByText("editions.searchingVersion")).toBeInTheDocument();
+
+    // It stays in that version for the next search too.
+    const passages = screen.getByLabelText("editions.passages");
+    await user.clear(passages);
+    await user.type(passages, "20{Enter}");
+    await waitFor(() =>
+      expect(searchDocuments).toHaveBeenLastCalledWith(
+        { ...asked, limit: 20, document: "House rules", edition: "C" },
+        expect.any(AbortSignal),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "editions.backToCurrent" }));
+    await waitFor(() =>
+      expect(searchDocuments).toHaveBeenLastCalledWith(
+        { ...asked, limit: 20 },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(screen.queryByText("editions.searchingVersion")).not.toBeInTheDocument();
+    expect(searchDocuments).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ["400", 50],
+    ["0", 1],
+    ["-3", 1],
+    ["7.9", 7],
+    ["{Backspace}", 5],
+  ])("puts %s passages right", async (typed, asked) => {
+    vi.mocked(searchDocuments).mockResolvedValue({ results: [] });
+    const { user } = show();
+    const passages = screen.getByLabelText("editions.passages");
+    await user.clear(passages);
+    await user.type(passages, typed);
+    expect(searchDocuments).not.toHaveBeenCalled();
+    await ask(user, "policy");
+    expect(passages).toHaveValue(asked);
+    expect(searchDocuments).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: asked }),
+      expect.any(AbortSignal),
+    );
+  });
+
   it("a result shows its source document, page and score", async () => {
     vi.mocked(searchDocuments).mockResolvedValue({
       results: [
@@ -168,6 +235,7 @@ describe("searching one knowledge base", () => {
           score: 0.874,
           metadata: { filename: "handbook.pdf", page_num: 12, collection: "handbook" },
           parent_doc_id: "vec-1",
+          older_editions: { document: "House rules", editions: ["C", "B"] },
           page: 12,
         },
       ],
@@ -177,6 +245,7 @@ describe("searching one knowledge base", () => {
     await ask(user, "vacation");
 
     await waitFor(() => expect(screen.getByText("handbook.pdf")).toBeInTheDocument());
+    expect(screen.getByText("editions.olderCount")).toBeInTheDocument();
     expect(screen.getByText("0.874")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /handbook\.pdf/ })).toBeInTheDocument();
     // The base is the page the search sits on, so a result links to no base.
@@ -197,6 +266,7 @@ describe("searching one knowledge base", () => {
           score: 0.81,
           metadata: { filename: "capabilities.pl.md", page_num: 1, collection: "handbook" },
           parent_doc_id: "vec-2",
+          older_editions: null,
           page: null,
         },
       ],

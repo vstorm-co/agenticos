@@ -42,6 +42,7 @@ interface UserDetailDrawerProps {
   onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
+  onAccessChanged: () => void;
   onEmailConfirmation: (userId: string, confirmed: boolean) => void;
 }
 
@@ -75,6 +76,7 @@ export function UserDetailDrawer({
   onDelete,
   onImpersonate,
   onEmailConfirmation,
+  onAccessChanged,
 }: UserDetailDrawerProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("admin");
@@ -348,6 +350,7 @@ export function UserDetailDrawer({
               open={open}
               onClose={() => onOpenChange(false)}
               onUpdate={onUpdate}
+              onAccessChanged={onAccessChanged}
               onDelete={onDelete}
               onImpersonate={onImpersonate}
             />

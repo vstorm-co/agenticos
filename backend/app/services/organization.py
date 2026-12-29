@@ -57,6 +57,7 @@ from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import choosable_for_others
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.room import RoomService
 from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -274,6 +275,7 @@ class OrganizationService:
             user_id=owner_id,
             role=OrgRole.OWNER.value,
         )
+        await RoomService(self.db).join_global(org.id)
         await self._seed_bundled_skills(org.id, owner_id)
         await self._seed_system_agents(org.id, owner_id)
         return org
@@ -314,7 +316,7 @@ class OrganizationService:
                 # the seed-skills command tolerates the same collision.
                 logger.warning("Bundled skill %r shares a name with another; skipped", bundled.key)
 
-    async def refuse_past_the_ceiling(self, owner_id: UUID) -> None:
+    async def refuse_past_the_ceiling(self, owner_id: UUID, *, transfer: bool = False) -> None:
         """Refuse a transition that would put this account over the deployment's limit.
 
         Checked here rather than at the route, because the route is not the only
@@ -344,11 +346,14 @@ class OrganizationService:
         if owned >= limit:
             raise BadRequestError(
                 message=(
-                    f"This deployment allows {limit} organizations per account, and you own "
+                    "The new owner already owns as many organizations as this deployment allows"
+                    if transfer
+                    else f"This deployment allows {limit} organizations per account, and you own "
                     f"{owned}. Ask an administrator to raise the limit, or leave one you no "
                     "longer need."
                 ),
-                details={"limit": limit, "owned": owned},
+                # Only a caller checking their own limit may see the account-wide count.
+                details={"limit": limit} if transfer else {"limit": limit, "owned": owned},
             )
 
     async def _default_organization_id(self) -> UUID | None:
@@ -463,6 +468,7 @@ class OrganizationService:
             role=role,
             custom_role_id=custom_role_id,
         )
+        await RoomService(self.db).join_global(organization_id, user_id)
         await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def _invitation_stands_in(

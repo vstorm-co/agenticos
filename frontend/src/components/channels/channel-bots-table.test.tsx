@@ -58,6 +58,24 @@ function show(row: ChannelBot) {
 }
 
 describe("a bot's connection badge", () => {
+  it("labels Feishu's outbound connection as WebSocket, not polling", () => {
+    show(bot({ platform: "feishu", feishu_region: "cn", webhook_mode: false }));
+    expect(screen.getByText("WebSocket")).toBeInTheDocument();
+    expect(screen.queryByText("Polling")).toBeNull();
+  });
+
+  it.each([
+    ["cn", "Feishu (China)"],
+    ["intl", "Lark (international)"],
+    [null, "Feishu / Lark"],
+  ] as const)(
+    "shows the configured edition for %s without guessing an unknown one",
+    (region, label) => {
+      show(bot({ platform: "feishu", feishu_region: region }));
+      expect(screen.getByText(label)).toBeInTheDocument();
+    },
+  );
+
   it("shows a WhatsApp bot Meta refused as unable to send, with Meta's reason", () => {
     show(bot({ connection: { state: "down", reason: "Meta refused the access token" } }));
 

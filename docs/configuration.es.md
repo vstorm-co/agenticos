@@ -1,5 +1,5 @@
 ---
-source_sha: "1fd62767eb01"
+source_sha: "c43e4c7ea6c8"
 ---
 
 # Configuración { #configuration }
@@ -59,7 +59,7 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `API_V1_STR` | `/api/v1` | Prefijo de la versión de la API |
 | `DEBUG` | `false` | Activa el modo de depuración (errores detallados, recarga automática) |
 | `ENVIRONMENT` | `local` | Uno de: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | Zona horaria IANA (p. ej. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | Zona horaria IANA (p. ej. `UTC`, `Europe/Warsaw`, `America/New_York`). También la zona que mantienen los comandos del sandbox y el navegador web de un run cuando ni el agent ni la persona nombran una - ver [el reloj del sandbox](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directorio para los modelos de ML cacheados |
 | `MEDIA_DIR` | `./media` | Directorio para los archivos subidos |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Por archivo de proyecto o base de conocimiento en MiB |
@@ -554,6 +554,7 @@ proceso de worker.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` en los archivos compose que se distribuyen) | Procesos hijos para parseo y embeddings, cada uno con un job a la vez |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Lo que puede ocupar un proceso hijo, con todo lo que haya arrancado, antes de que el watchdog lo detenga |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs que ejecuta un proceso hijo antes de ser sustituido |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Segundos sin jobs tras los que se detiene un proceso hijo y se libera su memoria. El siguiente archivo espera a que uno nuevo arranque e importe la aplicación. `0` mantiene los procesos hijos en ejecución |
 | `WORKER_LEASE_SECONDS` | `60` | Cuánto tiempo se retiene un job recogido sin heartbeat |
 | `WORKER_BREAKER_DEATHS` | `5` | Muertes seguidas del worker, en los jobs de un tipo, que pausan ese tipo |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | El archivo que lee la sonda del contenedor |
@@ -1029,7 +1030,7 @@ los ajustes de abajo son solo para uno respaldado por contenedor.
 | Variable | Por defecto | Notas |
 | --- | --- | --- |
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes por lectura o escritura nativa en un host sandboxd con los archivos Compose incluidos. Revisa los hosts remotos por separado |
-| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Por workspace **guardado**. Pasado ese punto una escritura se rechaza con un mensaje que el modelo lee |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Por workspace **guardado**: sus archivos, directorios y el hash SHA-256 que se guarda de cada archivo. Pasado ese punto una escritura se rechaza con un mensaje que el modelo lee |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Por encima de esto una imagen adjunta se escribe en el workspace y no se envía además en línea |
 | `SANDBOX_PREVIEW_BASE_URL` | (vacío) | El sitio desde el que se sirven las [vistas previas en vivo de aplicaciones](sandbox.md#live-app-previews), como `https://preview.example.net`. Vacío desactiva las vistas previas. Solo un origen: `https`, o `http` en un host `localhost` para desarrollo; sin ruta. El arranque rechaza un sitio en el dominio registrable de la consola o de la API, incluido uno hermano como `preview.example.com` junto a `console.example.com` |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Cuánto tiempo sigue abierta una vista previa, de 60 a 86400. Volver a abrirla inicia una nueva |
@@ -1448,17 +1449,23 @@ Validación en producción: `CORS_ORIGINS` no puede contener `"*"` con
 
 ## Límites de tasa { #rate-limiting }
 
-Se aplican a las superficies que un desconocido puede alcanzar, y solo a ellas: la API
-pública de runs, el script del widget, su configuración, el handshake del socket de
-cualquiera de las dos superficies, la configuración y el logo de una página alojada, y
-la subida, el dictado y la llamada de voz de un visitante. Las rutas propias de la consola están detrás de una sesión
-y no se miden, con una excepción: las escrituras en
-[Virtual Tables](virtual-tables.md), que guardan una instantánea por cambio. Si toda la
-API debería llevar un techo es una decisión aparte, no esta.
+Los límites protegen la API pública de ejecuciones, el widget, las páginas alojadas, la apertura de conexiones y las subidas, el dictado y las llamadas de visitantes. La consola también limita algunas escrituras, incluidas las de [Virtual Tables](virtual-tables.md) y los mensajes en [salas](console.md#rooms).
+
+El chat permite ocho conexiones por persona y 256 por organización, con un contador independiente del de actualizaciones en directo. En diez segundos, una persona puede enviar diez mensajes y una organización 100 entre todas las salas y pestañas. Se admiten dos escrituras simultáneas por persona y seis por organización. Redis comparte los contadores entre procesos. Si no está disponible, cada proceso aplica los límites localmente.
+
+Establecer y borrar el estado comparten un límite de 12 intentos por persona y 120 por organización por minuto. Guardar de nuevo el mismo estado con la misma hora de fin y la misma nota no envía avisos. Para crear salas se permiten diez intentos por persona y 100 por organización cada hora. Redis aplica estos límites y, si falla, cada proceso los aplica por separado.
+
+Los cambios de miembros y de configuración de la sala comparten un límite de 30 intentos por persona y 300 por organización por minuto. Volver a unirse, repetir una invitación o guardar sin cambios no genera avisos. Puedes activar el estado de reunión seis veces por minuto y desactivarlo en cualquier momento.
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, por llamante |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Salas que una persona puede crear en una organización. Salir o transferir la propiedad no libera una plaza. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Salas que puede conservar la organización, incluidas las privadas y las archivadas. Al eliminar una sala queda una plaza libre en ambas cuotas. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reservados para mensajes entre personas en todas las salas de la organización. Cuentan el texto, el ID de cliente y los nombres mencionados en UTF-8, el tamaño original de los adjuntos y 1 KiB por cada mensaje, mención y archivo adjunto. Reenviar un mensaje guardado no consume más espacio. Eliminar la sala libera la reserva. |
+| `ROOM_CALL_STUN_URLS` | `[]` | Lista JSON de servidores STUN para las llamadas de voz en salas, como `["stun:stun.example.com:3478"]`. Indican a un navegador su propia dirección pública. Vacía por defecto, porque un servidor STUN público conoce la dirección de quienes entran en una llamada. |
+| `ROOM_CALL_TURN_URLS` | `[]` | Lista JSON de retransmisores TURN para navegadores cuyas redes no se alcanzan directamente. Solo se usa junto con el secreto. |
+| `ROOM_CALL_TURN_SECRET` | vacío | El secreto compartido del retransmisor (`static-auth-secret` en coturn). Se queda en el servidor; cada navegador recibe una contraseña creada a partir de él que caduca a las seis horas. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Todas las rutas de `auth.py` — login, registro, refresh y las rutas de petición y verificación del restablecimiento y del enlace mágico. Se cuenta **por IP y, donde el cuerpo lleve una, por dirección enviada**. Ver más abajo |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Por dirección, y **dos contadores separados de este tamaño**: uno para `widget.js`, otro para la admisión — el `/config` del widget más el handshake del socket de cualquiera de las dos superficies. Ver más abajo |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | La configuración de una página alojada, **por página** — y su logo, en un contador propio. El [formulario](workflows.md#from-a-form) de un workflow se lee en un contador de este tamaño por formulario. Ver más abajo |

@@ -571,6 +571,37 @@ class TestMemberService:
                 org_id, uuid.uuid4(), ctx=_ctx(role="owner", organization_id=org_id)
             )
 
+    @pytest.mark.anyio
+    async def test_transfer_ownership_refuses_a_disabled_account_before_either_role_moves(
+        self, service
+    ):
+        """The member list shows disabled accounts too, and an owner who cannot
+        sign in leaves nobody able to administer the organization."""
+        org_id = uuid.uuid4()
+        requester, new_owner = MagicMock(role="owner"), MagicMock(role="admin")
+        update_role = AsyncMock()
+        with (
+            patch(
+                "app.services.member.member_repo.get",
+                new=AsyncMock(side_effect=[requester, new_owner]),
+            ),
+            patch(
+                "app.services.member.organization_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_personal=False)),
+            ),
+            patch(
+                "app.services.member.user_repo.get_by_id_for_update",
+                new=AsyncMock(return_value=MagicMock(is_active=False)),
+            ),
+            patch("app.services.member.member_repo.update_role", new=update_role),
+            pytest.raises(BadRequestError, match="disabled account"),
+        ):
+            await service.transfer_ownership(
+                org_id, uuid.uuid4(), ctx=_ctx(role="owner", organization_id=org_id)
+            )
+
+        update_role.assert_not_awaited()
+
 
 class TestRoleAssigned:
     """The request schema refuses a role a role change may not grant (#672).

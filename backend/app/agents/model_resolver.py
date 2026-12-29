@@ -474,6 +474,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "bf16": "https://api.bf16.ai/v1",
     "worldrouter": "https://inference-api.worldrouter.ai/v1",
     "cheaper_inference": "https://api.cheaperinference.com/v1",
+    "hopscotch": "https://api.hopscotchlabs.ai/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -487,7 +488,16 @@ plan's endpoint, so the default is the plan's, never the vendor's general API.
 
 
 PROFILE_PRICED_GATEWAYS = frozenset(
-    {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference", "worldrouter"}
+    {
+        "martllm",
+        "requesty",
+        "atlara",
+        "straitly",
+        "bf16",
+        "cheaper_inference",
+        "worldrouter",
+        "hopscotch",
+    }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
 
@@ -574,6 +584,7 @@ PROVIDERS: dict[str, ProviderSpec] = {
             base_url_param="base_url",
             model_prefix="openai-chat",
         ),
+        _api_key("hopscotch", "Hopscotch", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
         # A CLIProxyAPI gateway the operator or person runs: it holds account
@@ -1281,12 +1292,18 @@ def _anthropic_compatible_model(
     request as sent caches the same conversation.
     """
     from pydantic_ai.models.anthropic import AnthropicModel
-    from pydantic_ai.profiles.anthropic import AnthropicModelProfile
+    from pydantic_ai.profiles.anthropic import AnthropicModelProfile, anthropic_model_profile
 
+    # A gateway names a model with a prefix of its own (`cc/claude-opus-5-6`), which core
+    # does not recognise, so a stale thinking block would fail the run there.
+    known = anthropic_model_profile(model.rsplit("/", 1)[-1]) or AnthropicModelProfile()
     return AnthropicModel(
         model,
         provider=_build_provider(spec, credential, session),
-        profile=AnthropicModelProfile(supports_auto_cache=False),
+        profile=AnthropicModelProfile(
+            supports_auto_cache=False,
+            anthropic_binds_thinking_blocks=known.get("anthropic_binds_thinking_blocks", False),
+        ),
     )
 
 

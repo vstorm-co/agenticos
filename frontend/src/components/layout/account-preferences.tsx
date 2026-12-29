@@ -1,20 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
-import { ChevronDown, Globe, Monitor, Moon, Sun } from "lucide-react";
+import { useState } from "react";
+import { Globe, Monitor, Moon, Sun } from "lucide-react";
+import { PreferenceSection, type SectionProps } from "./preference-section";
+import { StatusMenu } from "./status-menu";
 import { useLocale, useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
 
 import {
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useChooseLocale } from "@/hooks/use-choose-locale";
 import { useMounted } from "@/hooks/use-mounted";
@@ -33,40 +30,18 @@ import {
 import { getLocaleFlag, getLocaleLabel, locales, type Locale } from "@/i18n";
 import { getResolvedTheme, useThemeStore, type Theme } from "@/stores/theme-store";
 
-/**
- * The preferences that belong to the person rather than to the page: which
- * theme and which language. The rest of them - the voice glow and motion - live
- * with the theme under Settings → Profile → Appearance.
- *
- * They used to be two icon buttons in a strip at the foot of the column,
- * beside search and the bell. That strip mixed two things a person does
- * ("find something", "what happened") with two they set once and forget, and
- * it filed all four under a row of unlabelled glyphs - so the language control
- * was a globe you had to click to find out what it did.
- *
- * Here they are named rows in the account menu, which is where every
- * comparable product keeps them and where the question they answer already
- * lives: this menu is "who am I, and how do I want this". Each one says its
- * current value on the trigger, so the menu answers "what language is this in"
- * without a second click.
- *
- * Submenus rather than a flat list of rows: the account menu's own entries are
- * the organization, the profile and signing out, and burying those under three
- * themes and three languages inverts what it is for.
- *
- * Each choice is a Radix `RadioItem`, not a `<button role="menuitemradio">`.
- * The hand-rolled version looked identical and was unreachable: Radix builds a
- * roving-focus collection from its own primitives, so a plain button inside a
- * menu is skipped by the arrow keys while the menu suppresses Tab - which made
- * both of these keyboard-inaccessible the moment they moved in here.
- */
-
-type SectionProps = { expanded: boolean; toggle: () => void };
-
-export function AccountPreferences() {
-  const [section, setSection] = useState<"appearance" | "language" | null>(null);
+/** Status, appearance and language share the account menu. On phones only
+ * one section expands at a time so the remaining controls stay reachable. */
+export function AccountPreferences({ userId, onCustom }: { userId: string; onCustom: () => void }) {
+  const [section, setSection] = useState<"status" | "appearance" | "language" | null>(null);
   return (
     <>
+      <StatusMenu
+        userId={userId}
+        onCustom={onCustom}
+        expanded={section === "status"}
+        toggle={() => setSection(section === "status" ? null : "status")}
+      />
       <AppearanceMenu
         expanded={section === "appearance"}
         toggle={() => setSection(section === "appearance" ? null : "appearance")}
@@ -75,44 +50,6 @@ export function AccountPreferences() {
         expanded={section === "language"}
         toggle={() => setSection(section === "language" ? null : "language")}
       />
-    </>
-  );
-}
-
-/** A second column cannot fit beside the account menu on a phone. */
-function PreferenceSection({
-  expanded,
-  toggle,
-  trigger,
-  width,
-  children,
-}: SectionProps & {
-  trigger: ReactNode;
-  width: string;
-  children: ReactNode;
-}) {
-  const phone = usePhoneLayout();
-  if (!phone)
-    return (
-      <DropdownMenuSub>
-        <DropdownMenuSubTrigger className="gap-2">{trigger}</DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className={width}>{children}</DropdownMenuSubContent>
-      </DropdownMenuSub>
-    );
-  return (
-    <>
-      <DropdownMenuItem
-        aria-expanded={expanded}
-        className="gap-2"
-        onSelect={(event) => {
-          event.preventDefault();
-          toggle();
-        }}
-      >
-        {trigger}
-        <ChevronDown aria-hidden className={expanded ? "rotate-180" : undefined} />
-      </DropdownMenuItem>
-      {expanded && <div className="bg-muted my-1 rounded-xl p-1">{children}</div>}
     </>
   );
 }

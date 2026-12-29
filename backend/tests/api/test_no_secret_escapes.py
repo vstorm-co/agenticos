@@ -76,6 +76,7 @@ _SECRET_WORDS = re.compile("secret|password|token|api_key|private_key")
 # allowance nobody can explain is a hole.
 _PATTERN_ALLOWED: dict[str, str] = {
     "probe_token": "a ten-minute signed proof that this caller's own Test passed for exactly these non-secret settings; it carries a fingerprint and a width, never a key or an address, and authenticates nothing (deps.py:628 refuses any non-access type)",
+    "preview_token": "a thirty-minute signed proof that this caller was shown a grouping of files; it carries a digest of the change, never a name or a key, and authenticates nothing (deps.py refuses any non-access type)",
     "secret_sources": "vault row IDs mapped to authorization-generation UUIDs, never credential values",
     "review_token": "a metadata fingerprint binding a consent form to the reviewed snapshot, not an authentication credential",
     "secret_fields": "Mirage backend credential field names, never their values",

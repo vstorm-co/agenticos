@@ -18,6 +18,8 @@ import { levelOptions, shareInput } from "@/components/sharing/grants";
 import { useAppWorkspace, type Draft } from "@/hooks/use-app-workspace";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import { qk } from "@/lib/query-keys";
+import { permissionsOf } from "@/test-utils/role-catalog";
 import { useAuthStore } from "@/stores";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -80,6 +82,11 @@ const token = "{{table:" + id + ":" + id + ":" + id + "}}";
 function wrapper() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+  });
+  // The shared mention palette checks directory access before showing a person's presence.
+  client.setQueryDefaults(qk.organizations.permissions("current"), {
+    initialData: permissionsOf("member"),
+    staleTime: Infinity,
   });
   return function Provider({ children }: PropsWithChildren) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;

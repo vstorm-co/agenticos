@@ -1,5 +1,5 @@
 ---
-source_sha: "1fd62767eb01"
+source_sha: "c43e4c7ea6c8"
 ---
 
 # Konfiguration { #configuration }
@@ -58,7 +58,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `API_V1_STR` | `/api/v1` | Präfix der API-Version |
 | `DEBUG` | `false` | Debug-Modus einschalten (ausführliche Fehler, Auto-Reload) |
 | `ENVIRONMENT` | `local` | Eines von: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | IANA-Zeitzone (z. B. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | IANA-Zeitzone (z. B. `UTC`, `Europe/Warsaw`, `America/New_York`). Auch die Zone, die die Sandbox-Befehle und der Webbrowser eines Runs halten, wenn weder der Agent noch die Person eine nennt - siehe [die Uhr der Sandbox](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Verzeichnis für zwischengespeicherte ML-Modelle |
 | `MEDIA_DIR` | `./media` | Verzeichnis für hochgeladene Dateien |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Je Datei in Projekten und Wissensdatenbanken in MiB |
@@ -110,9 +110,9 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 
 Für Bilder in Produktionskanälen setzen Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` und `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` in `backend/.env`. `scripts/deploy.sh` aktiviert dann das Profil `visuals` in `docker-compose-prod.yml`; beim manuellen Start ergänzen Sie `--profile visuals`.
 
-Öffentliches Browsen benötigt einen separaten Browser: setzen Sie `BROWSER_SIGN_IN_CDP_URL=http://browser:9222`, `BROWSER_EGRESS_PROXY=http://browser-egress:3128` und `BROWSER_CDP_ALLOWED_HOSTS=["browser","visual-render"]`. Das Deployment aktiviert das Profil `browser`. Agents mit **Built in** verwenden `BROWSER_SIGN_IN_CDP_URL`, wenn ihr eigenes `cdp_url` leer ist. Nur der Proxy erlaubt ausgehenden Verkehr; Squid verweigert private und Metadaten-Adressen. Behalten Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` für isoliertes Zeichnen. Ohne Domain-Einschränkung sind öffentliche Seiten erlaubt; eine ausdrückliche Domain-Liste gilt weiterhin.
+Öffentliches Browsen benötigt einen separaten Browser: setzen Sie `BROWSER_SIGN_IN_CDP_URL=http://browser:9222`, `BROWSER_EGRESS_PROXY=http://browser-egress:3128` und `BROWSER_CDP_ALLOWED_HOSTS=["browser","visual-render"]`. Das Deployment aktiviert das Profil `browser`. Agents mit **Integriert** (Built in) verwenden `BROWSER_SIGN_IN_CDP_URL`, wenn ihr eigenes `cdp_url` leer ist. Nur der Proxy erlaubt ausgehenden Verkehr; Squid verweigert private und Metadaten-Adressen. Behalten Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` für isoliertes Zeichnen. Ohne Domain-Einschränkung sind öffentliche Seiten erlaubt; eine ausdrückliche Domain-Liste gilt weiterhin.
 
-AgenticOS verwendet standardmäßig **Built in** mit bis zu 100 Schritten pro Aufruf und **Computer use → Docker / Sandbox** mit der Laufzeit `desktop`. Diese enthält auch die Workbench-Werkzeuge für Code und Dokumente. Ohne Container-Verbindung bleiben Desktop und persönliche Cloud-Coding-Werkzeuge deaktiviert. Ein fehlender Browser-Endpunkt oder unerreichbarer Browser-Container betrifft nur Browser-Aufrufe; der Agent kann weiterhin veröffentlicht werden und mit seinen anderen Werkzeugen antworten. Konfigurierte Endpunkte benötigen weiterhin die Host-Freigabe des Betreibers.
+AgenticOS verwendet standardmäßig **Integriert** mit bis zu 100 Schritten pro Aufruf und **Computer use → Docker / Sandbox** mit der Laufzeit `desktop`. Diese enthält auch die Workbench-Werkzeuge für Code und Dokumente. Ohne Container-Verbindung bleiben Desktop und persönliche Cloud-Coding-Werkzeuge deaktiviert. Ein fehlender Browser-Endpunkt oder unerreichbarer Browser-Container betrifft nur Browser-Aufrufe; der Agent kann weiterhin veröffentlicht werden und mit seinen anderen Werkzeugen antworten. Konfigurierte Endpunkte benötigen weiterhin die Host-Freigabe des Betreibers.
 
 AgenticOS arbeitet selbstständig, sofern der Nutzer nicht ausdrücklich Subagents oder parallele Agent-Arbeit verlangt. Unter Delegates ist der Zugriff auf alle zugänglichen veröffentlichten Agents der aktuellen Organisation aktiviert. Berechtigungen gelten weiterhin, ausdrücklich festgelegte Versionen bleiben erhalten und unbeaufsichtigte Routinen erhalten diesen Katalog nicht. Dynamische Spezialisten sind deaktiviert.
 
@@ -559,6 +559,7 @@ Einstellung unten gilt pro Worker-Prozess.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` in den mitgelieferten Compose-Dateien) | Kindprozesse für Parsen und Embeddings, jeder mit einem Job zur Zeit |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Wie viel ein Kindprozess samt allem, was er gestartet hat, halten darf, bevor der Watchdog ihn stoppt |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs, die ein Kindprozess ausführt, bevor er ersetzt wird |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Sekunden ohne Job, nach denen ein Kindprozess beendet wird und seinen Speicher freigibt. Die nächste Datei wartet, bis ein neuer Prozess gestartet ist und die Anwendung importiert hat. `0` lässt die Kindprozesse laufen |
 | `WORKER_LEASE_SECONDS` | `60` | Wie lange ein abgeholter Job ohne Heartbeat gehalten wird |
 | `WORKER_BREAKER_DEATHS` | `5` | Tode des Workers in Folge, über die Jobs einer Art, die diese Art pausieren |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | Die Datei, die die Probe des Containers liest |
@@ -1049,7 +1050,7 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | Variable | Standard | Hinweise |
 | --- | --- | --- |
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes pro Lese- oder Schreibvorgang auf dem sandboxd-Host in den mitgelieferten Compose-Dateien. Prüfe entfernte Hosts separat |
-| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace: seine Dateien, Verzeichnisse und der SHA-256-Hash, der für jede Datei gespeichert wird. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
 | `SANDBOX_PREVIEW_BASE_URL` | (leer) | Die Site, von der die [Live-Vorschau für Apps](sandbox.md#live-app-previews) ausgeliefert wird, etwa `https://preview.example.net`. Leer schaltet Vorschauen aus. Nur ein Origin: `https`, oder `http` auf einem `localhost`-Host für die Entwicklung; kein Pfad. Der Start lehnt eine Site in der registrierbaren Domain der Konsole oder der API ab, auch eine benachbarte wie `preview.example.com` neben `console.example.com` |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Wie lange eine Vorschau offen bleibt, von 60 bis 86400. Erneutes Öffnen startet eine neue |
@@ -1208,7 +1209,7 @@ Agent per Namen darauf. Der Compose-Dienst ist ein Deployment desselben Images.
 
 ### Wenn eine Session offen ist { #when-a-session-is-open }
 
-Der Tab **Running** listet die Sessions, die der Dienst hält, alle zehn Sekunden
+Der Tab **Laufend** (Running) listet die Sessions, die der Dienst hält, alle zehn Sekunden
 neu abgerufen, und eine Session ist ein Workspace auf einem Host. Drei Zustände,
 und nur die ersten beiden treten auf:
 
@@ -1245,7 +1246,7 @@ wie viele Chats sie erreichen, bei einem Workspace, den keine einzelne
 Unterhaltung besitzt), wer sie sehen kann, wie groß er ist und wann er zuletzt
 genutzt wurde.
 
-**Open** führt auf die eigene Seite dieses Workspace, in der Form, die der
+**Öffnen** (Open) führt auf die eigene Seite dieses Workspace, in der Form, die der
 Skills-Editor nutzt: der Baum links — Ordner werden einzeln durchlaufen, mit
 einem Suchfeld über dem ganzen Baum statt über dem Ordner auf dem Bildschirm —
 und die Datei selbst daneben gerendert. Drei Dateien zu lesen sind also drei
@@ -1504,18 +1505,23 @@ Prüfung für die Produktion: `CORS_ORIGINS` darf bei `ENVIRONMENT=production` k
 
 ## Rate Limiting { #rate-limiting }
 
-Wird auf die Oberflächen angewandt, die eine fremde Person erreichen kann, und
-nur auf diese: die öffentliche Run-API, das Skript des Widgets, dessen Config, den
-Socket-Handshake beider Oberflächen, Config und Logo einer Hosted Page sowie den
-Upload, das Diktat und den Sprachanruf einer besuchenden Person. Die Routen der Konsole selbst liegen hinter einer
-Session und werden nicht gemessen, mit einer Ausnahme: Schreibzugriffe auf
-[Virtual Tables](virtual-tables.md), die je Änderung einen Schnappschuss speichern. Ob
-die ganze API eine Obergrenze tragen sollte, ist eine eigene Entscheidung und nicht
-diese.
+Limits schützen die öffentliche Run-API, das Widget, gehostete Seiten, den Verbindungsaufbau sowie Uploads, Diktat und Sprachanrufe von Gästen. In der Konsole gelten sie auch für bestimmte Schreibvorgänge, darunter [Virtual Tables](virtual-tables.md) und Nachrichten in [Räumen](console.md#rooms).
+
+Für den Chat gelten unabhängig von Live-Aktualisierungen acht Verbindungen pro Person und 256 pro Organisation. Über alle Räume und Tabs hinweg darf eine Person in zehn Sekunden zehn Nachrichten senden, eine Organisation 100. Gleichzeitig sind zwei Schreibvorgänge pro Person und sechs pro Organisation möglich. Redis führt die Zähler aller Worker zusammen. Bei einem Ausfall setzt jeder Worker die Limits lokal durch.
+
+Für das Setzen und Löschen des Status gelten zusammen 12 Versuche pro Person und 120 pro Organisation in einer Minute. Das erneute Speichern desselben Status mit gleicher Endzeit und Notiz löst keine Benachrichtigung aus. Beim Erstellen von Räumen sind pro Stunde zehn Versuche pro Person und 100 pro Organisation erlaubt. Redis setzt diese Grenzen durch, bei einem Ausfall jeder Prozess für sich.
+
+Für Änderungen an Mitgliedschaft und Raumeinstellungen gelten zusammen 30 Versuche pro Person und 300 pro Organisation in einer Minute. Ein erneuter Beitritt, eine wiederholte Einladung oder das Speichern ohne Änderungen löst keine Benachrichtigung aus. Der Besprechungsstatus lässt sich sechsmal pro Minute ein- und jederzeit ausschalten.
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, je aufrufender Seite |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Anzahl der Räume, die eine Person in einer Organisation erstellen kann. Weder ein Austritt noch eine Übertragung des Eigentums gibt einen Platz frei. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Anzahl der Räume einer Organisation einschließlich privater und archivierter Räume. Beim Löschen eines Raums wird in beiden Kontingenten ein Platz frei. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 und die Originalgröße der Anhänge. Hinzu kommt jeweils 1 KiB pro Nachricht, Erwähnung und Anhang. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
+| `ROOM_CALL_STUN_URLS` | `[]` | JSON-Liste der STUN-Server für Sprachanrufe in Räumen, etwa `["stun:stun.example.com:3478"]`. Sie nennen einem Browser seine eigene öffentliche Adresse. Standardmäßig leer, weil ein öffentlicher STUN-Server die Adresse aller erfährt, die einem Anruf beitreten. |
+| `ROOM_CALL_TURN_URLS` | `[]` | JSON-Liste der TURN-Relays für Browser, deren Netze sich nicht direkt erreichen. Nur zusammen mit dem Geheimnis verwendet. |
+| `ROOM_CALL_TURN_SECRET` | leer | Das gemeinsame Geheimnis des Relays (`static-auth-secret` in coturn). Es bleibt auf dem Server; jeder Browser erhält ein daraus erzeugtes Passwort, das nach sechs Stunden abläuft. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |

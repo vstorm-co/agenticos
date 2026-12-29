@@ -47,7 +47,14 @@ from app.schemas.pre_confirmation import (
     PreConfirmationKind,
     PreConfirmationList,
 )
-from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
+from app.schemas.user import (
+    CurrentUserUpdate,
+    UserAgentContext,
+    UserLocale,
+    UserPreferences,
+    UserRead,
+    UserUpdate,
+)
 from app.services.email.service import get_email_service
 from app.services.impersonation import current_impersonation
 
@@ -81,7 +88,7 @@ async def delete_current_user(
 
 @router.patch("/me", response_model=UserRead)
 async def update_current_user(
-    user_in: UserUpdate,
+    user_in: CurrentUserUpdate,
     current_user: CurrentUser,
     user_service: UserSvc,
     current_session_id: CurrentSessionId,
@@ -93,9 +100,8 @@ async def update_current_user(
 
     No privilege can be granted from here. `UserUpdate` carries no role and no
     `is_app_admin`, so the guard this used to need - stripping a role a
-    non-admin had put in the body - has nothing left to strip. Granting the one
-    global privilege is a CLI act (`agenticos cmd create-app-admin`), which
-    keeps it off the surface a user can PATCH.
+    non-admin had put in the body - has nothing left to strip. Deployment
+    access has a separate admin-only confirmation endpoint.
 
     It can still take one away from its owner, though: `is_active` is on this
     schema and this route reaches the same column the admin route does, so
@@ -113,6 +119,8 @@ async def update_current_user(
     to move the account to their mailbox. The notice to the old address carries
     a link that cancels the change without signing in.
     """
+    if user_in.calendar_presence is not None and current_impersonation() is not None:
+        raise AuthorizationError(message="Only the account holder can change calendar sharing")
     if user_in.email is not None and user_in.email != current_user.email:
         await require_recent_sign_in(current_user, payload, sessions)
     updated, token = await user_service.update_current(

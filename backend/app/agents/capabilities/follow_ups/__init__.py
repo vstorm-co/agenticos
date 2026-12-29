@@ -73,4 +73,6 @@ class FollowUpsConfig(BaseModel):
 def _build(ctx: CapabilityBuildContext) -> FollowUps:
     directory = ctx.resources.get(CHANNEL_DIRECTORY_RESOURCE)
     platform = getattr(getattr(directory, "adapter", None), "platform", None)
-    return FollowUps(channel_buttons=platform in ("teams", "slack", "whatsapp", "telegram"))
+    return FollowUps(
+        channel_buttons=platform in ("teams", "slack", "whatsapp", "telegram", "feishu")
+    )

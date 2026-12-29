@@ -339,8 +339,11 @@ async def test_private_task_lifecycle_copies_results_and_always_closes(
             ctx: AuthContext,
             identity: WorkspaceIdentity,
             scope_override: str,
+            time_zone: str | None,
         ) -> OpenWorkspace | None:
             assert scope_override == "user" and identity.project_id is None
+            # The private workspace keeps the run's clock, as the run's own does.
+            assert time_zone == "Asia/Ho_Chi_Minh"
             assert identity.namespace is not None
             assert identity.run_id is not None and identity.run_id == run.deps.run_id
             identifiers.append(identity.run_id)
@@ -428,6 +431,7 @@ async def test_private_task_lifecycle_copies_results_and_always_closes(
         SandboxConfig(backend="service"),
         uuid4(),
         redis=redis,
+        time_zone="Asia/Ho_Chi_Minh",
     )
 
     if ending in {
@@ -898,8 +902,9 @@ async def test_named_personal_sessions_keep_files_and_source_revision_without_sh
         def __init__(self, db: AsyncSession) -> None:
             self.db = db
 
-        async def open(self, spec, *, ctx, identity, scope_override):
+        async def open(self, spec, *, ctx, identity, scope_override, time_zone):
             assert scope_override == "user" and identity.namespace is not None
+            assert time_zone is None
             namespaces.append(identity.namespace)
             folder = tmp_path / str(identity.namespace)
             folder.mkdir(exist_ok=True)

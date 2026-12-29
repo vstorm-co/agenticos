@@ -71,6 +71,14 @@ async def _open_page(db: AsyncSession) -> tuple[_Page, Any]:
 
 
 class TestWhoIsServedRows:
+    @pytest.fixture(autouse=True)
+    def _allow_for_concurrent_queries(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # These tests distinguish viewers by the rows they see. A loaded
+        # runner can turn an authorized read into the same empty result a
+        # denied viewer sees. TestTheBudget exercises the deadlines separately.
+        monkeypatch.setattr(settings, "ARTIFACT_DATA_STATEMENT_TIMEOUT_MS", 10_000)
+        monkeypatch.setattr(settings, "ARTIFACT_DATA_READ_TIMEOUT_SECONDS", 15)
+
     @pytest.mark.security
     async def test_the_owner_s_page_carries_the_rows_on_load(self, db):
         page, _ann = await _open_page(db)

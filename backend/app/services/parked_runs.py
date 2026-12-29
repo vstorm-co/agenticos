@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator
 from app.core.background import spawn_after_commit
-from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
@@ -46,6 +46,7 @@ from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import chat_destination, continues_in_chat, decided_by_a_person
 from app.services.channels.handback_jobs import queue_segment
 from app.services.channels.prompts import ChannelPrompts
+from app.services.room import room_input_hidden
 from app.services.tool_visibility import hides_calls, shown_as, view_run_result
 from app.worker.jobs import CONTINUE_WEB_CHAT, ContinueWebChat
 
@@ -300,6 +301,11 @@ class ParkedRunService:
         from app.services.approval_policy import may_resume_parked
 
         run = await self.runner.get_run(ctx, run_id)
+        if (run.was_in_room is True or run.source_room_ids) and await room_input_hidden(
+            self.db, ctx, run
+        ):
+            # What it answers and what its calls returned are the room's to read.
+            raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
         if not may_resume_parked(
             holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
             past_own_platform_call=await past_own_platform_call(self.db, ctx, run),

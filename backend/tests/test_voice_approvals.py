@@ -11,6 +11,7 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import DeferredToolRequests, ToolApproved, ToolDenied
 
 from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalRequest
+from app.agents.capabilities.subagents import ActingDelegate
 from app.services.agent_runner import ApprovalChannel
 from app.services.voice.approvals import VoiceApprovalBridge
 
@@ -73,11 +74,46 @@ def _bridge(channel, *, decider=SimpleNamespace(), timeout=5.0):
 @pytest.fixture(autouse=True)
 def _rows():
     with (
-        patch(f"{_MODULE}.ApprovalService.request", new=AsyncMock()),
+        patch(f"{_MODULE}.ApprovalService.request", new=AsyncMock()) as requested,
         patch(f"{_MODULE}.ApprovalService.decide", new=AsyncMock()) as decided,
         patch(f"{_MODULE}.ApprovalService.expire_now", new=AsyncMock()) as expired,
     ):
-        yield SimpleNamespace(decided=decided, expired=expired)
+        yield SimpleNamespace(requested=requested, decided=decided, expired=expired)
+
+
+def _at(task_id: str | None):
+    """Run as the delegate `task_id`, or as the run's own agent for `None`."""
+    delegate = (
+        None
+        if task_id is None
+        else ActingDelegate(name="researcher", task_id=task_id, agent_id=None, depth=1)
+    )
+    return patch("app.services.agent_runner.acting_delegate", return_value=delegate)
+
+
+async def _replay(channel: ApprovalChannel, task_id: str | None, args: dict):
+    with _at(task_id):
+        return await channel(
+            ApprovalRequest(
+                capability_id="email",
+                tool_name="send_invoice",
+                tool_call_id="call-0",
+                tool_args=args,
+            )
+        )
+
+
+async def _approve_at(channel: ApprovalChannel, task_id: str | None, args: dict) -> dict:
+    """The caller approves the call `task_id` asks about; returns what they were shown."""
+    bridge, frames = _bridge(channel)
+    with _at(task_id):
+        handler = asyncio.create_task(bridge(MagicMock(), _requests("call-0", args)))
+        await asyncio.sleep(0)
+        shown = frames[0][1]
+        assert await bridge.decide(shown["id"], approve=True)
+        results = await handler
+    assert isinstance(results.approvals["call-0"], ToolApproved)
+    return shown
 
 
 async def test_an_approval_grants_exactly_the_shown_arguments_once():
@@ -329,3 +365,43 @@ async def test_a_second_decision_on_one_this_call_is_deciding_is_taken_as_said_n
     _rows.decided.assert_awaited_once()
     settled = [payload["outcome"] for kind, payload in frames if kind == "approval_settled"]
     assert settled == ["approved"]
+
+
+async def test_a_sibling_delegates_call_with_the_same_id_is_neither_asked_about_nor_granted(_rows):
+    """Delegates number their calls separately, so two of them can both send `call-0`."""
+    channel = _channel()
+    first, second = {"customer": "Ahmad"}, {"customer": "Beatriz"}
+    with _at("task-1"):
+        await _park(channel, "call-0", first)
+    with _at("task-2"):
+        await _park(channel, "call-0", second)
+
+    shown = await _approve_at(channel, "task-2", second)
+
+    assert shown["args"] == second
+    _rows.requested.assert_awaited_once()
+    assert _rows.requested.await_args.kwargs["tool_args"] == second
+    assert isinstance(await _replay(channel, "task-1", first), ApprovalPending)
+    assert await _replay(channel, "task-2", second) == ApprovalGranted(second)
+    assert [(entry.task_id, entry.tool_args) for entry in channel.requested] == [("task-1", first)]
+    assert channel.decided == {} and channel.released == {}
+
+
+@pytest.mark.parametrize(("approved", "other"), [(None, "task-1"), ("task-1", None)])
+async def test_a_grant_stays_with_its_level_between_the_agent_and_a_delegate(
+    _rows, approved, other
+):
+    """The run's own agent and a delegate can both send `call-0`: neither takes the other's."""
+    channel = _channel()
+    mine, theirs = {"customer": "Ahmad"}, {"customer": "Beatriz"}
+    with _at(other):
+        await _park(channel, "call-0", theirs)
+    with _at(approved):
+        await _park(channel, "call-0", mine)
+
+    shown = await _approve_at(channel, approved, mine)
+
+    assert shown["args"] == mine
+    assert isinstance(await _replay(channel, other, theirs), ApprovalPending)
+    assert await _replay(channel, approved, mine) == ApprovalGranted(mine)
+    assert [(entry.task_id, entry.tool_args) for entry in channel.requested] == [(other, theirs)]

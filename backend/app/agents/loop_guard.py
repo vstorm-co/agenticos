@@ -26,7 +26,7 @@ compaction rewrites it, wherever this capability sits in the agent's list.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Self
 
 from pydantic_ai.exceptions import ModelRetry
@@ -35,7 +35,7 @@ from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.tools import RunContext
 from pydantic_ai_harness import DetectLoops
 from pydantic_ai_harness.detect_loops import DetectedLoop, LoopNudgePart
-from pydantic_ai_harness.detect_loops._capability import _Call, _Step
+from pydantic_ai_harness.detect_loops._capability import _Call, _Record, _Step
 
 from app.agents.deps import AgentDeps
 from app.agents.run_counts import CallSnapshot, LiveRunCounts, LoopSnapshot, StepSnapshot
@@ -114,6 +114,9 @@ class LoopGuard(DetectLoops[AgentDeps]):
     """Where a continuing run's earlier loop state comes from, if it has any."""
     live: LiveRunCounts | None = None
     """Where each run's guard is kept, by run id, so a park can read its state."""
+    _held: _Record | None = field(default=None, init=False, repr=False, compare=False)
+    """This run's detector state, which the harness keeps on the run: a park reads it
+    from here, where no run context reaches."""
 
     @classmethod
     def for_spec(
@@ -153,8 +156,9 @@ class LoopGuard(DetectLoops[AgentDeps]):
         """
         snapshot = self.resume_from(ctx) if self.resume_from is not None else None
         fresh = replace(self, action=_WarnThenStop(warned=snapshot is not None and snapshot.warned))
+        record = fresh._held = fresh._record(ctx)
         if snapshot is not None:
-            fresh._steps = [
+            record.steps = [
                 _Step(
                     timestamp=step.timestamp,
                     calls=tuple(
@@ -165,8 +169,8 @@ class LoopGuard(DetectLoops[AgentDeps]):
                 )
                 for step in snapshot.steps
             ]
-            fresh._counted_steps = snapshot.counted_steps
-            fresh._results_pending = snapshot.results_pending
+            record.counted_steps = snapshot.counted_steps
+            record.results_pending = snapshot.results_pending
         if self.live is not None:
             self.live.add_loop(ctx.run_id, fresh)
         return fresh
@@ -182,17 +186,19 @@ class LoopGuard(DetectLoops[AgentDeps]):
         """
         action = self.action
         assert isinstance(action, _WarnThenStop)
-        counted = self._counted_steps
+        record = self._record(ctx)
+        counted = record.counted_steps
         action.deferred = False
         request_context = await super().before_model_request(ctx, request_context)
         if action.deferred:
-            self._counted_steps = counted
+            record.counted_steps = counted
         return request_context
 
     def snapshot(self) -> LoopSnapshot:
         """The state a continuation needs: the detector's window and whether it warned."""
         action = self.action
         assert isinstance(action, _WarnThenStop)
+        record = self._held if self._held is not None else _Record()
         return LoopSnapshot(
             steps=tuple(
                 StepSnapshot(
@@ -208,9 +214,9 @@ class LoopGuard(DetectLoops[AgentDeps]):
                     ),
                     text=step.text,
                 )
-                for step in self._steps
+                for step in record.steps
             ),
-            counted_steps=self._counted_steps,
-            results_pending=self._results_pending,
+            counted_steps=record.counted_steps,
+            results_pending=record.results_pending,
             warned=action.warned,
         )

@@ -103,4 +103,8 @@ def _build(ctx: CapabilityBuildContext) -> MemoryFiles:
     An agent that wants no notes does not bind it.
     """
     config = ctx.config if isinstance(ctx.config, MemoryFilesConfig) else MemoryFilesConfig()
-    return MemoryFiles(allow_personal=config.allow_personal, inject_context=config.inject_context)
+    return MemoryFiles(
+        allow_personal=config.allow_personal,
+        inject_context=config.inject_context,
+        index_limit=config.index_limit,
+    )

@@ -424,9 +424,9 @@ def approvable_by(notification: Notification) -> uuid.UUID | None:
 class _Gate:
     """One row's outcome under Decision 7's recheck.
 
-    `visible=False` is the exclude shape every gated event but one uses. The
-    one exception, `approval_requested`, is always visible and instead reports
-    whether its `context_url` (the decide link) should be withheld from a
+    A missing room or project excludes the notification even for administrators.
+    After these checks, `approval_requested` reports whether its `context_url`
+    (the decide link) should be withheld from a
     reader who no longer holds `approvals:decide`, and what to serve as its
     `summary` instead of the stored one - the row is never rewritten, only
     what is served from it changes (Decision 7). `summary_override` mirrors
@@ -1365,6 +1365,9 @@ class NotificationCenterService:
         memory_contexts: dict[uuid.UUID, MemoryInboxContext] = {}
         for notification in notifications:
             context = notification.render_context or {}
+            for room_id in context.get("approval_room_ids", ()):
+                with contextlib.suppress(ValueError):
+                    conversation_ids.add(uuid.UUID(str(room_id)))
             if "project_id" in context:
                 with contextlib.suppress(ValueError):
                     project_ids.add(uuid.UUID(str(context["project_id"])))
@@ -1604,6 +1607,15 @@ class NotificationCenterService:
         if cache is None:
             cache = await self._build_gate_cache(ctx, [notification])
         context = notification.render_context or {}
+        for quoted in context.get("approval_room_ids", ()):
+            # Even an app administrator or the original caller may have left
+            # since this was queued. Never render a notice from a lost room.
+            try:
+                room_id = uuid.UUID(str(quoted))
+            except ValueError:
+                return _Gate(visible=False)
+            if not cache.conversation_visible_by_id.get(room_id, False):
+                return _Gate(visible=False)
         if "project_id" in context:
             try:
                 project_id = uuid.UUID(str(context["project_id"]))

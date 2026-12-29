@@ -50,7 +50,7 @@ def _no_leftover_tasks():
 def _deferring_db() -> MagicMock:
     """A session stand-in whose `info` is a real dict, so `spawn_after_commit`
     queues on it the way a live session's does."""
-    db = MagicMock()
+    db = MagicMock(execute=AsyncMock(), scalar=AsyncMock(return_value=None))
     db.info = {}
     return db
 
@@ -346,7 +346,11 @@ class TestRetiringWhatAReplacementDeleted:
         # notification write `complete_ingestion` also makes (#1598) - covered
         # separately in `tests/test_notifications.py`.
         current = MagicMock(
-            id=uuid.uuid4(), collection_name="docs", organization_id=None, ingestion_attempt=1
+            id=uuid.uuid4(),
+            collection_name="docs",
+            knowledge_base_id=None,
+            organization_id=None,
+            ingestion_attempt=1,
         )
         deleted: list[uuid.UUID] = []
 
@@ -404,6 +408,7 @@ class TestRetiringWhatAReplacementDeleted:
                 return_value=MagicMock(
                     id=uuid.uuid4(),
                     collection_name="docs",
+                    knowledge_base_id=None,
                     organization_id=None,
                     ingestion_attempt=1,
                 )
@@ -436,6 +441,7 @@ class TestRetiringWhatAReplacementDeleted:
                 return_value=MagicMock(
                     id=uuid.uuid4(),
                     collection_name="docs",
+                    knowledge_base_id=None,
                     organization_id=None,
                     ingestion_attempt=1,
                 )

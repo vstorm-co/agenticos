@@ -36,6 +36,23 @@ def test_logbrew_uses_the_hosted_oauth_server() -> None:
     assert entry.icon == "logbrew" and not entry.token_hint
 
 
+def test_mint_uses_the_hosted_oauth_server_and_says_generation_is_paid() -> None:
+    entry = BY_KEY["mint"]
+    assert entry.category == "design"
+    assert entry.auth == "oauth" and entry.url == "https://mcp.mint.gg/mcp"
+    assert entry.docs_url == "https://docs.mint.gg/integrations/mcp"
+    assert "paid" in entry.description and not entry.token_hint
+
+
+def test_questionpunk_uses_the_hosted_oauth_server() -> None:
+    entry = BY_KEY["questionpunk"]
+    assert entry.category == "productivity"
+    assert entry.auth == "oauth" and entry.url == "https://app.questionpunk.com/api/v1"
+    assert entry.docs_url == "https://www.questionpunk.com/features/mcp-server"
+    assert entry.icon == "questionpunk" and catalog.custom_icon(entry.icon) is not None
+    assert not entry.token_hint
+
+
 def test_the_self_hosted_mail_servers_are_offered() -> None:
     for key in ("google-workspace", "ms-365"):
         entry = BY_KEY[key]
@@ -104,3 +121,17 @@ def test_google_cloud_uses_verified_remote_addresses_without_region_placeholders
         assert entry.docs_url
         assert entry.token_hint
         assert entry.icon
+
+
+def test_battle_training_uses_hosted_streamable_http_mcp() -> None:
+    entry = BY_KEY["battle-training"]
+    assert entry.category == "development"
+    assert entry.auth == "none"
+    assert entry.url == "https://api.battle.training/mcp"
+    assert entry.docs_url == "https://battle.training"
+    assert not entry.token_hint
+    rows = json.loads((catalog._DIR / mcp_audit.SNAPSHOT).read_text())
+    checks = [r for r in rows if r["source"] == "catalog" and r["key"] == "battle-training"]
+    assert len(checks) == 1
+    assert checks[0]["outcome"] == "open"
+    assert checks[0]["tools"] >= 1

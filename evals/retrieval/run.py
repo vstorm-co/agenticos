@@ -144,7 +144,7 @@ async def refuse_held_names(collections: list[str]) -> None:
 
 @asynccontextmanager
 async def collection_locks(collections: list[str]) -> AsyncGenerator[None]:
-    """Reserve every collection through indexing and measurement, or refuse a busy run.
+    """Keep other evaluations off these collections until this run ends, or refuse a busy one.
 
     Session locks survive ingestion's independent commits. The dedicated NullPool
     connection releases them on exit, including cancellation or a partial acquisition.
@@ -164,6 +164,19 @@ async def collection_locks(collections: list[str]) -> AsyncGenerator[None]:
                     f"Another retrieval evaluation is using {name}. Wait for it to finish "
                     "or choose another --collection-prefix."
                 )
+        yield
+
+
+@asynccontextmanager
+async def names_held(collections: list[str]) -> AsyncGenerator[None]:
+    """Keep a knowledge base from claiming these names, while nothing is written to them.
+
+    For the moments a claim would hurt: dropping a collection, and measuring it. Never
+    around indexing - a write with no base takes the same name exclusively
+    (`hold_unreserved`, #2747), on another connection, and would wait for this one for ever.
+    """
+    async with get_worker_connection() as connection:
+        for name in sorted(set(collections)):
             reserved = await connection.scalar(
                 select(
                     func.pg_try_advisory_lock_shared(
@@ -177,6 +190,13 @@ async def collection_locks(collections: list[str]) -> AsyncGenerator[None]:
                     f"A knowledge-base operation is using {name}. Wait for it to finish."
                 )
         yield
+
+
+async def drop_unclaimed(store: BaseVectorStore, collection: str) -> None:
+    """Drop one of the harness's collections, unless a knowledge base has claimed its name."""
+    async with names_held([collection]):
+        await refuse_held_names([collection])
+        await store.delete_collection(collection)
 
 
 async def ingest(
@@ -215,7 +235,7 @@ async def ingest(
             file=sys.stderr,
         )
         return
-    await store.delete_collection(collection)
+    await drop_unclaimed(store, collection)
     print(f"{collection}: indexing {len(files)} pages", file=sys.stderr)
     failure: str | None = None
     try:
@@ -232,10 +252,10 @@ async def ingest(
                 break
     except BaseException:
         # Interrupted part-way: leave nothing a later run would take for a corpus.
-        await store.delete_collection(collection)
+        await drop_unclaimed(store, collection)
         raise
     if failure is not None:
-        await store.delete_collection(collection)
+        await drop_unclaimed(store, collection)
         raise SystemExit(f"{collection}: failed to ingest {failure}")
 
 
@@ -466,55 +486,59 @@ async def measure(arguments: argparse.Namespace) -> tuple[str, dict[str, object]
             )
 
         ensure_corpus_unchanged(files, docs_root=docs_root, expected=corpus)
-        sections = [
-            f"## Retrieval over docs/ ({', '.join(locales)}), question set v{dataset.version}, "
-            f"{len(dataset.items)} questions, embeddings {arguments.embedding_model}",
-            "",
-        ]
-        sections.extend(
-            f"Corpus `{locale}`: {snapshot['pages']} pages; SHA-256 `{snapshot['sha256']}` "
-            f"({CORPUS_FINGERPRINT_ALGORITHM})."
-            for locale, snapshot in corpus.items()
-        )
-        sections.append("")
-        reports: list[dict[str, object]] = []
-        plans: QueryPlans = {}
-        for top_k in arguments.top_k or [5]:
-            for mode in modes:
-                label = f"top_k={top_k}, query_analysis_mode={mode}"
-                print(f"measuring {label}", file=sys.stderr)
-                search = retriever(
-                    retrieval,
-                    collections=collections,
-                    top_k=top_k,
-                    mode=mode,
-                    max_variants=arguments.max_variants,
-                    generate=generate,
-                    plans=plans,
-                )
-                results = await evaluate(dataset, search, answer)
-                sections.append(render_markdown(label, results))
-                planned = (
-                    None if mode == "off" else {i.id: plans[(i.id, mode)] for i in dataset.items}
-                )
-                reports.append(as_json(label, top_k, mode, results, queries=planned))
-        if arguments.llm_model is not None:
-            sections.append(
-                f"Model calls ({arguments.llm_model}): {usage.requests} requests, "
-                f"{usage.input_tokens} input and {usage.output_tokens} output tokens.\n"
+        async with names_held(list(collections.values())):
+            await refuse_held_names(list(collections.values()))
+            sections = [
+                f"## Retrieval over docs/ ({', '.join(locales)}), question set v{dataset.version}, "
+                f"{len(dataset.items)} questions, embeddings {arguments.embedding_model}",
+                "",
+            ]
+            sections.extend(
+                f"Corpus `{locale}`: {snapshot['pages']} pages; SHA-256 `{snapshot['sha256']}` "
+                f"({CORPUS_FINGERPRINT_ALGORITHM})."
+                for locale, snapshot in corpus.items()
             )
-        ensure_corpus_unchanged(files, docs_root=docs_root, expected=corpus)
-        exported = provenance(
-            arguments,
-            dataset=dataset,
-            settings=settings,
-            locales=locales,
-            collections=collections,
-            corpus=corpus,
-            started_at=started_at,
-            reports=reports,
-        )
-        return "\n".join(sections), exported
+            sections.append("")
+            reports: list[dict[str, object]] = []
+            plans: QueryPlans = {}
+            for top_k in arguments.top_k or [5]:
+                for mode in modes:
+                    label = f"top_k={top_k}, query_analysis_mode={mode}"
+                    print(f"measuring {label}", file=sys.stderr)
+                    search = retriever(
+                        retrieval,
+                        collections=collections,
+                        top_k=top_k,
+                        mode=mode,
+                        max_variants=arguments.max_variants,
+                        generate=generate,
+                        plans=plans,
+                    )
+                    results = await evaluate(dataset, search, answer)
+                    sections.append(render_markdown(label, results))
+                    planned = (
+                        None
+                        if mode == "off"
+                        else {i.id: plans[(i.id, mode)] for i in dataset.items}
+                    )
+                    reports.append(as_json(label, top_k, mode, results, queries=planned))
+            if arguments.llm_model is not None:
+                sections.append(
+                    f"Model calls ({arguments.llm_model}): {usage.requests} requests, "
+                    f"{usage.input_tokens} input and {usage.output_tokens} output tokens.\n"
+                )
+            ensure_corpus_unchanged(files, docs_root=docs_root, expected=corpus)
+            exported = provenance(
+                arguments,
+                dataset=dataset,
+                settings=settings,
+                locales=locales,
+                collections=collections,
+                corpus=corpus,
+                started_at=started_at,
+                reports=reports,
+            )
+            return "\n".join(sections), exported
 
 
 def provenance(

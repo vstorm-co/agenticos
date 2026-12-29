@@ -9,6 +9,7 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
+from app.repositories.conversation_member import sources_visible
 
 
 async def get(
@@ -80,9 +81,16 @@ async def get_pending_for_skill(
 
 
 async def list_for_organization(
-    db: AsyncSession, *, organization_id: UUID, status: str | None = None
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    reader_id: UUID | None = None,
+    status: str | None = None,
 ) -> list[SkillProposal]:
-    statement = select(SkillProposal).where(SkillProposal.organization_id == organization_id)
+    statement = select(SkillProposal).where(
+        SkillProposal.organization_id == organization_id,
+        sources_visible(SkillProposal.source_room_ids, organization_id, reader_id),
+    )
     if status is not None:
         statement = statement.where(SkillProposal.status == status)
     result = await db.execute(statement.order_by(SkillProposal.created_at.desc()))

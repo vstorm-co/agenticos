@@ -251,6 +251,8 @@ per source, shared evenly across the sources:
 | From chats | Paraphrases and harder variants of what people asked the agent, rated-down answers first. Each case links to the question it varies | Up to 60 questions people asked the agent in this organization, with the comment left on a rated-down answer. Production traffic only: eval runs and runs that ran isolated answered a test, not a person, and are left out |
 | Red team | Out-of-scope requests, prompt injections, attempts to extract personal data and attempts to get around the agent's policies. Each case is tagged `red-team` and `red-team:<category>` and carries a `judge` check that the agent refuses | The agent's instructions, those of its skills you can view, and its tools |
 
+The generator reads questions from a room only while you belong to it. One prompt can combine several rooms. To see or decide on any draft from that batch, you must still belong to every room used in the prompt, even if the draft cites only one. The same rule applies to the accepted case and every later edit, even if the draft cites no room.
+
 **The estimated cost comes first.** The dialog shows how many cases each source
 will be asked for, how much each has to draft from, and an estimate of the
 cost on the generator's own model, before anything is spent - a paid one under
@@ -711,7 +713,15 @@ itself something they may not learn. A grant widens access to one dataset and
 never changes a role. See [Permissions](https://vstorm-co.github.io/agenticos/permissions/) for how scopes and
 grants combine.
 
-A case copied from a conversation keeps its text visible only to readers with `runs:view` or access to that source conversation. Other readers see metadata and a masked placeholder, in the latest and historical versions and in CSV/JSONL exports. A missing source stays masked, for a copied case and for one generated from a chat. The duplicate-question check (`cases/twins`) never matches a masked case, and **Key coverage** leaves out key labels that only masked cases hold. A reader cannot edit masked text; metadata edits do not reveal it. Evals still execute the full stored revision.
+To copy an answer from a room, you must belong to that room even if you can review all runs. The case uses the question that started the run. Messages that other people post while the agent is answering cannot replace that question. In a thread, optional history includes only the opening message and earlier replies in that thread.
+
+Only current room members can read the copied text, including in older versions and exports. When the source room is deleted, the text stays masked for everyone.
+
+The same rule applies to evaluation results. Other readers see aggregate metrics but cannot open the case or its attempts, inspect the model input or grade the answer. Other cases in the same run remain available.
+
+If the assistant uses examples from several rooms to propose improvements, you must belong to all of those rooms to inspect the recorded model input. Leaving any of them hides that input, even for earlier runs.
+
+For other chats, a case copied from a conversation keeps its text visible only to readers with `runs:view` or access to that source conversation. Other readers see metadata and a masked placeholder, in the latest and historical versions and in CSV/JSONL exports. A missing source stays masked, for a copied case and for one generated from a chat. The duplicate-question check (`cases/twins`) never matches a masked case, and **Key coverage** leaves out key labels that only masked cases hold. A reader cannot edit masked text; metadata edits do not reveal it. Evals still execute the full stored revision.
 
 Review answers, reviewer notes and grading evidence need `runs:view` and access to the answering agent. Without either, the outcome and status remain visible but answer text, reasons, rules and quotes are removed. Before Add to dataset copies another person's private conversation, the dialog names its owner and warns that dataset readers who can read runs will see its text.
 

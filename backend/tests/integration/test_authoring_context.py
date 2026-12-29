@@ -29,6 +29,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.context import ContextFile
 from app.db.models.context_proposal import ContextProposal
@@ -60,6 +61,7 @@ from tests.integration.test_authoring import (
     _owner,
     _rated,
     _read_while_working,
+    _room_source,
     _sessions,
 )
 
@@ -204,6 +206,26 @@ async def test_apply_writes_the_file_once_and_refuses_a_file_that_moved(db):
     listed = await service.list_read(ctx)
     assert sorted(item.status for item in listed.items) == ["applied", "discarded"]
     assert (await service.list_read(ctx, status="applied")).total == 1
+
+
+@pytest.mark.security
+async def test_room_context_proposals_and_reports_disappear_on_departure(db: AsyncSession) -> None:
+    ctx, _, file, run_id = await _bound(db)
+    run = await db.get(AgentRun, uuid.UUID(run_id))
+    assert run is not None
+    membership = await _room_source(db, ctx, run)
+    await _improve_context(db, ctx, file, _proposes(db, run_id))
+    (proposal,) = await _pending(db, file)
+    service = ContextProposalService(db)
+    assert (await service.read(ctx, proposal.id)).id == proposal.id
+    assert (await service.list_read(ctx)).total == 1
+    await db.delete(membership)
+    await db.flush()
+    assert (await service.list_read(ctx)).total == 0
+    assert not await AuthoringService(db).for_context(ctx, file.id)
+    assert (await AuthoringService(db).waiting(ctx)).contexts == 0
+    with pytest.raises(NotFoundError):
+        await service.read(ctx, proposal.id)
 
 
 async def test_a_reviewer_needs_runs_view_for_generated_text_and_access_to_the_file(db):

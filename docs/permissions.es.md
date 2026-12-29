@@ -1,5 +1,5 @@
 ---
-source_sha: "d8b650bc3c1b"
+source_sha: "da8724af8b24"
 ---
 
 # Permisos { #permissions }
@@ -102,7 +102,7 @@ Dos clases de permiso, y se comportan de forma distinta.
 Los permisos **globales** son binarios y valen para toda la organización:
 `members:view`, `members:manage`, `roles:manage`, `org:settings`, `org:delete`,
 `budgets:manage`, `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
-`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
+`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`, `rooms:create`.
 
 **Crear** es un permiso global propio para cada tipo de recurso:
 `agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
@@ -157,6 +157,11 @@ rutina le llega aunque no se pidiera en ninguna conversación.
 [entorno que guardan sus suites de evals](environments.md#guarding-a-promotion-with-evals)
 aunque no hayan pasado en ella, y cambia qué suites guardan uno. Lo tienen
 owners y admins; promocionar en sí sigue siendo `agents:publish` sobre el agent.
+
+`rooms:create` abre una [sala](console.md#rooms), una conversación que las personas
+comparten por pertenencia. La tienen todos los roles integrados salvo `viewer`. También se puede asignar a un rol personalizado. Quién lee una
+sala lo decide la pertenencia, no el rol: un owner o admin que no está en una sala
+privada no la ve, y una sala abierta se encuentra y se une, nunca se lee desde fuera.
 
 `api_keys:create` permite a un miembro emitir [claves de
 API](api.md#organization-api-keys) para sí mismo, y cada uno ve y revoca las
@@ -261,9 +266,9 @@ Hoy `TEAM` no lo usa ningún rol integrado; existe para los roles personalizados
 | --- | --- | --- | --- | --- |
 | `owner` | posee la organización | todos `ALL` | `ALL` | todo, incluido `org:delete` |
 | `admin` | la lleva en el día a día | todos `ALL` | `ALL` | todo **menos** `org:delete` |
-| `builder` | construye, y aprende de toda la organización | `view`/`run` `ALL`, `edit`/`publish` `SHARED` | `view` `SHARED`, `edit` `OWN` | `mcp:manage` `SHARED`, `connections:view`+`connections:manage`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view` |
-| `operator` | mantiene sano el sistema en marcha | `view`/`run` `ALL`, sin edit | `view` `SHARED` | `approvals:decide`, `connections:view`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view` |
-| `member` | el usuario de cada día | `view`/`run` `SHARED`, `edit` `OWN` | `view` `SHARED`, `edit` `OWN` | `ml:invoke`, `api_keys:create`, `members:view` |
+| `builder` | construye, y aprende de toda la organización | `view`/`run` `ALL`, `edit`/`publish` `SHARED` | `view` `SHARED`, `edit` `OWN` | `mcp:manage` `SHARED`, `connections:view`+`connections:manage`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
+| `operator` | mantiene sano el sistema en marcha | `view`/`run` `ALL`, sin edit | `view` `SHARED` | `approvals:decide`, `connections:view`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
+| `member` | el usuario de cada día | `view`/`run` `SHARED`, `edit` `OWN` | `view` `SHARED`, `edit` `OWN` | `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
 | `viewer` | lee | `view` `SHARED` | ninguno | `members:view` |
 
 La distinción entre `builder` y `admin` es la interesante: un builder ve la
@@ -346,6 +351,15 @@ quienquiera que preguntara, así que a un Admin se le ofrecía Admin y se le
 rechazaba después de teclear la dirección de correo (#1028).
 
 Los detalles del miembro permiten editar su rol cuando el servidor autoriza el cambio y el catálogo incluye un rol que el solicitante puede asignar. Cambiar un rol asignado por el directorio o Discord requiere confirmar que la pertenencia pasará a gestionarse manualmente.
+
+En **Miembros**, abre los detalles de otro miembro y elige **Acciones de la cuenta**
+→ **Transferir propiedad**. Comprueba el nombre y el correo antes de confirmar.
+Pasarás a ser Admin. Solo el nuevo Owner puede devolverte la propiedad.
+
+Solo el Owner en persona puede transferir una organización que no sea personal.
+`POST /orgs/{id}/transfer-ownership` requiere un inicio de sesión reciente.
+Si la cuenta de destino está desactivada o ha alcanzado el límite de organizaciones
+de la instalación, verás el motivo y ambos roles se mantienen.
 
 ### Roles personalizados { #custom-roles }
 

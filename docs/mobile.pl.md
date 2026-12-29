@@ -1,5 +1,5 @@
 ---
-source_sha: "d9f7675f2dbb"
+source_sha: "939711648d5b"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -154,6 +154,8 @@ Nie dodano zależności od Firebase.
 Powiadomienia każdego zdarzenia - e-mail, push - wybiera się osobno w Ustawienia →
 Powiadomienia, gdzie nagłówek kolumny kanału włącza lub wyłącza go też dla wszystkich
 zdarzeń naraz. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
+
+Wiadomość w pokoju albo wiadomość bezpośrednia trafia na telefony i do przeglądarek pozostałych osób, chyba że przeczytają ją w ciągu kilku sekund. Odpowiedź w wątku trafia do osób, które w nim pisały. Pokój pokazuje jedno powiadomienie naraz, najnowsze. Nic nie przychodzi z pokoju, który wyciszysz, ani od osoby, którą zablokujesz, a w trakcie **Skupienia** powiadomienie przychodzi bez dźwięku. O wiadomości, która Cię wymienia, dowiesz się zamiast tego jako o wzmiance. Odpowiedź agenta w Twoim czacie przychodzi, gdy już z niego wyszedłeś.
 
 Push zarejestrowany przez sesję przestaje być wysyłany po jej odwołaniu lub
 wygaśnięciu. Powiązany token działa tylko wtedy, gdy sesja należy do tego samego

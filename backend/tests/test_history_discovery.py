@@ -336,6 +336,54 @@ async def test_remembered_discovery_does_not_bypass_current_access_or_approval(
     )
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("change", ["removed", "unavailable"])
+async def test_repeated_calls_to_a_withdrawn_tool_are_refused_without_ending_the_run(
+    thread: StoredThread, change: str
+) -> None:
+    calls: list[str] = []
+
+    def lookup_record() -> str:
+        """Look up the record."""
+        calls.append("read")
+        return "record"
+
+    available = True
+
+    async def prepare(
+        _ctx: RunContext[AgentDeps], definition: ToolDefinition
+    ) -> ToolDefinition | None:
+        return definition if available else None
+
+    tools = [Tool[AgentDeps](lookup_record, defer_loading=True, prepare=prepare)]
+    first = await local_agent(FunctionModel(discover), tools).run("Find it", deps=AgentDeps())
+    history = await thread.save(first.all_messages())
+    available = change != "unavailable"
+    requests = 0
+
+    def insist(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        nonlocal requests
+        requests += 1
+        return ModelResponse(
+            parts=[ToolCallPart("lookup_record", {})] if requests <= 3 else [TextPart("Stopped")]
+        )
+
+    result = await local_agent(FunctionModel(insist), [] if change == "removed" else tools).run(
+        "Use it", deps=AgentDeps(), message_history=history
+    )
+
+    refusals = [
+        part
+        for message in result.new_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+    assert result.output == "Stopped"
+    assert calls == []
+    assert len(refusals) == 3
+    assert all("tool_unavailable" in str(part.content) for part in refusals)
+
+
 @pytest.mark.parametrize("use_system_prompt", [False, True])
 async def test_discovery_uses_the_current_schema_and_instructions(
     thread: StoredThread, use_system_prompt: bool

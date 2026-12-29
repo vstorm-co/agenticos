@@ -127,6 +127,20 @@ async def get_active_polling_bot_ids(db: AsyncSession, *platforms: str) -> list[
     return list(result.scalars().all())
 
 
+async def any_active(db: AsyncSession, platform: str) -> bool:
+    """Whether any organization has an active bot on this platform, however it is reached.
+
+    Deliberately unscoped: a serving process asks once, to decide whether to load the
+    platform's SDK before it takes requests.
+    """
+    found = await db.execute(
+        select(ChannelBot.id)
+        .where(ChannelBot.platform == platform, ChannelBot.is_active.is_(True))
+        .limit(1)
+    )
+    return found.scalar_one_or_none() is not None
+
+
 async def get_active_polling_bots(
     db: AsyncSession, *platforms: str, ids: Collection[UUID] | None = None
 ) -> list[ChannelBot]:
@@ -166,6 +180,9 @@ async def create(
     whatsapp_phone_number_id: str | None = None,
     whatsapp_account_id: str | None = None,
     whatsapp_verify_token_encrypted: str | None = None,
+    feishu_region: str | None = None,
+    feishu_app_id: str | None = None,
+    feishu_tenant_key: str | None = None,
     speech_to_text_provider: str | None = None,
     speech_to_text_model: str | None = None,
     speech_to_text_secret_id: UUID | None = None,
@@ -198,6 +215,9 @@ async def create(
         whatsapp_phone_number_id=whatsapp_phone_number_id,
         whatsapp_account_id=whatsapp_account_id,
         whatsapp_verify_token_encrypted=whatsapp_verify_token_encrypted,
+        feishu_region=feishu_region,
+        feishu_app_id=feishu_app_id,
+        feishu_tenant_key=feishu_tenant_key,
         access_policy=access_policy or dict(DEFAULT_ACCESS_POLICY),
         slack_signing_secret_encrypted=slack_signing_secret_encrypted,
         slack_app_token_encrypted=slack_app_token_encrypted,

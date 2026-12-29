@@ -148,6 +148,57 @@ class TestTimeZones:
         assert not prompt_variables.is_time_zone("Mars/Olympus")
         assert not prompt_variables.is_time_zone("../etc/passwd")
 
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("Asia/Ho_Chi_Minh", True),
+            ("UTC", True),
+            # Found by `ZoneInfo` on a case-insensitive disk, never in a container.
+            ("asia/ho_chi_minh", False),
+            ("Mars/Olympus", False),
+            ("../etc/passwd", False),
+            ("Asia/Ho_Chi_Minh\nLD_PRELOAD=/x", False),
+            ("", False),
+        ],
+    )
+    def test_a_zone_handed_to_a_sandbox_is_spelled_as_the_tz_database_spells_it(
+        self, name: str, expected: bool
+    ) -> None:
+        assert prompt_variables.is_zone_name(name) is expected
+
+
+class TestTheRunsZone:
+    """The zone a run's sandboxes and browser keep: agent, then person, then deployment."""
+
+    @pytest.mark.parametrize(
+        ("setting", "person", "deployment", "expected"),
+        [
+            # The agent naming a zone wins over everybody.
+            ("America/New_York", "Asia/Ho_Chi_Minh", "Europe/Warsaw", "America/New_York"),
+            # `system` is the default, so it cannot mean "not the person's".
+            ("system", "Asia/Ho_Chi_Minh", "Europe/Warsaw", "Asia/Ho_Chi_Minh"),
+            ("user", "Asia/Ho_Chi_Minh", "Europe/Warsaw", "Asia/Ho_Chi_Minh"),
+            # Nobody's zone known: the deployment's, which OneAI sets.
+            ("system", None, "Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"),
+            ("user", None, "UTC", "UTC"),
+            # A name that is not a zone is passed over, never a failed run.
+            ("Mars/Olympus", "Asia/Ho_Chi_Minh", "UTC", "Asia/Ho_Chi_Minh"),
+            ("system", "asia/ho_chi_minh", "Europe/Warsaw", "Europe/Warsaw"),
+            ("system", None, "Mars/Olympus", "UTC"),
+        ],
+    )
+    def test_the_agent_then_the_person_then_the_deployment(
+        self,
+        setting: str,
+        person: str | None,
+        deployment: str,
+        expected: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(settings, "TIMEZONE", deployment)
+
+        assert prompt_variables.run_time_zone(setting, person) == expected
+
 
 class TestPublishing:
     def test_an_unknown_variable_is_refused_naming_it(self) -> None:
@@ -278,6 +329,8 @@ class TestTheRunnersFacts:
             "preference just to match a reply language.\n"
             "- Their time zone is Europe/Warsaw; read and state times in it."
         )
+        # What the browser said, ahead of the account's empty zone.
+        assert rendering.person_zone == "Europe/Warsaw"
 
     async def test_a_person_is_described_from_their_account(self) -> None:
         """Language, role and work from the account, and its zone when the surface sent none (#2301)."""
@@ -330,6 +383,8 @@ class TestTheRunnersFacts:
             "- They work Monday to Friday, 08:00-16:00 their time; plan around it, "
             "and nothing waits on it."
         )
+        # A schedule reports no zone, so its sandboxes keep the account's.
+        assert rendering.person_zone == "America/New_York"
 
     @pytest.mark.security
     async def test_a_publisher_standing_in_for_a_visitor_is_not_named(self) -> None:

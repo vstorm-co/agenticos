@@ -1,5 +1,5 @@
 ---
-source_sha: "af3fa17f6986"
+source_sha: "af33ebf1a1e5"
 ---
 
 # Comandos { #commands }
@@ -555,6 +555,13 @@ uv run agenticos cmd channel-add-bot \
     --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
     --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
 
+# Feishu (cn) o Lark (intl). WebSocket solicita el App Secret.
+# --feishu-transport webhook también solicita el Encrypt Key y el Verification Token.
+uv run agenticos cmd channel-add-bot \
+    --platform feishu --name "Support" --feishu-region cn --feishu-transport websocket \
+    --feishu-app-id cli_example --feishu-tenant-key TENANT_KEY
+uv run agenticos cmd channel-feishu-check --bot-id UUID
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -571,6 +578,11 @@ uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+Para un bot de Feishu o Lark con webhook, `channel-webhook-register` muestra la URL
+HTTPS de ambas suscripciones. Configúralas o elimínalas en la consola de desarrollo
+y publica el cambio. `channel-webhook-delete` no puede eliminarlas. Ninguno de los
+comandos cambia el modo de conexión. Para WebSocket, usa `channel-feishu-check`.
 
 En WhatsApp, una prueba correcta significa que Meta aceptó la solicitud.
 Comprueba la entrega en el dispositivo del destinatario. Si un webhook firmado

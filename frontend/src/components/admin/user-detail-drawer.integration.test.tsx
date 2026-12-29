@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserDetailDrawer } from "./user-detail-drawer";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
 import type { AdminUser } from "@/types";
 
 /**
@@ -19,7 +20,7 @@ import type { AdminUser } from "@/types";
  */
 
 vi.mock("@/lib/api-client", () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { put: vi.fn(), get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -58,8 +59,10 @@ function serve(detail: unknown = DETAIL, conversations: unknown[] = []) {
   });
 }
 
-function mount(user: AdminUser = USER) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function mount(
+  user: AdminUser = USER,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -69,6 +72,7 @@ function mount(user: AdminUser = USER) {
       open
       onOpenChange={openChange}
       onUpdate={update}
+      onAccessChanged={accessChanged}
       onDelete={vi.fn()}
       onImpersonate={impersonate}
       onEmailConfirmation={emailConfirmation}
@@ -77,6 +81,7 @@ function mount(user: AdminUser = USER) {
   );
 }
 
+const accessChanged = vi.fn();
 const update = vi.fn();
 const openChange = vi.fn();
 const impersonate = vi.fn();
@@ -84,6 +89,7 @@ const emailConfirmation = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useAuthStore.setState({ user: null });
   serve();
 });
 
@@ -185,6 +191,73 @@ describe("account actions", () => {
       expect(screen.getByRole("code").textContent).toBe(command);
       expect(update).not.toHaveBeenCalled();
       expect(apiClient.patch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([false, true])(
+    "confirms the actor's password and any enrolled factor (admin=%s)",
+    async (admin) => {
+      useAuthStore.setState({
+        user: {
+          id: "actor",
+          is_app_admin: true,
+          is_active: true,
+          email: "actor@example.com",
+          created_at: USER.created_at,
+        },
+      });
+      vi.mocked(apiClient.get).mockImplementation(async (path) =>
+        path === "/auth/mfa"
+          ? { available: true, enabled: admin }
+          : path.includes("/detail")
+            ? DETAIL
+            : { items: [] },
+      );
+      vi.mocked(apiClient.put)
+        .mockRejectedValueOnce(new Error("Confirmation refused"))
+        .mockImplementationOnce(async () =>
+          serve({ ...DETAIL, active_sessions: 0, newest_session_at: null }),
+        );
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000 } } });
+      const drawer = mount({ ...USER, is_app_admin: admin }, client);
+      expect(await screen.findByText(/2 sessions open/)).toBeVisible();
+      await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
+      const name = admin ? "Revoke deployment admin access" : "Grant deployment admin access";
+      await userEvent.click(await screen.findByRole("button", { name }));
+      const dialog = within(screen.getByRole("dialog", { name }));
+      expect(dialog.getByText(/ada@example.com/)).toBeVisible();
+      const submit = () => dialog.getByRole("button", { name });
+      await userEvent.click(submit());
+      expect(apiClient.put).not.toHaveBeenCalled();
+      for (const password of ["bad", "correct"]) {
+        await userEvent.type(dialog.getByLabelText("Current password"), password);
+        if (admin)
+          await userEvent.type(
+            dialog.getByLabelText("Authenticator code or recovery code"),
+            "123456",
+          );
+        await userEvent.click(submit());
+        if (password === "bad") {
+          expect(await dialog.findByRole("alert")).toHaveTextContent("Confirmation refused");
+          expect(dialog.getByLabelText("Current password")).toHaveValue("");
+          expect(accessChanged).not.toHaveBeenCalled();
+          expect(
+            vi.mocked(apiClient.get).mock.calls.filter(([url]) => url.endsWith("/detail")),
+          ).toHaveLength(1);
+        }
+      }
+      expect(apiClient.put).toHaveBeenLastCalledWith("/admin/users/u-1/deployment-admin", {
+        enabled: !admin,
+        password: "correct",
+        code: admin ? "123456" : null,
+      });
+      expect(accessChanged).toHaveBeenCalledOnce();
+      expect(openChange).toHaveBeenCalledWith(false);
+      expect(update).not.toHaveBeenCalled();
+
+      drawer.unmount();
+      mount({ ...USER, is_app_admin: !admin }, client);
+      expect(await screen.findByText("No sessions open")).toBeVisible();
     },
   );
 

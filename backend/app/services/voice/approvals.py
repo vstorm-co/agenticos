@@ -3,8 +3,9 @@
 A realtime session cannot pause for approval, so `HandleDeferredToolCalls` hands
 each gated call to this bridge, which:
 
-1. takes the call's `ParkedApproval` off the run's channel - by tool call id -
-   so `finish()` does not write the row a second time (spec amendment 3);
+1. takes the call's `ParkedApproval` off the run's channel - the one parked at
+   the asking delegate's level - so `finish()` does not write the row a second
+   time (spec amendment 3);
 2. writes the approval row at once, committed, with the id the channel
    allocated;
 3. tells the person on the call - the tool, its exact arguments, and what they
@@ -13,8 +14,8 @@ each gated call to this bridge, which:
 4. waits up to 60 s for an `approval` frame on *this* socket. The queue's route
    refuses a live call's rows: nobody else can decide what this person is
    waiting on;
-5. on approve, puts the grant in `channel.decided[tool_call_id]` and answers
-   `ToolApproved`, so the gate runs exactly the shown arguments, once.
+5. on approve, releases that call at its own level and answers `ToolApproved`,
+   so the gate runs exactly the shown arguments, once.
 
 A member without `approvals:decide` is told plainly, and the tool is denied with
 a reason the agent says aloud. Timeouts, hang-ups and cancellations expire the
@@ -36,7 +37,6 @@ from pydantic_ai.tools import (
     ToolDenied,
 )
 
-from app.agents.approval import ApprovalGranted
 from app.agents.deps import AgentDeps
 from app.core.permissions import AuthContext
 from app.schemas.voice import (
@@ -124,13 +124,7 @@ class VoiceApprovalBridge:
 
     def _take(self, tool_call_id: str) -> ParkedApproval | None:
         channel = self._channel
-        if channel is None:
-            return None
-        parked = next((p for p in channel.requested if p.tool_call_id == tool_call_id), None)
-        if parked is not None:
-            channel.requested.remove(parked)
-            channel.parked.pop(str(parked.approval_id), None)
-        return parked
+        return None if channel is None else channel.take_parked(tool_call_id)
 
     async def _one(self, call: ToolCallPart) -> ToolApproved | ToolDenied:
         parked = self._take(call.tool_call_id)
@@ -206,7 +200,7 @@ class VoiceApprovalBridge:
             )
         )
         if approved:
-            channel.decided[call.tool_call_id] = ApprovalGranted(parked.tool_args)
+            channel.release_taken(parked)
             return ToolApproved()
         return ToolDenied(_DENIED)
 

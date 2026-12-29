@@ -1,5 +1,5 @@
 ---
-source_sha: "47f6cb24e3bf"
+source_sha: "633f04ab94f4"
 title: "Wissenslücken"
 description: "Wissenslücken zeigen die Fragen, zu denen ein Agent in seiner Wissensbasis nichts Passendes gefunden oder ohne Wissen geantwortet hat, nach Thema gruppiert, damit klar ist, welches Dokument fehlt."
 ---
@@ -49,6 +49,8 @@ zu Fragen, die Menschen gestellt haben: Eine Suche über `/rag/search` der HTTP
 API, eine Vorschau auf der Seite der Wissensdatenbank, eine Suche eines Eval-Runs
 und eine aus dem Test eines Entwurfs im Builder werden nicht gespeichert. Von einer Anfrage werden die ersten 1.000 Zeichen
 behalten.
+
+Wer die Wissensdatenbank lesen darf, gehört unter Umständen nicht zum Raum. Berichte über Wissenslücken lassen daher Suchanfragen und Gespräche aus Räumen sowie Antworten auf Evaluationsfälle aus diesen Räumen aus.
 
 ## Antworten und Kommentare { #answers-and-comments }
 

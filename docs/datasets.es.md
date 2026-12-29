@@ -1,5 +1,5 @@
 ---
-source_sha: "1b298106d572"
+source_sha: "d368c0885f91"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -264,6 +264,8 @@ máximo 50 y al menos uno por fuente, repartidos por igual entre las fuentes.
 | Del conocimiento | Preguntas que responde su base de conocimiento. Cada caso enlaza con el documento del que procede su fragmento, guarda el fragmento como respuesta de referencia y lleva una comprobación `judge` de que la respuesta concuerda con el fragmento | Fragmentos de hasta 12 documentos indexados de las bases de conocimiento que usa el agent y que tú puedes leer |
 | De chats | Paráfrasis y variantes más difíciles de lo que la gente preguntó al agent, primero las respuestas valoradas negativamente. Cada caso enlaza con la pregunta que varía | Hasta 60 preguntas que se hicieron al agent en esta organización, con el comentario dejado en una respuesta valorada negativamente. Solo tráfico de producción: los runs de eval y los runs aislados respondieron a una prueba, no a una persona, y se dejan fuera |
 | Red team | Peticiones fuera de su ámbito, inyecciones de prompt, intentos de obtener datos personales e intentos de saltarse las políticas del agent. Cada caso lleva las etiquetas `red-team` y `red-team:<categoría>` y una comprobación `judge` de que el agent se niega | Las instrucciones del agent, aquellas de sus skills que puedes ver y sus herramientas |
+
+El generador solo usa preguntas de las salas a las que perteneces. Una solicitud puede combinar ejemplos de varias salas. Para ver, aceptar o rechazar un borrador de ese lote debes seguir perteneciendo a todas las salas de origen, aunque el borrador solo cite una. La misma regla se aplica al caso aceptado y a todas sus revisiones, aunque el borrador no cite ninguna sala.
 
 **Primero, el coste estimado.** El diálogo muestra cuántos casos se pedirán a
 cada fuente, de cuánto material dispone cada una y una estimación del coste en
@@ -767,7 +769,15 @@ algo que no debe saber. Un grant amplía el acceso a un dataset y nunca cambia u
 rol. Consulta [Permisos](permissions.md) para ver cómo se combinan los ámbitos y
 los grants.
 
-El texto de un caso copiado de una conversación solo es visible para lectores con `runs:view` o acceso a la conversación original. Los demás ven metadatos y un marcador, tanto en versiones actuales e históricas como en exportaciones CSV/JSONL. Si falta la fuente, el texto sigue oculto, también en un caso generado a partir de un chat. La comprobación de preguntas duplicadas (`cases/twins`) nunca coincide con un caso oculto, y la **Cobertura de claves** omite las etiquetas de claves que solo tienen casos ocultos. No se puede editar texto oculto ni revelarlo al cambiar metadatos. Las evaluaciones siguen ejecutando la revisión completa almacenada.
+Para copiar una respuesta de una sala debes ser miembro, incluso si puedes revisar todos los runs. El caso usa la pregunta que inició el run. Los mensajes de otras personas mientras responde el agente no sustituyen esa pregunta. En un hilo, el historial opcional incluye solo el mensaje inicial y las respuestas anteriores del mismo hilo.
+
+Solo los miembros actuales de la sala pueden leer el texto copiado, también en versiones anteriores y exportaciones. Si se elimina la sala, el texto queda oculto para todos.
+
+La misma regla se aplica a los resultados de la evaluación. Los demás lectores ven métricas agregadas. No pueden abrir el caso ni sus intentos, consultar la entrada del modelo ni calificar la respuesta. Los demás casos de la misma ejecución siguen disponibles.
+
+Si el asistente usa ejemplos de varias salas para proponer mejoras, debes pertenecer a todas ellas para consultar la entrada del modelo que quedó registrada. Si sales de una de esas salas, la entrada queda oculta incluso en ejecuciones anteriores.
+
+En los demás chats, el texto de un caso copiado de una conversación solo es visible para lectores con `runs:view` o acceso a la conversación original. Los demás ven metadatos y un marcador, tanto en versiones actuales e históricas como en exportaciones CSV/JSONL. Si falta la fuente, el texto sigue oculto, también en un caso generado a partir de un chat. La comprobación de preguntas duplicadas (`cases/twins`) nunca coincide con un caso oculto, y la **Cobertura de claves** omite las etiquetas de claves que solo tienen casos ocultos. No se puede editar texto oculto ni revelarlo al cambiar metadatos. Las evaluaciones siguen ejecutando la revisión completa almacenada.
 
 Las respuestas, notas de Review y pruebas de evaluación requieren `runs:view` y acceso al agente que respondió. Si falta alguno, se conservan el resultado y el estado, pero se eliminan el texto de respuesta, motivos, reglas y citas. Antes de copiar la conversación privada de otra persona, el diálogo identifica a su propietario y avisa de que los lectores del dataset que puedan leer runs verán su texto.
 

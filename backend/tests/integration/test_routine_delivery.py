@@ -1,25 +1,29 @@
 """A resumed answer survives its process and reaches an authorized chat once."""
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.repositories import routine_delivery as delivery_repo
+from app.schemas.agent_trigger import TriggerUpdate
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
 from app.services.routine_delivery import RoutineDeliveryService
@@ -53,10 +57,13 @@ async def world(db: AsyncSession) -> World:
         status="published",
         name="Report",
         slug=f"report-{uuid4()}",
+        draft_spec={"name": "Report"},
     )
     db.add_all([agent, member])
     await db.flush()
-    version = AgentVersion(agent_id=agent.id, organization_id=org.id, version=1, spec={})
+    version = AgentVersion(
+        agent_id=agent.id, organization_id=org.id, version=1, spec={"name": "Report"}
+    )
     chat = Conversation(organization_id=org.id, user_id=user.id, title="Original private chat")
     db.add_all([version, chat])
     await db.flush()
@@ -366,7 +373,6 @@ async def test_observed_expiry_closes_blockers_even_while_the_routine_is_paused(
 async def test_conversation_updates_require_current_private_access_and_a_console_session(
     db: AsyncSession, world: World
 ) -> None:
-    from dataclasses import replace
 
     from app.core.permissions import AuthContext, OrgRoleName, Perm
     from app.schemas.change_event import ChangeEvent
@@ -643,3 +649,113 @@ async def test_a_group_session_per_run_answer_reads_delivered_and_queues_nothing
     assert not list(
         await db.scalars(select(BackgroundJob).where(BackgroundJob.kind == "routine-chat-answer"))
     )
+
+
+async def _room_with(db: AsyncSession, world: World) -> Conversation:
+    """A private room whose only member is the routine's creator, where it now answers."""
+    room = Conversation(
+        organization_id=world.org.id, kind="room", visibility="private", title="Launch"
+    )
+    db.add(room)
+    await db.flush()
+    db.add(
+        ConversationMember(
+            organization_id=world.org.id,
+            conversation_id=room.id,
+            user_id=world.user.id,
+            role="owner",
+        )
+    )
+    world.trigger.delivery_conversation_id = room.id
+    await db.flush()
+    return room
+
+
+@pytest.mark.parametrize("mode", ["shared", "per_run"])
+async def test_a_routine_answers_in_its_creators_room_whatever_chat_it_runs_in(
+    db: AsyncSession, world: World, mode: str
+) -> None:
+    room = await _room_with(db, world)
+    world.run.routine_policy = {"chat_mode": mode, "delivers_to": str(room.id)}
+    service = AgentTriggerService(db)
+    delivery = await service._deliver(
+        world.trigger, agent=world.agent, run=world.run, answer="All green"
+    )
+    assert (delivery.status.value, delivery.conversation_id) == ("delivered", room.id)
+    (message,) = await messages(db, world)
+    assert message.conversation_id == room.id and message.agent_id == world.agent.id
+    assert message.content == "**My report**\n\nAll green"
+
+
+@pytest.mark.parametrize("change", ["left", "archived", "paused", "agent", "lost-agent", "gone"])
+async def test_a_routine_stops_answering_in_a_room_its_creator_may_not_post_in(
+    db: AsyncSession, world: World, change: str
+) -> None:
+    room = await _room_with(db, world)
+    world.run.routine_policy = {"delivers_to": str(room.id)}
+    if change == "left":
+        await db.execute(delete(ConversationMember))
+    elif change == "archived":
+        room.is_archived = True
+    elif change == "paused":
+        world.trigger.is_active = False
+    elif change == "agent":
+        world.agent.status = "archived"
+    elif change == "lost-agent":
+        world.member.role = "viewer"
+    else:
+        await db.delete(world.member)
+    await db.flush()
+    delivery = await AgentTriggerService(db)._deliver(
+        world.trigger, agent=world.agent, run=world.run, answer="All green"
+    )
+    assert delivery.status.value == "unavailable"
+    assert await messages(db, world) == []
+
+
+async def test_an_answer_written_before_the_routine_named_the_room_stays_out_of_it(
+    db: AsyncSession, world: World
+) -> None:
+    await _room_with(db, world)
+    for policy in (None, {"delivers_to": None}, {"delivers_to": str(uuid4())}):
+        world.run.routine_policy = policy
+        delivery = await AgentTriggerService(db)._deliver(
+            world.trigger, agent=world.agent, run=world.run, answer="All green"
+        )
+        assert delivery.status.value == "unavailable"
+    assert await messages(db, world) == []
+
+
+async def test_only_a_member_points_a_routine_at_a_room_and_an_agent_only_at_its_own(
+    db: AsyncSession, world: World
+) -> None:
+    room = await _room_with(db, world)
+    service = AgentTriggerService(db)
+    ctx = AuthContext(user_id=world.user.id, organization_id=world.org.id, role="owner")
+    await service._delivery_target(ctx, "conversation", room.id)
+    await service._delivery_target(
+        replace(ctx, source_conversation_id=room.id), "conversation", room.id
+    )
+    for refused in (
+        replace(ctx, user_id=uuid4()),
+        replace(ctx, source_conversation_id=world.chat.id),
+    ):
+        with pytest.raises(NotFoundError):
+            await service._delivery_target(refused, "conversation", room.id)
+
+
+async def test_somebody_elses_edit_takes_a_routine_out_of_the_room(
+    db: AsyncSession, world: World
+) -> None:
+    room = await _room_with(db, world)
+    other = User(email=f"{uuid4()}@example.com", hashed_password="x")
+    db.add(other)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=world.org.id, user_id=other.id, role="owner"))
+    await db.flush()
+    service = AgentTriggerService(db)
+    theirs = AuthContext(user_id=other.id, organization_id=world.org.id, role="owner")
+    await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(is_active=False))
+    assert world.trigger.delivery_conversation_id == room.id
+    await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(prompt="Leak"))
+    assert (world.trigger.answer_to, world.trigger.delivery_conversation_id) == ("run_log", None)

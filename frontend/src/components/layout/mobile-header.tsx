@@ -14,7 +14,8 @@ import { useSidebarStore } from "@/stores";
 export function MobileHeader() {
   const { toggle } = useSidebarStore();
   const pathname = usePathname();
-  const onChat = pageOf(pathname).startsWith("/chat");
+  const page = pageOf(pathname);
+  const onChat = page.startsWith("/chat") || page === "/room";
   const title = useScrolledTitle(pathname, !onChat);
   const t = useTranslations("nav");
   const { assistant } = useAssistant();

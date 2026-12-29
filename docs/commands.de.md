@@ -1,5 +1,5 @@
 ---
-source_sha: "af3fa17f6986"
+source_sha: "af33ebf1a1e5"
 ---
 
 # Befehle { #commands }
@@ -557,6 +557,13 @@ uv run agenticos cmd channel-add-bot \
     --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
     --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
 
+# Feishu (cn) oder Lark (intl). WebSocket fragt nach dem App Secret.
+# --feishu-transport webhook fragt zusätzlich nach Encrypt Key und Verification Token.
+uv run agenticos cmd channel-add-bot \
+    --platform feishu --name "Support" --feishu-region cn --feishu-transport websocket \
+    --feishu-app-id cli_example --feishu-tenant-key TENANT_KEY
+uv run agenticos cmd channel-feishu-check --bot-id UUID
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -573,6 +580,12 @@ uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+Bei einem Feishu- oder Lark-Bot mit Webhook zeigt `channel-webhook-register` die HTTPS-URL
+für beide Abonnements an. Richten Sie diese in der Entwicklerkonsole ein oder entfernen
+Sie sie dort und veröffentlichen Sie die Änderung. `channel-webhook-delete` kann sie
+nicht entfernen. Keiner der Befehle ändert den Verbindungsmodus. Verwenden Sie bei
+WebSocket stattdessen `channel-feishu-check`.
 
 Bei WhatsApp bedeutet ein erfolgreicher Versandtest, dass Meta die Anfrage
 angenommen hat. Prüfen Sie die Zustellung am Gerät des Empfängers. Meldet ein

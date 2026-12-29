@@ -1321,6 +1321,8 @@ provider can actually serve — it used to offer every model this build knew a
 
 For hosted embeddings, select an organization Vault credential for OpenRouter, OpenAI, Mistral, or Amazon Bedrock. Gemini embedding models are available through OpenRouter. Bedrock uses the AWS access key, optional session token, and region stored in the credential. The region must serve the selected model or inference profile, and the credentials need `bedrock:InvokeModel`.
 
+A Bedrock call that is refused before any work is done - throttled, a 503, no connection - is repeated up to three times within about eight seconds, and costs nothing until it is answered. A call that stays throttled fails as `rate_limited`, and an agent is told that the knowledge base is busy, not empty. A read timeout or another server error is not repeated, because it may have been billed.
+
 Knowledge bases send extracted text to Titan, Cohere Embed, Nova Multimodal, and TwelveLabs Marengo. Select a geographic inference profile explicitly when the model uses cross-region inference. For example, `eu.cohere.embed-v4:0` routes within the EU from a supported region. Marengo 2.7 requires a geographic profile for synchronous requests. Adjust chunk sizes for models with short text limits. Cohere Embed v3 accepts up to 512 tokens, and Marengo 2.7 and 3.0 accept 77 and 500 tokens respectively.
 
 An OpenRouter collection can name its own **endpoint** (`embedding_base_url`),
@@ -1763,6 +1765,67 @@ more: a queued upload or a sync into it stops without a key.
 values actually present in the collection, under that same scope. It exists because
 that dimension is whatever the authors wrote: guessing a value returns silently empty,
 which reads as "nothing on this subject" rather than "no such unit".
+
+### Editions of one document { #editions-of-one-document }
+
+A knowledge base often keeps every edition of a document, each as a file of its own. Which files belong together, and in which order, is stored: a file name cannot decide it, because people save `doc_1` and then `doc_1_final`. Someone with write access to the base groups the files, gives each a label and a place, and names the document.
+
+- A group holds files of one base, whatever they are called, and a file is in one group at most. A file filed under no base cannot be grouped.
+- Files may share a place, such as a PDF and a DOCX or two languages. All of them are searched, except **duplicates**: a file marked `is_duplicate` repeats another at its place and is searched only if no other there can be. The same file added twice needs no mark, only its later copy is searched.
+- The **current** edition is the last one in the order that has searchable text. Until a new file is indexed, the one before it stays current.
+- A group with one file left stays. A document that is broken up lets its files go, and a name pattern does not group them again.
+
+**A search reads the current edition only.** The older editions of a grouped document are left out in the query itself, before the best passages are picked, so they take no place in the results. This holds for the agent's tool, `POST /rag/search` and a workflow's Knowledge search step alike. A file in no group is always searched, so a base without groups answers as it did before.
+
+The current edition is chosen before the other filters: a date range that only an older edition falls in finds nothing, not outdated text. `filters.parent_doc_id` names one stored document and reads it, whichever edition it is. The operator's `rag-search` command reads every edition.
+
+**`document` and `edition` search one document.** The agent's tool, `POST /rag/search` and the Knowledge search step take both. `document` is a document's name, a file's name or part of either; case, spaces, `-` and `_` do not matter. Alone it reads the current edition, and `edition` picks another by its label. A name that fits several documents or none is never guessed at: the API answers 400 with the names that work in `details.names`. `document` cannot be combined with `filters.parent_doc_id`.
+
+`older_editions` in the response names the documents among the results whose older editions were left out, at most five with ten editions each. Each result has its own `older_editions` too, with the `document` and `editions` to ask for next. A search returns up to 50 passages (`limit`), as many as an agent can be set up for.
+
+`GET /kb/{id}/editions` lists the documents with their files, and the indexed files nobody has decided about. **Nothing is saved without a preview**: `POST /kb/{id}/editions/preview` shows which files are searched before and after, with notes on what looks odd, and returns a `preview_token`. `POST /kb/{id}/editions` takes the same change with that token within 30 minutes. If a file or document in the preview has changed since, it answers 409 with the code `GROUPING_CHANGED`. Files that arrived since then do not block the save.
+
+**A new copy keeps the place of the one it replaces.** That is a file synced again from the same address, or an upload with `replace` under the same file name. A file renamed at its source keeps its place where the source has stable ids, such as Google Drive and Dropbox. On S3 and in a local folder a renamed file is a new file, in no group until somebody adds it. So is an upload without `replace`.
+
+A solution bundle carries the groups with the documents of the base. Each save is recorded in the audit log.
+
+**In the console** these are **versions**, on a knowledge base's **Documents** tab. Select files and choose **These are versions of one document**, or open a file's menu and choose **Add to a document**. The newest version is on top. Move files up or down and check the labels. Tick two or more to choose **Mark as duplicates** or **Same version, search both**. Every edit is checked by itself, and then **Save** is on. The table shows each file's version, whether it is the current one, and of which document. The filter above it shows only current versions, only older ones or files that are not grouped. **Edit versions** and **Not a version of this document** in a file's menu correct a grouping. A file that is a version of nothing can still be grouped by hand later.
+
+On the **Search** tab, a result says how many older versions its document has. Pick one to ask the same question there: this is the search an agent makes with `document` and `edition`. **Passages** sets how many results come back, 5 at first as for an agent.
+
+**Switch it off for a base** with **Document versions** in its settings, or `editions_enabled` on `PATCH /kb/{id}`. It is on by default. Off, a search reads every file, no pattern groups anything, and the controls are hidden. The groups are kept and count again once it is on. Files that arrived meanwhile are not grouped by themselves.
+
+#### Group by a name pattern { #group-by-a-name-pattern }
+
+Someone who knows how a base's files are named can let name patterns do the grouping. The preview and save are the same two calls, with all of the base's `patterns` in the body, at most 20. A file is read by the first pattern it fits:
+
+```json
+{"patterns": [
+  {"template": "{name} rev {version}", "order": "letters", "automatic": true},
+  {"kind": "regex", "template": "(?P<name>.+) v(?P<version>[\\d.]+).*", "order": "numbers"}
+]}
+```
+
+| Part | Meaning |
+|---|---|
+| `{name}`, `{number}` | Which document it is. At least one is required; `{number}` is digits |
+| `{any}` | Any text, which can differ between editions |
+| `{version}` | Required. `order` says what it is: `letters` (Z before AA), `numbers` (1.9 before 1.10) or `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Everything else | Matched as written, in any case. The file's ending is ignored |
+
+For names that a simple pattern cannot describe, set `kind` to `regex` (**Regular expression** in the console, where simple patterns are called **Preset**). Name the groups `name` or `number`, and `version`. The expression has to match the whole file name without its ending, in any case, and `version` has to be of the kind `order` says. An expression that takes too long, or repeats its parts too often, is refused.
+
+The preview adds every indexed file that fits and that nobody has decided about. What a person changes or takes out there is saved as their decision, and **a pattern never changes what a person decided**. Changing or removing patterns leaves the documents they made. Two patterns never share a document.
+
+With `automatic` on, each new file that fits is grouped once it is indexed. It joins the document that has a file of the same name or number, or starts one. An older edition that arrives late goes to its place in the order and does not become current.
+
+A file **waits for a decision**, and is searched meanwhile, when its name does not fit, when two documents match, when its document's name is taken, or when its place is unclear. That is the case after a file such as "B final", or in an order somebody changed.
+
+!!! warning "Leave it off for folders that outsiders can write to"
+
+    A file whose name fits becomes the current edition as soon as it is indexed. Each automatic placement is in the audit log with the files that stopped being searched, and can be undone in one step.
+
+A file the pattern placed is placed again when it is renamed in a source with stable ids, or let go when the new name no longer fits. A solution bundle carries the groups but not the patterns.
 
 ### Where the organizational unit comes from { #where-the-organizational-unit-comes-from }
 

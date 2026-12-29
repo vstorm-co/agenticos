@@ -16,6 +16,7 @@ from sqlalchemy import ColumnElement, and_, exists, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent
+from app.db.models.conversation import Conversation
 from app.db.models.group import Group
 from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResource
@@ -51,8 +52,8 @@ def scope_clause(
     """The predicate that puts a visible table in `scope` for this member.
 
     - *Mine*: they own it, or it is their own task board.
-    - *Organization*: everyone in it may open it, or it is a group's or the
-      organization's task board.
+    - *Organization*: everyone in it may open it, or it is a group's, a
+      room's or the organization's task board.
     - *Agents*: an agent's task board, or a table with a record an agent made or
       changed last. It reads the records as they are now, not their history: a
       record a person changed after the agent, or a deleted one, no longer counts.
@@ -62,7 +63,9 @@ def scope_clause(
     if scope is TableScope.MINE:
         return or_(VirtualTable.owner_user_id == user_id, _board("private", scope_id=user_id))
     if scope is TableScope.ORGANIZATION:
-        return or_(VirtualTable.visibility == Visibility.ORG.value, _board("group", "organization"))
+        return or_(
+            VirtualTable.visibility == Visibility.ORG.value, _board("group", "organization", "room")
+        )
     if scope is TableScope.AGENTS:
         return or_(_board("agent"), _written_by_an_agent())
     if scope is TableScope.PROJECTS:
@@ -170,7 +173,7 @@ async def belongings(
 ) -> tuple[dict[UUID, Belonging], dict[UUID, list[ProjectLink]]]:
     """Each table's task-board scope, and the projects each is linked to, in two queries.
 
-    A board names its agent, project or group; a private board names nobody, it
+    A board names its agent, project, group or room; a private board names nobody, it
     is its person's. Owners are read by the caller from the table itself.
     """
     if not table_ids:
@@ -180,13 +183,17 @@ async def belongings(
             TaskBoard.table_id,
             TaskBoard.scope_kind,
             TaskBoard.scope_id,
-            func.coalesce(Agent.name, Project.name, Group.name),
+            func.coalesce(Agent.name, Project.name, Group.name, Conversation.title),
         )
         .outerjoin(Agent, and_(TaskBoard.scope_kind == "agent", Agent.id == TaskBoard.scope_id))
         .outerjoin(
             Project, and_(TaskBoard.scope_kind == "project", Project.id == TaskBoard.scope_id)
         )
         .outerjoin(Group, and_(TaskBoard.scope_kind == "group", Group.id == TaskBoard.scope_id))
+        .outerjoin(
+            Conversation,
+            and_(TaskBoard.scope_kind == "room", Conversation.id == TaskBoard.scope_id),
+        )
         .where(TaskBoard.organization_id == organization_id, TaskBoard.table_id.in_(table_ids))
     )
     by_board = {

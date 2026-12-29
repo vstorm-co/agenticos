@@ -32,6 +32,36 @@ async def lock(db: AsyncSession, kb_id: UUID) -> KnowledgeBase | None:
     return result.scalars().first()
 
 
+async def hold_for_editions(db: AsyncSession, kb_id: UUID) -> bool:
+    """Whether the base exists, holding its row `FOR NO KEY UPDATE` until the tx ends.
+
+    Held by everything that changes which files are editions of one document, and
+    taken before the groups and the document rows, the order a teardown uses. Two
+    files that finish indexing at once, or a save beside one, decide in turn. The
+    `FOR KEY SHARE` that a document row's insert and a chunk write take does not
+    conflict with it, so neither waits.
+    """
+    result = await db.execute(
+        select(KnowledgeBase.id).where(KnowledgeBase.id == kb_id).with_for_update(key_share=True)
+    )
+    return result.first() is not None
+
+
+async def editions_enabled(db: AsyncSession, kb_id: UUID) -> bool:
+    """Whether the base has editions, as it is committed, read past the identity map."""
+    return bool(
+        await db.scalar(select(KnowledgeBase.editions_enabled).where(KnowledgeBase.id == kb_id))
+    )
+
+
+async def edition_patterns(db: AsyncSession, kb_id: UUID) -> list[dict[str, object]]:
+    """The base's name patterns as they are committed, read past the session's identity map."""
+    stored = await db.scalar(
+        select(KnowledgeBase.edition_patterns).where(KnowledgeBase.id == kb_id)
+    )
+    return stored or []
+
+
 async def hold_key_share(db: AsyncSession, kb_id: UUID) -> bool:
     """Whether the base exists, holding its row `FOR KEY SHARE` until the tx ends.
 
@@ -227,6 +257,7 @@ async def update(
     set_embedding_base_url: bool = False,
     clear_embedding_secret: bool = False,
     clear_embedding_endpoint: bool = False,
+    editions_enabled: bool | None = None,
 ) -> KnowledgeBase:
     """Apply what an update named, leaving what it did not alone.
 
@@ -236,6 +267,8 @@ async def update(
     """
     for field, selected in (system_agents or {}).items():
         setattr(db_kb, field, selected)
+    if editions_enabled is not None:
+        db_kb.editions_enabled = editions_enabled
     if name is not None:
         db_kb.name = name
     if description is not None:

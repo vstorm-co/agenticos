@@ -33,6 +33,7 @@ from uuid import UUID
 from pydantic_ai.messages import (
     ERROR_OUTCOMES,
     ModelMessage,
+    ModelResponse,
     ToolCallPart,
     ToolReturnPart,
 )
@@ -246,16 +247,32 @@ def run_messages(result: AgentRunResult[Any]) -> list[ModelMessage]:
     original and its cleared copy can both be here, in that order. A message is
     listed where it first appears, which keeps each call ahead of its returns.
     :func:`tool_calls_in` and :func:`settled_calls_in` keep the first return of
-    each call for that reason.
+    each call for that reason. Clearing a call's inputs rewrites the response that
+    made it, and only the original of that is listed: the copy would read as the
+    same call made again with no arguments.
     """
+    compacted = [
+        message
+        for record in result.compactions
+        for message in record.summarized or ()
+        if message.run_id == result.run_id
+    ]
     seen: set[int] = set()
-    recovered: list[ModelMessage] = []
-    for record in result.compactions:
-        for message in record.summarized or ():
-            if message.run_id == result.run_id and id(message) not in seen:
-                seen.add(id(message))
-                recovered.append(message)
-    return [*recovered, *(message for message in result.new_messages() if id(message) not in seen)]
+    answered: set[tuple[datetime, tuple[str, ...]]] = set()
+    listed: list[ModelMessage] = []
+    for message in [*compacted, *result.new_messages()]:
+        if id(message) in seen:
+            continue
+        seen.add(id(message))
+        if isinstance(message, ModelResponse):
+            called = tuple(
+                part.tool_call_id for part in message.parts if isinstance(part, ToolCallPart)
+            )
+            if called and (message.timestamp, called) in answered:
+                continue
+            answered.add((message.timestamp, called))
+        listed.append(message)
+    return listed
 
 
 def tool_calls_in(
@@ -709,6 +726,9 @@ class TranscriptService:
         # resumed writes two assistant turns and the row is cumulative, so
         # stamping both with it would count the parked half twice.
         spent = await conversation_repo.attributed_to_run(self.db, run.id)
+        # A continuation goes on where its run's first half was written: a run
+        # asked in a room's thread answers there, not in the room's main line.
+        thread = await conversation_repo.thread_of_run(self.db, run.id)
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=conversation_id,
@@ -738,6 +758,7 @@ class TranscriptService:
             agent_id=run.agent_id,
             agent_version_id=run.agent_version_id,
             run_id=run.id,
+            reply_to_message_id=thread,
         )
         now = datetime.now(UTC)
         for call in tool_calls:

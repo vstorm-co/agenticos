@@ -25,7 +25,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
-from pydantic_ai_harness.compaction import SlidingWindowCompaction
+from pydantic_ai_harness.compaction import ClearToolResults, SlidingWindowCompaction
 
 from app.agents.capabilities.compaction import (
     CompactionConfig,
@@ -62,10 +62,16 @@ def _clearing() -> Strategy:
     return build_strategy(CompactionConfig(strategy="clear_tool_results", keep_tool_pairs=1))
 
 
+def _clearing_inputs() -> Strategy:
+    """As the history shelf clears a call: its arguments go too, so the response is rewritten."""
+    return ClearToolResults(keep_pairs=1, clear_tool_inputs=True)
+
+
 STRATEGIES = [
     pytest.param(_summarize, id="summarize"),
     pytest.param(_sliding, id="sliding_window"),
     pytest.param(_clearing, id="clear_tool_results"),
+    pytest.param(_clearing_inputs, id="clear_tool_inputs"),
 ]
 
 

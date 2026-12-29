@@ -52,6 +52,7 @@ from app.agents.failures import run_failure_summary
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.observability import run_span
 from app.agents.pass_turn import PassTurn
+from app.agents.room_poll import RoomPollTool
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
@@ -358,6 +359,7 @@ _CONSOLE_ROUTES = frozenset(
         "reset-password",
         "retention",
         "roles",
+        "room",
         "routines",
         "runs",
         "sandboxes",
@@ -663,6 +665,7 @@ class ChatAgentRunner:
         attachments: list[ChatFile] | None = None,
         conversation_id: UUID | None,
         prompt_message_id: UUID | None = None,
+        room_prompt_id: UUID | None = None,
         ask_user: AskUserCallback,
         stream: ChatStream,
         ask_questions: QuestionsCallback | None = None,
@@ -686,6 +689,7 @@ class ChatAgentRunner:
         steering: SteeringInbox | None = None,
         visual_reports: VisualReports | None = None,
         pass_turn: PassTurn | None = None,
+        room_poll: RoomPollTool | None = None,
     ) -> ChatTurn:
         """Run the named agent for this turn and record what it consumed.
 
@@ -703,6 +707,7 @@ class ChatAgentRunner:
                 surface is assembling its prompt.
             message_history: The conversation so far, in Pydantic AI's format.
             conversation_id: The chat thread, so the run is findable from it.
+            room_prompt_id: The original question shared by all agents on a room turn.
             prompt_message_id: The row the surface already wrote the prompt to.
                 Linked to the run as soon as `prepare` opens one, which is what
                 puts the question in the run's own transcript. The surface writes
@@ -748,6 +753,8 @@ class ChatAgentRunner:
                 so `draw` can tell the model what broke (#2171).
             pass_turn: `pass_turn`, where other agents take part in the chat; it
                 records who answers next for the surface to run.
+            room_poll: `start_poll`, in a room; it records the poll for the surface
+                to hang on the saved answer.
 
         Returns:
             The answer to show and persist, and the model that produced it. A
@@ -798,7 +805,8 @@ class ChatAgentRunner:
             person_time_zone=person_time_zone,
             draft=testing.draft,
             test=testing.test,
-            extra_toolsets=None if pass_turn is None else [pass_turn.toolset()],
+            extra_toolsets=[tool.toolset() for tool in (pass_turn, room_poll) if tool is not None]
+            or None,
         )
         # The approval channel was wired by `prepare`; these are the halves only a
         # live surface can provide. Without `ask_user`, an agent whose instructions
@@ -840,6 +848,8 @@ class ChatAgentRunner:
         # Before the run, not after: this run may fail, park or be cancelled, and
         # a transcript that holds the answer but not the question is the one shape
         # a reader cannot interpret.
+        if room_prompt_id is not None:
+            prepared.run.room_prompt_id = room_prompt_id
         if prompt_message_id is not None and conversation_id is not None:
             await conversation_repo.link_message_to_run(
                 self.db,

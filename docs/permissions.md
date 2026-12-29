@@ -91,7 +91,7 @@ Two kinds of permission, and they behave differently.
 **Global** permissions are binary and org-wide: `members:view`, `members:manage`, `roles:manage`,
 `org:settings`, `org:delete`, `budgets:manage`, `approvals:decide`,
 `promotions:override`, `connections:view`, `connections:manage`, `models:manage`, `channels:manage`,
-`runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
+`runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`, `rooms:create`.
 
 **Creating** is a global permission of its own for each resource type:
 `agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
@@ -143,6 +143,11 @@ them though it was asked in no conversation.
 [environment its eval suites guard](environments.md#guarding-a-promotion-with-evals)
 although they have not passed on it, and changes which suites guard one. Owners
 and admins hold it; promoting at all is still `agents:publish` on the agent.
+
+`rooms:create` opens a [room](console.md#rooms), a conversation people share by
+membership. Every built-in role except `viewer` has it. A custom role can also grant it. Who reads a room is decided by
+membership, not by the role: an owner or admin who is not in a private room does
+not see it, and an open room is found and joined, never read from outside.
 
 `api_keys:create` lets a member issue [API keys](api.md#organization-api-keys)
 for themselves, and everybody sees and revokes their own. `api_keys:view` lists
@@ -239,9 +244,9 @@ Ordered `NONE < OWN < SHARED < TEAM < ALL`.
 | --- | --- | --- | --- | --- |
 | `owner` | owns the organization | all `ALL` | `ALL` | everything, including `org:delete` |
 | `admin` | runs it day to day | all `ALL` | `ALL` | everything **except** `org:delete` |
-| `builder` | builds, and learns from the whole org | `view`/`run` `ALL`, `edit`/`publish` `SHARED` | `view` `SHARED`, `edit` `OWN` | `mcp:manage` `SHARED`, `connections:view`+`connections:manage`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view` |
-| `operator` | keeps the running system healthy | `view`/`run` `ALL`, no edit | `view` `SHARED` | `approvals:decide`, `connections:view`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view` |
-| `member` | the everyday user | `view`/`run` `SHARED`, `edit` `OWN` | `view` `SHARED`, `edit` `OWN` | `ml:invoke`, `api_keys:create`, `members:view` |
+| `builder` | builds, and learns from the whole org | `view`/`run` `ALL`, `edit`/`publish` `SHARED` | `view` `SHARED`, `edit` `OWN` | `mcp:manage` `SHARED`, `connections:view`+`connections:manage`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
+| `operator` | keeps the running system healthy | `view`/`run` `ALL`, no edit | `view` `SHARED` | `approvals:decide`, `connections:view`, `runs:view`, `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
+| `member` | the everyday user | `view`/`run` `SHARED`, `edit` `OWN` | `view` `SHARED`, `edit` `OWN` | `ml:invoke`, `api_keys:create`, `members:view`, `rooms:create` |
 | `viewer` | reads | `view` `SHARED` | none | `members:view` |
 
 The `builder` / `admin` distinction is the interesting one: a builder sees the
@@ -317,6 +322,15 @@ holding a *list* offered every role bar `owner` whoever was asking, so an Admin 
 offered Admin and refused after typing the email address (#1028).
 
 The member details panel offers role editing only when the server allows the caller to change that member and the catalog contains a role the caller can assign. Changing a role assigned by Directory or Discord requires confirming that the membership will become manually managed.
+
+To transfer ownership, open another member's details on the **Members** page and
+choose **Account actions** → **Transfer ownership**. Check the name and email
+before confirming. You become an Admin. Only the new Owner can give ownership back.
+
+Only the Owner acting in person can transfer a non-personal organization.
+`POST /orgs/{id}/transfer-ownership` requires a recent sign-in. If the recipient's
+account is disabled or has reached the deployment's organization limit, you
+see the reason and both roles stay the same.
 
 ### Custom roles { #custom-roles }
 

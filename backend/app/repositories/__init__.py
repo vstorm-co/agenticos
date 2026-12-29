@@ -8,12 +8,18 @@ from app.repositories import session as session_repo
 from app.repositories import conversation as conversation_repo
 
 from app.repositories import rag_document as rag_document_repo
+from app.repositories import rag_document_group as rag_document_group_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 
 from app.repositories import chat_file as chat_file_repo
 
+from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import conversation_share as conversation_share_repo
+from app.repositories import room as room_repo
+from app.repositories import room_activity as room_activity_repo
+from app.repositories import room_call as room_call_repo
+from app.repositories import room_schedule as room_schedule_repo
 from app.repositories import message_rating as message_rating_repo
 from app.repositories import message_reaction as message_reaction_repo
 from app.repositories import run_outcome as run_outcome_repo
@@ -59,6 +65,7 @@ from app.repositories import directory_mapping as directory_mapping_repo
 from app.repositories import discord_role_mapping as discord_role_mapping_repo
 from app.repositories import skill as skill_repo
 from app.repositories import skill_version as skill_version_repo
+from app.repositories import skill_github as skill_github_repo
 from app.repositories import api_key as api_key_repo
 from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
@@ -101,6 +108,7 @@ from app.repositories import organization_assistant as organization_assistant_re
 from app.repositories import user_slash_command as user_slash_command_repo
 
 from app.repositories import dashboard_layout as dashboard_layout_repo
+from app.repositories import user_status as user_status_repo
 from app.repositories import deployment_settings as deployment_settings_repo
 from app.repositories import dashboard_preset as dashboard_preset_repo
 
@@ -122,10 +130,16 @@ __all__ = [
     "session_repo",
     "conversation_repo",
     "rag_document_repo",
+    "rag_document_group_repo",
     "sync_log_repo",
     "sync_source_repo",
     "chat_file_repo",
+    "conversation_member_repo",
     "conversation_share_repo",
+    "room_repo",
+    "room_activity_repo",
+    "room_call_repo",
+    "room_schedule_repo",
     "message_rating_repo",
     "message_reaction_repo",
     "run_outcome_repo",
@@ -150,6 +164,7 @@ __all__ = [
     "invitation_repo",
     "user_slash_command_repo",
     "dashboard_layout_repo",
+    "user_status_repo",
     "deployment_settings_repo",
     "dashboard_preset_repo",
     "mcp_connection_repo",
@@ -183,6 +198,7 @@ __all__ = [
     "retention_repo",
     "skill_repo",
     "skill_version_repo",
+    "skill_github_repo",
     "api_key_repo",
     "oauth_repo",
     "artifact_repo",

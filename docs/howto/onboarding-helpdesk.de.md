@@ -55,11 +55,11 @@ Acme Robotics ist erfunden. Die Referenzfakten: Gehalt am letzten Werktag, stand
 
 ## Den Agent bauen { #build-the-agent }
 
-1. Legen Sie unter **Context → New** eine Datei namens `onboarding-guide` an, fügen Sie die Fakten oben ein, setzen Sie **Mode** auf `inject` und geben Sie eine Beschreibung an, die ein Mensch später wiedererkennt.
+1. Legen Sie unter **Context → New** eine Datei namens `onboarding-guide` an, fügen Sie die Fakten oben ein, setzen Sie **Modus** (Mode) auf `inject` und geben Sie eine Beschreibung an, die ein Mensch später wiedererkennt.
 2. Legen Sie unter **Skills → New** `request-access` mit der Prozedur oben an und mit einer Beschreibung, die für das Modell geschrieben ist: *"When somebody asks how to get access to a tool, a repository, a system, or is not sure who grants it."* Ein verlinkter Skill wird allein nach seinem Namen und dieser Zeile gewählt.
 3. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 4. Aktivieren Sie in der **Toolbox** **Context** und binden Sie `onboarding-guide`. Aktivieren Sie **Skills** und binden Sie `request-access`.
-5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You are Acme Robotics' new-hire helpdesk assistant.
@@ -100,7 +100,7 @@ Die ersten beiden Zeilen sind die Prüfung, auf die es ankommt: Eine Antwort sta
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Eine feste Tatsache fehlt in einer Antwort.** Prüfen Sie den **Mode** der Context-Datei. Eine `link`-Datei steht gar nicht im Prompt, bis das Modell beschließt, sie zu lesen. Für Fakten, die nie fehlen dürfen, verwenden Sie `inject`.
+- **Eine feste Tatsache fehlt in einer Antwort.** Prüfen Sie den **Modus** der Context-Datei. Eine `link`-Datei steht gar nicht im Prompt, bis das Modell beschließt, sie zu lesen. Für Fakten, die nie fehlen dürfen, verwenden Sie `inject`.
 - **Der Skill wird nie geladen.** Das Modell wählt ihn allein nach Name und Beschreibung. Eine Beschreibung, die wie ein Titel klingt ("Access requests"), sagt ihm weniger als eine, die als *wann man danach greift* formuliert ist.
 - **Der Agent trägt den Skill bei jeder Frage vor.** Die Beschreibung des Skills ist zu breit, oder die Instruktionen unterscheiden "feste Tatsache" und "Prozedur" nicht deutlich genug, damit das Modell erkennt, was die Frage ist.
 - **Eine bearbeitete Context-Datei ändert die Antwort nicht.** Stellen Sie sicher, dass Sie die Datei der Organisation bearbeitet haben und keine Kopie. Context-Dateien werden per ID gebunden, und es gibt keine eigene Version pro Agent.

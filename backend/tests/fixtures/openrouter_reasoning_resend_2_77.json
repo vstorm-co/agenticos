@@ -1,0 +1,544 @@
+{
+ "recorded_at": "2026-12-11T16:09:35+00:00",
+ "model": "anthropic/claude-opus-5.5",
+ "pydantic_ai_slim": "2.77.0",
+ "outcome": {
+  "a1_first_answer": "accepted thinking=1 parts=thinking,text,tool-call",
+  "a2_echo_unchanged": "accepted thinking=1 parts=thinking,text,tool-call",
+  "a3_second_echo_unchanged": "accepted thinking=2 parts=thinking,thinking,tool-call",
+  "b1_signature_changed": "ModelRequestRejectedError 400 refused_reasoning=False",
+  "b2_signature_changed_stream": "ModelRequestRejectedError 400 refused_reasoning=False",
+  "b3_resend_without_reasoning_stream": "accepted thinking=2 parts=thinking,thinking,tool-call"
+ },
+ "exchanges": [
+  {
+   "label": "a1_first_answer",
+   "request": {
+    "path": "/api/v1/chat/completions",
+    "body": {
+     "model": "anthropic/claude-opus-5.5",
+     "stream": false,
+     "messages": [
+      {
+       "role": "user",
+       "content": "A student claims that 391 is a prime number. Check the claim step by step, then call the answer tool: pass if the claim is correct, fail if it is not."
+      }
+     ],
+     "max_tokens": 8192,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "answer",
+        "description": "Give the verdict.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "verdict": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "fail"
+           ]
+          }
+         },
+         "required": [
+          "verdict"
+         ],
+         "additionalProperties": false
+        },
+        "strict": true
+       }
+      }
+     ],
+     "provider": {
+      "order": [
+       "anthropic"
+      ],
+      "allow_fallbacks": false
+     },
+     "reasoning": {
+      "effort": "high",
+      "enabled": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"id\":\"gen-recorded-1\",\"object\":\"chat.completion\",\"created\":1797005360,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"system_fingerprint\":null,\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"logprobs\":null,\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"tool_use\",\"message\":{\"role\":\"assistant\",\"content\":\"The claim is wrong: 391 is not prime.\\n\\n**Checking step by step:** To test whether 391 is prime, I only need to try prime divisors up to \\u221a391, which is about 19.8. That means checking 2, 3, 5, 7, 11, 13, 17 and 19.\\n\\n- **2:** 391 is odd, so 2 doesn't divide it.\\n- **3:** The digits add up to 3 + 9 + 1 = 13, which isn't a multiple of 3.\\n- **5:** 391 doesn't end in 0 or 5.\\n- **7:** 7 \\u00d7 55 = 385, leaving a remainder of 6.\\n- **11:** 3 \\u2212 9 + 1 = \\u22125, which isn't a multiple of 11.\\n- **13:** 13 \\u00d7 30 = 390, leaving a remainder of 1.\\n- **17:** 17 \\u00d7 23 = 391, so 17 divides it exactly.\\n\\nSo 391 = 17 \\u00d7 23. Because it has factors other than 1 and itself, it is composite.\",\"refusal\":null,\"reasoning\":\"I'm checking whether 391 is prime by factoring it: 17 \\u00d7 23 equals 391, so it isn't prime.\\n\\n\",\"tool_calls\":[{\"type\":\"function\",\"index\":0,\"id\":\"toolu_recorded_1\",\"function\":{\"name\":\"answer\",\"arguments\":\"{\\\"verdict\\\":\\\"fail\\\"}\"}}],\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"I'm checking whether 391 is prime by factoring it: 17 \\u00d7 23 equals 391, so it isn't prime.\\n\\n\",\"format\":\"anthropic-claude-v1\",\"index\":0,\"signature\":\"SIG_1\"}]}}],\"usage\":{\"prompt_tokens\":437,\"completion_tokens\":411,\"total_tokens\":848,\"cost\":0.009968,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.009968,\"upstream_inference_prompt_cost\":0.001748,\"upstream_inference_completions_cost\":0.00822},\"completion_tokens_details\":{\"reasoning_tokens\":36,\"image_tokens\":0,\"audio_tokens\":0}}}"
+   }
+  },
+  {
+   "label": "a2_echo_unchanged",
+   "request": {
+    "path": "/api/v1/chat/completions",
+    "body": {
+     "model": "anthropic/claude-opus-5.5",
+     "stream": false,
+     "messages": [
+      {
+       "role": "user",
+       "content": "A student claims that 391 is a prime number. Check the claim step by step, then call the answer tool: pass if the claim is correct, fail if it is not."
+      },
+      {
+       "role": "assistant",
+       "content": "The claim is wrong: 391 is not prime.\n\n**Checking step by step:** To test whether 391 is prime, I only need to try prime divisors up to \u221a391, which is about 19.8. That means checking 2, 3, 5, 7, 11, 13, 17 and 19.\n\n- **2:** 391 is odd, so 2 doesn't divide it.\n- **3:** The digits add up to 3 + 9 + 1 = 13, which isn't a multiple of 3.\n- **5:** 391 doesn't end in 0 or 5.\n- **7:** 7 \u00d7 55 = 385, leaving a remainder of 6.\n- **11:** 3 \u2212 9 + 1 = \u22125, which isn't a multiple of 11.\n- **13:** 13 \u00d7 30 = 390, leaving a remainder of 1.\n- **17:** 17 \u00d7 23 = 391, so 17 divides it exactly.\n\nSo 391 = 17 \u00d7 23. Because it has factors other than 1 and itself, it is composite.",
+       "tool_calls": [
+        {
+         "id": "toolu_recorded_1",
+         "type": "function",
+         "function": {
+          "name": "answer",
+          "arguments": "{\"verdict\":\"fail\"}"
+         }
+        }
+       ],
+       "reasoning_details": [
+        {
+         "id": null,
+         "format": "anthropic-claude-v1",
+         "index": 0,
+         "type": "reasoning.text",
+         "text": "I'm checking whether 391 is prime by factoring it: 17 \u00d7 23 equals 391, so it isn't prime.\n\n",
+         "signature": "SIG_1"
+        }
+       ],
+       "reasoning": ""
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "toolu_recorded_1",
+       "content": "{\"error\":\"Name the criterion you checked.\"}"
+      }
+     ],
+     "max_tokens": 8192,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "answer",
+        "description": "Give the verdict.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "verdict": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "fail"
+           ]
+          }
+         },
+         "required": [
+          "verdict"
+         ],
+         "additionalProperties": false
+        },
+        "strict": true
+       }
+      }
+     ],
+     "provider": {
+      "order": [
+       "anthropic"
+      ],
+      "allow_fallbacks": false
+     },
+     "reasoning": {
+      "effort": "high",
+      "enabled": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"id\":\"gen-recorded-2\",\"object\":\"chat.completion\",\"created\":1797005364,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"system_fingerprint\":null,\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"logprobs\":null,\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"tool_use\",\"message\":{\"role\":\"assistant\",\"content\":\"I checked whether 391 has a divisor other than 1 and itself, testing every prime up to \\u221a391 (about 19.8). It does: 391 = 17 \\u00d7 23, so it is composite, not prime. The claim fails.\",\"refusal\":null,\"reasoning\":\"I need to settle on the criterion I'll use, then respond, and I may call again after that.\\n\\n\",\"tool_calls\":[{\"type\":\"function\",\"index\":0,\"id\":\"toolu_recorded_2\",\"function\":{\"name\":\"answer\",\"arguments\":\"{\\\"verdict\\\":\\\"fail\\\"}\"}}],\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"I need to settle on the criterion I'll use, then respond, and I may call again after that.\\n\\n\",\"format\":\"anthropic-claude-v1\",\"index\":0,\"signature\":\"SIG_2\"}]}}],\"usage\":{\"prompt_tokens\":869,\"completion_tokens\":139,\"total_tokens\":1008,\"cost\":0.006256,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.006256,\"upstream_inference_prompt_cost\":0.003476,\"upstream_inference_completions_cost\":0.00278},\"completion_tokens_details\":{\"reasoning_tokens\":20,\"image_tokens\":0,\"audio_tokens\":0}}}"
+   }
+  },
+  {
+   "label": "a3_second_echo_unchanged",
+   "request": {
+    "path": "/api/v1/chat/completions",
+    "body": {
+     "model": "anthropic/claude-opus-5.5",
+     "stream": false,
+     "messages": [
+      {
+       "role": "user",
+       "content": "A student claims that 391 is a prime number. Check the claim step by step, then call the answer tool: pass if the claim is correct, fail if it is not."
+      },
+      {
+       "role": "assistant",
+       "content": "The claim is wrong: 391 is not prime.\n\n**Checking step by step:** To test whether 391 is prime, I only need to try prime divisors up to \u221a391, which is about 19.8. That means checking 2, 3, 5, 7, 11, 13, 17 and 19.\n\n- **2:** 391 is odd, so 2 doesn't divide it.\n- **3:** The digits add up to 3 + 9 + 1 = 13, which isn't a multiple of 3.\n- **5:** 391 doesn't end in 0 or 5.\n- **7:** 7 \u00d7 55 = 385, leaving a remainder of 6.\n- **11:** 3 \u2212 9 + 1 = \u22125, which isn't a multiple of 11.\n- **13:** 13 \u00d7 30 = 390, leaving a remainder of 1.\n- **17:** 17 \u00d7 23 = 391, so 17 divides it exactly.\n\nSo 391 = 17 \u00d7 23. Because it has factors other than 1 and itself, it is composite.",
+       "tool_calls": [
+        {
+         "id": "toolu_recorded_1",
+         "type": "function",
+         "function": {
+          "name": "answer",
+          "arguments": "{\"verdict\":\"fail\"}"
+         }
+        }
+       ],
+       "reasoning_details": [
+        {
+         "id": null,
+         "format": "anthropic-claude-v1",
+         "index": 0,
+         "type": "reasoning.text",
+         "text": "I'm checking whether 391 is prime by factoring it: 17 \u00d7 23 equals 391, so it isn't prime.\n\n",
+         "signature": "SIG_1"
+        }
+       ],
+       "reasoning": ""
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "toolu_recorded_1",
+       "content": "{\"error\":\"Name the criterion you checked.\"}"
+      },
+      {
+       "role": "assistant",
+       "content": "I checked whether 391 has a divisor other than 1 and itself, testing every prime up to \u221a391 (about 19.8). It does: 391 = 17 \u00d7 23, so it is composite, not prime. The claim fails.",
+       "tool_calls": [
+        {
+         "id": "toolu_recorded_2",
+         "type": "function",
+         "function": {
+          "name": "answer",
+          "arguments": "{\"verdict\":\"fail\"}"
+         }
+        }
+       ],
+       "reasoning_details": [
+        {
+         "id": null,
+         "format": "anthropic-claude-v1",
+         "index": 0,
+         "type": "reasoning.text",
+         "text": "I need to settle on the criterion I'll use, then respond, and I may call again after that.\n\n",
+         "signature": "SIG_2"
+        }
+       ],
+       "reasoning": ""
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "toolu_recorded_2",
+       "content": "{\"error\":\"Name the criterion you checked.\"}"
+      }
+     ],
+     "max_tokens": 8192,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "answer",
+        "description": "Give the verdict.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "verdict": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "fail"
+           ]
+          }
+         },
+         "required": [
+          "verdict"
+         ],
+         "additionalProperties": false
+        },
+        "strict": true
+       }
+      }
+     ],
+     "provider": {
+      "order": [
+       "anthropic"
+      ],
+      "allow_fallbacks": false
+     },
+     "reasoning": {
+      "effort": "high",
+      "enabled": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"id\":\"gen-recorded-3\",\"object\":\"chat.completion\",\"created\":1797005367,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"system_fingerprint\":null,\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"logprobs\":null,\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"tool_use\",\"message\":{\"role\":\"assistant\",\"content\":null,\"refusal\":null,\"reasoning\":\"The tool only accepts a verdict parameter, so I'll lay out the criterion in plain text first. Then I'll make one more call, and if it still errors, I'll stop there.\\n\\n391 is composite, not prime: it equals 17 \\u00d7 23, and I found that by trial division up to \\u221a391.\\n\\n\",\"tool_calls\":[{\"type\":\"function\",\"index\":0,\"id\":\"toolu_recorded_3\",\"function\":{\"name\":\"answer\",\"arguments\":\"{\\\"verdict\\\":\\\"fail\\\"}\"}}],\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"The tool only accepts a verdict parameter, so I'll lay out the criterion in plain text first. Then I'll make one more call, and if it still errors, I'll stop there.\\n\\n\",\"format\":\"anthropic-claude-v1\",\"index\":0,\"signature\":\"SIG_3\"},{\"type\":\"reasoning.text\",\"text\":\"391 is composite, not prime: it equals 17 \\u00d7 23, and I found that by trial division up to \\u221a391.\\n\\n\",\"format\":\"anthropic-claude-v1\",\"index\":1,\"signature\":\"SIG_4\"}]}}],\"usage\":{\"prompt_tokens\":1029,\"completion_tokens\":195,\"total_tokens\":1224,\"cost\":0.008016,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.008016,\"upstream_inference_prompt_cost\":0.004116,\"upstream_inference_completions_cost\":0.0039},\"completion_tokens_details\":{\"reasoning_tokens\":54,\"image_tokens\":0,\"audio_tokens\":0}}}"
+   }
+  },
+  {
+   "label": "b1_signature_changed",
+   "request": {
+    "path": "/api/v1/chat/completions",
+    "body": {
+     "model": "anthropic/claude-opus-5.5",
+     "stream": false,
+     "messages": [
+      {
+       "role": "user",
+       "content": "A student claims that 391 is a prime number. Check the claim step by step, then call the answer tool: pass if the claim is correct, fail if it is not."
+      },
+      {
+       "role": "assistant",
+       "content": "The claim is wrong: 391 is not prime.\n\n**Checking step by step:** To test whether 391 is prime, I only need to try prime divisors up to \u221a391, which is about 19.8. That means checking 2, 3, 5, 7, 11, 13, 17 and 19.\n\n- **2:** 391 is odd, so 2 doesn't divide it.\n- **3:** The digits add up to 3 + 9 + 1 = 13, which isn't a multiple of 3.\n- **5:** 391 doesn't end in 0 or 5.\n- **7:** 7 \u00d7 55 = 385, leaving a remainder of 6.\n- **11:** 3 \u2212 9 + 1 = \u22125, which isn't a multiple of 11.\n- **13:** 13 \u00d7 30 = 390, leaving a remainder of 1.\n- **17:** 17 \u00d7 23 = 391, so 17 divides it exactly.\n\nSo 391 = 17 \u00d7 23. Because it has factors other than 1 and itself, it is composite.",
+       "tool_calls": [
+        {
+         "id": "toolu_recorded_1",
+         "type": "function",
+         "function": {
+          "name": "answer",
+          "arguments": "{\"verdict\":\"fail\"}"
+         }
+        }
+       ],
+       "reasoning_details": [
+        {
+         "id": null,
+         "format": "anthropic-claude-v1",
+         "index": 0,
+         "type": "reasoning.text",
+         "text": "I'm checking whether 391 is prime by factoring it: 17 \u00d7 23 equals 391, so it isn't prime.\n\n",
+         "signature": "SIG_5"
+        }
+       ],
+       "reasoning": ""
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "toolu_recorded_1",
+       "content": "{\"error\":\"Name the criterion you checked.\"}"
+      }
+     ],
+     "max_tokens": 8192,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "answer",
+        "description": "Give the verdict.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "verdict": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "fail"
+           ]
+          }
+         },
+         "required": [
+          "verdict"
+         ],
+         "additionalProperties": false
+        },
+        "strict": true
+       }
+      }
+     ],
+     "provider": {
+      "order": [
+       "anthropic"
+      ],
+      "allow_fallbacks": false
+     },
+     "reasoning": {
+      "effort": "high",
+      "enabled": true
+     }
+    }
+   },
+   "response": {
+    "status": 400,
+    "content_type": "application/json",
+    "body": "{\"error\":{\"message\":\"Provider returned error\",\"code\":400,\"metadata\":{\"raw\":\"{\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"invalid_request_error\\\",\\\"message\\\":\\\"messages.1.content.0: Invalid `signature` in `thinking` block\\\"},\\\"request_id\\\":\\\"req_recorded_1\\\"}\",\"provider_name\":\"Anthropic\",\"is_byok\":false}},\"user_id\":\"org_recorded_1\"}"
+   }
+  },
+  {
+   "label": "b2_signature_changed_stream",
+   "request": {
+    "path": "/api/v1/chat/completions",
+    "body": {
+     "model": "anthropic/claude-opus-5.5",
+     "stream": true,
+     "messages": [
+      {
+       "role": "user",
+       "content": "A student claims that 391 is a prime number. Check the claim step by step, then call the answer tool: pass if the claim is correct, fail if it is not."
+      },
+      {
+       "role": "assistant",
+       "content": "The claim is wrong: 391 is not prime.\n\n**Checking step by step:** To test whether 391 is prime, I only need to try prime divisors up to \u221a391, which is about 19.8. That means checking 2, 3, 5, 7, 11, 13, 17 and 19.\n\n- **2:** 391 is odd, so 2 doesn't divide it.\n- **3:** The digits add up to 3 + 9 + 1 = 13, which isn't a multiple of 3.\n- **5:** 391 doesn't end in 0 or 5.\n- **7:** 7 \u00d7 55 = 385, leaving a remainder of 6.\n- **11:** 3 \u2212 9 + 1 = \u22125, which isn't a multiple of 11.\n- **13:** 13 \u00d7 30 = 390, leaving a remainder of 1.\n- **17:** 17 \u00d7 23 = 391, so 17 divides it exactly.\n\nSo 391 = 17 \u00d7 23. Because it has factors other than 1 and itself, it is composite.",
+       "tool_calls": [
+        {
+         "id": "toolu_recorded_1",
+         "type": "function",
+         "function": {
+          "name": "answer",
+          "arguments": "{\"verdict\":\"fail\"}"
+         }
+        }
+       ],
+       "reasoning_details": [
+        {
+         "id": null,
+         "format": "anthropic-claude-v1",
+         "index": 0,
+         "type": "reasoning.text",
+         "text": "I'm checking whether 391 is prime by factoring it: 17 \u00d7 23 equals 391, so it isn't prime.\n\n",
+         "signature": "SIG_5"
+        }
+       ],
+       "reasoning": ""
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "toolu_recorded_1",
+       "content": "{\"error\":\"Name the criterion you checked.\"}"
+      }
+     ],
+     "max_tokens": 8192,
+     "stream_options": {
+      "include_usage": true
+     },
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "answer",
+        "description": "Give the verdict.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "verdict": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "fail"
+           ]
+          }
+         },
+         "required": [
+          "verdict"
+         ],
+         "additionalProperties": false
+        },
+        "strict": true
+       }
+      }
+     ],
+     "provider": {
+      "order": [
+       "anthropic"
+      ],
+      "allow_fallbacks": false
+     },
+     "reasoning": {
+      "effort": "high",
+      "enabled": true
+     }
+    }
+   },
+   "response": {
+    "status": 400,
+    "content_type": "application/json",
+    "body": "{\"error\":{\"message\":\"Provider returned error\",\"code\":400,\"metadata\":{\"raw\":\"{\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"invalid_request_error\\\",\\\"message\\\":\\\"messages.1.content.0: Invalid `signature` in `thinking` block\\\"},\\\"request_id\\\":\\\"req_recorded_2\\\"}\",\"provider_name\":\"Anthropic\",\"is_byok\":false}},\"user_id\":\"org_recorded_1\"}"
+   }
+  },
+  {
+   "label": "b3_resend_without_reasoning_stream",
+   "request": {
+    "path": "/api/v1/chat/completions",
+    "body": {
+     "model": "anthropic/claude-opus-5.5",
+     "stream": true,
+     "messages": [
+      {
+       "role": "user",
+       "content": "A student claims that 391 is a prime number. Check the claim step by step, then call the answer tool: pass if the claim is correct, fail if it is not."
+      },
+      {
+       "role": "assistant",
+       "content": "The claim is wrong: 391 is not prime.\n\n**Checking step by step:** To test whether 391 is prime, I only need to try prime divisors up to \u221a391, which is about 19.8. That means checking 2, 3, 5, 7, 11, 13, 17 and 19.\n\n- **2:** 391 is odd, so 2 doesn't divide it.\n- **3:** The digits add up to 3 + 9 + 1 = 13, which isn't a multiple of 3.\n- **5:** 391 doesn't end in 0 or 5.\n- **7:** 7 \u00d7 55 = 385, leaving a remainder of 6.\n- **11:** 3 \u2212 9 + 1 = \u22125, which isn't a multiple of 11.\n- **13:** 13 \u00d7 30 = 390, leaving a remainder of 1.\n- **17:** 17 \u00d7 23 = 391, so 17 divides it exactly.\n\nSo 391 = 17 \u00d7 23. Because it has factors other than 1 and itself, it is composite.",
+       "tool_calls": [
+        {
+         "id": "toolu_recorded_1",
+         "type": "function",
+         "function": {
+          "name": "answer",
+          "arguments": "{\"verdict\":\"fail\"}"
+         }
+        }
+       ]
+      },
+      {
+       "role": "tool",
+       "tool_call_id": "toolu_recorded_1",
+       "content": "{\"error\":\"Name the criterion you checked.\"}"
+      }
+     ],
+     "max_tokens": 8192,
+     "stream_options": {
+      "include_usage": true
+     },
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "answer",
+        "description": "Give the verdict.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "verdict": {
+           "type": "string",
+           "enum": [
+            "pass",
+            "fail"
+           ]
+          }
+         },
+         "required": [
+          "verdict"
+         ],
+         "additionalProperties": false
+        },
+        "strict": true
+       }
+      }
+     ],
+     "provider": {
+      "order": [
+       "anthropic"
+      ],
+      "allow_fallbacks": false
+     },
+     "reasoning": {
+      "effort": "high",
+      "enabled": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": ": OPENROUTER PROCESSING\n\n: OPENROUTER PROCESSING\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"The tool need\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"The tool need\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"s a\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"s a\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" criterion named\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" criterion named\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\", but\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\", but\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" I can only pass the\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" I can only pass the\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" verdict arg\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" verdict arg\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"ument. I'll expl\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"ument. I'll expl\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"ain that in my\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"ain that in my\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" re\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" re\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"ply and then\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"ply and then\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" call it\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" call it\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" again.\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" again.\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"\\n\\n\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"\\n\\n\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\n: OPENROUTER PROCESSING\n\n: OPENROUTER PROCESSING\n\n: OPENROUTER PROCESSING\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"signature\":\"SIG_6\",\"format\":\"anthropic-claude-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"I chec\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"I chec\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"ked \",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"ked \",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"391 by trial division against\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"391 by trial division against\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" every prime up to about 19\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" every prime up to about 19\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\".8 and found that\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\".8 and found that\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" 17 divides it, so\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" 17 divides it, so\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" 391 = 17 \\u00d7\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" 391 = 17 \\u00d7\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" 23 is not pr\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" 23 is not pr\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"ime. I'm res\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"ime. I'm res\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"ubmitting that\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"ubmitting that\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\" verdict now\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\" verdict now\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\".\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\".\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":\"\\n\\n\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"\\n\\n\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"signature\":\"SIG_7\",\"format\":\"anthropic-claude-v1\",\"index\":1}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"toolu_recorded_4\",\"type\":\"function\",\"function\":{\"name\":\"answer\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"verdict\\\": \\\"fail\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"}\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"tool_use\"}]}\n\ndata: {\"id\":\"gen-recorded-4\",\"object\":\"chat.completion.chunk\",\"created\":1797005371,\"model\":\"anthropic/claude-opus-5.5\",\"provider\":\"Anthropic\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"tool_use\"}],\"usage\":{\"prompt_tokens\":833,\"completion_tokens\":212,\"total_tokens\":1045,\"cost\":0.007572,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.007572,\"upstream_inference_prompt_cost\":0.003332,\"upstream_inference_completions_cost\":0.00424},\"completion_tokens_details\":{\"reasoning_tokens\":38,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
+   }
+  }
+ ]
+}

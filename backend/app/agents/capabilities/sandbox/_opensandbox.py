@@ -11,6 +11,7 @@ from datetime import timedelta
 from urllib.parse import urlsplit
 
 import anyio
+import httpx
 from opensandbox import Sandbox
 from opensandbox.config import ConnectionConfig
 from opensandbox.exceptions import SandboxException
@@ -85,7 +86,7 @@ class OpenSandboxWorkspace:
     def provider(self) -> str:
         return "opensandbox"
 
-    def connection(self) -> ConnectionConfig:
+    def connection(self, *, transport: httpx.AsyncBaseTransport | None = None) -> ConnectionConfig:
         """One SDK client configuration, with no deployment-wide credential fallback."""
         return ConnectionConfig(
             domain=self.server_url.rstrip("/"),
@@ -95,22 +96,27 @@ class OpenSandboxWorkspace:
             retry_policy=RetryPolicy.disabled(),
             use_server_proxy=True,
             disable_metrics=True,
+            transport=transport,
         )
 
-    def backend(self, ref: WorkspaceRef | None) -> OrgOpenSandboxBackend:
+    def backend(
+        self, ref: WorkspaceRef | None, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> OrgOpenSandboxBackend:
         """Attach when a ref exists; creation is reserved for a workspace's first use."""
         return OrgOpenSandboxBackend(
             image=self.image if ref is None else None,
             ref=ref,
-            connection=self.connection(),
+            connection=self.connection(transport=transport),
             sandbox_timeout=None,
             secure_access=self.secure_access,
         )
 
-    async def destroy(self, ref: WorkspaceRef) -> None:
+    async def destroy(
+        self, ref: WorkspaceRef, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
         """Delete only this recorded sandbox; the harness closes the manager transport."""
         try:
-            await OpenSandbox[object](connection=self.connection()).destroy(ref)
+            await OpenSandbox[object](connection=self.connection(transport=transport)).destroy(ref)
         except SandboxException, WorkspaceUnavailableError:
             raise WorkspaceUnavailableError(
                 "OpenSandbox could not remove the workspace. Check this connection; "

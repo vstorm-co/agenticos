@@ -267,3 +267,18 @@ async def test_due_tasks_of_a_table_that_is_not_a_board_are_not_found(
 
     with pytest.raises(NotFoundError, match="Task board not found"):
         await tasks.TaskService(MagicMock()).due_before(ctx, uuid4(), datetime.now(UTC), limit=10)
+
+
+async def test_a_room_board_is_its_owners_to_change(monkeypatch: pytest.MonkeyPatch) -> None:
+    member = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    board = _board("room", uuid4())
+    place = MagicMock(role="member")
+    current = AsyncMock(return_value=place)
+    monkeypatch.setattr(access, "board_allows", AsyncMock(return_value=True))
+    monkeypatch.setattr(access.conversation_member_repo, "current", current)
+
+    assert not await access.board_manages(MagicMock(), member, board)
+    place.role = "owner"
+    assert await access.board_manages(MagicMock(), member, board)
+    current.return_value = None
+    assert not await access.board_manages(MagicMock(), member, board)

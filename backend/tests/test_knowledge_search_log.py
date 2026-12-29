@@ -32,6 +32,7 @@ from app.db.vector_tables import VectorScope
 from app.services.agent_runner import AgentRunnerService, PreparedRun
 from app.services.rag.models import SearchResult
 from app.services.rag.retrieval import RetrievalService
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = pytest.mark.anyio
 
@@ -51,6 +52,7 @@ def _hit(similarity: float | None, score: float = 0.02) -> SearchResult:
 
 def _retrieval(results: list[SearchResult]) -> MagicMock:
     service = MagicMock()
+    service.reading = AsyncMock(side_effect=reads_everything)
     service.resolve_scope = AsyncMock(return_value=MagicMock())
     service.retrieve = AsyncMock(return_value=results)
     service.retrieve_multi = AsyncMock(return_value=results)
@@ -234,6 +236,7 @@ def _prepared(
         conversation_id=uuid.uuid4(),
         surface=surface,
         is_test=is_test,
+        source_room_ids=None,
     )
     return PreparedRun(
         run=run,
@@ -283,6 +286,20 @@ class TestTheRunnerWritesTheLog:
             await service._write_knowledge_searches(_prepared(_log()))
 
         write.assert_not_awaited()
+
+    @pytest.mark.parametrize("quotes", [False, True])
+    async def test_a_room_search_stays_out_of_shared_gap_reports(self, quotes: bool):
+        log = _log()
+        log.record("room-only query", ["kb_a"], [])
+        prepared = _prepared(log)
+        prepared.run.was_in_room = not quotes
+        prepared.run.source_room_ids = [uuid.uuid4()] if quotes else None
+        with patch(
+            "app.services.agent_runner.knowledge_gap_repo.record_searches", new=AsyncMock()
+        ) as write:
+            await AgentRunnerService(_savepoint_db())._write_knowledge_searches(prepared)
+        write.assert_not_awaited()
+        assert log.records == []
 
     async def test_an_eval_run_records_no_searches(self):
         log = _log()

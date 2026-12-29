@@ -298,6 +298,26 @@ describe("the tool approval dialog", () => {
     expect(screen.getByText(/needs a permission you do not hold/)).toBeVisible();
   });
 
+  it("names the one person a call waits for, to somebody else who reads it in a room", () => {
+    held.permissions = [];
+
+    mount([
+      action("a-1", {
+        tool_name: "agenticos_publish_agent",
+        always_asks: true,
+        platform_call: true,
+        may_decide: false,
+        may_approve: false,
+        waits_for: { user_id: "u-1", name: "Ada", has_avatar: false, avatar_color: null },
+      }),
+    ]);
+
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect(screen.getByText("Waiting for Ada to answer this.")).toBeVisible();
+    expect(screen.queryByText(/needs a permission you do not hold/)).toBeNull();
+  });
+
   it("still shows what the run is waiting for, to somebody who cannot decide", () => {
     // A panel that goes quiet leaves a stopped conversation unexplained.
     held.permissions = [];

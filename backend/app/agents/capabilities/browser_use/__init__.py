@@ -38,6 +38,7 @@ from app.core.secret_kinds import (
 __all__ = [
     "BROWSER_CAPABILITY_ID",
     "BROWSER_STEP_MODEL_RESOURCE",
+    "RUN_TIME_ZONE_RESOURCE",
     "WebBrowser",
     "WebBrowserConfig",
     "connection_problems",
@@ -50,6 +51,11 @@ BROWSER_STEP_MODEL_RESOURCE = "browser_step_model"
 """The built model `browse_web` asks for each step, resolved by the runner from
 `step_model_profile_id` - building one needs the database and the vault, which a
 capability builder does not have."""
+
+RUN_TIME_ZONE_RESOURCE = "run_time_zone"
+"""The IANA zone the run keeps (`prompt_variables.run_time_zone`): the person's,
+unless the agent names one. What the browser reports when `timezone` is left empty,
+so a page's clock agrees with the sandbox's and with the person's own."""
 
 _DEFAULT_CDP_PORT = 9222
 """Chromium's own default debugging port, which is what a suggestion should guess."""
@@ -240,7 +246,8 @@ class WebBrowserConfig(BaseModel):
         default=None,
         description=(
             "An IANA time zone such as Europe/Warsaw. Set it to match the proxy's "
-            "region: a browser whose clock and address disagree reads as a bot."
+            "region: a browser whose clock and address disagree reads as a bot. "
+            "Empty: the person's own zone, or the deployment's."
         ),
         json_schema_extra={"x-advanced": True, "x-placeholder": "Europe/Warsaw"},
     )
@@ -541,6 +548,7 @@ def _build(ctx: CapabilityBuildContext) -> AbstractCapability[object]:
     )
     local_session = ctx.resources.get("local_browser_session")
     retained = ctx.resources.get("conversation_browser")
+    run_zone = ctx.resources.get(RUN_TIME_ZONE_RESOURCE)
     native_local = (
         config.prefer_native_browser
         and not config.vision
@@ -569,7 +577,16 @@ def _build(ctx: CapabilityBuildContext) -> AbstractCapability[object]:
             proxy_url=config.proxy_url,
             hosted_url=config.hosted_url,
             hosted_key_param=config.hosted_key_param,
-            timezone=config.timezone,
+            # The agent's own setting wins. Otherwise the run's zone, except in the
+            # person's own browser, which already keeps their clock.
+            timezone=config.timezone
+            or (
+                run_zone
+                if isinstance(run_zone, str)
+                and config.connection != "local"
+                and not isinstance(local_session, UUID)
+                else None
+            ),
             locale=config.locale,
             credential=credential,
         ),

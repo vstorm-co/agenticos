@@ -99,7 +99,7 @@ async def test_desktop_mount_waits_for_a_command_in_the_agent_executor(
     selector.environment_project_directory = prepare
     await selector.select(setup.guard.return_value.id)
     await selector.write_file("source.txt", "same canonical file")
-    assert "same canonical file" in await selector.read_file("source.txt")
+    assert "same canonical file" in await selector.read_text_file("source.txt")
     prepare.assert_not_awaited()
 
     result = await selector.run(

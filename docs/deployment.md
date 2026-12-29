@@ -594,19 +594,17 @@ injection surface.
 On your own row in `/admin/users`, the drawer hides Suspend and Impersonate.
 The API refuses both actions and explains why you cannot delete your own account.
 
-For another account, open **Account actions** to see the CLI command for its
-current status. Run `agenticos cmd create-app-admin EMAIL` on the server to
-grant deployment admin access, or add `--revoke` to remove it. Replace `EMAIL`
-with the account's email address. Before revoking access, check that another
-active deployment admin can sign in.
+For another account, open **Account actions** and choose **Grant deployment admin access**
+or **Revoke deployment admin access**. Check the email address. Confirm every change
+with your own password and, if enrolled, an unused authenticator or recovery code.
+The change ends the other account's sessions and records an audit event.
+You cannot change your own access or promote a suspended account.
 
-The deployment cannot be left with no app admin through the API at all: the one
-global privilege is granted only by CLI (`agenticos cmd create-app-admin`) and
-there is no request that clears it, so the set of app admins shrinks only by
-deletion — and deleting the *last* one is deleting yourself, which is refused.
-Removing an admin genuinely leaving is another admin's action, which is also what
-keeps the audit trail readable. Recovery, if it is ever needed, is still
-`create-app-admin` from a shell on the deployment.
+An administrator needs a personal session and local password sign-in. If the deployment
+requires MFA, a provider login alone cannot confirm the change. Where fresh local proof
+is unavailable, run `agenticos cmd create-app-admin EMAIL` on the server, adding
+`--revoke` to remove access. Check that another active administrator can sign in first.
+The console locks the admin set and checks the caller again before changing it.
 
 That argument is about the *set*, and for a while the code was about one row.
 

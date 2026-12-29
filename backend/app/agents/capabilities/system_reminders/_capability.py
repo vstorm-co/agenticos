@@ -220,7 +220,7 @@ class SystemReminders(AbstractCapability[AgentDepsT]):
             text = await reminder.produce(ctx)
             if text is None:
                 continue
-            texts.append(_wrap(text, reminder.tag))
+            texts.append(wrap_reminder(text, reminder.tag))
             self.state.fire_counts[reminder.key] = self.state.fire_counts.get(reminder.key, 0) + 1
         return texts
 
@@ -313,7 +313,7 @@ def _should_fire(reminder: CompiledReminder, count: int) -> bool:
     return count >= base and (count - base) % reminder.interval == 0
 
 
-def _wrap(text: str, tag: str | None) -> str:
+def wrap_reminder(text: str, tag: str | None) -> str:
     """The text, wrapped in an XML tag when one is set.
 
     The default tag follows Claude Code's `system-reminder` convention, so the

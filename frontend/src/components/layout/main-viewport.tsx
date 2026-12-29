@@ -13,7 +13,7 @@ export function MainViewport({ children }: { children: ReactNode }) {
   useConsoleTitle(main);
   const pathname = stripLocale(usePathname());
   const rememberRow = usePhoneRowReturn(main, pathname);
-  const chat = pathname === "/chat";
+  const chat = pathname === "/chat" || pathname === "/room";
   const settings = /^\/(?:settings|admin)(?:\/|$)|^\/orgs\/[^/]+\//.test(pathname);
   return (
     <div className="bg-background border-border relative flex min-h-0 min-w-0 flex-1 flex-col md:border-s">

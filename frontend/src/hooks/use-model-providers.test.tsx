@@ -675,6 +675,7 @@ it.each([
   "bf16",
   "worldrouter",
   "cheaper_inference",
+  "hopscotch",
 ])("does not list a custom %s endpoint before a key is selected", (provider) => {
   vi.mocked(apiClient.get).mockClear();
   renderHook(() => useProviderModels(provider, "https://gateway.example/api/v1"), { wrapper });

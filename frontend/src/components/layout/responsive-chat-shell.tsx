@@ -20,7 +20,8 @@ const Context = createContext<ChatShellLayout | null>(null);
 
 /** Measure outside both sidebars so collapsing one cannot undo its own breakpoint. */
 export function ResponsiveChatShell({ children }: { children: ReactNode }) {
-  const chat = stripLocale(usePathname()) === "/chat";
+  const path = stripLocale(usePathname());
+  const chat = path === "/chat" || path === "/room";
   const [drawerList, setDrawerList] = useState<HTMLDivElement | null>(null);
   const [shell, setShell] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -47,7 +48,7 @@ export function ResponsiveChatShell({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         drawerList,
-        mountDrawerList: chat ? setDrawerList : null,
+        mountDrawerList: path === "/chat" ? setDrawerList : null,
         collapseConversations,
         collapseNavigation,
         preferNavigationRail,

@@ -200,7 +200,7 @@ def probe_context(built: AbstractCapability[Any]) -> RunContext[AgentDeps]:
         retry=0,
         max_retries=1,
         capabilities=registered,
-    )
+    ).with_capability_state()
 
 
 @dataclass(frozen=True, slots=True)

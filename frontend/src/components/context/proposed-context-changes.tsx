@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui";
 import { EvidenceList } from "@/components/authoring/evidence-list";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { GoesLive } from "@/components/authoring/goes-live";
 import { ContextCheckButton } from "@/components/authoring/skill-check-button";
 import { DiffView } from "@/components/authoring/diff-view";
@@ -143,6 +144,7 @@ function ChangeRow({
       {change.contains_credential && (
         <p className="text-sm text-amber-700 dark:text-amber-400">{t("quotesCredential")}</p>
       )}
+      <ArtifactFindings scan={change.scan} />
       {open && (
         <div className="space-y-3">
           {change.stale && (

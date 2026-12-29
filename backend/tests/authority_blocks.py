@@ -1,7 +1,7 @@
 """What a model was sent below operator authority, read back from the messages it received.
 
-Pydantic AI renders a lowered block as its text framed in `<capability_instructions>`
-on the user channel, after a note in the system voice saying whose it is. A
+Pydantic AI renders a lowered block as its text in a
+`<pyai:data kind="pydantic_ai.capability_instructions">` frame on the user channel, after a note in the system voice saying whose it is. A
 `FunctionModel` has no inline system prompts, so the note arrives as user text
 marked `<system>`; other notes, such as one pointing out text that resembles the
 frame, can sit between the two.
@@ -18,8 +18,8 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 
-_OPEN = "<capability_instructions>"
-_CLOSE = "</capability_instructions>"
+_OPEN = '<pyai:data kind="pydantic_ai.capability_instructions"'
+_CLOSE = "</pyai:data>"
 _ATTRIBUTION = f"The accompanying {_OPEN}"
 
 
@@ -68,7 +68,7 @@ def sent_blocks(messages: list[ModelMessage]) -> list[SentBlock]:
                 note = text
         elif isinstance(part, UserPromptPart) and text.startswith(_OPEN):
             assert note, "a block was sent with no note saying whose it is"
-            body = text.removeprefix(_OPEN).removesuffix(_CLOSE).strip()
+            body = text.partition(">")[2].removesuffix(_CLOSE).strip()
             authority: Literal["user", "none"] = "user" if "is from the user" in note else "none"
             blocks.append(SentBlock(authority=authority, note=note, text=body))
             note = ""

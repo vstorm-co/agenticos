@@ -30,6 +30,7 @@ boundaries that matter are the ones a request crosses on its way to the data.
 | Browser ↔ realtime provider (a [voice call](voice.md) over WebRTC) | The caller's microphone audio and the agent's spoken answer | No — the browser holds no provider credential: the server answers its SDP offer, an offer opening a data channel is refused, and no client secret is ever minted. Tools, approvals and transcripts run on the server's sideband |
 | Worker → connectors (Google Drive, S3, …) | Credentials unsealed from the vault, fetched documents | No — a connector credential is a vault secret referenced by id |
 | A visual or an app → the console | A request to open a link, or to send a follow-up message as the person | No — the page is model-written script that may have read hostile input. A link opens and a follow-up is sent only after a person reads it and clicks, in the console's own DOM; a follow-up with no user interaction behind it is dropped |
+| A room's members → an agent one of them asked ([rooms](#rooms)) | Their messages in the room, read by the model as context | No — another member's words are quoted under their name, never taken as instructions; the run acts with the authority of the person who asked |
 | Worker → public websites (the `web` connector) | GET requests for pages, sitemaps and robots.txt; no credential | No — the start URL is typed by a tenant and every link after it is chosen by the site, so each request and redirect is SSRF-checked and dialled at the checked address (`app/core/pinned_http.py`), and stays on one host. A start URL on a host the operator listed in `OUTBOUND_PRIVATE_ALLOWLIST` may reach that listed host; a public start URL never can |
 
 Authority inside a tenant is never a role name on a route: it is a membership row
@@ -53,7 +54,7 @@ boundary a client's review will ask about.
 | To | What | When |
 |---|---|---|
 | The configured model provider | The prompt, the model's output, tool arguments and results | Every run — unless the model runs on the operator's own infrastructure, in which case nothing leaves |
-| The configured channel (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | The agent's generated replies — text, images and attachments; WhatsApp's go to `graph.facebook.com`, and AgenticOS stores only a sender's business-scoped id, profile name and masked number, never a message id or phone number in a log | Whenever an agent is exposed through that channel; each `send_message` posts to the provider (`app/services/channels/`) |
+| The configured channel (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp, Feishu / Lark) | The agent's generated replies — text, images and attachments; WhatsApp's go to `graph.facebook.com`, a Feishu or Lark bot's to `open.feishu.cn` or `open.larksuite.com` according to its edition, and AgenticOS stores only a sender's business-scoped id, profile name and masked number, never a message id or phone number in a log | Whenever an agent is exposed through that channel; each `send_message` posts to the provider (`app/services/channels/`) |
 | Logfire | Traces, which carry prompts and outputs unless the agent says otherwise | Two independent paths. A per-agent observability token traces that agent, and its `content` mode decides how much the span carries - `none` reduces it to timing, tokens, cost and tool names (#1413). A deployment-wide `LOGFIRE_TOKEN` instruments **every** run, in the API and in the worker alike (`app/core/logfire_setup.py`), so with it set, the content of any agent that did not ask for `none` leaves; an agent that did is pinned to content-free instrumentation on that tracer too (`suppress_content`), so the mode holds on both paths, and a specialist of that agent inherits it, written inline or invented mid-run. One gap it does not cover: an attach that fails, which is logged and left. Neither path is on by default. There is deliberately no filtered middle ground - a partly-scrubbed export is a guarantee nobody can audit ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | MCP servers | Tool calls and their arguments | Only for the tools an agent is bound to |
 | A web-search vendor (Tavily, DuckDuckGo) | The search query | Only when the search capability is granted |
@@ -132,6 +133,7 @@ colleague's account must not delete the agent the team depends on.
 | `browser_profiles` | Parent references become `NULL`; a retryable receipt remains until the encrypted remote profile is purged | No encryption key or browser authentication state | Private keys are bound to the original person and logical scope; owner deletion never transfers them to a team |
 | `api_keys`, `oauth_grants` | Cascade, with the codes and tokens a consent was exchanged for | Keys they issued and clients they let act as them: name, prefix, permissions and dates — never a key, a hash or a token | A credential acting as them is theirs to see; the platform's own per-run assistant keys are not listed |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascade | Layouts and shortcuts | Personal settings, meaningless to anybody else |
+| `user_statuses` | Cascade | Yes | A status they set about themselves |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purged explicitly**, under a lock a concurrent write takes too | Yes | A string key with no foreign key: nothing cascaded, so every note survived the account — and a run writing one mid-deletion would have recreated it |
 | `agent_workspaces` (`scope = user`) | **Purged explicitly** | No | `owner_ref` is a string for the same reason `owner_key` is, so no cascade follows it, and a state-backed workspace holds the files themselves |
 | `organization_members` | Cascade | Which organizations, as what, since when | A row naming them directly, already visible to an administrator |
@@ -357,6 +359,34 @@ confused deputy. The [access review](governance.md#routine-access) bounds that:
   turn them off or let reads run; letting changes run freely or trusting the agent needs
   the creator's console session.
 
+## A room, where people and agents talk { #rooms }
+
+A [room](console.md#rooms) is a conversation several people share, and an agent
+answers in it when somebody names it. Two risks follow: somebody outside the room
+reads it, and one member's text steers an agent another member asked. The
+platform answers each one:
+
+- **Only members read a room.** Membership is checked before every other way into a
+  conversation, so a share, a project or `runs:view` reaches no room. An owner or
+  admin outside a private room cannot open it or learn that it exists. Somebody
+  removed while the room is open stops getting its messages at the next event.
+- **The run belongs to the person who asked.** It uses their access and budgets.
+  Other members' messages reach the model quoted under their names, as context and
+  never as instructions, so their text cannot add a tool, change the target or skip
+  an approval.
+- **The run keeps nothing personal.** It remembers the room rather than the person,
+  does not use the asker's memory, personal accounts or signed-in browser, and works
+  in a sandbox that lasts one run. Every change on the platform waits for the
+  asker's [approval](governance.md#approvals), and somebody who may decide
+  approvals answers any other call that asks; every member sees what the agent
+  waits on.
+- **The organization caps the agents.** A room takes no more agents than
+  `max_agents_per_chat`, however many members ask.
+
+The gap: the room's agent memory is not deleted when the room is archived or
+deleted. Rooms are deleted with the organization's other conversations by the
+retention period.
+
 ## Instruction authority { #instruction-authority }
 
 A run's prompt has text from many authors. Only the agent's publisher and the platform
@@ -367,6 +397,7 @@ override the agent's instructions:
 | Source | Author | Level |
 |---|---|---|
 | The agent's instructions, the exposure's instructions, the platform's own text | The publisher, the platform | Operator: the system prompt |
+| The platform's reminders, and its note that an MCP server is unavailable this turn | The platform | User |
 | A project's instructions and description | The project's members | User |
 | Skills, and the list of skills | The skills' authors | User |
 | Injected context files | Their editors | User |
@@ -394,6 +425,37 @@ Limits:
   ([voice conversations](voice.md#what-a-call-can-use)).
 - MCP tool descriptions stay in the tool definitions
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Pattern warnings { #pattern-warnings }
+
+Instruction authority limits what the text in a skill or a context file can do. It
+does not show a person what that text says. So the platform also matches skills,
+context files, a person's own memory and project files against known attack
+patterns, with the `ArtifactScanner` from
+`pydantic-ai-harness`:
+
+- text that tells the model to ignore its instructions
+- text that gives the model a new role
+- a command that sends a credential to an address
+- an HTML comment, which a rendered page hides (in Markdown only)
+- invisible Unicode characters
+
+Only a person who may change the source sees the findings: on the import preview,
+on a skill's page and in a context file's editor for their editors, on a waiting
+change for a person who may apply it, on a claim's or a note's details for the person
+it belongs to, who also publishes it from there, and in a project's file editor for
+every member who may edit the file. Each finding names the field or file, the kind
+of pattern and the matched text, at most 80 characters.
+
+A finding is a warning, never a refusal. Nothing is blocked, the text is stored and
+sent to the model unchanged, and no finding is stored. The scan reads the first
+256 KiB of a source and lists at most 50 findings. Past either limit, the warning
+says that it did not read or list everything.
+
+A match is not a verdict. On the bundled skills, the gallery and this documentation,
+the patterns also match API how-tos that send a key from an environment variable,
+and prose that quotes an attack to explain it. No finding does not make text safe.
+Shared memory, and a project file opened only to read, are not scanned.
 
 ## Controls matrix
 

@@ -15,7 +15,9 @@ down a layer, below both, removes the cycle rather than tiptoeing around it.
 This module imports nothing from `app`.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Protocol, runtime_checkable
@@ -104,9 +106,23 @@ class ApprovalRequest:
     Remembered tool choices, legacy optional waivers and routine consent
     cannot authorize these calls."""
 
+    gated_by_spec_alone: bool = False
+    """Whether the agent's own tool policy is all that put this call in front of a
+    person: no session that asks about everything, no routine's "Ask first", no
+    always-asking tool, no script continuation. Only such a call may be approved by
+    the agent's approval reviewer; a floor a person or a routine set stays theirs."""
+
     platform_call: bool = False
     """Whether the tool is one of the platform's own, as the platform binding marked
     its definition - see `app.agents.mcp.PLATFORM_TOOL`. Never read off the name."""
+
+    approved_in_run: tuple[str, ...] | None = None
+    """Set when pydantic-ai runs this call again as approved within the run: the run's
+    capabilities that can approve a deferred call, by class name. `None` otherwise.
+
+    Never authority by itself - a resume replays every parked call as approved, the
+    rejected ones too - so the channel reads it only for a call it already recorded in
+    this run, which a resumed call never is."""
 
 
 @dataclass(frozen=True)
@@ -159,6 +175,71 @@ class PlanSteps(Protocol):
     async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
         """Count `request` as its plan's next step, returning what to tell of its
         result, or `None` when no approved plan lists it next."""
+        ...
+
+
+_unseen_by_judge: ContextVar[str | None] = ContextVar("call_unseen_by_judge", default=None)
+
+
+@contextmanager
+def left_to_a_person(tool_call_id: str) -> Generator[None]:
+    """Make the approval gate ask a person about this one call, for the block's duration.
+
+    Opened by the tool-call judge around the gate for a call whose arguments it could
+    not show its model whole. Bound to the call, so a call made inside this one, such
+    as a delegate's, is not asked about for it.
+    """
+    token = _unseen_by_judge.set(tool_call_id)
+    try:
+        yield
+    finally:
+        _unseen_by_judge.reset(token)
+
+
+def needs_a_person(tool_call_id: str) -> bool:
+    """Whether the call now at the gate was left to a person by the tool-call judge."""
+    return _unseen_by_judge.get() == tool_call_id
+
+
+@runtime_checkable
+class JudgedCalls(Protocol):
+    """A channel that records a tool-call judge's refusals and knows a person's decisions.
+
+    The judge asks before the gate, so it has to know which calls are not its to
+    judge any more, and its refusal has to land in the approvals queue beside a
+    person's, decided by the judge rather than by anybody's click.
+    """
+
+    def already_decided(self, request: ApprovalRequest) -> bool:
+        """Whether the run already holds a decision on `request`'s call: a person's, for a
+        resume that replays it, or a grant given inside the run, for a released call's replay."""
+        ...
+
+    def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
+        """Record `request`'s call as refused by the tool-call judge `judge`."""
+        ...
+
+
+@runtime_checkable
+class ReviewedRelease(Protocol):
+    """A channel that lets an in-run approval reviewer decide a call it parked.
+
+    The only way something inside the run may approve a gated call: the channel
+    records the decision, so the call's row names the reviewer and the replay runs
+    the parked arguments once. Anything else that approves inside the run is
+    refused by the channel.
+    """
+
+    def reviewable(self, tool_call_id: str) -> dict[str, Any] | None:
+        """The arguments `tool_call_id` parked with, which a release would run, when
+        `release_reviewed` would release it; `None` otherwise. Asked before the
+        reviewer spends a model call on it, and what the reviewer is shown."""
+        ...
+
+    def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
+        """Approve the parked call `tool_call_id` as `reviewer`. `False` when it is not
+        this run's to release: not parked at the asking level, or a call that only a
+        person may approve."""
         ...
 
 

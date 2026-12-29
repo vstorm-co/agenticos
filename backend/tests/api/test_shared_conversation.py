@@ -46,6 +46,7 @@ def _conversation() -> MagicMock:
     conv.title = "Weekly report"
     conv.organization_id = uuid4()
     conv.project_id = None
+    conv.source_room_ids = None
     conv.messages = [message]
     return conv
 

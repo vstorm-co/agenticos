@@ -34,8 +34,10 @@ def _conversation(
         organization_id=ORG_ID,
         project_id=project_id,
         title="Source",
+        kind="chat",
         origin=None,
         plan_items=None,
+        source_room_ids=None,
         forked_from_conversation_id=forked_from,
         forked_from_message_id=uuid4() if forked_from else None,
     )

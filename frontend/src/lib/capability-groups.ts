@@ -30,6 +30,7 @@ const GROUPS = [
     name: "advanced",
     ids: [
       "compaction",
+      "history_shelf",
       "tool_search",
       "tool_output_limits",
       "media",

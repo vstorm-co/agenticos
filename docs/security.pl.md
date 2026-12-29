@@ -1,5 +1,5 @@
 ---
-source_sha: "afff8036cc35"
+source_sha: "32b36ac52e27"
 ---
 
 # Bezpieczeństwo { #security }
@@ -35,6 +35,7 @@ danych.
 | Przeglądarka ↔ provider realtime ([rozmowa głosowa](voice.md) przez WebRTC) | Dźwięk z mikrofonu rozmówcy i wypowiedziana odpowiedź agenta | Nie — przeglądarka nie trzyma żadnego poświadczenia providera: serwer odpowiada na jej ofertę SDP, oferta otwierająca kanał danych jest odrzucana, a sekret klienta nigdy nie jest wydawany. Narzędzia, zatwierdzenia i transkrypcje działają na połączeniu sideband serwera |
 | Worker → konektory (Google Drive, S3, …) | Poświadczenia odpieczętowane z vaultu, pobrane dokumenty | Nie — poświadczenie konektora to sekret w vault wskazywany po id |
 | Wizualizacja albo aplikacja → konsola | Prośba o otwarcie linku albo o wysłanie wiadomości follow-up w imieniu osoby | Nie — strona to skrypt napisany przez model, który mógł przeczytać wrogie treści. Link otwiera się, a follow-up jest wysyłany, dopiero gdy człowiek go przeczyta i kliknie, we własnym DOM konsoli; follow-up, za którym nie stoi interakcja użytkownika, jest odrzucany |
+| Członkowie pokoju → agent, o którego zapytał jeden z nich ([pokoje](#rooms)) | Ich wiadomości w pokoju, które model czyta jako kontekst | Nie — słowa innego członka są cytowane pod jego imieniem i nigdy nie są traktowane jak polecenia; run działa z uprawnieniami osoby, która zapytała |
 | Worker → publiczne strony internetowe (konektor `web`) | Żądania GET o strony, sitemapy i robots.txt; bez poświadczenia | Nie — początkowy adres URL wpisuje tenant, a każdy kolejny link wybiera strona, więc każde żądanie i przekierowanie przechodzi sprawdzenie SSRF, jest wysyłane na sprawdzony adres (`app/core/pinned_http.py`) i pozostaje na jednym hoście. Startowy URL na hoście, który operator wpisał do `OUTBOUND_PRIVATE_ALLOWLIST`, może sięgnąć do tego hosta z listy; publiczny startowy URL nigdy |
 
 Władza wewnątrz tenanta nigdy nie jest nazwą roli na route'cie: to wiersz
@@ -58,7 +59,7 @@ i każde jest granicą, o którą przegląd u klienta zapyta.
 | Do | Co | Kiedy |
 |---|---|---|
 | Skonfigurowany provider modelu | Prompt, wyjście modelu, argumenty i wyniki narzędzi | Każdy run — chyba że model działa na własnej infrastrukturze operatora, wtedy nic nie wychodzi |
-| Skonfigurowany kanał (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | Wygenerowane odpowiedzi agenta — tekst, obrazy i załączniki; odpowiedzi WhatsAppa idą do `graph.facebook.com`, a AgenticOS zapisuje o nadawcy tylko business-scoped ID, nazwę profilu i zamaskowany numer, nigdy ID wiadomości ani numeru telefonu w logu | Zawsze, gdy agent jest wystawiony przez ten kanał; każde `send_message` publikuje u providera (`app/services/channels/`) |
+| Skonfigurowany kanał (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp, Feishu / Lark) | Wygenerowane odpowiedzi agenta — tekst, obrazy i załączniki; odpowiedzi WhatsAppa idą do `graph.facebook.com`, odpowiedzi bota Feishu lub Lark do `open.feishu.cn` albo `open.larksuite.com`, zależnie od jego wersji, a AgenticOS zapisuje o nadawcy tylko business-scoped ID, nazwę profilu i zamaskowany numer, nigdy ID wiadomości ani numeru telefonu w logu | Zawsze, gdy agent jest wystawiony przez ten kanał; każde `send_message` publikuje u providera (`app/services/channels/`) |
 | Logfire | Trace'y, które niosą prompty i wyjścia, chyba że agent mówi inaczej | Dwie niezależne ścieżki. Token observability per agent trace'uje tego agenta, a jego tryb `content` decyduje, ile niesie span - `none` sprowadza go do czasu, tokenów, kosztu i nazw narzędzi (#1413). `LOGFIRE_TOKEN` na poziomie wdrożenia instrumentuje **każdy** run, tak samo w API jak w workerze (`app/core/logfire_setup.py`), więc przy nim ustawionym wychodzi treść każdego agenta, który nie poprosił o `none`; agent, który poprosił, jest przypięty do instrumentacji bez treści również na tym tracerze (`suppress_content`), więc tryb trzyma na obu ścieżkach, a specjalista tego agenta go dziedziczy - napisany inline albo wymyślony w trakcie runu. Jedna luka, której nie obejmuje: nieudane podpięcie, które jest logowane i zostawione. Żadna ze ścieżek nie jest domyślnie włączona. Stanu pośredniego z filtrem świadomie nie ma - częściowo wyczyszczony eksport to gwarancja, której nikt nie zaudytuje ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | Serwery MCP | Wywołania narzędzi i ich argumenty | Tylko dla narzędzi, do których agent jest podpięty |
 | Dostawca web search (Tavily, DuckDuckGo) | Zapytanie wyszukiwania | Tylko gdy przyznana jest capability wyszukiwania |
@@ -140,6 +141,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `browser_profiles` | Odwołania do rodziców stają się `NULL`; potwierdzenie do ponowień pozostaje do usunięcia zaszyfrowanego profilu zdalnego | Bez klucza szyfrowania i stanu uwierzytelnienia przeglądarki | Prywatne klucze są związane z pierwotną osobą i zakresem logicznym; usunięcie właściciela nie przekazuje ich zespołowi |
 | `api_keys`, `oauth_grants` | Kaskada, razem z kodami i tokenami, na które wymieniono zgodę | Klucze, które wydali, i klienci, którym pozwolili działać w ich imieniu: nazwa, prefiks, uprawnienia i daty — nigdy klucz, hash ani token | Poświadczenie działające w ich imieniu to ich dane; własne klucze asystenta wydawane przez platformę na jeden przebieg nie są wymieniane |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskada | Układy i skróty | Ustawienia osobiste, dla nikogo innego bez znaczenia |
+| `user_statuses` | Kaskada | Tak | Status, który ustawili sami o sobie |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Czyszczone jawnie**, pod blokadą, którą bierze też równoległy zapis | Tak | Klucz jako łańcuch znaków bez klucza obcego: nic nie kaskadowało, więc każda notatka przeżywała konto — a run zapisujący notatkę w trakcie usuwania odtworzyłby ją |
 | `agent_workspaces` (`scope = user`) | **Czyszczone jawnie** | Nie | `owner_ref` jest łańcuchem znaków z tego samego powodu co `owner_key`, więc nie podąża za nim żadna kaskada, a workspace oparty o stan trzyma same pliki |
 | `organization_members` | Kaskada | Do których organizacji, jako kto, od kiedy | Wiersz wskazujący wprost na tę osobę, widoczny już dla administratora |
@@ -313,7 +315,7 @@ sposobem wysyłania gdzie indziej i nie mogła zużyć więcej, niż formularz p
 
 - **Zadeklarowany, nie wybrany.** Formularz jest wskazywany przy publikacji, przez run
   działający w imieniu członka, spośród workflowów podpiętych w capability Workflows agenta,
-  i zapisywany z wersją jako ten workflow i krok jego wyzwalacza **Form**. Żądanie wysłania
+  i zapisywany z wersją jako ten workflow i krok jego wyzwalacza **Formularz** (Form). Żądanie wysłania
   nie wskazuje żadnego formularza. Serwer znajduje ten, który deklaruje serwowana wersja,
   więc strona nie sięgnie do formularza, którego nie zadeklarowała, a nieaktualna strona,
   której wersja nie jest już serwowana, nie sięgnie do żadnego.
@@ -372,6 +374,35 @@ wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
   narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
   działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
 
+## Pokój, w którym rozmawiają ludzie i agenci { #rooms }
+
+[Pokój](console.md#rooms) to rozmowa, którą dzieli kilka osób, a agent odpowiada
+w nim, gdy ktoś go nazwie. Wynikają z tego dwa zagrożenia: ktoś spoza pokoju go
+czyta albo tekst jednego członka steruje agentem, o którego zapytał inny członek.
+Platforma odpowiada na każde z nich:
+
+- **Pokój czytają tylko jego członkowie.** Członkostwo jest sprawdzane przed każdą
+  inną drogą do rozmowy, więc udostępnienie, projekt ani `runs:view` nie sięgają
+  żadnego pokoju. Właściciel lub admin spoza prywatnego pokoju nie otworzy go ani
+  nie dowie się, że istnieje. Osoba usunięta, gdy pokój jest otwarty, przestaje
+  dostawać jego wiadomości przy następnym zdarzeniu.
+- **Run należy do osoby, która zapytała.** Używa jej dostępu i budżetów. Wiadomości
+  innych członków trafiają do modelu jako cytaty pod ich imionami, jako kontekst,
+  a nigdy jako polecenia, więc ich tekst nie doda narzędzia, nie zmieni celu ani nie
+  pominie zatwierdzenia.
+- **Run nie zachowuje niczego osobistego.** Pamięta pokój, a nie osobę, nie używa
+  pamięci, kont osobistych ani zalogowanej przeglądarki pytającego i pracuje w
+  sandboxie, który trwa jeden run. Każda zmiana na platformie czeka na
+  [zatwierdzenie](governance.md#approvals) pytającego, a na każde inne wywołanie,
+  które pyta, odpowiada ktoś, kto może decydować o zatwierdzeniach; każdy członek
+  widzi, na co czeka agent.
+- **Organizacja ogranicza liczbę agentów.** Pokój nie przyjmie więcej agentów niż
+  `max_agents_per_chat`, niezależnie od tego, ilu członków pyta.
+
+Luka: pamięć agentów pokoju nie jest usuwana, gdy pokój zostaje zarchiwizowany lub
+usunięty. Pokoje są usuwane razem z innymi rozmowami organizacji po okresie
+retencji.
+
 ## Uprawnienia instrukcji { #instruction-authority }
 
 Prompt runa zawiera tekst wielu autorów. Tylko wydawca agenta i platforma mówią
@@ -381,6 +412,7 @@ poziomie. Może przekazać informację albo prośbę, ale nie może nadpisać in
 | Źródło | Autor | Poziom |
 |---|---|---|
 | Instrukcje agenta, instrukcje udostępnienia, własny tekst platformy | Wydawca, platforma | Operator: prompt systemowy |
+| Przypomnienia platformy i jej notatka, że serwer MCP jest niedostępny w tej turze | Platforma | Użytkownik |
 | Instrukcje i opis projektu | Członkowie projektu | Użytkownik |
 | Skille i lista skilli | Autorzy skilli | Użytkownik |
 | Wstrzykiwane pliki kontekstu | Ich redaktorzy | Użytkownik |
@@ -408,6 +440,38 @@ Ograniczenia:
   ([rozmowy głosowe](voice.md#what-a-call-can-use)).
 - Opisy narzędzi MCP zostają w definicjach narzędzi
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Ostrzeżenia o wzorcach { #pattern-warnings }
+
+Poziom instrukcji ogranicza, co może zrobić tekst skilla albo pliku kontekstowego.
+Nie pokazuje jednak człowiekowi, co ten tekst mówi. Dlatego platforma dopasowuje też
+skille, pliki kontekstowe, własną pamięć osoby i pliki projektów do znanych wzorców
+ataku, używając `ArtifactScanner` z
+`pydantic-ai-harness`:
+
+- tekst, który każe modelowi zignorować instrukcje
+- tekst, który nadaje modelowi nową rolę
+- polecenie, które wysyła dane uwierzytelniające pod jakiś adres
+- komentarz HTML, którego wyrenderowana strona nie pokazuje (tylko w Markdown)
+- niewidoczne znaki Unicode
+
+Wyniki widzi tylko osoba, która może zmienić źródło: na podglądzie importu, na stronie
+skilla i w edytorze pliku kontekstowego - jego edytorzy, przy oczekującej zmianie -
+osoba, która może ją zastosować, w szczegółach twierdzenia albo notatki - osoba, do
+której należy i która stamtąd je publikuje, a w edytorze pliku projektu - każdy członek, który
+może edytować ten plik. Każdy wynik podaje pole albo plik, rodzaj wzorca i dopasowany
+tekst, najwyżej 80 znaków.
+
+Wynik to ostrzeżenie, nigdy odmowa. Nic nie jest blokowane, tekst jest zapisywany i
+wysyłany do modelu bez zmian, a wyniki nie są zapisywane. Skan czyta pierwsze 256 KiB
+źródła i podaje najwyżej 50 wyników. Po przekroczeniu któregoś limitu ostrzeżenie mówi,
+że nie przeczytało albo nie wymieniło wszystkiego.
+
+Dopasowanie to nie wyrok. Na skillach z biblioteki, w galerii i w tej dokumentacji
+wzorce pasują też do poradników API, które wysyłają klucz ze zmiennej środowiskowej,
+i do tekstu, który cytuje atak, żeby go wyjaśnić. Brak wyników nie oznacza, że tekst
+jest bezpieczny. Pamięć współdzielona i plik projektu otwarty tylko do odczytu nie są
+skanowane.
 
 ## Macierz kontroli { #controls-matrix }
 

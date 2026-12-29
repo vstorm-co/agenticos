@@ -62,6 +62,7 @@ from app.repositories import (
     personal_data_repo,
 )
 from app.repositories import workflow as workflow_repo
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseRead
 from app.schemas.decision_episode import DecisionEpisode, ImproveCaseReview
 from app.schemas.memory import (
@@ -107,6 +108,7 @@ from app.schemas.memory import (
     SharedMemoryNoteRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.artifact_scan import ScannedPart, scan_off_loop
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
@@ -1026,6 +1028,7 @@ class MemoryService:
             sources=[_claim_read(item, names) for item in found.sources],
             withheld=found.withheld,
             superseded=_claim_read(found.superseded, names) if found.superseded else None,
+            scan=await scan_off_loop([ScannedPart("statement", row.statement)]),
         )
 
     async def improve_case(
@@ -1337,6 +1340,16 @@ class MemoryService:
             )
         return await self._note_read(row)
 
+    async def note_scan(self, ctx: AuthContext, file_id: UUID) -> ArtifactScanRead:
+        """What one of the caller's own notes matches, as saved, before they publish it."""
+        note = await self._own_note(ctx, file_id)
+        return await scan_off_loop(
+            [
+                ScannedPart("description", note.description or ""),
+                ScannedPart("content", note.content),
+            ]
+        )
+
     async def note_revisions(
         self, ctx: AuthContext, file_id: UUID, *, skip: int, limit: int
     ) -> MemoryNoteRevisionList:
@@ -1545,14 +1558,35 @@ class MemoryService:
     async def forget_person(self, ctx: AuthContext, user_id: UUID) -> MemoryErasureResult:
         """Delete everything every agent in this organization remembers about one person.
 
-        A person may always erase themselves; erasing somebody else is
-        `MEMBERS_MANAGE`, the permission that already governs acting on another
-        member. Deliberately not an agent permission: this is about a human, and
-        somebody who may edit one agent should not thereby be able to reach into
-        what every other agent learned about a colleague.
+        A person may erase themselves in person: signed in, or through a key they
+        issued for `personal:consent` (:func:`in_person_for`). A key issued for
+        anything else carries its issuer for audit, not this irreversible decision.
+        Erasing anybody is `MEMBERS_MANAGE`, the permission that already governs
+        acting on another member. Deliberately not an agent permission: this is
+        about a human, and somebody who may edit one agent should not thereby be
+        able to reach into what every other agent learned about a colleague.
+
+        A run credential key is refused whoever the target is, even in the
+        person's own private chat and even when it inherited `MEMBERS_MANAGE`
+        from an admin: it is an agent, which may be following text nobody vetted.
         """
-        if ctx.user_id != user_id and not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="You may only erase your own memory")
+        if ctx.key_internal:
+            raise AuthorizationError(
+                message="An agent's run credential may not erase memory",
+                details={"user_id": user_id},
+            )
+        own = ctx.user_id == user_id
+        if not (own and in_person_for(ctx)) and not PrincipalService.holds(
+            ctx, Perm.MEMBERS_MANAGE
+        ):
+            raise AuthorizationError(
+                message=(
+                    "Erasing your own memory needs you signed in, or a key issued for personal consent"
+                    if own
+                    else "You may only erase your own memory"
+                ),
+                details={"user_id": user_id},
+            )
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, user_id)
         owner_key = person_owner_key(user_id)
         notes = await memory_repo.delete_for_person(

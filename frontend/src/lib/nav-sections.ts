@@ -59,8 +59,8 @@ export type NavItem = {
   tabbed?: boolean;
   /** Lit on its own page only - a project's page lights the project's own row instead. */
   exact?: boolean;
-  /** A count beside the label: how much waits there. Only the inbox has one. */
-  count?: "inbox";
+  /** A count beside the label: what waits in the inbox, or is unread in chats and rooms. */
+  count?: "inbox" | "chat" | "rooms";
 };
 
 /** The section hue a group carries - see "Section hues" in `globals.css`. */
@@ -89,7 +89,8 @@ export const NAV_GROUPS: NavGroup[] = [
     domain: "use",
     items: [
       { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard },
-      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare },
+      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat" },
+      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms" },
       { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass },
       {
         labelKey: "inbox",

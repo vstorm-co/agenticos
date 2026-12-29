@@ -136,6 +136,7 @@ class TestRun:
         ctx = _ctx()
 
         bases = [uuid.uuid4()]
+        rooms = (uuid.uuid4(), None)
         opened = AsyncMock()
 
         await runner.run(
@@ -145,6 +146,7 @@ class TestRun:
             output_type=Verdict,
             model_profile_id=profile_id,
             knowledge_base_ids=bases,
+            source_room_ids=rooms,
             on_run_open=opened,
         )
 
@@ -164,6 +166,7 @@ class TestRun:
         # Held like an eval's writes, answered from no recording, and searching
         # only the knowledge bases the caller picked for the run.
         assert isinstance(isolation, RunIsolation)
+        assert isolation.source_room_ids == rooms
         assert (isolation.recording, isolation.intercepted) == (None, [])
         assert isolation.knowledge is not None
         assert isolation.knowledge.knowledge_base_ids == tuple(bases)

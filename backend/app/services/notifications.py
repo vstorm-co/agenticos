@@ -93,6 +93,7 @@ from app.repositories import agent_run as agent_run_repo
 from app.repositories import agent_trigger as agent_trigger_repo
 from app.repositories import channel_bot as channel_bot_repo
 from app.repositories import channel_identity as channel_identity_repo
+from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import eval_suite as eval_suite_repo
 from app.repositories import group as group_repo
 from app.repositories import member as member_repo
@@ -141,6 +142,7 @@ _SECURITY_EVENT_SUMMARY: dict[str, str] = {
     "admin.user.impersonate": "An administrator started impersonating a user.",
     "admin.user.impersonation_ended": "An administrator ended an impersonation session.",
     "admin.user.update": "An administrator updated a user account.",
+    "admin.user.deployment_admin": "An administrator changed deployment admin access.",
     "admin.user.email_confirmation": "An administrator changed whether a user's email address is confirmed.",
     "admin.user.delete": "An administrator deleted a user account.",
     "secret.created": "A vault secret was created.",
@@ -799,6 +801,10 @@ class NotificationService:
         parked until it is noticed. An agent whose approvals should only ever
         reach the person who asked says so in its spec.
 
+        Room calls reach only current members of the room, including when
+        the agent names administrators. The inbox and delivery worker recheck
+        this membership before showing the notice.
+
         **Written once per recipient, regardless of who may actually decide.**
         `approvals:decide` belongs to `owner`, `admin` and `operator`; a builder
         starting their own agent from the chat is the ordinary initiator and
@@ -837,6 +843,25 @@ class NotificationService:
             )
             else None
         )
+        room_context: dict[str, list[str]] = {}
+        # The room it runs in, and those a task or a follow-up quotes.
+        rooms = [
+            *([run.conversation_id] if run.was_in_room is True else []),
+            *(run.source_room_ids or ()),
+        ]
+        for room_id in rooms:
+            if room_id is None:
+                return
+            eligible = await conversation_member_repo.room_recipients(
+                self.db,
+                organization_id=run.organization_id,
+                room_id=room_id,
+                recipients=recipients | ({person} if person is not None else set()),
+            )
+            recipients.intersection_update(eligible)
+            if person not in eligible:
+                person = None
+            room_context.setdefault("approval_room_ids", []).append(str(room_id))
         if person is not None:
             recipients.discard(person)
         elif not recipients:
@@ -868,6 +893,7 @@ class NotificationService:
             **({"workflow_name": workflow} if workflow is not None else {}),
             **agent_face(agent),
             **_outcome_links(run),
+            **room_context,
             "tools": ", ".join(tools) if tools else "a tool call",
             "wants_to": _wanted(calls, len(approvals)),
             "calls": calls,

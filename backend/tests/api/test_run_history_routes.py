@@ -334,7 +334,9 @@ class TestTheDownRatedMarkerReachesTheRow:
         assert evals.case_links.await_args.args[1] == [run.id]
         # The eval case's question is the preview; the chat run's first turn is read.
         assert [row["preview"] for row in rows] == ["Can I return it?", "Where is my order?"]
-        assert service.previews.await_args.args[0] == [run.id, web.id]
+        reader, run_ids = service.previews.await_args.args
+        assert reader.organization_id == _ORGANIZATION_ID and reader.user_id is not None
+        assert run_ids == [run.id, web.id]
         assert service.previews.await_args.kwargs["questions"] == {run.id: "Can I return it?"}
 
     async def test_an_empty_page_asks_for_no_marker_at_all(self):

@@ -6,7 +6,11 @@ import pytest
 from pydantic import SecretStr
 
 from app.agents.capabilities import CapabilityBinding, CapabilityBuildContext, get
-from app.agents.capabilities.browser_use import WebBrowserConfig, connection_problems
+from app.agents.capabilities.browser_use import (
+    RUN_TIME_ZONE_RESOURCE,
+    WebBrowserConfig,
+    connection_problems,
+)
 from app.agents.capabilities.browser_use import _route as module
 from app.agents.capabilities.browser_use._page import (
     auth_reply,
@@ -52,13 +56,16 @@ def _route(**fields: Any) -> BrowserRoute | None:
     return route_for(**(values | fields))
 
 
-def _built(config: dict[str, Any], key: str | None = None) -> Any:
+def _built(
+    config: dict[str, Any], key: str | None = None, resources: dict[str, Any] | None = None
+) -> Any:
     """The capability as the registry builds it, with the binding's vault entry."""
     definition = get("browser_use")
     return definition.builder(
         CapabilityBuildContext(
             binding=CapabilityBinding(capability_id="browser_use", config=config),
             config=definition.validate_config(config),
+            resources=resources or {},
             secret=None if key is None else ApiKeySecret(api_key=SecretStr(key)),
         )
     )
@@ -300,6 +307,50 @@ class TestTheRouteARunGets:
         assert _route(connection="proxy", timezone="Asia/Tokyo") == BrowserRoute(
             timezone="Asia/Tokyo"
         )
+
+
+class TestTheZoneTheBrowserReports:
+    """Left empty, the run's zone - the person's - so a page's clock agrees with theirs."""
+
+    _ZONE = {RUN_TIME_ZONE_RESOURCE: "Asia/Ho_Chi_Minh"}
+
+    def test_an_empty_setting_takes_the_run_s_zone(self):
+        built = _built({"cdp_url": "http://browser:9222"}, resources=self._ZONE)
+        assert built.route == BrowserRoute(timezone="Asia/Ho_Chi_Minh")
+
+    def test_the_run_s_zone_reaches_a_proxy_and_a_hosted_browser_too(self):
+        proxied = _built(
+            {"connection": "proxy", "proxy_url": "http://p.example.com:8080"},
+            resources=self._ZONE,
+        )
+        hosted = _built(
+            {"connection": "hosted", "hosted_url": "wss://h.example.com"},
+            key="hosted-key",
+            resources=self._ZONE,
+        )
+        assert proxied.route.timezone == "Asia/Ho_Chi_Minh"
+        assert hosted.route.timezone == "Asia/Ho_Chi_Minh"
+
+    def test_the_agent_s_own_zone_wins(self):
+        built = _built(
+            {"cdp_url": "http://browser:9222", "timezone": "Asia/Tokyo"}, resources=self._ZONE
+        )
+        assert built.route == BrowserRoute(timezone="Asia/Tokyo")
+
+    def test_the_person_s_own_browser_keeps_its_own_clock(self):
+        """Already the person's zone; and a native browser refuses any override."""
+        from uuid import uuid4
+
+        local = _built({"connection": "local"}, resources=self._ZONE)
+        paired = _built(
+            {"cdp_url": "http://browser:9222"},
+            resources={**self._ZONE, "local_browser_session": uuid4()},
+        )
+        assert local.route is None
+        assert paired.route is None
+
+    def test_no_run_zone_says_nothing_as_before(self):
+        assert _built({"cdp_url": "http://browser:9222"}, resources={}).route is None
 
 
 class TestWhatTheBrowserIsTold:

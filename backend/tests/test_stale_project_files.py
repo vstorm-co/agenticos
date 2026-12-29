@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -32,7 +33,6 @@ from pydantic_ai.workspaces import (
     WorkspaceError,
     WrapperWorkspace,
 )
-from pydantic_ai_backends import StateBackend
 from pydantic_ai_backends.remote import wire
 from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend
 from pydantic_ai_harness.report_stale_files import StaleFilesPart
@@ -157,12 +157,12 @@ class TestOneRun:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("notes/plan.md", "first draft")
-        await setup.selector.read_file("notes/plan.md")
+        await setup.selector.read_text_file("notes/plan.md")
 
         await setup.project.write_text("notes/plan.md", "edited by a colleague")
         first, _, _ = await _check(setup)
         second, _, _ = await _check(setup)
-        await setup.selector.read_file("notes/plan.md")
+        await setup.selector.read_text_file("notes/plan.md")
         after_reading, _, _ = await _check(setup)
 
         assert first is not None and first.changed == ("notes/plan.md",)
@@ -173,7 +173,7 @@ class TestOneRun:
     async def test_the_runs_own_write_is_not_reported(self, setup: SimpleNamespace) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("notes/plan.md", "first draft")
-        await setup.selector.read_file("notes/plan.md")
+        await setup.selector.read_text_file("notes/plan.md")
 
         await setup.selector.write_file("notes/plan.md", "the agent's revision")
 
@@ -182,7 +182,7 @@ class TestOneRun:
     async def test_a_deleted_file_is_named_once(self, setup: SimpleNamespace) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("old.md", "to be removed")
-        await setup.selector.read_file("old.md")
+        await setup.selector.read_text_file("old.md")
 
         await setup.project.remove("old.md")
         first, _, _ = await _check(setup)
@@ -196,7 +196,7 @@ class TestOneRun:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("report", "a file")
-        await setup.selector.read_file("report")
+        await setup.selector.read_text_file("report")
 
         await setup.project.remove("report")
         await setup.project.write_text("report/part.md", "now a directory")
@@ -240,8 +240,8 @@ class TestOneRun:
         await setup.selector.select(uuid4())
         await setup.project.write_text("shared/a.md", "one")
         await setup.project.write_text("own/b.md", "two")
-        await setup.selector.read_file("shared/a.md")
-        await setup.selector.read_file("own/b.md")
+        await setup.selector.read_text_file("shared/a.md")
+        await setup.selector.read_text_file("own/b.md")
 
         await setup.project.write_text("shared/a.md", "changed")
         await setup.project.write_text("own/b.md", "changed")
@@ -260,7 +260,7 @@ class TestOneRun:
         """Both project backends open a plain workspace, whose files read as `operator`."""
         await setup.selector.select(uuid4())
         await setup.project.write_text("plan.md", "one")
-        await setup.selector.read_file("plan.md")
+        await setup.selector.read_text_file("plan.md")
 
         await setup.project.write_text("plan.md", "a member's edit")
         stale, _, _ = await _check(setup)
@@ -286,7 +286,7 @@ class TestScope:
         await setup.selector.select(uuid4())
         for name in ("a.md", "b.md", "c.md"):
             await setup.project.write_text(name, name)
-            await setup.selector.read_file(name)
+            await setup.selector.read_text_file(name)
 
         stale, opens, calls = await _check(setup)
 
@@ -297,7 +297,7 @@ class TestScope:
     async def test_another_projects_files_are_never_checked(self, setup: SimpleNamespace) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "project one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
         await setup.selector.select(uuid4())
 
         await setup.project.write_text("a.md", "changed")
@@ -310,7 +310,7 @@ class TestScope:
         project_id = uuid4()
         await setup.selector.select(project_id)
         await setup.project.write_text("workspace/a.md", "one")
-        await setup.selector.read_file("workspace/a.md")
+        await setup.selector.read_text_file("workspace/a.md")
         setup.guard.return_value.workspace_generation = uuid4()
         await setup.selector.select(project_id)
 
@@ -333,13 +333,13 @@ class TestScope:
             await setup.selector.select(project_id)
 
         if checking:
-            await setup.selector.read_file("a.md")
+            await setup.selector.read_text_file("a.md")
             await setup.project.write_text("a.md", "edited")
             setup.service.close.side_effect = replace_generation
             assert await setup.selector.stale_shared_files() is None
         else:
             setup.service.close.side_effect = replace_generation
-            await setup.selector.read_file("a.md")
+            await setup.selector.read_text_file("a.md")
         await setup.project.write_text("a.md", "new storage")
         assert await _check(setup) == (None, 0, [])
 
@@ -348,7 +348,7 @@ class TestScope:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
         await setup.project.write_text("a.md", "changed")
 
         setup.guard.side_effect = NotFoundError(message="Project not found")
@@ -364,7 +364,7 @@ class TestScope:
         names = [f"f{index}.md" for index in range(STALE_TRACKED_FILES + 1)]
         for name in names:
             await setup.project.write_text(name, "v1")
-            await setup.selector.read_file(name)
+            await setup.selector.read_text_file(name)
         for name in names:
             await setup.project.write_text(name, "v2")
 
@@ -382,8 +382,8 @@ class TestScope:
         await setup.selector.select(uuid4())
         await setup.project.write_text("small.md", "1234")
         await setup.project.write_text("large.md", "0123456789abc")
-        await setup.selector.read_file("small.md")
-        await setup.selector.read_file("large.md")
+        await setup.selector.read_text_file("small.md")
+        await setup.selector.read_text_file("large.md")
         await setup.project.write_text("small.md", "5678")
         await setup.project.write_text("large.md", "changed but larger than the budget")
 
@@ -398,13 +398,13 @@ class TestScope:
         await setup.selector.select(uuid4())
         names = [f"f{index}.md" for index in range(STALE_TRACKED_FILES + 1)]
         await setup.project.write_text(names[0], "v1")
-        await setup.selector.read_file(names[0])
+        await setup.selector.read_text_file(names[0])
         for name in names[1:-1]:
             await setup.project.write_text(name, "v1")
-            await setup.selector.read_file(name)
-        await setup.selector.read_file(names[0])
+            await setup.selector.read_text_file(name)
+        await setup.selector.read_text_file(names[0])
         await setup.project.write_text(names[-1], "v1")
-        await setup.selector.read_file(names[-1])
+        await setup.selector.read_text_file(names[-1])
         for name in names:
             await setup.project.write_text(name, "v2")
 
@@ -423,7 +423,7 @@ class TestScope:
         names = [f"file{i}" for i in range(5)]
         for name in names:
             await setup.project.write_text(name, "abcdef")
-            await setup.selector.read_file(name)
+            await setup.selector.read_text_file(name)
             await setup.project.write_text(name, "edited")
 
         for name in reversed(names):
@@ -443,7 +443,7 @@ class TestScope:
         await setup.selector.select(uuid4())
         for name in ("older.md", "newer.md"):
             await setup.project.write_text(name, "abcdef")
-            await setup.selector.read_file(name)
+            await setup.selector.read_text_file(name)
         await setup.project.write_text("older.md", "ghijkl")
         await setup.project.write_text("newer.md", "mnopqr")
 
@@ -456,113 +456,108 @@ class TestScope:
         assert second is not None and second.changed == ("newer.md", "older.md")
 
 
-async def test_stored_probe_fetches_only_selected_paths_and_never_flushes(
+def _digest(data: bytes) -> str:
+    return sha256(data).hexdigest()
+
+
+async def test_stored_probe_compares_digests_reads_no_file_and_never_flushes(
     setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     project_id = uuid4()
     setup.guard.return_value.backend = "state"
     await setup.selector.select(project_id)
     await setup.selector.write_file("a", "initial")
-    contents = StateBackend()
-    contents.write_bytes("/a", b"new")
-    projection = AsyncMock(return_value=(contents.files, frozenset()))
-    monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
+    digests = AsyncMock(return_value={"/a": _digest(b"new")})
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", digests)
     setup.service.close.reset_mock()
-    stale, opens, _ = await _check(setup)
-    assert opens == 0 and stale is not None and stale.changed == ("a",)
-    assert projection.await_args is not None
-    assert projection.await_args.kwargs == {
+    stale, opens, calls = await _check(setup)
+    assert opens == 0 and calls == []
+    assert stale is not None and stale.changed == ("a",)
+    assert digests.await_args is not None
+    assert digests.await_args.kwargs == {
         "organization_id": setup.ctx.organization_id,
         "project_id": project_id,
         "paths": ["/a"],
-        "budget": module.STALE_CHECKED_BYTES,
     }
     setup.service.close.assert_not_awaited()
 
 
-async def test_stored_probes_rotate_deferred_files_and_never_report_them_as_deleted(
+async def test_a_workspace_older_than_its_digests_is_read_instead(
     setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 3)
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(uuid4())
+    await setup.selector.write_file("a", "initial")
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", AsyncMock(return_value=None))
+    await setup.project.write_text("a", "edited!")
+    stale, opens, _ = await _check(setup)
+    assert opens == 1
+    assert stale is not None and stale.changed == ("a",)
+
+
+async def test_stored_probe_reports_changed_and_deleted_and_retries_an_undecodable_file(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(uuid4())
+    for name in ("fresh", "changed", "undecodable", "deleted"):
+        await setup.selector.write_file(name, "initial")
+    digests = AsyncMock(
+        return_value={
+            "/fresh": _digest(b"initial"),
+            "/changed": _digest(b"edited"),
+            "/undecodable": None,
+        }
+    )
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", digests)
+    stale, _, _ = await _check(setup)
+    assert stale is not None
+    assert stale.changed == ("changed",) and stale.deleted == ("deleted",)
+    stale, _, _ = await _check(setup)
+    assert stale is not None and stale.changed == ("changed",) and not stale.deleted
+    assert digests.await_args is not None
+    assert sorted(digests.await_args.kwargs["paths"]) == ["/changed", "/fresh", "/undecodable"]
+
+
+async def test_stored_probe_checks_every_tracked_file_whatever_its_size(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 1)
     setup.guard.return_value.backend = "state"
     await setup.selector.select(uuid4())
     await setup.selector.write_file("a", "initial")
     await setup.selector.write_file("b", "initial")
-    first, second = StateBackend(), StateBackend()
-    first.write_bytes("/b", b"new")
-    second.write_bytes("/a", b"new")
-    projection = AsyncMock(
-        side_effect=[
-            (first.files, frozenset({"/a"})),
-            (second.files, frozenset({"/b"})),
-            ({}, frozenset({"/a"})),
-        ]
+    monkeypatch.setattr(
+        module.workspace_repo,
+        "tracked_file_digests",
+        AsyncMock(return_value={"/a": _digest(b"x" * 4096), "/b": _digest(b"y" * 4096)}),
     )
-    monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
-    for name in ("b", "a"):
-        stale, _, _ = await _check(setup)
-        assert stale is not None and stale.changed == (name,) and not stale.deleted
-    assert [call.kwargs["paths"] for call in projection.await_args_list] == [
-        ["/b", "/a"],
-        ["/a", "/b"],
-    ]
     stale, _, _ = await _check(setup)
-    assert stale is not None and stale.deleted == ("b",)
+    assert stale is not None and sorted(stale.changed) == ["a", "b"]
 
 
-async def test_stored_probe_query_is_scoped_and_excludes_absent_files() -> None:
+async def test_stored_probe_query_is_scoped_and_never_reads_the_files_column() -> None:
     db = AsyncMock()
-    result = MagicMock()
-    db.execute.return_value = result
-    args = {
-        "organization_id": uuid4(),
-        "project_id": uuid4(),
-        "paths": ["/a", "/missing"],
-        "budget": 5,
-    }
-    result.first.return_value = None
-    assert await module.workspace_repo.tracked_project_files(db, **args) == ({}, frozenset())
-    identity = uuid4()
-    measured = (identity, 7, 5, None)
-    result.first.side_effect = [measured, ({"content": ["hello"]},)]
-    projected = await module.workspace_repo.tracked_project_files(db, **args)
-    assert projected == ({"/a": {"content": ["hello"]}}, frozenset())
-    for call in db.execute.await_args_list:
-        query = str(call.args[0])
-        assert "workspace_generation" in query and "organization_id" in query
-    fetch = db.execute.await_args.args[0].compile()
-    assert {identity, 7, "/a"} <= set(fetch.params.values())
-    assert "/missing" not in fetch.params.values()
-    # A concurrent write invalidated the measurement. Retry the whole set later.
-    result.first.side_effect = [measured, None]
-    assert await module.workspace_repo.tracked_project_files(db, **args) == (
-        {},
-        frozenset(args["paths"]),
-    )
-
-
-async def test_stored_probe_only_fetches_files_that_fit_the_aggregate_budget() -> None:
-    db = AsyncMock()
-    result = MagicMock()
-    db.execute.return_value = result
-    budget = 1 << 20
-    paths = ["/oversized", *(f"/f{i}" for i in range(19))]
-    measured = (uuid4(), 1, budget + 1, *([256_000] * 19))
-    result.first.side_effect = [measured, ({"content": ["data"]},) * 4]
-    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": paths}
-    files, deferred = await module.workspace_repo.tracked_project_files(db, budget=budget, **args)
-    assert list(files) == paths[1:5] and deferred == set(paths) - files.keys()
-    measure, fetch = [call.args[0] for call in db.execute.await_args_list]
-    assert "octet_length" in str(measure)
-    assert len(fetch.selected_columns) == 4
-    assert set(paths).intersection(fetch.compile().params.values()) == files.keys()
-    db.execute.reset_mock()
-    result.first.side_effect = [measured]
-    assert await module.workspace_repo.tracked_project_files(db, budget=0, **args) == (
-        {},
-        frozenset(paths),
-    )
-    db.execute.assert_awaited_once()
+    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": ["/a", "/missing"]}
+    row = MagicMock()
+    db.execute.return_value.one_or_none = row
+    # No workspace, one written before digests were kept, one with none of these, and one with.
+    for stored, expected in (
+        (None, {}),
+        ((None, True), None),
+        ((None, False), {}),
+        (({"/a": "00", "/b": None}, False), {"/a": "00", "/b": None}),
+    ):
+        row.return_value = stored
+        assert await module.workspace_repo.tracked_file_digests(db, **args) == expected
+    statement = db.execute.await_args.args[0]
+    query = str(statement)
+    assert "workspace_generation" in query and "organization_id" in query
+    assert "agent_workspaces.file_digests" in query
+    assert "agent_workspaces.files" not in query
+    params = statement.compile().params.values()
+    assert args["organization_id"] in params and args["project_id"] in params
+    assert ["/a", "/missing"] in params and "state" in params
 
 
 class _Body(httpx.AsyncByteStream):
@@ -745,8 +740,8 @@ class TestFailures:
         async def reread(*args: object, **kwargs: object) -> None:
             setup.service.close.side_effect = None
             await setup.project.write_text("a", "restored")
-            await setup.selector.read_file("a")
-            await setup.selector.read_file("b")
+            await setup.selector.read_text_file("a")
+            await setup.selector.read_text_file("b")
 
         setup.service.close.side_effect = reread
         assert await setup.selector.stale_shared_files() is None
@@ -771,7 +766,7 @@ class TestFailures:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
         await setup.project.write_text("a.md", "changed")
 
         setup.project.fail_next = outage
@@ -784,7 +779,7 @@ class TestFailures:
     async def test_cancellation_is_not_swallowed(self, setup: SimpleNamespace) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
 
         setup.project.fail_next = asyncio.CancelledError()
 
@@ -796,7 +791,7 @@ class TestFailures:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("old.md", "to be removed")
-        await setup.selector.read_file("old.md")
+        await setup.selector.read_text_file("old.md")
         await setup.project.remove("old.md")
 
         _close_fails_once(setup)
@@ -813,12 +808,12 @@ class TestFailures:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("plan.md", "v1")
-        await setup.selector.read_file("plan.md")
+        await setup.selector.read_text_file("plan.md")
         await setup.project.write_text("plan.md", "v2")
 
         _close_fails_once(setup)
         with pytest.raises(WorkspaceError):
-            await setup.selector.read_file("plan.md")
+            await setup.selector.read_text_file("plan.md")
         stale, _, _ = await _check(setup)
 
         assert stale is not None and stale.changed == ("plan.md",)
@@ -828,7 +823,7 @@ class TestFailures:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("plan.md", "v1")
-        await setup.selector.read_file("plan.md")
+        await setup.selector.read_text_file("plan.md")
 
         setup.db.roll_back_next = True
         with pytest.raises(ConnectionError):
@@ -843,7 +838,7 @@ class TestFailures:
         """Waiting for the project's locks counts: the guard here is that wait."""
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
         await setup.project.write_text("a.md", "changed")
         project = setup.guard.return_value
 
@@ -867,7 +862,7 @@ class TestAcrossRuns:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
         await setup.project.write_text("a.md", "changed while parked")
         continued = RunProjectWorkspace(
             document_workspace(),
@@ -891,13 +886,13 @@ class TestAcrossRuns:
     ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
-        await setup.selector.read_file("a.md")
+        await setup.selector.read_text_file("a.md")
         delegate = setup.selector.snapshot_for_delegate()
         assert isinstance(delegate, RunProjectWorkspace) and delegate is not setup.selector
 
         await setup.project.write_text("a.md", "changed")
         inherited = await delegate.stale_shared_files()
-        await delegate.read_file("a.md")
+        await delegate.read_text_file("a.md")
 
         assert inherited is not None and inherited.changed == ("a.md",)
 
@@ -1081,7 +1076,7 @@ class TestWhereTheFilesAre:
         await setup.selector.select(project_id)
         await setup.selector.original.write_text("plan.md", "the agent's own plan")
         await setup.project.write_text("plan.md", "the project's plan")
-        await setup.selector.read_file("plan.md")
+        await setup.selector.read_text_file("plan.md")
         await setup.project.write_text("plan.md", "a member's edit")
 
         [notice] = _notices(await _run(StaleProjectFiles(setup.selector)))
@@ -1120,7 +1115,7 @@ class TestWhoIsTold:
 
         @tools.tool_plain
         async def read_current_project_file(path: str) -> str:
-            read = await setup.selector.read_file(path)
+            read = await setup.selector.read_text_file(path)
             await setup.project.write_text(path, "a colleague's edit")
             return read
 
@@ -1145,7 +1140,7 @@ class TestWhoIsTold:
         @tools.tool_plain
         async def read_current_project_file(path: str) -> str:
             assert isinstance(delegate, RunProjectWorkspace)
-            read = await delegate.read_file(path)
+            read = await delegate.read_text_file(path)
             await setup.project.write_text(path, "a colleague's edit")
             return read
 
@@ -1176,7 +1171,7 @@ class TestTheSetting:
         await setup.selector.write_file("plan", "one")
         child = setup.selector.snapshot_for_delegate()
         await setup.project.write_text("plan", "two")
-        await setup.selector.read_file("plan")
+        await setup.selector.read_text_file("plan")
         hook = StaleProjectFiles()
         assert not _notices(await _run(hook))
         for workspace in (child, WrapperWorkspace(child)):

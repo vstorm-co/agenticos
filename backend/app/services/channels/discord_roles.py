@@ -73,6 +73,7 @@ from app.services.directory import (
 )
 from app.services.member import end_membership
 from app.services.proactive import ProactiveService
+from app.services.room import RoomService
 
 if TYPE_CHECKING:
     from app.services.channels.discord import DiscordAdapter
@@ -400,6 +401,7 @@ class DiscordRoleSync:
                 # got there first, with the membership this one would have made.
                 logger.info("discord_member_created_concurrently")
                 return True
+            await RoomService(self.db).join_global(organization_id, user_id)
             await ProactiveService(self.db).queue_welcome(organization_id, user_id)
             await self._audit(
                 "discord.member_added", user_id, organization_id, {"role": role.label}

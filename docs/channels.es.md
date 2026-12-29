@@ -1,5 +1,5 @@
 ---
-source_sha: "10977944fe0e"
+source_sha: "55f69db6d369"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ comprobaciones de tenant — cambia la superficie, no el agent.
 | **Telegram** | un token de bot | una cuenta de Telegram, opcionalmente vinculada |
 | **Mattermost** | un token de bot y la URL de tu servidor | una cuenta de Mattermost, opcionalmente vinculada |
 | **WhatsApp** | una app de Meta, un número de empresa y un token de acceso | una cuenta de WhatsApp, vinculada con un código enviado desde el chat |
+| **Feishu / Lark** | una app propia con WebSocket saliente o un webhook HTTPS público | una cuenta de Feishu o Lark, vinculada con un enlace enviado desde el chat |
 
 El dashboard también se abre como [aplicación de escritorio](desktop.md): una
 ventana alrededor de la misma consola, cargada del mismo servidor, sin nada
@@ -2493,11 +2494,103 @@ que no alcanza figura en
     aparcado, y el cliente no recibe ningún mensaje sobre él. Decídelo o cancélalo
     desde la consola.
 
+## Feishu y Lark { #feishu }
+
+Un bot de Feishu o Lark es una **app propia** (self-built app) en una **edición**:
+**Feishu** (`cn`, `open.feishu.cn`) o **Lark** (`intl`, `open.larksuite.com`). Las
+dos usan la misma API desde hosts distintos y nunca comparten una app, así que la
+edición se elige al registrar el bot y no se puede cambiar después: un bot para la
+otra edición es un bot nuevo. Cada llamada va al host de la edición del propio bot
+y nunca se reintenta en la otra. Las respuestas siempre salen por la Open API. Los
+bots nuevos usan **WebSocket** por defecto. Los webhooks existentes no cambian.
+
+1. En la consola de desarrollador de tu edición ([Feishu](https://open.feishu.cn/app) o
+   [Lark](https://open.larksuite.com/app)), crea una **custom app** y activa su
+   capacidad de **bot**. Copia el **App ID** y el **App Secret** de *Credentials &
+   Basic Info*.
+2. En **Channels → Add channel**, elige `feishu`, la edición y el método de conexión.
+   Indica el App ID, el App Secret y la **clave del inquilino**. Otra aplicación,
+   edición o empresa requiere un nuevo bot y otra vinculación. La [CLI](commands.md)
+   oculta los secretos al introducirlos.
+3. **WebSocket:** guarda el bot y permite HTTPS y WSS salientes por el puerto 443.
+   Una vez conectado, en *Events & Callbacks*, elige la conexión persistente tanto
+   para eventos como para devoluciones de llamada. No necesitas una URL pública.
+   **Webhook:** antes de guardar, añade el **Encrypt Key** y el **Verification Token**
+   de *Encryption Strategy*. Usa la misma URL HTTPS pública
+   (`/api/v1/feishu/{bot_id}/events`) para ambas suscripciones.
+4. Suscríbete a **Receive message** (`im.message.receive_v1`) en eventos y a
+   **Card interaction** (`card.action.trigger`) en devoluciones de llamada.
+5. Concede los permisos (scopes) de abajo y después **publica** una versión de la app.
+   Un cambio solo surte efecto una vez publicado.
+
+| Permiso | Para qué |
+|---|---|
+| `im:message.p2p_msg:readonly` | Recibir los mensajes enviados al bot en un chat privado |
+| `im:message.group_at_msg:readonly` | Recibir los mensajes de grupo que mencionan al bot |
+| `im:message:send_as_bot` | Enviar y responder mensajes, y actualizar la tarjeta de la respuesta |
+| `im:message:readonly` | Descargar una imagen o un archivo que alguien envió |
+| `im:resource` | Subir una imagen o un archivo que envía el agent |
+
+Los dos últimos permisos son opcionales para texto. Pasar a WebSocket borra ambos
+secretos del webhook. Para volver, introdúcelos de nuevo. Actualiza ambas suscripciones
+y publica los cambios. El cambio invalida los trabajos pendientes y los botones de
+aprobación anteriores. WebSocket autentica la conexión y comprueba el bot, la app y el
+inquilino. Solo para webhooks, al comprobar la dirección de cada
+suscripción, el servicio descifra la solicitud, verifica el token y devuelve solo el
+desafío. Para los eventos comprueba primero la firma de los bytes originales y un margen
+de cinco minutos. Después descifra y verifica el token, el App ID y el inquilino. Los
+eventos sin cifrar o sin firma no inician tareas.
+
+**Comprueba la conexión.** Vincula un agente publicado. `channel-feishu-check --bot-id
+UUID` comprueba la configuración local sin enviar mensajes ni confirmar la conexión.
+Verifica ambas suscripciones en la consola de desarrollo. Envía `/link` por privado y
+completa la vinculación de cuenta. Prueba por separado en cada edición un mensaje
+privado, una mención explícita en grupo, una respuesta en el mismo hilo, una aprobación
+y un archivo.
+
+Un socket activo confirma la conexión, no la entrega. Si no llegan los mensajes,
+busca `feishu_socket_event_refused` en los registros de la API. Si la suscripción
+no coincide, comprueba la edición, el App ID y el inquilino del bot. Si los datos
+no son válidos, revisa el formato del evento. Una cuenta vinculada a otra aplicación
+no cuenta para este bot.
+
+**¿Qué permisos se aplican?** Los miembros con una cuenta vinculada actúan en
+su propio nombre. El chat privado exige vincular la cuenta. Con la política
+predeterminada `open`, una persona sin cuenta vinculada puede mencionar al bot
+en un grupo. La ejecución usa el rol de quien vinculó el agente al bot y registra
+por separado la cuenta de chat del remitente. Para exigir la vinculación también
+en grupos, activa `require_link` o selecciona `jwt_linked` en la política de
+acceso del bot.
+
+Solo se aceptan mensajes de personas. La identidad combina organización, edición,
+aplicación, inquilino y `open_id`, nunca el nombre visible. Cada chat privado y cada
+hilo de grupo son independientes. Mencionar a todos no basta. Las respuestas, los
+adjuntos y las continuaciones se dirigen al mensaje raíz del hilo original. Si falta o
+falla la entrega, no se redirigen al chat principal.
+
+**Tarjetas y archivos.** El bot lee texto, texto enriquecido, imágenes, archivos, vídeos
+y notas de voz. Actualiza la tarjeta y continúa las respuestas largas en la misma
+conversación. Envía como archivos las imágenes de más de 10 MB y solo menciona los
+archivos de más de 30 MB. No lee el historial, enumera miembros ni reacciona.
+
+El ID del mensaje evita duplicados y el del evento evita clics repetidos. Cada clic
+requiere el recibo vigente y los permisos del miembro vinculado. Las tarjetas
+sustituidas o sin recibo confirmado no permiten decidir. En caso de duda sobre la
+entrega, usa la consola.
+
+**Rotación y pausa.** Edita solo el App Secret, la Encrypt Key o el Verification Token
+que haya cambiado y actualiza la aplicación. Las tareas y tarjetas anteriores pierden la
+autorización. Pide al remitente que reenvíe el mensaje y revisa las aprobaciones
+pendientes en la consola. Para detener el bot, ponlo en pausa y elimina ambas
+suscripciones.
+
 ## Un bot que no puede arrancar se detiene, en vez de reintentar { #a-bot-that-cannot-start-stops-rather-than-retrying }
 
 El polling de Telegram, el Socket Mode de Slack, el stream de events de Mattermost,
-el Gateway de Discord y el sync de Matrix corren todos bajo un mismo supervisor que reconecta una sesión caída. Un valor de
-configuración que falta o que se rechaza no es una sesión caída, y el supervisor lo
+el Gateway de Discord, el WebSocket de Feishu / Lark y el sync de Matrix comparten
+un supervisor que reconecta las sesiones caídas.
+
+Un valor de configuración que falta o que se rechaza no es una sesión caída, y el supervisor lo
 trata de otra manera: registra el bot como caído con el motivo, lo escribe en el
 log una vez y se detiene. Nada de lo que haga cambiaría la fila — un operador tiene
 que añadir el token `xapp-` de Slack o la URL del servidor de Mattermost, o
@@ -3725,7 +3818,7 @@ message**, en el hilo del que vino el mensaje. Ver
 flowchart TD
     A{a site of your own?} -->|no| L{a link will do?}
     L -->|yes| H[a hosted page]
-    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord or WhatsApp]
+    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord, WhatsApp or Feishu]
     A -->|yes| U{your own interface?}
     U -->|yes| WS[the raw WebSocket]
     U -->|no| P{visitors signed in to your product?}
@@ -3738,7 +3831,7 @@ flowchart TD
 - Dentro de tu producto, por usuario → **widget, modo `jwt`**.
 - Una interfaz enteramente propia → **WebSocket**.
 - Ningún sitio propio, y con un enlace basta → **una página alojada**.
-- Donde el equipo ya habla → **Slack, Teams, Telegram, Mattermost, Discord o WhatsApp**.
+- Donde el equipo ya habla → **Slack, Teams, Telegram, Mattermost, Discord, WhatsApp o Feishu / Lark**.
 - Otro sistema completamente distinto → la API REST (`POST /api/v1/agents/{id}/run`).
 
 !!! success "Los cuatro primeros son un mismo objeto"
@@ -3751,10 +3844,11 @@ flowchart TD
 ## Resumen { #recap }
 
 - **Un runner detrás de cada superficie.** El chat web, una página alojada, un
-  widget, la API, Slack, Teams, Telegram, Mattermost, Discord y WhatsApp llegan todos al mismo código, así que
+  widget, la API, Slack, Teams, Telegram, Mattermost, Discord, WhatsApp y Feishu / Lark llegan todos al mismo código, así que
   la gobernanza no es algo que un llamante pueda esquivar.
-- Un bot responde como **un agent**, y una mención se ejecuta como **el remitente** —
-  nunca como el bot.
+- Un bot responde como **un agent**. Una mención en un grupo se ejecuta en nombre
+  del miembro vinculado. Si se admite a un remitente sin cuenta vinculada, se usa
+  el rol de quien vinculó el agente al bot.
 - Lo que un **desconocido** puede hacer, lo puede hacer a un ritmo: las superficies
   públicas llevan límites por llamante y por dirección contados en Redis.
 - Lo que se registra es **lo que escribió la persona**, no el prompt ensamblado a su

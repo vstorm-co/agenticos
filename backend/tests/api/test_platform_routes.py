@@ -170,6 +170,7 @@ _SERVICE_DEPS = (
     deps.get_workflow_registry_service,
     deps.get_voice_usage_service,
     deps.get_solution_service,
+    deps.get_room_service,
 )
 
 
@@ -463,11 +464,29 @@ CALLS: tuple[Call, ...] = (
         upload=True,
         upload_field="files",
     ),
+    Call(
+        "POST",
+        "/skills/github/preview",
+        Perm.SKILLS_CREATE,
+        body={"repository": "octo/skills"},
+    ),
+    Call(
+        "POST",
+        "/skills/github/import",
+        Perm.SKILLS_CREATE,
+        body={
+            "repository": "octo/skills",
+            "branch": "main",
+            "commit_sha": "a" * 40,
+            "paths": ["review"],
+        },
+    ),
     Call("GET", "/skills", Perm.SKILLS_VIEW),
     Call("GET", "/skills/sections", Perm.SKILLS_VIEW, query="?arrange=agent"),
     Call("GET", "/skills/gallery", Perm.SKILLS_VIEW),
     Call("GET", "/skills/gallery/preview", Perm.SKILLS_VIEW, query="?key=healthcare/consent"),
     Call("GET", "/skills/behind-main", Perm.SKILLS_VIEW),
+    Call("GET", "/skills/github/attention", Perm.SKILLS_VIEW),
     Call(
         "POST",
         "/skills/gallery/install",
@@ -541,6 +560,10 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("GET", "/tables", Perm.TABLES_VIEW),
     Call("POST", "/tables", Perm.TABLES_CREATE, body={"name": "orders"}),
+    # Rooms (#3902): opening one is the gated act; every other room route is the
+    # caller's own list or one room, which membership decides in the service.
+    Call("POST", "/rooms", Perm.ROOMS_CREATE, body={"name": "Launch"}),
+    Call("POST", "/rooms/direct", Perm.ROOMS_CREATE, body={"user_id": str(uuid4())}),
     Call("GET", "/tables/templates", Perm.TABLES_VIEW),
     Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
     Call("POST", "/workflows/check-expression", Perm.WORKFLOWS_VIEW, body={"expression": "source"}),
@@ -1274,6 +1297,9 @@ _PLATFORM_PREFIXES = (
     # Call minutes (#54). The call socket itself is `/ws/voice`, outside this
     # prefix, and an agent's readiness lives under `/agents`.
     "/voice",
+    # Rooms (#3902). Only creating one is gated; who reaches a room that exists
+    # is its membership, which the service decides.
+    "/rooms",
 )
 
 
@@ -1347,6 +1373,10 @@ def _required_permissions(route: RouteContext) -> frozenset[Perm]:
 # acting on a single resource.
 RESOURCE_AWARE_SERVICES = (
     deps.get_sharing_service,
+    # A room's access is its membership: every room route but `POST /rooms`
+    # acts on one room, or on the caller's own list, and the service decides by
+    # who is in it - a viewer put in a room must reach it past any role gate.
+    deps.get_room_service,
     # Listing and revoking API keys act on the caller's own unless they hold
     # `api_keys:revoke`; the service decides per key, and answers a key that is
     # somebody else's as missing.
@@ -1713,6 +1743,7 @@ class TestReadingWhatARunIsParkedOn:
                 "platform_call": False,
                 "may_decide": False,
                 "may_approve": False,
+                "waits_for": None,
             },
             {
                 "id": str(shared_id),
@@ -1731,6 +1762,7 @@ class TestReadingWhatARunIsParkedOn:
                 "platform_call": False,
                 "may_decide": False,
                 "may_approve": False,
+                "waits_for": None,
             },
         ]
 
@@ -1813,7 +1845,7 @@ class TestResumeConveysAFailedContinuation:
 
         class _Failing:
             async def get_run(self, *args: Any, **kwargs: Any) -> Any:
-                return MagicMock(surface="web")
+                return MagicMock(surface="web", source_room_ids=None)
 
             async def resume(self, *args: Any, **kwargs: Any) -> Any:
                 raise RunExecutionError(
@@ -2289,6 +2321,8 @@ V1 = settings.API_V1_STR
 # in the diff of this list is a route a reviewer will look at.
 UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
+        # MCP servers fetch these public keys to verify identity assertions without a session.
+        ("GET", "/.well-known/agenticos/identity-jwks.json"),
         # Sandbox supervisors use an exact workspace binding token, never session JWTs.
         # Every file RPC additionally reauthorizes the live run and Project lease.
         ("GET", f"{V1}/project-filesystem/bindings/{{binding_id}}"),
@@ -2476,6 +2510,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # would simply mean the integration never worked.
         ("POST", f"{V1}/slack/{{bot_id}}/events"),
         ("POST", f"{V1}/telegram/{{bot_id}}/webhook"),
+        # Feishu / Lark encrypts and signs each event with the app's Encrypt Key and
+        # names the app and its Verification Token in the body; the handler checks
+        # the signature, token, application and tenant before admitting any work.
+        ("POST", f"{V1}/feishu/{{bot_id}}/events"),
         # SMS and e-mail are the same arrangement: Twilio signs its request with the
         # account's auth token, and a mail relay signs its own with the bot's secret;
         # each handler verifies that against the bot named in the path (#2082).

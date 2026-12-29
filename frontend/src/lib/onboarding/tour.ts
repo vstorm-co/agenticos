@@ -412,6 +412,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "organization-switcher",
     optional: true,
   },
+  // Where Focus, Away and the calendar switch are set: the account button at the
+  // foot of the sidebar, optional for the same reason (#3902).
+  { id: "my-status", page: ROUTES.DASHBOARD, target: "my-status", optional: true },
   { id: "dashboard-filters", page: ROUTES.DASHBOARD, target: "dashboard-filters", inTour: true },
   // "?"-only: arranging the dashboard is detail the exhaustive walk covers, not a
   // first-run essential. Ungated — the layout is the reader's own, not org-scoped.
@@ -442,6 +445,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "workspace-background", page: ROUTES.WORK, target: "workspace-background" },
   { id: "chat-start", page: ROUTES.CHAT, target: "chat-start", inTour: true },
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
+  // "?"-only and optional: the section is drawn only for somebody in a room, with
+  // one to join, or allowed to open one (#3902).
+  { id: "chat-rooms", page: ROUTES.ROOM, target: "chat-rooms", optional: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
   {
     id: "chat-local-skills",
@@ -707,6 +713,30 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsView,
     inTour: true,
   },
+  // Rendered only where the caller may edit this agent, which a grant on it can
+  // allow without a role permission, so the walk skips it where it is not drawn.
+  // A system agent cannot have one.
+  {
+    id: "agent-approval-reviewer",
+    page: AGENT_BUILDER,
+    target: "agent-approval-reviewer",
+    activate: "agent-tab-limits",
+    permission: Perm.agentsView,
+    optional: true,
+    agentKind: "ordinary",
+  },
+  // Rendered only where the caller may edit this agent, which a grant on it can
+  // allow without a role permission, so the walk skips it where it is not drawn.
+  // A system agent cannot have one.
+  {
+    id: "agent-tool-call-judge",
+    page: AGENT_BUILDER,
+    target: "agent-tool-call-judge",
+    activate: "agent-tab-limits",
+    permission: Perm.agentsView,
+    optional: true,
+    agentKind: "ordinary",
+  },
   {
     id: "agent-availability",
     page: AGENT_BUILDER,
@@ -850,6 +880,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "page-secondary-actions",
     permission: Perm.skillsCreate,
   },
+  {
+    id: "skills-github",
+    page: ROUTES.SKILLS,
+    target: "skills-github",
+    activate: "page-secondary-actions",
+    permission: Perm.skillsCreate,
+  },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
   {
@@ -874,6 +911,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-groups",
     page: ROUTES.SKILLS,
     target: "group-filter",
+    permission: Perm.skillsView,
+    optional: true,
+  },
+  // Drawn only on a skill that was imported from GitHub and still follows it.
+  {
+    id: "skill-github",
+    page: SKILL_DETAIL,
+    target: "skill-github",
     permission: Perm.skillsView,
     optional: true,
   },
@@ -1387,6 +1432,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "kb-tab-documents",
     permission: Perm.collectionsView,
     inTour: true,
+  },
+  {
+    id: "kb-versions",
+    page: KB_DETAIL,
+    target: "kb-versions",
+    activate: "kb-tab-documents",
+    permission: Perm.collectionsView,
+    // A reader of a base nobody grouped has no bar to be shown.
+    optional: true,
   },
   {
     id: "kb-search",

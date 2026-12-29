@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "6913d1ea78c2"
+source_sha: "52199ea9dbdf"
 ---
 
 # Projekty { #projects }
@@ -22,7 +22,7 @@ tym, z kim czat się zaczyna.
 
 ## Tabela zadań i automatyczne śledzenie { #task-table-and-automatic-tracking }
 
-**Task table** bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
+**Tabela zadań** (Task table) bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
 
 Do utworzenia tablicy zadań potrzebujesz `tables:create` i `tables:edit`.
 Aby skonfigurować automatyczne śledzenie, musisz mieć prawo do używania
@@ -35,7 +35,7 @@ tablicy. AgenticOS sprawdza je ponownie przy publikacji.
 Poproś Architecta o zaplanowanie badań, pisania, programowania lub analizy
 rozwijanej przez wiele rozmów w projekcie. Może znaleźć istniejący projekt albo
 po Twojej akceptacji stworzyć prywatny z uzgodnionymi instrukcjami. Samo pytanie
-„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **New chat**;
+„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **Nowy czat** (New chat);
 istniejącej rozmowy nie można przenieść do nowego projektu. Utworzenie projektu
 nie zapisuje jeszcze planowanych plików.
 
@@ -246,7 +246,9 @@ który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
   przeczytać; ścieżka nad listą prowadzi z powrotem w górę.
 - **Edytuj plik** otwiera cały plik tekstowy UTF-8 do 1 MiB. Zapisz zmiany lub
   potwierdź ich odrzucenie przed zamknięciem. Zapis odrzuca wersję zmienioną od
-  otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję.
+  otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję. Edytor
+  ostrzega przed tekstem pasującym do znanego wzorca ataku i niczego nie blokuje;
+  zobacz [ostrzeżenia o wzorcach](security.md#pattern-warnings).
 
 Katalog `.agenticos` i własne foldery platformy nie są stąd zapisywalne; ścieżka
 poza projektem jest odrzucana, zanim cokolwiek zostanie zapisane.
@@ -274,10 +276,14 @@ pracuje. Wdrożenie, które ustawia `PROJECT_STALE_FILE_NOTICES`
 zmianach:
 
 - Przed każdym żądaniem do modelu run sprawdza pliki projektu, które odczytał
-  lub zapisał w wybranym projekcie. Śledzi 20 ostatnich plików i odczytuje
-  do 1 MiB na sprawdzenie. Przy kolejnym sprawdzeniu pierwszeństwo mają pliki,
-  które nie zmieściły się w limicie. Zmianę treści pliku większego niż 1 MiB
-  agent wykryje dopiero wtedy, gdy plik zmieści się w limicie.
+  lub zapisał w wybranym projekcie. Śledzi 20 ostatnich plików.
+- W projekcie przechowywanym (`state`) sprawdzenie porównuje skrót SHA-256,
+  który platforma zapisuje obok każdego pliku, i nie odczytuje żadnego pliku,
+  więc sprawdza pliki każdej wielkości.
+- W projekcie sandboxd sprawdzenie odczytuje do 1 MiB plików. Przy kolejnym
+  sprawdzeniu pierwszeństwo mają pliki, które nie zmieściły się w limicie.
+  Zmianę treści pliku większego niż 1 MiB agent wykryje dopiero wtedy, gdy plik
+  zmieści się w limicie.
 - Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
   ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
   zgłaszane.
@@ -322,32 +328,37 @@ jako górne oszacowanie dla takiej konfiguracji. Wartości p95 poszczególnych
 serii różniły się najwyżej o 25%, poza 39% dla jednego pliku sandboxd. Wartość
 domyślna nie zależy od tego przypadku.
 
+Czasy projektu przechowywanego pochodzą z późniejszego pomiaru przy średnim
+obciążeniu 2,4-4,1.
+
 | Śledzone pliki | Projekt sandboxd | Projekt przechowywany (`state`) |
 |---|---|---|
-| 1 plik 4 KiB | 111 ms | 30 ms |
-| 5 plików 4 KiB | 142 ms | 27 ms |
-| 20 plików 4 KiB | 348 ms | 22 ms |
-| 20 plików 4 KiB, jeden zmieniony | 392 ms | 24 ms |
-| 20 plików 50 KiB | 391 ms | 78 ms |
-| 1 plik 4 KiB obok nieśledzonego pliku 50 MiB | - | 178 ms |
+| 1 plik 4 KiB | 111 ms | 20 ms |
+| 5 plików 4 KiB | 142 ms | 20 ms |
+| 20 plików 4 KiB | 348 ms | 21 ms |
+| 20 plików 4 KiB, jeden zmieniony | 392 ms | 22 ms |
+| 20 plików 50 KiB | 391 ms | 21 ms |
+| 1 plik 4 KiB obok nieśledzonego pliku 50 MiB | - | 21 ms |
+| 1 plik 4 KiB obok 2000 nieśledzonych plików 1 KiB | - | 21 ms |
 
 - W projekcie sandboxd czas rośnie z liczbą śledzonych plików, bo każdy plik to
   żądanie do usługi sandbox. Zdalna usługa dodaje do każdego z nich czas
   przesyłu w sieci.
-- W projekcie przechowywanym platforma wczytuje tylko śledzone pliki mieszczące
-  się w budżecie 1 MiB, a pamięć procesu API nie rośnie. Postgres i tak
-  odczytuje przy każdym sprawdzeniu całą zapisaną przestrzeń roboczą projektu.
-  Gdy obok leży plik 50 MiB, zajmuje mu to około 145 ms ze 178 ms.
+- W projekcie przechowywanym sprawdzenie to jedno zapytanie do bazy o skróty
+  śledzonych plików. W każdym przypadku zapytanie trwało poniżej 1 ms, a
+  wielkość plików nie zmienia jego czasu. Reszta z 20 ms przypada na sesję bazy
+  danych i sprawdzenie dostępu do projektu przed zapytaniem. Postgres odczytuje
+  naraz skróty wszystkich plików projektu, około 90 bajtów na plik, więc
+  zapytanie zwalnia dopiero w projekcie z wieloma tysiącami plików.
 
 Wdrożenie, które włącza to ustawienie, akceptuje te czasy przy każdym żądaniu
 do modelu. Ustawienie pozostaje domyślnie wyłączone, dopóki sprawdzenie 20
-plików sandboxd trwa dłużej niż 50 ms albo duży nieśledzony plik dodaje do
-sprawdzenia projektu przechowywanego więcej niż 10 ms.
+plików sandboxd trwa dłużej niż 50 ms.
 
 ## Workflow runs { #workflow-runs }
 
 Praca wykonana przez aplikację w zadaniu trzymanym w projekcie -
-[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Workflow runs**,
+[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Runy workflowów** (Workflow runs),
 od najnowszej aktywności, z aplikacją, osobą, która zaczęła zadanie, i jego statusem.
 Można zawęzić listę według statusu, workflowu i dni, w których zadanie było aktywne.
 
@@ -355,7 +366,7 @@ Otwórz zadanie, aby zobaczyć każdy jego run z workflowem, statusem, tym, kto 
 uruchomił i kiedy, ponowienie oznaczone jako ponowienie oraz pierwszy wiersz błędu.
 
 Run,
-którego wyników nie udało się zapisać, mówi dlaczego, a **Save again** zapisuje je jako
+którego wyników nie udało się zapisać, mówi dlaczego, a **Zapisz ponownie** (Save again) zapisuje je jako
 osoba, która go naciska, jeśli może używać projektu.
 Niżej są pliki, które dostało, liczba odpowiedzi zapisanych przez stronę i to, co
 dostarczyły runy, każdy plik otwierany jako własny plik projektu. **Open in** wraca do
@@ -368,7 +379,7 @@ czyta każdy, kto może oglądać projekt.
 
 ## Widok grafu { #graph-view }
 
-W eksploratorze plików wybierz **Graph view**, aby przeglądać powiązane notatki
+W eksploratorze plików wybierz **Widok grafu** (Graph view), aby przeglądać powiązane notatki
 Markdown. Widok działa dla współdzielonych plików projektu, workspace sandboxa
 i zatwierdzonego folderu Desktop. Każda lokalizacja ma osobny graf; lokalne
 notatki nie są wysyłane na serwer.
@@ -403,13 +414,13 @@ tytuł bądź alias; niejednoznaczne nazwy pozostają nierozwiązane. Linki Mark
 względne wobec notatki. Przykłady w kodzie i komentarze HTML są pomijane.
 
 Wyszukuj po tytule, ścieżce, aliasach lub tagach. Wybierz węzeł, aby zobaczyć jego
-linki, linki przychodzące i nierozwiązane odwołania; **Open note** otwiera notatkę.
-Współdzielone pliki projektu zachowują kontrolkę **Edit file** i dotychczasowe
+linki, linki przychodzące i nierozwiązane odwołania; **Otwórz notatkę** (Open note) otwiera notatkę.
+Współdzielone pliki projektu zachowują kontrolkę **Edytuj plik** (Edit file) i dotychczasowe
 uprawnienia. Przybliżaj przyciskami, przesuwaj graf przez przeciąganie pustego tła;
 lista notatek działa również z klawiatury.
 
 Widok odczytuje pliki co 30 sekund, gdy jest otwarty, po powrocie do okna lub
-wybraniu **Refresh**. Agenci aktualizują notatki i linki, bez generowania HTML.
+wybraniu **Odśwież** (Refresh). Agenci aktualizują notatki i linki, bez generowania HTML.
 Apps odświeżają już bindings do Tables i logów workflows, ale nie mają bindingu
 plików workspace; ten graf czyta notatki bezpośrednio. Odświeżenie grafu nie
 uruchamia agenta w celu weryfikacji faktów lub aktualizacji źródeł.

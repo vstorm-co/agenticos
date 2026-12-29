@@ -19,7 +19,8 @@ class ContentGate(enum.Enum):
     """How a reader's *current* standing re-gates a row at read time (Decision 7).
 
     `NONE` needs no recheck beyond the tenant/recipient scoping every row gets.
-    `DEGRADE` is `approval_requested`'s own shape - the row is always returned,
+    `DEGRADE` applies to `approval_requested` after room and project checks.
+    An eligible recipient sees the notification,
     but its `context_url` is withheld from a reader who no longer holds
     `approvals:decide`, the same "here is the fact, without the link only a
     decider can use" the existing approval email already sends a non-decider.

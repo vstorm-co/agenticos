@@ -71,6 +71,10 @@ class McpConnection(Base, TimestampMixin):
 
     __tablename__ = "mcp_connections"
     __table_args__ = (
+        CheckConstraint(
+            "NOT send_identity OR (scope = 'org' AND purpose = 'mcp')",
+            name="ck_mcp_connections_send_identity_scope",
+        ),
         Index(
             "uq_connected_accounts_user_email",
             "user_id",
@@ -323,6 +327,10 @@ class McpConnection(Base, TimestampMixin):
     # is the server operator's code, run in the reader's browser, so someone who
     # manages the connection opts in.
     mcp_apps: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+    send_identity: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
 

@@ -522,6 +522,14 @@ export function TextBubble({
   // The narrow chat beside a page reads at the size of the page around it.
   const compact = useInChatScope();
   const voice = useBubbleVoice();
+  // In a room a person's words are set on the page under their name, as a
+  // message there is in Slack, with no bubble to say whose they are (#3902).
+  if (isUser && voice?.kind === "room")
+    return (
+      <p className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap">
+        <RichText text={text} mentions={mentions ?? []} />
+      </p>
+    );
   if (isUser) {
     // A panel rather than the inverted slab this was, where nothing says whose
     // words these are; in the console's chat they are a bubble that does. `bg-foreground` made the

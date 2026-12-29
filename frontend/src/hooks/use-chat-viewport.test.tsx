@@ -31,10 +31,12 @@ function Harness({
   mounted = true,
   onChoose,
   pending,
+  anchorSent,
 }: {
   mainChat?: boolean;
   messages?: ChatMessage[];
   sentTurnId?: string;
+  anchorSent?: boolean;
   conversationId?: string | null;
   mounted?: boolean;
   onChoose?: () => void;
@@ -44,10 +46,11 @@ function Harness({
     content = useRef<HTMLDivElement>(null),
     spacer = useRef<HTMLDivElement>(null),
     dock = useRef<HTMLDivElement>(null);
-  const { bindScroller, behind, jumpToLatest } = useChatViewport({
+  const { bindScroller, behind, jumpToLatest, readFrom } = useChatViewport({
     conversationId,
     messages,
     sentTurnId,
+    anchorSent,
     mainChat,
     empty: messages.length === 0,
     scroller,
@@ -102,6 +105,10 @@ function Harness({
       <button data-testid="latest" data-behind={behind} onClick={jumpToLatest}>
         Latest
       </button>
+      <button
+        data-testid="from-old"
+        onClick={() => readFrom(document.querySelector<HTMLElement>('[data-message-id="old"]')!)}
+      />
     </>
   );
 }
@@ -227,6 +234,20 @@ it("follows growth at the bottom using one resize policy, including dock changes
   expect(scrolling.scrollTop).toBe(984);
   expect(scrolling.style.paddingBottom).toBe("184px");
 });
+it("starts the reader at a line above what they see, and stays there as the room grows", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  expect(scrolling.scrollTop).toBe(744);
+  fireEvent.click(view.getByTestId("from-old"));
+  expect(scrolling.scrollTop).toBeLessThanOrEqual(0);
+  const reading = scrolling.scrollTop;
+  bodyHeight += 200;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(reading);
+  // The line is in view now, so asking again moves nothing.
+  fireEvent.click(view.getByTestId("from-old"));
+  expect(scrolling.scrollTop).toBe(reading);
+});
 it("keeps the transcript still behind the floating editor until an explicit jump", () => {
   const view = render(<Harness mainChat />);
   const scrolling = view.getByTestId("scroll");
@@ -294,6 +315,33 @@ it("starts an empty chat at its welcome and follows after the first message", ()
   view.rerender(<Harness messages={[old]} />);
   act(() => resized?.());
   expect(view.getByTestId("scroll").scrollTop).toBe(744);
+});
+it("brings a room's sent message to the newest, with no space left under it (#3902)", () => {
+  const view = render(<Harness anchorSent={false} />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  // Reading back up when the message goes.
+  fireEvent.wheel(scrolling, { deltaY: -200 });
+  scrolling.scrollTop = 300;
+  fireEvent.scroll(scrolling);
+
+  bodyHeight = 1300;
+  view.rerender(<Harness messages={[old, sent]} sentTurnId="sent" anchorSent={false} />);
+  expect(space.style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
+
+  // An agent's answer under it is followed at the bottom, as a person's is.
+  bodyHeight = 1500;
+  act(() => resized?.());
+  expect(space.style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
+});
+it("opens a room at its newest message, not at a sent one it remembers", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[old, sent]} sentTurnId="sent" anchorSent={false} />);
+  expect(view.getByTestId("space").style.height).toBe("0px");
+  const scrolling = view.getByTestId("scroll");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
 });
 it("keeps the sent turn reachable while reading history through save and resize", () => {
   bodyHeight = 1300;
@@ -542,6 +590,108 @@ it("pauses following while a reader selects transcript text", () => {
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(200);
 });
+it("goes on following after a press on plain text that selected nothing", async () => {
+  const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  fireEvent.pointerDown(view.container.querySelector('[data-message-id="old"]')!);
+  fireEvent.pointerUp(window);
+  await frame();
+  bodyHeight += 100;
+  act(() => resized?.());
+  fireEvent.pointerDown(view.getByText("History control"));
+  fireEvent.pointerUp(window);
+  await frame();
+  const followed = scrolling.scrollTop;
+  expect(followed).toBe(bodyHeight + dockSize - 600);
+  bodyHeight += 100;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(followed);
+});
+it.each(["pointercancel", "touchmove"])(
+  "does not follow again on an unrelated release after a touch pan (%s)",
+  (method) => {
+    const view = render(<Harness />);
+    const scrolling = view.getByTestId("scroll");
+    const text = view.container.querySelector('[data-message-id="old"]')!;
+    fireEvent.touchStart(text, { touches: [{ clientY: 100 }] });
+    fireEvent.pointerDown(text);
+    if (method === "pointercancel") fireEvent.pointerCancel(window);
+    fireEvent.touchMove(text, { touches: [{ clientY: 150 }] });
+    scrolling.scrollTop = 200;
+    fireEvent.scroll(scrolling);
+    fireEvent.pointerUp(window);
+    bodyHeight += 100;
+    act(() => resized?.());
+    expect(scrolling.scrollTop).toBe(200);
+  },
+);
+it("releases the lock when the margin beside the transcript is wheeled", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  scrolling.style.overflowY = "auto";
+  fireEvent.click(view.getByText("History control"));
+  fireEvent.wheel(scrolling, { deltaY: -100 });
+  scrolling.scrollTop = 300;
+  fireEvent.scroll(scrolling);
+  dockSize = 185;
+  act(() => resized?.());
+  expect(scrolling.style.paddingBottom).toBe("185px");
+  expect(scrolling.scrollTop).toBe(300);
+});
+it("stays with a press that selected text", () => {
+  vi.spyOn(window, "getSelection").mockReturnValue({ isCollapsed: false } as Selection);
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const before = scrolling.scrollTop;
+  fireEvent.pointerDown(view.container.querySelector('[data-message-id="old"]')!);
+  fireEvent.pointerUp(window);
+  bodyHeight += 100;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(before);
+});
+it("keeps the reader's own scrolling while a streaming answer grows under it", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  scrolling.scrollTop = 200;
+  fireEvent.wheel(scrolling, { deltaY: -100 });
+  fireEvent.scroll(scrolling);
+  bodyHeight += 40;
+  fireEvent.wheel(scrolling, { deltaY: 100 });
+  scrolling.scrollTop = 300;
+  fireEvent.scroll(scrolling);
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(300);
+});
+it.each(["wheel", "touch", "End"])(
+  "follows again on a downward %s already at the end",
+  (method) => {
+    const view = render(<Harness />);
+    const scrolling = view.getByTestId("scroll");
+    fireEvent.click(view.getByText("History control"));
+    if (method === "wheel") fireEvent.wheel(scrolling, { deltaY: 80 });
+    else if (method === "touch") {
+      fireEvent.touchStart(scrolling, { touches: [{ clientY: 150 }] });
+      fireEvent.touchMove(scrolling, { touches: [{ clientY: 100 }] });
+    } else fireEvent.keyDown(scrolling, { key: method });
+    bodyHeight += 100;
+    act(() => resized?.());
+    expect(scrolling.scrollTop).toBe(bodyHeight + dockSize - 600);
+  },
+);
+it("keeps following while a code block or a wide table is wheeled inside the answer", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const code = document.createElement("pre");
+  code.style.overflowY = "auto";
+  view.container.querySelector('[data-message-id="old"]')!.append(code);
+  code.scrollTop = 50;
+  fireEvent.wheel(code, { deltaY: -20 });
+  fireEvent.wheel(scrolling, { deltaX: 40, deltaY: -2 });
+  bodyHeight += 100;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(bodyHeight + dockSize - 600);
+});
 it.each(["ArrowDown", "PageDown", "End"])(
   "allows intentional keyboard scroll with %s after using a question",
   (key) => {
@@ -748,6 +898,31 @@ it("says when the newest message is out of view, and goes back to it and follows
   bodyHeight = 1500;
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(1044);
+});
+it("keeps a reader's spacer when it would shrink by one rounded pixel, and shrinks it past that", () => {
+  // At 150% scaling the browser snaps scrollTop to device pixels and rounds
+  // scrollHeight, so one anchor asked for 204px, then 205px, then 204px - each
+  // change resized the transcript and asked again, and the room shook (#3902).
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  scrolling.scrollTop = 200;
+  fireEvent.pointerDown(view.getByText("History control"));
+  fireEvent.click(view.getByText("History control"));
+
+  bodyHeight = 500;
+  act(() => resized?.());
+  expect(space.style.height).toBe("156px");
+
+  bodyHeight = 501;
+  act(() => resized?.());
+  expect(space.style.height).toBe("156px");
+  expect(scrolling.scrollTop).toBe(200);
+
+  bodyHeight = 502;
+  act(() => resized?.());
+  expect(space.style.height).toBe("154px");
+  expect(scrolling.scrollTop).toBe(200);
 });
 
 it("keeps a single animation for repeated phone resizes and stops on first touch", () => {

@@ -26,7 +26,9 @@ import { KBDetailSkeleton } from "@/components/rag/kb-detail-skeleton";
 import { KBDetailHeader } from "@/components/rag/kb-detail-header";
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
+import { listedFile, type GroupingTarget } from "@/components/rag/document-group-dialog";
 import { DocumentsTable } from "@/components/rag/documents-table";
+import { EditionsBar } from "@/components/rag/editions-bar";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
 import { KBDocumentViewer } from "@/components/kb/document-viewer";
 import { KBSearchTab } from "@/components/rag/search-tab";
@@ -40,7 +42,7 @@ import { useParseDocuments } from "@/hooks/use-knowledge-bases";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
-import type { IngestionOverride, KBDocument } from "@/types";
+import type { IngestionOverride, KBDocument, KnowledgeBaseUpdateInput } from "@/types";
 import { useTranslations } from "next-intl";
 
 interface KBDetailPageProps {
@@ -116,7 +118,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // The same per-resource decision as the write routes, including grants.
   const mayEdit = kb?.can_edit === true;
   const collectionTotal =
-    documentQuery?.name_contains || documentQuery?.parser || documentQuery?.status
+    documentQuery?.name_contains ||
+    documentQuery?.parser ||
+    documentQuery?.status ||
+    documentQuery?.versions
       ? (kb?.document_count ?? 0)
       : documentsTotal;
   const { can } = usePermissions();
@@ -134,6 +139,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // dismissed and reopened does not close the newer one.
   const wizardSession = useRef(0);
   const [viewerDoc, setViewerDoc] = useState<KBDocument | null>(null);
+  const [groupingTarget, setGroupingTarget] = useState<GroupingTarget | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   /**
@@ -228,6 +234,31 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     );
   }
   if (!kb) return null;
+
+  const saveSettings = async (input: KnowledgeBaseUpdateInput) => {
+    await updateKnowledgeBase(input);
+    // The control that takes this filter off goes with the versions.
+    if (input.editions_enabled === false && documentQuery?.versions)
+      await goToDocumentsPage(0, { ...documentQuery, versions: undefined });
+  };
+
+  const versionActions = {
+    onGroup: (docs: KBDocument[]) => {
+      // Files chosen beside one document's are added to it; those of several
+      // are made a document of their own.
+      const held = new Set(docs.flatMap((doc) => doc.edition?.group_id ?? []));
+      const [groupId = null] = held.size === 1 ? held : [];
+      setGroupingTarget({ groupId, files: docs.map(listedFile) });
+    },
+    onEditVersions: (doc: KBDocument) =>
+      setGroupingTarget({ groupId: doc.edition?.group_id ?? null, files: [] }),
+    onNotAVersion: (doc: KBDocument) =>
+      setGroupingTarget({
+        groupId: doc.edition?.group_id ?? null,
+        files: [],
+        takeOutId: doc.id,
+      }),
+  };
 
   return (
     <FileDropZone
@@ -369,6 +400,17 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </TabsList>
 
         <TabsContent value="documents" className="flex min-h-0 flex-1 flex-col">
+          {kb.editions_enabled && (
+            <EditionsBar
+              kbId={id}
+              mayEdit={mayEdit}
+              filter={documentQuery?.versions}
+              onFilter={(versions) => void goToDocumentsPage(0, { ...documentQuery, versions })}
+              target={groupingTarget}
+              onTarget={setGroupingTarget}
+              onOpenFile={setViewerDoc}
+            />
+          )}
           <DocumentsTable
             key={`${id}:${documentsPage}`}
             onParse={parseDocuments}
@@ -388,6 +430,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
             }
             onChooseFiles={() => fileInputRef.current?.click()}
+            {...(kb.editions_enabled ? versionActions : {})}
           />
         </TabsContent>
 
@@ -527,7 +570,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       )}
 
-      {editOpen && <EditKBDialog kb={kb} onOpenChange={setEditOpen} onSave={updateKnowledgeBase} />}
+      {editOpen && <EditKBDialog kb={kb} onOpenChange={setEditOpen} onSave={saveSettings} />}
 
       {staged.items.length > 0 && (
         <ParsePreviewDialog

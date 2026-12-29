@@ -84,6 +84,7 @@ from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     ExternalServiceError,
     NotFoundError,
 )
@@ -146,6 +147,7 @@ from app.services.mcp_catalog import (
     template_entry,
     template_owner,
 )
+from app.services.mcp_identity import McpIdentityDispatch, McpIdentitySubject, supported_endpoint
 from app.services.notifications import NotificationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.portals import github_app, github_oauth, google_oauth, microsoft_oauth
@@ -3722,6 +3724,26 @@ class McpConnectionService:
                 poll_cursor = fresh
         if previous_refresh:
             payload = payload.model_copy(update={"refresh_token": previous_refresh})
+        identity_consent_cleared = False
+        identity_consent_actor = payload.mcp_initiator_id
+        if (
+            connection.scope == "org"
+            and connection.purpose == "mcp"
+            and connection.organization_id is not None
+        ):
+            # Serialize the endpoint change with settings edits that can grant consent.
+            locked = await mcp_connection_repo.get_org_scoped_by_id(
+                self.db,
+                organization_id=connection.organization_id,
+                connection_id=connection.id,
+                for_update=True,
+            )
+            if locked is None or locked.oauth_state != state:
+                raise NotFoundError(message="OAuth session not found or already completed")
+            connection = locked
+            identity_consent_cleared = bool(
+                connection.send_identity and connection.url != payload.server_url
+            )
         connection = await mcp_connection_repo.update(
             self.db,
             db_connection=connection,
@@ -3731,6 +3753,7 @@ class McpConnectionService:
                 "last_tools": None,
                 # The URL moves together with the tokens issued for it.
                 "url": payload.server_url,
+                **({"send_identity": False} if identity_consent_cleared else {}),
                 # A row staged as an upgrade (a pre-OAuth bearer connection to a
                 # catalog entry) is promoted only now, with the consent in hand:
                 # the OAuth token takes over and the static one is dropped, so a
@@ -3760,6 +3783,18 @@ class McpConnectionService:
                 "last_checked_at": datetime.now(UTC),
             },
         )
+        if identity_consent_cleared and connection.organization_id is not None:
+            # The setting change is audited like one made in the connection's
+            # settings, attributed to whoever started the OAuth flow (#4267).
+            await record_audit(
+                self.db,
+                actor_user_id=identity_consent_actor,
+                organization_id=connection.organization_id,
+                action="mcp_connection.updated",
+                target_type="mcp_connection",
+                target_id=str(connection.id),
+                details={"fields": ["send_identity", "url"], "send_identity": False},
+            )
         if connection.purpose == "portal":
             return connection
         if connection.purpose == "account":
@@ -4038,18 +4073,49 @@ class McpConnectionService:
                 url=data.url or db_connection.url,
             )
         update_data: dict[str, Any] = writable(
-            data, over=McpConnection, exclude={"clear_allowed_tools"}
+            data,
+            over=McpConnection,
+            exclude={"clear_allowed_tools", "send_identity_endpoint"},
         )
+        # Consent covers the exact configured URL. A replacement requires a
+        # fresh explicit opt-in even if the original recipient was opted in.
+        url = db_connection.url
+        if "url" in update_data:
+            url = update_data["url"] = await _checked_url(update_data["url"])
+            _refuse_token_left_behind(db_connection, update_data)
+        moved = url != db_connection.url
+        if moved and db_connection.send_identity and "send_identity" not in update_data:
+            update_data["send_identity"] = False
+        if data.send_identity is not None and (
+            data.send_identity_endpoint is None or data.send_identity_endpoint.strip() != url
+        ):
+            # The row is locked, so this is the endpoint the change would apply
+            # to. A grant or withdrawal made for another endpoint - because the
+            # connection was repointed after the administrator opened it - needs
+            # the administrator to look at the current endpoint and consent again.
+            raise ConflictError(
+                message=(
+                    "The server's endpoint is not the one reviewed for member identity. "
+                    "Reload the connection and choose again for its current endpoint."
+                ),
+                details={"refused_field": "send_identity"},
+            )
+        if data.send_identity is True:
+            refuse_binding_while_impersonating("Sharing member identity with an MCP server")
+            if not supported_endpoint(url):
+                raise refused_field(
+                    "send_identity",
+                    "Member identity requires an HTTPS Streamable HTTP or SSE MCP endpoint",
+                )
+        if not moved and update_data.get("send_identity") == db_connection.send_identity:
+            update_data.pop("send_identity", None)
+
         # What the caller changed, snapshotted before the staleness resets below
         # add their own keys - those are bookkeeping, not an edit the audit should
         # report (#1521).
         edited_fields = set(update_data)
         if data.clear_allowed_tools:
             edited_fields.add("allowed_tools")
-
-        if "url" in update_data:
-            update_data["url"] = await _checked_url(update_data["url"])
-            _refuse_token_left_behind(db_connection, update_data)
 
         if "label" in update_data:
             update_data["label"] = _stored_label(update_data["label"])
@@ -4089,7 +4155,6 @@ class McpConnectionService:
         # org connection's GitHub token must not follow a repointed URL to a
         # host another `mcp:manage` holder chose. The mirrored scopes go with
         # the token they described; the organization re-authorizes instead.
-        moved = "url" in update_data and update_data["url"] != db_connection.url
         if moved or "auth_token" in update_data:
             update_data["authorization_generation"] = uuid4()
             update_data.setdefault("last_tools", None)
@@ -4127,6 +4192,11 @@ class McpConnectionService:
             details={
                 "fields": sorted(edited_fields),
                 **(_trust_details(connection) if "trust_read_only_hints" in edited_fields else {}),
+                **(
+                    {"send_identity": connection.send_identity}
+                    if "send_identity" in edited_fields
+                    else {}
+                ),
             },
         )
         return connection
@@ -4606,17 +4676,23 @@ class ResolvedMcpToolsets:
     accounts: list[AccountNote] = field(default_factory=list)
     """The accounts of each service reached through more than one, by prefix."""
     sources: dict[UUID, McpSourceIdentity] = field(default_factory=dict)
-    """The concrete accounts admitted by reachable bindings, without credentials."""
+    """The concrete accounts this turn is bound to, without credentials: those attached,
+    and those that missed their probe while no attached server can take their tool names."""
     origins: dict[str, UUID] = field(default_factory=dict)
     """Each tool an organization connection serves, by the name the model calls,
     mapped to that connection. Filled as the run lists its tools, so read it once
     the run has run - it is what the transcript records each call against."""
     project_context: ProjectMcpContext | None = None
+    shares_identity: bool = False
 
 
-def _held(spec: McpServerSpec, writes_ask: bool) -> McpServerSpec:
-    """`spec` with every call not declared read-only asking afresh, where `writes_ask`."""
-    return replace(spec, writes_ask=True) if writes_ask else spec
+def _held(spec: McpServerSpec, writes_ask: bool, *, in_room: bool) -> McpServerSpec:
+    """Apply the audience restrictions after the account has been selected."""
+    return replace(
+        spec,
+        writes_ask=spec.writes_ask or writes_ask,
+        ask_every_call=spec.ask_every_call or in_room,
+    )
 
 
 async def build_toolsets_for_agent(
@@ -4634,9 +4710,12 @@ async def build_toolsets_for_agent(
     recheck_sources: bool = False,
     agent_id: UUID | None = None,
     allow_mcp_apps: bool = False,
+    identity_subject: McpIdentitySubject | None = None,
+    identity_agent_name: str | None = None,
     with_the_person: bool = False,
     read_alone: bool = True,
     quotes_others: bool = False,
+    in_room: bool = False,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
 
@@ -4690,6 +4769,7 @@ async def build_toolsets_for_agent(
     `quotes_others` is a run whose input quotes other people: every call to any
     bound server that does not declare it only reads asks the person afresh,
     whatever the binding says - the platform's own and every external one alike.
+    In a room, each read also requires approval because the answer is shared.
 
     `recheck_sources` guards delegated external runs against connected-account
     revocation or narrowing before each tool call, using a fresh session.
@@ -4736,6 +4816,7 @@ async def build_toolsets_for_agent(
                     with_the_person=with_the_person,
                     read_alone=read_alone,
                     quotes_others=quotes_others,
+                    in_room=in_room,
                 )
                 specs.append(spec)
                 bindings[id(spec)] = "this platform's own server"
@@ -4754,6 +4835,7 @@ async def build_toolsets_for_agent(
                 own_spec = _held(
                     _bound(account.spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps),
                     quotes_others,
+                    in_room=in_room,
                 )
                 specs.append(own_spec)
                 bindings[id(own_spec)] = f"each person's own {ref.catalog_key}"
@@ -4785,8 +4867,21 @@ async def build_toolsets_for_agent(
             )
             if spec is not None:
                 spec = _held(
-                    _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps), quotes_others
+                    _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps),
+                    quotes_others,
+                    in_room=in_room,
                 )
+                test = found.get(spec.source_connection_id) if spec.source_connection_id else None
+                if test is not None and agent_id is not None and identity_agent_name is not None:
+                    spec = replace(
+                        spec,
+                        identity=McpIdentityDispatch.bind(
+                            test,
+                            identity_subject,
+                            agent_id=agent_id,
+                            agent_name=identity_agent_name,
+                        ),
+                    )
                 specs.append(spec)
                 bindings[id(spec)] = f"the connection {spec.name!r}"
             continue
@@ -4837,6 +4932,14 @@ async def build_toolsets_for_agent(
             tool_ui_visibility=ref.tool_ui_visibility,
             include_instructions=connection.include_instructions,
             mcp_apps=allow_mcp_apps and connection.mcp_apps,
+            identity=McpIdentityDispatch.bind(
+                connection,
+                identity_subject,
+                agent_id=agent_id,
+                agent_name=identity_agent_name,
+            )
+            if agent_id is not None and identity_agent_name is not None
+            else None,
             # Its label, where it has one: an organization holding two accounts on a
             # service names the second (#2125), and an approval should say which.
             account=connection.label,
@@ -4846,6 +4949,7 @@ async def build_toolsets_for_agent(
             agent_id=agent_id,
             binding_key=binding_key(ref),
             writes_ask=quotes_others,
+            ask_every_call=in_room,
         )
         specs.append(spec)
         bindings[id(spec)] = f"the connection {connection.name!r}"
@@ -4913,6 +5017,11 @@ async def build_toolsets_for_agent(
                 server=spec.name, binding=bindings[id(spec)], held_by=holder
             )
         )
+    # Counted over every account bound, not those that answered: the rule for
+    # choosing one is in the system prompt, which an outage must not change.
+    holders: dict[str, McpServerSpec] = {}
+    for spec, _ in [*attached, *probed]:
+        holders.setdefault(tool_prefix(spec.name), spec)
     toolsets: list[Any] = []
     project_context = None
     for spec, toolset in attached:
@@ -4943,20 +5052,46 @@ async def build_toolsets_for_agent(
         toolsets=toolsets,
         unavailable=unavailable,
         accounts=_several_accounts(
-            [reaches[id(spec)] for spec, _ in attached if id(spec) in reaches]
+            [
+                reaches[id(spec)]
+                for spec, _ in probed
+                if id(spec) in reaches and holders[tool_prefix(spec.name)] is spec
+            ]
         ),
         origins=origins,
         project_context=project_context,
+        shares_identity=any(spec.identity is not None for spec, _ in attached),
+        # A server that misses one probe stays in: a parked run's replay is bound to
+        # this set, and a timeout must not refuse the run a person just approved.
+        # Not where an attached server could present a tool under its name - the
+        # approval is matched by call id alone, and would run on the other account.
         sources={
             spec.source_connection_id: McpSourceIdentity(
                 endpoint_hash=hashlib.sha256(spec.url.encode()).hexdigest(),
                 authorization_generation=spec.authorization_generation,
                 tool_prefix=tool_prefix(spec.name),
             )
-            for spec, _ in attached
+            for spec in [
+                *(spec for spec, _ in attached),
+                *(
+                    spec
+                    for spec, toolset in probed
+                    if toolset is None
+                    and not any(_prefixes_overlap(tool_prefix(spec.name), taken) for taken in held)
+                ),
+            ]
             if spec.source_connection_id is not None and spec.authorization_generation is not None
         },
     )
+
+
+def _prefixes_overlap(first: str, second: str) -> bool:
+    """Whether servers under these prefixes could present a tool of the same name.
+
+    `github` serving `work_read` and `github_work` serving `read` both present
+    `github_work_read`.
+    """
+    return f"{first}_".startswith(f"{second}_") or f"{second}_".startswith(f"{first}_")
 
 
 def _delegated_source_check(
@@ -5125,7 +5260,7 @@ async def _test_spec(
 
 
 def _several_accounts(notes: list[AccountNote]) -> list[AccountNote]:
-    """The notes of every service this turn reaches through more than one account."""
+    """The notes of every service this turn holds more than one account on."""
     per_service = Counter(note.service for note in notes)
     return [note for note in notes if per_service[note.service] > 1]
 

@@ -9,6 +9,7 @@ import {
   Building2,
   ArrowUpRight,
   FolderKanban,
+  MessagesSquare,
   User,
   Users,
   type LucideIcon,
@@ -30,6 +31,7 @@ const BELONGING_ICON: Record<TableBelonging["kind"], LucideIcon> = {
   group: Users,
   agent: Bot,
   project: FolderKanban,
+  room: MessagesSquare,
 };
 
 /**
@@ -51,7 +53,10 @@ function useBelonging(belonging: TableBelonging) {
 function BelongsTo({ belonging }: { belonging: TableBelonging }) {
   const { icon: Icon, label: named } = useBelonging(belonging);
   const shown =
-    belonging.kind === "group" || belonging.kind === "agent" || belonging.kind === "project"
+    belonging.kind === "group" ||
+    belonging.kind === "agent" ||
+    belonging.kind === "project" ||
+    belonging.kind === "room"
       ? (belonging.name ?? named)
       : named;
   return (

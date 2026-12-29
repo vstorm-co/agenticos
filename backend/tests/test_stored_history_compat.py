@@ -12,14 +12,14 @@ Regenerate it, on the version it is named after, from `backend/`:
     uv run -q --no-project --with pydantic-ai-slim==2.76.0 python -I -c \
         "import sys; sys.path.insert(0, 'tests'); import test_stored_history_compat as t; t.print_fixture()"
 
-The rollback fixture is the same history written by 2.81 and read back by 2.80,
-the version a deployment returns to. Write it on 2.81, then read it on 2.80:
+The rollback fixture is the same history written by 2.84 and read back by 2.81,
+the version a deployment returns to. Write it on 2.84, then read it on 2.81:
 
     uv run -q python -I -c "import sys; sys.path.insert(0, 'tests'); \
         import test_stored_history_compat as t; t.print_fixture()" > /tmp/written.json
-    uv run -q --no-project --with pydantic-ai-slim==2.80.0 python -I -c "import sys; \
+    uv run -q --no-project --with pydantic-ai-slim==2.81.0 python -I -c "import sys; \
         sys.path.insert(0, 'tests'); import test_stored_history_compat as t; \
-        t.print_read_back('/tmp/written.json')" > tests/fixtures/model_history_written_on_2_81_read_on_2_80.json
+        t.print_read_back('/tmp/written.json')" > tests/fixtures/model_history_written_on_2_84_read_on_2_81.json
 """
 
 import json
@@ -52,7 +52,7 @@ from pydantic_ai.usage import RequestUsage
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 _STORED_ON_2_76 = _FIXTURES / "model_history_pydantic_ai_2_76.json"
-_ROLLED_BACK_TO_2_80 = _FIXTURES / "model_history_written_on_2_81_read_on_2_80.json"
+_ROLLED_BACK_TO_2_81 = _FIXTURES / "model_history_written_on_2_84_read_on_2_81.json"
 # Optional `ModelResponse` fields that 2.78-2.80 added and an older reader ignores.
 _ADDED_SINCE_2_76 = frozenset({"duration", "pricing_provider", "request_timestamp"})
 # Optional part fields that 2.81 added and an older reader ignores.
@@ -235,16 +235,16 @@ def test_the_same_history_is_written_as_2_76_wrote_it_plus_unset_new_fields() ->
             assert all(part.get(key) is None for key in _PART_FIELDS_ADDED_SINCE_2_80)
 
 
-def test_a_history_written_now_loads_on_2_80_after_a_rollback() -> None:
-    """A deployment rolled back to 2.80 reads what this version stored, and loses only the new fields.
+def test_a_history_written_now_loads_on_2_81_after_a_rollback() -> None:
+    """A deployment rolled back to 2.81 reads what this version stored, and loses nothing.
 
-    `reloaded` is what a real 2.80 read from `history`, which this version still writes.
+    `reloaded` is what a real 2.81 read from `history`, which this version still writes.
     """
-    rolled_back = json.loads(_ROLLED_BACK_TO_2_80.read_text())
+    rolled_back = json.loads(_ROLLED_BACK_TO_2_81.read_text())
     read_now = ModelMessagesTypeAdapter.dump_python(
         ModelMessagesTypeAdapter.validate_python(rolled_back["history"]), mode="json"
     )
 
-    assert rolled_back["read_by"] == "2.80.0"
+    assert rolled_back["read_by"] == "2.81.0"
     assert rolled_back["history"] == ModelMessagesTypeAdapter.dump_python(_history(), mode="json")
-    assert rolled_back["reloaded"] == _without_new_part_fields(read_now)
+    assert rolled_back["reloaded"] == read_now

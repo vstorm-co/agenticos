@@ -127,6 +127,7 @@ class RunSurface(enum.StrEnum):
     DISCORD = "discord"
     MATRIX = "matrix"
     GOOGLE_CHAT = "google_chat"
+    FEISHU = "feishu"
     # A run nobody typed into: the agent-triggers heartbeat fired it on a
     # schedule. The one member here assigned by a machine rather than a surface a
     # person reached the agent through (agenticos#44).
@@ -158,6 +159,7 @@ CHANNEL_SURFACES = frozenset(
         RunSurface.DISCORD,
         RunSurface.MATRIX,
         RunSurface.GOOGLE_CHAT,
+        RunSurface.FEISHU,
         RunSurface.SMS,
         RunSurface.EMAIL,
         RunSurface.IMESSAGE,
@@ -321,6 +323,25 @@ class AgentRun(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     routine_policy: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    # All agents in a handover answer the same prompt. Its own run_id stays
+    # attached to the first agent, even when a later one is retried.
+    room_prompt_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey(
+            "messages.id", name="fk_agent_run_room_prompt", ondelete="SET NULL", use_alter=True
+        ),
+        nullable=True,
+    )
+    # The room's history stays private when retention clears the conversation link.
+    was_in_room: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    # An isolated run can quote several rooms without having a conversation
+    # or a lasting link to the search that started it. Keep the source ids even
+    # if a room is deleted. A null element denotes an already removed source.
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("conversations.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),
@@ -565,6 +586,11 @@ class AgentRun(Base, TimestampMixin):
             "conversation_id",
             postgresql_where=text("conversation_id IS NOT NULL"),
         ),
+        Index(
+            "ix_agent_runs_room_prompt_id",
+            "room_prompt_id",
+            postgresql_where=text("room_prompt_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "routine_kind IN ('trigger', 'watch') AND "
             "(routine_kind != 'watch' OR (routine_origin_id IS NOT NULL AND routine_policy IS NOT NULL))",
@@ -671,11 +697,19 @@ class ApprovalDecidedVia(enum.StrEnum):
             ran; the row is what lets somebody see them afterwards.
         PLAN: Granted by the person's click on a plan that listed this exact call
             (#3904); `plan_approval_id` names that plan's own row.
+        REVIEWER: Approved inside the run by the agent's approval reviewer, a
+            second model its spec opted into; `decided_by_reviewer` names it, and
+            no person decided.
+        JUDGE: Refused before anybody was asked by the agent's tool-call judge, a
+            second model its spec opted into; `decided_by_judge` names it, and no
+            person decided. Only ever `rejected`: a judge never approves.
     """
 
     CLICK = "click"
     STANDING = "standing"
     PLAN = "plan"
+    REVIEWER = "reviewer"
+    JUDGE = "judge"
 
 
 class ToolApproval(Base, TimestampMixin):
@@ -769,6 +803,14 @@ class ToolApproval(Base, TimestampMixin):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
+    decided_by_judge: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    """The tool-call judge that refused the call, by its spec name, when `decided_via` is `judge`.
+    A name and not a reference: the agent's spec may drop or rename it, and the row
+    has to keep saying who decided."""
+    decided_by_reviewer: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    """The approval reviewer that approved the call, by its spec name, when `decided_via` is `reviewer`.
+    A name and not a reference: the agent's spec may drop or rename it, and the row
+    has to keep saying who decided."""
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     remember_scope: Mapped[str | None] = mapped_column(String(16), nullable=True)
@@ -830,8 +872,20 @@ class ToolApproval(Base, TimestampMixin):
             name="ck_tool_approval_status",
         ),
         CheckConstraint(
-            "decided_via IN ('click', 'standing', 'plan')",
+            "decided_via IN ('click', 'standing', 'plan', 'reviewer', 'judge')",
             name="ck_tool_approval_decided_via",
+        ),
+        CheckConstraint(
+            "(decided_via = 'judge') = (decided_by_judge IS NOT NULL)",
+            name="ck_tool_approval_judge",
+        ),
+        CheckConstraint(
+            "decided_via <> 'judge' OR status = 'rejected'",
+            name="ck_tool_approval_judge_rejects",
+        ),
+        CheckConstraint(
+            "(decided_via = 'reviewer') = (decided_by_reviewer IS NOT NULL)",
+            name="ck_tool_approval_reviewer",
         ),
         CheckConstraint(
             "(decided_via = 'plan') = (plan_approval_id IS NOT NULL)",

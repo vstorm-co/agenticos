@@ -73,8 +73,8 @@ The report gives:
 - the growth of the process's maximum RSS while it checks;
 - the load average at the start and end of each series.
 
-For a `state` project it also times `tracked_project_files` alone, the database queries a check makes. It
-runs both queries once more with `EXPLAIN (ANALYZE, BUFFERS)`. These are timed in a pass of their own after the
+For a `state` project it also times `tracked_file_digests` alone, the database query a check makes. It
+runs that query once more with `EXPLAIN (ANALYZE, BUFFERS)`. These are timed in a pass of their own after the
 series, so the repository p95 can be at or above the check's p95.
 
 The harness takes the pooled database engines, as the API process does. Without them, every check would open a
@@ -86,6 +86,7 @@ new database connection.
 | `<backend>-20x4KiB-changed` | The same 20 files, one changed by another run |
 | `<backend>-20x50KiB` | 20 tracked 50 KiB files: 1000 KiB, just inside the 1 MiB a check reads |
 | `state-1x4KiB-beside-50MiB` | One tracked 4 KiB file beside an untracked 50 MiB file |
+| `state-1x4KiB-beside-2000x1KiB` | One tracked 4 KiB file beside 2000 untracked 1 KiB files |
 
 `<backend>` is `service` (sandboxd) or `state`.
 

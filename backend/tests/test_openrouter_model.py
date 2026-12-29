@@ -48,6 +48,7 @@ AZURE_REFUSAL = (
     "messages.1.content.0: Invalid `signature` in `thinking` block. "
     "The block is bound to a different conversation."
 )
+ANTHROPIC_SIGNATURE_REFUSAL = "messages.1.content.0: Invalid `signature` in `thinking` block"
 
 
 def _completion(message: dict[str, object], finish_reason: str = "stop") -> httpx2.Response:
@@ -248,7 +249,15 @@ async def test_a_retry_sends_the_reasoning_back_as_it_arrived():
     assert [call["id"] for call in echoed["tool_calls"]] == ["toolu_1"]
 
 
-@pytest.mark.parametrize("refusal", [REFUSAL, AZURE_REFUSAL])
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        REFUSAL,
+        AZURE_REFUSAL,
+        ANTHROPIC_SIGNATURE_REFUSAL,
+        "thinking block bound to a different conversation",
+    ],
+)
 async def test_a_refused_retry_is_resent_without_the_reasoning(refusal: str):
     openrouter = OpenRouter(
         _first_answer(), _refused(refusal), _completion(_answer_call("toolu_2", "pass"))
@@ -306,10 +315,17 @@ async def test_a_history_without_a_response_is_copied_as_it_is():
     assert copied is not messages
 
 
-async def test_another_refusal_is_not_resent():
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "messages.1.content.0: tool_use ids must be unique",
+        "Invalid `signature` in tool input while thinking is enabled",
+    ],
+)
+async def test_another_refusal_is_not_resent(reason: str):
     """A 400 about anything but the reasoning is the caller's to handle."""
     openrouter = OpenRouter(
-        _refused("messages.1.content.0: tool_use ids must be unique"),
+        _refused(reason),
         _completion({"content": "never"}),
     )
 

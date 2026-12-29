@@ -140,6 +140,10 @@ class AuthoringRequest(Base):
 
     __tablename__ = "authoring_requests"
 
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
+
     helper_settings: Mapped[dict[str, JsonValue]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default="{}"
     )
@@ -254,6 +258,10 @@ class SpecProposalBatch(Base):
     """What one request proposed for one agent's draft, or for one line of a skill."""
 
     __tablename__ = "spec_proposal_batches"
+
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4

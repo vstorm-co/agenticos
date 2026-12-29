@@ -1,5 +1,5 @@
 ---
-source_sha: "9b964904fe1b"
+source_sha: "25aac99d52b0"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -494,6 +494,7 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
 | bf16.ai | `bf16` | API-Key | ✓ |
 | WorldRouter | `worldrouter` | API-Key | ✓ |
 | Cheaper Inference | `cheaper_inference` | API-Key | ✓ |
+| Hopscotch | `hopscotch` | API-Key | ✓ |
 | Mistral | `mistral` | API-Key | |
 | MiniMax | `minimax` | API-Key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API-Key | ✓ |
@@ -539,7 +540,7 @@ Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbi
 
 OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
@@ -553,6 +554,7 @@ OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-He
 | bf16.ai | `https://api.bf16.ai/v1` |
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
+| Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -574,6 +576,8 @@ verfügbar und ihre Kosten unbepreist.
 **bf16.ai-Preise.** bf16.ai berechnet eigene Tokenpreise, die vom Tarif des Modellanbieters abweichen können, und Routing-Aliase wie `bf16/auto` wählen pro Anfrage ein Modell aus. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre bf16.ai-Kosten gelten als unbepreist. Siehe [bf16.ai-Preise](https://bf16.ai/pricing) und [bf16.ai-Dokumentation](https://bf16.ai/docs).
 
 **Preise von Cheaper Inference.** Die Liste enthält Modelle, die Chat Completions unterstützen. Die [Preise](https://api.cheaperinference.com/public/models) können je nach Route variieren. Lege im Profil die Preise für Eingabe- und Ausgabetoken fest, um ein Kostenlimit zu nutzen. Ohne diese Preise bleiben Läufe ohne Kostenlimit möglich, aber es gibt keine Kostenschätzung.
+
+**Hopscotch-Preise.** Die Liste enthält die Hopscotch-Modelle, die Chat Completions unterstützen; Embedding-Modelle erscheinen dort nicht. Derselbe Filter gilt für einen eigenen Endpoint: Jedes dort gelistete Modell braucht `chat_completions` in `uniblock.endpoint_families`. Ein Proxy, der Modell-IDs ohne dieses Feld liefert, zeigt deshalb eine leere Liste, auch wenn Chat-Anfragen funktionieren. Modell-IDs werden als `provider/model` angegeben, zum Beispiel `z-ai/glm-5.3`. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Hopscotch-Kosten gelten als unbepreist. Siehe die [Hopscotch-Dokumentation](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **MartLLM-Preise.** Die Marktplatzpreise hängen von der Route ab. AgenticOS berechnet keine Rechnung aus der Preisliste des Modellherstellers oder dem gleitenden Katalogdurchschnitt. Lege für Runs mit einem Dollar-Limit eigene Tokenpreise im Profil fest; ohne diese bleiben Runs ohne Kostenlimit verfügbar und ihre Kosten unbepreist. Eigene Preise sind deine Abrechnungsregel, keine bestätigte Marktplatzrechnung. Siehe [MartLLM-Abrechnung und Preislimits](https://martllm.com/docs/pricing).
 
@@ -616,7 +620,7 @@ eingibst, oder fragt nach der Adresse, auf der der Browser nach der Bestätigung
 gelandet ist.
 
 Ein Profil dieses Anbieters nimmt nur eine Modell-ID, ohne Schlüssel und ohne
-Endpoint. **Add model** listet die Modelle, die deine eigenen Konten anbieten.
+Endpoint. **Modell hinzufügen** (Add model) listet die Modelle, die deine eigenen Konten anbieten.
 Chattet eine Person mit einem Agenten auf einem solchen Profil, nutzt der Lauf
 die Konten dieser Person und keine anderen. Ein Lauf, den ein API-Schlüssel, ein
 Besucher eines veröffentlichten Agenten oder Hintergrundarbeit startet, hat
@@ -710,7 +714,7 @@ Anbieters spricht über diesen Anbieter.
     gekürzt, beide Schreibweisen funktionieren — die Plattform fragt aber nach
     der Wurzel.
 
-**Load models** liest die Liste vom selben Endpunkt mit demselben Schlüssel, so
+**Modelle laden** (Load models) liest die Liste vom selben Endpunkt mit demselben Schlüssel, so
 dass die Auswahl genau das anbietet, was Ihr Server ausliefert. Die Modell-ID
 bleibt Freitext: Ein Server ohne veröffentlichte Liste ist trotzdem benutzbar,
 wenn Sie die ID eintippen.
@@ -781,15 +785,15 @@ an, standardmäßig mit einem kurzen Code:
 
 1. Wählen Sie unter **Vault → add a secret** (oder unter **Agents → add a model**,
    mit ausgewähltem **ChatGPT (Codex subscription)**, oder unter **Settings →
-   Coding accounts**) **Sign in with a code**. Die Geräteseite von ChatGPT öffnet
+   Coding accounts**) **Mit Code anmelden** (Sign in with a code). Die Geräteseite von ChatGPT öffnet
    sich in einem neuen Tab, und das Formular zeigt einen Code.
 2. Geben Sie den Code auf dieser Seite ein und bestätigen Sie die Anmeldung. Das
    Formular bemerkt die Bestätigung selbst und schließt ab; nichts muss
    zurückkopiert werden.
 
 Der Code gilt 15 Minuten, nur für die Person, die die Anmeldung gestartet hat.
-Unterstützt Ihr Konto keine Gerätecodes, öffnen Sie **Paste an address instead**:
-wählen Sie **Sign in with ChatGPT**, bestätigen Sie und fügen Sie die Adresse,
+Unterstützt Ihr Konto keine Gerätecodes, öffnen Sie **Stattdessen Adresse einfügen** (Paste an address instead):
+wählen Sie **Mit ChatGPT anmelden** (Sign in with ChatGPT), bestätigen Sie und fügen Sie die Adresse,
 an die ChatGPT den Browser schickt (`http://localhost:1455/...`, die nicht lädt),
 in das Formular ein. Auch diese Adresse funktioniert einmal, nur für die Person,
 die die Anmeldung gestartet hat, und nur innerhalb von 15 Minuten.
@@ -798,7 +802,7 @@ Das Access-Token läuft ab und wird erneuert, während Modelle laufen. Jede
 Erneuerung verbraucht das Refresh-Token, deshalb wird das neue Paar sofort wieder
 im selben Vault-Secret versiegelt. Zwei Runs, die im selben Moment erneuern,
 können trotzdem in eine Race Condition geraten. Der unterlegene wird abgelehnt,
-und die Abhilfe ist **Reconnect** am Secret: Damit melden Sie sich erneut an,
+und die Abhilfe ist **Neu verbinden** (Reconnect) am Secret: Damit melden Sie sich erneut an,
 ohne seine Id zu ändern.
 
 !!! warning "Was eine ChatGPT-Anmeldung nicht ist"
@@ -892,7 +896,7 @@ Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
@@ -1219,7 +1223,7 @@ Entscheidungsprofile verwenden die native API `decisions` statt Textgenerierung.
 
 Die Adapter stammen aus Pydantic AI. Aktuelle Vorschläge umfassen OpenAI `gpt-6-luna`, Google `gemini-decision-1` und TypeSafe `jev-1.14.0` / `jev-latest`. OpenRouter lädt Entscheidungsmodelle getrennt von Textmodellen. Ein eigener System-One-Endpunkt benötigt URL und Modell-ID. Verfügbarkeit und Kontozugang bestimmt der Anbieter; Vorschläge garantieren keinen Zugang.
 
-Die Workflow-Schritte **Decision models** wählen ein natives Profil. Bestehende `decide.*`-IDs und TypeSafe-Schlüsselkonfigurationen bleiben gültig. Unterhalb der Konfidenzschwelle folgt der Schritt dem Port `unsure`. Jede Ausführung prüft Schlüssel und Berechtigungen erneut; Kosten zählen zum Workflow- und Organisationsbudget.
+Die Workflow-Schritte **Entscheidungsmodelle** (Decision models) wählen ein natives Profil. Bestehende `decide.*`-IDs und TypeSafe-Schlüsselkonfigurationen bleiben gültig. Unterhalb der Konfidenzschwelle folgt der Schritt dem Port `unsure`. Jede Ausführung prüft Schlüssel und Berechtigungen erneut; Kosten zählen zum Workflow- und Organisationsbudget.
 
 Automatisches Mitreden in Kanälen kann ein natives Modell oder ein gewöhnliches LLM mit strukturierter Ausgabe verwenden. Native Ja/Nein-Entscheidungen liefern die Wahrscheinlichkeit des Mitredens; ein begrenztes Zahlenfeld erhält diesen Wert. Ein LLM liefert eine Nützlichkeitsbewertung von 0 bis 100, keine kalibrierte Wahrscheinlichkeit. Beide werden einschließlich Gleichheit mit dem Schwellenregler verglichen. Der Klassifikator hat keine Tools. Die Funktion ist optional und beachtet die Intervalle; der Hauptagent darf organisatorische MCP-Konten nutzen, niemals private Zugangsdaten eines Teilnehmers.
 

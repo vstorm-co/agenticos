@@ -18,7 +18,7 @@ from starlette.requests import HTTPConnection
 from app import __version__
 from app.core.config import settings
 from app.core.logging import SECRET_PATH_MARKER, SECRET_QUERY_PARAMS, redact_secret_paths
-from app.core.otel_compat import patch_lifespan_dependencies, patch_route_details
+from app.core.otel_compat import patch_route_details
 
 WORKER_SERVICE_SUFFIX = "-worker"
 _trace_person: ContextVar[UUID | None] = ContextVar("trace_person", default=None)
@@ -67,6 +67,8 @@ def setup_logfire(*, service_name: str | None = None) -> None:
         service_version=__version__,
         send_to_logfire="if-token-present",
         distributed_tracing=False,
+        # HTTPX header capture includes this signed member assertion.
+        scrubbing=logfire.ScrubbingOptions(extra_patterns=[r"x[-_]agenticos[-_]identity"]),
         additional_span_processors=[SecretPathRedactionProcessor(), RunPersonProcessor()],
         console=None if settings.LOGFIRE_CONSOLE else False,
     )
@@ -97,9 +99,7 @@ def instrument_app(app: Any) -> None:
 
     The compatibility patch goes on first, before anything captures the helper it
     replaces: without it every wrong-method request to this API answered 500
-    instead of 405. The lifespan patch goes on after, because it wraps what
-    Logfire installs: without it the app did not start on FastAPI 0.166 or later.
-    `app/core/otel_compat.py` has the whole of why.
+    instead of 405. `app/core/otel_compat.py` has the whole of why.
     """
     patch_route_details()
     logfire.instrument_fastapi(
@@ -107,7 +107,6 @@ def instrument_app(app: Any) -> None:
         request_attributes_mapper=redact_secret_arguments,
         server_request_hook=redact_span_addresses,
     )
-    patch_lifespan_dependencies()
 
 
 class SecretPathRedactionProcessor(SpanProcessor):

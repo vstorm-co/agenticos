@@ -3,19 +3,75 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { highlightSegments } from "@/lib/search-highlight";
-import { Search } from "lucide-react";
+import { ChevronDown, Layers, Search } from "lucide-react";
 
-import { Badge, Button, Input, Skeleton } from "@/components/ui";
+import { Badge, badgeVariants, Button, Input, Skeleton } from "@/components/ui";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FileIcon } from "@/components/files";
 import { SourceViewer, type CitedFile } from "@/components/kb/source-viewer";
 import { EmptyState, ErrorState } from "@/components/states";
 import { useChanged } from "@/hooks/use-changed";
 import { searchDocuments, type RAGSearchResult } from "@/lib/rag-api";
+import { cn } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
 
-const RESULT_LIMIT = 10;
+/** What an agent asks for unless it is set up otherwise, and the most it can be set up for. */
+const AGENT_DEFAULT = 5;
+const MOST_PASSAGES = 50;
+
+/** One version of one document, as an agent names it when it searches there. */
+interface Version {
+  document: string;
+  edition: string;
+}
 
 type SearchStatus = "idle" | "searching" | "done" | "error";
+
+/** The older versions a result's document has, each a way to ask the question there. */
+function OlderVersions({
+  older,
+  onPick,
+}: {
+  older: NonNullable<RAGSearchResult["older_editions"]>;
+  onPick: (version: Version) => void;
+}) {
+  const t = useTranslations("editions");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            badgeVariants({ variant: "outline" }),
+            "touch:min-h-10 hover:bg-muted gap-1.5",
+          )}
+          title={t("olderNotRead")}
+        >
+          <Layers className="size-3" aria-hidden />
+          {t("olderCount", { count: older.editions.length })}
+          <ChevronDown className="size-3" aria-hidden />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+        <DropdownMenuLabel>{t("searchInVersion")}</DropdownMenuLabel>
+        {older.editions.map((edition) => (
+          <DropdownMenuItem
+            key={edition}
+            onSelect={() => onPick({ document: older.document, edition })}
+          >
+            {edition}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /**
  * Semantic search in one knowledge base, as an agent bound to it would search.
@@ -25,6 +81,7 @@ type SearchStatus = "idle" | "searching" | "done" | "error";
  */
 export function KBSearchTab({ kbId, collectionName }: { kbId: string; collectionName: string }) {
   const t = useTranslations("rag.search");
+  const tVersions = useTranslations("editions");
   const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<RAGSearchResult[]>([]);
@@ -33,6 +90,12 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [tookMs, setTookMs] = useState(0);
   const [opened, setOpened] = useState<CitedFile | null>(null);
+  /** As typed; what is asked for is `passages`. */
+  const [limit, setLimit] = useState(String(AGENT_DEFAULT));
+  const typed = limit.trim() === "" ? AGENT_DEFAULT : Math.trunc(Number(limit));
+  const passages = Math.min(MOST_PASSAGES, Math.max(1, typed));
+  /** Searched instead of every current version, until it is taken off again. */
+  const [version, setVersion] = useState<Version | null>(null);
 
   // Results from one organization, or one base, mean nothing in the next.
   const moved = useChanged(`${orgId}/${kbId}`);
@@ -41,6 +104,7 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
     setResults([]);
     setStatus("idle");
     setOpened(null);
+    setVersion(null);
   }
 
   // One request per current question. Changing the question cancels it; identity
@@ -62,7 +126,7 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
     setOpened(null);
   };
 
-  const runSearch = async () => {
+  const runSearch = async (within = version) => {
     const trimmed = query.trim();
     if (!trimmed || searching.current) return;
     const startedIn = orgId;
@@ -75,7 +139,8 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
         {
           query: trimmed,
           collection_names: [collectionName],
-          limit: RESULT_LIMIT,
+          limit: passages,
+          ...within,
         },
         controller.signal,
       );
@@ -103,14 +168,24 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
     }
   };
 
+  /** Ask the same question again, in one version or in the current ones. */
+  const askWithin = (next: Version | null) => {
+    resetSearch();
+    setVersion(next);
+    void runSearch(next);
+  };
+
   return (
     <div
       className="border-border bg-card flex flex-1 flex-col gap-4 rounded-xl border p-4"
       data-tour="kb-search"
     >
       <form
+        // A number out of range is put right below rather than refused.
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          setLimit(String(passages));
           void runSearch();
         }}
       >
@@ -125,6 +200,22 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
             }}
             className="min-w-0 rounded-xl max-md:h-11"
           />
+          <label
+            className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm"
+            title={tVersions("passagesHint", { most: MOST_PASSAGES })}
+          >
+            <span className="max-md:sr-only">{tVersions("passages")}</span>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MOST_PASSAGES}
+              className="w-20 rounded-xl max-md:h-11"
+              value={limit}
+              onChange={(event) => setLimit(event.target.value)}
+              onBlur={() => setLimit(String(passages))}
+            />
+          </label>
           <Button
             type="submit"
             disabled={status === "searching" || !query.trim()}
@@ -137,6 +228,25 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
           </Button>
         </div>
       </form>
+
+      {version && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge variant="secondary" className="max-w-full gap-1.5">
+            <Layers className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">{tVersions("searchingVersion", { ...version })}</span>
+          </Badge>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="touch:min-h-10 h-auto p-0"
+            onClick={() => askWithin(null)}
+          >
+            {tVersions("backToCurrent")}
+          </Button>
+          <p className="text-muted-foreground text-xs">{tVersions("asAnAgentHint")}</p>
+        </div>
+      )}
 
       {status === "idle" && (
         <EmptyState
@@ -220,6 +330,12 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
                     <Badge variant="outline" className="font-mono text-xs">
                       {t("page", { page: String(result.page) })}
                     </Badge>
+                  )}
+                  {result.older_editions && (
+                    <OlderVersions
+                      older={result.older_editions}
+                      onPick={(picked) => askWithin(picked)}
+                    />
                   )}
                   <Badge variant="secondary" className="ml-auto font-mono text-xs">
                     {result.score.toFixed(3)}

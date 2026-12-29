@@ -48,6 +48,8 @@ from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, Skills
 from app.agents.capabilities.web_research import WebResearch, WebResearchConfig
 from app.agents.hand_off import HAND_OFF_TOOL
 from app.agents.pass_turn import PASS_TURN
+from app.agents.room_poll import START_POLL
+from app.agents.room_reader import OPEN_ROOM_FILE, READ_ROOM
 from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
     DynamicSpecialists,
@@ -298,6 +300,8 @@ class TestToolDeclarations:
         # checklist) offers the six core tools and would hide the other three from
         # the comparison rather than check them.
         "planning": {"enable_subtasks": True},
+        # `read_document` is offered only when this is set.
+        "knowledge": {"read_documents": True},
         # A terminal has no default folder; one scratch folder is the least it
         # mounts, and its seven tools are the same whatever is mounted.
         "mirage": {"mounts": [{"path": "/scratch/", "backend": "ram", "mode": "write"}]},
@@ -530,7 +534,7 @@ class TestEffectiveTools:
 
     def test_a_rename_keeps_the_id_and_the_declared_description(self):
         """Half an override is an override: the other half falls back to code."""
-        tool, _picture = get("knowledge").effective_tools(
+        tool, *_others = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(name="search_refund_policy")}
         )
 
@@ -550,7 +554,7 @@ class TestEffectiveTools:
         assert shared.always_requires_approval
 
     def test_a_reworded_description_keeps_the_declared_name(self):
-        tool, _picture = get("knowledge").effective_tools(
+        tool, *_others = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(description="Look up the refund policy.")}
         )
 
@@ -1319,7 +1323,12 @@ class TestFrontendToolCatalog:
         source = CATALOG_PATH.read_text(encoding="utf-8")
         start = source.index("export const CHAT_TOOLS")
         body = source[source.index("{", start) : source.index("\n};", start)]
-        assert re.findall(r"^  ([a-z][a-z0-9_]*): \{", body, flags=re.MULTILINE) == [PASS_TURN]
+        assert re.findall(r"^  ([a-z][a-z0-9_]*): \{", body, flags=re.MULTILINE) == [
+            PASS_TURN,
+            START_POLL,
+            READ_ROOM,
+            OPEN_ROOM_FILE,
+        ]
 
 
 def test_exactly_the_capabilities_a_call_cannot_run_live_say_so():

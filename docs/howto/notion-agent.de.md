@@ -27,8 +27,8 @@ Für ein kleines Team mit einem gemeinsamen Workspace ist das Konto der Organisa
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Fügen Sie in der **Toolbox** den Notion-Server unter **MCP servers** hinzu, gebunden an das Konto der Organisation (oder das eigene jeder Person). Lassen Sie seine Tools für einen ersten Durchgang unbeschränkt, oder grenzen Sie `allowed_tools` an der Bindung auf ein reines Such- und Lese-Tool ein, wenn dieser Agent nie schreiben soll.
-3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+2. Fügen Sie in der **Toolbox** den Notion-Server unter **MCP-Server** (MCP servers) hinzu, gebunden an das Konto der Organisation (oder das eigene jeder Person). Lassen Sie seine Tools für einen ersten Durchgang unbeschränkt, oder grenzen Sie `allowed_tools` an der Bindung auf ein reines Such- und Lese-Tool ein, wenn dieser Agent nie schreiben soll.
+3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You answer questions from this organization's Notion workspace.
@@ -51,15 +51,15 @@ Das Modell ruft ein Such-Tool auf, öffnet die Seite, die passend aussieht, und 
 
 ## Ablauf: Meeting-Notizen anhängen, und ein Mensch entscheidet { #workflow-append-meeting-notes-with-a-person-deciding }
 
-Bei diesem Ablauf lohnt sich Genauigkeit. Ein Notion-Schreib-Tool wird beim Verbinden entdeckt, keine Capability deklariert es, und was es für eine Person zurückhält, ist die eigene **approval**-Regel der Notion-Bindung: Öffnen Sie im Tab **MCP servers** des Agenten die **Tools** von Notion und stellen Sie **Changes things** auf **Ask first** (die Regel `writes`), dann wartet jeder Aufruf, den der Server nicht als schreibgeschützt markiert, auf eine Person, mit den genauen Argumenten auf der Karte. Das verlässt sich darauf, welche Tools laut Server nur lesen; stellen Sie auch **Reads** auf **Ask first** (`all`), wenn Sie lieber jeden Aufruf freigeben. Siehe [welche Aufrufe auf eine Person warten](../mcp.md#which-calls-wait-for-a-person).
+Bei diesem Ablauf lohnt sich Genauigkeit. Ein Notion-Schreib-Tool wird beim Verbinden entdeckt, keine Capability deklariert es, und was es für eine Person zurückhält, ist die eigene **approval**-Regel der Notion-Bindung: Öffnen Sie im Tab **MCP-Server** des Agenten die **Tools** von Notion und stellen Sie **Ändern** (Changes things) auf **Erst fragen** (Ask first, die Regel `writes`), dann wartet jeder Aufruf, den der Server nicht als schreibgeschützt markiert, auf eine Person, mit den genauen Argumenten auf der Karte. Das verlässt sich darauf, welche Tools laut Server nur lesen; stellen Sie auch **Lesen** (Reads) auf **Erst fragen** (`all`), wenn Sie lieber jeden Aufruf freigeben. Siehe [welche Aufrufe auf eine Person warten](../mcp.md#which-calls-wait-for-a-person).
 
-Auch die Konversation selbst kann mehr verlangen. Bevor sie den Agent um einen Schreibvorgang bittet, öffnet die Person, die mit ihm spricht, **Chat controls → Approval mode** und wählt **Ask about everything**. Das ist eine Session-Einstellung, die "reaches further than the spec's gate on purpose, to the tools no capability owns" (siehe [wie oft eine Konversation gefragt werden will](../governance.md#how-much-one-conversation-wants-to-be-asked)). Mit dieser Einstellung:
+Auch die Konversation selbst kann mehr verlangen. Bevor sie den Agent um einen Schreibvorgang bittet, öffnet die Person, die mit ihm spricht, **Chat controls → Approval mode** und wählt **Zu allem fragen** (Ask about everything). Das ist eine Session-Einstellung, die "reaches further than the spec's gate on purpose, to the tools no capability owns" (siehe [wie oft eine Konversation gefragt werden will](../governance.md#how-much-one-conversation-wants-to-be-asked)). Mit dieser Einstellung:
 
 ```text
 Append these notes to the Q3 onboarding checklist page: attendees Ana and Marek, decided to move the kickoff to Monday, action item for Marek to update the calendar invite.
 ```
 
-Das Schreib-Tool parkt jetzt genauso wie `execute` im [CSV-Diagramm-Versuch](csv-chart.md#run-it): Der Chat zeigt **Tool approval required** mit genau der Seite und dem Inhalt, die das Modell senden will, und ein Mensch liest es, bevor er **Approve** wählt. Lassen Sie **Ask about everything** weg, und derselbe Schreibvorgang läuft sofort, ohne etwas zu prüfen. Ein Agent mit einer schreibfähigen Notion-Verbindung wird also nur so gut geprüft, wie es der Modus vorsieht, den die Person im Gespräch in dieser Runde zufällig gewählt hat.
+Das Schreib-Tool parkt jetzt genauso wie `execute` im [CSV-Diagramm-Versuch](csv-chart.md#run-it): Der Chat zeigt **Tool-Freigabe erforderlich** (Tool approval required) mit genau der Seite und dem Inhalt, die das Modell senden will, und ein Mensch liest es, bevor er **Freigeben** (Approve) wählt. Lassen Sie **Zu allem fragen** weg, und derselbe Schreibvorgang läuft sofort, ohne etwas zu prüfen. Ein Agent mit einer schreibfähigen Notion-Verbindung wird also nur so gut geprüft, wie es der Modus vorsieht, den die Person im Gespräch in dieser Runde zufällig gewählt hat.
 
 ## Das Ergebnis prüfen { #check-the-result }
 
@@ -67,15 +67,15 @@ Das Schreib-Tool parkt jetzt genauso wie `execute` im [CSV-Diagramm-Versuch](csv
 | --- | --- |
 | Eine Frage, die Notion beantwortet | Nennt den Seitentitel als Quelle, und die Antwort stimmt mit dem Inhalt der Seite überein |
 | Eine Frage, die nichts im Workspace beantwortet | Sagt das, statt eine plausibel klingende Seite zu erfinden |
-| Ein Anhängen mit ausgeschaltetem **Ask about everything** | Läuft sofort; stellen Sie sicher, dass Sie das wollen, bevor es passiert |
-| Ein Anhängen mit eingeschaltetem **Ask about everything** | Parkt als **Tool approval required** und zeigt genau Seite und Text |
+| Ein Anhängen mit ausgeschaltetem **Zu allem fragen** | Läuft sofort; stellen Sie sicher, dass Sie das wollen, bevor es passiert |
+| Ein Anhängen mit eingeschaltetem **Zu allem fragen** | Parkt als **Tool-Freigabe erforderlich** und zeigt genau Seite und Text |
 | Den geparkten Schreibvorgang ablehnen | Die Seite ändert sich nicht, und der Agent kann die Ablehnung weitergeben, statt abzustürzen |
 | Jemand ohne persönliche Notion-Verbindung bei einer Bindung an persönliche Konten | Wird aufgefordert, eine zu verbinden, statt aus dem Workspace von jemand anderem eine Antwort zu bekommen |
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Der Agent hat gar keine Notion-Tools.** Die Verbindung wurde nie erfolgreich geprüft. Öffnen Sie **MCP servers**, führen Sie die Prüfung aus und bestätigen Sie, dass eine Tool-Liste erscheint, bevor Sie sie an einen Agent binden.
-- **Ein Schreibvorgang läuft, ohne dass jemand ihn prüft.** Prüfen Sie den **Approval mode** der Konversation selbst. `required` an einer Capability erreicht kein MCP-Tool, also braucht eine schreibfähige Verbindung jedes Mal, wenn die Prüfung zählt, die Session-Einstellung **Ask about everything**.
+- **Der Agent hat gar keine Notion-Tools.** Die Verbindung wurde nie erfolgreich geprüft. Öffnen Sie **MCP-Server**, führen Sie die Prüfung aus und bestätigen Sie, dass eine Tool-Liste erscheint, bevor Sie sie an einen Agent binden.
+- **Ein Schreibvorgang läuft, ohne dass jemand ihn prüft.** Prüfen Sie den **Freigabemodus** (Approval mode) der Konversation selbst. `required` an einer Capability erreicht kein MCP-Tool, also braucht eine schreibfähige Verbindung jedes Mal, wenn die Prüfung zählt, die Session-Einstellung **Zu allem fragen**.
 - **Zwei Notion-Verbindungen kollidieren unter einem Namen.** Benennen Sie eine um. Was ein Run tut, wenn er sie nicht unterscheiden kann, beschreibt [Namenskollisionen](../mcp.md#name-collisions).
 - **Eine Kollegin bekommt "connect your account" statt einer Antwort.** Bei einer Bindung an persönliche Konten erwartet, bis sie ihr eigenes Notion unter **MCP servers → You** verbindet.
 

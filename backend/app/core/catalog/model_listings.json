@@ -308,6 +308,15 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "hopscotch": {
+    "url": "https://api.hopscotchlabs.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "operations_path": "uniblock.endpoint_families",
+    "required_operation": "chat_completions",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

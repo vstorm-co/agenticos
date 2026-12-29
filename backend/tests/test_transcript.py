@@ -524,6 +524,7 @@ class TestWritingTheTranscript:
             # ordinary turn; the subtraction is what stops a resumed run counting
             # its parked half twice.
             repo.attributed_to_run = AsyncMock(return_value=Attributed())
+            repo.thread_of_run = AsyncMock(return_value=None)
             yield repo
 
     @pytest.fixture
@@ -1177,6 +1178,7 @@ class TestWritingWhatAScriptCalled:
             repo.complete_tool_call = AsyncMock()
             repo.record_script_calls = AsyncMock()
             repo.attributed_to_run = AsyncMock(return_value=Attributed())
+            repo.thread_of_run = AsyncMock(return_value=None)
             yield repo
 
     @pytest.fixture(autouse=True)

@@ -52,10 +52,36 @@ class Payload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class TellRoom(Payload):
+    """A room message its people may hear of on their phones.
+
+    Without `user_id` it finds who should hear and queues one job for each of them:
+    a slow phone keeps nobody else waiting, and whether a person may still read
+    the message is asked right before it is sent to them.
+    """
+
+    organization_id: UUID
+    message_id: UUID
+    user_id: UUID | None = None
+
+
 class WakeTask(Payload):
     organization_id: UUID
     task_id: UUID
     revision: int = Field(ge=1)
+
+
+class SendRoomPost(Payload):
+    """A room message whose author asked for it to be sent now (#3902)."""
+
+    post_id: UUID
+
+
+class CheckGitHubSkills(Payload):
+    """One look at a public branch, for every skill that follows it."""
+
+    repository: str
+    branch: str
 
 
 class CollectAppTaskRun(Payload):
@@ -148,7 +174,7 @@ class ChannelMessage(Payload):
     bot_id: UUID
     authorization_generation: UUID
     platform: Literal[
-        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat"
+        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat", "feishu"
     ]
     platform_user_id: str
     server_url: str = ""
@@ -450,6 +476,10 @@ class RunAgent(Payload):
     quotes_others: bool = Field(default=False, exclude_if=lambda quotes: not quotes)
     """The prompt quotes what other people wrote - a record's document asked to be
     drafted into - so the run reaches nothing personal and every write waits."""
+    impersonated: bool = Field(default=False, exclude_if=lambda flag: not flag)
+    """An administrator was impersonating the asker when the request was queued. The
+    worker runs outside that request, so it is kept here and the run is admitted as
+    impersonated, as the synchronous call is (#4267)."""
 
 
 class AdvanceImprovement(Payload):
@@ -728,10 +758,16 @@ class CleanupExternalState(Payload):
     restamps: list[Restamp]
     # Defaulted, so a job queued by a release before it existed still parses; and
     # left out of the dump when empty, so a worker from that release (whose payload
-    # forbids extra fields) still runs every cleanup that carries none. Only an
-    # organization purge carries prefixes, and only a current worker runs it.
+    # forbids extra fields) still runs every cleanup that carries none. An
+    # organization purge and the retention sweep carry prefixes, and only a
+    # current worker runs them.
     prefixes: list[str] = Field(default_factory=list, exclude_if=lambda prefixes: not prefixes)
-    """Storage prefixes removed whole - an organization's generated media (#2310)."""
+    """Storage prefixes removed whole - an organization's generated media (#2310), and
+    the media the `media` capability offloaded from an expired conversation's history."""
+    prefixes_before: datetime | None = Field(default=None, exclude_if=lambda before: before is None)
+    """Only what was stored under `prefixes` before then: the room everybody is in is
+    emptied when its messages expire, and written to again. Left out of the dump when
+    `None`, as `prefixes` is when empty."""
     required_paths: list[str] = Field(
         default_factory=list, exclude_if=lambda required_paths: not required_paths
     )
@@ -885,6 +921,23 @@ WAKE_TASK = Task(
     max_attempts=3,
     timeout=timedelta(seconds=60),
     priority=Priority.SCHEDULED,
+)
+SEND_ROOM_POST = Task(
+    kind="send-room-post",
+    payload_type=SendRoomPost,
+    pool=Pool.SYSTEM,
+    max_attempts=5,
+    timeout=timedelta(seconds=60),
+    priority=Priority.INTERACTIVE,
+)
+TELL_ROOM = Task(
+    kind="tell-room",
+    payload_type=TellRoom,
+    pool=Pool.SYSTEM,
+    # Once: a second attempt would ring again for whoever the first one reached.
+    max_attempts=1,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
 )
 DISPATCH_SOURCE_EVENT = Task(
     kind="dispatch-source-event",
@@ -1306,6 +1359,16 @@ ADVANCE_SKILL_CHECK = Task(
 )
 SWEEP_SKILL_CHECKS = _sweep("sweep-skill-checks")
 
+SWEEP_GITHUB_SKILLS = _sweep("sweep-github-skills")
+CHECK_GITHUB_SKILLS = Task(
+    kind="check-github-skills",
+    payload_type=CheckGitHubSkills,
+    pool=Pool.SYSTEM,
+    # The sweep asks again: a branch that was not recorded is still due.
+    max_attempts=1,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
 CHECK_AGENT_TRIGGERS = _sweep("check-agent-triggers")
 POLL_PORTAL_GRANTS = _sweep("poll-portal-grants")
 DELIVER_NOTIFICATIONS = _sweep("deliver-notifications")
@@ -1313,7 +1376,10 @@ DISPATCH_DUE_SYNCS = _sweep("dispatch-due-syncs")
 RETRY_SANDBOX_DESTROYS = _sweep("retry-sandbox-destroys")
 SWEEP_SANDBOX_OPERATIONS = _sweep("sweep-sandbox-operations")
 SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
+# Within one tick of the next: a tick still reading calendars is not doubled.
+READ_CALENDAR_PRESENCE = _sweep("read-calendar-presence", timeout=timedelta(minutes=4))
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
+END_ABANDONED_CALLS = _sweep("end-abandoned-calls")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
 WHATSAPP_NUDGES = _sweep("whatsapp-nudges")
 EXPIRE_INVITATIONS = _sweep("expire-invitations")
@@ -1586,6 +1652,8 @@ TASKS: dict[str, TaskKind] = {
         FIRE_TRIGGER,
         DISPATCH_SOURCE_EVENT,
         WAKE_TASK,
+        SEND_ROOM_POST,
+        TELL_ROOM,
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
@@ -1602,6 +1670,8 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_SKILL_IMPROVEMENTS,
         ADVANCE_SKILL_CHECK,
         SWEEP_SKILL_CHECKS,
+        SWEEP_GITHUB_SKILLS,
+        CHECK_GITHUB_SKILLS,
         CLASSIFY_GAPS,
         DRAFT_TOPIC,
         GENERATE_CASES,
@@ -1632,7 +1702,9 @@ TASKS: dict[str, TaskKind] = {
         RETRY_SANDBOX_DESTROYS,
         SWEEP_SANDBOX_OPERATIONS,
         SWEEP_MCP_CONNECTIONS,
+        READ_CALENDAR_PRESENCE,
         SYNC_DISCORD_ROLES,
+        END_ABANDONED_CALLS,
         EXPIRE_APPROVALS,
         WHATSAPP_NUDGES,
         EXPIRE_INVITATIONS,

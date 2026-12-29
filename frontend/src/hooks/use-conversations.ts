@@ -640,6 +640,13 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       const first = previous.currentMessages[0];
       const keepsEarlier =
         first !== undefined && !page.items.some((message) => message.id === first.id);
+      // More came than one page holds: beside the old rows it would hide a gap that
+      // no paging back fills, so the newest page stands alone and pages back itself.
+      const known = new Set(previous.currentMessages.map((message) => message.id));
+      if (keepsEarlier && page.hasEarlier && !page.items.some((message) => known.has(message.id))) {
+        setCurrentMessages(page.items, response.cost, true);
+        return true;
+      }
       const merged = [
         ...new Map(
           [...previous.currentMessages, ...page.items].map((message) => [message.id, message]),
@@ -808,9 +815,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     [queryClient],
   );
 
-  /** Mark the open thread read without letting an older list or failed write revive its badge. */
+  /** Mark the open thread read without letting an older list or failed write revive its badge.
+   * `through` are the last messages shown, so one that lands meanwhile stays unread. */
   const markRead = useCallback(
-    async (id: string) => {
+    async (id: string, through?: string[]) => {
       const ticket = (readTickets.current.get(id) ?? 0) + 1;
       readTickets.current.set(id, ticket);
       const account = useAuthStore.getState().user?.id;
@@ -826,7 +834,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       });
       patchUnread(id, false);
       try {
-        await apiClient.post(`/conversations/${id}/read`, {});
+        await apiClient.post(`/conversations/${id}/read`, through?.length ? { through } : {});
         // A refresh can start while the write is pending and still see the old
         // read marker. Discard it once the committed marker is acknowledged.
         if (
@@ -836,6 +844,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         )
           return;
         invalidateSoon(queryClient, qk.projects.all());
+        // A room's unread count lives on the rooms list, not this one (#3902).
+        const org = useOrgStore.getState().activeOrgId;
+        invalidateSoon(queryClient, qk.rooms.list(org));
+        invalidateSoon(queryClient, qk.conversations.unreadCount(org));
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,
@@ -1036,6 +1048,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     currentConversationId,
     currentMessages,
     isLoading,
+    isListLoading: listLoading,
     error,
     fetchConversations,
     /**

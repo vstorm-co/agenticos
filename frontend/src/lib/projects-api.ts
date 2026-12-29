@@ -6,6 +6,7 @@
  * with may read them - and the workspace routes authorise per agent workspace.
  */
 
+import type { ArtifactScan } from "@/types/artifact-scan";
 import { apiClient } from "./api-client";
 import type { FileText } from "./file-access";
 import { DIRECT_UPLOAD_BYTES, uploadWorkspaceFile } from "./workspace-upload";
@@ -130,6 +131,7 @@ export async function removeProjectPath(id: string, path: string): Promise<void>
 export interface EditableProjectFile {
   content: string;
   revision: string;
+  scan?: ArtifactScan | null;
 }
 
 export function moveProjectPath(

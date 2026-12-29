@@ -706,9 +706,9 @@ mobile-check:
 # the whole of it; the script's own 0/1/75 is for callers that invoke it directly.
 AUDIT_ATTEMPTS ?= 3
 AUDIT_TIMEOUT ?= 30
-# The temporary Mirage exception (#4029) applies only to the reviewed pair of
-# locked releases. Set AUDIT_PY_IGNORE= to run without any exceptions.
-AUDIT_PY_IGNORE ?= $(shell python3 scripts/audit_dependencies.py --mirage-exceptions backend/uv.lock)
+# The temporary exceptions, for Mirage (#4029) and for Pillow, apply only to the
+# reviewed locked releases. Set AUDIT_PY_IGNORE= to run without any exceptions.
+AUDIT_PY_IGNORE ?= $(shell python3 scripts/audit_dependencies.py --reviewed-exceptions backend/uv.lock)
 
 audit:
 	cd backend && uv export --frozen --no-emit-project --no-hashes -o requirements-audit.txt
