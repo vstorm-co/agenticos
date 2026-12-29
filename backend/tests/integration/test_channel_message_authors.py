@@ -137,7 +137,7 @@ class _Thread:
         return message
 
     async def read(self, **how) -> list[MessageRead]:
-        items, _, _ = await ConversationService(self.db).transcript(
+        items, _, _, _ = await ConversationService(self.db).transcript(
             self.conversation.id,
             organization_id=self.organization.id,
             user_id=self.owner.id,
