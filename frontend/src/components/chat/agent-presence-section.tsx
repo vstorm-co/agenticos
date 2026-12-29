@@ -13,7 +13,13 @@ import { IconTooltip } from "@/components/ui/tooltip";
 import type { AvatarMood } from "@/components/ui/avatar-face";
 import { useAgentPresence, useSetAgentPin } from "@/hooks/use-agent-presence";
 import { useActionPhrase } from "@/hooks/use-approval-action";
-import type { AgentPresence, PresenceRun, PresenceState } from "@/lib/agent-presence-api";
+import {
+  callToDecide,
+  waitsOnOthers,
+  type AgentPresence,
+  type PresenceRun,
+  type PresenceState,
+} from "@/lib/agent-presence-api";
 import { ROUTES } from "@/lib/constants";
 import { formatElapsed } from "@/lib/elapsed";
 import { toolCaption } from "@/lib/agent-step-captions";
@@ -91,10 +97,11 @@ function doing(
     case "thinking":
       return t("thinking");
     case "waiting": {
+      if (waitsOnOthers(run)) return t("waitingOthers");
       if (brief) return run.waiting_for === "answer" ? t("waitingAnswer") : t("waitingApproval");
       if (run.waiting_for === "answer")
         return run.questions[0]?.questions[0]?.question ?? t("waitingAnswer");
-      const call = run.approvals[0];
+      const call = callToDecide(run);
       return call ? t("approveAction", { action: action(call.tool_name) }) : t("waitingApproval");
     }
     case "stopped":
@@ -149,6 +156,7 @@ function liveViewPath(run: PresenceRun): string | null {
 /** The state in words for a screen reader and a hover: a quiet draft is a draft, a
  * quiet published agent is ready. */
 function stateLabel(agent: AgentPresence, t: Translate): string {
+  if (agent.runs[0] && waitsOnOthers(agent.runs[0])) return t("waitingOthers");
   if (agent.state !== "idle") return t(`state.${agent.state}`);
   return agent.draft ? t("draft") : t("ready");
 }

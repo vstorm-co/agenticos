@@ -1,5 +1,5 @@
 ---
-source_sha: "a7a43b1aa7ac"
+source_sha: "c1b25d63fd54"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1572,9 +1572,9 @@ Los selectores de fuente de rutinas y workflows también enlazan a las fuentes d
 eventos. Se siguen aplicando las preferencias explícitas de navegación, tanto
 las del rol de la organización como las personales.
 
-**Knowledge** está abierto por defecto e incluye Knowledge bases, Tables, Skills,
+**Knowledge** comienza plegado e incluye Knowledge bases, Tables, Skills,
 Context y Documents. Se recuerda la elección manual de abrirlo o cerrarlo.
-**Monitoring** reúne Activity y Background work y comienza plegado.
+**Monitoring** reúne Activity y Background work y también comienza plegado.
 
 **Connections** (MCP servers, Channels, Remote agents, Vault, Sandboxes) y
 **Organization** (Organizations, Groups) siguen siendo plegables y recuerdan la

@@ -201,6 +201,72 @@ function unnamedCases(english: Catalog, ukrainian: Catalog): string[] {
     .map(([key]) => key);
 }
 
+/**
+ * Words that read as something else on a Ukrainian eval screen: "костюм" is a
+ * costume, not a suite, and "пасив" is a liability, not a pass rate.
+ */
+const UK_WRONG: Mixed[] = [
+  { pattern: /костюм|комплекс|комплект/i, use: "набір перевірок" },
+  { pattern: /пасив/i, use: "частка успішних" },
+  { pattern: /вирок|вердикт/i, use: "висновок" },
+  { pattern: /довідков\S* відповід|відповід\S* посилан/i, use: "еталонна відповідь" },
+  { pattern: /класир/i, use: "засіб оцінювання" },
+  { pattern: /обкладинк/i, use: "покриття" },
+  { pattern: /несумісн/i, use: "неостаточний" },
+  { pattern: /рефінанс/i, use: "повернення коштів" },
+  { pattern: /(^|[^а-яіїєґ])чек(и|ів|а|ом|ами)?([^а-яіїєґ]|$)/i, use: "перевірка" },
+  { pattern: /[ув]досконал|поліпш/i, use: "покращення" },
+];
+
+/** The namespaces that hold nothing but eval screens. */
+const UK_EVAL_SCREENS = [
+  "authoring.",
+  "datasets.",
+  "evals.",
+  "improvement.",
+  "notifications.kind.evalReason.",
+  "notifications.kind.evalSuite",
+  "notifications.kind.verdict.",
+  "promotionGate.",
+  "stepFailure.",
+  "workflows.evals.",
+];
+
+/** Keys on an eval screen whose Ukrainian names the thing with a word for something else. */
+function misnamed(ukrainian: Catalog): string[] {
+  return flatten(ukrainian)
+    .filter(([key]) => UK_EVAL_SCREENS.some((prefix) => key.startsWith(prefix)))
+    .flatMap(([key, value]) =>
+      UK_WRONG.filter(({ pattern }) => pattern.test(prose(value))).map(
+        ({ pattern, use }) => `${key} matches ${pattern} - write "${use}"`,
+      ),
+    );
+}
+
+describe("the words for evals in Ukrainian", () => {
+  it.each([
+    ["evals.suites.title", "Костюми"],
+    ["evals.table.passRate", "Пасив"],
+    ["evals.comparison.verdict.inconclusive", "Несумісний"],
+    ["datasets.field.reference_answer", "Відповідь посилання"],
+    ["promotionGate.openRun", "Відкрити чек"],
+    ["improvement.noise.yesNoHint", "{count, plural, one {обмеження рефінансу} other {#}}"],
+  ])("refuses %s reading %j", (key, value) => {
+    expect(misnamed(single(key, value))).not.toEqual([]);
+  });
+
+  it.each([
+    ["improvement.status.waiting", "Чекає на вас"],
+    ["datasets.checkCount", "{count, plural, one {# перевірка} other {# перевірки}}"],
+  ])("lets %s read %j", (key, value) => {
+    expect(misnamed(single(key, value))).toEqual([]);
+  });
+
+  it("are the same on every eval screen", () => {
+    expect(misnamed(uk)).toEqual([]);
+  });
+});
+
 describe("an eval case in Ukrainian", () => {
   it.each([
     ["datasets.addCase", "Add case", "Додати регістр"],
