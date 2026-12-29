@@ -83,43 +83,6 @@ Two things are versioned separately from this file and worth knowing about:
   under the question. An app has a chat with the agent that made it beside the page.
 - On phones, **Routines** has the next seven days across its top, the menu's everyday
   pages are tiles, and an agent's settings are a list saying what each is set to.
-- **Zalo** is a channel, for one-to-one chats through the official Zalo Bot
-  Platform. Register the bot's token under **Channels → Add channel**, bind an
-  agent, then choose **Register Zalo webhook** in the channel's settings.
-  Members link with `/link`, approvals and questions are answered with a
-  number, and photos, files and voice messages are read. Group chats are not
-  served. See [Zalo](docs/channels.md#zalo). (#4369)
-- Transcribe on your own server. A Whisper on your network, behind an
-  OpenAI-compatible `/audio/transcriptions` route, is a service connection of
-  the new kind `speech`, with an optional key and the `response_format` to ask
-  for. The organization's speech-to-text default names it in place of a key, so
-  dictation and channel voice notes use it, and
-  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Choosing,
-  changing or losing the server is recorded in the audit log, and moving it to
-  another address unnames it until the organization chooses it again. Set it
-  through the API: the console does not offer it yet, and an agent or a channel
-  bot cannot name a server of its own. See
-  [A self-hosted server](docs/ml-services.md#a-self-hosted-server). (#4356)
-- The **HTTP files** capability moves files between an HTTPS service and the
-  selected sandbox project without passing them, or the credential, through the
-  model. An agent downloads up to 32 files at a time from one configured folder
-  and sends a finished file of up to 100 MB to one configured address. Each
-  upload waits for approval of the file name and its SHA-256, unless
-  **Approve everything** is on in that chat. (#4259)
-- Organization owners and admins can switch off Rooms, including Global and
-  direct messages, from governance settings. Switching them back on restores the
-  rooms and their history. (#4358)
-- See the current indexing step, progress counts and last update of each
-  knowledge base document. Editors can retry a stalled document from its saved
-  original. (#4368)
-- The console, channel bot replies and desktop start screens are available in
-  Bulgarian, Italian and Romanian. Italian and Romanian also cover the phone
-  apps and the README. The legal documents stay in English in all three.
-  (#4380, #4373, #4374)
-- Use [TrustedRouter](docs/models.md#hosted), [Voight](docs/models.md#hosted) and
-  [Xindu](docs/models.md#hosted) as model providers with a vault key, at their
-  default endpoint or your own URL. Set token prices on the profile to use a
-  spending limit. (#4414, #4423, #4392)
 - Deleting a document, chat, dataset, context file, eval suite, routine, slash
   command, log alert or record comment no longer asks first: its row turns into
   **Undo** for four seconds, then the delete is sent. Closing the page sends it too.
@@ -261,12 +224,6 @@ Two things are versioned separately from this file and worth knowing about:
   Chinese.
 - On phones, page search takes the full line under the title, and the create
   button sits beside the title.
-- **Read a file** and **CSV to JSON** refuse a CSV with a quote left open to the
-  end of the file. Before, every later row was read into that one cell, so the
-  step handed on fewer rows than the file has. Text after a closing quote in the
-  same cell (`"x"y`) is refused too, instead of being joined into `xy`. (#4372)
-- The Traditional Chinese choice shows no flag, because the language is used in
-  several regions. (#4415)
 
 ### Fixed
 
@@ -294,6 +251,60 @@ Two things are versioned separately from this file and worth knowing about:
 - On **Activity**, approvals keep their count, text and buttons apart beside an
   open run. The current page in the sidebar is no longer hidden under its lower
   edge.
+
+## [1.135.0] - 2026-12-29
+
+### Added
+
+- **Zalo** is a channel, for one-to-one chats through the official Zalo Bot
+  Platform. Register the bot's token under **Channels → Add channel**, bind an
+  agent, then choose **Register Zalo webhook** in the channel's settings.
+  Members link with `/link`, approvals and questions are answered with a
+  number, and photos, files and voice messages are read. Group chats are not
+  served. See [Zalo](docs/channels.md#zalo). (#4369)
+- Transcribe on your own server. A Whisper on your network, behind an
+  OpenAI-compatible `/audio/transcriptions` route, is a service connection of
+  the new kind `speech`, with an optional key and the `response_format` to ask
+  for. The organization's speech-to-text default names it in place of a key, so
+  dictation and channel voice notes use it, and
+  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Choosing,
+  changing or losing the server is recorded in the audit log, and moving it to
+  another address unnames it until the organization chooses it again. Set it
+  through the API: the console does not offer it yet, and an agent or a channel
+  bot cannot name a server of its own. See
+  [A self-hosted server](docs/ml-services.md#a-self-hosted-server). (#4356)
+- The **HTTP files** capability moves files between an HTTPS service and the
+  selected sandbox project without passing them, or the credential, through the
+  model. An agent downloads up to 32 files at a time from one configured folder
+  and sends a finished file of up to 100 MB to one configured address. Each
+  upload waits for approval of the file name and its SHA-256, unless
+  **Approve everything** is on in that chat. (#4259)
+- Organization owners and admins can switch off Rooms, including Global and
+  direct messages, from governance settings. Switching them back on restores the
+  rooms and their history. (#4358)
+- See the current indexing step, progress counts and last update of each
+  knowledge base document. Editors can retry a stalled document from its saved
+  original. (#4368)
+- The console, channel bot replies and desktop start screens are available in
+  Bulgarian, Italian and Romanian. Italian and Romanian also cover the phone
+  apps and the README. The legal documents stay in English in all three.
+  (#4380, #4373, #4374)
+- Use [TrustedRouter](docs/models.md#hosted), [Voight](docs/models.md#hosted) and
+  [Xindu](docs/models.md#hosted) as model providers with a vault key, at their
+  default endpoint or your own URL. Set token prices on the profile to use a
+  spending limit. (#4414, #4423, #4392)
+
+### Changed
+
+- **Read a file** and **CSV to JSON** refuse a CSV with a quote left open to the
+  end of the file. Before, every later row was read into that one cell, so the
+  step handed on fewer rows than the file has. Text after a closing quote in the
+  same cell (`"x"y`) is refused too, instead of being joined into `xy`. (#4372)
+- The Traditional Chinese choice shows no flag, because the language is used in
+  several regions. (#4415)
+
+### Fixed
+
 - Auxiliary model calls made at once in one run - a tool-call judge, the approval
   and run reviewers, the completion check, a compaction or tool-output summary, a
   knowledge search's query expansion - can no longer each pass a budget cap. Each
@@ -26373,7 +26384,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...HEAD
+[1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0
 [1.134.0]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...v1.134.0
 [1.133.0]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...v1.133.0
 [1.132.0]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...v1.132.0
