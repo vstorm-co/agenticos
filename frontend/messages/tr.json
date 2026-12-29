@@ -6366,7 +6366,7 @@
       "nextRun": "Sonraki run",
       "noAccessToRuns": "Run etkinliğine erişim yok",
       "noAgentHasSpent": "Henüz hiçbir agent harcama yapmadı.",
-      "onlyPlatformWorkHasSpent": "Yalnızca platform işleri maliyet oluşturdu.",
+      "onlyPlatformWorkHasSpent": "Platform işleri dışında hiçbir agent harcama yapmadı.",
       "noInstructionsSent": "Bu runla birlikte hiçbir talimat gönderilmedi.",
       "noRequestsRecorded": "Bu run model isteğinde bulunmadı.",
       "noRunsInWindow": "Bu zaman aralığında run yok",

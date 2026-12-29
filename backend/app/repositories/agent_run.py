@@ -1870,10 +1870,12 @@ async def group_top_agents(
     end: datetime,
     limit: int,
 ) -> list[tuple[UUID, str, int]]:
-    """The agents a department's people ran most in a window (#2101).
+    """The agents a department's people used most in a window (#2101).
 
-    Returns (agent_id, name, run_count) rows, busiest first. Top-level runs only,
-    like the department's spend: a delegation is the agent's own business.
+    Returns (agent_id, name, run_count) rows, busiest first. Only what people asked
+    for themselves: the department's spend also holds work done in their name, such
+    as a table column. Top-level runs only, like that spend: a delegation is the
+    agent's own business.
     """
     members = select(GroupMember.user_id).where(GroupMember.group_id == group_id)
     runs = func.count(AgentRun.id)
@@ -1886,7 +1888,7 @@ async def group_top_agents(
             AgentRun.started_at < end,
             AgentRun.parent_run_id.is_(None),
             AgentRun.user_id.in_(members),
-            *_counts_for_a_department(),
+            own_use(),
         )
         .group_by(Agent.id, Agent.name)
         .order_by(runs.desc(), Agent.name)

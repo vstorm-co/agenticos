@@ -9840,7 +9840,7 @@
       "nextRun": "Run tiếp theo",
       "noAccessToRuns": "Không có quyền truy cập hoạt động run",
       "noAgentHasSpent": "Chưa có agent nào phát sinh chi phí.",
-      "onlyPlatformWorkHasSpent": "Chỉ có công việc của nền tảng phát sinh chi phí.",
+      "onlyPlatformWorkHasSpent": "Ngoài công việc của nền tảng, chưa có agent nào phát sinh chi phí.",
       "noInstructionsSent": "Không có chỉ dẫn nào được gửi cùng run này.",
       "noRequestsRecorded": "Run này không gửi yêu cầu nào đến mô hình.",
       "noRunsInWindow": "Không có run nào trong khoảng này",
