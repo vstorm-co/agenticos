@@ -134,9 +134,10 @@ class ToolRuleRead(OrganizationToolRuleSpec):
             "to that server. `tool_unknown`: no such tool is there now. `tool_unchecked`: the server's tools are not known, so the name was "
             "not checked. `argument_unknown`: the "
             "tool no longer has an argument the rule names, so its condition cannot be told and "
-            "does not narrow the rule. `arguments_unchecked`: nothing describes the arguments, "
-            "so their names were not checked. `runs_locally`: the model provider can run this "
-            "tool itself; the rule makes this deployment run it."
+            "does not narrow the rule. `arguments_unchecked`: nothing describes the arguments, or "
+            "the tool's schema is too long to read, so their names were not checked. A condition "
+            "on a schema that is too long cannot be told either. `runs_locally`: the model "
+            "provider can run this tool itself; the rule makes this deployment run it."
         ),
     )
     created_by_user_id: UUID | None = None

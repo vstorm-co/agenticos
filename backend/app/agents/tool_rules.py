@@ -9,10 +9,10 @@ own; both are matched here, by identities a rename does not change. Nothing here
 reads the database.
 
 **A rule that cannot judge a call applies to it.** An argument may be missing from
-a tool that no longer has it, or hold something other than text, or be too long to
-read. Letting such a call through would make a rule fail exactly where somebody
-found a value it does not understand, so the answer is "cannot be told" and the
-rule acts: an ask asks, a deny denies.
+a tool that no longer has it, or hold something other than text. It, or the tool's
+schema, may be too long to read. Letting such a call through would make a rule fail
+exactly where somebody found a value it does not understand, so the answer is "cannot
+be told" and the rule acts: an ask asks, a deny denies.
 """
 
 import re
@@ -21,7 +21,7 @@ from collections import deque
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from hashlib import sha256
 from posixpath import normpath
 from typing import Annotated, Literal, NamedTuple
@@ -51,6 +51,11 @@ MAX_TEXT_CHARS = 100_000
 MAX_LISTING_WORK = 5_000
 """How much is read and written to list the arguments of one tool, in parts of its schema
 and characters of the list."""
+
+MAX_RULE_WORK = 20_000
+MAX_RULES_WORK = 1_000_000
+"""How much of a tool's schema is read to check one rule, and to check all of them together.
+Past that nothing about an argument can be told."""
 
 MAX_LISTED_VALUES = 2_000
 """How many characters the values of one argument may have together to be listed."""
@@ -398,11 +403,14 @@ def applying(
             read as such.
         parameters: The JSON Schema of the tool's arguments, when it is known.
     """
-    return [
-        covering
-        for covering in rules
-        if covering.covers(source, tool) and _applies(covering.rule, args, parameters)
-    ]
+    covering = [rule for rule in rules if rule.covers(source, tool)]
+    limit = work_per_rule(len(covering))
+    return [found for found in covering if _applies(found.rule, args, _Schema(parameters, limit))]
+
+
+def work_per_rule(rules: int) -> int:
+    """How much each of so many rules may read when they are checked together."""
+    return min(MAX_RULE_WORK, MAX_RULES_WORK // max(rules, 1))
 
 
 def decision_of(rules: Iterable[RuleInForce]) -> ToolRuleDecision | None:
@@ -414,13 +422,14 @@ def decision_of(rules: Iterable[RuleInForce]) -> ToolRuleDecision | None:
 
 
 def argument_problems(
-    when: Sequence[ToolRuleCondition], parameters: JsonSchema | None
+    when: Sequence[ToolRuleCondition], parameters: JsonSchema | None, limit: int = MAX_RULE_WORK
 ) -> list[tuple[str, str]]:
     """The arguments a tool does not have or that hold no text, as `(field, message)`."""
+    schema = _Schema(parameters, limit)
     problems: list[tuple[str, str]] = []
     for at, condition in enumerate(when):
         for index, argument in enumerate(condition.arguments):
-            shape = _Argument(argument, parameters).shape
+            shape = _Argument(argument, schema).shape
             if shape == "missing":
                 message = f"The tool has no argument called {argument}."
             elif shape == "not_text":
@@ -431,10 +440,16 @@ def argument_problems(
     return problems
 
 
-def arguments_unchecked(when: Sequence[ToolRuleCondition], parameters: JsonSchema | None) -> bool:
-    """Whether a condition names an argument that nothing describes, so a typo would show nowhere."""
+def arguments_unchecked(
+    when: Sequence[ToolRuleCondition], parameters: JsonSchema | None, limit: int = MAX_RULE_WORK
+) -> bool:
+    """Whether a typo in an argument would show nowhere.
+
+    Nothing describes the argument, or the schema is too long to read.
+    """
+    schema = _Schema(parameters, limit)
     return any(
-        _Argument(argument, parameters).shape == "unchecked"
+        _Argument(argument, schema).shape == "unchecked"
         for condition in when
         for argument in condition.arguments
     )
@@ -465,7 +480,7 @@ class _SpentError(Exception):
 
 
 class _Work:
-    """What is left of the limit for one tool.
+    """What is left of the limit for one tool or rule.
 
     A server writes the schemas of its tools, and with references a short one describes
     millions of fields and values. So a shape counts every time it is reached.
@@ -475,13 +490,18 @@ class _Work:
         self._left = left
 
     def spend(self, amount: int) -> None:
-        if amount > self._left:
-            raise _SpentError
+        """Take it off, also when it is too much: nothing more is read after that."""
         self._left -= amount
+        if self._left < 0:
+            raise _SpentError
 
     def read(self, schema: JsonSchema) -> None:
-        parts = (schema.get(keyword) for keyword in _KEYWORDS)
-        self.spend(1 + sum(len(part) for part in parts if isinstance(part, (list, Mapping, str))))
+        amount = 1
+        for keyword in _KEYWORDS:
+            part = schema.get(keyword)
+            if isinstance(part, (list, dict, str)):
+                amount += len(part)
+        self.spend(amount)
 
 
 _KEYWORDS = ("$ref", "type", "enum", "anyOf", "oneOf", "allOf", "prefixItems", "properties")
@@ -564,16 +584,12 @@ def _listed_values(schemas: Sequence[JsonSchema]) -> tuple[str, ...] | None:
     return tuple(value for value in values if _is_kept(_RULE_VALUE, value)) or None
 
 
-def _applies(
-    rule: ToolRule, args: Mapping[str, object] | None, parameters: JsonSchema | None
-) -> bool:
-    return all(_holds(condition, args, parameters) is not False for condition in rule.when)
+def _applies(rule: ToolRule, args: Mapping[str, object] | None, schema: _Schema) -> bool:
+    return all(_holds(condition, args, schema) is not False for condition in rule.when)
 
 
 def _holds(
-    condition: ToolRuleCondition,
-    args: Mapping[str, object] | None,
-    parameters: JsonSchema | None,
+    condition: ToolRuleCondition, args: Mapping[str, object] | None, schema: _Schema
 ) -> bool | None:
     """Whether a condition holds for a call; `None` is "cannot be told".
 
@@ -586,7 +602,7 @@ def _holds(
         return None
     unread = found = False
     for name in condition.arguments:
-        values, incomplete = _Argument(name, parameters).read(args)
+        values, incomplete = _Argument(name, schema).read(args)
         unread = unread or incomplete
         for value in values:
             found = True
@@ -739,6 +755,21 @@ def _domain(text: str) -> str | None:
 type _Shape = Literal["text", "not_text", "unchecked", "missing"]
 
 
+class _Schema:
+    """A tool's schema, as far as one rule may read it."""
+
+    def __init__(self, parameters: JsonSchema | None, limit: int) -> None:
+        self.root = parameters or {}
+        self.work = _Work(limit)
+
+    @cached_property
+    def outermost(self) -> list[JsonSchema]:
+        return self.variants([self.root], set())
+
+    def variants(self, schemas: Iterable[object], seen: set[int]) -> list[JsonSchema]:
+        return _variants(schemas, self.root, seen, self.work)
+
+
 class _Argument:
     """One argument path, resolved against the tool's schema.
 
@@ -746,22 +777,29 @@ class _Argument:
     is followed, and a call has to pass under each of them.
     """
 
-    def __init__(self, path: str, parameters: JsonSchema | None) -> None:
+    def __init__(self, path: str, schema: _Schema) -> None:
         self._parts = path.split(".")
         ends = len(self._parts)
-        self._known = bool(parameters)
+        self._known = bool(schema.root)
+        self._too_long = False
         self._declared = [False] * ends
         self._described = [True] + [False] * ends
         self._open = [False] * ends
         self._defaults: dict[tuple[int, int], list[object]] = {}
         self._schemas: list[list[JsonSchema]] = [[] for _ in range(ends + 1)]
-        if parameters:
-            self._schemas[0] = _variants([parameters], parameters, set())
-            for end in range(1, ends + 1):
-                seen: set[int] = set()
-                for start in range(end):
-                    reached = self._describe(start, end)
-                    self._schemas[end] += _variants(reached, parameters, seen)
+        if self._known:
+            try:
+                self._resolve(schema)
+            except _SpentError:
+                self._too_long = True
+
+    def _resolve(self, schema: _Schema) -> None:
+        self._schemas[0] = schema.outermost
+        for end in range(1, len(self._parts) + 1):
+            seen: set[int] = set()
+            for start in range(end):
+                schema.work.spend(len(self._schemas[start]))
+                self._schemas[end] += schema.variants(self._describe(start, end), seen)
 
     def _describe(self, start: int, end: int) -> list[object]:
         """Note what the schemas at `start` say about the key up to `end`; give its schemas."""
@@ -792,7 +830,7 @@ class _Argument:
     @property
     def shape(self) -> _Shape:
         """What the schema says the argument holds."""
-        if not self._known:
+        if not self._known or self._too_long:
             return "unchecked"
         reached = self._schemas[-1]
         if not reached:
@@ -803,6 +841,8 @@ class _Argument:
 
     def read(self, args: Mapping[str, object]) -> tuple[list[str], bool]:
         """The argument's texts in one call, and whether something in it could not be read."""
+        if self._too_long:
+            return [], True
         texts: list[str] = []
         unread = False
         seen = size = 0
@@ -887,7 +927,7 @@ def _listed(schema: JsonSchema) -> list[object] | None:
 
 
 def _variants(
-    schemas: Iterable[object], root: JsonSchema, seen: set[int], work: _Work | None = None
+    schemas: Iterable[object], root: JsonSchema, seen: set[int], work: _Work
 ) -> list[JsonSchema]:
     """Every shape the schemas allow, through references, unions and lists.
 
@@ -901,8 +941,7 @@ def _variants(
         if not isinstance(schema, Mapping) or id(schema) in seen:
             continue
         seen.add(id(schema))
-        if work is not None:
-            work.read(schema)
+        work.read(schema)
         reference = schema.get("$ref")
         if isinstance(reference, str):
             pending.append(_referenced(reference, root))

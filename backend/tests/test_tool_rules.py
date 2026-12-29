@@ -11,6 +11,8 @@ from pydantic import ValidationError
 from app.agents.tool_rules import (
     MAX_LISTED_VALUES,
     MAX_LISTING_WORK,
+    MAX_RULE_WORK,
+    MAX_RULES_WORK,
     MAX_TEXT_CHARS,
     MAX_VALUE_CHARS,
     MAX_VALUES,
@@ -24,6 +26,7 @@ from app.agents.tool_rules import (
     decision_of,
     server_address,
     tool_arguments,
+    work_per_rule,
 )
 from app.schemas.tool_rules import OrganizationToolRuleSpec
 
@@ -87,11 +90,12 @@ def _acts(
     condition: dict[str, Any],
     args: Mapping[str, Any] | None,
     schema: Mapping[str, Any] | None = SCHEMA,
+    decision: str = "ask",
 ) -> bool:
-    decision = decide(
-        [RuleInForce(_rule(condition))], ToolSource("platform"), "send", args, parameters=schema
-    )
-    return decision == "ask"
+    rule = RuleInForce(_rule(condition, decision=decision))
+    decided = decide([rule], ToolSource("platform"), "send", args, parameters=schema)
+    assert decided in (None, decision)
+    return decided is not None
 
 
 OUTSIDE = _condition("emails_outside", "acme.com", on=["to", "cc"])
@@ -508,25 +512,29 @@ class TestWhatCannotBeTold:
         assert not _acts(inside, {"reply_to": None})
         assert _acts(outside, {})
 
+    @pytest.mark.parametrize("decision", ["ask", "deny"])
     @pytest.mark.parametrize("order", [1, -1])
-    def test_every_default_counts_where_the_tool_takes_several_shapes(self, order: int) -> None:
+    def test_every_default_counts_where_the_tool_takes_several_shapes(
+        self, order: int, decision: str
+    ) -> None:
         shapes = [
             {"type": "object", "properties": {"to": {"type": "string", "default": default}}}
             for default in ("me@acme.com", "x@other.com")
         ][::order]
         schema = {"type": "object", "properties": {"message": {"anyOf": shapes}}}
-        both = _condition("not_matches", "me@acme.com", "x@other.com", on="message.to")
+
+        def acts(args: dict[str, Any], test: str, *values: str) -> bool:
+            condition = _condition(test, *values, on="message.to")
+            return _acts(condition, args, schema=schema, decision=decision)
 
         for args in ({"message": {}}, {"message": {"to": None}}):
-            for domain in ("acme.com", "other.com"):
-                outside = _condition("emails_outside", domain, on="message.to")
-                assert _acts(outside, args, schema=schema)
-            for default in ("me@acme.com", "x@other.com"):
-                assert _acts(_condition("matches", default, on="message.to"), args, schema=schema)
-            assert not _acts(both, args, schema=schema)
-        given = {"message": {"to": "ann@acme.com"}}
-        inside = _condition("emails_outside", "acme.com", on="message.to")
-        assert not _acts(inside, given, schema=schema)
+            assert acts(args, "emails_outside", "acme.com")
+            assert acts(args, "emails_outside", "other.com")
+            assert acts(args, "matches", "me@acme.com")
+            assert acts(args, "matches", "x@other.com")
+            assert not acts(args, "matches", "ann@acme.com")
+            assert not acts(args, "not_matches", "me@acme.com", "x@other.com")
+        assert not acts({"message": {"to": "ann@acme.com"}}, "emails_outside", "acme.com")
 
     @pytest.mark.parametrize("test", ["matches", "not_matches"])
     def test_an_argument_the_tool_no_longer_has_cannot_be_told(self, test: str) -> None:
@@ -608,7 +616,7 @@ class TestNestedArguments:
         assert arguments_unchecked(_rule(condition).when, {"type": kind})
 
     def test_schemas_that_refer_to_each_other_do_not_multiply(self) -> None:
-        names = [f"V{index}" for index in range(300)]
+        names = [f"V{index}" for index in range(100)]
         every = {"anyOf": [{"$ref": f"#/$defs/{name}"} for name in names]}
         schema = {
             "$ref": "#/$defs/V0",
@@ -877,6 +885,84 @@ class TestListingArguments:
         assert found.incomplete
         assert 1 < len(found.listed) < 500
         assert [argument.path for argument in found.listed[:2]] == ["text", "f0.text"]
+
+
+class TestASchemaTooLongToRead:
+    LONG: Mapping[str, Any] = {"anyOf": [{"properties": {"to": {}}} for _ in range(MAX_RULE_WORK)]}
+
+    @pytest.mark.parametrize("decision", ["ask", "deny"])
+    @pytest.mark.parametrize("args", [{}, {"to": "ann@acme.com"}, {"to": None}, {"cc": "x"}])
+    def test_the_rule_applies_to_every_call(self, args: dict[str, Any], decision: str) -> None:
+        inside = _condition("emails_outside", "acme.com")
+
+        assert _acts(inside, args, schema=self.LONG, decision=decision)
+        assert _acts(_condition("matches", "x"), args, schema=self.LONG, decision=decision)
+
+    def test_a_rule_can_be_saved_and_says_that_nothing_was_checked(self) -> None:
+        when = _rule(_condition("matches", "x", on=["to", "renamed"])).when
+
+        assert argument_problems(when, self.LONG) == []
+        assert arguments_unchecked(when, self.LONG)
+
+    def test_an_argument_is_read_whole_or_not_at_all(self) -> None:
+        when = _rule(_condition("matches", "x", on="message.recipients.address")).when
+
+        unchecked = [arguments_unchecked(when, SCHEMA, limit) for limit in range(200)]
+
+        assert unchecked[0]
+        assert not unchecked[-1]
+        assert unchecked == sorted(unchecked, reverse=True)
+        assert all(argument_problems(when, SCHEMA, limit) == [] for limit in range(200))
+
+    def test_no_rule_takes_from_another(self) -> None:
+        long = [{"properties": {"a": {"$ref": "#/$defs/E"}}} for _ in range(800)]
+        fields = {"a": {"$ref": "#/$defs/E"}, "to": {"type": "string"}}
+        schema = {"type": "object", "properties": fields, "$defs": {"E": {"anyOf": long}}}
+        slow = RuleInForce(_rule(_condition("matches", "x", on=".".join("a" * 10))))
+        quick = RuleInForce(_rule(_condition("matches", "x")))
+
+        for rules in ([*[slow] * 9, quick], [quick, *[slow] * 9]):
+            args = {"to": "y", "a": {}}
+            applied = applying(rules, ToolSource("platform"), "send", args, parameters=schema)
+            assert applied == [slow] * 9
+
+    def test_the_limit_is_for_all_rules_of_a_tool(self) -> None:
+        most = MAX_RULES_WORK // MAX_RULE_WORK
+
+        assert [work_per_rule(rules) for rules in (0, 1, most)] == [MAX_RULE_WORK] * 3
+        assert work_per_rule(most * 4) * most * 4 == MAX_RULES_WORK
+
+    def test_every_argument_counts_the_shapes_it_is_looked_for_in(self) -> None:
+        names = [f"to{number}" for number in range(10)]
+        fields = {"properties": {name: {"type": "string"} for name in names}}
+        schema = {"anyOf": [dict(fields) for _ in range(MAX_RULE_WORK // 20)]}
+
+        assert not arguments_unchecked(_rule(_condition("matches", "x", on="to0")).when, schema)
+        assert arguments_unchecked(_rule(_condition("matches", "x", on=names)).when, schema)
+
+    @staticmethod
+    def _holding_itself(**more: object) -> dict[str, Any]:
+        """Four hundred shapes, each with all of them again in its one field."""
+        shapes = [{"properties": {"a": {"$ref": "#/$defs/E", **more}}} for _ in range(400)]
+        return {"$ref": "#/$defs/E", "$defs": {"E": {"anyOf": shapes}}}
+
+    @pytest.mark.parametrize(
+        "schema",
+        [{"anyOf": [{} for _ in range(5_000)]}, _holding_itself(), _holding_itself(default={})],
+        ids=["shapes", "itself", "defaults"],
+    )
+    def test_a_server_cannot_make_a_save_or_a_call_slow(self, schema: dict[str, Any]) -> None:
+        paths = [".".join(["a"] * 9 + [f"x{number}"]) for number in range(100)]
+        when = [_condition("matches", "x", on=paths[at : at + 10]) for at in range(0, 100, 10)]
+        rule = _rule(*when)
+        rules = [RuleInForce(rule)] * 200
+        started = time.perf_counter()
+
+        argument_problems(rule.when, schema)
+        arguments_unchecked(rule.when, schema)
+        applying(rules, ToolSource("platform"), "send", {"a": [{}] * 100}, parameters=schema)
+
+        assert time.perf_counter() - started < 5
 
 
 class TestTheShape:

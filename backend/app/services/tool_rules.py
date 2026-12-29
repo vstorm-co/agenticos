@@ -37,6 +37,7 @@ from app.agents.tool_rules import (
     argument_problems,
     arguments_unchecked,
     server_address,
+    work_per_rule,
 )
 from app.core.audit import record_audit
 from app.core.exceptions import BadRequestError, NotFoundError
@@ -266,7 +267,7 @@ async def _target(rule: OrganizationToolRuleSpec, connection: McpConnection | No
 
 
 def _warnings(
-    rule: OrganizationToolRuleSpec, target: _Target, *, server_removed: bool
+    rule: OrganizationToolRuleSpec, target: _Target, *, server_removed: bool, limit: int
 ) -> list[ToolRuleWarning]:
     warnings: list[ToolRuleWarning] = []
     if server_removed:
@@ -275,9 +276,9 @@ def _warnings(
         warnings.append("tool_unchecked")
     if target.exists is False:
         warnings.append("tool_unknown")
-    elif argument_problems(rule.when, target.parameters):
+    elif argument_problems(rule.when, target.parameters, limit):
         warnings.append("argument_unknown")
-    elif arguments_unchecked(rule.when, target.parameters):
+    elif arguments_unchecked(rule.when, target.parameters, limit):
         warnings.append("arguments_unchecked")
     if target.provider_runs_it:
         warnings.append("runs_locally")
@@ -335,7 +336,10 @@ def _columns(rule: OrganizationToolRuleSpec, server: _Server | None) -> RuleColu
 
 
 async def _read(
-    found: RuleWithServers, connection: McpConnection | None, service: CatalogEntry | None
+    found: RuleWithServers,
+    connection: McpConnection | None,
+    service: CatalogEntry | None,
+    limit: int,
 ) -> ToolRuleRead:
     row = found.rule
     rule = stored_rule(row)
@@ -352,6 +356,7 @@ async def _read(
             rule,
             await _target(rule, connection),
             server_removed=row.connection_id is not None and connection is None,
+            limit=limit,
         ),
         created_by_user_id=row.created_by_user_id,
         created_at=row.created_at,
@@ -372,11 +377,13 @@ async def _read_all(
     services = await mcp_catalog.entries_for(
         db, {row.catalog_key for row in rows if row.catalog_key}, organization_id=organization_id
     )
+    limit = work_per_rule(len(found))
     return [
         await _read(
             one,
             connections.get(one.rule.connection_id) if one.rule.connection_id else None,
             services.get(one.rule.catalog_key or ""),
+            limit,
         )
         for one in found
     ]
