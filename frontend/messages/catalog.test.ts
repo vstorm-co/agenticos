@@ -568,6 +568,25 @@ describe.each([
   });
 });
 
+it.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["tr", tr],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+])("%s reads out a conversation's cost in the currency it arrives in", (locale, catalog) => {
+  const t = createTranslator({ locale, messages: catalog.chat.usage });
+
+  expect(t("threadTotal", { cost: "€0.42" })).toBe("€0.42");
+  expect(t("threadTotalPartial", { cost: "€0.42" })).toBe("≥ €0.42");
+});
+
 it("names Ukrainian breadcrumb navigation accessibly", () => {
   const t = createTranslator({ locale: "uk", messages: uk });
   expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
