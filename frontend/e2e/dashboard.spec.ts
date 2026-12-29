@@ -257,6 +257,49 @@ test.describe("Dashboard", () => {
     }
   });
 
+  for (const [labels, step, shape] of [
+    ["dates", 86_400, /^\d+-\d+$/],
+    ["dates with an hour", 10_800, /^\d+\/\d+, \d+:\d+ [AP]M$/],
+  ] as const) {
+    test(`shows the first and the last label under a chart in full, for ${labels}`, async ({
+      page,
+    }) => {
+      const end = Date.parse("2026-12-29T00:00:00Z");
+      const buckets = Array.from({ length: 30 }, (_, index) => ({
+        start: new Date(end - (29 - index) * step * 1000).toISOString(),
+        runs: index % 7,
+        completed: index % 7,
+        cost_usd: "0",
+      }));
+      await page.route(/\/api\/stats\/usage(?:\?|$)/, async (route) => {
+        const usage = (await (await route.fetch()).json()) as UsageStats;
+        await route.fulfill({
+          json: { ...usage, total_runs: 90, timeline: { step_seconds: step, buckets } },
+        });
+      });
+      await page.route("**/api/me/dashboard-layout", (route) =>
+        route.fulfill({ json: { entries: [{ widget: "runs", span: "s6", rows: "r3" }] } }),
+      );
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.goto("/dashboard?view=org");
+        const chart = page.locator(".dash-widget .recharts-surface").first();
+        const ticks = chart.locator("text").filter({ hasText: shape });
+        await expect(ticks.first()).toBeVisible();
+        const room = async () => {
+          const [drawn, first, last] = [
+            await chart.boundingBox(),
+            await ticks.first().boundingBox(),
+            await ticks.last().boundingBox(),
+          ];
+          if (!drawn || !first || !last) return -1;
+          return Math.min(first.x - drawn.x, drawn.x + drawn.width - last.x - last.width);
+        };
+        await expect.poll(room).toBeGreaterThanOrEqual(0);
+      }
+    });
+  }
+
   test("waits for the complete opening while preserving the dashboard header", async ({ page }) => {
     for (const width of [1440, 390]) {
       let release: (() => void) | undefined;
