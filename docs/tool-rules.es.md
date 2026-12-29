@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "8d29b704576f"
+source_sha: "a8a0d47f1e50"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -162,7 +162,7 @@ Para que una parte siga funcionando, nombra esos elementos en `keep` al guardar:
     "tool": "send_email"
   },
   "keep": [
-    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "token": "..."}
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
   ]
 }
 ```
@@ -321,7 +321,8 @@ El creador de una rutina o quien edita un workflow a menudo no puede dar su cons
 Puede pedírselo a quienes sí pueden: `POST` a la dirección de la lista con `/request` al
 final, desde una sesión iniciada en la consola. Quien tiene `approvals:decide` y puede abrir
 el agent o el workflow recibe una notificación que dice quién lo pide, las herramientas y la
-rutina o el workflow. No muestra las condiciones de la regla.
+rutina o el workflow. No muestra las condiciones de la regla. Quien pierde uno de los dos
+permisos deja de verla.
 
 Por la misma lista se pregunta una vez al día, y un miembro puede pedir 10 veces por hora.
 Cuando no hay nada que consentir, o nadie a quien pedírselo, la petición se rechaza y
@@ -343,6 +344,10 @@ conexión de prueba, el consentimiento es para esa conexión.
 
 La lista muestra el host del servidor también en la cuenta personal de un creador, para que
 quien decide sepa adónde van los datos. No muestra el nombre de la cuenta.
+
+La [revisión de acceso](governance.md#routine-access) de la rutina dice qué cuentas
+personales del creador, y qué herramientas de ellas, puede usar la rutina. Las demás no
+aparecen en la lista ni en una vista previa, porque ninguna ejecución las llama.
 
 ## Qué queda registrado { #what-is-recorded }
 
