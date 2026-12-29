@@ -411,6 +411,7 @@ class TestProviderCatalog:
             ("hopscotch", "https://api.hopscotchlabs.ai/v1/"),
             ("voight", "https://gateway.voight.xyz/v1/"),
             ("trustedrouter", "https://api.trustedrouter.com/v1/"),
+            ("xindu", "https://xindu.xyz/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -434,6 +435,7 @@ class TestProviderCatalog:
             "hopscotch",
             "voight",
             "trustedrouter",
+            "xindu",
         }
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
@@ -466,6 +468,61 @@ class TestProviderCatalog:
             BadRequestError, match=re.escape(f"{PROVIDERS[provider].name} requires a vault")
         ):
             build_model(ResolvedCredential(provider=provider, secret=NoSecret()), "m")
+
+    @pytest.mark.anyio
+    async def test_xindu_uses_responses_with_the_selected_key_and_model(self) -> None:
+        from pydantic_ai import Agent
+
+        from app.agents.profile_pricing import PriceRequiredModel
+
+        model_id = "gpt-6.3-astra"
+
+        def respond(request: httpx2.Request) -> httpx2.Response:
+            assert request.method == "POST"
+            assert str(request.url) == "https://xindu.xyz/v1/responses"
+            assert request.headers["Authorization"] == "Bearer selected-key"
+            body = json.loads(request.content)
+            assert body["model"] == model_id
+            assert body["store"] is False
+            return httpx2.Response(
+                200,
+                json={
+                    "id": "resp_test",
+                    "object": "response",
+                    "created_at": 1,
+                    "model": model_id,
+                    "status": "completed",
+                    "output": [
+                        {
+                            "type": "message",
+                            "id": "msg_test",
+                            "role": "assistant",
+                            "status": "completed",
+                            "content": [
+                                {"type": "output_text", "text": "Hello", "annotations": []}
+                            ],
+                        }
+                    ],
+                    "usage": {"input_tokens": 2, "output_tokens": 1, "total_tokens": 3},
+                },
+            )
+
+        credential = ResolvedCredential(
+            provider="xindu",
+            secret=ApiKeySecret(api_key="selected-key"),
+            api=PROVIDERS["xindu"].default_api(None),
+        )
+        model = build_model(credential, model_id)
+        assert isinstance(model, PriceRequiredModel)
+        responses = model.wrapped
+        assert isinstance(responses, OpenAIResponsesModel)
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as client:
+            responses._provider._client = responses.client.with_options(
+                http_client=client, max_retries=0
+            )
+            result = await Agent(model).run("Say hello")
+        assert result.output == "Hello"
+        assert result.response.provider_name == "xindu"
 
     def test_worldrouter_preserves_the_catalog_routing_suffix_for_inference(self) -> None:
         credential = ResolvedCredential(
@@ -691,6 +748,8 @@ class TestProviderCatalog:
         [
             ("openai", None, "responses"),
             ("openai", "https://eu.api.openai.com/v1", "chat"),
+            ("xindu", None, "responses"),
+            ("xindu", "https://gateway.example/v1", "chat"),
             ("azure", None, "chat"),
             ("anthropic", None, None),
             ("anthropic", "https://gateway.example.com", None),
@@ -715,6 +774,7 @@ class TestProviderCatalog:
             "system-one": ("decisions",),
             "azure": ("responses", "chat"),
             "stav": ("responses", "chat"),
+            "xindu": ("responses", "chat"),
             "openai_compatible": ("chat",),
         }
 

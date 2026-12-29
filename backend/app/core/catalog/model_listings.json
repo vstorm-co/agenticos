@@ -335,6 +335,13 @@
     "context_field": "context_length",
     "modalities_path": "architecture.output_modalities"
   },
+  "xindu": {
+    "url": "https://xindu.xyz/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

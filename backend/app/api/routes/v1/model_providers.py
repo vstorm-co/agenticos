@@ -437,6 +437,9 @@ async def list_provider_models(
     regional = PROVIDERS.get(provider)
     if region is not None and (regional is None or region not in regional.regions):
         raise refused_field("region", f"{provider} takes no region {region!r}")
+    if provider == "xindu" and base_url is None and secret_id is None:
+        # The catalog belongs to the selected account, never an implicit organization key.
+        return ProviderModelList(items=[], total=0, source="unlisted")
     if provider == "subscription_accounts":
         # The caller's own signed-in accounts decide what the gateway serves;
         # somebody who signed in to none sees nothing to pick from.

@@ -125,6 +125,7 @@ describe("ProviderIcon", () => {
     "hopscotch",
     "voight",
     "trustedrouter",
+    "xindu",
     "typesafe",
     "system-one",
   ])("draws a visible mark instead of a letter for %s", (provider) => {

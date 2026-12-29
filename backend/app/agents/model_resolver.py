@@ -489,6 +489,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "hopscotch": "https://api.hopscotchlabs.ai/v1",
     "voight": "https://gateway.voight.xyz/v1",
     "trustedrouter": "https://api.trustedrouter.com/v1",
+    "xindu": "https://xindu.xyz/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -513,6 +514,7 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "hopscotch",
         "voight",
         "trustedrouter",
+        "xindu",
     }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
@@ -607,6 +609,13 @@ PROVIDERS: dict[str, ProviderSpec] = {
             "TrustedRouter",
             base_url_param="base_url",
             model_prefix="openai-chat",
+        ),
+        _api_key(
+            "xindu",
+            "Xindu",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+            native_api="responses",
         ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),

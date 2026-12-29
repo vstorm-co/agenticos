@@ -115,6 +115,18 @@ Two things are versioned separately from this file and worth knowing about:
   default endpoint or your own URL. The model picker reads its public list
   before a key is stored. Set token prices on the profile to use a spending
   limit.
+### Added
+
+- Choose [Xindu](docs/models.md#hosted) in a model profile and list models with
+  its vault key. Profiles use Responses by default and offer Chat Completions.
+  Set token prices on the profile for runs with a dollar limit.
+
+### Fixed
+
+- Refreshing a model list that now returns no models clears its old suggestions.
+  The next lookup asks the provider again, keeping other keys' lists intact.
+- The chat model picker lists models at a saved gateway's custom endpoint with
+  the selected key. It waits for the profile before requesting the catalog.
 
 ## [1.134.0] - 2026-12-25
 
