@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Generator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from typing import Literal
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx2
@@ -97,6 +98,7 @@ async def _call(
         {"delay_seconds": 6},
         ask_first=not write,
         recorded_read_only=not write,
+        before_call=AsyncMock(),
     )
 
 
