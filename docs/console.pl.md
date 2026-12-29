@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "dc6e6c33025d"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -980,6 +980,13 @@ akcji narzędzia. Aktualizacje gotowości i odtworzenie strumienia po ponownym p
 go nie otwierają. Lista rozmów zachowuje ręczny wybór. Na telefonie panel zajmuje cały ekran. Własna przeglądarka dopasowuje się do panelu,
 gdy nikt inny nią nie steruje. Podczas pracy agenta lub sterowania przez inną osobę
 obraz zachowuje proporcje.
+
+**Podglądy działających aplikacji.** Gdy agent otwiera [podgląd na żywo](sandbox.md#live-app-previews)
+aplikacji, którą uruchamia, jego odpowiedź pokazuje kartę, a aplikacja otwiera
+się w karcie **Podgląd** obok transkryptu. Pasek nad aplikacją wybiera jeden z
+podglądów rozmowy, pokazuje stan, odświeża ramkę, otwiera aplikację w nowej
+karcie i zamyka podgląd. Zatrzymany lub nieudany podgląd proponuje poproszenie
+agenta o ponowne uruchomienie aplikacji.
 
 Karty stron w przeglądarce używają tych samych ikon witryn co linki w odpowiedzi.
 Każda odpowiedź zachowuje jeden mały link na kartę przeglądarki, z ikoną strony,

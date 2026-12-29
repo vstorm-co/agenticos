@@ -1,5 +1,5 @@
 ---
-source_sha: "f4341afdd7be"
+source_sha: "2880789a4df1"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -849,10 +849,14 @@ Sie ist doppelt ausgeschaltet, und beides muss eingeschaltet sein:
 eigenen Container: ein `service`-Workspace mit Scope `conversation`, außerhalb
 eines Projekts, kein isolierter Run. Überall sonst erfährt der Agent, dass
 Vorschauen nur im Webchat angezeigt werden. Pro Sandbox eines Gesprächs ist eine
-Vorschau offen; eine weitere zu öffnen schließt die erste. Eine Vorschau bleibt
-`SANDBOX_PREVIEW_TTL_SECONDS` lang offen, standardmäßig eine Stunde, und endet
-früher, wenn der Server stoppt, die Sandbox in den Ruhezustand geht oder jemand
-sie im Tab schließt.
+Vorschau offen. Eine weitere zu öffnen ersetzt die erste, sobald `sandboxd` den
+neuen Port angenommen hat; ein Port, den es nicht bedient, lässt die offene
+Vorschau, wie sie ist, und der Agent erfährt, welche Ports es bedient. Eine
+Vorschau bleibt `SANDBOX_PREVIEW_TTL_SECONDS` lang offen, standardmäßig eine
+Stunde, und endet früher, wenn die Sandbox stoppt oder in den Ruhezustand geht
+oder jemand sie im Tab schließt. Ein Entwicklungsserver, der nicht mehr
+lauscht, erscheint als Fehler, und der Tab zeigt die App wieder, sobald der
+Server auf seinem Port antwortet.
 
 **Wer sie sieht.** Personen, die in diesem Gespräch einen Zug machen können und
 an der Konsole angemeldet sind. Der Tab hält nie die Session der Konsole: Er
@@ -867,14 +871,34 @@ WebSocket und eine Antwort, die noch fließt, etwa ein Event-Stream, werden alle
 eine Impersonation-Session kann keine öffnen, auflisten oder schließen.
 
 **Was die App bekommt und was nicht.** Jede Vorschau hat einen eigenen Host auf
-der Vorschau-Site, sodass zwei Vorschauen nie Cookies oder Speicher teilen und
-keine sie mit der Konsole teilt. Bevor eine Anfrage den Entwicklungsserver
-erreicht, entfernt die API ihre Header `Cookie` und `Authorization`, den
-API-Key-Header und alles, was an `sandboxd` adressiert ist, und lehnt eine
-Anfrage oder einen WebSocket ab, den die Seite einer anderen Site gestartet hat.
-Aus der Antwort entfernt sie Cookies, die für
-eine weitere Domain gesetzt sind, und lehnt eine Weiterleitung auf eine andere
-Site ab. Die App kann nur von der Konsole eingebettet werden.
+der Vorschau-Site, und diese Site liegt auf einer anderen registrierbaren
+Domain als die Konsole, sodass kein Cookie der Konsole eine Vorschau erreicht.
+Das eigene Anmelde-Cookie der Vorschau gilt nur auf ihrem einen Host. Die
+Vorschauen teilen sich aber eine Site: Das Skript einer Seite kann ein Cookie
+für die ganze Vorschau-Site setzen, das andere Vorschauen dann bekommen, also
+sollte eine App keine Geheimnisse in ihren Cookies halten.
+
+Bevor eine Anfrage den Entwicklungsserver erreicht, nimmt die API ihr eigenes
+Cookie aus `Cookie`, sodass die App nur die Cookies zurückbekommt, die sie
+selbst gesetzt hat. Sie entfernt `Authorization`, den API-Key-Header und alles,
+was an `sandboxd` adressiert ist, und sendet `Origin` als
+`http://localhost:<port>`, die Adresse, die die App als ihren Host bekommt,
+sodass ein Framework, das beide vergleicht, ein abgeschicktes Formular annimmt.
+Sie lehnt eine Anfrage oder einen WebSocket ab, den die Seite einer anderen Site
+gestartet hat.
+
+Aus der Antwort entfernt sie Cookies, die für eine weitere Domain
+gesetzt sind, lehnt eine Weiterleitung auf eine andere Site ab und markiert die
+Antwort als `private`, sodass ein geteilter Cache nichts davon speichert. Die
+App kann nur von der Konsole eingebettet werden.
+
+**Grenzen.** Ein Anfragekörper oder eine WebSocket-Nachricht hat höchstens
+8 MiB, die Anfrage-Header 16 KiB. Ein API-Prozess leitet 16 Anfragen einer
+Vorschau gleichzeitig weiter; weitere warten bis zu 15 Sekunden auf ihren Platz
+und bekommen dann 429 mit `Retry-After`. Die App hat 120 Sekunden, um mit einer
+Antwort zu beginnen. Eine Antwort oder ein Upload, der abbricht, wird
+abgebrochen und nicht beendet, sodass keine Seite eine halbe Datei für eine
+ganze hält.
 
 ## Wie lange irgendetwas überlebt { #how-long-anything-survives }
 

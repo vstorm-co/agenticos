@@ -961,6 +961,13 @@ conversation list keeps your manual choice. On a phone the panel fills the scree
 available panel while nobody else is driving; during agent work or another person's
 control, its image keeps its proportions.
 
+**Live app previews.** When an agent opens a [live preview](sandbox.md#live-app-previews)
+of an app it runs, its answer shows a card, and the app opens in a **Preview**
+tab beside the transcript. The bar above the app chooses between the
+conversation's previews, shows the state, refreshes the frame, opens the app in
+a new tab and closes the preview. A stopped or failed preview offers to ask the
+agent to restart the app.
+
 Browser page tabs use the same site icons as the answer's links. Each answer keeps
 one compact page link per browser tab, with the site icon, title and domain. Navigation updates that link instead of adding another card. Opening it
 returns to the same browser panel. Intermediate narration and tool steps share one

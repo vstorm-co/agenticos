@@ -777,10 +777,13 @@ It is off twice over, and both have to be on:
 **Where a preview works.** Only in web chat, in a conversation that has its own
 container: a `service` workspace with `conversation` scope, outside a project,
 not an isolated run. Anywhere else, the agent is told previews are shown only
-in web chat. One preview is open per conversation's sandbox; opening another
-closes the first. A preview stays open for `SANDBOX_PREVIEW_TTL_SECONDS`, an
-hour by default, and ends earlier when the server stops, the sandbox sleeps or
-someone closes it from the tab.
+in web chat. One preview is open per conversation's sandbox. Opening another
+replaces the first once `sandboxd` has taken the new port; a port it does not
+serve leaves the open preview as it is, and the agent is told which ports it
+serves. A preview stays open for `SANDBOX_PREVIEW_TTL_SECONDS`, an hour by
+default, and ends earlier when the sandbox stops or sleeps, or someone closes
+it from the tab. A dev server that stops listening shows as an error, and the
+tab shows the app again once the server answers on its port.
 
 **Who sees it.** People who can take a turn in that conversation, signed in to
 the console. The tab never holds the console's session: it gets a one-minute
@@ -794,13 +797,29 @@ seconds. An API key cannot open a preview, and an impersonation session cannot
 open, list or close one.
 
 **What the app gets, and what it does not.** Each preview has a host of its own
-on the preview site, so two previews never share cookies or storage, and none
-share them with the console. Before a request reaches the dev server, the API
-removes its `Cookie` and `Authorization` headers, the API key header and
-anything addressed to `sandboxd`, and it refuses a request or WebSocket that
-another site's page started. From the answer it removes cookies set for a wider
-domain, and it refuses a redirect to another site. The app can be framed only by
-the console.
+on the preview site, and that site is on a registrable domain apart from the
+console's, so no console cookie reaches a preview. The preview's own sign-in
+cookie is valid on its one host. The previews share one site, though: a page's
+script can set a cookie for the whole preview site, and other previews then
+receive it, so an app should keep secrets out of its cookies.
+
+Before a request reaches the dev server, the API takes its own cookie out of
+`Cookie`, so the app gets back only the cookies it set. It removes
+`Authorization`, the API key header and anything addressed to `sandboxd`, and it
+sends `Origin` as `http://localhost:<port>`, the address the app is given as
+its host, so a framework that compares the two accepts a form post. It refuses
+a request or WebSocket that another site's page started.
+
+From the answer it
+removes cookies set for a wider domain, refuses a redirect to another site and
+marks the response `private`, so a shared cache stores none of it. The app can
+be framed only by the console.
+
+**Limits.** A request body or a WebSocket message is at most 8 MiB, and the
+request headers 16 KiB. One API process relays 16 requests of a preview at a
+time; more wait up to 15 seconds for a turn, then get a 429 with `Retry-After`.
+The app has 120 seconds to start an answer. A response or an upload that breaks
+off is aborted, not ended, so neither side takes half a file for a whole one.
 
 ## How long anything survives
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "bc9888ca51e9"
+source_sha: "49b9e815ef25"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -602,6 +602,45 @@ stattdessen oder zusätzlich auf einer eigenen Maschine:
     also vom nächsten Deploy weggenommen, wobei die Codeausführung eines Agents aus
     Gründen fehlschlug, die weit weg vom auslösenden Deploy lagen (#1506). Deshalb
     liest das Skript den Token, statt ein Flag entgegenzunehmen.
+
+### Live-Vorschauen von Apps ausliefern { #live-app-previews }
+
+[Live-Vorschauen von Apps](sandbox.md#live-app-previews) bleiben aus, bis Sie
+`SANDBOX_PREVIEW_BASE_URL` setzen. Die API liefert jede Vorschau auf einem
+eigenen Host aus, `<32 Hexadezimalzeichen>.preview.example.net`, daher braucht
+der Proxy drei weitere Dinge:
+
+- Einen Wildcard-DNS-Eintrag, `*.preview.example.net A 203.0.113.10`, in einer
+  registrierbaren Domain, getrennt von der der Konsole, der API und von
+  `ARTIFACT_ORIGIN`. Der Start lehnt eine ab, die sie teilt.
+- Ein Wildcard-Zertifikat. Let's Encrypt stellt es nur über eine
+  DNS-01-Challenge aus, und das mitgelieferte Traefik nutzt HTTP-01, also fügen
+  Sie einen DNS-01-Resolver für Ihren DNS-Anbieter hinzu oder bringen das
+  Zertifikat selbst mit.
+- Eine Route von diesen Hosts zur API, dem Dienst, den `API_DOMAIN` erreicht.
+
+Mit Traefik gehört die Route in `traefik/dynamic.yml`, die ein Deploy nicht
+ändert. `dns` steht für den DNS-01-Resolver, den Sie hinzugefügt haben:
+
+```yaml
+http:
+  routers:
+    agenticos-previews:
+      rule: "HostRegexp(`^[0-9a-f]{32}\\.preview\\.example\\.net$`)"
+      entryPoints: [websecure]
+      service: agenticos-api@docker
+      tls:
+        certResolver: dns
+        domains:
+          - main: "*.preview.example.net"
+```
+
+Mit Nginx kopieren Sie den `server`-Block der API, setzen
+`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` und das
+Wildcard-Zertifikat und behalten seine WebSocket-Upgrade-Header. Ein
+Anfragekörper einer Vorschau hat höchstens 8 MiB. Setzen Sie dann
+`SANDBOX_PREVIEW_BASE_URL` in `backend/.env`, das API und Konsole beide lesen,
+und deployen Sie.
 
 ## Eine Änderung deployen { #deploying-a-change }
 

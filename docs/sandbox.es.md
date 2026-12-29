@@ -1,5 +1,5 @@
 ---
-source_sha: "f4341afdd7be"
+source_sha: "2880789a4df1"
 ---
 
 # La sandbox { #the-sandbox }
@@ -826,11 +826,14 @@ Está desactivada por partida doble, y las dos cosas tienen que estar activadas:
 que tiene su propio contenedor: un workspace `service` con ámbito
 `conversation`, fuera de un proyecto, que no sea un run aislado. En cualquier
 otro sitio, al agent se le dice que las vistas previas solo se muestran en el
-chat web. Hay una vista previa abierta por sandbox de conversación; abrir otra
-cierra la primera. Una vista previa sigue abierta durante
-`SANDBOX_PREVIEW_TTL_SECONDS`, una hora por defecto, y termina antes cuando el
-servidor se detiene, la sandbox se suspende o alguien la cierra desde la
-pestaña.
+chat web. Hay una vista previa abierta por sandbox de conversación. Abrir otra
+sustituye a la primera en cuanto `sandboxd` acepta el nuevo puerto; un puerto
+que no sirve deja la vista previa abierta como está, y al agent se le dice qué
+puertos sirve. Una vista previa sigue abierta durante
+`SANDBOX_PREVIEW_TTL_SECONDS`, una hora por defecto, y termina antes cuando la
+sandbox se detiene o se suspende, o alguien la cierra desde la pestaña. Un
+servidor de desarrollo que deja de escuchar aparece como error, y la pestaña
+vuelve a mostrar la aplicación cuando el servidor responde en su puerto.
 
 **Quién la ve.** Las personas que pueden tomar un turno en esa conversación, con
 sesión iniciada en la consola. La pestaña nunca guarda la sesión de la consola:
@@ -845,14 +848,33 @@ a comprobar cada 30 segundos. Una clave API no puede abrir una vista previa, y
 una sesión de suplantación no puede abrirla, listarla ni cerrarla.
 
 **Qué recibe la aplicación y qué no.** Cada vista previa tiene un host propio en
-el sitio de vistas previas, así que dos vistas previas nunca comparten cookies ni
-almacenamiento, y ninguna los comparte con la consola. Antes de que una petición
-llegue al servidor de desarrollo, la API le quita las cabeceras `Cookie` y
-`Authorization`, la cabecera de la clave API y todo lo dirigido a `sandboxd`, y
-rechaza una petición o un WebSocket que inició la página de otro sitio. De la
-respuesta quita las
-cookies fijadas para un dominio más amplio, y rechaza una redirección a otro
-sitio. Solo la consola puede enmarcar la aplicación.
+el sitio de vistas previas, y ese sitio está en un dominio registrable distinto
+del de la consola, así que ninguna cookie de la consola llega a una vista
+previa. La cookie de acceso propia de la vista previa solo vale en su único
+host. Pero las vistas previas comparten un sitio: el script de una página puede
+fijar una cookie para todo el sitio de vistas previas, y las demás vistas
+previas la reciben, así que una aplicación no debería guardar secretos en sus
+cookies.
+
+Antes de que una petición llegue al servidor de desarrollo, la API saca su
+propia cookie de `Cookie`, así que la aplicación recibe solo las cookies que
+fijó ella. Quita `Authorization`, la cabecera de la clave API y todo lo
+dirigido a `sandboxd`, y envía `Origin` como `http://localhost:<port>`, la
+dirección que la aplicación recibe como su host, para que un framework que
+compara ambas acepte el envío de un formulario. Rechaza una petición o un
+WebSocket que inició la página de otro sitio.
+
+De la respuesta quita las cookies
+fijadas para un dominio más amplio, rechaza una redirección a otro sitio y
+marca la respuesta como `private`, para que una caché compartida no guarde nada
+de ella. Solo la consola puede enmarcar la aplicación.
+
+**Límites.** El cuerpo de una petición o un mensaje WebSocket tiene como mucho
+8 MiB, y las cabeceras de la petición 16 KiB. Un proceso de la API retransmite
+16 peticiones de una vista previa a la vez; las demás esperan su turno hasta 15
+segundos y luego reciben un 429 con `Retry-After`. La aplicación tiene 120
+segundos para empezar a responder. Una respuesta o una subida que se corta se
+aborta, no se termina, así que ningún lado toma medio archivo por uno entero.
 
 ## Cuánto sobrevive cada cosa { #how-long-anything-survives }
 

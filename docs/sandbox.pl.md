@@ -1,5 +1,5 @@
 ---
-source_sha: "f4341afdd7be"
+source_sha: "2880789a4df1"
 ---
 
 # Sandbox { #the-sandbox }
@@ -804,9 +804,13 @@ Podgląd jest wyłączony podwójnie i oba warunki muszą być spełnione:
 kontener: workspace `service` o zakresie `conversation`, poza projektem, nie
 izolowany run. W każdym innym miejscu agent dostaje informację, że podglądy są
 pokazywane tylko w czacie webowym. Na sandbox rozmowy przypada jeden otwarty
-podgląd; otwarcie kolejnego zamyka pierwszy. Podgląd pozostaje otwarty przez
+podgląd. Otwarcie kolejnego zastępuje pierwszy, gdy `sandboxd` przyjmie nowy
+port; port, którego nie obsługuje, zostawia otwarty podgląd bez zmian, a agent
+dowiaduje się, które porty są obsługiwane. Podgląd pozostaje otwarty przez
 `SANDBOX_PREVIEW_TTL_SECONDS`, domyślnie godzinę, i kończy się wcześniej, gdy
-serwer się zatrzyma, sandbox zostanie uśpiony albo ktoś zamknie podgląd z karty.
+sandbox się zatrzyma lub zostanie uśpiony albo ktoś zamknie podgląd z karty.
+Serwer deweloperski, który przestał nasłuchiwać, jest pokazywany jako błąd, a
+karta znowu pokazuje aplikację, gdy serwer odpowie na swoim porcie.
 
 **Kto go widzi.** Osoby, które mogą wykonać turę w tej rozmowie, zalogowane do
 konsoli. Karta nigdy nie trzyma sesji konsoli: dostaje link ważny przez minutę,
@@ -820,13 +824,32 @@ ponownie co 30 sekund. Klucz API nie może otworzyć podglądu, a sesja
 impersonacji nie może go otworzyć, wyświetlić na liście ani zamknąć.
 
 **Co aplikacja dostaje, a czego nie.** Każdy podgląd ma własny host w witrynie
-podglądów, więc dwa podglądy nigdy nie dzielą cookies ani pamięci przeglądarki, a
-żaden nie dzieli ich z konsolą. Zanim żądanie dotrze do serwera deweloperskiego,
-API usuwa z niego nagłówki `Cookie` i `Authorization`, nagłówek klucza API oraz
-wszystko, co jest adresowane do `sandboxd`, i odrzuca żądanie lub WebSocket
-rozpoczęte przez stronę innej witryny. Z odpowiedzi usuwa cookies ustawione dla
-szerszej domeny i odrzuca przekierowanie do innej witryny. Aplikację może osadzić w ramce
-tylko konsola.
+podglądów, a ta witryna leży w domenie rejestrowalnej innej niż domena konsoli,
+więc żadne cookie konsoli nie trafia do podglądu. Własne cookie logowania
+podglądu jest ważne tylko na jego jednym hoście. Podglądy dzielą jednak jedną
+witrynę: skrypt strony może ustawić cookie dla całej witryny podglądów, a inne
+podglądy je wtedy dostają, więc aplikacja nie powinna trzymać sekretów w
+cookies.
+
+Zanim żądanie dotrze do serwera deweloperskiego, API wyjmuje z `Cookie` własne
+cookie, więc aplikacja dostaje z powrotem tylko cookies, które sama ustawiła.
+Usuwa `Authorization`, nagłówek klucza API i wszystko, co jest adresowane do
+`sandboxd`, a `Origin` wysyła jako `http://localhost:<port>`, adres, który
+aplikacja dostaje jako swój host, więc framework porównujący te dwa przyjmie
+wysłany formularz. Odrzuca żądanie lub WebSocket rozpoczęte przez stronę innej
+witryny.
+
+Z odpowiedzi usuwa cookies ustawione dla szerszej domeny, odrzuca
+przekierowanie do innej witryny i oznacza odpowiedź jako `private`, więc
+współdzielona pamięć podręczna niczego z niej nie przechowuje. Aplikację może
+osadzić w ramce tylko konsola.
+
+**Limity.** Treść żądania lub wiadomość WebSocket ma najwyżej 8 MiB, a nagłówki
+żądania 16 KiB. Jeden proces API przekazuje naraz 16 żądań jednego podglądu;
+kolejne czekają na swoją kolej do 15 sekund, a potem dostają 429 z
+`Retry-After`. Aplikacja ma 120 sekund, żeby zacząć odpowiedź. Odpowiedź lub
+upload, który się urwie, jest przerywany, a nie kończony, więc żadna strona nie
+weźmie połowy pliku za cały.
 
 ## Jak długo cokolwiek przeżywa { #how-long-anything-survives }
 

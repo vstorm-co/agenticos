@@ -29,11 +29,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Apply `0518_sandbox_previews.py`, which adds the `sandbox_previews` table.
-  Nothing changes until you set `SANDBOX_PREVIEW_BASE_URL`, which needs a
-  wildcard DNS record and certificate on a registrable domain separate from the
-  console's and the API's. Startup refuses one that shares it, a sibling host
-  included; see [Configuration](docs/configuration.md#agent-workspaces).
+- Apply `0518_sandbox_previews.py`, which adds the `sandbox_previews` table
+  and a unique constraint on `agent_workspaces (organization_id, id)` that its
+  foreign keys use. Nothing changes until you set `SANDBOX_PREVIEW_BASE_URL`,
+  which needs a wildcard DNS record, a wildcard certificate and a proxy route,
+  on a registrable domain separate from the console's, the API's and
+  `ARTIFACT_ORIGIN`'s. Startup refuses one that shares it, a sibling host
+  included; see [Serving live app previews](docs/deploy.md#live-app-previews).
 
 ## [1.134.0] - 2026-12-25
 
@@ -928,7 +930,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
 - Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
-- Migration `0497_interactions_model_api` adds a nullable
+- Migration `0491_tool_call_ui_visibility` adds a nullable
   `tool_calls.ui_visibility` column. Existing calls stay visible to everyone.
 
 ## [1.125.0] - 2026-12-16

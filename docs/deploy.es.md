@@ -1,5 +1,5 @@
 ---
-source_sha: "bc9888ca51e9"
+source_sha: "49b9e815ef25"
 ---
 
 # Despliega en un servidor { #deploy-to-a-server }
@@ -583,6 +583,44 @@ una máquina propia, en su lugar o a su lado:
     quitó su siguiente despliegue, con la ejecución de código de un agent
     fallando por motivos que no estaban ni cerca del despliegue que lo causó
     (#1506). Por eso el script lee el token en vez de aceptar un flag.
+
+### Servir vistas previas de aplicaciones en vivo { #live-app-previews }
+
+Las [vistas previas de aplicaciones en vivo](sandbox.md#live-app-previews) siguen
+desactivadas hasta que fijas `SANDBOX_PREVIEW_BASE_URL`. La API sirve cada vista
+previa en un host propio, `<32 caracteres hexadecimales>.preview.example.net`,
+así que el proxy necesita tres cosas más:
+
+- Un registro DNS comodín, `*.preview.example.net A 203.0.113.10`, en un dominio
+  registrable distinto del de la consola, del de la API y del de
+  `ARTIFACT_ORIGIN`. El arranque rechaza uno que lo comparta.
+- Un certificado comodín. Let's Encrypt solo lo emite mediante un desafío
+  DNS-01, y el Traefik incluido usa HTTP-01, así que añade un resolver DNS-01
+  para tu proveedor de DNS o aporta tú el certificado.
+- Una ruta de esos hosts a la API, el servicio al que llega `API_DOMAIN`.
+
+Con Traefik, pon la ruta en `traefik/dynamic.yml`, que un despliegue no cambia.
+`dns` representa el resolver DNS-01 que añadiste:
+
+```yaml
+http:
+  routers:
+    agenticos-previews:
+      rule: "HostRegexp(`^[0-9a-f]{32}\\.preview\\.example\\.net$`)"
+      entryPoints: [websecure]
+      service: agenticos-api@docker
+      tls:
+        certResolver: dns
+        domains:
+          - main: "*.preview.example.net"
+```
+
+Con Nginx, copia el bloque `server` de la API, fija
+`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` y el certificado
+comodín, y conserva sus cabeceras de upgrade a WebSocket. El cuerpo de una
+petición de vista previa tiene como mucho 8 MiB. Después fija
+`SANDBOX_PREVIEW_BASE_URL` en `backend/.env`, que leen tanto la API como la
+consola, y despliega.
 
 ## Desplegar un cambio { #deploying-a-change }
 

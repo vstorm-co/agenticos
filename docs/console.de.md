@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "dc6e6c33025d"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1044,6 +1044,14 @@ behält Ihre manuelle Auswahl. Auf dem Telefon füllt das Panel den Bildschirm.
 Der eigene Browser passt sich an das Panel an, solange niemand anders steuert.
 Während der Arbeit des Agents oder der Steuerung durch eine andere Person behält das
 Bild seine Proportionen.
+
+**Live-Vorschauen von Apps.** Wenn ein Agent eine [Live-Vorschau](sandbox.md#live-app-previews)
+einer App öffnet, die er ausführt, zeigt seine Antwort eine Karte, und die App
+öffnet sich in einem Tab **Vorschau** neben dem Transkript. Die Leiste über der
+App wählt zwischen den Vorschauen des Gesprächs, zeigt den Zustand, lädt den
+Rahmen neu, öffnet die App in einem neuen Tab und schließt die Vorschau. Eine
+gestoppte oder fehlgeschlagene Vorschau bietet an, den Agenten um einen
+Neustart der App zu bitten.
 
 Browser-Tabs verwenden dieselben Seitensymbole wie die Links in der Antwort.
 Jede Antwort behält einen kompakten Seitenlink pro Browser-Tab mit Symbol, Titel und
