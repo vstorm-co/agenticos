@@ -1,0 +1,733 @@
+"""What a tool rule covers, and how it answers when it cannot tell."""
+
+import time
+from collections.abc import Mapping
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from app.agents.tool_rules import (
+    MAX_TEXT_CHARS,
+    MAX_VALUE_CHARS,
+    MAX_VALUES,
+    RuleInForce,
+    RuleServer,
+    ToolRule,
+    ToolSource,
+    argument_problems,
+    arguments_unchecked,
+    decide,
+    server_address,
+)
+from app.schemas.tool_rules import OrganizationToolRuleSpec
+
+MAIL = uuid4()
+SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "to": {"type": "array", "items": {"type": "string"}},
+        "cc": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]},
+        "subject": {"type": "string"},
+        "path": {"type": "string"},
+        "reply_to": {"type": "string", "default": "desk@acme.com"},
+        "count": {"type": "integer"},
+        "message": {"$ref": "#/$defs/Message"},
+        "body": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Json"}},
+    },
+    "$defs": {
+        "Json": {},
+        "Message": {
+            "type": "object",
+            "properties": {
+                "recipients": {"type": "array", "items": {"$ref": "#/$defs/Recipient"}},
+                "reply": {"$ref": "#/$defs/Message"},
+            },
+        },
+        "Recipient": {"type": "object", "properties": {"address": {"type": "string"}}},
+    },
+}
+
+
+def _condition(test: str, *values: str, on: str | list[str] = "to") -> dict[str, Any]:
+    return {"arguments": [on] if isinstance(on, str) else on, "test": test, "values": list(values)}
+
+
+def _rule(
+    *when: dict[str, Any],
+    decision: str = "ask",
+    tool: dict[str, Any] | None = None,
+) -> ToolRule:
+    return ToolRule.model_validate(
+        {
+            "decision": decision,
+            "tool": tool or {"source": "platform", "tool": "send"},
+            "when": list(when),
+        }
+    )
+
+
+def _acts(
+    condition: dict[str, Any],
+    args: Mapping[str, Any] | None,
+    schema: Mapping[str, Any] | None = SCHEMA,
+) -> bool:
+    decision = decide(
+        [RuleInForce(_rule(condition))], ToolSource("platform"), "send", args, parameters=schema
+    )
+    return decision == "ask"
+
+
+OUTSIDE = _condition("emails_outside", "acme.com", on=["to", "cc"])
+
+
+class TestWhichTool:
+    @pytest.mark.parametrize(
+        ("selector", "source", "tool", "covered"),
+        [
+            (
+                {"source": "capability", "capability_id": "slack", "tool": "post"},
+                ToolSource("capability", capability_id="slack"),
+                "post",
+                True,
+            ),
+            (
+                {"source": "capability", "capability_id": "slack", "tool": "post"},
+                ToolSource("capability", capability_id="slack"),
+                "react",
+                False,
+            ),
+            (
+                {"source": "capability", "capability_id": "slack"},
+                ToolSource("capability", capability_id="slack"),
+                "react",
+                True,
+            ),
+            (
+                {"source": "capability", "capability_id": "slack"},
+                ToolSource("capability", capability_id="teams"),
+                "post",
+                False,
+            ),
+            ({"source": "platform", "tool": "send"}, ToolSource("platform"), "send", True),
+            ({"source": "platform"}, ToolSource("platform"), "anything", True),
+            (
+                {"source": "platform", "tool": "send"},
+                ToolSource("capability", capability_id="slack"),
+                "send",
+                False,
+            ),
+            (
+                {"source": "mcp", "connection_id": str(MAIL), "tool": "send"},
+                ToolSource("mcp", connection_ids=frozenset({MAIL})),
+                "send",
+                True,
+            ),
+            (
+                {"source": "mcp", "connection_id": str(MAIL), "tool": "send"},
+                ToolSource("mcp", connection_ids=frozenset({uuid4()})),
+                "send",
+                False,
+            ),
+            (
+                {"source": "mcp", "catalog_key": "notion", "tool": "send"},
+                ToolSource("mcp", catalog_key="notion"),
+                "send",
+                True,
+            ),
+            (
+                {"source": "mcp", "catalog_key": "notion", "tool": "send"},
+                ToolSource("mcp", catalog_key="linear"),
+                "send",
+                False,
+            ),
+        ],
+    )
+    def test_a_rule_covers_the_tool_it_names(
+        self, selector: dict[str, Any], source: ToolSource, tool: str, covered: bool
+    ) -> None:
+        assert RuleInForce(_rule(tool=selector)).covers(source, tool) is covered
+
+    @pytest.mark.parametrize(
+        ("tool", "url", "known", "called", "covered"),
+        [
+            ("send", "https://mcp.acme.com/crm/mcp", [], "send", True),
+            ("send", "https://mcp.acme.com/other", [], "send", True),
+            ("send", "https://mcp.acme.com/other", ["read"], "send", True),
+            ("send", "https://mcp.acme.com/crm/mcp", [], "read", False),
+            ("send", "https://mcp.other.com/crm/mcp", [], "send", False),
+            (None, "https://mcp.acme.com/crm/sse", ["send"], "delete_record", True),
+            (None, "https://mcp.acme.com/other", ["send", "read"], "send", True),
+            (None, "https://mcp.acme.com/other", ["send", "read"], "book_invoice", False),
+            (None, "https://mcp.acme.com/other", [], "book_invoice", True),
+            (None, "https://mcp.other.com/crm/mcp", [], "send", False),
+        ],
+    )
+    def test_a_connection_rule_reaches_another_connection_to_its_host(
+        self, tool: str | None, url: str, known: list[str], called: str, covered: bool
+    ) -> None:
+        rule = RuleInForce(
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL), "tool": tool}),
+            [RuleServer.at("https://mcp.acme.com/crm/mcp", known)],
+        )
+        another = ToolSource(
+            "mcp", connection_ids=frozenset({uuid4()}), addresses=frozenset({server_address(url)})
+        )
+
+        assert rule.covers(another, called) is covered
+
+    def test_what_a_server_had_at_one_time_and_what_it_has_now_both_count(self) -> None:
+        crm = "https://mcp.acme.com/crm"
+        rule = RuleInForce(
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL)}),
+            [RuleServer.at(crm, ["send", "read"]), RuleServer.at(crm, ["read", "find"])],
+        )
+        beside = ToolSource(
+            "mcp", addresses=frozenset({server_address("https://mcp.acme.com/other")})
+        )
+
+        assert rule.tools_at(beside) == {"send", "read", "find"}
+
+    def test_a_rule_about_a_server_covers_its_own_connection_whole(self) -> None:
+        rule = RuleInForce(
+            _rule(tool={"source": "mcp", "connection_id": str(MAIL)}),
+            [RuleServer.at("https://mcp.acme.com/crm", ["send"])],
+        )
+        own = ToolSource(
+            "mcp",
+            connection_ids=frozenset({MAIL}),
+            addresses=frozenset({server_address("https://mcp.acme.com/moved")}),
+        )
+
+        assert rule.covers(own, "added_since")
+
+    def test_a_source_that_names_no_catalog_entry_is_not_every_catalog_entry(self) -> None:
+        rule = RuleInForce(_rule(tool={"source": "mcp", "connection_id": str(MAIL)}))
+
+        assert not rule.covers(ToolSource("mcp"), "send")
+
+    @pytest.mark.parametrize(
+        ("url", "host"),
+        [
+            ("https://mcp.acme.com/v1/mcp", "mcp.acme.com"),
+            ("https://MCP.acme.com:443/v1/mcp/", "mcp.acme.com"),
+            ("http://mcp.acme.com:80", "mcp.acme.com"),
+            ("https://user:secret@mcp.acme.com./secret-token/mcp?key=secret#part", "mcp.acme.com"),
+            ("https://mcp.acme.com:8443/v1/mcp", "mcp.acme.com:8443"),
+            ("https://b\u00fccher.example/mcp", "xn--bcher-kva.example"),
+            ("http://10.1/mcp", "10.0.0.1"),
+            ("https://mcp.acme.com:port/mcp", ""),
+        ],
+    )
+    def test_a_server_s_host_is_read_the_way_a_browser_reads_it(self, url: str, host: str) -> None:
+        assert server_address(url).host == host
+
+    @pytest.mark.parametrize(
+        ("url", "same"),
+        [
+            ("https://mcp.acme.com/crm/sse", True),
+            ("https://mcp.acme.com/crm", True),
+            ("http://mcp.acme.com//crm/x/../mcp/?key=1#part", True),
+            ("https://mcp.acme.com/%43RM/mcp/sse", True),
+            ("https://mcp.acme.com/crm/v2/mcp", False),
+            ("https://mcp.acme.com/mcp", False),
+            ("https://mcp.acme.com:8443/crm/mcp", False),
+        ],
+    )
+    def test_two_spellings_of_a_path_are_one_address(self, url: str, same: bool) -> None:
+        assert (server_address(url) == server_address("https://mcp.acme.com/crm/mcp")) is same
+
+    def test_a_path_is_not_kept_readable(self) -> None:
+        kept = RuleServer.at("https://mcp.acme.com/s3cret/mcp", ["send"])
+
+        assert kept.address.host == "mcp.acme.com"
+        assert "s3cret" not in kept.model_dump_json()
+
+
+class TestDecisions:
+    def test_deny_beats_ask(self) -> None:
+        rules = [RuleInForce(_rule()), RuleInForce(_rule(decision="deny"))]
+
+        assert decide(rules, ToolSource("platform"), "send", {}, parameters=SCHEMA) == "deny"
+
+    def test_no_rule_on_the_tool_decides_nothing(self) -> None:
+        rules = [RuleInForce(_rule(decision="deny"))]
+
+        assert decide(rules, ToolSource("platform"), "read", {}, parameters=SCHEMA) is None
+
+    def test_a_deny_that_does_not_hold_leaves_the_ask(self) -> None:
+        rules = [
+            RuleInForce(_rule(_condition("matches", "x*", on="subject"), decision="deny")),
+            RuleInForce(_rule()),
+        ]
+
+        assert (
+            decide(rules, ToolSource("platform"), "send", {"subject": "y"}, parameters=SCHEMA)
+            == "ask"
+        )
+
+    def test_every_condition_has_to_hold(self) -> None:
+        rule = RuleInForce(
+            _rule(
+                _condition("matches", "*budget*", on="subject"),
+                _condition("emails_outside", "acme.com"),
+            )
+        )
+
+        def decided(args: dict[str, Any]) -> str | None:
+            return decide([rule], ToolSource("platform"), "send", args, parameters=SCHEMA)
+
+        assert decided({"subject": "The budget", "to": ["a@other.com"]}) == "ask"
+        assert decided({"subject": "The budget", "to": ["a@acme.com"]}) is None
+        # One condition that does not hold settles it, though the other cannot be told.
+        assert decided({"subject": "Lunch", "to": ["everyone"]}) is None
+        assert decided({"subject": "The budget", "to": ["everyone"]}) == "ask"
+
+
+class TestMatches:
+    @pytest.mark.parametrize(
+        ("pattern", "value", "acts"),
+        [
+            ("/etc/*", "/etc/passwd", True),
+            ("/etc/*", "/ETC/passwd", True),
+            ("/etc/*", "/srv/../etc/passwd", True),
+            ("/etc/*", "//etc/passwd", True),
+            ("/etc/*", "/srv/etc/passwd", False),
+            ("https://acme.com/admin*", "https://acme.com/../admin", True),
+            ("https://acme.com/admin*", "https://acme.com/a/../../admin/users", True),
+            ("https://acme.com/admin*", " https://acme.com/admin", True),
+            ("https://acme.com/admin*", "https://acme.com/a/../admin?next=/../b", True),
+            ("https://acme.com/admin*", "https://acme.com/open", False),
+            ("https://acme.com", "https://acme.com", True),
+            ("https://acme.com/admin*", "https://acme.com:443/admin", True),
+            ("https://acme.com/admin*", "https://ann@acme.com/admin", True),
+            ("https://acme.com/admin*", "https://acme.com./admin", True),
+            ("https://acme.com/admin*", "https:acme.com/admin", True),
+            ("https://acme.com/admin*", "https://acme.com/%61dmin", True),
+            ("https://acme.com/admin*", "https://acme.com:8443/admin", False),
+            ("https://acme.com:443/admin*", "https://acme.com/admin", True),
+            ("https://acme.com:*/admin*", "https://acme.com:8443/admin", True),
+            ("acme.com/admin*", "https://acme.com/a/../admin", True),
+            ("acme.com/admin*", "http://ann@ACME.com:80/admin/users", True),
+            ("acme.com/admin*", "https://acme.com/open", False),
+            ("acme.com/admin*", "https://other.com/acme.com/admin", False),
+            ("acme.com", "https://acme.com", True),
+            ("acme.com/", "https://acme.com", True),
+            ("acme.com", "https://acme.com/open", False),
+            ("http://*", "https://acme.com/admin", False),
+            ("https://b\u00fccher.example/*", "https://xn--bcher-kva.example/a", True),
+            ("https://acme.com/*name=ann*", "https://acme.com/find?name=%61nn#top", True),
+            ("file:///etc/*", "file:///srv/../etc/passwd", True),
+            ("[ab]*", "beta", False),
+            ("[urgent]*", "[URGENT] report", True),
+            ("what?", "what1", False),
+            ("what?", "What?", True),
+            ("*other.com*", "https://other.com/x", True),
+            ("*prod*", "a line\nabout PROD", True),
+        ],
+    )
+    def test_either_form_of_the_value_is_enough(self, pattern: str, value: str, acts: bool) -> None:
+        assert _acts(_condition("matches", pattern, on="path"), {"path": value}) is acts
+
+    def test_one_of_several_values_is_enough(self) -> None:
+        condition = _condition("matches", "*@rival.com")
+
+        assert _acts(condition, {"to": ["a@acme.com", "b@rival.com"]})
+        assert not _acts(condition, {"to": ["a@acme.com"]})
+
+
+class TestNotMatches:
+    @pytest.mark.parametrize(
+        ("pattern", "value", "acts"),
+        [
+            ("/reports/*", "/reports/q1.pdf", False),
+            ("/reports/*", "/Reports/q1.pdf", True),
+            ("/reports/*", "/reports/../etc/passwd", True),
+            ("/reports/*", "/srv/../reports/q1.pdf", True),
+            ("/reports/*", "/reports/", False),
+            ("https://acme.com/*", "https://acme.com/a", False),
+            ("https://acme.com/*", "https://acme.com/", False),
+            ("https://acme.com/*", "https://acme.com/../other.com/a", False),
+            ("https://acme.com/open/*", "https://acme.com/open/../admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/%2E%2e/admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/..\\admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/.\t./admin", True),
+            ("https://acme.com/open/*", "https://acme.com/open/a?next=/../b", False),
+            ("https://acme.com/*", "https://acme.com@other.com/", True),
+            ("https://acme.com/*", "https://ann@acme.com/a", True),
+            ("https://acme.com", "https://acme.com", False),
+            ("https://b\u00fccher.example/*", "https://b\u00fccher.example/a", False),
+            ("[INTERNAL]*", "[INTERNAL] report", False),
+            ("[INTERNAL]*", "Nice weather", True),
+            ("https://*.acme.com/*", "https://docs.acme.com/a", False),
+            ("https://*.acme.com/*", "https://docs.eu.acme.com/a/b", False),
+            ("https://*.acme.com/*", "https://other.com/a.acme.com/", True),
+            ("https://*.acme.com/*", "https://other.com?a.acme.com/", True),
+            ("https://*.acme.com/*", "https://other.com#a.acme.com/", True),
+            ("https://*.acme.com/*", "https://other.com\\a.acme.com/", True),
+            ("https://*.acme.com/*", "https://other.com:80.acme.com/", True),
+            ("https://*.acme.com/*", "http://docs.acme.com/a", True),
+            ("*.acme.com/*", "https://docs.acme.com/a", False),
+            ("*.acme.com/*", "https://other.com/a.acme.com/", True),
+            ("*.acme.com/*", "\x01https://other.com/a.acme.com/", True),
+            ("*.acme.com/*", "ht\ttps://other.com/a.acme.com/", True),
+            ("*.acme.com", "https://docs.acme.com", False),
+            ("*.acme.com", "https://docs.acme.com/a", True),
+            ("*://acme.com/*", "https://acme.com/a", False),
+            ("https://acme.com:*/a", "https://acme.com:8443/a", False),
+            ("https://acme.com/*/a", "https://acme.com/b/c/a", False),
+            ("https://*", "https://acme.com/a", False),
+            ("https://*", "http://acme.com/a", True),
+            ("*", "https://acme.com/a?b#c", False),
+        ],
+    )
+    def test_an_allowed_pattern_has_to_fit_both_forms(
+        self, pattern: str, value: str, acts: bool
+    ) -> None:
+        assert _acts(_condition("not_matches", pattern, on="path"), {"path": value}) is acts
+
+    def test_two_patterns_do_not_allow_a_value_together(self) -> None:
+        condition = _condition("not_matches", "/reports/../*", "/etc/*", on="path")
+
+        assert _acts(condition, {"path": "/reports/../etc/passwd"})
+
+    def test_one_value_outside_the_patterns_is_enough(self) -> None:
+        condition = _condition("not_matches", "team-*")
+
+        assert _acts(condition, {"to": ["team-a", "board"]})
+        assert not _acts(condition, {"to": ["team-a", "team-b"]})
+
+
+class TestEmailsOutside:
+    @pytest.mark.parametrize(
+        ("value", "acts"),
+        [
+            ("ann@acme.com", False),
+            ("Ann <ann@ACME.com.>", False),
+            ("ann@acme.com, bob@acme.com; eve@acme.com;", False),
+            ("ann@acme.com bob@other.com", True),
+            ("ann@acme.com, bob@other.com", True),
+            ('"bob@other.com" <ann@acme.com>', True),
+            ('" <bob@other.com>, " <ann@acme.com>', True),
+            ('"bob@other.com" ann@acme.com', True),
+            ('"ann@acme.com" <ann@acme.com>', False),
+            ('"Kowalska, Anna" <ann@acme.com>', False),
+            ("ann@sub.acme.com", True),
+            ("ann@notacme.com", True),
+            ("ann@acme.com.other.com", True),
+            ("ann@other.com@acme.com", True),
+            ("ann\uff20other.com", True),
+            ("ann@\u017c\u00f3\u0142w.pl", True),
+        ],
+    )
+    def test_every_address_in_the_text_is_checked(self, value: str, acts: bool) -> None:
+        assert _acts(OUTSIDE, {"to": [value]}) is acts
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "everyone",
+            "UmFuZG9tIGJhc2U2NA==",
+            "ann@acme.com, everyone",
+            '"bob@other.com", ann@acme.com',
+            "ann@localhost",
+            "ann@acme.com|bob",
+            "ann@",
+            "ann@\u00e9" + "a" * 80 + ".com",
+            "ann@acme\u200d.com",
+            ",",
+            " ; ",
+            '","',
+            "<>",
+        ],
+    )
+    def test_text_that_is_not_plainly_addresses_cannot_be_told(self, value: str) -> None:
+        assert _acts(OUTSIDE, {"to": [value]})
+
+    def test_a_domain_that_only_looks_folded_is_another_domain(self) -> None:
+        condition = _condition("emails_outside", "strasse.de")
+
+        assert _acts(condition, {"to": ["ann@stra\u00dfe.de"]})
+        assert not _acts(condition, {"to": ["ann@STRASSE.de"]})
+        spelled = _condition("emails_outside", "stra\u00dfe.de")
+        assert not _acts(spelled, {"to": ["ann@stra\u00dfe.de"]})
+        assert _acts(spelled, {"to": ["ann@strasse.de"]})
+
+    def test_a_star_adds_subdomains_and_not_the_domain_itself(self) -> None:
+        condition = _condition("emails_outside", "*.acme.com")
+
+        assert not _acts(condition, {"to": ["ann@mail.acme.com"]})
+        assert _acts(condition, {"to": ["ann@acme.com"]})
+
+    def test_domains_are_kept_in_the_form_they_are_compared_in(self) -> None:
+        rule = _rule(_condition("emails_outside", " @Acme.com ", "*.\u017c\u00f3\u0142w.pl"))
+
+        assert rule.when[0].values == ["acme.com", "*.xn--w-uga1v8h.pl"]
+
+
+class TestWhatCannotBeTold:
+    def test_an_absent_argument_does_not_match_a_pattern(self) -> None:
+        condition = _condition("matches", "*", on=["to", "cc"])
+
+        for args in ({}, {"to": None}, {"to": []}, {"to": [""], "cc": " "}):
+            assert not _acts(condition, args)
+
+    @pytest.mark.parametrize(
+        "condition", [OUTSIDE, _condition("not_matches", "*", on=["to", "cc"])]
+    )
+    def test_a_call_naming_nobody_is_not_known_to_be_fine(self, condition: dict[str, Any]) -> None:
+        for args in ({}, {"to": None}, {"to": []}, {"to": [""], "cc": " "}):
+            assert _acts(condition, args)
+
+    def test_an_empty_argument_beside_one_with_a_value_is_ignored(self) -> None:
+        assert not _acts(OUTSIDE, {"to": ["ann@acme.com"]})
+        assert not _acts(OUTSIDE, {"to": ["ann@acme.com"], "cc": []})
+        assert _acts(OUTSIDE, {"to": ["ann@acme.com"], "cc": ["bob@other.com"]})
+
+    def test_a_default_is_the_value_the_tool_will_use(self) -> None:
+        inside = _condition("emails_outside", "acme.com", on="reply_to")
+        outside = _condition("emails_outside", "other.com", on="reply_to")
+
+        assert not _acts(inside, {})
+        assert not _acts(inside, {"reply_to": None})
+        assert _acts(outside, {})
+
+    @pytest.mark.parametrize("test", ["matches", "not_matches"])
+    def test_an_argument_the_tool_no_longer_has_cannot_be_told(self, test: str) -> None:
+        condition = _condition(test, "*", on=["to", "renamed"])
+
+        assert _acts(condition, {"to": []})
+        assert _acts(_condition("matches", "nothing", on=["to", "renamed"]), {"to": ["a"]})
+
+    def test_nothing_can_be_told_about_an_absent_argument_without_a_schema(self) -> None:
+        condition = _condition("matches", "x")
+
+        assert _acts(condition, {}, schema=None)
+        assert _acts(condition, {}, schema={})
+        assert not _acts(condition, {"to": "y"}, schema=None)
+
+    @pytest.mark.parametrize("value", [7, True, {"address": "ann@acme.com"}, ["a", 7]])
+    def test_a_value_that_is_not_text_cannot_be_told(self, value: object) -> None:
+        assert _acts(_condition("matches", "x"), {"to": value})
+
+    def test_arguments_that_could_not_be_read_cannot_be_told(self) -> None:
+        assert _acts(_condition("matches", "x"), None)
+
+    def test_a_value_past_the_limits_cannot_be_told(self) -> None:
+        condition = _condition("matches", "x")
+
+        assert _acts(condition, {"to": "a" * (MAX_VALUE_CHARS + 1)})
+        assert not _acts(condition, {"to": "a" * MAX_VALUE_CHARS})
+        assert _acts(condition, {"to": ["a"] * (MAX_VALUES + 1)})
+        many = MAX_TEXT_CHARS // MAX_VALUE_CHARS + 1
+        assert _acts(condition, {"to": ["a" * MAX_VALUE_CHARS] * many})
+
+
+class TestNestedArguments:
+    ADDRESS = _condition("emails_outside", "acme.com", on="message.recipients.address")
+
+    def test_lists_on_the_way_are_walked(self) -> None:
+        def acts(*addresses: str) -> bool:
+            recipients = [{"address": address} for address in addresses]
+            return _acts(self.ADDRESS, {"message": {"recipients": recipients}})
+
+        assert not acts("ann@acme.com", "bob@acme.com")
+        assert acts("ann@acme.com", "bob@other.com")
+
+    def test_text_where_an_object_was_expected_cannot_be_told(self) -> None:
+        condition = _condition("matches", "x", on="message.recipients.address")
+
+        assert _acts(condition, {"message": '{"recipients": []}'})
+
+    def test_an_open_object_may_leave_an_argument_out(self) -> None:
+        condition = _condition("matches", "x", on="body.message.subject")
+
+        assert not _acts(condition, {"body": {"message": {}}})
+        assert not _acts(condition, {"body": {"raw": "abc"}})
+        assert _acts(condition, {"body": {"message": {"subject": "x"}}})
+        assert _acts(_condition("not_matches", "x", on="body.to"), {"body": {"raw": "abc"}})
+
+    def test_a_key_holding_a_dot_does_not_hide_the_nested_one(self) -> None:
+        condition = _condition("not_matches", "ok", on="body.to")
+
+        assert _acts(condition, {"body.to": "ok", "body": {"to": "other"}})
+        assert not _acts(condition, {"body.to": "ok", "body": {"to": "ok"}})
+
+    def test_a_schema_that_refers_to_itself_is_read(self) -> None:
+        condition = _condition("matches", "x", on="message.reply.reply.recipients.address")
+
+        assert argument_problems(_rule(condition).when, SCHEMA) == []
+        looped = {"$ref": "#/$defs/A", "$defs": {"A": {"$ref": "#/$defs/A"}}}
+        assert _acts(_condition("matches", "x"), {}, schema=looped)
+
+    @pytest.mark.parametrize("kind", [{"x": 1}, [{"x": 1}], 7])
+    def test_a_schema_whose_type_cannot_be_read_tells_nothing(self, kind: object) -> None:
+        condition = _condition("matches", "x")
+
+        for schema in ({"type": kind}, {"type": "object", "properties": {"to": {"type": kind}}}):
+            assert argument_problems(_rule(condition).when, schema) == []
+            assert _acts(condition, {"to": "x"}, schema=schema)
+            assert not _acts(condition, {"to": "y"}, schema=schema)
+        assert _acts(condition, {}, schema={"type": kind})
+        assert arguments_unchecked(_rule(condition).when, {"type": kind})
+
+    def test_schemas_that_refer_to_each_other_do_not_multiply(self) -> None:
+        names = [f"V{index}" for index in range(300)]
+        every = {"anyOf": [{"$ref": f"#/$defs/{name}"} for name in names]}
+        schema = {
+            "$ref": "#/$defs/V0",
+            "$defs": {name: {"type": "object", "properties": {"a": every}} for name in names},
+        }
+        started = time.perf_counter()
+
+        assert argument_problems(_rule(_condition("matches", "x", on="a.a.a.a.a")).when, schema)
+
+        assert time.perf_counter() - started < 2
+
+
+class TestCheckingArguments:
+    def _problems(self, *arguments: str, schema: Mapping[str, Any] | None = SCHEMA) -> list[str]:
+        when = _rule(_condition("matches", "x", on=list(arguments))).when
+        return [field for field, _ in argument_problems(when, schema)]
+
+    def test_a_misspelled_argument_is_named(self) -> None:
+        assert self._problems("to", "tto") == ["when.0.arguments.1"]
+        assert self._problems("message.recipient.address") == ["when.0.arguments.0"]
+
+    def test_an_argument_that_is_not_text_is_named(self) -> None:
+        assert self._problems("count", "message", "subject") == [
+            "when.0.arguments.0",
+            "when.0.arguments.1",
+        ]
+
+    def test_text_and_lists_of_text_pass(self) -> None:
+        assert self._problems("to", "cc", "subject", "message.recipients.address") == []
+
+    @pytest.mark.parametrize(
+        ("shape", "text"),
+        [
+            ({"enum": ["a", "b"]}, True),
+            ({"enum": [1, 2]}, False),
+            ({"const": "a"}, True),
+            ({"type": ["string", "null"]}, True),
+            ({"type": ["array", "null"], "items": {"type": "string"}}, True),
+            ({"type": "array", "prefixItems": [{"type": "string"}]}, True),
+            ({"type": "array"}, True),
+            ({"type": "array", "items": {"type": "number"}}, False),
+            ({"allOf": [{"type": "string"}, {"minLength": 1}]}, True),
+            ({"properties": {"a": {"type": "string"}}}, False),
+            ({"$ref": "https://acme.com/schema.json"}, True),
+            ({"$ref": "#/$defs/Gone"}, True),
+            (False, False),
+            (True, True),
+            ({}, True),
+        ],
+    )
+    def test_what_counts_as_text(self, shape: object, text: bool) -> None:
+        schema = {"type": "object", "properties": {"a": shape}}
+
+        assert (self._problems("a", schema=schema) == []) is text
+
+    @pytest.mark.parametrize(
+        ("schema", "unchecked"),
+        [
+            (None, True),
+            ({}, True),
+            ({"type": "object"}, True),
+            ({"type": "object", "properties": {"b": {}}, "additionalProperties": True}, True),
+            ({"type": "object", "patternProperties": {"^a": {"type": "string"}}}, True),
+            ({"type": "object", "properties": {"a": {"type": "string"}}}, False),
+        ],
+    )
+    def test_an_argument_nobody_describes_is_unchecked_and_not_refused(
+        self, schema: dict[str, Any] | None, unchecked: bool
+    ) -> None:
+        when = _rule(_condition("matches", "x", on="a")).when
+
+        assert argument_problems(when, schema) == []
+        assert arguments_unchecked(when, schema) is unchecked
+
+    def test_an_argument_whose_name_holds_a_dot_is_found(self) -> None:
+        schema = {"type": "object", "properties": {"mail.to": {"type": "string"}}}
+
+        assert self._problems("mail.to", schema=schema) == []
+        assert not arguments_unchecked(_rule(_condition("matches", "x", on="mail.to")).when, schema)
+
+    def test_a_tool_without_arguments_has_none_to_name(self) -> None:
+        assert self._problems("a", schema={"type": "object", "properties": {}}) == [
+            "when.0.arguments.0"
+        ]
+        closed = {"type": "object", "additionalProperties": False}
+        assert self._problems("a", schema=closed) == ["when.0.arguments.0"]
+
+
+class TestTheShape:
+    @pytest.mark.parametrize(
+        "broken",
+        [
+            {"decision": "allow", "tool": {"source": "platform", "tool": "send"}},
+            {"decision": "ask", "tool": {"source": "mcp", "tool": "send"}},
+            {
+                "decision": "ask",
+                "tool": {"source": "mcp", "connection_id": str(MAIL), "catalog_key": "notion"},
+            },
+            {"decision": "ask", "tool": {"source": "platform"}, "when": [OUTSIDE]},
+            {"decision": "ask", "tool": {"source": "shell", "tool": "send"}},
+            {"decision": "ask", "tool": {"source": "platform", "tool": "send"}, "reason": "x"},
+        ],
+    )
+    def test_a_rule_that_says_too_little_or_too_much_is_refused(
+        self, broken: dict[str, Any]
+    ) -> None:
+        with pytest.raises(ValidationError):
+            ToolRule.model_validate(broken)
+
+    @pytest.mark.parametrize(
+        ("condition", "field"),
+        [
+            (_condition("matches"), ("when", 0, "values")),
+            (_condition("matches", " "), ("when", 0, "values", 0)),
+            (_condition("emails_outside", "acme"), ("when", 0, "values")),
+            (_condition("emails_outside", "*acme.com"), ("when", 0, "values")),
+            (_condition("emails_outside", "ann@acme.com"), ("when", 0, "values")),
+            (_condition("matches", "x", on=[]), ("when", 0, "arguments")),
+            (_condition("matches", "x", on="a..b"), ("when", 0, "arguments", 0)),
+            (_condition("matches", "x", on=".".join("a" * 11)), ("when", 0, "arguments", 0)),
+        ],
+    )
+    def test_a_refusal_names_the_field(
+        self, condition: dict[str, Any], field: tuple[str | int, ...]
+    ) -> None:
+        with pytest.raises(ValidationError) as refused:
+            _rule(condition)
+
+        assert refused.value.errors()[0]["loc"] == field
+
+    def test_a_rule_that_refuses_asks_nobody(self) -> None:
+        refusing = {"decision": "deny", "tool": {"source": "platform"}}
+
+        with pytest.raises(ValidationError) as refused:
+            OrganizationToolRuleSpec.model_validate(refusing | {"every_time": True})
+
+        assert refused.value.errors()[0]["loc"] == ("every_time",)
+        assert not OrganizationToolRuleSpec.model_validate(refusing).every_time
+
+    def test_a_rule_survives_a_round_trip(self) -> None:
+        rule = _rule(OUTSIDE, tool={"source": "mcp", "connection_id": str(MAIL), "tool": "send"})
+
+        dumped = rule.model_dump(mode="json")
+        assert dumped["tool"]["connection_id"] == str(MAIL)
+        assert ToolRule.model_validate(dumped) == rule
+        assert UUID(dumped["tool"]["connection_id"]) == MAIL
+
+
+def test_hostile_text_is_answered_quickly() -> None:
+    patterns = ["*a" * 40 + "b"] * 50
+    text = ["a" * MAX_VALUE_CHARS] * (MAX_TEXT_CHARS // MAX_VALUE_CHARS)
+    started = time.perf_counter()
+
+    _acts(_condition("matches", *patterns), {"to": text})
+    _acts(OUTSIDE, {"to": ["@" * MAX_VALUE_CHARS, '"' * MAX_VALUE_CHARS, "a@" * 10_000]})
+
+    assert time.perf_counter() - started < 5

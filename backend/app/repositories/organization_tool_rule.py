@@ -1,0 +1,199 @@
+"""An organization's tool rules, and the standing consents to them."""
+
+from typing import Any, NamedTuple, TypedDict
+from uuid import UUID
+
+from sqlalchemy import and_, case, cast, func, or_, select
+from sqlalchemy import delete as sql_delete
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
+
+MAX_SERVERS_LEFT = 50
+"""How many addresses a rule keeps beside its first, the one it was written for if there was
+one. The oldest go first."""
+
+
+class RuleColumns(TypedDict):
+    """The columns that say what a rule means, written together or not at all."""
+
+    decision: str
+    source: str
+    tool: str | None
+    capability_id: str | None
+    connection_id: UUID | None
+    servers: list[dict[str, Any]]
+    catalog_key: str | None
+    server_name: str | None
+    conditions: list[dict[str, object]]
+    every_time: bool
+
+
+class SharedServer(NamedTuple):
+    """What a shared connection says of its server now."""
+
+    url: str
+    tools: list[object] | None
+    """The names of the server's tools, for a rule about all of them."""
+
+
+class RuleWithServers(NamedTuple):
+    """A rule, with its connection, or with every shared connection to its catalog service."""
+
+    rule: OrganizationToolRule
+    servers: list[SharedServer]
+
+
+async def get_for_update(
+    db: AsyncSession, rule_id: UUID, *, organization_id: UUID
+) -> OrganizationToolRule | None:
+    """One of the organization's rules, locked; another organization's is not found."""
+    return await db.scalar(
+        select(OrganizationToolRule)
+        .where(
+            OrganizationToolRule.id == rule_id,
+            OrganizationToolRule.organization_id == organization_id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def list_for_org(
+    db: AsyncSession, organization_id: UUID, *, rule_id: UUID | None = None
+) -> list[RuleWithServers]:
+    """The organization's rules in the order they were written, or one of them.
+
+    A member's own connection says nothing of where a service is: it could name any
+    server, and stop the whole organization from using it.
+    """
+    # Only the names: a server's whole list, with its schemas, can be very long, and
+    # every run reads this again and again.
+    names = func.jsonb_path_query_array(
+        McpConnection.last_tools, cast("$[*].name", JSONPATH), type_=JSONB
+    )
+    result = await db.execute(
+        select(
+            OrganizationToolRule,
+            McpConnection.url,
+            case((OrganizationToolRule.tool.is_(None), names)),
+        )
+        .outerjoin(
+            McpConnection,
+            and_(
+                McpConnection.organization_id == OrganizationToolRule.organization_id,
+                McpConnection.scope == "org",
+                McpConnection.purpose == "mcp",
+                or_(
+                    McpConnection.id == OrganizationToolRule.connection_id,
+                    McpConnection.catalog_key == OrganizationToolRule.catalog_key,
+                ),
+            ),
+        )
+        .where(
+            OrganizationToolRule.organization_id == organization_id,
+            *(() if rule_id is None else (OrganizationToolRule.id == rule_id,)),
+        )
+        .order_by(
+            OrganizationToolRule.created_at,
+            OrganizationToolRule.id,
+            McpConnection.created_at,
+            McpConnection.id,
+        )
+    )
+    found: dict[UUID, RuleWithServers] = {}
+    for rule, url, tools in result:
+        servers = found.setdefault(rule.id, RuleWithServers(rule, [])).servers
+        if url is not None:
+            servers.append(SharedServer(url, tools))
+    return [*found.values()]
+
+
+async def count_for_org(db: AsyncSession, organization_id: UUID) -> int:
+    return (
+        await db.scalar(
+            select(func.count())
+            .select_from(OrganizationToolRule)
+            .where(OrganizationToolRule.organization_id == organization_id)
+        )
+        or 0
+    )
+
+
+async def create(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    created_by_user_id: UUID | None,
+    columns: RuleColumns,
+) -> OrganizationToolRule:
+    rule = OrganizationToolRule(
+        organization_id=organization_id, created_by_user_id=created_by_user_id, **columns
+    )
+    db.add(rule)
+    await db.flush()
+    await db.refresh(rule)
+    return rule
+
+
+async def replace(
+    db: AsyncSession, rule: OrganizationToolRule, *, columns: RuleColumns
+) -> OrganizationToolRule:
+    for column, value in columns.items():
+        setattr(rule, column, value)
+    await db.flush()
+    await db.refresh(rule)
+    return rule
+
+
+async def delete(db: AsyncSession, rule: OrganizationToolRule) -> None:
+    await db.delete(rule)
+    await db.flush()
+
+
+async def leave_server(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    server: dict[str, Any],
+    server_name: str,
+    connection_id: UUID | None = None,
+    catalog_key: str | None = None,
+) -> None:
+    """Keep the rules about a shared connection and its catalog service on a server it leaves.
+
+    Before it is moved or deleted: afterwards nothing else says that it was there. An
+    organization's own service leaves one too, with no connection.
+    """
+    named = or_(
+        *(() if connection_id is None else (OrganizationToolRule.connection_id == connection_id,)),
+        *(() if catalog_key is None else (OrganizationToolRule.catalog_key == catalog_key,)),
+    )
+    rules = await db.scalars(
+        select(OrganizationToolRule)
+        .where(OrganizationToolRule.organization_id == organization_id, named)
+        .order_by(OrganizationToolRule.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    for rule in rules:
+        # Which tools the server has matters only to a rule about all of them.
+        left = server if rule.tool is None else server | {"tools": None}
+        later = [kept for kept in rule.servers[1:] if kept != left] + [left]
+        rule.servers = rule.servers[:1] + later[-MAX_SERVERS_LEFT:]
+        # A rule about a service goes by the service's name, not one connection's.
+        if rule.connection_id == connection_id:
+            rule.server_name = server_name
+    await db.flush()
+
+
+async def end_consents(db: AsyncSession, rule: OrganizationToolRule) -> int:
+    """End every standing consent to a rule, and say how many there were."""
+    ended = await db.scalars(
+        sql_delete(ToolRuleConsent)
+        .where(ToolRuleConsent.rule_id == rule.id)
+        .returning(ToolRuleConsent.id)
+    )
+    return len(ended.all())

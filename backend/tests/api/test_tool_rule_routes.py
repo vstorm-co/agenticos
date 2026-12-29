@@ -1,0 +1,106 @@
+"""The route contract for an organization's tool rules.
+
+The service is stubbed: under test is the wire shape, that a refused field is named
+the way the form addresses it, and that organization keys do not reach the part that
+is the console's own. What the rules do is `tests/integration/test_tool_rules.py`.
+"""
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.api import deps
+from app.core.config import settings
+from app.core.permissions import AuthContext
+from app.main import app
+from app.schemas.tool_rules import AgentToolRuleList, AgentToolRuleRead, ToolRuleRead
+
+pytestmark = pytest.mark.anyio
+
+CTX = AuthContext(organization_id=uuid4(), user_id=uuid4(), role="admin")
+RULES = f"{settings.API_V1_STR}/tool-rules"
+RULE = {
+    "decision": "ask",
+    "tool": {"source": "mcp", "connection_id": str(uuid4()), "tool": "send"},
+    "when": [{"arguments": ["to"], "test": "emails_outside", "values": ["@Acme.com"]}],
+}
+
+
+@pytest.fixture
+async def service() -> AsyncIterator[MagicMock]:
+    service = MagicMock()
+    app.dependency_overrides[deps.get_auth_context] = lambda: CTX
+    app.dependency_overrides[deps.get_tool_rule_service] = lambda: service
+    yield service
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def client(service: MagicMock) -> AsyncIterator[AsyncClient]:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield client
+
+
+async def test_a_rule_comes_back_as_it_will_be_compared(
+    client: AsyncClient, service: MagicMock
+) -> None:
+    async def create(_ctx: AuthContext, rule: ToolRuleRead) -> ToolRuleRead:
+        return ToolRuleRead(**dict(rule), id=uuid4(), created_at=datetime.now(UTC))
+
+    service.create = create
+
+    response = await client.post(RULES, json=RULE)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["tool"] == RULE["tool"] | {"catalog_key": None}
+    assert body["when"][0]["values"] == ["acme.com"]
+    assert (body["every_time"], body["warnings"]) == (False, [])
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"decision": "allow"}, "decision"),
+        ({"tool": {"source": "mcp", "tool": "send"}}, "tool.mcp"),
+        ({"tool": {"source": "platform"}}, "when"),
+        ({"decision": "deny", "every_time": True}, "every_time"),
+        (
+            {"when": [{"arguments": ["to"], "test": "emails_outside", "values": ["acme"]}]},
+            "when.0.values",
+        ),
+    ],
+)
+async def test_a_refused_rule_names_the_field(
+    client: AsyncClient, change: dict[str, object], field: str
+) -> None:
+    response = await client.post(RULES, json=RULE | change)
+
+    assert response.status_code == 422
+    assert [problem["field"] for problem in response.json()["error"]["details"]["fields"]] == [
+        field
+    ]
+
+
+async def test_the_rules_of_an_agent_are_read_from_its_own_address(
+    client: AsyncClient, service: MagicMock
+) -> None:
+    covered = AgentToolRuleRead(
+        source="capability",
+        capability_id="web_research",
+        tool=None,
+        decision="deny",
+        conditional=False,
+    )
+    service.for_agent = AsyncMock(return_value=AgentToolRuleList(items=[covered], total=1))
+    agent_id = uuid4()
+
+    response = await client.get(f"{settings.API_V1_STR}/agents/{agent_id}/tool-rules")
+
+    assert response.status_code == 200
+    assert response.json()["items"] == [covered.model_dump(mode="json")]
+    service.for_agent.assert_awaited_once_with(CTX, agent_id)

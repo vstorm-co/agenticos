@@ -1,0 +1,731 @@
+"""Rules about single tools: which call a rule covers, and whether it applies to it.
+
+A rule names one tool, or every tool of one source, and says `ask` - a person
+decides this call - or `deny`. Conditions narrow it to some arguments. There is no
+`allow`: a rule only ever tightens what an agent may do, and `deny` beats `ask`.
+
+An organization keeps rules for all its agents and an agent's spec may carry its
+own; both are matched here, by identities a rename does not change. Nothing here
+reads the database.
+
+**A rule that cannot judge a call applies to it.** An argument may be missing from
+a tool that no longer has it, or hold something other than text, or be too long to
+read. Letting such a call through would make a rule fail exactly where somebody
+found a value it does not understand, so the answer is "cannot be told" and the
+rule acts: an ask asks, a deny denies.
+"""
+
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from functools import lru_cache
+from hashlib import sha256
+from posixpath import normpath
+from typing import Annotated, Literal
+from urllib.parse import unquote
+from uuid import UUID
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import Url
+
+from app.core.sanitize import wire_spelling
+
+MAX_VALUE_CHARS = 20_000
+MAX_VALUES = 1_000
+MAX_TEXT_CHARS = 100_000
+"""How much of one argument is read. Past any of these it cannot be told."""
+
+type ToolRuleDecision = Literal["ask", "deny"]
+type ToolRuleTest = Literal["matches", "not_matches", "emails_outside"]
+type JsonSchema = Mapping[str, object]
+
+ToolName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+ArgumentPath = Annotated[
+    str, StringConstraints(max_length=200, pattern=r"^[^.]+(\.[^.]+){0,9}$", strip_whitespace=True)
+]
+RuleValue = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class CapabilityToolSelector(BaseModel):
+    """A tool this platform ships with, by the capability that has it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: Literal["capability"]
+    capability_id: str = Field(min_length=1, max_length=64)
+    tool: ToolName | None = Field(
+        default=None,
+        description=(
+            "The tool's id, which stays the same when an agent renames the tool. "
+            "Null is every tool of the capability."
+        ),
+    )
+
+
+class McpToolSelector(BaseModel):
+    """A tool of an MCP server, by the organization's connection or the catalog service."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: Literal["mcp"]
+    connection_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The organization's connection to the server. The rule also reaches every other "
+            "connection to the same host and port, a member's own included. A rule about every "
+            "tool takes at another path of the host only the tools this server is known to have, "
+            "unless the host belongs to a catalog service."
+        ),
+        json_schema_extra={"x-resource": "mcp_connection"},
+    )
+    catalog_key: str | None = Field(
+        default=None,
+        max_length=64,
+        pattern=r"^[a-z0-9][a-z0-9-]*$",
+        description=(
+            "The catalog service, for people's own accounts on one the organization "
+            "has no connection to. The rule also covers any connection to the service's host."
+        ),
+    )
+    tool: ToolName | None = Field(
+        default=None,
+        description=(
+            "The tool's name as the server gives it, without the prefix an agent sees. "
+            "Null is every tool of the server."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _names_one_server(self) -> McpToolSelector:
+        if (self.connection_id is None) == (self.catalog_key is None):
+            raise ValueError("Name the server by a connection or by a catalog service")
+        return self
+
+
+class PlatformToolSelector(BaseModel):
+    """A tool of this deployment's own MCP server."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: Literal["platform"]
+    tool: ToolName | None = Field(
+        default=None, description="The tool's name. Null is every platform tool."
+    )
+
+
+ToolSelector = Annotated[
+    CapabilityToolSelector | McpToolSelector | PlatformToolSelector,
+    Field(discriminator="source"),
+]
+
+
+class ToolRuleCondition(BaseModel):
+    """What a call's arguments have to say for the rule to apply to it.
+
+    One named argument for which the test holds is enough. An argument is a name, or
+    a path into an object with its parts joined by dots; lists on the way are walked,
+    so `message.recipients.address` reads the address of every recipient.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    arguments: list[ArgumentPath] = Field(min_length=1, max_length=10)
+    test: ToolRuleTest = Field(
+        description=(
+            "`matches`: a value fits one of the patterns, ignoring case. `not_matches`: a "
+            "value fits none of them, compared exactly. `emails_outside`: an address is "
+            "in none of the domains."
+        )
+    )
+    values: list[RuleValue] = Field(
+        min_length=1,
+        max_length=50,
+        description=(
+            "Patterns over the whole value, where `*` is any text and no other character is "
+            "special. In a URL's host, `*` in a `not_matches` pattern is only a part of the "
+            "host. For `emails_outside`, domains, where `*.example.com` is every subdomain."
+        ),
+    )
+
+    @field_validator("values")
+    @classmethod
+    def _domains_as_compared(cls, values: list[str], info: ValidationInfo) -> list[str]:
+        if info.data.get("test") != "emails_outside":
+            return values
+        domains: list[str] = []
+        for value in values:
+            star, name = ("*.", value[2:]) if value.startswith("*.") else ("", value)
+            domain = _domain(name.removeprefix("@"))
+            if domain is None:
+                raise ValueError("Write each domain like example.com or *.example.com")
+            domains.append(star + domain)
+        return domains
+
+
+class ToolRule(BaseModel):
+    """Ask a person about a tool's calls, or refuse them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: ToolRuleDecision = Field(
+        description="`ask`: a person decides each call. `deny`: the call is refused."
+    )
+    tool: ToolSelector
+    when: list[ToolRuleCondition] = Field(
+        default_factory=list,
+        max_length=10,
+        description="All of these have to hold. Empty is every call of the tool.",
+    )
+
+    @field_validator("when")
+    @classmethod
+    def _conditions_need_a_tool(
+        cls, when: list[ToolRuleCondition], info: ValidationInfo
+    ) -> list[ToolRuleCondition]:
+        selector = info.data.get("tool")
+        if when and selector is not None and selector.tool is None:
+            raise ValueError("Conditions are about one tool's arguments; choose the tool")
+        return when
+
+
+@dataclass(frozen=True)
+class ServerAddress:
+    """Where an MCP server answers.
+
+    Attributes:
+        host: The host, and the port when it is not the web's own.
+        path: A hash of the path, because a path may hold a secret.
+    """
+
+    host: str
+    path: str
+
+
+class RuleServer(BaseModel):
+    """An MCP server a rule is about, at an address it has or had.
+
+    Attributes:
+        tools: The tools it is known to have, or `None` if every tool of its host counts.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    address: ServerAddress
+    tools: tuple[str, ...] | None = None
+
+    @classmethod
+    def at(cls, url: str, tools: Iterable[object] = ()) -> RuleServer:
+        """The server at a URL with the names of its tools. No names is not knowing them."""
+        names = {name for name in tools if isinstance(name, str)}
+        return cls(address=server_address(url), tools=tuple(sorted(names)) or None)
+
+
+@dataclass(frozen=True)
+class ToolSource:
+    """Where a tool comes from, by what an agent cannot rename.
+
+    Attributes:
+        kind: The same three sources a rule names.
+        capability_id: The capability that has the tool.
+        connection_ids: The MCP connection it is reached through, and for a test
+            connection the production one it stands in for.
+        addresses: The :func:`server_address` of each of those.
+        catalog_key: The catalog service the connection is to.
+    """
+
+    kind: Literal["capability", "mcp", "platform"]
+    capability_id: str | None = None
+    connection_ids: frozenset[UUID] = frozenset()
+    addresses: frozenset[ServerAddress] = frozenset()
+    catalog_key: str | None = None
+
+
+@dataclass(frozen=True)
+class RuleInForce:
+    """A rule, and the MCP servers it is about.
+
+    Attributes:
+        rule: What the rule says.
+        servers: Every address its server has or had.
+    """
+
+    rule: ToolRule
+    servers: Sequence[RuleServer] = ()
+
+    def tools_at(self, source: ToolSource) -> frozenset[str | None]:
+        """The tools of a source the rule is about. `None` among them is every tool.
+
+        One host may serve several MCP servers under different paths, and one server
+        may answer at several paths, so another path does not tell the two apart. There
+        a rule about a whole server takes the tools that its own server has. At the same
+        path it takes every tool: another account may see more of them.
+        """
+        selector = self.rule.tool
+        if selector.source != source.kind:
+            return frozenset()
+        if isinstance(selector, CapabilityToolSelector):
+            named = selector.capability_id == source.capability_id
+        elif isinstance(selector, McpToolSelector):
+            named = selector.connection_id in source.connection_ids or (
+                selector.catalog_key is not None and selector.catalog_key == source.catalog_key
+            )
+        else:
+            named = True
+        hosts = {address.host for address in source.addresses}
+        shared = [server for server in self.servers if server.address.host in hosts]
+        if named or (shared and selector.tool is not None):
+            return frozenset({selector.tool})
+        if any(server.tools is None or server.address in source.addresses for server in shared):
+            return frozenset({None})
+        return frozenset(tool for server in shared for tool in server.tools or ())
+
+    def covers(self, source: ToolSource, tool: str) -> bool:
+        return not self.tools_at(source).isdisjoint({None, tool})
+
+
+def server_address(url: str) -> ServerAddress:
+    """Where the server at a URL answers. URLs that cannot be read are all one address.
+
+    A server's `/mcp` and `/sse` are two ways to the same tools, so they are one path.
+    """
+    try:
+        parts = Url(url)
+    except ValidationError:
+        return ServerAddress("", "")
+    host = _host(parts) if parts.port in (80, 443) else f"{_host(parts)}:{parts.port}"
+    path = _path(unquote(parts.path or "")).casefold().strip("/").split("/")
+    while path and path[-1] in ("", "mcp", "sse"):
+        path.pop()
+    return ServerAddress(host, sha256("/".join(path).encode()).hexdigest())
+
+
+def _host(url: Url) -> str:
+    return (url.host or "").rstrip(".")
+
+
+def decide(
+    rules: Iterable[RuleInForce],
+    source: ToolSource,
+    tool: str,
+    args: Mapping[str, object] | None,
+    *,
+    parameters: JsonSchema | None,
+) -> ToolRuleDecision | None:
+    """What the rules say about one call; `None` when none of them applies.
+
+    Args:
+        rules: The rules in force.
+        source: Where the tool comes from.
+        tool: The tool's stable name at that source.
+        args: The call's arguments as JSON values, or `None` when they could not be
+            read as such.
+        parameters: The JSON Schema of the tool's arguments, when it is known.
+    """
+    applying = {
+        covering.rule.decision
+        for covering in rules
+        if covering.covers(source, tool) and _applies(covering.rule, args, parameters)
+    }
+    if "deny" in applying:
+        return "deny"
+    return "ask" if applying else None
+
+
+def argument_problems(
+    when: Sequence[ToolRuleCondition], parameters: JsonSchema | None
+) -> list[tuple[str, str]]:
+    """The arguments a tool does not have or that hold no text, as `(field, message)`."""
+    problems: list[tuple[str, str]] = []
+    for at, condition in enumerate(when):
+        for index, argument in enumerate(condition.arguments):
+            shape = _Argument(argument, parameters).shape
+            if shape == "missing":
+                message = f"The tool has no argument called {argument}."
+            elif shape == "not_text":
+                message = f"{argument} holds no text, so a rule cannot compare it."
+            else:
+                continue
+            problems.append((f"when.{at}.arguments.{index}", message))
+    return problems
+
+
+def arguments_unchecked(when: Sequence[ToolRuleCondition], parameters: JsonSchema | None) -> bool:
+    """Whether a condition names an argument that nothing describes, so a typo would show nowhere."""
+    return any(
+        _Argument(argument, parameters).shape == "unchecked"
+        for condition in when
+        for argument in condition.arguments
+    )
+
+
+def _applies(
+    rule: ToolRule, args: Mapping[str, object] | None, parameters: JsonSchema | None
+) -> bool:
+    return all(_holds(condition, args, parameters) is not False for condition in rule.when)
+
+
+def _holds(
+    condition: ToolRuleCondition,
+    args: Mapping[str, object] | None,
+    parameters: JsonSchema | None,
+) -> bool | None:
+    """Whether a condition holds for a call; `None` is "cannot be told".
+
+    With no value in any of its arguments, `matches` does not hold: there is nothing
+    to fit the pattern. The other two say "unless it is known to be fine", and an empty
+    recipient list is not known to be fine - a reply may take its recipients from the
+    thread.
+    """
+    if args is None:
+        return None
+    unread = found = False
+    for name in condition.arguments:
+        values, incomplete = _Argument(name, parameters).read(args)
+        unread = unread or incomplete
+        for value in values:
+            found = True
+            answer = _test(condition, value)
+            if answer:
+                return True
+            unread = unread or answer is None
+    if unread or (not found and condition.test != "matches"):
+        return None
+    return False
+
+
+def _test(condition: ToolRuleCondition, value: str) -> bool | None:
+    if condition.test == "emails_outside":
+        return _any_outside(value, condition.values)
+    seen = value.translate(_UNSEEN).strip()
+    is_url = _URL.match(seen) is not None
+    forms = (value, _opened(seen) if is_url else _path(value.strip()))
+    if condition.test == "not_matches":
+        fits = _fits_url if is_url else _fits
+        return not any(
+            all(any(fits(form, one) for one in _spellings(pattern)) for form in forms)
+            for pattern in condition.values
+        )
+    if is_url:
+        forms += _without_scheme(forms[1])
+    return any(
+        _fits(form, one) or _fits(form.casefold(), one.casefold())
+        for form in forms
+        for pattern in condition.values
+        for one in _spellings(pattern)
+    )
+
+
+@lru_cache(maxsize=1024)
+def _spellings(pattern: str) -> tuple[str, ...]:
+    """A pattern as written, and for a URL also as a value is compared with it."""
+    return tuple({pattern, _opened(pattern)}) if _URL.match(pattern) else (pattern,)
+
+
+_ONLY_A_STAR = str.maketrans({"?": "[?]", "[": "[[]"})
+
+
+def _fits(text: str, pattern: str) -> bool:
+    return fnmatchcase(text, pattern.translate(_ONLY_A_STAR))
+
+
+_URL_PARTS = re.compile(r"(?:([^/?#:]*)://)?([^/?#]*)(.*)", re.DOTALL)
+_NOT_IN_A_NAME = re.compile(r"[^\w.-]|_")
+
+
+def _fits_url(url: str, pattern: str) -> bool:
+    """As `_fits`, with a `*` in the host standing for a part of the host only.
+
+    Otherwise `https://*.acme.com/*` would take `https://other.com/x.acme.com/`. A pattern
+    that ends in the host with a `*` is about how the URL begins, so it takes every path.
+    """
+    scheme, host, rest = _URL_PARTS.findall(url)[0]
+    a_scheme, a_host, a_rest = _URL_PARTS.findall(pattern)[0]
+    if a_host.endswith("*") and not a_rest:
+        a_rest = "*"
+    # What is not a letter, a digit, `.` or `-` has to be in the pattern itself.
+    written = len(_NOT_IN_A_NAME.findall(a_host.replace("*", "")))
+    return (
+        (not a_scheme or _fits(scheme, a_scheme))
+        and _fits(host, a_host)
+        and len(_NOT_IN_A_NAME.findall(host)) == written
+        and _fits(rest or "/", a_rest or "/")
+    )
+
+
+def _without_scheme(url: str) -> tuple[str, ...]:
+    """A URL from its host on, for a pattern that names no scheme."""
+    _, host, rest = _URL_PARTS.findall(url)[0]
+    return (host, f"{host}/") if rest == "/" else (f"{host}{rest}",)
+
+
+_URL = re.compile(r"(https?|wss?|ftp|file):|[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+_UNSEEN = dict.fromkeys(range(32))
+_USUAL_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443, "ftp": 21}
+
+
+def _opened(text: str) -> str:
+    """A URL as a browser reads it, without the credentials, the usual port and encoding.
+
+    What no browser could open stays as it is written.
+    """
+    try:
+        url = Url(text)
+    except ValidationError:
+        return text
+    port = "" if url.port in (None, _USUAL_PORTS.get(url.scheme)) else f":{url.port}"
+    query = "" if url.query is None else f"?{unquote(url.query)}"
+    fragment = "" if url.fragment is None else f"#{unquote(url.fragment)}"
+    path = _path(unquote(url.path or ""))
+    return f"{url.scheme}://{_host(url)}{port}{path}{query}{fragment}"
+
+
+def _path(text: str) -> str:
+    """A path without `..`, `.` and doubled slashes."""
+    path = normpath(text) if text else ""
+    if path.startswith("//"):
+        path = path[1:]
+    if text.endswith("/") and not path.endswith("/"):
+        path += "/"
+    return path
+
+
+_QUOTED = re.compile(r'"[^"]*"')
+_ENTRIES = re.compile(r"[,;\r\n]+")
+_AROUND_ADDRESSES = re.compile(r"""[\s<>()\[\]'",;]+""")
+_DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)+")
+
+
+def _any_outside(value: str, domains: Sequence[str]) -> bool | None:
+    """Whether an address in the text is in none of the domains.
+
+    `None` when there is no address, or an entry of a list holds none, such as an
+    alias: nobody can say where it leads.
+    """
+    text = unicodedata.normalize("NFKC", value)
+    # A quoted name may hold a comma, so it is one entry with what follows it. An
+    # address inside it still counts: not every mail server reads quotes alike.
+    for entry in _ENTRIES.split(_QUOTED.sub('""', text)):
+        if entry.strip() and "@" not in entry:
+            return None
+    found = False
+    for part in _AROUND_ADDRESSES.split(text):
+        for after in part.split("@")[1:]:
+            domain = _domain(after)
+            if domain is None:
+                return None
+            if not any(_inside(domain, allowed) for allowed in domains):
+                return True
+            found = True
+    return False if found else None
+
+
+def _inside(domain: str, allowed: str) -> bool:
+    return domain.endswith(allowed[1:]) if allowed.startswith("*.") else domain == allowed
+
+
+def _domain(text: str) -> str | None:
+    name = text.rstrip(".").lower()
+    if not name.isascii():
+        name = wire_spelling(name)
+    return name if _DOMAIN.fullmatch(name) else None
+
+
+type _Shape = Literal["text", "not_text", "unchecked", "missing"]
+
+
+class _Argument:
+    """One argument path, resolved against the tool's schema.
+
+    A key may itself hold a dot, so every way of joining neighbouring parts into a key
+    is followed, and a call has to pass under each of them.
+    """
+
+    def __init__(self, path: str, parameters: JsonSchema | None) -> None:
+        self._parts = path.split(".")
+        ends = len(self._parts)
+        self._known = bool(parameters)
+        self._declared = [False] * ends
+        self._described = [True] + [False] * ends
+        self._open = [False] * ends
+        self._defaults: dict[tuple[int, int], object] = {}
+        self._schemas: list[list[JsonSchema]] = [[] for _ in range(ends + 1)]
+        if parameters:
+            self._schemas[0] = _variants([parameters], parameters, set())
+            for end in range(1, ends + 1):
+                seen: set[int] = set()
+                for start in range(end):
+                    reached = self._describe(start, end)
+                    self._schemas[end] += _variants(reached, parameters, seen)
+
+    def _describe(self, start: int, end: int) -> list[object]:
+        """Note what the schemas at `start` say about the key up to `end`; give its schemas."""
+        key = self._key(start, end)
+        reached: list[object] = []
+        for schema in self._schemas[start]:
+            properties = schema.get("properties")
+            extra = schema.get("additionalProperties")
+            if isinstance(properties, Mapping) and key in properties:
+                self._declared[start] = True
+                self._described[end] = self._described[end] or self._described[start]
+                found = properties[key]
+                if isinstance(found, Mapping) and not _blank(found.get("default")):
+                    self._defaults[start, end] = found["default"]
+            elif _is_open(schema):
+                self._open[start] = True
+                found = extra if isinstance(extra, Mapping) else _ANYTHING
+            elif not _types(schema):
+                found = _ANYTHING
+            else:
+                continue
+            reached.append(found)
+        return reached
+
+    def _key(self, start: int, end: int) -> str:
+        return ".".join(self._parts[start:end])
+
+    @property
+    def shape(self) -> _Shape:
+        """What the schema says the argument holds."""
+        if not self._known:
+            return "unchecked"
+        reached = self._schemas[-1]
+        if not reached:
+            return "missing"
+        if self._described[-1]:
+            return "text" if any(map(_holds_text, reached)) else "not_text"
+        return "unchecked"
+
+    def read(self, args: Mapping[str, object]) -> tuple[list[str], bool]:
+        """The argument's texts in one call, and whether something in it could not be read."""
+        texts: list[str] = []
+        unread = False
+        seen = size = 0
+        pending: list[tuple[int, object]] = [(0, args)]
+        while pending:
+            at, value = pending.pop()
+            seen += 1
+            if seen > MAX_VALUES:
+                return texts, True
+            if _blank(value):
+                continue
+            if isinstance(value, list):
+                pending.extend((at, item) for item in value)
+            elif at < len(self._parts):
+                inner = self._within(at, value)
+                unread = unread or inner is None
+                pending.extend(inner or ())
+            elif isinstance(value, str) and len(value) <= MAX_VALUE_CHARS:
+                size += len(value)
+                if size > MAX_TEXT_CHARS:
+                    return texts, True
+                texts.append(value)
+            else:
+                unread = True
+        return texts, unread
+
+    def _within(self, at: int, value: object) -> list[tuple[int, object]] | None:
+        """Where the path goes on inside `value`; `None` when that cannot be told."""
+        if not isinstance(value, Mapping):
+            return None
+        found: list[tuple[int, object]] = []
+        for end in range(at + 1, len(self._parts) + 1):
+            held = value.get(self._key(at, end))
+            if _blank(held):
+                held = self._defaults.get((at, end), held)
+            if held is not None or self._key(at, end) in value:
+                found.append((end, held))
+        if found or self._declared[at] or self._open[at]:
+            return found
+        return None
+
+
+def _blank(value: object) -> bool:
+    return value is None or value == [] or (isinstance(value, str) and not value.strip())
+
+
+_ANYTHING: JsonSchema = {}
+
+
+def _types(schema: JsonSchema) -> list[str | None]:
+    """The types a schema names: `[None]` when it names none, `[]` when they are not names."""
+    kind = schema.get("type")
+    kinds = kind if isinstance(kind, list) else [kind]
+    return [name for name in kinds if name is None or isinstance(name, str)]
+
+
+def _is_open(schema: JsonSchema) -> bool:
+    """Whether an object may hold keys the schema does not name."""
+    extra = schema.get("additionalProperties")
+    if extra is not None:
+        return extra is not False
+    if "patternProperties" in schema:
+        return True
+    return "properties" not in schema and not {None, "object"}.isdisjoint(_types(schema))
+
+
+def _holds_text(schema: JsonSchema) -> bool:
+    kinds = _types(schema)
+    if kinds != [None]:
+        return "string" in kinds or not kinds
+    listed = schema.get("enum", [schema["const"]] if "const" in schema else None)
+    if isinstance(listed, list):
+        return any(isinstance(item, str) for item in listed)
+    return "properties" not in schema
+
+
+def _variants(schemas: Iterable[object], root: JsonSchema, seen: set[int]) -> list[JsonSchema]:
+    """Every shape the schemas allow, through references, unions and lists.
+
+    Each once: `seen` holds the `id` of those already given. A few that refer to each
+    other would otherwise multiply with every part of an argument's path.
+    """
+    found: list[JsonSchema] = []
+    pending = list(schemas)
+    while pending:
+        schema = _ANYTHING if (schema := pending.pop()) is True else schema
+        if not isinstance(schema, Mapping) or id(schema) in seen:
+            continue
+        seen.add(id(schema))
+        reference = schema.get("$ref")
+        if isinstance(reference, str):
+            pending.append(_referenced(reference, root))
+            continue
+        choices = [
+            choice
+            for keyword in ("anyOf", "oneOf", "allOf")
+            if isinstance(listed := schema.get(keyword), list)
+            for choice in listed
+        ]
+        pending.extend(choices)
+        if "array" in _types(schema):
+            items = schema.get("prefixItems")
+            pending.extend(items if isinstance(items, list) else [])
+            if "items" in schema or not items:
+                pending.append(schema.get("items", True))
+        if not choices or "type" in schema or "properties" in schema:
+            found.append(schema)
+    return found
+
+
+def _referenced(reference: str, root: JsonSchema) -> object:
+    """What a `$ref` names inside the schema; anything at all when it leads elsewhere."""
+    if not reference.startswith("#/"):
+        return True
+    found: object = root
+    for part in reference[2:].split("/"):
+        key = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(found, Mapping) or key not in found:
+            return True
+        found = found[key]
+    return found

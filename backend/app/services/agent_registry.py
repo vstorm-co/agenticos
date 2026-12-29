@@ -1044,6 +1044,14 @@ def bound_skill_ids(spec: AgentSpec) -> set[UUID]:
     return set(spec.skill_ids).union(*(specialist.skill_ids for specialist in inline))
 
 
+def bound_capability_ids(spec: AgentSpec) -> list[str]:
+    """Every capability a spec binds, its inline specialists' included, once each."""
+    config = _subagents_config(spec)
+    inline = [] if config is None else config.inline
+    bound = [spec.capabilities, *(specialist.capabilities for specialist in inline)]
+    return list(dict.fromkeys(binding.id for bindings in bound for binding in bindings))
+
+
 def _pin_of(spec: AgentSpec, delegate_id: UUID) -> UUID | None:
     """The version `spec` pins `delegate_id` at, or None when it does not pin it."""
     return next(
@@ -3699,17 +3707,10 @@ class AgentRegistryService:
                 if not await mcp_policy.allowed(self.db, ctx.organization_id, key=ref.catalog_key):
                     problems.append(mcp_policy.DENIED)
                     continue
-                owner = mcp_catalog.template_owner(ref.catalog_key)
-                known = (
-                    owner == ctx.organization_id
-                    and any(
-                        entry.key == ref.catalog_key
-                        for entry in await mcp_catalog.organization_entries(self.db, owner)
-                    )
-                    if owner
-                    else mcp_catalog.get_entry(ref.catalog_key) is not None
+                entry = await mcp_catalog.entry_for(
+                    self.db, ref.catalog_key, organization_id=ctx.organization_id
                 )
-                if not known:
+                if entry is None:
                     problems.append(
                         f"No MCP catalog entry is called {ref.catalog_key!r}. A binding to each "
                         "person's own account names a catalog service, so their connections can "

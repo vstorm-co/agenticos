@@ -5474,8 +5474,10 @@ class TestMcpConnectionService:
     async def test_oauth_callback_exchanges_and_clears_state(
         self, service, repo, monkeypatch, endpoint
     ):
-        audit = AsyncMock()
+        audit, leave = AsyncMock(), AsyncMock()
         monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
+        rules = mcp_connection_service.organization_tool_rule_repo
+        monkeypatch.setattr(rules, "leave_server", leave)
         pending = _connection(
             auth_type="oauth",
             url="https://srv/mcp",
@@ -5515,6 +5517,8 @@ class TestMcpConnectionService:
         assert update_data["last_status"] == "ok"
         # The URL the tokens were issued for is applied together with them.
         assert update_data["url"] == endpoint
+        left = [call.kwargs["server"]["address"]["host"] for call in leave.await_args_list]
+        assert left == ([] if endpoint == pending.url else ["srv"])
         assert update_data.get("send_identity", pending.send_identity) is (endpoint == pending.url)
         consent_audits = [
             call

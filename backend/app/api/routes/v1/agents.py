@@ -43,6 +43,7 @@ from app.api.deps import (
     PortabilitySvc,
     PrefersAsync,
     SandboxConnectionSvc,
+    ToolRuleSvc,
     limit_agent_run,
     limit_dictation,
     require,
@@ -115,6 +116,7 @@ from app.schemas.resource_bundle import (
     BundleImportRead,
     BundlePreview,
 )
+from app.schemas.tool_rules import AgentToolRuleList
 from app.services import agent_templates, mcp_listing, transcription
 from app.services.attachments import load_attached_files
 from app.services.capability_contracts import tool_contracts
@@ -776,6 +778,12 @@ async def get_delegation_tree(agent_id: UUID, service: AgentRegistrySvc, ctx: Au
     does not exist.
     """
     return await service.delegation_tree(ctx, agent_id)
+
+
+@router.get("/{agent_id}/tool-rules", response_model=AgentToolRuleList, openapi_extra=INTERNAL)
+async def list_agent_tool_rules(agent_id: UUID, service: ToolRuleSvc, ctx: Auth) -> Any:
+    """Which tools of the agent's draft the organization asks about or refuses."""
+    return await service.for_agent(ctx, agent_id)
 
 
 @router.get(
