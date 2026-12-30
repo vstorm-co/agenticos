@@ -24,7 +24,8 @@ import type { AgentRun } from "@/types/runs";
  * friction this view exists to remove.
  */
 
-vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: undefined }) }));
+const card = vi.hoisted(() => ({ data: undefined as object | undefined }));
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => card }));
 
 const useRunMock = vi.fn();
 const prefetched = vi.fn();
@@ -102,10 +103,23 @@ function renderRun(runId = "run-2", onFocusRun = vi.fn()) {
 
 beforeEach(() => {
   useRunMock.mockReset();
+  card.data = undefined;
   prefetched.mockReset();
   datasets.runnable = false;
   useResumeRunMock.mockReset();
   useResumeRunMock.mockReturnValue({ mutate: vi.fn(), isPending: false });
+});
+
+describe("the agent of an open run", () => {
+  it("is drawn in the colour chosen for it", () => {
+    card.data = { name: "Support", slug: "support", has_avatar: false, avatar_color: 4 };
+    serve({ run: run() });
+    renderRun();
+
+    expect(document.querySelector('[data-agent-avatar="agent-1"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
+  });
 });
 
 describe("stepping to a neighbour", () => {

@@ -3,13 +3,14 @@
 import { ArrowRight, Users } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { Button, Card, CardContent } from "@/components/ui";
 import { useUsageStats } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import type { Period } from "@/lib/dashboard/period";
+import { heldFigures } from "@/lib/query-freshness";
 import type { Group } from "@/types/groups";
 
 /**
@@ -40,11 +41,15 @@ export function QuietGroup({
   const t = useTranslations("dashboard.quietGroup");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
-  const { usage } = useUsageStats(
+  const { usage, isStale } = useUsageStats(
     { from: period.from, to: period.to },
     { filter: { groupId: group.id } },
   );
-  if (usage?.total_runs !== 0) return children;
+  // A held answer belongs to the last group until the next one's arrives, and
+  // this card names its group, so it may only dim an answer about the same one.
+  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
+  if (usage && !isStale && answeredFor !== group.id) setAnsweredFor(group.id);
+  if (usage?.total_runs !== 0 || (isStale && answeredFor !== group.id)) return children;
   const cost = usage.cost?.period_usd;
 
   return (
@@ -53,7 +58,7 @@ export function QuietGroup({
         <span className="bg-muted grid size-11 place-items-center rounded-full">
           <Users className="text-muted-foreground size-5" aria-hidden />
         </span>
-        <div className="max-w-md space-y-1">
+        <div {...heldFigures(isStale, "max-w-md space-y-1")}>
           <h2 className="text-base font-semibold">{t("title", { name: group.name })}</h2>
           <p className="text-muted-foreground text-sm">
             {t("body", { count: group.member_count })}

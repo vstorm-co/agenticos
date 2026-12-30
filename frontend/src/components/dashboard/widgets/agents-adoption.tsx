@@ -53,6 +53,7 @@ export function AgentsAdoptionWidget({
                       agentId={row.agent_id}
                       slug={handles.get(row.agent_id) ?? ""}
                       hasAvatar={hasAvatar.get(row.agent_id) ?? false}
+                      colorSlot={agents.find((agent) => agent.id === row.agent_id)?.avatar_color}
                       size="sm"
                       className="h-5 w-5"
                     />

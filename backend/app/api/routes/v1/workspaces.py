@@ -76,6 +76,7 @@ async def list_workspaces(
             agent_name=overview.agent_name,
             agent_slug=overview.agent_slug,
             agent_has_avatar=overview.agent_has_avatar,
+            agent_avatar_color=overview.agent_avatar_color,
             conversation_id=overview.row.conversation_id,
             conversation_is_mine=overview.conversation_is_callers,
             conversation_title=overview.conversation_title,
@@ -127,6 +128,7 @@ async def list_all_files(workspaces: WorkspaceSvc, ctx: Auth) -> Any:
             agent_name=file.overview.agent_name,
             agent_slug=file.overview.agent_slug,
             agent_has_avatar=file.overview.agent_has_avatar,
+            agent_avatar_color=file.overview.agent_avatar_color,
             access_label=file.overview.access_label,
             conversation_title=file.overview.conversation_title,
             conversation_id=(

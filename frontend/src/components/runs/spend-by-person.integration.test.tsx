@@ -213,6 +213,59 @@ describe("the per-person spend breakdown", () => {
     expect(screen.getByRole("table").closest("[aria-busy='true']")).toHaveClass("opacity-50");
   });
 
+  describe("when the window moves and the headcount is asked on its own", () => {
+    const JULY = { from: "2026-07-01", to: "2026-07-31" };
+    const AUGUST = { from: "2026-08-01", to: "2026-08-31" };
+
+    /** July's list is full and leaves people out; August's headcount never arrives. */
+    function serveMonths(august: PersonUsageRow[]) {
+      vi.mocked(apiClient.get).mockImplementation((_path: string, options?: unknown) => {
+        const { params } = options as { params: Record<string, string> };
+        const isJuly = params.from === JULY.from;
+        if (params.group_by === "user")
+          return Promise.resolve({ by_user: isJuly ? FULL_LIST : august });
+        return isJuly
+          ? Promise.resolve({ active_users: { active: 130, total_members: 130 } })
+          : new Promise(() => {});
+      });
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      return function at(month: typeof JULY) {
+        return (
+          <QueryClientProvider client={client}>
+            <SpendByPerson {...month} />
+          </QueryClientProvider>
+        );
+      };
+    }
+
+    it("marks the line about people not listed until its own answer is there", async () => {
+      const at = serveMonths([{ ...PEOPLE[0]!, user_id: "new" }, ...FULL_LIST.slice(1)]);
+      const view = render(at(JULY));
+      const line = await screen.findByText("pages.runs.peopleNotListed");
+      expect(line.closest("[aria-busy='true']")).toBeNull();
+
+      view.rerender(at(AUGUST));
+
+      expect(await screen.findByText("Katarzyna Nowak")).toBeInTheDocument();
+      expect(
+        screen.getByText("pages.runs.peopleNotListed").closest("[aria-busy='true']"),
+      ).not.toBeNull();
+    });
+
+    it("neither waits for a headcount it does not ask for nor repeats the last one", async () => {
+      const at = serveMonths(PEOPLE);
+      const view = render(at(AUGUST));
+      await screen.findByText("Katarzyna Nowak");
+      view.rerender(at(JULY));
+      await screen.findByText("pages.runs.peopleNotListed");
+
+      view.rerender(at(AUGUST));
+
+      expect(screen.getByText("Katarzyna Nowak").closest("[aria-busy='true']")).toBeNull();
+      expect(screen.queryByText("pages.runs.peopleNotListed")).toBeNull();
+    });
+  });
+
   it("is absent for a caller without runs:view, and never asks who spent", async () => {
     // The refusal that is the point: not disabled, not a 403 after the fact - the
     // card is not rendered and the question is never put to the server.
