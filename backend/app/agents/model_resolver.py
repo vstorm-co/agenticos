@@ -488,6 +488,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "cheaper_inference": "https://api.cheaperinference.com/v1",
     "hopscotch": "https://api.hopscotchlabs.ai/v1",
     "voight": "https://gateway.voight.xyz/v1",
+    "nodecode": "https://api.nodecode.ai/v1",
     "trustedrouter": "https://api.trustedrouter.com/v1",
     "xindu": "https://xindu.xyz/v1",
     "chutes": "https://llm.chutes.ai/v1",
@@ -513,6 +514,7 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "worldrouter",
         "hopscotch",
         "voight",
+        "nodecode",
         "trustedrouter",
         "xindu",
     }
@@ -604,6 +606,7 @@ PROVIDERS: dict[str, ProviderSpec] = {
         ),
         _api_key("hopscotch", "Hopscotch", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("voight", "Voight", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key("nodecode", "Nodecode", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key(
             "trustedrouter",
             "TrustedRouter",

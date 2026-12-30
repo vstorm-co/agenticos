@@ -124,6 +124,7 @@ describe("ProviderIcon", () => {
     "cheaper_inference",
     "hopscotch",
     "voight",
+    "nodecode",
     "trustedrouter",
     "xindu",
     "typesafe",
