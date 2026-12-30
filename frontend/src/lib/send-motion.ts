@@ -1,16 +1,15 @@
 import { prefersReducedMotion } from "@/lib/motion";
 
-/** Fast away, long to settle: what moves is where it is going almost at once. */
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const SETTLE_MS = 460;
-const COMPOSER_MS = 560;
+/** Leaves gently and arrives gently: the message and the composer share it. */
+const OPENING: KeyframeAnimationOptions = { duration: 400, easing: "ease-in-out" };
 /** How far under its place a message starts. */
-const RISE = "translateY(18px)";
+const RISE = "translateY(24px)";
 /** A message that lands later than this was not the one just sent. */
 const LAUNCH_MS = 2000;
 
 let sent: { text: string; at: number } | null = null;
 let composer: { top: number; at: number } | null = null;
+let landing: (() => void) | null = null;
 
 const recent = (at: number) => performance.now() - at <= LAUNCH_MS && !prefersReducedMotion();
 
@@ -22,11 +21,11 @@ export function launchMessage(text: string, box: Element | null | undefined): vo
 }
 
 /**
- * Let the message just sent rise into its place as it appears.
+ * Let the message just sent fade in at its place, rising a little as it does.
  *
- * The conversation carries it up from the composer by scrolling, so the message
- * itself only settles. Its row fades and only what is inside the row moves: the
- * conversation measures the row to know where to scroll.
+ * Its row fades and only what is inside the row moves: the conversation measures
+ * the row to know where to scroll. A conversation that scrolls the message to its
+ * place says so with `carryMessage`, and the message then stands there at once.
  */
 export function landMessage(
   text: string,
@@ -38,16 +37,17 @@ export function landMessage(
   sent = null;
   if (!recent(at)) return undefined;
   const runs = [
-    row.animate?.([{ opacity: 0 }, { opacity: 1 }], {
-      duration: SETTLE_MS / 2,
-      easing: "ease-out",
-    }),
-    body.animate?.([{ transform: RISE }, { transform: "none" }], {
-      duration: SETTLE_MS,
-      easing: EASE,
-    }),
+    row.animate?.([{ opacity: 0 }, { opacity: 1 }], OPENING),
+    body.animate?.([{ transform: RISE }, { transform: "none" }], OPENING),
   ];
-  return () => runs.forEach((run) => run?.cancel());
+  landing = () => runs.forEach((run) => run?.cancel());
+  return landing;
+}
+
+/** The conversation itself is moving the message: one motion, not two. */
+export function carryMessage(): void {
+  landing?.();
+  landing = null;
 }
 
 /** Take the composer from the middle of a new chat to its foot, where it stays. */
@@ -57,8 +57,5 @@ export function glideComposer(box: HTMLElement): void {
   composer = null;
   const from = top - box.getBoundingClientRect().top;
   if (!recent(at) || Math.abs(from) < 1) return;
-  box.animate?.([{ transform: `translateY(${from}px)` }, { transform: "none" }], {
-    duration: COMPOSER_MS,
-    easing: EASE,
-  });
+  box.animate?.([{ transform: `translateY(${from}px)` }, { transform: "none" }], OPENING);
 }

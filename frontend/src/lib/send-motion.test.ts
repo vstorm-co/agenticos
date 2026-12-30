@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useMotionStore } from "@/stores/motion-store";
 
-import { glideComposer, landMessage, launchMessage } from "./send-motion";
+import { carryMessage, glideComposer, landMessage, launchMessage } from "./send-motion";
 
 let now = 1000;
 const cancel = vi.fn();
@@ -45,6 +45,15 @@ it("settles the message just sent, once, and lets go of it on request", () => {
   first.stop?.();
   expect(cancel).toHaveBeenCalledTimes(2);
   expect(landed("Hi").row).toBe(0);
+});
+
+it("leaves the message still where the conversation is what moves it", () => {
+  launchMessage("Hi", null);
+  landed("Hi");
+  carryMessage();
+  expect(cancel).toHaveBeenCalledTimes(2);
+  carryMessage();
+  expect(cancel).toHaveBeenCalledTimes(2);
 });
 
 it("takes the composer to its new place from where it stood, once", () => {

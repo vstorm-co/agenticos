@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
+import { carryMessage } from "@/lib/send-motion";
 import { PHONE_QUERY } from "./use-phone-layout";
 import type { ChatMessage } from "@/types";
 import { useChatReadingStore } from "@/stores/chat-reading-store";
@@ -25,8 +26,8 @@ interface ViewportOptions {
 }
 /** Room left over a line the reader starts from, clear of a phone's floating bar. */
 const READ_FROM_INSET = 88;
-/** How long the conversation takes to carry a message from the composer to the top. */
-const SENT_MS = 560;
+/** Every this many milliseconds a sent message has a third of its way left to go. */
+const CARRY_MS = 120;
 type Anchor = { element: HTMLElement; offset: number };
 type Mode = "following" | "reading" | "sent";
 
@@ -99,7 +100,7 @@ export function useChatViewport(options: ViewportOptions) {
   }, []);
   const controller = useRef<{
     sent: (id: string) => void;
-    latest: () => void;
+    latest: (sent?: boolean) => void;
     readFrom: (element: HTMLElement) => void;
   } | null>(null);
   const previousSent = useRef<string | null>(null);
@@ -146,6 +147,10 @@ export function useChatViewport(options: ViewportOptions) {
     let questionPending = !!transcript.querySelector("[data-question-pending]");
     let hasTranscript = current.current.messages.length > 0;
     let pausedForQuestion = false;
+    const opens = (id: string) => {
+      const first = current.current.messages[0];
+      return [first?.id, first?.clientMessageId, first?.renderKey].includes(id);
+    };
     const viewportTop = () => scrolling.getBoundingClientRect().top;
     const remember = () => {
       const top = viewportTop();
@@ -166,6 +171,7 @@ export function useChatViewport(options: ViewportOptions) {
     let started = 0;
     let origin = 0;
     let duration = 0;
+    let carried = false;
     // Set by a send, until its first measure starts the conversation moving.
     let launching = false;
     const stopTravel = () => {
@@ -175,10 +181,13 @@ export function useChatViewport(options: ViewportOptions) {
     const advance = () => {
       travel = null;
       if (mode === "reading" || pointerActive || nativeControlScroll) return;
-      const progress = Math.min(1, Math.max(0, (performance.now() - started) / duration));
-      const next = destination - (destination - origin) * (1 - progress) ** 4;
+      const elapsed = Math.max(0, performance.now() - started);
+      const left = carried
+        ? Math.exp(-elapsed / CARRY_MS)
+        : (1 - Math.min(1, elapsed / duration)) ** 4;
+      const next = destination - (destination - origin) * left;
       write(next);
-      if (progress < 1 && destination - next > 1) travel = requestAnimationFrame(advance);
+      if (left > 0 && destination - next > 1) travel = requestAnimationFrame(advance);
       else {
         write(destination);
         // The answer may have filled the room under the message by now.
@@ -187,11 +196,13 @@ export function useChatViewport(options: ViewportOptions) {
       }
     };
     const phone = () => current.current.mainChat && window.matchMedia?.(PHONE_QUERY).matches;
-    const follow = (target: number, jump: boolean, time = jump ? 205 : 145) => {
+    const follow = (target: number, jump: boolean, carry = false) => {
       if (travel !== null && Math.abs(target - destination) < 1 && !jump) return;
       stopTravel();
       destination = target;
-      duration = time;
+      duration = jump ? 205 : 145;
+      carried = carry;
+      if (carry) carryMessage();
       origin = scrolling.scrollTop;
       started = performance.now();
       travel = requestAnimationFrame(advance);
@@ -248,7 +259,10 @@ export function useChatViewport(options: ViewportOptions) {
           (row) => row.dataset.chatMessageKey === sentKey || row.dataset.messageId === sentKey,
         );
         if (row) {
-          const inset = Number.parseFloat(getComputedStyle(scrolling).scrollPaddingTop) || 24;
+          // The first message stays where it stands, with the day above it in full.
+          const inset = opens(sentKey)
+            ? scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop()
+            : Number.parseFloat(getComputedStyle(scrolling).scrollPaddingTop) || 24;
           const contentBelow =
             transcript.getBoundingClientRect().bottom -
             row.getBoundingClientRect().top -
@@ -266,7 +280,7 @@ export function useChatViewport(options: ViewportOptions) {
               // Sent from far above the end: only the last screen of the way is shown.
               if (launching) write(Math.max(scrolling.scrollTop, top - scrolling.clientHeight));
               launching = false;
-              if (travel === null) follow(top, false, SENT_MS);
+              if (travel === null) follow(top, false, true);
               else {
                 // Something above the message changed size on the way: move with it,
                 // so the message itself keeps the pace it had.
@@ -317,11 +331,12 @@ export function useChatViewport(options: ViewportOptions) {
             // A scrollbar drag can precede the animation's first write. This
             // growth has already been measured, so the drag is reader intent.
             writtenExtent = extent;
-            follow(bottom, jump);
+            follow(bottom, jump, launching);
           } else {
             stopTravel();
             write(bottom);
           }
+          launching = false;
         }
       } else if (anchor?.element.isConnected) {
         const desired =
@@ -543,13 +558,14 @@ export function useChatViewport(options: ViewportOptions) {
         preserveAnchor = false;
         sentKey = id;
         pausedForQuestion = false;
-        launching = true;
+        launching = !opens(id);
         mode = "sent";
         resize();
       },
       // Back to the newest message, and following it again from there.
-      latest: () => {
+      latest: (sent = false) => {
         cancelRelease();
+        launching = sent;
         scrolling.removeAttribute("data-keyboard-underlay");
         pointerActive = false;
         nativeControlScroll = false;
@@ -593,7 +609,7 @@ export function useChatViewport(options: ViewportOptions) {
     );
     if (exists) {
       previousSent.current = options.sentTurnId;
-      if (options.anchorSent === false) controller.current?.latest();
+      if (options.anchorSent === false) controller.current?.latest(true);
       else controller.current?.sent(options.sentTurnId);
     }
   }, [options.messages, options.sentTurnId, options.anchorSent]);

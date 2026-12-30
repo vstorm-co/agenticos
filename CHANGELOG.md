@@ -153,8 +153,8 @@ Two things are versioned separately from this file and worth knowing about:
   covers the thread and leads back to it, slides in, and only its content changes
   between tabs. A thread no longer opens over the whole window.
 - Sending a message is one calm movement, in chats and in rooms: the conversation
-  glides up, the message settles into its place, and the composer of a new chat
-  slides down to where it stays.
+  glides up with the message in it. The first message of a chat fades in where it
+  stays while the composer slides down to its place.
 - Errors look the same everywhere: a small red mark, what went wrong and what you
   can do, without a red box. Under an answer they have no frame at all.
 - An answer in a chat reads more calmly: a narrower column, headings the size of the

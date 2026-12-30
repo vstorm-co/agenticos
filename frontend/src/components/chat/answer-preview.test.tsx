@@ -104,7 +104,7 @@ describe("conversation answer previews", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lisbon" }));
     expect(screen.getByRole("dialog")).toBeVisible();
   });
-  it("shows host names next to named links and shortens bare destinations", () => {
+  it("names the host of a named link on hover and shortens bare destinations", () => {
     render(
       <MarkdownContent
         conversationAnswer
@@ -113,10 +113,9 @@ describe("conversation answer previews", () => {
         }
       />,
     );
-    expect(screen.getByText("walking.example.com").closest("a")).toHaveAttribute(
-      "href",
-      "https://walking.example.com/guide",
-    );
+    const named = screen.getByRole("link", { name: /the walk/ });
+    expect(named).toHaveAttribute("href", "https://walking.example.com/guide");
+    expect(named).toHaveAttribute("title", "walking.example.com");
     expect(screen.getByText("example.net").closest("a")).toHaveAttribute(
       "href",
       "https://example.net/schedules/long-name",

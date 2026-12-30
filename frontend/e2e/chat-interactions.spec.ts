@@ -644,7 +644,7 @@ test("a live App follows the text without reloading or moving a reader", async (
           return (transcript.clientWidth - padding) / rem;
         }),
       )
-      .toBeCloseTo(60, 1);
+      .toBeCloseTo(52, 1);
     send("model_request_start", {});
     const opening = {
       name: "revenue",

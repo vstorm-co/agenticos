@@ -1005,7 +1005,7 @@ it("follows a growing phone answer until the reader scrolls away, then jumps bac
       <Harness mainChat pending={false} messages={[old, sent, live]} sentTurnId="sent" />,
     );
     const scroll = view.getByTestId("scroll");
-    act(() => vi.advanceTimersByTime(600));
+    act(() => vi.advanceTimersByTime(1000));
     bodyHeight = 2000;
     act(() => resized?.());
     bodyHeight = 2300;
@@ -1096,11 +1096,19 @@ it("carries a sent message to the top, and gives way to a reader on the way", ()
     act(() => resized?.());
     expect(scroll.scrollTop).toBeGreaterThan(before);
     expect(scroll.scrollTop).toBeLessThan(1176);
-    act(() => vi.advanceTimersByTime(600));
+    act(() => vi.advanceTimersByTime(1000));
     expect(scroll.scrollTop).toBe(1176);
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("stands the first message of a chat in its place at once", () => {
+  useMotionStore.setState({ motion: "system" });
+  bodyHeight = 1300;
+  const view = render(<Harness pending={false} messages={[]} />);
+  view.rerender(<Harness pending={false} messages={[sent]} sentTurnId="sent" />);
+  expect(view.getByTestId("scroll").scrollTop).toBe(0);
 });
 
 it("shows only the last screen of the way to a message sent from far above", () => {
