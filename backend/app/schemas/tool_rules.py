@@ -203,7 +203,7 @@ class RuleTool(BaseSchema):
     arguments_incomplete: bool = Field(
         description=(
             "Whether there may be others, which a condition can name too: nothing describes "
-            "them, or the tool's schema is too long to list whole"
+            "them, or the tool's schema is too long to list whole or contains itself"
         )
     )
 

@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "f183f08b0e7a"
+source_sha: "856e6e472e19"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -63,8 +63,8 @@ narzędzia, więc połączenie, którego nikt nie przetestował, nie pokazuje ż
 połączeń członków nie ma na liście.
 
 Przy `arguments_incomplete` narzędzie może przyjmować argumenty, których nie ma na liście:
-nic ich nie opisuje albo schemat narzędzia jest za długi, żeby podać go w całości. Warunek
-może wskazać także taki argument.
+nic ich nie opisuje albo schemat narzędzia jest za długi, żeby podać go w całości, lub
+zawiera sam siebie. Warunek może wskazać także taki argument.
 
 ### Warunki { #conditions }
 

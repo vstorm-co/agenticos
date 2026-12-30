@@ -58,8 +58,8 @@ arguments that a condition can compare. No server is asked for its tools, so a c
 nobody has tested shows none. Members' own connections are not listed.
 
 With `arguments_incomplete`, a tool may take arguments that are not in the list: nothing
-describes them, or the tool's schema is too long to list whole. A condition can name
-those too.
+describes them, or the tool's schema is too long to list whole or contains itself. A
+condition can name those too.
 
 ### Conditions
 

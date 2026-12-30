@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "f183f08b0e7a"
+source_sha: "856e6e472e19"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -64,8 +64,8 @@ Kein Server wird dabei nach seinen Tools gefragt, deshalb zeigt eine Verbindung,
 niemand getestet hat, keine. Eigene Verbindungen der Mitglieder stehen nicht in der Liste.
 
 Bei `arguments_incomplete` kann ein Tool Argumente annehmen, die nicht in der Liste stehen:
-Nichts beschreibt sie, oder das Schema des Tools ist zu lang, um es ganz aufzulisten. Eine
-Bedingung kann auch ein solches Argument nennen.
+Nichts beschreibt sie, oder das Schema des Tools ist zu lang, um es ganz aufzulisten, oder
+enthält sich selbst. Eine Bedingung kann auch ein solches Argument nennen.
 
 ### Bedingungen { #conditions }
 

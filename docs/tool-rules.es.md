@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "f183f08b0e7a"
+source_sha: "856e6e472e19"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -65,7 +65,7 @@ ninguna. Las conexiones propias de los miembros no están en la lista.
 
 Con `arguments_incomplete`, una herramienta puede aceptar argumentos que no están en la
 lista: nada los describe, o el esquema de la herramienta es demasiado largo para listarlo
-entero. Una condición también puede nombrar uno de esos.
+entero o se contiene a sí mismo. Una condición también puede nombrar uno de esos.
 
 ### Condiciones { #conditions }
 
