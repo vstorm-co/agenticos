@@ -43,7 +43,7 @@ export function ExposureCostReporting({
   const id = `cost-reporting-${exposureId}`;
   return (
     <div className="space-y-2">
-      <Label htmlFor={id} className="text-xs font-medium">
+      <Label htmlFor={id} className="text-sm font-medium">
         {t("costReporting")}
       </Label>
       <Select

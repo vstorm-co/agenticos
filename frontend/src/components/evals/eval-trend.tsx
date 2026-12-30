@@ -4,15 +4,15 @@ import type { ComponentProps } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { PassRateChart } from "./pass-rate-chart";
+import { MIN_TREND_RUNS, PassRateChart } from "./pass-rate-chart";
 
-/** A compact overview above the run history, present once there is a measured result. */
+/** A compact overview above the run history, present once there are enough results for a trend. */
 export function EvalTrend({
   className,
   ...props
 }: Omit<ComponentProps<typeof PassRateChart>, "compact"> & { className?: string }) {
   const t = useTranslations("evals");
-  if (!props.lines.some((line) => line.points.length > 0)) return null;
+  if (props.lines.reduce((sum, line) => sum + line.points.length, 0) < MIN_TREND_RUNS) return null;
   return (
     <section
       aria-label={t("trendTitle")}

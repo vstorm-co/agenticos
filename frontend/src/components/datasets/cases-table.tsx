@@ -83,6 +83,9 @@ export function CasesTable({
           className="focus-visible:ring-ring group w-full min-w-0 rounded-sm text-left outline-none focus-visible:ring-2"
         >
           <span className="line-clamp-2 text-sm font-medium break-words">{question(item)}</span>
+          {item.anonymised_at && !item.masked && (
+            <span className="text-muted-foreground mt-1 block text-xs">{t("anonymisedHint")}</span>
+          )}
           <span className="mt-1.5 flex flex-wrap gap-1 md:hidden">
             {mixedSources && !item.masked && <CaseSourceChip source={item.source} />}
           </span>

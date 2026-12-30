@@ -292,15 +292,11 @@ describe("PassRateChart", () => {
     expect(screen.queryByText("refunds")).toBeNull();
   });
 
-  it("lists fewer than three runs instead of drawing a line through them", async () => {
-    render(<PassRateChart lines={[line("a", "refunds", 1), line("b", "draft", 1, 1)]} />);
-    expect(screen.getByText(/^2 runs so far\./)).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Pass rate by run" })).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
-    expect(screen.getAllByText("Pass rate 50%")).toHaveLength(2);
-
-    render(<PassRateChart lines={[line("a", "refunds", 3)]} />);
-    expect(await drawn()).toHaveTextContent("drawn: a×3");
+  it("draws nothing for fewer than three runs, which the history already lists", () => {
+    const { container } = render(
+      <PassRateChart lines={[line("a", "refunds", 1), line("b", "draft", 1, 1)]} />,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("reads a range from the address, and the newest ten from anything else", () => {
@@ -371,12 +367,10 @@ describe("EvalsPanel", () => {
     expect(screen.queryByText("start-dialog")).not.toBeInTheDocument();
   });
 
-  it("says one run is not yet a trend, and draws none while nothing has finished", () => {
+  it("draws no trend for one run, nor while nothing has finished", () => {
     evalRuns.value = { ...evalRuns.value, runs: [evalRun()] };
     const { rerender } = render(<EvalsPanel agentId="agent-1" canStart />);
-    expect(
-      screen.getByText("One run so far. A trend needs at least three; run two more to see one."),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Pass-rate trend")).toBeNull();
     expect(screen.queryByRole("group", { name: "Pass rate by run" })).toBeNull();
 
     evalRuns.value = { ...evalRuns.value, runs: [evalRun({ status: "queued" })] };
@@ -1134,25 +1128,6 @@ it.each([
     expect(screen.queryByText("Inconclusive")).not.toBeInTheDocument();
   },
 );
-
-it("keeps dataset identity on sparse run links with the same candidate", () => {
-  evalRuns.value = {
-    ...evalRuns.value,
-    runs: [evalRun(), evalRun({ id: "other", dataset_id: "ds-2", dataset_name: "shipping" })],
-  };
-  render(<EvalsPanel agentId="agent-1" canStart />);
-  expect(screen.getByRole("link", { name: /refunds.*Pass rate/ })).toHaveAttribute(
-    "href",
-    "/agents/agent-1/evals/run-1",
-  );
-  expect(screen.getByRole("link", { name: /shipping.*Pass rate/ })).toHaveAttribute(
-    "href",
-    "/agents/agent-1/evals/other",
-  );
-  expect(
-    screen.getByText("2 runs so far. A trend needs at least three; run another to see one."),
-  ).toBeInTheDocument();
-});
 
 it("does not show numeric quality metrics when the entire execution failed", () => {
   const { container } = render(

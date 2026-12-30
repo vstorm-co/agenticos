@@ -32,7 +32,9 @@ export function RemoteAgentCard({
   onRemove: () => void;
 }) {
   const t = useTranslations("remoteAgents");
-  const more = agent.skills.length - SKILLS;
+  // An agent with one skill of its own name has nothing to add to its title.
+  const skills = agent.skills.filter((skill) => skill.name !== agent.name);
+  const more = skills.length - SKILLS;
   return (
     <ResourceCard className="min-h-60">
       <PreviewBand
@@ -67,7 +69,7 @@ export function RemoteAgentCard({
       )}
       <div className="mt-auto flex items-end justify-between gap-2 pt-4">
         <ul className="flex min-w-0 flex-wrap gap-1.5">
-          {agent.skills.slice(0, SKILLS).map((skill) => (
+          {skills.slice(0, SKILLS).map((skill) => (
             <li
               key={skill.id}
               title={skill.description}
@@ -78,7 +80,7 @@ export function RemoteAgentCard({
           ))}
           {more > 0 && (
             <li
-              title={agent.skills
+              title={skills
                 .slice(SKILLS)
                 .map((skill) => skill.name)
                 .join(", ")}

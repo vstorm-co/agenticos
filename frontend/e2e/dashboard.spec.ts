@@ -178,6 +178,8 @@ test.describe("Dashboard", () => {
     // No agent is looked for by name: whether one ran before this spec depends on
     // the shard it lands in.
     await expect(page.getByText("Couldn't load this")).toHaveCount(0);
+    // A read still on its way would fail the next test.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("every card resolves, and none shows the error body", async ({ page }) => {

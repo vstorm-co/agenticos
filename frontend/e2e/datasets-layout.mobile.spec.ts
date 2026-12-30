@@ -157,8 +157,8 @@ test("case editing keeps fields and save reachable on narrow and short screens",
       ["cases", "Cases"],
       ["generated", "Cases"],
       ["grading", "Settings"],
-      ["evals", "Results"],
-      ["review", "Results"],
+      ["evals", "Test runs"],
+      ["review", "Review answers"],
       ["settings", "Settings"],
     ]) {
       await page.goto(`${datasetUrl}?tab=${view}`);

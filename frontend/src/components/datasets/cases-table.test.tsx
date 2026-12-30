@@ -98,6 +98,7 @@ it("keeps anonymisation and available expectations clear across case types", () 
       onOpen={vi.fn()}
     />,
   );
+  expect(screen.getByText(/Eval runs leave it out until you rewrite it/)).toBeInTheDocument();
   expect(screen.getByText("A bad answer")).toBeInTheDocument();
   // Only the two cases still readable show their question.
   expect(screen.getAllByRole("button", { name: "Private question" })).toHaveLength(2);

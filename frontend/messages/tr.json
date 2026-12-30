@@ -9559,6 +9559,7 @@
     "moreOptions": "Diğer seçenekler",
     "botsReady": "{count, plural, =1 {1 bot hazır} other {# bot hazır}}",
     "connectABot": "Bot bağla",
+    "channelSettings": "Bu uygulamanın ayarları",
     "noBotAskAdmin": "Henüz bot yok. Bir kuruluş yöneticisinden bot eklemesini isteyin.",
     "registerPlatformBot": "Bir {platform} botu bağla",
     "addOnPlatform": "{platform} üzerinde ekle",
@@ -29135,7 +29136,6 @@
     "group": "{name} · {count, plural, =1 {1 run} other {# run}}",
     "trend": {
       "label": "Run'a göre geçme oranı",
-      "soFar": "{count, plural, one {Şu ana kadar bir run.} other {Şu ana kadar # run.}} Bir eğilim için en az üç run gerekir; {count, plural, one {görmek için iki run daha çalıştırın.} other {görmek için bir run daha çalıştırın.}}",
       "legend": "Her nokta bir run'dır, en eskisi soldadır; neyin, neye karşı ve ne zaman çalıştığını görmek için bir noktanın üzerine gelin, run'ı açmak için tıklayın.",
       "range": "Gösterilen run'lar",
       "last": "Son {count}",

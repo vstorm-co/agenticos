@@ -43,7 +43,7 @@ test("a dataset's tour opens each tab it describes and runs to its end", async (
     "Have cases drafted": "Cases",
     "How cases are graded": "Settings",
     "The judge": "Settings",
-    Review: "Results",
+    Review: "Review answers",
     "Configure the evaluation helpers": "Settings",
   };
   const seen = await walkPageTour(page, async (title) => {

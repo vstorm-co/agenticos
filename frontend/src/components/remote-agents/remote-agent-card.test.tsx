@@ -62,3 +62,19 @@ it("lets whoever manages it refresh or remove it from the card", async () => {
   expect(onRefresh).toHaveBeenCalledOnce();
   expect(onRemove).toHaveBeenCalledOnce();
 });
+
+it("does not repeat its own name as a skill", () => {
+  render(
+    <RemoteAgentCard
+      agent={{
+        ...AGENT,
+        skills: [{ id: "self", name: AGENT.name, description: "The whole desk" }],
+      }}
+      host="partner.example"
+      refreshing={false}
+      onRefresh={vi.fn()}
+      onRemove={vi.fn()}
+    />,
+  );
+  expect(screen.getAllByText(AGENT.name)).toHaveLength(1);
+});

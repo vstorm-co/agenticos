@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { CHAT_PANEL_INITIAL_WIDTH, ChatPanelResize } from "./chat-panel-resize";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { MainChatContext } from "./main-chat-context";
@@ -34,6 +35,20 @@ it("resizes by keyboard within bounds and resets on double-click", () => {
   expect(resize).toHaveAttribute("aria-valuenow", "65");
   fireEvent(screen.getByRole("separator"), new MouseEvent("dblclick", { bubbles: true }));
   expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "55");
+});
+it("goes back to half the window on double-click where the pane keeps no width of its own", () => {
+  const change = vi.fn();
+  render(
+    <ChatPanelResize
+      label="Resize"
+      controls="pane"
+      width={40}
+      onWidthChange={change}
+      getBounds={() => undefined}
+    />,
+  );
+  fireEvent(screen.getByRole("separator"), new MouseEvent("dblclick", { bubbles: true }));
+  expect(change).toHaveBeenCalledExactlyOnceWith(CHAT_PANEL_INITIAL_WIDTH);
 });
 it("bounds pointer resizing and removes the native blocker when the drag ends", () => {
   vi.stubGlobal("PointerEvent", MouseEvent);

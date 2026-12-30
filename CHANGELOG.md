@@ -290,6 +290,15 @@ Two things are versioned separately from this file and worth knowing about:
 - On phones, page search takes the full line under the title, and the create
   button sits beside the title.
 
+- An agent's **Availability** lists each connected chat app on one line and keeps its
+  settings folded under **Settings for this app**. In **Limits**, the steps a run may
+  take and the hourly share of the budget are rows beside the other run rules.
+- An agent's **Evals** and a dataset's **Test runs** draw the pass-rate trend from the
+  third measured run; before that the page is just the run history.
+- A remote agent whose only skill carries its own name no longer repeats it as a tag.
+- A dataset case emptied by an erasure says in the table that eval runs leave it out
+  until you rewrite or remove it.
+
 ### Fixed
 
 - An unread chat on a project's Home no longer washes the whole page blue: the

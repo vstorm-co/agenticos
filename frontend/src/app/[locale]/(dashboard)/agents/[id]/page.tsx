@@ -36,7 +36,6 @@ import {
   FlaskConical,
   History,
   ImagePlus,
-  ListOrdered,
   Network,
   Pencil,
   Plug,
@@ -45,7 +44,6 @@ import {
   SearchX,
   ShieldCheck,
   SlidersHorizontal,
-  Timer,
   Trash2,
   TrendingUp,
   Upload,
@@ -91,7 +89,7 @@ import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { AgentSpendCard } from "@/components/agents/agent-spend-card";
-import { LimitCard } from "@/components/agents/limit-card";
+import { LimitRow } from "@/components/agents/limit-row";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ApprovalReviewerCard } from "@/components/agents/approval-reviewer-card";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
@@ -2376,9 +2374,8 @@ function AgentBuilderPage({ params }: PageProps) {
                 />
               </div>
             </AgentSpendCard>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <LimitCard
-                icon={ListOrdered}
+            <div className="bg-card divide-border divide-y rounded-2xl border px-(--card-pad) [&>*]:py-4">
+              <LimitRow
                 title={t("maxStepsPerRun")}
                 htmlFor="max-steps"
                 help={t("howManyModelRequests")}
@@ -2397,10 +2394,9 @@ function AgentBuilderPage({ params }: PageProps) {
                     })
                   }
                 />
-              </LimitCard>
+              </LimitRow>
               {spec.budget?.monthly_usd != null && (
-                <LimitCard
-                  icon={Timer}
+                <LimitRow
                   title={t("hourlyPercent")}
                   htmlFor="hourly-percent"
                   help={t("hourlyPercentHint")}
@@ -2422,10 +2418,8 @@ function AgentBuilderPage({ params }: PageProps) {
                       })
                     }
                   />
-                </LimitCard>
+                </LimitRow>
               )}
-            </div>
-            <div className="bg-card divide-border divide-y rounded-2xl border px-(--card-pad) [&>*]:py-4">
               <LoopGuardFields
                 value={spec.loop_guard}
                 onChange={(loop_guard) => update({ loop_guard })}
