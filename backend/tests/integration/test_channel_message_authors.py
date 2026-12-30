@@ -411,7 +411,7 @@ class TestTheRunPanel:
                 message_id=answer.id,
                 tool_call_id="call-1",
                 tool_name="lookup",
-                args={"key": "secret"},
+                args={"key": "k-1"},
                 result="secret",
                 status="completed",
                 started_at=_START,
