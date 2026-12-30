@@ -45,7 +45,9 @@ export function DashboardHeader({
 
   return (
     <PageHeader
-      className="mb-7 max-md:mb-5 [&_[data-page-name]]:items-end"
+      // The actions share the title's line on a wide screen and take their own on a
+      // narrower one, whatever the view holds: its tabs must not move.
+      className="mb-7 max-md:mb-5 md:max-xl:[&_.page-actions]:w-full xl:[&_.page-actions]:shrink-0 xl:[&_[data-page-heading]]:flex-nowrap [&_[data-page-name]]:items-end"
       compactTitle={name ?? salutation}
       title={
         <span className="flex min-w-0 flex-col">

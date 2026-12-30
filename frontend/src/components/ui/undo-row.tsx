@@ -51,7 +51,8 @@ export function UndoButton({
       )}
     >
       <UndoTime ms={REMOVAL_UNDO_MS} />
-      <span role="status" className="text-muted-foreground relative min-w-0 truncate">
+      {/* Not `role="status"`: a browser leaves that out of the button's name. */}
+      <span aria-live="polite" className="text-muted-foreground relative min-w-0 truncate">
         {t("removedNamed", { name })}
       </span>
       <span className="relative shrink-0 font-medium">{t("undoRemoval")}</span>

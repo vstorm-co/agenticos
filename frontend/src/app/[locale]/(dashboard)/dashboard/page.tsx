@@ -403,7 +403,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-steady-width className="flex min-h-0 flex-1 flex-col">
       <DashboardHeader
         title={title}
         name={titleName}
@@ -411,12 +411,18 @@ export default function DashboardPage() {
           phone ? (
             <div data-phone-period>{periodMenu}</div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <div data-tour="dashboard-filters" className="flex flex-wrap items-center gap-2">
+            // Only what every view has stands right of the tabs, and it stays while
+            // the page loads: switching views must not move the tabs. Out of room,
+            // the period goes under them.
+            <div
+              data-tour="dashboard-filters"
+              className="flex flex-wrap-reverse items-center justify-end gap-2"
+            >
+              {periodMenu}
+              <div className="flex items-center gap-2">
                 {tabs}
-                {periodMenu}
+                {customize}
               </div>
-              {settling ? null : customize}
             </div>
           )
         }

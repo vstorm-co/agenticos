@@ -576,6 +576,25 @@ describe("the view switcher", () => {
     },
   );
 
+  it("keeps the tabs where they are while a view loads and when the period comes and goes", async () => {
+    const after = () => {
+      const tabs = screen.getByRole("group", { name: "dashboard.views.label" });
+      const buttons = screen.getAllByRole("button");
+      const last = buttons.findLastIndex((button) => tabs.contains(button));
+      return buttons.slice(last + 1, last + 2).map((button) => button.textContent);
+    };
+    const settled = () =>
+      waitFor(() => expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull());
+    params.set("view", "org");
+    render(<DashboardPage />, { wrapper });
+    expect(after()).toEqual(["dashboard.edit.customize"]);
+    await settled();
+    expect(after()).toEqual(["dashboard.edit.customize"]);
+    const period = screen.getByRole("button", { name: /dashboard\.period\.label/ });
+    const tabs = screen.getByRole("group", { name: "dashboard.views.label" });
+    expect(period.compareDocumentPosition(tabs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("opens a steward on their own view, not the organization's", async () => {
     render(<DashboardPage />, { wrapper });
     await waitFor(() =>

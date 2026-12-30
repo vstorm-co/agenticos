@@ -300,7 +300,8 @@ describe("ReviewPanel", () => {
         human_note: "ok",
         reviewed_at: "2026-10-24T12:00:00Z",
       })
-      .mockResolvedValueOnce({ ...SCORE, human_passed: null, human_note: null });
+      .mockResolvedValueOnce({ ...SCORE, human_passed: null, human_note: null })
+      .mockResolvedValueOnce({ ...SCORE, human_passed: true, human_note: "ok" });
     render(<ReviewPanel dataset={dataset()} />);
 
     await userEvent.click(screen.getByText(SCORE.question));
@@ -320,6 +321,7 @@ describe("ReviewPanel", () => {
     expect(options.action.label).toBe("Undo");
     options.action.onClick();
     expect(state.verdict).toHaveBeenLastCalledWith({ scoreId: "s1", passed: true, note: "ok" });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(3));
   });
 
   it("says why a decision or a review request was refused", async () => {
