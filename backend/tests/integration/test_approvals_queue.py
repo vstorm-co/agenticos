@@ -515,6 +515,19 @@ class TestWhatTheQueueSays:
         assert rows[0].triggered_by_user_id is None
         assert rows[0].asked_in_chat == ChatAsker("slack", "Ana", "Support", handle=None)
 
+    async def test_an_agent_that_runs_as_itself_names_the_account_that_asked(self, db) -> None:
+        org, owner = await _org(db)
+        agent = await _agent(db, org)
+        run = await _chat_run(db, org, agent, publisher=await _user(db), fallback=False)
+        run.user_id, run.runs_as_agent = None, True
+        await db.flush()
+        await _approval(db, org, run)
+
+        rows, _ = await ApprovalService(db).list_approvals(_ctx(org, owner))
+
+        assert (rows[0].triggered_by_user_id, rows[0].triggered_by_email) == (None, None)
+        assert rows[0].asked_in_chat == ChatAsker("slack", "Ana", "Support", handle=None)
+
     async def test_a_stranger_without_a_display_name_falls_back_to_the_handle(self, db) -> None:
         org, owner = await _org(db)
         agent = await _agent(db, org)

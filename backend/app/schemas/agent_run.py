@@ -85,7 +85,10 @@ class AgentRunRead(BaseSchema):
     )
     asked_in_chat: ChatAskerRead | None = Field(
         default=None,
-        description="The unverified channel account that asked when the run used publisher authority",
+        description=(
+            "The unverified channel account that asked, when the run used publisher "
+            "authority or ran as its agent"
+        ),
     )
     surface: str
     system_role: str | None = Field(
@@ -499,9 +502,9 @@ class ApprovalRead(BaseSchema):
         default=None,
         description=(
             "The chat account that asked, when the run is a chat message from an "
-            "unlinked person and so ran as the binding's publisher. Then "
-            "`triggered_by_user_id` and `triggered_by_email` are null: the publisher "
-            "did not trigger it. The account is unverified"
+            "unlinked person and so ran as the binding's publisher or as the agent "
+            "itself. Then `triggered_by_user_id` and `triggered_by_email` are null: no "
+            "member triggered it. The account is unverified"
         ),
     )
     decided_by_email: str | None = Field(

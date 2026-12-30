@@ -3000,10 +3000,22 @@ class ChatAsker:
     handle: str | None = None
 
 
+def asked_by_chat_account() -> ColumnElement[bool]:
+    """Whether a chat account that nobody had linked asked, and no member did.
+
+    Such a run acts as its binding's publisher, whom `user_id` then names, or as the
+    agent itself, and then `user_id` is null.
+    """
+    return and_(
+        AgentRun.channel_identity_id.is_not(None),
+        or_(AgentRun.initiated_by_publisher_fallback, AgentRun.runs_as_agent),
+    )
+
+
 async def run_chat_askers(
     db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
 ) -> dict[UUID, ChatAsker]:
-    """Unverified channel senders, distinct from a run's publisher authority."""
+    """The unverified chat account behind each run that one asked for (`asked_by_chat_account`)."""
     if not run_ids:
         return {}
     rows = await db.execute(
@@ -3014,7 +3026,7 @@ async def run_chat_askers(
         .where(
             AgentRun.organization_id == organization_id,
             AgentRun.id.in_(run_ids),
-            AgentRun.initiated_by_publisher_fallback.is_(True),
+            asked_by_chat_account(),
         )
     )
     return {
@@ -3086,8 +3098,9 @@ class ApprovalRow:
             user has since been deleted, since that column is `SET NULL`.
         triggered_by_email: That person, as something readable.
         asked_in_chat: The chat account that asked, for a run that ran as the
-            binding's publisher. Then both `triggered_by_*` fields are null: the
-            publisher did not trigger it, and naming them is what this replaces.
+            binding's publisher or as the agent itself. Then both `triggered_by_*`
+            fields are null: no member triggered it, and naming the publisher is
+            what this replaces.
         decided_by_email: Who decided, for the record view. Null while the call is
             pending, and after a decider's account is deleted - the decision
             outlives the account, which is the point of an audit trail.
@@ -3213,12 +3226,7 @@ async def list_approvals(
     chat_identity = aliased(ChannelIdentity)
     chat_exposure = aliased(AgentExposure)
     chat_bot = aliased(ChannelBot)
-    # A chat account asked, and the run stood in under the binding's publisher.
-    asked_by_stranger = (
-        ToolApproval.mcp_app_tool_call_id.is_(None)
-        & AgentRun.initiated_by_publisher_fallback
-        & AgentRun.channel_identity_id.is_not(None)
-    )
+    asked_by_stranger = and_(ToolApproval.mcp_app_tool_call_id.is_(None), asked_by_chat_account())
     # Apply membership before counting and paging, including the CSV export.
     # A retained run with a deleted room must stay private.
     clauses: list[ColumnElement[bool]] = [

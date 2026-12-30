@@ -212,11 +212,7 @@ async def list_runs(
         questions={run_id: link.case_input for run_id, link in links.items()},
     )
     chains = await service.voice_chains(ctx, [run.id for run in items if run.modality == "voice"])
-    channel_runs = [
-        run.id
-        for run in items
-        if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
-    ]
+    channel_runs = [run.id for run in items if run.channel_identity_id is not None]
     askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
     return AgentRunList(
         items=[
@@ -388,9 +384,7 @@ async def get_run(
     down_rated = await service.down_rated_run_ids(ctx, [run.id])
     prev_run_id, next_run_id = await service.neighbor_run_ids(ctx, run)
     askers = (
-        await service.run_chat_askers(ctx, [run.id])
-        if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
-        else {}
+        await service.run_chat_askers(ctx, [run.id]) if run.channel_identity_id is not None else {}
     )
     return AgentRunRead.model_validate(run).model_copy(
         update={

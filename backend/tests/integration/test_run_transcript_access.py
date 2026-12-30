@@ -569,6 +569,9 @@ async def test_run_asker_is_the_channel_account_not_publisher_and_is_tenant_scop
     run.initiated_by_publisher_fallback = False
     await db.flush()
     assert await AgentRunnerService(db).run_chat_askers(context, [run.id]) == {}
+    run.user_id, run.runs_as_agent = None, True
+    await db.flush()
+    assert await AgentRunnerService(db).run_chat_askers(context, [run.id]) == found
     assert await AgentRunnerService(db).run_chat_askers(context, []) == {}
 
 

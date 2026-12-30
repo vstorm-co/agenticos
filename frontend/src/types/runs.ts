@@ -454,8 +454,8 @@ export interface ToolApproval {
   continues_in_chat?: boolean;
   /**
    * The chat account that asked, for a run an unlinked person started in a chat. It
-   * ran as the binding's publisher, so `triggered_by_*` are null. Unverified: the
-   * name is what the account's owner typed.
+   * ran as the binding's publisher or as the agent itself, so `triggered_by_*` are
+   * null. Unverified: the name is what the account's owner typed.
    */
   asked_in_chat?: {
     platform: string;
