@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 import httpx2
 import pytest
 
-from app.core.pinned_http import PinnedAsyncClient, PinnedTransport
+from app.core.pinned_http import PinnedAsyncClient, PinnedTransport, _SingleUseStream
 from app.core.sanitize import SSRFBlockedError, parse_private_allowlist
 
 pytestmark = pytest.mark.anyio
@@ -363,3 +363,22 @@ class TestClosing:
             await client.get("https://mcp.example.com/probe")
 
         assert wire.closed is True
+
+    async def test_closing_a_single_use_body_closes_the_body_it_wraps(self):
+        class _Body(httpx2.AsyncByteStream):
+            closed = False
+
+            async def __aiter__(self):
+                yield b"payload"
+
+            async def aclose(self) -> None:
+                self.closed = True
+
+        body = _Body()
+        stream = _SingleUseStream(body)
+        assert not stream.started
+        assert [chunk async for chunk in stream] == [b"payload"]
+        assert stream.started
+        assert not body.closed
+        await stream.aclose()
+        assert body.closed

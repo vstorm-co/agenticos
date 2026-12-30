@@ -4120,6 +4120,10 @@
       "moreUploads": "Yükleme kuyruğunda {count, plural, one {# dosya daha} other {# dosya daha}}",
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
+      "ingestionStage": "{stage, select, waiting {Başlatılmayı bekliyor} reading_pages {Sayfalar okunuyor} describing_pictures {Görseller açıklanıyor} indexing {Dizine ekleniyor} other {Dosya ayrıştırılıyor}}",
+      "ingestionCount": "{step}, {total, number} öğeden {completed, number} tanesi ({fraction, number, percent})",
+      "ingestionLastProgress": "Son ilerleme zamanı {date}",
+      "ingestionMayBeStuck": "İşlem takılmış olabilir",
       "missingPictures": "Eksik resim açıklamaları",
       "indexDocumentNamed": "{name} dosyasını dizine ekle",
       "retryPictures": "Eksik açıklamaları yeniden dene",
@@ -4688,7 +4692,11 @@
       "mattermostPluginOrganization": "Kuruluş kimliği: <code>{id}</code>",
       "mattermostPluginInstructions": "Eklenti ve kurulum talimatları",
       "mattermostPluginFinishHint": "Mattermost bağlantısından sonra buradaki kanalları yenileyin. Sohbetten önce herkes kendi AgenticOS hesabını bağlamalıdır.",
-      "mattermostPluginRefresh": "Kanalları yenile"
+      "mattermostPluginRefresh": "Kanalları yenile",
+      "botTokenHintZalo": "Bir bot oluşturduğunuzda Zalo Bot Creator'ın size Zalo üzerinden gönderdiği token. Kaydettikten sonra botun ayarlarını açın ve webhook'u kaydedin.",
+      "zaloWebhookHint": "Zalo, mesajları bu kurulumun herkese açık adresine iletir. Bot kaydedildikten sonra ve token her değiştiğinde webhook'u kaydedin. Zalo adresi hemen sınar: güvenlik duvarı veya CDN isteklerine izin vermelidir.",
+      "zaloRegisterWebhook": "Zalo webhook'unu kaydet",
+      "webhookRegistered": "Webhook kaydedildi"
     },
     "agents": {
       "shippedUpdate": {
@@ -6621,7 +6629,8 @@
         "agentRuns": "Ajan çalıştırmaları",
         "context_summary": "Konuşma özeti",
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -7830,6 +7839,20 @@
         "description": "Bu yeteneğin kullanabileceği kuruluş hesapları. Birden fazla hesap varsa ve istek belirsizse aracı hangi hesabın kullanılacağını sorar."
       }
     },
+    "http_files": {
+      "download_folder": {
+        "title": "İndirme klasörü",
+        "description": "Eğik çizgiyle biten HTTPS klasör adresi. Yalnızca bu klasördeki dosyalar istenebilir."
+      },
+      "upload_url": {
+        "title": "Yükleme adresi",
+        "description": "Multipart dosya kabul eden sabit HTTPS adresi. Yüklemeleri kapatmak için boş bırakın."
+      },
+      "scheme": {
+        "title": "Yetkilendirme şeması",
+        "description": "HTTP kimlik bilgisinde saklanan token'ın ön eki."
+      }
+    },
     "google_drive": {
       "account": {
         "title": "Hesap sahibi",
@@ -8634,6 +8657,14 @@
       "example2": "Bir değişiklik hazırlayın ve onay isteyin",
       "needs": "Gerekli ürün izinleriyle Vault üzerinden bağlanmış bir hesap.",
       "never": "Başka bir kişinin hesabını okumaz; yazma işlemleri onay gerektirir."
+    },
+    "http_files": {
+      "name": "HTTP dosyaları",
+      "does": "Dosyaları seçili projenin sandbox'ına indirir ve onaylanan sonuçları sabit bir HTTPS adresine gönderir.",
+      "example1": "İncelemek için bir çizim indir",
+      "example2": "İncelenen dosyayı onaya gönder",
+      "needs": "Sandbox'ı olan seçili bir proje ve kasadan bir HTTP kimlik bilgisi.",
+      "never": "Kimlik bilgisi sandbox'a hiçbir zaman girmez. Sohbet Her şeye izin ver olarak ayarlanmadıkça yüklemeler onay ister."
     },
     "google_drive": {
       "name": "Google Drive",
@@ -10508,7 +10539,8 @@
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
           "proactive": "Proaktif",
-          "table": "Tablo"
+          "table": "Tablo",
+          "zalo": "Zalo"
         },
         "title": "Runların başlangıç noktaları",
         "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",
@@ -10603,7 +10635,8 @@
           "email": "Email",
           "imessage": "iMessage",
           "discord": "Discord",
-          "matrix": "Matrix"
+          "matrix": "Matrix",
+          "zalo": "Zalo"
         },
         "webhook": "dinliyor",
         "polling": "düzenli sorguluyor",
@@ -11755,6 +11788,10 @@
       "org-public-attribution": {
         "title": "Paylaşılan sayfalarda AgenticOS",
         "body": "Herkese açık uygulama, pano ve raporlarda yüzen bir AgenticOS rozeti ve GitHub bağlantısı; paylaşılan konuşmaların altında aynı rozeti gösterin."
+      },
+      "org-rooms": {
+        "title": "Odalar",
+        "body": "Kuruluşun tamamı için odaları, Global'i ve doğrudan mesajları açın veya kapatın."
       },
       "org-public-live-data": {
         "title": "Herkese açık sayfalardaki canlı veriler",
@@ -13331,6 +13368,8 @@
         "keptBody": "{duration} uzunluğundaki kaydınız yeniden deneyene veya silene kadar saklanır.",
         "notSetUpTitle": "Dikte ayarlanmamış.",
         "notSetUpBody": "Bu Agent'ın speech-to-text provider'ında artık kullanılabilir key yok.",
+        "notJson": "<strong>Dikte doğru ayarlanmamış.</strong> Transkripsiyon server'ı, diktenin okuyabileceği bir biçimde yanıt vermedi. Bir kuruluş yöneticisinden transkripsiyon server'ını kontrol etmesini isteyin.",
+        "notJsonAdmin": "<strong>Dikte doğru ayarlanmamış.</strong> Transkripsiyon server'ı JSON ile yanıt vermedi. Bağlantının json istediğinden emin olun (API üzerinden ayarlanır) ve bağlantının adresini kontrol edin.",
         "speechDenied": "iOS ayarlarında bu uygulama için konuşma tanımaya izin verip tekrar deneyin."
       },
       "pill": "Dikte",
@@ -15160,6 +15199,9 @@
     "publicAttributionSaved": "Paylaşılan sayfa markalaması kaydedildi",
     "publicAttributionFailed": "Paylaşılan sayfa markalaması güncellenemedi",
     "publicLiveData": "Canlı verili herkese açık sayfalar",
+    "roomsDescription": "Üyelerin Global ve doğrudan mesajlar dahil olmak üzere odaları kullanmasına izin verin.",
+    "roomsSaved": "Oda ayarı kaydedildi.",
+    "roomsSaveFailed": "Oda ayarı kaydedilemedi.",
     "publicLiveDataDescription": "Herkese açık sayfaların tablo verilerini hesapsız kişilere gösterip gösteremeyeceği.",
     "publicLiveDataHint": "Varsayılan olarak kapalıdır. Açıldığında sayfanın sahibi onayladıktan sonra, herkese açık bağlantı ve embed’ler tablo verilerini gösterir. Kapatmak verileri her yerde gizler, ancak onayları saklar.",
     "publicLiveDataOn": "Herkese açık sayfalar artık canlı veri gösterebilir",
@@ -30067,6 +30109,7 @@
     "calendarMeetings": "Takvimimdeki toplantıları göster"
   },
   "rooms": {
+    "disabled": "Bu kuruluşta odalar devre dışı.",
     "mute": "Bildirimleri sessize al",
     "unmute": "Bildirimleri aç",
     "muted": "Bildirimler sessize alındı",

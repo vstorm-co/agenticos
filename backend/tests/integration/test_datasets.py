@@ -41,6 +41,7 @@ from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Sc
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.case_generation import CaseProposal
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
@@ -50,7 +51,11 @@ from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.main import app
-from app.repositories import dataset_repo, project_repo
+from app.repositories import agent_presence as presence_repo
+from app.repositories import agent_run as run_repo
+from app.repositories import authoring as authoring_repo
+from app.repositories import case_generation as generation_repo
+from app.repositories import dataset_repo, organization_repo, project_repo
 from app.repositories._visibility import reached_by_scope, shared_with_caller, visible_to_caller
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.dataset import (
@@ -665,6 +670,7 @@ async def test_room_cases_require_membership_and_keep_the_actual_exchange(
     room = await db.get(Conversation, run.conversation_id)
     assert room is not None
     room.kind, room.visibility, room.user_id = "room", "private", None
+    run.was_in_room = True
     await db.flush()
     request = DatasetCaseFromMessage(message_id=answer.id, with_history=True)
     with pytest.raises(NotFoundError):
@@ -743,6 +749,79 @@ async def test_room_cases_require_membership_and_keep_the_actual_exchange(
     assert extra.source_run_id == later.id
     assert not (await service.read_case(ctx, dataset.id, extra.case_id)).masked
     await service.update_case(ctx, dataset.id, case.case_id, DatasetCaseUpdate(note="Revised"))
+    organization = await db.get(Organization, ctx.organization_id)
+    assert organization is not None
+    generation = await generation_repo.create_generation(
+        db,
+        organization_id=ctx.organization_id,
+        dataset_id=dataset.id,
+        agent_id=run.agent_id,
+        requested_by_user_id=ctx.user_id,
+        sources=["conversation"],
+        requested_count=1,
+    )
+    proposal = CaseProposal(
+        organization_id=ctx.organization_id,
+        dataset_id=dataset.id,
+        generation_id=generation.id,
+        position=0,
+        origin="conversation",
+        input=prompt.content,
+        source_room_ids=[room.id],
+    )
+    await generation_repo.add_proposals(db, [proposal])
+    org_id, reader_id = ctx.organization_id, ctx.user_id
+    assert reader_id is not None
+
+    async def assert_room_sources_visible(enabled: bool) -> None:
+        questions = await run_repo.questions_asked(
+            db, organization_id=org_id, reader_id=reader_id, agent_id=run.agent_id, limit=10
+        )
+        assert (prompt.id in {question.message_id for question in questions}) is enabled
+        evidence = await authoring_repo.evidence_runs(
+            db, organization_id=org_id, reader_id=reader_id, since=_START, limit=10
+        )
+        assert (run.id in {item.run.id for item in evidence}) is enabled
+        proposals, count = await generation_repo.list_proposals(
+            db, dataset.id, organization_id=org_id, reader_id=reader_id
+        )
+        assert [item.id for item in proposals] == ([proposal.id] if enabled else [])
+        assert count == int(enabled)
+        presence = await presence_repo.presence_runs(
+            db,
+            organization_id=org_id,
+            user_id=reader_id,
+            active=[],
+            ended=["completed"],
+            ended_since=_START,
+            limit=10,
+        )
+        assert (run.id in {item.run.id for item in presence}) is enabled
+        visible_case = await db.scalar(
+            select(DatasetCase.id)
+            .where(
+                DatasetCase.case_id == case.case_id,
+                dataset_repo.room_sources_visible(ctx.organization_id, ctx.user_id),
+            )
+            .limit(1)
+        )
+        assert (visible_case is not None) is enabled
+
+    await assert_room_sources_visible(True)
+    await organization_repo.set_rooms_enabled(db, organization, enabled=False)
+    await assert_room_sources_visible(False)
+    assert not await generation_repo.take_proposals(
+        db, dataset.id, [proposal.id], organization_id=org_id, reader_id=reader_id
+    )
+    for version in (1, None):
+        assert (await service.read_case(ctx, dataset.id, case.case_id, version=version)).masked
+        for fmt in ("jsonl", "csv"):
+            exported = await service.export(ctx, dataset.id, version=version, fmt=fmt)
+            assert prompt.content not in exported.content
+            assert answer.content not in exported.content
+    await organization_repo.set_rooms_enabled(db, organization, enabled=True)
+    await assert_room_sources_visible(True)
+    assert not (await service.read_case(ctx, dataset.id, case.case_id)).masked
     membership = await db.scalar(
         select(ConversationMember).where(ConversationMember.conversation_id == room.id)
     )

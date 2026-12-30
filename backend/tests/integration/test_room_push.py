@@ -15,6 +15,7 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.repositories import content_report as content_report_repo
 from app.repositories import conversation_repo
+from app.repositories import organization as organization_repo
 from app.schemas.mention import Mentionable, MentionRequest
 from app.schemas.presence import StatusUpdate
 from app.schemas.room import RoomMessagePost
@@ -88,6 +89,21 @@ async def test_a_person_removed_before_their_turn_hears_nothing(world: RoomWorld
         delete(ConversationMember).where(ConversationMember.user_id == world.id("grace"))
     )
     assert not await push.tell_one(world.organization.id, message, world.id("grace"))
+    assert phones.rang == {}
+
+
+@pytest.mark.security
+async def test_a_queued_room_push_is_suppressed_when_rooms_are_disabled(world: RoomWorld) -> None:
+    message = await world.say("ada", "A queued message")
+    phones = Phones(world.db)
+    push = RoomPushService(world.db, push=phones)
+    assert await push.tell(world.organization.id, message) == 1
+    job = next(job for job in await _queued(world) if job.user_id == world.id("grace"))
+
+    await organization_repo.set_rooms_enabled(world.db, world.organization, enabled=False)
+
+    assert not await push.tell_one(job.organization_id, job.message_id, world.id("grace"))
+    assert await push.tell(world.organization.id, message) == 0
     assert phones.rang == {}
 
 

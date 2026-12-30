@@ -1,7 +1,9 @@
 import { createTranslator, type AbstractIntlMessages } from "next-intl";
 import { expect, it } from "vitest";
-import pl from "../../../messages/pl.json";
 import { logStepName } from "./node-copy";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const pl = await loadCatalog("pl");
 
 const messages: AbstractIntlMessages = pl;
 const t = createTranslator({ locale: "pl", messages, namespace: "workflowNodes" });

@@ -11,8 +11,8 @@ does, rather than sending them unsigned.
 
 Downgrade drops the column, and with it every profile's choice to assert.
 
-Revision ID: 0518_model_member_assertion
-Revises: 0517_mcp_identity
+Revision ID: 0522_model_member_assertion
+Revises: 0521_zalo_channel
 Create Date: 2026-12-26
 """
 
@@ -21,8 +21,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0518_model_member_assertion"
-down_revision: str = "0517_mcp_identity"
+revision: str = "0522_model_member_assertion"
+down_revision: str = "0521_zalo_channel"
 branch_labels: None = None
 depends_on: None = None
 

@@ -2990,6 +2990,8 @@
         "keptBody": "Ihre Aufnahme ({duration}) bleibt erhalten, bis Sie sie erneut senden oder verwerfen.",
         "notSetUpTitle": "Diktieren ist nicht eingerichtet.",
         "notSetUpBody": "Der Speech-to-Text-Provider dieses Agents hat keinen nutzbaren Schlüssel mehr.",
+        "notJson": "<strong>Diktieren ist nicht richtig eingerichtet.</strong> Der Transkriptionsserver hat nicht in einem Format geantwortet, das die Diktierfunktion lesen kann. Bitten Sie einen Organisationsadmin, den Transkriptionsserver zu prüfen.",
+        "notJsonAdmin": "<strong>Diktieren ist nicht richtig eingerichtet.</strong> Der Transkriptionsserver hat nicht mit JSON geantwortet. Stellen Sie sicher, dass seine Verbindung json anfordert (über die API festgelegt), und prüfen Sie die Adresse der Verbindung.",
         "speechDenied": "Erlaube dieser App in den iOS-Einstellungen die Spracherkennung und diktiere erneut."
       },
       "pill": "Diktieren",
@@ -4074,7 +4076,8 @@
           "workflow": "Workflow",
           "proactive": "Proaktiv",
           "table": "Tabelle",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Woher die Runs kommen",
         "description": "Woher Runs kommen - Web-Chat, API, Kanäle.",
@@ -4184,7 +4187,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "hört zu",
         "polling": "fragt ab",
@@ -6989,6 +6993,10 @@
         "title": "AgenticOS auf geteilten Seiten",
         "body": "Ein dezentes schwebendes AgenticOS-Badge mit GitHub-Link auf öffentlichen Apps, Dashboards und Berichten sowie unter geteilten Unterhaltungen anzeigen."
       },
+      "org-rooms": {
+        "title": "Räume",
+        "body": "Mit dem Schalter Räume schalten Sie Räume, Global und Direktnachrichten für die gesamte Organisation ein oder aus."
+      },
       "org-public-live-data": {
         "title": "Live-Daten auf öffentlichen Seiten",
         "body": "Ob öffentliche Links und Einbettungen Tabellendaten Personen ohne Konto zeigen dürfen. Standardmäßig aus, und der Eigentümer jeder Seite muss seine Seite weiterhin bestätigen."
@@ -8443,7 +8451,6 @@
       "botTokenHintImessage": "Das BlueBubbles-Serverpasswort. Es wird im Tresor gespeichert; nicht in die Server-URL eintragen.",
       "imessageRegisterWebhook": "iMessage-Webhook registrieren",
       "imessageWebhookHint": "Änderungen an Adresse oder Passwort zuerst speichern. Die Registrierung erstellt einen authentifizierten Callback auf dem gespeicherten BlueBubbles-Server. Für AgenticOS in einem privaten Netzwerk muss dessen Administrator API-Webhooks zu lokalen Adressen erlauben.",
-      "imessageWebhookRegistered": "iMessage-Webhook registriert",
       "imessageReactionHint": "Optional. iMessage-Tapbacks benötigen die BlueBubbles Private API; bei reinem AppleScript-Betrieb ausgeschaltet lassen.",
       "mapDiscordRoles": "Discord-Rollen für {bot}",
       "emailAddress": "E-Mail-Adresse",
@@ -8611,7 +8618,11 @@
       "mattermostPluginOrganization": "Organisations-ID: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin und Installationsanleitung",
       "mattermostPluginFinishHint": "Aktualisieren Sie hier nach der Verbindung in Mattermost die Kanäle. Jede Person muss vor dem Chat ihr eigenes AgenticOS-Konto verknüpfen.",
-      "mattermostPluginRefresh": "Kanäle aktualisieren"
+      "mattermostPluginRefresh": "Kanäle aktualisieren",
+      "botTokenHintZalo": "Das Token, das Zalo Bot Creator Ihnen beim Anlegen eines Bots in Zalo sendet. Öffnen Sie nach dem Speichern die Einstellungen des Bots und registrieren Sie den Webhook.",
+      "zaloWebhookHint": "Zalo stellt Nachrichten an die öffentliche Adresse dieser Installation zu. Registrieren Sie den Webhook, sobald der Bot gespeichert ist, und erneut, wenn Sie sein Token ändern. Zalo prüft die Adresse sofort: Eine Firewall oder ein CDN muss die Anfragen durchlassen.",
+      "zaloRegisterWebhook": "Zalo-Webhook registrieren",
+      "webhookRegistered": "Webhook registriert"
     },
     "invitations": {
       "acceptInvitation": "Einladung annehmen",
@@ -8709,6 +8720,10 @@
       "moreUploads": "{count, plural, one {# weitere Datei in der Upload-Warteschlange} other {# weitere Dateien in der Upload-Warteschlange}}",
       "indexDocument": "Indexieren",
       "retryDocument": "Wiederholen",
+      "ingestionStage": "{stage, select, waiting {Wartet auf den Start} reading_pages {Seiten werden gelesen} describing_pictures {Bilder werden beschrieben} indexing {Indexierung läuft} other {Datei wird verarbeitet}}",
+      "ingestionCount": "{step}, {completed, number} von {total, number} ({fraction, number, percent})",
+      "ingestionLastProgress": "Letzter Fortschritt um {date}",
+      "ingestionMayBeStuck": "Möglicherweise hängen geblieben",
       "missingPictures": "Fehlende Bildbeschreibungen",
       "indexDocumentNamed": "{name} indexieren",
       "retryPictures": "Fehlende Beschreibungen erneut versuchen",
@@ -9351,7 +9366,8 @@
         "agentRuns": "Agentenläufe",
         "context_summary": "Gesprächszusammenfassung",
         "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -12143,6 +12159,9 @@
     "publicAttributionSaved": "Kennzeichnung geteilter Seiten gespeichert",
     "publicAttributionFailed": "Kennzeichnung geteilter Seiten konnte nicht gespeichert werden",
     "publicLiveData": "Öffentliche Seiten mit Live-Daten",
+    "roomsDescription": "Mitglieder können Räume, den Raum Global und Direktnachrichten nutzen.",
+    "roomsSaved": "Raumeinstellung gespeichert.",
+    "roomsSaveFailed": "Die Raumeinstellung konnte nicht gespeichert werden.",
     "publicLiveDataDescription": "Ob öffentliche Seiten Tabellendaten Personen ohne Konto zeigen dürfen.",
     "publicLiveDataHint": "Standardmäßig aus. Ist es an, zeigen der öffentliche Link und die Einbettungen einer Seite ihre Tabellendaten, sobald der Eigentümer sie bestätigt hat. Das Ausschalten blendet die Daten überall aus, behält aber die Bestätigungen.",
     "publicLiveDataOn": "Öffentliche Seiten dürfen jetzt Live-Daten zeigen",
@@ -16775,6 +16794,14 @@
       "needs": "Ein in Vault verbundenes Konto mit den erforderlichen Produktberechtigungen.",
       "never": "Liest niemals das Konto einer anderen Person; Schreibzugriffe erfordern eine Genehmigung."
     },
+    "http_files": {
+      "name": "HTTP-Dateien",
+      "does": "Lädt Dateien in die Sandbox des ausgewählten Projekts und sendet genehmigte Ergebnisse an einen festen HTTPS-Endpunkt.",
+      "example1": "Eine Zeichnung zur Prüfung herunterladen",
+      "example2": "Die geprüfte Datei zur Genehmigung vorlegen",
+      "needs": "Ein ausgewähltes Projekt mit Sandbox und HTTP-Zugangsdaten aus dem Tresor.",
+      "never": "Die Zugangsdaten gelangen nie in die Sandbox. Uploads erfordern eine Genehmigung, außer im Chat ist Alles freigeben eingestellt."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Verwendet Google Drive über ein verbundenes Konto.",
@@ -17739,6 +17766,20 @@
       "connection_ids": {
         "title": "Organisationskonten",
         "description": "Die Organisationskonten, die diese Capability verwenden darf. Bei mehreren Konten fragt der Agent nach, wenn die Anfrage kein eindeutiges Konto nennt."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Downloadordner",
+        "description": "HTTPS-URL des Ordners mit abschließendem Schrägstrich. Nur Dateien in diesem Ordner können angefordert werden."
+      },
+      "upload_url": {
+        "title": "Upload-URL",
+        "description": "Fester HTTPS-Endpunkt für den Upload einer Datei im Multipart-Format. Leer lassen, um Uploads zu deaktivieren."
+      },
+      "scheme": {
+        "title": "Autorisierungsschema",
+        "description": "Präfix für das Token in den HTTP-Zugangsdaten."
       }
     },
     "google_drive": {
@@ -32603,6 +32644,7 @@
     "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
   },
   "rooms": {
+    "disabled": "Räume sind für diese Organisation deaktiviert.",
     "mute": "Benachrichtigungen stummschalten",
     "unmute": "Benachrichtigungen einschalten",
     "muted": "Benachrichtigungen stummgeschaltet",

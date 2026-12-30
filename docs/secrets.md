@@ -104,7 +104,7 @@ decides which fields exist.
 | `git_token` | An access token for git over HTTPS, and the one host it may be sent to |
 | `entra_app` | A Microsoft Entra app registration's tenant id, client id and client secret |
 | `dropbox_app` | A Dropbox app's key and secret, and the refresh token one Dropbox account granted it |
-| `http_credential` | A token a workflow's HTTP step sends, an optional username, and the origins it may be sent to |
+| `http_credential` | A token for HTTP workflow steps and HTTP files, optional username and permitted origins |
 | `webhook_credentials` | Write-only username and password for inbound webhook Basic Auth, without a value hint; not an outbound HTTP credential |
 | `smtp_account` | SMTP host, port, TLS mode, sender and login credentials, sealed together for workflow email |
 | `microsoft_oauth_app` | The same three fields, for an app registration people sign in through |
@@ -287,7 +287,7 @@ deleted key leaves its profiles marked `missing_key` until they get another,
 including one in front of a gateway. Only a profile saved with no key on purpose
 keeps running without one ([A profile without a key](models.md#a-profile-without-a-key)).
 
-**Service connections.** An embedding connection of the OpenAI-compatible style may name a
+**Service connections.** An embedding or a speech connection of the OpenAI-compatible style may name a
 Vault key, an API key whose purpose is `openai_compatible`. Only an organization-owned connection can
 hold one; a deployment-wide connection is keyless. Binding a key is lending it, as for a model
 profile: choosing it, at creation and on every key change, needs `secrets:view` on that key. A deleted

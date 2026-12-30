@@ -57,6 +57,12 @@ describe("the channels card", () => {
     expect(screen.getByText("listening · public line")).toBeInTheDocument();
   });
 
+  it("names the platform of a Zalo bot", () => {
+    show([bot({ platform: "zalo" })]);
+
+    expect(screen.getByText("Zalo")).toBeInTheDocument();
+  });
+
   it("shows the plain mode of a line that does not", () => {
     show([bot()]);
 

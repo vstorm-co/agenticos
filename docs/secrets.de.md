@@ -1,5 +1,5 @@
 ---
-source_sha: "8b6b2f0d2a04"
+source_sha: "ae635034a348"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -117,7 +117,7 @@ existieren.
 | `git_token` | Ein Zugriffstoken für git über HTTPS und der eine Host, an den es gesendet werden darf |
 | `entra_app` | Tenant-ID, Client-ID und Client Secret einer App-Registrierung in Microsoft Entra |
 | `dropbox_app` | Key und Secret einer Dropbox-App und das Refresh-Token, das ein Dropbox-Konto ihr erteilt hat |
-| `http_credential` | Ein Token, das ein HTTP-Schritt eines Workflows sendet, ein optionaler Benutzername und die Origins, an die es gesendet werden darf |
+| `http_credential` | Token für HTTP-Schritte und HTTP-Dateien, optionaler Benutzername und erlaubte Ursprünge |
 | `webhook_credentials` | Nur schreibbarer Benutzername und Passwort für Basic Auth eingehender Webhooks, ohne Werthinweis; kein Zugangsmittel für ausgehende HTTP-Anfragen |
 | `smtp_account` | SMTP-Server, Port, TLS, Absender und Anmeldedaten, gemeinsam für Workflow-E-Mails versiegelt |
 | `microsoft_oauth_app` | Dieselben drei Felder, für eine App-Registrierung, über die sich Menschen anmelden |
@@ -323,7 +323,7 @@ bekommen, auch eines vor einem Gateway. Ohne Key läuft nur ein Profil weiter, d
 absichtlich ohne Key gespeichert wurde
 ([Ein Profil ohne Schlüssel](models.md#a-profile-without-a-key)).
 
-**Dienstverbindungen.** Eine Embedding-Verbindung im OpenAI-kompatiblen Stil kann einen
+**Dienstverbindungen.** Eine Embedding- oder Sprachverbindung im OpenAI-kompatiblen Stil kann einen
 Vault-Schlüssel benennen, einen API-Schlüssel mit dem Zweck `openai_compatible`. Nur eine Verbindung der
 Organisation kann einen halten; eine deploymentweite Verbindung ist schlüssellos. Einen Schlüssel zu
 binden heißt, ihn zu verleihen, wie bei einem Modellprofil: Seine Auswahl, beim Anlegen und bei jeder

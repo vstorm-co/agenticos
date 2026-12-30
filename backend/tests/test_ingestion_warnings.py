@@ -10,7 +10,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NoReturn
@@ -284,6 +284,97 @@ class TestTheListingShowsIt:
 
     def test_a_document_without_one_has_none(self) -> None:
         assert _tracked_item(self._row(None)).ingestion_warnings is None
+
+    @pytest.mark.parametrize(("minutes_ago", "stalled"), [(1, False), (6, True)])
+    def test_a_processing_document_shows_its_latest_milestone(
+        self, minutes_ago: int, stalled: bool
+    ) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        milestone = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+        row.ingestion_progress = {
+            "stage": "reading_pages",
+            "completed": 3,
+            "total": 10,
+            "milestone_at": milestone.isoformat(),
+            "dispatch_attempt": 2,
+            "queue_attempt": 1,
+        }
+
+        progress = _tracked_item(row).ingestion_progress
+
+        assert progress is not None
+        assert (progress.stage, progress.completed, progress.total) == ("reading_pages", 3, 10)
+        assert progress.milestone_at == milestone
+        assert progress.may_be_stuck is stalled
+        row.ingestion_attempt += 1
+        row.updated_at = datetime.now(UTC)
+        assert _tracked_item(row).ingestion_progress is None
+
+    @pytest.mark.parametrize("previous_snapshot", [False, True])
+    def test_a_processing_document_can_stall_before_its_first_milestone(
+        self, previous_snapshot: bool
+    ) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        row.updated_at = datetime.now(UTC) - timedelta(minutes=6)
+        if previous_snapshot:
+            row.ingestion_progress = {
+                "stage": "indexing",
+                "completed": None,
+                "total": None,
+                "milestone_at": datetime.now(UTC).isoformat(),
+                "dispatch_attempt": 1,
+                "queue_attempt": 1,
+            }
+
+        progress = _tracked_item(row).ingestion_progress
+
+        assert progress is not None
+        assert progress.may_be_stuck
+        assert progress.milestone_at == row.updated_at
+
+    def test_a_document_still_queued_is_waiting_not_stuck(self) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        row.updated_at = datetime.now(UTC) - timedelta(minutes=6)
+        row.ingestion_progress = None
+
+        progress = _tracked_item(row, [("queued", None)]).ingestion_progress
+
+        assert progress is not None
+        assert progress.stage == "waiting"
+        assert progress.may_be_stuck is False
+
+        started = _tracked_item(row, [("queued", None), ("running", None)]).ingestion_progress
+        assert started is not None
+        assert started.stage == "parsing"
+        assert started.may_be_stuck is True
+
+    @pytest.mark.parametrize(("started_minutes_ago", "stalled"), [(1, False), (6, True)])
+    def test_a_started_document_counts_from_when_its_worker_took_it(
+        self, started_minutes_ago: int, stalled: bool
+    ) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        # Uploaded 20 minutes ago, but a worker only just picked it up.
+        row.updated_at = datetime.now(UTC) - timedelta(minutes=20)
+        row.ingestion_progress = None
+        started_at = datetime.now(UTC) - timedelta(minutes=started_minutes_ago)
+
+        progress = _tracked_item(row, [("running", started_at)]).ingestion_progress
+
+        if not stalled:
+            assert progress is None
+        else:
+            assert progress is not None
+            assert progress.stage == "parsing"
+            assert progress.may_be_stuck is True
+            assert progress.milestone_at == started_at
 
 
 def _done(warnings: IngestionWarnings | None = WARNED) -> IngestionResult:

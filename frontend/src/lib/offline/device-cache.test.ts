@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/stores/auth-store";
 import { permissionsOf } from "@/test-utils/role-catalog";
 import { useOfflineStore } from "@/stores/offline-store";
-import type { ConversationMessagesResponse, User } from "@/types";
+import type { ConversationMessagesResponse, Organization, User } from "@/types";
 import {
   isNetworkFailure,
   keepConsoleCode,
+  keepOrganizations,
   keepOutbox,
   keptFile,
   keptOutbox,
@@ -243,6 +244,32 @@ describe("readThrough", () => {
 });
 
 describe("readConversation", () => {
+  it.each([
+    { label: "default", flags: { is_default: true }, other: true },
+    { label: "personal", flags: { is_personal: true }, other: true },
+    { label: "only", flags: {}, other: false },
+  ])(
+    "honors the saved $label organization's Rooms policy before restoring the session",
+    async ({ flags, other }) => {
+      const saved = { id: "o-1", ...flags } as Organization;
+      const others = other ? [{ id: "o-2", rooms_enabled: true } as Organization] : [];
+      const items = [{ ...saved, rooms_enabled: true }, ...others];
+      await keepOrganizations({ items, total: items.length });
+
+      const cached = { ...thread("a room conversation"), requires_rooms: true };
+      await readConversation("c-1", async () => cached);
+      await vi.waitFor(async () => {
+        await expect(readConversation("c-1", offline)).resolves.toEqual(cached);
+      });
+
+      await keepOrganizations({
+        items: [{ ...saved, rooms_enabled: false }, ...others],
+        total: items.length,
+      });
+      await expect(readConversation("c-1", offline)).rejects.toBeInstanceOf(TypeError);
+    },
+  );
+
   it("keeps the most recently opened conversations and lets the oldest go", async () => {
     for (let n = 0; n <= RECENT_CONVERSATIONS; n++) {
       await readConversation(`c-${n}`, () => Promise.resolve(thread(`text ${n}`)));

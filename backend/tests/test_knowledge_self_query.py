@@ -10,6 +10,7 @@ is the security contract (#1593) the feature is not allowed to weaken. And the
 sees, so it has to refuse on an exhausted budget and book itself exactly once.
 """
 
+import asyncio
 import json
 from datetime import date
 from decimal import Decimal
@@ -300,6 +301,27 @@ class TestInferFilters:
         with guarded_by(guard):
             assert await _infer(FunctionModel(respond)) is None
         assert calls == [1]
+
+    @pytest.mark.security
+    async def test_parallel_inferences_at_a_cap_with_room_for_one_make_one(self):
+        """Searches issued in one turn infer at once; near a cap they take turns."""
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal("4.00"))],
+        )
+        guard.ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+        calls: list[int] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            calls.append(1)
+            guard.ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+            return ModelResponse(parts=[ToolCallPart(tool_name=info.output_tools[0].name, args={})])
+
+        with guarded_by(guard):
+            await asyncio.gather(*(_infer(FunctionModel(respond)) for _ in range(5)))
+
+        assert calls == [1]
+        assert guard.ledger.total_usd == Decimal("4.00")
 
 
 class TestConfigDefault:

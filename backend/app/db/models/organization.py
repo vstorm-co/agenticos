@@ -251,6 +251,9 @@ class Organization(Base, TimestampMixin):
     public_agenticos_attribution: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
+    rooms_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     public_live_data: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
@@ -274,6 +277,17 @@ class Organization(Base, TimestampMixin):
     speech_to_text_secret_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("organization_secrets.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    # A self-hosted transcription server, named in place of the key when the pair's
+    # provider is one reached through a `speech` service connection
+    # (`openai_compatible`): the connection holds the address and, if the server
+    # wants one, the key. Never set beside `speech_to_text_secret_id`. SET NULL on
+    # delete, so a removed server reads as "choose a server" rather than a pair
+    # sent nowhere.
+    speech_to_text_service_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("service_connections.id", ondelete="SET NULL"),
         nullable=True,
     )
     # ISO-639-1, or NULL to let the engine detect it.
@@ -373,6 +387,12 @@ class Organization(Base, TimestampMixin):
         CheckConstraint(
             "speech_to_text_secret_id IS NULL OR speech_to_text_provider IS NOT NULL",
             name="ck_organization_speech_key_needs_pair",
+        ),
+        # A server is the pair's endpoint in place of a vendor key, never beside one.
+        CheckConstraint(
+            "speech_to_text_service_id IS NULL OR "
+            "(speech_to_text_provider IS NOT NULL AND speech_to_text_secret_id IS NULL)",
+            name="ck_organization_speech_service_needs_pair",
         ),
     )
 

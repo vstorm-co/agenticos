@@ -452,7 +452,7 @@ class TestTheWorkersCacheForOneDocument:
             await rag_tasks._DocumentDescriptionCache(self.DOCUMENT).save(KEY, {"x": "T"}, ["x"])
 
         documents.remember_image_descriptions.assert_awaited_once_with(
-            self.DOCUMENT, KEY, {"x": "T"}, ["x"]
+            self.DOCUMENT, KEY, {"x": "T"}, ["x"], attempt=None
         )
 
     @pytest.mark.parametrize("where", ["write", "commit"])

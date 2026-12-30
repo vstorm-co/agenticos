@@ -170,6 +170,7 @@ class DocumentMetadata(BaseModel):
     organization_id: str | None = None
     # Trusted worker correlation, excluded from public chunk metadata.
     rag_document_id: uuid.UUID | None = Field(default=None, exclude=True)
+    ingestion_attempt: int | None = Field(default=None, exclude=True)
     writer_kind: VectorWriterKind = Field(default=VectorWriterKind.DOCUMENT, exclude=True)
     source: str | None = None
     document_type: str | None = None

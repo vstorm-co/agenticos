@@ -27,6 +27,7 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.user import User
 from app.repositories.conversation_member import is_member, sources_visible
+from app.repositories.organization import rooms_allowed
 from app.repositories.room_activity import shown_in_room
 
 SEARCH_CONFIG = "simple"
@@ -85,7 +86,7 @@ def readable_by(
         ways_in.append(Conversation.project_id.in_(project_ids))
     is_room = Conversation.kind == "room"
     return or_(
-        and_(is_room, is_member(user_id)),
+        and_(is_room, rooms_allowed(Conversation.organization_id), is_member(user_id)),
         and_(
             ~is_room,
             Conversation.origin.is_distinct_from("workflow"),
@@ -150,6 +151,7 @@ class ConversationHit(NamedTuple):
     snippet: str
     speaker_role: str
     speaker_name: str | None
+    requires_rooms: bool = False
 
 
 async def search(
@@ -224,6 +226,9 @@ async def search(
                 "snippet"
             ),
             _model_title(),
+            or_(Conversation.kind == "room", Conversation.source_room_ids.is_not(None)).label(
+                "requires_rooms"
+            ),
             func.coalesce(Conversation.updated_at, Conversation.created_at).label("updated_at"),
             ChannelIdentity.platform_display_name,
             ChannelIdentity.platform_username,
@@ -249,6 +254,7 @@ async def search(
             hits=hits[row.conversation_id],
             snippet=row.snippet,
             speaker_role=row.role,
+            requires_rooms=row.requires_rooms,
             speaker_name=(
                 row.platform_display_name or row.platform_username or row.full_name or row.email
             ),

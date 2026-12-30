@@ -53,6 +53,32 @@ def _channel(**kwargs: Any) -> ApprovalChannel:
 
 
 class TestChannel:
+    @pytest.mark.parametrize("consent", [False, True])
+    async def test_http_upload_requires_approval_unless_web_chat_consent_covers_it(
+        self, consent: bool
+    ) -> None:
+        channel = _channel()
+        if consent:
+            channel.full_chat_consent = AuthContext(
+                user_id=uuid.uuid4(),
+                organization_id=channel.organization_id,
+                role=OrgRoleName.OWNER.value,
+            )
+        request = ApprovalRequest(
+            capability_id="http_files",
+            tool_name="upload_project_file",
+            tool_call_id="call-1",
+            tool_args={
+                "project_id": str(uuid.uuid4()),
+                "filename": "sheet.pdf",
+                "expected_sha256": "a" * 64,
+            },
+            capability_tool_id="upload_project_file",
+            always_asks=True,
+        )
+        decision = await channel(request)
+        assert isinstance(decision, ApprovalGranted if consent else ApprovalPending)
+
     async def test_full_chat_consent_covers_a_mandatory_capability(self) -> None:
         channel = _channel()
         person = AuthContext(

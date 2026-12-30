@@ -5,7 +5,6 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import en from "../../messages/en.json";
-import pl from "../../messages/pl.json";
 import type { Translate } from "./agent-step-captions";
 import {
   ApiError,
@@ -21,6 +20,9 @@ import {
 } from "./api-error";
 import { BFF_ERROR_KEYS } from "./bff-errors";
 import { INGESTION_FORM_FIELDS } from "./ingestion-config";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const pl = await loadCatalog("pl");
 
 /**
  * The real `errors` messages, in both locales: what a refusal shows is what these

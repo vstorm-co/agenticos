@@ -124,6 +124,7 @@ async def test_failed_context_is_unknown_without_leaking_provider_details(error)
         ("email", "Email"),
         ("imessage", "iMessage"),
         ("whatsapp", "WhatsApp"),
+        ("zalo", "Zalo"),
     ],
 )
 @pytest.mark.parametrize("linked", [True, False])

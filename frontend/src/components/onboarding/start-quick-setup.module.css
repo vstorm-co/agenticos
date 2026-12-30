@@ -613,8 +613,10 @@
 .language[aria-pressed="true"] {
   background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
 }
+/* A set width, so a language with no flag still lines its name up with the rest. */
 .flag {
   flex: none;
+  inline-size: 1.25em;
   font-size: 1.375rem;
   line-height: 1;
 }

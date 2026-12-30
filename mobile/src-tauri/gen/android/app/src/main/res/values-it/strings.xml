@@ -1,0 +1,53 @@
+<resources>
+    <string name="shortcut_call">Chiamata vocale</string>
+    <string name="shortcut_call_long">Chiama il tuo agent</string>
+    <string name="shortcut_dictate">Detta</string>
+    <string name="shortcut_dictate_long">Detta un messaggio</string>
+    <string name="shortcut_chat">Chat</string>
+    <string name="shortcut_chat_long">Apri la chat</string>
+    <string name="shortcut_approvals">Approvazioni</string>
+    <string name="shortcut_approvals_long">Approvazioni che ti aspettano</string>
+    <string name="tile_ask">Chiedi ad AgenticOS</string>
+    <string name="widget_description">Cosa ti aspetta e cosa è in corso</string>
+    <string name="widget_never">Apri AgenticOS</string>
+    <!-- What the widget picker shows before any count. -->
+    <string name="widget_approvals_preview">ti aspetta</string>
+    <string name="widget_running_preview">in corso</string>
+    <plurals name="widget_approvals">
+        <item quantity="one">ti aspetta</item>
+        <item quantity="other">ti aspettano</item>
+    </plurals>
+    <plurals name="widget_running">
+        <item quantity="one">in corso</item>
+        <item quantity="other">in corso</item>
+    </plurals>
+    <!-- What device management may set (app_restrictions.xml). -->
+    <string name="managed_server_url">Indirizzo del server</string>
+    <string name="managed_server_url_hint">Il server AgenticOS a cui si connette l\'app.</string>
+    <string name="managed_server_locked">Solo questo server</string>
+    <string name="managed_biometric_lock">Blocco biometrico</string>
+    <string-array name="managed_lock_entries">
+        <item>Scelta dell\'utente</item>
+        <item>Sempre attivo</item>
+        <item>Sempre disattivato</item>
+    </string-array>
+    <!-- The composer's attach sheet and the offer of a photo just taken. -->
+    <string name="attach_title">Aggiungi al messaggio</string>
+    <string name="attach_camera">Fotocamera</string>
+    <string name="attach_photos">Foto</string>
+    <string name="attach_files">File</string>
+    <string name="attach_add">Aggiungi</string>
+    <string name="attach_photo">Foto</string>
+    <string name="attach_allow_recent">Mostra qui le tue foto recenti</string>
+
+
+    <plurals name="attach_add_n">
+        <item quantity="one">Aggiungi %d foto</item>
+        <item quantity="other">Aggiungi %d foto</item>
+    </plurals>
+    <string name="push_channel">Notifiche</string>
+    <string name="widget_budget_left">budget rimanente</string>
+    <string name="widget_pinned_name">Agent fissati</string>
+    <string name="widget_pinned_description">Avvia una chat con un agent fissato</string>
+    <string name="widget_pinned_empty">Fissa un agent in AgenticOS per vederlo qui</string>
+</resources>

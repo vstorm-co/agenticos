@@ -797,8 +797,9 @@
   --font-reading: Charter, Georgia, Cambria, serif;
 }
 
-/* Bricolage Grotesque has no Cyrillic. Inter keeps Ukrainian headings in one face. */
-html:lang(uk) {
+/* Bricolage Grotesque has no Cyrillic. Inter keeps Ukrainian and Bulgarian headings in one face. */
+html:lang(uk),
+html:lang(bg) {
   --font-display: var(--font-body);
 }
 

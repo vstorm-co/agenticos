@@ -13,7 +13,7 @@ from app.core.secret_kinds import ApiKeySecret
 from app.db.models.conversation import Message
 from app.repositories import conversation_repo
 from app.schemas.conversation import HistoryCheckpointFrontier
-from app.services.agent_runner import _conversation_judge, _history_provenance
+from app.services.agent_runner import _conversation_recipients, _history_provenance
 from app.services.conversation import ConversationService
 from tests.history_fixtures import CHECKPOINT_PROVENANCE
 from tests.test_history_audience_privacy import hidden_exchange
@@ -169,11 +169,131 @@ def test_a_judge_reading_the_conversation_binds_replay_to_its_destination(
     def provenance(judge_model: ModelRequestSpec):
         models = {judge_profile: judge_model}
         return _history_provenance(
-            _AGENT, spec, _model(), _USER, judge=_conversation_judge(spec, models)
+            _AGENT, spec, _model(), _USER, recipients=_conversation_recipients(spec, models)
         )
 
     assert (provenance(judge) != provenance(moved)) is include_conversation
     assert "moved.example" not in provenance(moved).model_dump_json()
+
+
+def test_an_agent_without_a_second_reader_keeps_the_proof_its_checkpoints_carry() -> None:
+    """Checkpoints written before reviewers were bound still replay for these agents."""
+    judge_profile = UUID("00000000-0000-0000-0000-000000000005")
+    judged = _judged_spec(judge_profile, include_conversation=True)
+    judge = {judge_profile: replace(_model(), profile_id=judge_profile)}
+    quiet_reviewer = _SPEC.model_copy(
+        update={
+            "approval_reviewer": {
+                "name": "low-risk",
+                "model_profile_id": str(judge_profile),
+                "question": "Could this send anything outside the company?",
+            }
+        }
+    )
+    quiet_reviewer = AgentSpec.model_validate(quiet_reviewer.model_dump(mode="json"))
+
+    def digest(spec: AgentSpec, models: dict[UUID, ModelRequestSpec]) -> str:
+        recipients = _conversation_recipients(spec, models)
+        return _history_provenance(
+            _AGENT, spec, _model(), _USER, recipients=recipients
+        ).configuration_digest
+
+    assert digest(_SPEC, {}) == "151704a1511c36e4d00a5fa8f2be19ff92aa99442958b781093c9143be796508"
+    assert digest(judged, judge) == (
+        "7ebf65cf44d8710b933b178be4b5b78ab9b55e70432a38736a2284c71cc94e6c"
+    )
+    assert _conversation_recipients(quiet_reviewer, judge) == {}
+
+
+def _reviewed_spec(reviewer_profile: UUID) -> AgentSpec:
+    return AgentSpec(
+        name="Private reader",
+        model_profile_id=_PROFILE,
+        reviewers=[
+            {"name": "sources", "model_profile_id": str(reviewer_profile), "instructions": "x"}
+        ],
+    )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("change", ["none", "endpoint", "credential", "fallback"])
+def test_a_run_reviewer_binds_replay_to_its_profiles_current_destination(change: str) -> None:
+    """The profile keeps its id while where it sends the conversation moves."""
+    reviewer_profile = uuid4()
+    spec = _reviewed_spec(reviewer_profile)
+    reviewer = replace(_model(), profile_id=reviewer_profile)
+    now = reviewer
+    if change == "endpoint":
+        now = replace(
+            reviewer, credential=replace(reviewer.credential, base_url="https://moved.example")
+        )
+    elif change == "credential":
+        now = replace(reviewer, credential=replace(reviewer.credential, credential_id=uuid4()))
+    elif change == "fallback":
+        now = replace(
+            reviewer,
+            fallbacks=[
+                ProfileFallback(
+                    replace(reviewer.credential, base_url="https://fallback.example"), "fallback"
+                )
+            ],
+        )
+
+    def provenance(model: ModelRequestSpec):
+        recipients = _conversation_recipients(spec, {reviewer_profile: model})
+        return _history_provenance(_AGENT, spec, _model(), _USER, recipients=recipients)
+
+    assert (provenance(reviewer) != provenance(now)) is (change != "none")
+    assert "moved.example" not in provenance(now).model_dump_json()
+    assert provenance(reviewer) != _history_provenance(_AGENT, spec, _model(), _USER)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("include_conversation", [True, False])
+def test_an_approval_reviewer_binds_replay_only_when_it_reads_the_conversation(
+    include_conversation: bool,
+) -> None:
+    reviewer_profile = uuid4()
+    spec = AgentSpec(
+        name="Private reader",
+        model_profile_id=_PROFILE,
+        approval_reviewer={
+            "name": "low-risk",
+            "model_profile_id": str(reviewer_profile),
+            "question": "Could this send anything outside the company?",
+            "include_conversation": include_conversation,
+        },
+    )
+    reviewer = replace(_model(), profile_id=reviewer_profile)
+    moved = replace(
+        reviewer, credential=replace(reviewer.credential, base_url="https://moved.example")
+    )
+
+    def provenance(model: ModelRequestSpec):
+        recipients = _conversation_recipients(spec, {reviewer_profile: model})
+        return _history_provenance(_AGENT, spec, _model(), _USER, recipients=recipients)
+
+    assert (provenance(reviewer) != provenance(moved)) is include_conversation
+    assert "moved.example" not in provenance(moved).model_dump_json()
+
+
+def test_a_second_reader_whose_model_did_not_resolve_is_not_a_recipient() -> None:
+    """The run goes on without it, so it receives nothing to bind."""
+    gone = uuid4()
+    spec = _reviewed_spec(gone).model_copy(
+        update={
+            "tool_call_judge": _judged_spec(gone, include_conversation=True).tool_call_judge,
+            "approval_reviewer": {
+                "name": "low-risk",
+                "model_profile_id": str(gone),
+                "question": "Could this send anything outside the company?",
+                "include_conversation": True,
+            },
+        }
+    )
+    spec = AgentSpec.model_validate(spec.model_dump(mode="json"))
+
+    assert _conversation_recipients(spec, {}) == {}
 
 
 def test_key_rotation_and_display_labels_do_not_change_the_recipient() -> None:

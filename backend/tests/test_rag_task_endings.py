@@ -229,6 +229,7 @@ async def test_the_run_binds_the_parser_task_store_and_ends_a_docling_refusal() 
     with (
         patch.object(rag_tasks, "get_worker_db_context", new=_db),
         patch.object(rag_tasks, "_ingestion_service", new=ingestion_service),
+        patch.object(rag_tasks.rag_document_repo, "record_ingestion_progress", new=AsyncMock()),
         patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()),
         patch.object(rag_tasks, "IngestionConfigService") as config_service,
         patch.object(rag_tasks, "_fail_document", new=AsyncMock()) as fail,

@@ -1,5 +1,5 @@
 ---
-source_sha: "c4eb6f6f1e15"
+source_sha: "6cdeb95c4828"
 ---
 
 # Pruebas { #testing }
@@ -683,7 +683,10 @@ La suite del backend se ejecuta en cuatro jobs aislados, cada uno con PostgreSQL
 Redis y almacén de objetos propios. Cada archivo de tests se asigna exactamente
 una vez. El reparto equilibra los shards según los tiempos por archivo de los
 informes JUnit. Cada shard usa hasta cuatro workers de pytest y recoge cobertura
-sin aplicar un umbral parcial.
+sin aplicar un umbral parcial. Sus workers toman las pruebas de una en una
+(`--maxschedchunk 1`), así que un archivo con pruebas lentas se reparte entre los
+cuatro.
+
 El check obligatorio `test` rechaza shards fallidos y datos ausentes, adicionales,
 vacíos o corruptos; combina los cuatro informes y aplica el mismo **umbral del
 100% de cobertura de plataforma**. Las rutas relativas permiten combinar datos

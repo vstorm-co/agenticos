@@ -238,6 +238,38 @@ def test_every_refusal_the_route_names_has_a_sentence():
         assert f"    {reason}: " in RENDERED
 
 
+def test_a_setting_the_server_refuses_on_reads_as_unavailable_not_as_try_again():
+    """`not_configured` and `not_json` are the deployment's settings: telling the
+    visitor to try again would fail the same way. A provider's own error still says
+    to retry, and so does a reason the widget does not know."""
+    node = shutil.which("node")
+    if node is None:  # pragma: no cover - CI includes node
+        pytest.skip("node is not installed")
+    reasons = RENDERED.split("  var SERVER_REASONS = ", 1)[1].split(";", 1)[0]
+    function = (
+        "function refusalReason"
+        + RENDERED.split("function refusalReason", 1)[1].split("\n  }\n", 1)[0]
+        + "\n  }"
+    )
+    script = """
+const assert = require("node:assert/strict");
+var SERVER_REASONS = __REASONS__;
+__FUNCTION__
+function refused(status, reason) {
+  return refusalReason(status, { error: { details: reason ? { reason: reason } : {} } });
+}
+assert.equal(refused(503, "not_json"), "unavailable");
+assert.equal(refused(503, "not_configured"), "unavailable");
+assert.equal(refused(404, null), "unavailable");
+assert.equal(refused(503, "provider_error"), "provider_error");
+assert.equal(refused(503, "timeout"), "timeout");
+assert.equal(refused(503, "novel"), "provider_error");
+assert.equal(refusalReason(502, null), "provider_error");
+""".replace("__REASONS__", reasons).replace("__FUNCTION__", function)
+    result = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+
+
 def test_reduced_motion_holds_the_level_still():
     assert "prefers-reduced-motion: reduce" in RENDERED
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "beb5dbfb841b"
+source_sha: "b0ad02d93457"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -329,7 +329,7 @@ segundo plano no tienen spec de agent y usan directamente el `thinking` del perf
 ### Responses o Chat Completions { #responses-or-chat-completions }
 
 OpenAI publica dos APIs para los mismos modelos, y un perfil en `openai`,
-`azure` o `stav` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Un
+`azure`, `stav` o `xindu` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Un
 perfil `google` elige entre la generación estándar y
 [la Interactions API](#googles-interactions-api). Cualquier otro provider sirve una
 sola API y aquí no guarda nada.
@@ -345,6 +345,7 @@ por defecto:
 |---|---|
 | `openai`, sin endpoint (la API propia de OpenAI) | `responses` |
 | `openai` con endpoint | `chat` |
+| `xindu` | `responses` por defecto, `chat` con un Endpoint personalizado |
 | `azure` | `chat`, porque la Responses API necesita una `api_version` reciente y el secreto puede fijar una anterior |
 | `stav` | del modelo: `chat` donde se sirve, si no `responses` |
 
@@ -473,6 +474,9 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | WorldRouter | `worldrouter` | clave de API | ✓ |
 | Cheaper Inference | `cheaper_inference` | clave de API | ✓ |
 | Hopscotch | `hopscotch` | clave de API | ✓ |
+| Voight | `voight` | clave de API | ✓ |
+| TrustedRouter | `trustedrouter` | clave de API | ✓ |
+| Xindu | `xindu` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -518,7 +522,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, TrustedRouter, Xindu, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -533,6 +537,9 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
+| Voight | `https://gateway.voight.xyz/v1` |
+| TrustedRouter | `https://api.trustedrouter.com/v1` |
+| Xindu | `https://xindu.xyz/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -556,6 +563,12 @@ ejecuciones sin límite siguen disponibles y sus costes quedan sin calcular.
 **Precios de Cheaper Inference.** El selector muestra modelos compatibles con Chat Completions. Las [tarifas](https://api.cheaperinference.com/public/models) pueden variar según la ruta. Para usar un límite de gasto, configura los precios de los tokens de entrada y salida en el perfil. Sin esos precios, puedes seguir usando los modelos sin límite de gasto, pero no verás una estimación del coste.
 
 **Precios de Hopscotch.** El selector muestra los modelos de Hopscotch compatibles con Chat Completions; los modelos de embeddings no aparecen en él. El mismo filtro se aplica a un Endpoint personalizado: cada modelo que liste necesita `chat_completions` en `uniblock.endpoint_families`, así que un proxy que devuelve ids de modelo sin ese campo muestra un selector vacío aunque las peticiones de chat funcionen. Los ids de modelo se indican como `provider/model`, por ejemplo `z-ai/glm-5.3`. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Hopscotch quedan sin calcular. Consulta la [documentación de Hopscotch](https://docs.hopscotchlabs.ai/integrations/overview).
+
+**Precios de Voight.** Voight cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Los ids de modelo se indican como `vendor/model`, por ejemplo `qwen/qwen3.8-27b`. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Voight quedan sin calcular. Consulta los [modelos y precios de Voight](https://voight.xyz/models) y la [documentación de Voight](https://docs.voight.xyz/gateway/quickstart).
+
+**TrustedRouter.** [TrustedRouter](https://trustedrouter.com) dirige las solicitudes a modelos de muchos proveedores. Guarda una clave de su [consola](https://trustedrouter.com/console/api-keys). El selector lee su lista pública de modelos, así que se rellena antes de guardar una clave, y a un Endpoint propio se le pide esa lista sin la clave. Las solicitudes llevan `X-Title: AgenticOS`, para que TrustedRouter vea de dónde procede el uso; un `X-Title` en los `extra_headers` del perfil lo sustituye. Las tarifas dependen del modelo y de la ruta. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en TrustedRouter quedan sin calcular. Consulta la [documentación de TrustedRouter](https://trustedrouter.com/docs).
+
+**Xindu.** [Obtener clave de API](https://xindu.xyz). Guarda la clave en el vault bajo **Xindu** y selecciónala para ver los modelos disponibles. Deja **Endpoint** vacío para usar Responses o elige Chat Completions en el campo **API**. Para limitar el gasto en dólares, fija los precios por token en el perfil. Sin precios, los runs sin límite siguen disponibles y su coste queda sin valorar.
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -1029,15 +1042,15 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con
 `models/` — así que cada uno se describe con datos y no con una rama. Se cachean
 en el proceso durante una hora; estas listas se mueven en el orden de semanas.
 
-**Cinco de ellos no necesitan credencial alguna** — `openrouter`, `sambanova`,
-`vercel`, `ovhcloud` y `huggingface` — que es lo que los hace valiosos: el
+**Seis de ellos no necesitan credencial alguna** — `openrouter`, `trustedrouter`,
+`sambanova`, `vercel`, `ovhcloud` y `huggingface` — que es lo que los hace valiosos: el
 selector se rellena antes de que nadie haya guardado una clave para ese provider.
 A los demás providers se les pregunta con la clave propia de la organización cuando
 la hay.
