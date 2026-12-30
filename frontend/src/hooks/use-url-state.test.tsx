@@ -5,7 +5,8 @@ import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { takeOwnTraversal } from "@/lib/history-entries";
-import { useUrlList, useUrlOverlay, useUrlState } from "./use-url-state";
+import { setUrlParam } from "@/lib/utils";
+import { useUrlList, useUrlOverlay, useUrlState, useUrlValue } from "./use-url-state";
 
 /**
  * State mirrored into a query parameter, with the parameter winning on a
@@ -123,6 +124,54 @@ function ListProbe() {
     </div>
   );
 }
+
+/** Two parameters read as one value, and written back as two. */
+function ValueProbe() {
+  const [size, setSize] = useUrlValue(
+    (address) => ({ wide: address.get("wide"), high: address.get("high") }),
+    ({ wide, high }) => {
+      setUrlParam("wide", wide);
+      setUrlParam("high", high);
+    },
+  );
+  return (
+    <div>
+      <output>{`${size.wide ?? "-"} by ${size.high ?? "-"}`}</output>
+      <button type="button" onClick={() => setSize({ wide: "3", high: null })}>
+        pick
+      </button>
+    </div>
+  );
+}
+
+describe("useUrlValue", () => {
+  beforeEach(() => {
+    params.delete("wide");
+    params.delete("high");
+  });
+
+  it("opens on what the address names, and mirrors a pick into it", async () => {
+    params.set("high", "2");
+    window.history.replaceState({}, "", "/runs?high=2");
+    render(<ValueProbe />);
+    expect(screen.getByRole("status")).toHaveTextContent("- by 2");
+
+    await userEvent.click(screen.getByRole("button", { name: "pick" }));
+
+    expect(screen.getByRole("status")).toHaveTextContent("3 by -");
+    expect(window.location.search).toBe("?wide=3");
+  });
+
+  it("lets a navigation win over the pick it changes under", async () => {
+    const view = render(<ValueProbe />);
+    await userEvent.click(screen.getByRole("button", { name: "pick" }));
+
+    params.set("high", "7");
+    view.rerender(<ValueProbe />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("- by 7");
+  });
+});
 
 describe("useUrlOverlay", () => {
   beforeEach(() => {

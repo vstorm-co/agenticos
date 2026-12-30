@@ -1,5 +1,5 @@
 ---
-source_sha: "2e212cfbdc4e"
+source_sha: "4987aa93c2b1"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -488,7 +488,7 @@ Cada fila también abre un **New chat** con su agent y tiene un alfiler. Los fij
 
 ### La pestaña Background de un agent { #background-tab }
 
-La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice qué fue: una rutina sin nombre, la comprobación de un seguimiento o una respuesta en un canal. Una comprobación que no encontró nada lleva la marca **Nothing new**. El resto del [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) solo aparece ahí mientras espera la decisión de una persona.
+La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice qué fue: una rutina sin nombre, la comprobación de un seguimiento o una respuesta en un canal. Una comprobación que no encontró nada lleva la marca **Nothing new**. El resto del [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) no aparece ahí, salvo que espere la decisión de una persona. Si no se ejecutó nada más, la pestaña lo dice y **Show platform work** lo muestra.
 
 **Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
 
@@ -1636,6 +1636,13 @@ filtro.
 **Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
 que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,
 porque el budget cuenta las dos.
+
+**Spend → By person** cuenta lo que los agents hicieron para cada persona y, al lado, el
+trabajo de la plataforma. Los evals, las mejoras y la indexación no pertenecen a nadie,
+así que una frase bajo la tabla dice cuánto del gasto de arriba deja fuera. El nombre de
+una persona abre los runs de su fila. Quien puede abrir **AI & services** en los ajustes
+de la organización recibe también un enlace, porque ahí se limita el trabajo de la
+plataforma.
 
 La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
 de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace

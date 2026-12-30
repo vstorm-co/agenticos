@@ -1,5 +1,5 @@
 ---
-source_sha: "e86584e57c64"
+source_sha: "467659977d35"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -154,10 +154,17 @@ Dashboard listet den Monat jeder Abteilung. Beides erfordert `runs:view`; die
 Leitung einer Abteilung kann deren CSV auch über
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv` herunterladen.
 
+Die Zahl der Runs, auf der Seite und in der Datei, enthält keine
+[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Deren Kosten
+stehen im Betrag, weil das Budget sie zählt. Routinen und Beobachtungen stehen weder in
+der Zahl noch im Betrag, weil das Budget sie nicht begrenzt.
+
 Was ihre Personen in einem anderen Zeitraum ausgegeben haben, nach Agent, Anbieter,
 Schlüssel, Person oder Tag, zeigt der Filter **Gruppe** unter
 [**Aktivität → Ausgaben**](console.md#activity). Derselbe Filter unter **Runs** listet,
-was sie ausgeführt haben.
+was sie ausgeführt haben. Diese Summe enthält alles, was in ihrem Namen lief, auch
+Routinen, Beobachtungen und Besucher ihrer Widgets, und kann deshalb für denselben Monat
+höher sein als der Betrag hier.
 
 ## Wie gut ihre Leute Antworten bekommen { #how-well-its-people-are-answered }
 

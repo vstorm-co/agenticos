@@ -35,6 +35,7 @@ import {
 import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
+import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -536,9 +537,7 @@ export function SpendTab({
                 empty={t("nothingSpentYet")}
                 className="rounded-none border-0 bg-transparent"
               />
-              {agents.some((row) => row.platformCost !== null) && (
-                <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
-              )}
+              {agents.some((row) => row.platformCost !== null) && <PlatformWorkHint />}
               {agents.some((row) => row.monthly_cap_usd !== null) && (
                 <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
               )}

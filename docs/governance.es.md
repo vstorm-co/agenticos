@@ -1,5 +1,5 @@
 ---
-source_sha: "7a2e799e58eb"
+source_sha: "ce8e660f09ba"
 ---
 
 # Governance { #governance }
@@ -1391,7 +1391,7 @@ anónimo de entrada.
 | `surface` | De dónde vino el run. La superficie `proactive` registra tres tipos de trabajo, y cada uno se puede pedir por separado: `watch_check`, `channel_reply` o `platform_work`. `surface_name` dice cuál de ellos es un run, y en cualquier otro run es su superficie |
 | `source` | `conversation`: lo que se pidió a los agents, también rutinas, workflows y tablas, pero ni evals ni [trabajo de la plataforma](#what-the-dashboards-aggregates-show). `person`: solo la parte que las personas iniciaron ellas mismas, es decir, sin rutinas, vigilancias, runs delegados ni visitas de un widget. `evaluation`: los agents de la organización que responden evals, y un paso de workflow [probado con sus casos](workflows.md#evals-for-a-model-step). `system`: los agents propios de la plataforma, como el juez. `platform_work`: lo que `include_background=false` deja fuera, y también el que espera la decisión de una persona |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
-| `group_id` | Runs de las personas que están **hoy** en un [grupo](departments.md), así que quien salió de él ya no cuenta. La vista **Group** del dashboard cuenta los mismos runs. Un grupo de otra organización no se encuentra |
+| `group_id` | Runs de las personas que están **hoy** en un [grupo](departments.md), así que quien salió de él ya no cuenta. La vista **Group** del dashboard abarca a las mismas personas, y `source=conversation` devuelve exactamente los runs que cuenta. Un grupo de otra organización no se encuentra |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
 | `started_from`, `started_to` | Inclusive por ambos extremos, porque un selector de rango entrega días enteros |
 | `environment_id` | Runs sobre la versión que fija ese entorno. **Nunca un run delegado:** la versión de un delegado viene de un pin, así que la columna deliberadamente no se escribe nunca en uno, y acotar a `production` descarta cada delegación. Una superficie que incluya delegaciones tiene que decirlo |

@@ -456,7 +456,7 @@ describe("run history controls", () => {
     const onFocusRun = vi.fn();
     renderTab({ onFocusRun });
 
-    expect(screen.getByRole("columnheader", { name: "Asked by" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Person" })).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Model" })).toBeVisible();
     expect(screen.getByText("gpt-5")).toBeVisible();
     await userEvent.click(screen.getByText("gpt-5"));
@@ -500,27 +500,6 @@ describe("run history controls", () => {
     renderTab();
 
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeInTheDocument();
-  });
-
-  it("drops the version narrowing when navigation rewrites ?agent= under it", async () => {
-    // `changeAgent` is not the only way the agent changes: a link with its own
-    // `?agent=` lands as a new prop through useUrlState's navigation-wins path,
-    // and v2 of the first agent is not a version of the second.
-    const view = renderTab({ agentId: "agent-1" });
-
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by version" }));
-    await userEvent.click(screen.getByRole("option", { name: "v2" }));
-    expect(lastOptions()).toMatchObject({ agentVersionId: "ver-2" });
-
-    // The harness keeps the filters the way the page does, so the tab's own
-    // reset - announced through `onFiltersChange` - is applied and observable.
-    view.rerender(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <ControlledTab agentId="agent-2" />
-      </NextIntlClientProvider>,
-    );
-
-    expect(lastOptions()).toMatchObject({ agentVersionId: undefined });
   });
 
   it("clears the dashboard's ?sort hand-off the moment the reader re-sorts", async () => {

@@ -445,7 +445,7 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is listed there only while it waits for a person's decision.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is left out unless it waits for a person's decision. When nothing else ran, the tab says so and **Show platform work** lists it.
 
 **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
 
@@ -1544,6 +1544,12 @@ comparison of an agent's versions. An organization without groups has no such fi
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because
 the budget counts both.
+
+**Spend → By person** counts what agents did for each person, and platform work beside it.
+Evals, improvements and indexing belong to nobody, so a line under the table says how much
+of the spend above it leaves out. A person's name opens the runs behind the row. A reader
+who may open **AI & services** in the organization's settings also gets a link to it,
+because platform work is limited there.
 
 The page's address keeps the list's filters, the choice about platform work, the open
 tab and how **Spend** splits the cost, so a link you share opens the same view.

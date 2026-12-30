@@ -1,5 +1,5 @@
 ---
-source_sha: "e86584e57c64"
+source_sha: "467659977d35"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -152,10 +152,17 @@ mes de cada departamento. Ambas requieren `runs:view`; el responsable de un
 departamento también puede descargar su CSV desde
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 
+El número de runs, en la página y en el archivo, no incluye el
+[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). Su coste
+sí está en el importe, porque el budget lo cuenta. Las rutinas y los seguimientos no
+están ni en el número ni en el importe, porque el budget no los limita.
+
 Para ver lo que gastó su gente en otro periodo, por agent, proveedor, clave, persona o
 día, elige el departamento en el filtro de grupo de
 [**Activity → Spend**](console.md#activity). El mismo filtro en **Runs** muestra lo que
-ejecutaron esas personas.
+ejecutaron esas personas. Ese total incluye todo lo que se ejecutó en su nombre, también
+rutinas, seguimientos y visitantes de sus widgets, así que para el mismo mes puede ser
+mayor que el importe de aquí.
 
 ## Qué tan bien se responde a su gente { #how-well-its-people-are-answered }
 

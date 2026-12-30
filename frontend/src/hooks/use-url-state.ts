@@ -122,6 +122,31 @@ export function useUrlOverlay(
 }
 
 /**
+ * Page state read out of several query parameters at once, such as a list's filters.
+ *
+ * `read` makes the value from the address and `write` mirrors a new one into it. As in
+ * `useUrlState`, a navigation that changes what the address says wins.
+ */
+export function useUrlValue<T>(
+  read: (params: URLSearchParams) => T,
+  write: (value: T) => void,
+): [T, (value: T) => void] {
+  const searchParams = useSearchParams();
+  const asked = read(new URLSearchParams(searchParams.toString()));
+  const seen = JSON.stringify(asked);
+  const [state, setState] = useState({ seen, value: asked });
+  if (state.seen !== seen) {
+    setState({ seen, value: asked });
+  }
+  const value = state.seen === seen ? state.value : asked;
+  const set = (next: T) => {
+    setState({ seen, value: next });
+    write(next);
+  };
+  return [value, set];
+}
+
+/**
  * A query parameter that repeats (`?outcome=a&outcome=b`), as the same kind of page
  * state: the values as they stand, and a setter that rewrites every occurrence.
  * A link such as a log alert's carries several, so the one-value form would read

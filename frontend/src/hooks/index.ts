@@ -28,7 +28,7 @@ export { useActiveOrganizationRecovery } from "./use-active-organization";
 export { useMembers } from "./use-members";
 export { useMounted } from "./use-mounted";
 export { useReducedMotion } from "./use-reduced-motion";
-export { useUrlList, useUrlState } from "./use-url-state";
+export { useUrlList, useUrlState, useUrlValue } from "./use-url-state";
 export { useInvitations } from "./use-invitations";
 export { useKnowledgeBaseFor, useKnowledgeBases, useKBDetail } from "./use-knowledge-bases";
 export { useSlashCommands, isBuiltinEnabled, BUILTIN_COMMAND_LIST } from "./use-slash-commands";
