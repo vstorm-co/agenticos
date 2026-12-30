@@ -36,6 +36,18 @@ Two things are versioned separately from this file and worth knowing about:
   changed them. An organization's name is saved as you stop typing.
 - Dashboard: runs are split between agents on one bar instead of a ring; point at
   a part or tap it to read its share.
+- Tables: drag over numbers in a column, or use Shift with a click or the arrow
+  keys, to read their sum and average.
+- The monthly spending limit is drawn over what the last 30 days cost. Drag the
+  line to see on which day agents would have stopped, and for how long.
+- Integrations opens with what is already connected and who uses it; the rest of
+  the catalog is a compact shelf of logos.
+- The first visit of a day to your own dashboard starts with one thing that waits
+  for you. Settle it there or go straight on.
+- On a phone, an answer still being written shows as a pill at the top of every
+  other page, with the way back to its chat.
+- A voice call shows the agent's face, which leans in while you speak. A new chat
+  gets its name quietly once the first answer is written.
 - When an agent creates or changes something on the platform, the chat answer
   shows the object itself: an agent, routine, table, records, tasks, workflow,
   knowledge base, skill, project or who has access. Changed records show the old

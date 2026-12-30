@@ -4798,6 +4798,11 @@
         "noRuns": "还没有 run",
         "noAgents": "没有与此群组分享的 agent"
       }
+    },
+    "opener": {
+      "title": "先处理一件事",
+      "go": "前往仪表板",
+      "more": "{count, plural, other {收件箱中还有 # 项}}"
     }
   },
   "errors": {
@@ -5723,7 +5728,10 @@
     "serverPageDomains": "允许的页面来源",
     "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。",
     "sendMemberIdentity": "告知服务器请求者的身份",
-    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。"
+    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。",
+    "more": "更多可连接",
+    "onlyYou": "仅限您本人",
+    "sharedAccount": "共享账户，尚无智能体使用"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5880,7 +5888,14 @@
     "more": "更多",
     "reports": "报表",
     "developer": "开发者",
-    "drawerMode": "导航模式"
+    "drawerMode": "导航模式",
+    "island": {
+      "works": "正在准备回答",
+      "waits": "等待您",
+      "andMore": "{said}，另有 {count, plural, other {# 个}}",
+      "agent": "智能体",
+      "open": "打开对话"
+    }
   },
   "navigation": {
     "dashboard": "仪表盘",
@@ -12134,7 +12149,13 @@
     "attachmentReaderDescription": "把聊天中附加的 PDF、Word 文件或电子表格转换为 agent 可读取的文本。",
     "attachmentReaderHint": "解析服务器在后台读取，文件读取完成前“发送”会一直等待。agent 可以在自己的设置中选择自己的读取器。",
     "attachmentReaderSaved": "聊天附件读取器已保存。",
-    "attachmentReaderFailed": "无法保存聊天附件读取器。"
+    "attachmentReaderFailed": "无法保存聊天附件读取器。",
+    "limitChart": {
+      "slider": "图表上的每月限额",
+      "none": "过去 30 天的累计支出。向下拖动线条即可设置限额。",
+      "fits": "过去 30 天的支出不会超出此限额。",
+      "stops": "按此限额，智能体会在 {date}停止，并停工 {count, plural, other {# 天}}。"
+    }
   },
   "theme": {
     "darkMode": "深色模式",

@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MyWaitingWidget } from "./my-waiting";
 
 const waiting = vi.hoisted(() => ({ tools: [] as { id: string }[] }));
-vi.mock("@/hooks", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks/use-pending-approvals", () => ({
   usePendingApprovals: () => ({ count: waiting.tools.length, steps: [], tools: waiting.tools }),
 }));

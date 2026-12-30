@@ -393,7 +393,14 @@
     "subscriptions": "Subskrypcje",
     "eventSources": "Źródła zdarzeń",
     "more": "Więcej",
-    "reports": "Zgłoszenia"
+    "reports": "Zgłoszenia",
+    "island": {
+      "works": "Pracuje nad odpowiedzią",
+      "waits": "Czeka na Ciebie",
+      "andMore": "{said} i jeszcze {count, plural, one {# czat} few {# czaty} other {# czatów}}",
+      "agent": "Agent",
+      "open": "Otwórz czat"
+    }
   },
   "auth": {
     "mfa": {
@@ -7956,6 +7963,11 @@
         "noRuns": "Nie ma jeszcze uruchomień",
         "noAgents": "Tej grupie nie udostępniono żadnych agentów"
       }
+    },
+    "opener": {
+      "title": "Najpierw jedna rzecz",
+      "go": "Przejdź do pulpitu",
+      "more": "{count, plural, one {Jeszcze # sprawa} few {Jeszcze # sprawy} other {Jeszcze # spraw}} w skrzynce"
     }
   },
   "ui": {
@@ -8338,7 +8350,13 @@
     "attachmentReaderDescription": "Co zamienia PDF, plik Word albo arkusz dołączony w czacie na tekst, który czyta agent.",
     "attachmentReaderHint": "Serwer parsera czyta w tle, a Wyślij czeka, aż plik zostanie przeczytany. Agent może wybrać własny czytnik w swoich ustawieniach.",
     "attachmentReaderSaved": "Zapisano czytnik załączników czatu.",
-    "attachmentReaderFailed": "Nie udało się zapisać czytnika załączników czatu."
+    "attachmentReaderFailed": "Nie udało się zapisać czytnika załączników czatu.",
+    "limitChart": {
+      "slider": "Miesięczny limit na wykresie",
+      "none": "Ostatnie 30 dni narastająco. Przeciągnij linię w dół, żeby ustawić limit.",
+      "fits": "Ostatnie 30 dni zmieściłoby się w tym limicie.",
+      "stops": "Z tym limitem agenci stanęliby {date} i nie pracowali przez {count, plural, one {# dzień} other {# dni}}."
+    }
   },
   "theme": {
     "darkMode": "Tryb ciemny",
@@ -10570,7 +10588,10 @@
     "sendMemberIdentityHint": "Wysyła identyfikator członka, zweryfikowany adres e-mail i nazwę wyświetlaną w podpisanym poświadczeniu. Wymaga punktu końcowego HTTPS z transportem Streamable HTTP lub SSE.",
     "showServerPagesHint": "Niektóre narzędzia mają interaktywną stronę (MCP Apps), na przykład wykres lub dashboard. Po włączeniu pojawia się ona pod odpowiedzią w czacie i może korzystać z narzędzi tego serwera w granicach narzędzi i zatwierdzeń agenta. Domyślnie wyłączone: strona to kod operatora serwera.",
     "serverPageDomains": "Dozwolone originy stron",
-    "serverPageDomainsHint": "Jeden origin HTTPS na wiersz, np. https://viewer.diagrams.net. Zatwierdzone originy mogą otrzymać dane strony; zostaw puste, aby blokować zewnętrzne zasoby."
+    "serverPageDomainsHint": "Jeden origin HTTPS na wiersz, np. https://viewer.diagrams.net. Zatwierdzone originy mogą otrzymać dane strony; zostaw puste, aby blokować zewnętrzne zasoby.",
+    "more": "Więcej do podłączenia",
+    "onlyYou": "Tylko Ty",
+    "sharedAccount": "Wspólne konto, żaden agent jeszcze z niego nie korzysta"
   },
   "skills": {
     "addFile": "Dodaj plik",

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
+import { UsedBy } from "@/components/chat/result-cards/used-by";
 import { McpServerCard } from "@/components/mcp/mcp-server-card";
 import {
   BUILT_IN_CATEGORIES,
@@ -250,6 +251,24 @@ export function McpServerList({
       limit: MCP_PAGE_SIZE - visibleBuiltIn.length,
     },
   );
+
+  const asksForOwn =
+    showMcp &&
+    !featured &&
+    page === 0 &&
+    state === "all" &&
+    organization.connections.length + personal.connections.length > 0;
+  const own = useMcpCatalogPage(
+    query,
+    category === "all" ? "" : category,
+    auth === "all" ? "" : auth,
+    0,
+    asksForOwn,
+    "connected",
+  );
+  const ownPage = asksForOwn
+    ? rowsForEntries(own.servers, organization.connections, personal.connections)
+    : [];
 
   // The API groups accessible accounts and applies every filter before paging,
   // including saved custom servers and connected entries outside this page.
@@ -796,10 +815,129 @@ export function McpServerList({
     (featured
       ? catalog.isLoading || personal.isLoading || (canManageOrganization && organization.isLoading)
       : listing.isLoading ||
+        (asksForOwn && own.isLoading) ||
         changingMixedPage ||
         loadingBuiltIn ||
         (includeBuiltIn && accountsLoading));
   const loadedMcpRows = !loadError && !loading ? rows : [];
+  // The first page of the whole catalog opens with every server somebody here
+  // connected, wherever its entry sits; any other page only parts its own rows.
+  const ownRows = [
+    ...(loadError || loading ? [] : ownPage),
+    ...loadedMcpRows.filter(
+      (row) => connectionCount(row) > 0 && !ownPage.some((mine) => mine.key === row.key),
+    ),
+  ];
+  const restRows = loadedMcpRows.filter((row) => connectionCount(row) === 0);
+  const ownBuiltIn = visibleBuiltIn.filter((entry) => entry.connections.length > 0);
+  const restBuiltIn = visibleBuiltIn.filter((entry) => entry.connections.length === 0);
+  const hasRest = restRows.length > 0 || restBuiltIn.length > 0;
+
+  /** One server's card: large where somebody connected it, a tile in the rest of the catalog. */
+  const rowCard = (row: McpServerRow, anchor: boolean) => (
+    <McpServerCard
+      key={row.key}
+      presentation={featured ? "onboarding" : connectionCount(row) > 0 ? "catalog" : "tile"}
+      name={row.name}
+      icon={row.entry?.icon ?? null}
+      category={row.category}
+      url={row.url}
+      // Nobody here checked a registry server: the description is the
+      // publisher's and there is no token hint, which is worth knowing
+      // before pasting a credential into it.
+      badge={
+        isReviewed(row) ? null : (
+          <Badge variant="secondary" className="shrink-0" title={t("fromRegistryHint")}>
+            {t("fromRegistry")}
+          </Badge>
+        )
+      }
+      description={rowDescription(row, t)}
+      dataTour={anchor ? "mcp-connect" : undefined}
+      ring={rowRing(row, t)}
+      plugged={justConnected([...row.organizations, ...row.personals])}
+      status={!featured && connectionCount(row) > 0 && <RowUsers row={row} />}
+      // A server somebody holds an account on opens its accounts, any other its form.
+      onOpen={
+        featured
+          ? undefined
+          : () =>
+              connectionCount(row) > 0
+                ? manage(row.key)
+                : openDraft(defaultScope(row, canManageOrganization), row, null)
+      }
+      // Configure and Connect on every card, and Manage where it holds accounts.
+      actions={
+        featured ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busyId === row.key}
+            onClick={() =>
+              connectionCount(row) > 0
+                ? manage(row.key)
+                : connect(defaultScope(row, canManageOrganization), row)
+            }
+          >
+            {busyId === row.key
+              ? t("redirecting")
+              : connectionCount(row) > 0
+                ? t("onboarding.manage")
+                : t("connectAction")}
+          </Button>
+        ) : (
+          <>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={() => openDraft(defaultScope(row, canManageOrganization), row, null)}
+              disabled={busyId === row.key}
+              title={t("configureNamed", { name: row.name })}
+              aria-label={t("configureNamed", { name: row.name })}
+            >
+              <Settings2 aria-hidden />
+            </Button>
+            {connectionCount(row) > 0 ? (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                onClick={() => connect(defaultScope(row, canManageOrganization), row)}
+                disabled={busyId === row.key}
+                title={t("connectAction")}
+                aria-label={busyId === row.key ? t("redirecting") : t("connectAction")}
+              >
+                <Plus aria-hidden />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => connect(defaultScope(row, canManageOrganization), row)}
+                disabled={busyId === row.key}
+              >
+                {busyId === row.key ? t("redirecting") : t("connectAction")}
+              </Button>
+            )}
+            {/* The accounts a card holds, from the keyboard as well as by
+                clicking the card - where its status line used to lead. */}
+            {connectionCount(row) > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => manage(row.key)}
+                aria-label={t("manageConnectionsOn", {
+                  name: row.name,
+                  count: connectionCount(row),
+                })}
+              >
+                {t("onboarding.manage")}
+              </Button>
+            )}
+          </>
+        )
+      }
+    />
+  );
 
   return (
     <>
@@ -980,135 +1118,42 @@ export function McpServerList({
           )}
         {(visibleBuiltIn.length > 0 || loadedMcpRows.length > 0) && (
           <>
-            {/*
-             * One grid over the whole catalog, and no per-category sections.
-             *
-             * The categories were headings until it was a grid, and a grid made the
-             * arithmetic obvious: this catalog has six entries under six distinct
-             * categories, so every section held exactly one card and the page was a
-             * column of headings down the left quarter of the screen. A category that
-             * groups one thing is not a group - so it moves onto the card, where it
-             * still says what the server is for without claiming to sort anything.
-             *
-             * Two columns at a normal window, three on a wide one. Six to a dozen
-             * cards then land in two or three rows with no scrolling, which is the
-             * only reason to lay a catalog out as a grid rather than as rows.
-             */}
-            <div
-              className={
-                featured
-                  ? "divide-y"
-                  : "rise-in grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3"
-              }
-            >
-              {showBuiltIn && (
-                <BuiltInIntegrationCards catalog={{ ...builtIn, entries: visibleBuiltIn }} />
-              )}
-              {loadedMcpRows.map((row, index) => (
-                <McpServerCard
-                  key={row.key}
-                  presentation={featured ? "onboarding" : "catalog"}
-                  name={row.name}
-                  icon={row.entry?.icon ?? null}
-                  category={row.category}
-                  url={row.url}
-                  // Nobody here checked a registry server: the description is the
-                  // publisher's and there is no token hint, which is worth knowing
-                  // before pasting a credential into it.
-                  badge={
-                    isReviewed(row) ? null : (
-                      <Badge variant="secondary" className="shrink-0" title={t("fromRegistryHint")}>
-                        {t("fromRegistry")}
-                      </Badge>
-                    )
-                  }
-                  description={rowDescription(row, t)}
-                  dataTour={index === 0 ? "mcp-connect" : undefined}
-                  ring={rowRing(row, t)}
-                  // A server somebody holds an account on opens its accounts, any other its form.
-                  onOpen={
-                    featured
-                      ? undefined
-                      : () =>
-                          connectionCount(row) > 0
-                            ? manage(row.key)
-                            : openDraft(defaultScope(row, canManageOrganization), row, null)
-                  }
-                  // Configure and Connect on every card, and Manage where it holds accounts.
-                  actions={
-                    featured ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busyId === row.key}
-                        onClick={() =>
-                          connectionCount(row) > 0
-                            ? manage(row.key)
-                            : connect(defaultScope(row, canManageOrganization), row)
-                        }
-                      >
-                        {busyId === row.key
-                          ? t("redirecting")
-                          : connectionCount(row) > 0
-                            ? t("onboarding.manage")
-                            : t("connectAction")}
-                      </Button>
-                    ) : (
-                      <>
-                        <Button
-                          size="icon-sm"
-                          variant="ghost"
-                          onClick={() =>
-                            openDraft(defaultScope(row, canManageOrganization), row, null)
-                          }
-                          disabled={busyId === row.key}
-                          title={t("configureNamed", { name: row.name })}
-                          aria-label={t("configureNamed", { name: row.name })}
-                        >
-                          <Settings2 aria-hidden />
-                        </Button>
-                        {connectionCount(row) > 0 ? (
-                          <Button
-                            size="icon-sm"
-                            variant="ghost"
-                            onClick={() => connect(defaultScope(row, canManageOrganization), row)}
-                            disabled={busyId === row.key}
-                            title={t("connectAction")}
-                            aria-label={busyId === row.key ? t("redirecting") : t("connectAction")}
-                          >
-                            <Plus aria-hidden />
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => connect(defaultScope(row, canManageOrganization), row)}
-                            disabled={busyId === row.key}
-                          >
-                            {busyId === row.key ? t("redirecting") : t("connectAction")}
-                          </Button>
-                        )}
-                        {/* The accounts a card holds, from the keyboard as well as by
-                            clicking the card - where its status line used to lead. */}
-                        {connectionCount(row) > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => manage(row.key)}
-                            aria-label={t("manageConnectionsOn", {
-                              name: row.name,
-                              count: connectionCount(row),
-                            })}
-                          >
-                            {t("onboarding.manage")}
-                          </Button>
-                        )}
-                      </>
-                    )
-                  }
-                />
-              ))}
-            </div>
+            {featured ? (
+              <div className="divide-y">
+                {loadedMcpRows.map((row, index) => rowCard(row, index === 0))}
+              </div>
+            ) : (
+              <div className="rise-in space-y-8">
+                {/* What already works comes first and large, with who uses it; the rest of
+                    the catalog is a shelf to pick from, so a logo and a name are enough. */}
+                {(ownRows.length > 0 || ownBuiltIn.length > 0) && (
+                  <section aria-label={t("yours")}>
+                    {hasRest && <h2 className="mb-3 text-sm font-semibold">{t("yours")}</h2>}
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3">
+                      {showBuiltIn && (
+                        <BuiltInIntegrationCards catalog={{ ...builtIn, entries: ownBuiltIn }} />
+                      )}
+                      {ownRows.map((row, index) => rowCard(row, index === 0))}
+                    </div>
+                  </section>
+                )}
+                {hasRest && (
+                  <section aria-label={t("more")}>
+                    {(ownRows.length > 0 || ownBuiltIn.length > 0) && (
+                      <h2 className="mb-3 text-sm font-semibold">{t("more")}</h2>
+                    )}
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                      {showBuiltIn && (
+                        <BuiltInIntegrationCards catalog={{ ...builtIn, entries: restBuiltIn }} />
+                      )}
+                      {restRows.map((row, index) =>
+                        rowCard(row, index === 0 && ownRows.length === 0),
+                      )}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
           </>
         )}
         {!featured && !loadError && (loadedMcpRows.length > 0 || changingMixedPage) && (
@@ -1214,6 +1259,30 @@ function defaultScope(row: McpServerRow, canManageOrganization: boolean): Scope 
  * inside.
  */
 /** How many accounts this server holds, across both owners. */
+/** Long enough to come back from a consent screen and still see it plug in. */
+const JUST_CONNECTED_MS = 60_000;
+
+/** Whether one of a server's accounts was connected a moment ago. */
+function justConnected(connections: readonly McpConnectionRecord[]): boolean {
+  return connections.some(
+    (connection) => Date.now() - Date.parse(connection.created_at) < JUST_CONNECTED_MS,
+  );
+}
+
+/** Who a connected server works for: the agents bound to it, or whose account it is. */
+function RowUsers({ row }: { row: McpServerRow }) {
+  const t = useTranslations("mcp");
+  const agents = [
+    ...new Map(
+      row.organizations
+        .flatMap((account) => account.used_by ?? [])
+        .map((agent) => [agent.id, agent]),
+    ).values(),
+  ];
+  if (agents.length > 0) return <UsedBy agents={agents} />;
+  return <span>{t(row.organizations.length > 0 ? "sharedAccount" : "onlyYou")}</span>;
+}
+
 function connectionCount(row: McpServerRow): number {
   return row.organizations.length + row.personals.length;
 }

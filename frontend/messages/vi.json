@@ -4982,6 +4982,11 @@
         "noRuns": "Chưa có run nào",
         "noAgents": "Chưa có agent nào được chia sẻ với nhóm này"
       }
+    },
+    "opener": {
+      "title": "Trước tiên, một việc",
+      "go": "Đến trang tổng quan",
+      "more": "{count, plural, other {Còn # việc trong hộp thư}}"
     }
   },
   "errors": {
@@ -6138,7 +6143,10 @@
     "sendMemberIdentityHint": "Gửi ID, địa chỉ email đã xác minh và tên hiển thị của thành viên trong một xác nhận có chữ ký. Cần điểm cuối Streamable HTTP hoặc SSE dùng HTTPS.",
     "showServerPagesHint": "Một số công cụ đi kèm trang tương tác (MCP Apps), như biểu đồ hoặc bảng điều khiển. Khi bật, trang xuất hiện dưới câu trả lời trong trò chuyện web và có thể sử dụng công cụ của máy chủ này trong phạm vi công cụ và phê duyệt của agent. Mặc định tắt: trang chạy mã do bên vận hành máy chủ cung cấp.",
     "serverPageDomains": "Origin được phép của trang",
-    "serverPageDomainsHint": "Mỗi dòng một origin HTTPS, ví dụ https://viewer.diagrams.net. Origin được duyệt có thể nhận dữ liệu trang; để trống để chặn tài nguyên bên ngoài."
+    "serverPageDomainsHint": "Mỗi dòng một origin HTTPS, ví dụ https://viewer.diagrams.net. Origin được duyệt có thể nhận dữ liệu trang; để trống để chặn tài nguyên bên ngoài.",
+    "more": "Thêm để kết nối",
+    "onlyYou": "Chỉ mình bạn",
+    "sharedAccount": "Tài khoản dùng chung, chưa tác nhân nào dùng"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -6295,7 +6303,14 @@
     "subscriptions": "Thuê bao",
     "eventSources": "Nguồn sự kiện",
     "more": "Thêm",
-    "reports": "Báo cáo"
+    "reports": "Báo cáo",
+    "island": {
+      "works": "Đang soạn câu trả lời",
+      "waits": "Đang chờ bạn",
+      "andMore": "{said}, và {count, plural, other {# cuộc khác}}",
+      "agent": "Tác nhân",
+      "open": "Mở cuộc trò chuyện"
+    }
   },
   "navigation": {
     "dashboard": "Bảng điều khiển",
@@ -12562,7 +12577,13 @@
     "attachmentReaderDescription": "Thứ chuyển PDF, tệp Word hoặc bảng tính đính kèm trong chat thành văn bản mà tác nhân đọc.",
     "attachmentReaderHint": "Máy chủ trình phân tích đọc ở chế độ nền, và nút Gửi chờ đến khi tệp được đọc xong. Tác nhân có thể chọn trình đọc riêng trong phần cài đặt.",
     "attachmentReaderSaved": "Đã lưu trình đọc tệp đính kèm.",
-    "attachmentReaderFailed": "Không thể lưu trình đọc tệp đính kèm."
+    "attachmentReaderFailed": "Không thể lưu trình đọc tệp đính kèm.",
+    "limitChart": {
+      "slider": "Giới hạn tháng trên biểu đồ",
+      "none": "30 ngày qua cộng dồn. Kéo đường xuống để đặt giới hạn.",
+      "fits": "30 ngày qua sẽ nằm trong giới hạn này.",
+      "stops": "Với giới hạn này, tác nhân sẽ dừng vào {date} và nghỉ {count, plural, other {# ngày}}."
+    }
   },
   "theme": {
     "darkMode": "Chế độ tối",

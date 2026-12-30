@@ -10,6 +10,7 @@ import { MobileBridge } from "@/components/mobile/mobile-bridge";
 import { PullToRefresh } from "@/components/mobile/pull-to-refresh";
 import { CustomIconsProvider } from "@/components/icons/custom-icons";
 import { MobileHeader, Sidebar } from "@/components/layout";
+import { PhoneWorkIsland } from "@/components/layout/phone-work-island";
 import { PhoneNavBar } from "@/components/layout/phone-nav-bar";
 import { MainViewport } from "@/components/layout/main-viewport";
 import { ConsoleExperienceProvider } from "@/components/settings/console-experience-provider";
@@ -84,6 +85,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             and the account are all in the column now, and this renders only
             where the column is a slide-over that needs opening. */}
                 <MobileHeader />
+                <PhoneWorkIsland />
                 <ImpersonationBanner />
                 <DeploymentNotices />
                 <OfflineBanner />

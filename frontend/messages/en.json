@@ -4982,6 +4982,11 @@
         "noRuns": "No runs yet",
         "noAgents": "No agents shared with this group"
       }
+    },
+    "opener": {
+      "title": "One thing first",
+      "go": "Go to dashboard",
+      "more": "{count, plural, one {# more} other {# more}} in your Inbox"
     }
   },
   "errors": {
@@ -6138,7 +6143,10 @@
     "sendMemberIdentityHint": "Send the member’s ID, verified email address and display name in a signed assertion. Requires an HTTPS Streamable HTTP or SSE endpoint.",
     "showServerPagesHint": "Some tools come with an interactive page (MCP Apps), such as a chart or a dashboard. On, it shows under the answer in web chat and can use this server's tools, within the agent's tools and approvals. Off by default: the page is the server operator's code.",
     "serverPageDomains": "Allowed page origins",
-    "serverPageDomainsHint": "One HTTPS origin per line, e.g. https://viewer.diagrams.net. Approved origins may receive page data; leave empty to block external resources."
+    "serverPageDomainsHint": "One HTTPS origin per line, e.g. https://viewer.diagrams.net. Approved origins may receive page data; leave empty to block external resources.",
+    "more": "More to connect",
+    "onlyYou": "Only you",
+    "sharedAccount": "Shared account, no agent uses it yet"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -6295,7 +6303,14 @@
     "subscriptions": "Subscriptions",
     "eventSources": "Event sources",
     "more": "More",
-    "reports": "Reports"
+    "reports": "Reports",
+    "island": {
+      "works": "Working on your answer",
+      "waits": "Waits for you",
+      "andMore": "{said}, and {count, plural, one {# more} other {# more}}",
+      "agent": "Agent",
+      "open": "Open the chat"
+    }
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -12562,7 +12577,13 @@
     "attachmentReaderDescription": "What turns a PDF, Word file or spreadsheet attached in a chat into text the agent reads.",
     "attachmentReaderHint": "A parser server reads in the background, and Send waits until the file is read. An agent can choose its own reader in its settings.",
     "attachmentReaderSaved": "Chat attachments reader saved.",
-    "attachmentReaderFailed": "The chat attachments reader could not be saved."
+    "attachmentReaderFailed": "The chat attachments reader could not be saved.",
+    "limitChart": {
+      "slider": "Monthly limit on the chart",
+      "none": "The last 30 days as they added up. Drag the line down to set a limit.",
+      "fits": "The last 30 days would have fit under this limit.",
+      "stops": "With this limit, agents would have stopped on {date} and stood still for {count, plural, one {# day} other {# days}}."
+    }
   },
   "theme": {
     "darkMode": "Dark mode",

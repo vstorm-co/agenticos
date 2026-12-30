@@ -4982,6 +4982,11 @@
         "noRuns": "Nessun run",
         "noAgents": "Nessun agent condiviso con questo gruppo"
       }
+    },
+    "opener": {
+      "title": "Prima una cosa",
+      "go": "Vai alla dashboard",
+      "more": "{count, plural, one {Un altro elemento} other {Altri #}} nella posta in arrivo"
     }
   },
   "errors": {
@@ -5907,7 +5912,10 @@
     "sendMemberIdentityHint": "Invia l'ID del membro, l'indirizzo email verificato e il nome visualizzato in una dichiarazione firmata. Serve un endpoint HTTPS di tipo Streamable HTTP o SSE.",
     "showServerPagesHint": "Alcuni strumenti includono una pagina interattiva (MCP Apps), come un grafico o una dashboard. Se attivata, appare sotto la risposta nella chat web e può usare gli strumenti di questo server, nei limiti di strumenti e approvazioni dell'agent. Disattivata per impostazione predefinita: la pagina è codice del gestore del server.",
     "serverPageDomains": "Origini consentite per le pagine",
-    "serverPageDomainsHint": "Un'origine HTTPS per riga, ad es. https://viewer.diagrams.net. Le origini approvate possono ricevere i dati della pagina; lascia vuoto per bloccare le risorse esterne."
+    "serverPageDomainsHint": "Un'origine HTTPS per riga, ad es. https://viewer.diagrams.net. Le origini approvate possono ricevere i dati della pagina; lascia vuoto per bloccare le risorse esterne.",
+    "more": "Altri da collegare",
+    "onlyYou": "Solo tu",
+    "sharedAccount": "Account condiviso, nessun agente lo usa ancora"
   },
   "members": {
     "emailPlaceholder": "collega@esempio.com",
@@ -6064,7 +6072,14 @@
     "subscriptions": "Abbonamenti",
     "eventSources": "Sorgenti di eventi",
     "more": "Altro",
-    "reports": "Rapporti"
+    "reports": "Rapporti",
+    "island": {
+      "works": "Sta preparando la risposta",
+      "waits": "Aspetta te",
+      "andMore": "{said}, e {count, plural, one {# altro} other {altri #}}",
+      "agent": "Agente",
+      "open": "Apri la chat"
+    }
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -12331,7 +12346,13 @@
     "attachmentReaderDescription": "Ciò che trasforma un PDF, un file Word o un foglio di calcolo allegato in una chat in testo leggibile dall'agent.",
     "attachmentReaderHint": "Un server di parsing legge il file in background e l'invio attende il completamento della lettura. Un agent può scegliere il proprio lettore nelle sue impostazioni.",
     "attachmentReaderSaved": "Lettore degli allegati in chat salvato.",
-    "attachmentReaderFailed": "Impossibile salvare il lettore degli allegati in chat."
+    "attachmentReaderFailed": "Impossibile salvare il lettore degli allegati in chat.",
+    "limitChart": {
+      "slider": "Limite mensile sul grafico",
+      "none": "Gli ultimi 30 giorni sommati. Trascina la linea verso il basso per impostare un limite.",
+      "fits": "Gli ultimi 30 giorni sarebbero rientrati in questo limite.",
+      "stops": "Con questo limite gli agenti si sarebbero fermati il {date} per {count, plural, one {# giorno} other {# giorni}}."
+    }
   },
   "theme": {
     "darkMode": "Modalità scura",

@@ -4982,6 +4982,11 @@
         "noRuns": "Încă nu există run-uri",
         "noAgents": "Niciun agent distribuit acestui grup"
       }
+    },
+    "opener": {
+      "title": "Mai întâi un lucru",
+      "go": "Mergi la panou",
+      "more": "{count, plural, one {Încă #} other {Încă #}} în inbox"
     }
   },
   "errors": {
@@ -5907,7 +5912,10 @@
     "sendMemberIdentityHint": "Trimite ID-ul membrului, adresa de e-mail verificată și numele afișat într-o declarație semnată. Necesită un endpoint HTTPS Streamable HTTP sau SSE.",
     "showServerPagesHint": "Unele instrumente includ o pagină interactivă (MCP Apps), cum ar fi un grafic sau un tablou de bord. Când este activat, apare sub răspuns în chat-ul web și poate folosi instrumentele acestui server, în limitele instrumentelor și aprobărilor agentului. Dezactivat implicit: pagina reprezintă codul operatorului serverului.",
     "serverPageDomains": "Origini permise pentru pagini",
-    "serverPageDomainsHint": "O origine HTTPS pe linie, de ex. https://viewer.diagrams.net. Originile aprobate pot primi date ale paginii; lasă gol pentru a bloca resursele externe."
+    "serverPageDomainsHint": "O origine HTTPS pe linie, de ex. https://viewer.diagrams.net. Originile aprobate pot primi date ale paginii; lasă gol pentru a bloca resursele externe.",
+    "more": "Mai multe de conectat",
+    "onlyYou": "Doar tu",
+    "sharedAccount": "Cont comun, încă nefolosit de niciun agent"
   },
   "members": {
     "emailPlaceholder": "coleg@example.com",
@@ -6064,7 +6072,14 @@
     "subscriptions": "Abonamente",
     "eventSources": "Surse de evenimente",
     "more": "Mai mult",
-    "reports": "Rapoarte"
+    "reports": "Rapoarte",
+    "island": {
+      "works": "Lucrează la răspuns",
+      "waits": "Te așteaptă",
+      "andMore": "{said} și încă {count, plural, one {#} other {#}}",
+      "agent": "Agent",
+      "open": "Deschide conversația"
+    }
   },
   "navigation": {
     "dashboard": "Prezentare generală",
@@ -12331,7 +12346,13 @@
     "attachmentReaderDescription": "Ce transformă un PDF, un fișier Word sau o foaie de calcul atașată într-un chat în text pe care îl citește agentul.",
     "attachmentReaderHint": "Un server de parsare citește în fundal, iar butonul Trimite așteaptă până când fișierul este citit. Un agent își poate alege propriul cititor în setările sale.",
     "attachmentReaderSaved": "Cititorul de atașamente din chat a fost salvat.",
-    "attachmentReaderFailed": "Cititorul de atașamente din chat nu a putut fi salvat."
+    "attachmentReaderFailed": "Cititorul de atașamente din chat nu a putut fi salvat.",
+    "limitChart": {
+      "slider": "Limita lunară pe grafic",
+      "none": "Ultimele 30 de zile cumulate. Trage linia în jos pentru a seta o limită.",
+      "fits": "Ultimele 30 de zile s-ar fi încadrat în această limită.",
+      "stops": "Cu această limită, agenții s-ar fi oprit pe {date} și ar fi stat {count, plural, one {# zi} other {# zile}}."
+    }
   },
   "theme": {
     "darkMode": "Mod întunecat",

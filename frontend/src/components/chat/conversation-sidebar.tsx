@@ -51,6 +51,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from "@/comp
 import { IconButton } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label";
+import { ChatName } from "@/components/chat/chat-name";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
 import {
@@ -431,7 +432,7 @@ function ConversationItem({
               !unread && (isActive ? "text-foreground" : "text-foreground/80"),
             )}
           >
-            {displayTitle}
+            <ChatName title={conversation.title} placeholder={displayTitle} naming={running} />
           </span>
           {/* Opened by a script through an API key, not typed here (#2122). */}
           {conversation.origin === "api" && (

@@ -4798,6 +4798,11 @@
         "noRuns": "還沒有 run",
         "noAgents": "沒有與此群組分享的 agent"
       }
+    },
+    "opener": {
+      "title": "先處理一件事",
+      "go": "前往儀表板",
+      "more": "{count, plural, other {收件匣中還有 # 項}}"
     }
   },
   "errors": {
@@ -5723,7 +5728,10 @@
     "serverPageDomains": "允許的頁面來源",
     "serverPageDomainsHint": "每行一個 HTTPS 來源，例如 https://viewer.diagrams.net。已核准的來源可以接收頁面資料；留空則阻止外部資源。",
     "sendMemberIdentity": "告知伺服器請求者的身分",
-    "sendMemberIdentityHint": "透過簽署的聲明傳送成員的 ID、已驗證的電子郵件地址和顯示名稱。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端點。"
+    "sendMemberIdentityHint": "透過簽署的聲明傳送成員的 ID、已驗證的電子郵件地址和顯示名稱。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端點。",
+    "more": "更多可連接",
+    "onlyYou": "僅限您本人",
+    "sharedAccount": "共用帳戶，尚無代理使用"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5880,7 +5888,14 @@
     "more": "更多",
     "reports": "報表",
     "developer": "開發者",
-    "drawerMode": "導覽模式"
+    "drawerMode": "導覽模式",
+    "island": {
+      "works": "正在準備回答",
+      "waits": "等待您",
+      "andMore": "{said}，另有 {count, plural, other {# 個}}",
+      "agent": "代理",
+      "open": "開啟對話"
+    }
   },
   "navigation": {
     "dashboard": "儀表板",
@@ -12134,7 +12149,13 @@
     "attachmentReaderDescription": "把聊天中附加的 PDF、Word 檔案或電子表格轉換為 agent 可讀取的文字。",
     "attachmentReaderHint": "解析伺服器在背景讀取，檔案讀取完成前“傳送”會一直等待。agent 可以在自己的設定中選擇自己的讀取器。",
     "attachmentReaderSaved": "聊天附件讀取器已儲存。",
-    "attachmentReaderFailed": "無法儲存聊天附件讀取器。"
+    "attachmentReaderFailed": "無法儲存聊天附件讀取器。",
+    "limitChart": {
+      "slider": "圖表上的每月限額",
+      "none": "過去 30 天的累計支出。向下拖曳線條即可設定限額。",
+      "fits": "過去 30 天的支出不會超出此限額。",
+      "stops": "依此限額，代理會在 {date}停止，並停工 {count, plural, other {# 天}}。"
+    }
   },
   "theme": {
     "darkMode": "深色模式",

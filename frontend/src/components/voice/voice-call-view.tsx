@@ -23,6 +23,7 @@ import {
 } from "./voice-approval-card";
 import type { VoiceEndingCopy } from "./voice-call-strip";
 import { VoiceCallSummary } from "./voice-call-summary";
+import { VoiceFace } from "./voice-face";
 import { VoiceCaptions, type LiveTurn } from "./voice-captions";
 
 export { callActive, useVoiceCallHint, VoiceCallBar } from "./voice-call-bar";
@@ -185,6 +186,9 @@ export function VoiceCallFeed({
             onEndCall={onContinueInText}
           />
         </AgentRow>
+      )}
+      {live && agent && approval === null && questions === null && !call.approvalUnavailable && (
+        <VoiceFace agent={agent} view={view} />
       )}
       {/* There from the call's start, so the summary landing in it is announced. */}
       <div role="status" aria-live="polite" data-testid="voice-call-end">

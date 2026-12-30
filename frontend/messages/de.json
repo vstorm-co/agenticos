@@ -4971,6 +4971,11 @@
         "noRuns": "Noch keine Runs",
         "noAgents": "Keine Agents mit dieser Gruppe geteilt"
       }
+    },
+    "opener": {
+      "title": "Zuerst eine Sache",
+      "go": "Zum Dashboard",
+      "more": "{count, plural, one {Noch #} other {Noch #}} im Posteingang"
     }
   },
   "errors": {
@@ -5974,7 +5979,10 @@
     "sendMemberIdentityHint": "Sendet die Mitglieds-ID, die bestätigte E-Mail-Adresse und den Anzeigenamen in einer signierten Identitätsbestätigung. Erfordert einen HTTPS-Endpunkt mit Streamable HTTP oder SSE.",
     "showServerPagesHint": "Manche Tools bringen eine interaktive Seite mit (MCP Apps), etwa ein Diagramm oder ein Dashboard. Eingeschaltet erscheint sie im Web-Chat unter der Antwort und kann die Tools dieses Servers nutzen, im Rahmen der Tools und Freigaben des Agenten. Standardmäßig aus: Die Seite ist Code des Serverbetreibers.",
     "serverPageDomains": "Erlaubte Seiten-Ursprünge",
-    "serverPageDomainsHint": "Ein HTTPS-Origin pro Zeile, z. B. https://viewer.diagrams.net. Freigegebene Origins können Seitendaten erhalten; leer lassen, um externe Ressourcen zu blockieren."
+    "serverPageDomainsHint": "Ein HTTPS-Origin pro Zeile, z. B. https://viewer.diagrams.net. Freigegebene Origins können Seitendaten erhalten; leer lassen, um externe Ressourcen zu blockieren.",
+    "more": "Weitere zum Verbinden",
+    "onlyYou": "Nur Sie",
+    "sharedAccount": "Gemeinsames Konto, noch von keinem Agenten genutzt"
   },
   "members": {
     "emailPlaceholder": "kollege@example.com",
@@ -6128,7 +6136,14 @@
     "subscriptions": "Abonnements",
     "eventSources": "Ereignisquellen",
     "more": "Mehr",
-    "reports": "Meldungen"
+    "reports": "Meldungen",
+    "island": {
+      "works": "Arbeitet an Ihrer Antwort",
+      "waits": "Wartet auf Sie",
+      "andMore": "{said} und {count, plural, one {# weiterer} other {# weitere}}",
+      "agent": "Agent",
+      "open": "Chat öffnen"
+    }
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -12380,7 +12395,13 @@
     "attachmentReaderDescription": "Was ein im Chat angehängtes PDF, Word-Dokument oder eine Tabelle in Text verwandelt, den der Agent liest.",
     "attachmentReaderHint": "Ein Parser-Server liest im Hintergrund, und Senden wartet, bis die Datei gelesen ist. Ein Agent kann in seinen Einstellungen einen eigenen Leser wählen.",
     "attachmentReaderSaved": "Leser für Chat-Anhänge gespeichert.",
-    "attachmentReaderFailed": "Der Leser für Chat-Anhänge konnte nicht gespeichert werden."
+    "attachmentReaderFailed": "Der Leser für Chat-Anhänge konnte nicht gespeichert werden.",
+    "limitChart": {
+      "slider": "Monatslimit im Diagramm",
+      "none": "Die letzten 30 Tage aufsummiert. Ziehen Sie die Linie nach unten, um ein Limit zu setzen.",
+      "fits": "Die letzten 30 Tage hätten unter dieses Limit gepasst.",
+      "stops": "Mit diesem Limit hätten die Agenten am {date} angehalten und {count, plural, one {# Tag} other {# Tage}} stillgestanden."
+    }
   },
   "theme": {
     "darkMode": "Dunkler Modus",

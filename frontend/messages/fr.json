@@ -4881,6 +4881,11 @@
         "noRuns": "Aucun run pour l’instant",
         "noAgents": "Aucun agent partagé avec ce groupe"
       }
+    },
+    "opener": {
+      "title": "Une chose d’abord",
+      "go": "Aller au tableau de bord",
+      "more": "{count, plural, one {Encore #} other {Encore #}} dans votre boîte"
     }
   },
   "errors": {
@@ -5880,7 +5885,10 @@
     "sendMemberIdentityHint": "Envoyer l’identifiant, l’adresse e-mail vérifiée et le nom affiché du membre dans une assertion signée. Un point de terminaison Streamable HTTP ou SSE sur HTTPS est requis.",
     "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
     "serverPageDomains": "Origines autorisées des pages",
-    "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes."
+    "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes.",
+    "more": "Autres à connecter",
+    "onlyYou": "Vous seul",
+    "sharedAccount": "Compte partagé, aucun agent ne l’utilise encore"
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -6036,7 +6044,14 @@
     "developerAccess": "API et MCP",
     "eventSources": "Sources d’événements",
     "more": "Plus",
-    "reports": "Signalements"
+    "reports": "Signalements",
+    "island": {
+      "works": "Prépare votre réponse",
+      "waits": "Vous attend",
+      "andMore": "{said}, et {count, plural, one {# autre} other {# autres}}",
+      "agent": "Agent",
+      "open": "Ouvrir la discussion"
+    }
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -12027,7 +12042,13 @@
     "attachmentReaderDescription": "Ce qui transforme un PDF, un fichier Word ou un tableur joint dans le chat en texte que l’agent lit.",
     "attachmentReaderHint": "Un serveur d’analyse lit en arrière-plan, et Envoyer attend que le fichier soit lu. Un agent peut choisir son propre lecteur dans ses paramètres.",
     "attachmentReaderSaved": "Lecteur des pièces jointes enregistré.",
-    "attachmentReaderFailed": "Le lecteur des pièces jointes n’a pas pu être enregistré."
+    "attachmentReaderFailed": "Le lecteur des pièces jointes n’a pas pu être enregistré.",
+    "limitChart": {
+      "slider": "Limite mensuelle sur le graphique",
+      "none": "Les 30 derniers jours cumulés. Faites glisser la ligne vers le bas pour fixer une limite.",
+      "fits": "Les 30 derniers jours auraient tenu sous cette limite.",
+      "stops": "Avec cette limite, les agents se seraient arrêtés le {date} pendant {count, plural, one {# jour} other {# jours}}."
+    }
   },
   "theme": {
     "darkMode": "Mode sombre",

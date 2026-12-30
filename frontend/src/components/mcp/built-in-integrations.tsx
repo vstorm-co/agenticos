@@ -35,6 +35,9 @@ const SERVICE_AUTH: Record<IntegrationProvider, readonly McpAuthKind[]> = {
   odoo: ["token"],
 };
 
+/** Long enough to come back from a consent screen and still see it plug in. */
+const JUST_CONNECTED_MS = 60_000;
+
 export const BUILT_IN_CATEGORIES = [...new Set(Object.values(SERVICE_CATEGORY))];
 
 export function useBuiltInCatalog({
@@ -102,7 +105,10 @@ export function BuiltInIntegrationCards({
     <>
       {catalog.entries.map(({ provider, name, description, connections }, index) => (
         <McpServerCard
-          presentation="catalog"
+          presentation={connections.length > 0 ? "catalog" : "tile"}
+          plugged={connections.some(
+            (account) => Date.now() - Date.parse(account.created_at) < JUST_CONNECTED_MS,
+          )}
           key={provider}
           name={name}
           icon={null}
@@ -115,7 +121,12 @@ export function BuiltInIntegrationCards({
               className="size-6 text-neutral-900"
             />
           }
-          badge={<span className="text-muted-foreground shrink-0 text-xs">{t("builtIn")}</span>}
+          badge={
+            connections.length > 0 && (
+              <span className="text-muted-foreground shrink-0 text-xs">{t("builtIn")}</span>
+            )
+          }
+          status={connections.length > 0 && mcp("onlyYou")}
           description={description}
           dataTour={index === 0 ? "personal-integration-accounts" : undefined}
           ring={

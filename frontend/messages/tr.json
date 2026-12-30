@@ -605,7 +605,14 @@
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
     "more": "Daha fazla",
-    "reports": "Bildirimler"
+    "reports": "Bildirimler",
+    "island": {
+      "works": "Yanıtınız üzerinde çalışıyor",
+      "waits": "Sizi bekliyor",
+      "andMore": "{said} ve {count, plural, other {# tane daha}}",
+      "agent": "Ajan",
+      "open": "Sohbeti aç"
+    }
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -6854,7 +6861,10 @@
     "sendMemberIdentityHint": "Üyenin kimliğini, doğrulanmış e-posta adresini ve görünen adını imzalı bir kimlik beyanıyla gönder. HTTPS kullanan bir Streamable HTTP veya SSE uç noktası gerekir.",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
-    "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın."
+    "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın.",
+    "more": "Bağlanabilecek diğerleri",
+    "onlyYou": "Yalnızca siz",
+    "sharedAccount": "Ortak hesap, henüz hiçbir ajan kullanmıyor"
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -10940,6 +10950,11 @@
         "noRuns": "Henüz run yok",
         "noAgents": "Bu grupla paylaşılan agent yok"
       }
+    },
+    "opener": {
+      "title": "Önce bir şey",
+      "go": "Panele git",
+      "more": "{count, plural, other {Gelen kutunda # tane daha}}"
     }
   },
   "onboarding": {
@@ -15538,7 +15553,13 @@
     "attachmentReaderDescription": "Sohbete eklenen bir PDF’yi, Word dosyasını veya tabloyu ajanın okuduğu metne çeviren şey.",
     "attachmentReaderHint": "Ayrıştırıcı sunucusu arka planda okur ve Gönder, dosya okunana kadar bekler. Bir ajan kendi okuyucusunu ayarlarından seçebilir.",
     "attachmentReaderSaved": "Sohbet eki okuyucusu kaydedildi.",
-    "attachmentReaderFailed": "Sohbet eki okuyucusu kaydedilemedi."
+    "attachmentReaderFailed": "Sohbet eki okuyucusu kaydedilemedi.",
+    "limitChart": {
+      "slider": "Grafikte aylık limit",
+      "none": "Son 30 günün birikimi. Limit koymak için çizgiyi aşağı sürükleyin.",
+      "fits": "Son 30 gün bu limitin altında kalırdı.",
+      "stops": "Bu limitle ajanlar {date} tarihinde durur ve {count, plural, other {# gün}} çalışmazdı."
+    }
   },
   "groups": {
     "title": "Gruplar",

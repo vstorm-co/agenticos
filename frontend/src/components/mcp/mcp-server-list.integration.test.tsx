@@ -25,12 +25,12 @@ const builtInNames = vi.hoisted(() => ({ current: [] as string[] }));
 vi.mock("./built-in-integrations", () => ({
   BUILT_IN_CATEGORIES: [],
   useBuiltInCatalog: ({ enabled }: { enabled: boolean }) => ({
-    entries: enabled ? builtInNames.current : [],
+    entries: enabled ? builtInNames.current.map((name) => ({ name, connections: [] })) : [],
     isLoading: false,
     error: null,
   }),
-  BuiltInIntegrationCards: ({ catalog }: { catalog: { entries: string[] } }) =>
-    catalog.entries.map((name) => <div key={name} role="group" aria-label={name} />),
+  BuiltInIntegrationCards: ({ catalog }: { catalog: { entries: { name: string }[] } }) =>
+    catalog.entries.map(({ name }) => <div key={name} role="group" aria-label={name} />),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -1695,8 +1695,12 @@ describe("connected servers across catalog pages", () => {
       ],
     });
 
-    expect(screen.queryByRole("group", { name: "Grafana" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "NetBox" })).toBeNull();
+    // The first page opens with what is already connected, wherever its entry sits.
+    const yours = within(await screen.findByRole("region", { name: "Yours" }));
+    expect(yours.getByRole("group", { name: "Grafana" })).toBeVisible();
+    expect(yours.getByRole("group", { name: "NetBox" })).toBeVisible();
+    const more = within(screen.getByRole("region", { name: "More to connect" }));
+    expect(more.queryByRole("group", { name: "Linear" })).toBeNull();
     await filterBy("Connection state", "Connected");
 
     expect(await screen.findByRole("group", { name: "Grafana" })).toBeVisible();
@@ -1926,7 +1930,8 @@ describe("connected servers across catalog pages", () => {
 
       await waitFor(() => {
         const calls = listCalls().slice(previousCalls);
-        expect(calls.length).toBeGreaterThan(0);
+        // The connected servers were already read for the top of the first page.
+        if (filter !== "state") expect(calls.length).toBeGreaterThan(0);
         expect(calls.every((path) => path.includes("skip=0"))).toBe(true);
       });
       expect(

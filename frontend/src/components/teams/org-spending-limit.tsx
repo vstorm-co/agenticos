@@ -12,6 +12,7 @@ import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
 import { useLocale } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
+import { LimitChart } from "@/components/teams/limit-chart";
 import { Button } from "@/components/ui";
 import { FormField } from "@/components/ui/form-field";
 import { useOrganizations, usePermissions, useSpend } from "@/hooks";
@@ -169,6 +170,20 @@ function SpendingLimitForm({ org }: { org: Organization }) {
               limit: money.format(org.monthly_budget_usd, locale),
             })}
       </p>
+      {spend && money.available && (
+        <LimitChart
+          key={money.currency}
+          spend={spend}
+          limit={parsed === null ? null : money.amount(parsed)}
+          disabled={saving}
+          onChange={(amount) => {
+            const write = money.plan(String(amount));
+            monetary.change(FIELD, write, write !== null);
+            if (write) setValue(write.usd);
+            setError(null);
+          }}
+        />
+      )}
     </ServiceCard>
   );
 }

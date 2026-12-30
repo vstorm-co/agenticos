@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import type { AvatarMood } from "@/components/ui/avatar-face";
 import { useAgents } from "@/hooks/use-agents";
 
 /**
@@ -12,7 +13,16 @@ import { useAgents } from "@/hooks/use-agents";
  * more. An agent the reader can no longer see still gets a face, drawn from its
  * id, rather than a gap in the row.
  */
-export function AgentFace({ agentId, className }: { agentId: string; className?: string }) {
+export function AgentFace({
+  agentId,
+  mood,
+  className,
+}: {
+  agentId: string;
+  /** What its run is doing, where the row is about one: see `AvatarFace`'s `mood`. */
+  mood?: AvatarMood;
+  className?: string;
+}) {
   const { agents } = useAgents();
   const agent = agents.find((candidate) => candidate.id === agentId);
   return (
@@ -22,6 +32,7 @@ export function AgentFace({ agentId, className }: { agentId: string; className?:
       hasAvatar={agent?.has_avatar ?? false}
       colorSlot={agent?.avatar_color}
       size="sm"
+      mood={mood}
       className={className}
     />
   );

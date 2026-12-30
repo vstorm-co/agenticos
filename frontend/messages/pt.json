@@ -4982,6 +4982,11 @@
         "noRuns": "Nenhuma execução ainda",
         "noAgents": "Nenhum agente compartilhado com este grupo"
       }
+    },
+    "opener": {
+      "title": "Primeiro, uma coisa",
+      "go": "Ir para o painel",
+      "more": "{count, plural, one {Mais #} other {Mais #}} na sua caixa de entrada"
     }
   },
   "errors": {
@@ -6022,7 +6027,10 @@
     "sendMemberIdentityHint": "Envie o ID, o endereço de e-mail verificado e o nome de exibição do membro em uma declaração assinada. É necessário um endpoint Streamable HTTP ou SSE via HTTPS.",
     "showServerPagesHint": "Algumas ferramentas trazem uma página interativa (MCP Apps), como um gráfico ou um dashboard. Ativada, ela aparece abaixo da resposta no chat web e pode usar as ferramentas deste servidor, dentro das ferramentas e aprovações do agente. Desativado por padrão: a página é código do operador do servidor.",
     "serverPageDomains": "Origens permitidas das páginas",
-    "serverPageDomainsHint": "Uma origem HTTPS por linha, por ex. https://viewer.diagrams.net. Origens aprovadas podem receber dados da página; deixe vazio para bloquear recursos externos."
+    "serverPageDomainsHint": "Uma origem HTTPS por linha, por ex. https://viewer.diagrams.net. Origens aprovadas podem receber dados da página; deixe vazio para bloquear recursos externos.",
+    "more": "Mais para conectar",
+    "onlyYou": "Só você",
+    "sharedAccount": "Conta partilhada, ainda sem agentes a usá-la"
   },
   "members": {
     "emailPlaceholder": "colega@example.com",
@@ -6179,7 +6187,14 @@
     "subscriptions": "Assinaturas",
     "eventSources": "Fontes de eventos",
     "more": "Mais",
-    "reports": "Denúncias"
+    "reports": "Denúncias",
+    "island": {
+      "works": "A preparar a sua resposta",
+      "waits": "À sua espera",
+      "andMore": "{said}, e mais {count, plural, one {#} other {#}}",
+      "agent": "Agente",
+      "open": "Abrir a conversa"
+    }
   },
   "navigation": {
     "dashboard": "Painel",
@@ -12446,7 +12461,13 @@
     "attachmentReaderDescription": "O que transforma um PDF, ficheiro Word ou folha de cálculo anexado no chat no texto que o agente lê.",
     "attachmentReaderHint": "Um servidor do analisador lê em segundo plano, e Enviar espera até o ficheiro ser lido. Um agente pode escolher o seu próprio leitor nas definições.",
     "attachmentReaderSaved": "Leitor de anexos do chat guardado.",
-    "attachmentReaderFailed": "Não foi possível guardar o leitor de anexos do chat."
+    "attachmentReaderFailed": "Não foi possível guardar o leitor de anexos do chat.",
+    "limitChart": {
+      "slider": "Limite mensal no gráfico",
+      "none": "Os últimos 30 dias acumulados. Arraste a linha para baixo para definir um limite.",
+      "fits": "Os últimos 30 dias teriam cabido neste limite.",
+      "stops": "Com este limite, os agentes teriam parado em {date} durante {count, plural, one {# dia} other {# dias}}."
+    }
   },
   "theme": {
     "darkMode": "Modo escuro",

@@ -18,12 +18,14 @@ import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
 import { AggregateFooterCell } from "./aggregate-footer-cell";
 import { type ColumnActions, ColumnHeaderMenu } from "./column-header-menu";
+import { CellSumBar } from "./cell-sum-bar";
 import { ColumnTypeIcon, isNumeric } from "./column-type-icon";
 import { CellFillBadge } from "./cell-fill-badge";
 import { InlineCell } from "./inline-cell";
 import { NewRecordRow } from "./new-record-row";
 import { selectChips } from "./option-chip";
 import { SelectionBar } from "./selection-bar";
+import { useCellRange } from "./use-cell-range";
 import { useAggregateChoices } from "./use-aggregate-choices";
 import {
   Button,
@@ -367,6 +369,8 @@ export function TableGridView({
     );
   };
 
+  const cellRange = useCellRange(records);
+
   /**
    * Arrow keys move between cells the way a spreadsheet's do: to the cell beside,
    * above or below, found by its place in the grid. A row outside what the
@@ -388,6 +392,11 @@ export function TableGridView({
     if (target) {
       event.preventDefault();
       target.focus();
+      const column = columns[col];
+      const [here, next] = [records[row], records[row + move[0]]];
+      if (event.shiftKey && move[1] === 0 && column && here && next)
+        cellRange.extend(column, here, next);
+      else cellRange.clear();
     }
   };
 
@@ -445,6 +454,16 @@ export function TableGridView({
 
   /** A cell, with the mark of the agent that filled it beside it, if one did. */
   const renderCell = (column: ColumnDef, record: RecordRead) => {
+    const cell = renderMarkedCell(column, record);
+    // Only numbers add up to something, so only their cells can be run over.
+    return isNumeric(column.type) && !column.system ? (
+      <div {...cellRange.cell(column, record)}>{cell}</div>
+    ) : (
+      cell
+    );
+  };
+
+  const renderMarkedCell = (column: ColumnDef, record: RecordRead) => {
     const cursor = cursors[column.id];
     const value = renderValueCell(column, record);
     const cell =
@@ -549,7 +568,7 @@ export function TableGridView({
     // Numbers read right-aligned, so their digits line up down the column.
     align: isNumeric(column.type) ? ("right" as const) : undefined,
     className: cn(
-      isNumeric(column.type) && "tabular-nums",
+      isNumeric(column.type) && "has-data-[picked]:bg-foreground/[0.07] tabular-nums",
       column.id === columns[0]?.id && "font-medium text-foreground",
     ),
     cell: (record) => renderCell(column, record),
@@ -737,6 +756,9 @@ export function TableGridView({
             <Trash2 /> {tGrid("delete")}
           </Button>
         </SelectionBar>
+      )}
+      {chosen.length === 0 && cellRange.picked && (
+        <CellSumBar {...cellRange.picked} onClear={cellRange.clear} />
       )}
       <DataTable
         key={cards ? "cards" : preferences.wrap_text ? "wrapped" : "compact"}
