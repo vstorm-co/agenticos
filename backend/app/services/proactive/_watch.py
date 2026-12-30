@@ -307,14 +307,16 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        if receipt.integration_cursor is not None:
+        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
+        lost_report = reports > receipt.answered_reports
+        # A finding that was not stored is read again at the next check.
+        if receipt.integration_cursor is not None and (recorded or not lost_report):
             await watch_repo.update_fields(
                 self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
             )
-        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
         if not (
             recorded
-            or reports > receipt.answered_reports
+            or lost_report
             or run.held_back_calls
             or run.partial_reason is not None
             or watch.report_mode == "every_check"
