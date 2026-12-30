@@ -803,7 +803,7 @@ def _any_outside(value: str, domains: Sequence[str], work: _Work) -> bool | None
     found = False
     for part in _AROUND_ADDRESSES.split(text):
         for after in part.split("@")[1:]:
-            work.spend(1 + len(domains) // 15 + (0 if after.isascii() else 15 + len(after) // 2))
+            work.spend(1 + len(domains) // 15 + _spelling_work(after))
             domain = _domain(after)
             if domain is None:
                 return None
@@ -811,6 +811,16 @@ def _any_outside(value: str, domains: Sequence[str], work: _Work) -> bool | None
                 return True
             found = True
     return False if found else None
+
+
+def _spelling_work(domain: str) -> int:
+    """What :func:`wire_spelling` takes. It reads a part again for each different letter."""
+    if domain.isascii():
+        return 0
+    again = sum(
+        len(part) * sum(not letter.isascii() for letter in set(part)) for part in domain.split(".")
+    )
+    return 15 + len(domain) // 2 + again // 10
 
 
 def _inside(domain: str, allowed: str) -> bool:
@@ -1033,6 +1043,8 @@ def _variants(
 
 def _referenced(reference: str, root: JsonSchema) -> object:
     """What a `$ref` names inside the schema; anything at all when it leads elsewhere."""
+    if reference == "#":
+        return root
     if not reference.startswith("#/"):
         return True
     found: object = root

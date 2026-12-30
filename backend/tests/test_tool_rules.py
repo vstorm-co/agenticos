@@ -875,6 +875,14 @@ class TestListingArguments:
 
         assert found == ([(path, "text", ())], True)
 
+    def test_a_schema_that_refers_to_the_whole_of_itself(self) -> None:
+        schema = {"properties": {"text": {"type": "string"}, "child": {"$ref": "#"}}}
+
+        assert tool_arguments(schema) == ([("text", "text", ())], True)
+        for path, problems in (("child.child.text", []), ("child.txet", ["when.0.arguments.0"])):
+            when = _rule(_condition("matches", "x", on=path)).when
+            assert [field for field, _ in argument_problems(when, schema)] == problems
+
     def test_a_shape_used_twice_does_not_contain_itself(self) -> None:
         schema = {
             "properties": {"a": {"$ref": "#/$defs/N"}, "b": {"$ref": "#/$defs/N"}},
@@ -1105,6 +1113,11 @@ class TestASchemaTooLongToRead:
                 ["ann@" + ("\u00e9" * 40 + ".") * 3 + "acme.com"] * 9,
                 _condition("emails_outside", "*.acme.com", on="a"),
             ),
+            (
+                {"type": "string"},
+                "ann@" + ("".join(map(chr, range(0xAC00, 0xAC00 + 40))) + ".") * 3 + "acme.com",
+                _condition("emails_outside", "*.acme.com", on="a"),
+            ),
         ],
         ids=[
             "default",
@@ -1121,6 +1134,7 @@ class TestASchemaTooLongToRead:
             "domains",
             "non-ASCII domains",
             "long domains",
+            "domains of many letters",
         ],
     )
     def test_what_is_read_and_compared_counts_every_time(
@@ -1139,19 +1153,24 @@ class TestASchemaTooLongToRead:
         assert _acts(condition, {"a": value}, schema=schema, decision=decision)
 
     @pytest.mark.parametrize(
-        ("value", "test", "pattern"),
+        ("value", "test", "pattern", "allowed"),
         [
-            ("report-{}-of-2026.pdf", "matches", "*draft-{}*"),
-            ("https://acme.com/reports/{}", "not_matches", "https://*.host-{}.com/*"),
-            ("ann.{}@acme.com", "emails_outside", "host-{}.com"),
+            ("report-{}-of-2026.pdf", "matches", "*draft-{}*", "nothing"),
+            (
+                "https://acme.com/reports/{}",
+                "not_matches",
+                "https://*.host-{}.com/*",
+                "https://acme.com/*",
+            ),
+            ("ann.{}@acme.com", "emails_outside", "host-{}.com", "acme.com"),
+            ("ann.{}@m\u00fcller-gmbh.de", "emails_outside", "host-{}.com", "m\u00fcller-gmbh.de"),
         ],
     )
     def test_an_ordinary_rule_still_tells_a_long_list_apart(
-        self, value: str, test: str, pattern: str
+        self, value: str, test: str, pattern: str, allowed: str
     ) -> None:
         schema = {"type": "object", "properties": {"a": {"type": "array"}}}
         others = [pattern.format(number) for number in range(49)]
-        allowed = {"matches": "nothing", "not_matches": "https://acme.com/*"}.get(test, "acme.com")
         condition = _condition(test, *others, allowed, on="a")
         # The arguments and the list are read as values too.
         values = [value.format(number) for number in range(MAX_VALUES - 2)]
