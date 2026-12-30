@@ -52,6 +52,7 @@ def test_figma_states_that_only_listed_mcp_clients_can_sign_in() -> None:
     """
     entry = BY_KEY["figma"]
     assert entry.auth == "oauth" and entry.url == "https://mcp.figma.com/mcp"
+    assert entry.description.startswith("AgenticOS cannot connect.")
     assert "MCP catalog" in entry.description
     assert "MCP catalog" in entry.token_hint
     assert "AgenticOS" in entry.token_hint
