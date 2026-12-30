@@ -1,5 +1,5 @@
 ---
-source_sha: "37661428e98c"
+source_sha: "340d7721a1f6"
 ---
 
 # Governance { #governance }
@@ -261,9 +261,8 @@ El navegador hace una navegación cada vez y comprueba cada paso antes de
 enviarlo. Un agente A2A remoto y un agente de programación en el propio ordenador
 de la persona se facturan a sus propias cuentas, no al run: registran una entrada
 sin precio, que marca el coste del run como un mínimo, y no gastan nada que cuente
-un tope. Una entrada A2A sin precio no rechaza la siguiente petición con precio
-del padre: esa petición aún puede comprobarse contra el gasto que el tope sí
-cuenta.
+un tope. Una entrada así no bloquea la siguiente petición con precio del
+agente: esa petición aún puede comprobarse contra el gasto que el tope sí cuenta.
 
 La guarda es una parada en seco para un run que _ve_ el gasto, y el coste propio de
 un run solo aterriza en su fila cuando termina.

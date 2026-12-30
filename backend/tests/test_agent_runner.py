@@ -7108,7 +7108,9 @@ class TestResume:
             local = prepared.built.ledger.record(
                 "gpt-4.1", RequestUsage(input_tokens=1000), "openai"
             )
-            prepared.built.ledger.record("a2a:reviewer", RequestUsage(), "a2a")
+            prepared.built.ledger.record(
+                "a2a:reviewer", RequestUsage(), "a2a", counts_toward_cap=False
+            )
             with patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as park:

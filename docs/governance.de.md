@@ -1,5 +1,5 @@
 ---
-source_sha: "37661428e98c"
+source_sha: "340d7721a1f6"
 ---
 
 # Governance { #governance }
@@ -270,9 +270,8 @@ Schritt, bevor er gesendet wird. Ein entfernter A2A-Agent und ein Coding-Agent
 auf dem eigenen Computer der Person werden über ihre eigenen Konten abgerechnet,
 nicht über den Run: Sie buchen einen Eintrag ohne Preis, der die Kosten des Runs
 als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt. Ein
-unbepreister A2A-Eintrag verweigert nicht die nächste bepreiste Anfrage des
-Elternteils: Diese Anfrage kann weiter gegen die Ausgaben geprüft werden, die
-das Cap zählt.
+solcher Eintrag blockiert die nächste bepreiste Anfrage des Agenten nicht: Diese
+Anfrage kann weiter gegen die Ausgaben geprüft werden, die das Cap zählt.
 
 Der Guard ist ein harter Stopp für einen Run, der die Ausgaben _sieht_, und die
 eigenen Kosten eines Runs landen erst auf seiner Zeile, wenn er fertig ist.

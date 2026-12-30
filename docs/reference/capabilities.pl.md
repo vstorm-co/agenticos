@@ -2797,8 +2797,8 @@ toczy się dalej.
 
 Budżet jest sprawdzany przed każdym wywołaniem. Wycena wywołania należy do zdalnego
 dostawcy i nikt jej nie publikuje, więc każde wywołanie jest księgowane bez ceny, a
-koszt runa mówi, że jest częściowy. Ten wpis bez ceny nie odmawia następnego
-wycenionego żądania rodzica przy limicie w dolarach. Każde żądanie przechodzi przez
+koszt runa mówi, że jest częściowy. Ten wpis bez ceny nie blokuje następnego
+wycenionego żądania agenta wywołującego przy limicie w dolarach. Każde żądanie przechodzi przez
 kontrole adresów deploymentu, więc karta ani endpoint nie mogą skierować platformy
 do jej własnej sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a
 run, którego rejestracja została w międzyczasie usunięta, kończy się błędem, który

@@ -3001,8 +3001,8 @@ damit, und der Run geht weiter.
 Das Budget wird vor jedem Aufruf geprüft. Was ein Aufruf kostet, bepreist der
 entfernte Anbieter, und niemand veröffentlicht es, daher wird jeder Aufruf ohne
 Preis gebucht und die Kosten des Runs als unvollständig ausgewiesen. Dieser
-Eintrag ohne Preis verweigert nicht die nächste bepreiste Anfrage des Elternteils
-unter einem Dollar-Cap. Jede Anfrage läuft durch die Adressprüfungen des
+Eintrag ohne Preis blockiert die nächste bepreiste Anfrage des aufrufenden Agenten
+unter einem Dollar-Cap nicht. Jede Anfrage läuft durch die Adressprüfungen des
 Deployments, sodass weder eine Karte noch ein Endpunkt die Plattform auf ihr
 eigenes Netz richten kann. Das Veröffentlichen lehnt einen Verweis auf eine nicht
 vorhandene Registrierung ab, und ein Run, dessen Registrierung inzwischen entfernt

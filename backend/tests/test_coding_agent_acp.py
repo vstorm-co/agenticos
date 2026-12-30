@@ -8,6 +8,7 @@ so the polling, the cursor and the failures the hub raises all run.
 """
 
 import json
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -992,6 +993,30 @@ async def test_a_failed_local_task_still_marks_subscription_spend_as_unpriced(
         )
     assert "could not run" in answer
     assert [(entry.model_name, entry.priced) for entry in ledger.entries] == [(UNREPORTED, False)]
+
+
+@pytest.mark.security
+async def test_a_local_task_does_not_block_the_agents_next_capped_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#4501: the person's own subscription pays, so no cap of the organization counts it."""
+    from app.agents.capabilities.budget import (
+        BudgetGuard,
+        BudgetScope,
+        SpendLedger,
+        SpendLimit,
+        guarded_by,
+        metered_by,
+        require_ambient_price,
+    )
+
+    ledger = SpendLedger()
+    guard = BudgetGuard(ledger=ledger, limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))])
+    with metered_by(ledger), guarded_by(guard):
+        await _local_task(monkeypatch, Computer(ScriptedAgent()), _local_workspace())
+        require_ambient_price("openai", "gpt-4.1")
+    assert ledger.has_unpriced_models
+    assert not ledger.has_unpriced_cap_usage
 
 
 @pytest.mark.parametrize("kind", ["denied", "io", "not_found"])

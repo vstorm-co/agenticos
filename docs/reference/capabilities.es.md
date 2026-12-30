@@ -2869,7 +2869,7 @@ responde precisamente eso, y el run sigue.
 
 El budget se comprueba antes de cada llamada. Lo que cuesta una llamada lo fija el
 proveedor remoto y nadie lo publica, así que cada llamada se anota sin precio y el
-coste del run dice que es parcial. Esa entrada sin precio no rechaza la siguiente
+coste del run dice que es parcial. Esa entrada sin precio no bloquea la siguiente
 petición con precio del padre bajo un tope en dólares. Cada petición pasa por las
 comprobaciones de direcciones del despliegue, de modo que ni una card ni un
 endpoint pueden apuntar la plataforma a su propia red. Publicar rechaza una

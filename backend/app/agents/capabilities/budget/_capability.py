@@ -364,9 +364,10 @@ class SpendEntry:
     counts_toward_cap: bool = True
     """Whether a dollar cap is supposed to count this entry.
 
-    A remote A2A call is billed on the other system's account, so it spends
-    nothing a cap counts. It is still booked unpriced, which keeps the run's
-    cost a floor, but it must not make the cap unenforceable (#4501).
+    A remote A2A call is billed on the other system's account, and a coding agent
+    on the person's own computer on theirs, so neither spends anything a cap
+    counts. Both are still booked unpriced, which keeps the run's cost a floor,
+    but they must not make the cap unenforceable (#4501).
     """
 
 
@@ -544,6 +545,7 @@ class SpendLedger:
         provider: str | None = None,
         *,
         custom_pricing: TokenPricing | None = None,
+        counts_toward_cap: bool = True,
     ) -> SpendEntry:
         cost = price_request(usage, model_name, provider, custom_pricing=custom_pricing)
         reported = (
@@ -578,7 +580,7 @@ class SpendLedger:
                 # reconciled with a provider's console (#2170).
                 cache_read_tokens=usage.cache_read_tokens or 0,
                 cache_write_tokens=usage.cache_write_tokens or 0,
-                counts_toward_cap=provider != "a2a",
+                counts_toward_cap=counts_toward_cap,
             )
         )
 
@@ -800,6 +802,7 @@ def record_ambient_usage(
     provider: str | None = None,
     *,
     custom_pricing: TokenPricing | None = None,
+    counts_toward_cap: bool = True,
 ) -> None:
     """Book one model call to whichever ledger is active, if any is.
 
@@ -808,10 +811,19 @@ def record_ambient_usage(
     warmup - simply have no active ledger, and the call is a no-op rather than
     an error. Silence is deliberate: an embedding provider should not refuse to
     embed because nobody is counting.
+
+    `counts_toward_cap` is false for work billed to an account other than the
+    organization's - see :attr:`SpendEntry.counts_toward_cap`.
     """
     ledger = _active_ledger.get()
     if ledger is not None:
-        ledger.record(model_name, usage, provider, custom_pricing=custom_pricing)
+        ledger.record(
+            model_name,
+            usage,
+            provider,
+            custom_pricing=custom_pricing,
+            counts_toward_cap=counts_toward_cap,
+        )
 
 
 def record_ambient_cost(model_name: str, cost_usd: Decimal | None) -> None:
