@@ -1301,7 +1301,9 @@
       "drafter": "Rédacteur de lacunes",
       "generator": "Générateur de cas",
       "classifier": "Classificateur de lacunes",
-      "improver": "Assistant de rédaction"
+      "improver": "Assistant de rédaction",
+      "extractor": "Extracteur de clés",
+      "coverage": "Couverture des sources"
     },
     "productionOn": "production sur la v{version}",
     "productionWaiting": "production sur la v{version} (en attente des évals)",
@@ -1329,20 +1331,12 @@
       "classifier": "Classificateur de lacunes par défaut",
       "classifierHint": "Lit les réponses pour les lacunes de chaque base de connaissances.",
       "improver": "Assistant de rédaction par défaut",
-      "improverHint": "Propose les améliorations offertes à chaque agent."
+      "improverHint": "Propose les améliorations offertes à chaque agent.",
+      "extractor": "Extracteur de clés par défaut",
+      "extractorHint": "Liste les faits des réponses de référence de chaque dataset pour ses vérifications de clés.",
+      "coverage": "Couverture des sources par défaut",
+      "coverageHint": "Indique les clés d’un dataset qu’aucune source d’un agent ne contient."
     },
-    "judgeUnused": "Aucun dataset n’utilise encore ce juge.",
-    "judgeDatasets": "Datasets",
-    "judgeDatasetOpen": "Voir ce que ce juge a noté dans {name}",
-    "judgeDatasetGradingOff": "Notation désactivée",
-    "judgeDatasetNothing": "Ce juge n’a encore rien noté dans ce dataset.",
-    "judgeDatasetEvalRuns": "Runs d’éval qu’il a notés",
-    "judgeDatasetGrades": "Ses dernières notes",
-    "judgeDatasetAnswer": "Réponse ↗",
-    "judgeDatasetSeeAll": "Tout voir dans l’onglet Revue",
-    "judgeDatasetsHint": "Les datasets qui ont choisi ce juge, qu’ils notent ou non. Un dataset choisit son juge dans son onglet Notation ; ouvrez-en un pour voir ce que le juge y a noté.",
-    "judgeAgreement": "Les personnes étaient d’accord avec ce juge sur {agreed} des {decided, plural, =1 {1 résultat} other {# résultats}} qu’elles ont tranchés.",
-    "judgeAgreementNone": "Personne n’a encore tranché un résultat noté par ce juge ; il n’y a donc aucun accord à afficher.",
     "guardsSaved": "Contrôles enregistrés",
     "failedGuards": "Échec de l’enregistrement des contrôles",
     "guardsStarted": "{count, plural, =0 {Rien à exécuter - chaque contrôle a réussi ou est déjà en cours} =1 {1 suite d’évals démarrée} other {# suites d’évals démarrées}}",
@@ -1374,7 +1368,6 @@
     "systemAgentKnowledgeHelp": "{kind, select, judge {Vérifie les faits d’une réponse par rapport aux bases de connaissances de l’agent qu’il note, lorsqu’aucune réponse de référence ne les énonce.} generator {Recherche dans les bases de connaissances à partir desquelles vous rédigez des cas, pour que les questions suivent ce qu’elles disent réellement.} classifier {Vérifie si la base de connaissances répond déjà à une question avant d’y voir une lacune.} drafter {Recherche dans la base de connaissances de la lacune, pour qu’une ébauche ne répète pas ce qu’un document dit déjà.} improver {Lit les bases de connaissances de l’agent qu’il améliore, pour que ses changements correspondent à leur contenu.} other {Recherche dans les bases de connaissances que la plateforme choisit pour chaque run.}}",
     "systemAgentMaxSteps": "Étapes max",
     "systemAgentMaxStepsHint": "Chaque étape est une requête payante sur chaque réponse qu’il lit. {max} au maximum ; laissé vide, {fallback}.",
-    "temperatureVariesVerdict": "{kind, select, judge {Au-dessus de 0, la même réponse peut être notée différemment deux fois. 0 rend les notes reproductibles.} other {Au-dessus de 0, la même réponse peut recevoir deux étiquettes différentes. 0 rend les étiquettes reproductibles.}}",
     "mapMoreItems": "+{count} de plus · ouvrir pour tout voir",
     "unavailableTitle": "Agent indisponible",
     "loadFailedTitle": "Impossible de charger l’agent",
@@ -1391,7 +1384,7 @@
     "modelRegionHint": "Où Stav.ai peut exécuter les requêtes de ce modèle. Il ne répond qu’à partir de points de terminaison de la région et refuse une requête qu’il ne peut pas servir là.",
     "modelRegionEu": "UE uniquement",
     "modelRegionEea": "EEE uniquement",
-    "modelRegionGlobal": "Global",
+    "modelRegionGlobal": "Mondial",
     "starterIcon": "Icône du premier message {number}",
     "starterTitlePlaceholder": "Titre court (facultatif)",
     "starterMessageLabel": "Message envoyé au clic",
@@ -1488,7 +1481,22 @@
     "startChat": "Démarrer une discussion",
     "chatWith": "Démarrer une discussion avec {name}",
     "chatShort": "Discuter",
-    "versionLive": "La version {version} est en ligne"
+    "versionLive": "La version {version} est en ligne",
+    "proxyKeyOptional": "Uniquement si votre {provider} vérifie une clé : ajoutez-la ici, elle sera stockée pour tous les agents de cette organisation.",
+    "enableIntegrationTool": "Activer {tool}",
+    "contextFilesDetail": "Contexte permanent lu par cet agent : un glossaire ou une politique injectés dans son prompt, ou des fichiers qu’il lit à la demande.",
+    "tablesGrantsLabel": "Tables que cet agent peut utiliser",
+    "tablesGrantsDetail": "Cochez une table, puis choisissez ce que l’agent peut y faire. La lecture est toujours active. Un agent n’atteint jamais une table qui n’est pas cochée ici, et chaque appel reste vérifié au nom du membre pour lequel il agit.",
+    "tablesOperationsLabel": "Ce que l’agent peut faire dans {name}",
+    "publicLineBinding": "Ce bot répond aux clients qui n’ont pas lié de compte : des personnes extérieures à l’organisation parlent donc à cet agent ici.",
+    "publicLineReview": "Vérifier la ligne",
+    "bindingRequested": "Demande envoyée - un administrateur doit l’approuver",
+    "askAnAdministrator": "Demander à un administrateur",
+    "waitingForAdministrator": "En attente d’un administrateur : {bot}",
+    "noteForAdministrator": "Note pour l’administrateur",
+    "noteForAdministratorPlaceholder": "Pourquoi {bot} devrait répondre aux clients avec cet agent",
+    "sendRequest": "Envoyer la demande",
+    "noMatchingModels": "Aucun modèle correspondant."
   },
   "auth": {
     "mfa": {
@@ -1538,7 +1546,8 @@
       "expired": "La demande a expiré. Recommencez.",
       "invalidCode": "Ce code est invalide ou a déjà été utilisé.",
       "factorLocked": "{factor, select, totp {Les tentatives de codes de l’application d’authentification sont bloquées pour ce compte. Utilisez un code de récupération ou demandez à l’opérateur du déploiement de débloquer les tentatives.} recovery {Les tentatives de codes de récupération sont bloquées pour ce compte. Utilisez votre application d’authentification ou demandez à l’opérateur du déploiement de débloquer les tentatives.} other {Les tentatives de vérification sont bloquées pour ce compte. Utilisez une autre méthode disponible ou demandez à l’opérateur du déploiement de débloquer les tentatives.}}",
-      "wrongPassword": "Le mot de passe actuel est incorrect."
+      "wrongPassword": "Le mot de passe actuel est incorrect.",
+      "timedOut": "Le serveur n’a pas répondu à temps. Vérifiez votre connexion et réessayez."
     },
     "agreeToTerms": "En créant un compte, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
     "atLeast8Characters": "Au moins 8 caractères",
@@ -1560,7 +1569,7 @@
     "forgotShort": "Oublié ?",
     "hasAccount": "Vous avez déjà un compte ?",
     "loggedOut": "Déconnecté",
-    "loggingIn": "Connexion...",
+    "loggingIn": "Connexion…",
     "login": "Se connecter",
     "loginFailedPleaseTry": "Échec de la connexion. Veuillez réessayer.",
     "loginTimedOut": "Le serveur n’a pas répondu à temps. Vérifiez votre connexion et réessayez.",
@@ -1657,7 +1666,9 @@
     },
     "confirmEmailHeading": "Confirmez <em>votre adresse.</em>",
     "confirmEmailSent": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Ouvrez-le pour confirmer votre adresse et vous connecter.",
-    "confirmEmailToContinue": "Votre adresse e-mail n’est pas encore confirmée. Connectez-vous avec votre mot de passe et nous lui enverrons un lien de connexion. Ouvrir ce lien confirme votre adresse."
+    "confirmEmailToContinue": "Votre adresse e-mail n’est pas encore confirmée. Connectez-vous avec votre mot de passe et nous lui enverrons un lien de connexion. Ouvrir ce lien confirme votre adresse.",
+    "signupClosedInvitedHeading": "Connectez-vous pour accepter cette invitation",
+    "signupClosedInvitedBody": "{app} ne crée pas de nouveaux comptes : seul un compte existant peut accepter cette invitation. Connectez-vous si vous en avez un. Sinon, demandez à la personne qui vous a invité de faire ouvrir l’inscription aux personnes invitées par un administrateur."
   },
   "billing": {
     "description": "Gérez votre abonnement pour {org}.",
@@ -1671,8 +1682,7 @@
       "heading": "Une question pour vous",
       "answered": "Questions et réponses",
       "submitting": "Envoi de vos réponses…",
-      "details": "Détails de l’outil",
-      "reveal": "Répondre à la question de l’agent"
+      "details": "Détails de l’outil"
     },
     "loadEarlierMessages": "Charger les messages précédents",
     "accessLevel": "Niveau d’accès",
@@ -1740,7 +1750,9 @@
         "connected": "Connecté",
         "not_connected": "Non connecté",
         "unauthorized": "Doit être autorisé à nouveau"
-      }
+      },
+      "nativeAccounts": "Vos comptes d’applications connectés",
+      "addAccount": "Ajouter un compte"
     },
     "connectAccount": {
       "title": "L’agent a besoin de votre {name}",
@@ -1843,7 +1855,33 @@
         "off": "Désactivé",
         "asksFirst": "Demande au premier message",
         "noCloud": "Cet agent travaille sur votre ordinateur ; il n’a donc pas de workspace cloud. Choisissez un dossier ou tout l’ordinateur.",
-        "agentComputerConsent": "Autorisé pour {agent} dans toutes les conversations sur cet ordinateur. Les commandes s’exécutent sans invite native individuelle. Vous pouvez révoquer l’accès ici ; les permissions du système d’exploitation s’appliquent toujours."
+        "agentComputerConsent": "Autorisé pour {agent} dans toutes les conversations sur cet ordinateur. Les commandes s’exécutent sans invite native individuelle. Vous pouvez révoquer l’accès ici ; les permissions du système d’exploitation s’appliquent toujours.",
+        "primaryRuntimeDisabled": "Votre opérateur doit activer un déploiement éligible avant que ce runtime puisse être sélectionné. Se connecter ne prouve pas l’éligibilité auprès du provider.",
+        "primaryRuntime": "Runtime de conversation",
+        "nativeClaude": "Claude Agent · cet ordinateur",
+        "nativeCodex": "Codex · cet ordinateur",
+        "primaryRuntimeHelp": "Le runtime sélectionné répond avec sa propre connexion CLI et ses propres réglages de modèle. Les autorisations d’outils et les approbations d’AgenticOS s’appliquent. Texte uniquement ; désactivez les surcharges de réglages du modèle, Code Mode, les relecteurs et la compaction de la plateforme. AgenticOS ne chiffre pas le coût de l’utilisation native.",
+        "primaryRuntimeAccess": "Accès du runtime aux outils",
+        "primaryRuntimeEdit": "Autoriser les modifications selon les règles de l’agent",
+        "primaryRuntimeModel": "ID du modèle natif (facultatif)",
+        "primaryRuntimeReset": "Réinitialiser la session native",
+        "primaryRuntimeResetHelp": "Conserve ce chat et démarre un contexte natif neuf. Vérifiez les actions terminées ou incertaines avant de continuer après un arrêt ou un échec de connexion.",
+        "nativeExternal": "Agent externe · cet ordinateur",
+        "externalNotRegistered": "Enregistrez un agent ACP dans les paramètres de l’application de bureau, comme Antigravity, Cursor ou Cline, et connectez-vous-y avant de le choisir ici.",
+        "externalRegistration": "Agent",
+        "externalModel": "Modèle",
+        "externalAccountDefault": "Modèle par défaut de l’agent ({model})",
+        "externalAccountDefaultUnknown": "Modèle par défaut de l’agent",
+        "externalModelsLoading": "Lecture des modèles disponibles pour la connexion de cet agent…",
+        "externalModelsFailed": "Impossible de lire les modèles de cet agent. Vérifiez sa connexion et réessayez.",
+        "externalModelsRetry": "Relire les modèles",
+        "externalHelp": "Utilise la connexion et les réglages propres à l’agent dans sa CLI ; aucune autre connexion ni aucun autre mode de facturation ne s’y substitue. Ses propres outils s’exécutent avec un accès local. Un modèle listé ne prouve ni un droit d’accès ni un quota restant.",
+        "externalCliModels": "Cet agent choisit son modèle dans ses propres réglages.",
+        "geminiVaultKey": "Clé API Gemini",
+        "geminiDesktopKey": "Clé héritée par l’application de bureau (GEMINI_API_KEY)",
+        "geminiVaultUnavailable": "Impossible de lister ici les clés de votre vault ; la clé héritée par l’application de bureau est utilisée.",
+        "primaryRuntimeTerms": "Vous utilisez votre propre compte avec cette CLI. Les conditions de son provider peuvent restreindre l’utilisation via des applications tierces, et le provider peut limiter ou suspendre le compte ; ce risque vous incombe.",
+        "antigravityPersonalRisk": "Cet enregistrement utilise votre connexion personnelle Google. Google peut limiter ou suspendre les comptes utilisés via des outils tiers ; vous avez accepté ce risque lors de l’enregistrement."
       },
       "modelSection": "Modèle",
       "permissionsSection": "Permissions",
@@ -2111,7 +2149,6 @@
     "membersCouldNotBeRead": "Les personnes de cette organisation n’ont pas pu être lues.",
     "modelPicker": {
       "noMatchingModels": "Aucun modèle correspondant.",
-      "noSavedModels": "Aucun modèle enregistré pour ce fournisseur.",
       "allModels": "Modèles",
       "applyingModel": "Sélection du modèle…",
       "selected": "Sélectionné",
@@ -2135,7 +2172,17 @@
       "changeModel": "Changer de modèle",
       "profilesUnavailable": "Les paramètres du modèle n’ont pas pu être lus. Réessayez avant de choisir un autre modèle.",
       "searchCount": "Rechercher parmi {count, plural, one {# modèle} other {# modèles}}",
-      "advanced": "Avancé"
+      "advanced": "Avancé",
+      "catalogCount": "{count, plural, one {# modèle} other {# modèles}}",
+      "catalogLive": "Catalogue du provider",
+      "catalogFallback": "Liste de secours limitée — le catalogue du provider est indisponible.",
+      "catalogUnlisted": "Saisissez un ID de modèle fourni par votre provider.",
+      "catalogFailed": "Le catalogue n’a pas pu être actualisé. Réessayez.",
+      "refreshCatalog": "Actualiser les modèles",
+      "catalogRegion": "Région du catalogue",
+      "catalogGlobal": "Mondial",
+      "catalogEu": "Union européenne",
+      "catalogCustom": "Endpoint personnalisé"
     },
     "newChat": "Nouveau chat",
     "newConversation": "Nouvelle conversation",
@@ -2258,7 +2305,8 @@
       "groupedView": "Grouper les chats par projet",
       "board": "Tableau",
       "railWaiting": "Vous attend",
-      "railWorking": "En cours"
+      "railWorking": "En cours",
+      "listOptions": "Options de la liste des chats"
     },
     "skipComment": "Passer le commentaire",
     "sourceCount": "{count, plural, =1 {1 source} other {# sources}}",
@@ -2683,7 +2731,11 @@
         "chart": "Graphique",
         "table": "Tableau",
         "figure": "Un seul chiffre"
-      }
+      },
+      "runAcpAgent": "Agent ACP externe",
+      "runningAcpAgent": "Agent ACP externe",
+      "inspectAcpAgent": "Lire les choix de modèles ACP",
+      "readingAcpModels": "Lecture des choix de modèles ACP"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -2705,9 +2757,9 @@
       "percent": "{percent}%",
       "sandboxMemory": "Mémoire de la sandbox",
       "storedOf": "{used} sur {limit} stockés",
-      "threadTotal": "${cost}",
+      "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} en entrée · {output, number} en sortie facturés sur cette conversation",
-      "threadTotalPartial": "≥ ${cost}",
+      "threadTotalPartial": "≥ {cost}",
       "threadTotalPartialDetail": "{input, number} en entrée · {output, number} en sortie facturés sur cette conversation - un minimum : un modèle n’avait pas de prix",
       "unmeasured": "utilisé - cet hôte n’a communiqué aucun chiffre",
       "workspace": "Workspace",
@@ -3295,7 +3347,8 @@
       "somebodyElse": "Quelqu'un d'autre",
       "sent": "Demande envoyée",
       "openChat": "Ouvrir la conversation",
-      "startsWhenReady": "Je commencerai dès que le modèle sera prêt."
+      "startsWhenReady": "Je commencerai dès que le modèle sera prêt.",
+      "contactSubject": "Merci de connecter un modèle d’IA dans {organization}"
     },
     "runFailedTitle": "Le run ne s’est pas terminé",
     "runFailedHint": "Aucune réponse finale n’a été produite. Vous pouvez relire le travail ci-dessus.",
@@ -3811,8 +3864,16 @@
     "answerComing": "Répond",
     "newAnswer": "Nouvelle réponse",
     "markdown": {
-      "askAbout": "Dis-m’en plus sur « {name} » dans ce schéma."
-    }
+      "askAbout": "Dis-m’en plus sur « {name} » dans ce schéma.",
+      "drawing": "Dessin en cours…",
+      "diagram": "Diagramme",
+      "showSource": "Afficher la source",
+      "openSource": "Ouvrir dans les sources"
+    },
+    "queuedPaused": "File d’attente en pause",
+    "resumeQueue": "Reprendre la file d’attente",
+    "routineHistoryReadOnly": "Cet historique de routine est en lecture seule. Dérivez une réponse pour continuer dans un nouveau chat.",
+    "routineContinueChat": "Continuer dans un nouveau chat"
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -4251,7 +4312,8 @@
           "workflow": "Workflow",
           "proactive": "Proactif",
           "table": "Table",
-          "zalo": "Zalo"
+          "zalo": "Zalo",
+          "whatsapp": "WhatsApp"
         },
         "title": "Où commence le travail",
         "unit": "runs",
@@ -4326,7 +4388,21 @@
           "title": "Aucune routine pour l’instant",
           "action": "Nouvelle routine"
         },
-        "all": "Toutes les routines"
+        "all": "Toutes les routines",
+        "reason": {
+          "creator_inactive": "créateur parti",
+          "creator_cannot_run": "créateur sans accès",
+          "agent_unavailable": "aucune version exécutable",
+          "ended": "terminée",
+          "sources_setup": "à vérifier",
+          "sources_review": "à revérifier",
+          "routine_changed": "à revérifier",
+          "platform_identity": "nécessite le créateur",
+          "awaiting_approval": "en attente d’approbation",
+          "awaiting_answer": "en attente d’une réponse",
+          "budget_exhausted": "budget épuisé",
+          "actions_need_approval": "s’arrête pour approbation"
+        }
       },
       "channels": {
         "title": "Canaux",
@@ -4340,7 +4416,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "zalo": "Zalo"
+          "zalo": "Zalo",
+          "whatsapp": "WhatsApp"
         },
         "webhook": "à l’écoute",
         "polling": "interrogation",
@@ -4350,7 +4427,10 @@
         "empty": {
           "title": "Parlez aux agents là où votre équipe écrit",
           "action": "Connecter un canal"
-        }
+        },
+        "publicLine": "ligne publique",
+        "publicLinePill": "{mode} · {flag}",
+        "bindingRequests": "{count, plural, one {# demande d’association} other {# demandes d’association}}"
       },
       "knowledge": {
         "title": "Connaissances",
@@ -4821,12 +4901,19 @@
           "cta": "Connecter"
         },
         "projects": {
-          "body": "Ses chats partagent les mêmes fichiers et instructions."
+          "body": "Ses chats partagent les mêmes fichiers et instructions.",
+          "title": "Rassemblez tout un projet",
+          "cta": "Ouvrir les projets"
         },
         "personalMemory": {
           "title": "Dire aux agents quoi retenir",
           "body": "Vous voyez et modifiez tout ce qu’ils gardent.",
           "cta": "Ouvrir la mémoire"
+        },
+        "firstTask": {
+          "title": "Commencez par une vraie tâche",
+          "body": "Demandez une note de recherche, une comparaison de feuilles de calcul ou une petite application. Ajoutez des fichiers et gardez les résultats dans votre conversation.",
+          "cta": "Essayer une première tâche"
         }
       },
       "tip": "Astuce"
@@ -5093,9 +5180,7 @@
     }
   },
   "invitations": {
-    "acceptSuccess": "Vous avez rejoint l’organisation !",
     "description": "Vous avez été invité à rejoindre une organisation.",
-    "failedTitle": "Échec de l’acceptation de l’invitation",
     "redirecting": "Redirection vers vos organisations...",
     "title": "Invitation d’équipe",
     "received": {
@@ -5115,7 +5200,44 @@
         "member": "Membre",
         "viewer": "Lecteur"
       },
-      "more": "Afficher plus d’invitations"
+      "more": "Afficher plus d’invitations",
+      "proofTitle": "Invitations envoyées à votre adresse e-mail",
+      "proofDescription": "Les invitations adressées à {email} apparaîtront ici une fois cette adresse confirmée. Nous vous enverrons un lien de connexion par e-mail ; l’ouvrir confirme l’adresse et vous ramène ici.",
+      "proofSend": "M’envoyer un lien de connexion",
+      "proofSending": "Envoi en cours…",
+      "proofSent": "Consultez {email} pour trouver un lien de connexion. L’ouvrir vous ramène ici avec vos invitations.",
+      "proofFailed": "Nous n’avons pas pu envoyer le lien. Réessayez dans un instant."
+    },
+    "staged": {
+      "label": "Invitation",
+      "title": "Rejoindre {organization}",
+      "signUp": "Vous avez été invité en tant que {role}. Créez votre compte et vous accéderez aussitôt au workspace.",
+      "signIn": "Vous avez été invité en tant que {role}. Connectez-vous et vous accéderez aussitôt au workspace.",
+      "joining": "Vous rejoignez {organization}…"
+    },
+    "failure": {
+      "wrongAccountTitle": "Cette invitation est destinée à un autre compte",
+      "wrongAccountEmail": "Elle a été envoyée à {invited}, et vous êtes connecté en tant que {current}.",
+      "wrongAccountDomain": "Elle est réservée aux adresses @{domain}, et vous êtes connecté en tant que {current}.",
+      "signOutAndContinue": "Se déconnecter et continuer",
+      "alreadyMemberTitle": "Vous êtes déjà dans {organization}",
+      "alreadyMemberUnnamed": "Vous êtes déjà membre de cette organisation",
+      "alreadyMemberBody": "Il n’y a rien à accepter : votre compte en fait déjà partie.",
+      "open": "Ouvrir {organization}",
+      "openUnnamed": "Ouvrir l’organisation",
+      "expiredTitle": "Cette invitation a expiré",
+      "revokedTitle": "Cette invitation a été retirée",
+      "usedTitle": "Cette invitation a déjà été utilisée",
+      "askForNewLink": "Demandez un nouveau lien à la personne qui vous a invité.",
+      "refusedTitle": "Ce lien d’invitation n’est plus utilisable",
+      "refusedBody": "Il a expiré, a été retiré ou a déjà été utilisé. Demandez un nouveau lien à la personne qui vous a invité.",
+      "lapsedTitle": "Ouvrez à nouveau votre lien d’invitation",
+      "lapsedBody": "Trop de temps s’est écoulé depuis son ouverture. Ouvrez à nouveau le lien d’invitation pour continuer ; s’il ne fonctionne plus, demandez-en un nouveau à la personne qui vous a invité.",
+      "seatLimitTitle": "Aucune place libre",
+      "seatLimitBody": "Toutes les places de cette organisation sont prises. Demandez à l’un de ses administrateurs d’en libérer une ou d’en ajouter, puis réessayez.",
+      "unavailableTitle": "Nous n’avons pas pu joindre le serveur",
+      "unavailableBody": "Votre invitation est toujours ouverte. Réessayez dans un instant.",
+      "failedBody": "Réessayez. Si l’échec persiste, demandez un nouveau lien à la personne qui vous a invité."
     }
   },
   "kb": {
@@ -5914,7 +6036,13 @@
     "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes.",
     "more": "Autres à connecter",
     "onlyYou": "Vous seul",
-    "sharedAccount": "Compte partagé, aucun agent ne l’utilise encore"
+    "sharedAccount": "Compte partagé, aucun agent ne l’utilise encore",
+    "onboarding": {
+      "browseAll": "Parcourir tous les services",
+      "showFeatured": "Revenir aux services suggérés",
+      "customServer": "Connecter un MCP personnalisé",
+      "manage": "Gérer"
+    }
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -6078,7 +6206,8 @@
       "andMore": "{said}, et {count, plural, one {# autre} other {# autres}}",
       "agent": "Agent",
       "open": "Ouvrir la discussion"
-    }
+    },
+    "subscriptions": "Abonnements"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -6272,11 +6401,11 @@
       },
       "channels-list": {
         "title": "Canaux connectés",
-        "body": "Les plateformes sur lesquelles cette organisation est joignable. Un canal appartient à l’organisation, pas à un agent, donc le même bot peut servir tous les agents qui y sont liés."
+        "body": "Les plateformes sur lesquelles cette organisation est joignable. Un bot appartient à l’organisation et répond en tant qu’un seul agent ; un agent peut répondre sur plusieurs bots."
       },
       "channels-new": {
         "title": "Atteindre les agents là où sont les gens",
-        "body": "Enregistrez une plateforme de chat (Slack, Telegram, Mattermost) et n’importe quel agent peut y être lié pour répondre. Le token du bot est scellé dans le vault. Ajoutez-en un ici."
+        "body": "Enregistrez une plateforme de chat (Slack, Telegram, Mattermost, Teams, Discord, WhatsApp) et n’importe quel agent peut y être lié pour répondre. Le token du bot est scellé dans le vault. Ajoutez-en un ici."
       },
       "chat-agent-picker": {
         "title": "Choisissez qui répond",
@@ -7655,6 +7784,42 @@
       "skill-github": {
         "title": "Ce qu’elle suit sur GitHub",
         "body": "Une skill liée tire son texte d’un dépôt public. Vérifiez maintenant, lisez ce qu’une mise à jour change et approuvez-la - ou dissociez la skill pour la modifier ici."
+      },
+      "personal-subscription-accounts": {
+        "title": "Comptes d’abonnement",
+        "body": "Connectez-vous à vos propres abonnements d’IA. Les modèles sous « Comptes d’abonnement » ne les utilisent que dans vos propres chats."
+      },
+      "start-subscriptions": {
+        "title": "Connectez vos abonnements",
+        "body": "Sélectionnez les forfaits que vous avez déjà et connectez-vous ici. Ces comptes sont personnels ; choisissez leurs modèles dans le chat."
+      },
+      "dataset-key-coverage": {
+        "title": "Couverture des clés",
+        "body": "Voyez les faits demandés par vos vérifications de clés qu’aucune source d’un agent ne contient. Un fait manquant doit être fourni à l’agent comme connaissance ; aucune modification de ses instructions ne peut l’apporter."
+      },
+      "improvement-mode": {
+        "title": "Pas à pas ou recherche",
+        "body": "Choisissez comment l’assistant trouve les modifications : une proposition par tentative, ou une recherche parmi de nombreuses variantes des instructions, notées sur des questions d’entraînement. La recherche exige au moins dix questions d’entraînement."
+      },
+      "integration-provider-setup": {
+        "title": "Intégrations de l’organisation",
+        "body": "Un administrateur configure Google, Microsoft ou Slack une seule fois ici. Les membres connectent leurs comptes depuis Intégrations ou le chat."
+      },
+      "personal-integration-accounts": {
+        "title": "Intégrations natives",
+        "body": "Ajoutez, reconnectez ou déconnectez vos comptes ici. Vous pouvez connecter plusieurs comptes pour le même service."
+      },
+      "channels-binding-requests": {
+        "title": "Décidez qui parle aux clients",
+        "body": "Quand une personne qui crée des agents demande à placer un agent sur une ligne publique, la demande attend ici avec sa note. L’approuver l’applique ; la refuser prévient la personne."
+      },
+      "channels-customers": {
+        "title": "Les personnes qui vous écrivent",
+        "body": "Voyez qui a écrit à une ligne WhatsApp sans compte, cherchez par numéro et oubliez un client sur tous les bots de l’organisation quand on vous le demande."
+      },
+      "channels-mattermost-setup": {
+        "title": "Choisissez comment connecter Mattermost",
+        "body": "Utilisez un token de bot existant ou installez le plugin Mattermost pour créer et connecter le bot depuis votre propre serveur."
       }
     },
     "chooseLanguage": "Langue",
@@ -8899,7 +9064,6 @@
       "tagsHint": "Tout ce qui est plus précis et que vous voudrez rechercher plus tard.",
       "labelCount": "{used} sur {max}",
       "evals": "Évals",
-      "judgeDatasets": "Datasets",
       "thisPlatformMcp": "AgenticOS (cette plateforme)",
       "testPanelOpen": "Tester",
       "testPanelShortcut": "Tester à côté du Builder (T)",
@@ -8918,7 +9082,6 @@
       "draftAsTested": "Brouillon tel que le run l’a testé",
       "improveSession": "Améliorer",
       "improveFromGaps": "Améliorer",
-      "systemAgentReadOnly": "Seul un administrateur de l’organisation peut modifier un agent système. Vous pouvez lire ici comment il fonctionne.",
       "continueConversation": "Continuer ma conversation",
       "modelCredentialMode": "Accès au modèle",
       "organizationModelKey": "Utiliser la clé de l’organisation",
@@ -8974,7 +9137,11 @@
       "runsWithYourPermissions": "L’agent répond en tant que vous - vos permissions, votre budget, votre nom dans la piste d’audit.",
       "seeConnectedAccounts": "Voir vos comptes connectés",
       "thatAccount": "Ce compte de chat",
-      "theAgentWillRunAsYou": "Le bot doit savoir qui vous êtes avant de vous répondre."
+      "theAgentWillRunAsYou": "Le bot doit savoir qui vous êtes avant de vous répondre.",
+      "finishInTheChat": "Terminez dans le chat",
+      "nameNotVerified": "(nom non vérifié)",
+      "notConnectedYet": "Votre compte n’est pas connecté tant que le chat n’a pas reçu le code.",
+      "sendThisCode": "Envoyez ce code depuis votre chat {platform} pour terminer. Ne le donnez jamais à personne."
     },
     "channels": {
       "botTokenHintFeishu": "App Secret de la console développeur. Il est chiffré au repos et ne sera plus affiché.",
@@ -9068,7 +9235,7 @@
       "noAppToken": "Aucun token d’application",
       "noChannelsYet": "Aucun canal enregistré pour l’instant",
       "noSigningSecret": "Aucun secret de signature",
-      "pageDescription": "Les plateformes de chat sur lesquelles cette organisation est joignable. Un bot sert chaque agent qui lui est associé - associez-en un dans l’onglet Disponibilité d’un agent.",
+      "pageDescription": "Les plateformes de chat sur lesquelles cette organisation est joignable. Un bot répond en tant qu’un seul agent - associez-le ici ou dans l’onglet Disponibilité de l’agent.",
       "pauseBot": "Mettre {bot} en pause",
       "paused": "En pause",
       "platform": "Plateforme",
@@ -9190,14 +9357,117 @@
       "webhookRegistered": "Webhook enregistré",
       "customers": "Clients",
       "inspect": "Inspecter",
-      "discordRoles": "Rôles Discord"
+      "discordRoles": "Rôles Discord",
+      "whatsappLateTemplate": "Modèle de réponse tardive",
+      "whatsappLateTemplateHint": "Utilisé quand une réponse est prête après la fermeture de la fenêtre de 24 heures du client. Chaque réponse tardive part sous forme de message modèle, que Meta facture.",
+      "whatsappLateTemplateNone": "Aucun",
+      "whatsappLateTemplateLoading": "Chargement des modèles…",
+      "whatsappLateTemplateEmpty": "Meta ne liste sur ce compte aucun modèle utilitaire approuvé avec une variable dans son corps et au plus un bouton de réponse rapide.",
+      "whatsappLateTemplateFailed": "Impossible de charger les modèles depuis Meta. Réessayez dans un instant, et vérifiez le token d’accès du bot si l’échec persiste.",
+      "whatsappLateTemplateOption": "{name} · {language}",
+      "whatsappLateTemplateUnlisted": "{name} · {language} (Meta ne le liste plus comme utilisable)",
+      "whatsappNoLateTemplate": "Aucun modèle de réponse tardive",
+      "whatsappNoLateTemplateHint": "Aucun modèle de réponse tardive n’est défini. Une réponse prête après la fermeture de la fenêtre de 24 heures du client est retenue jusqu’à son prochain message.",
+      "publicLineSwitch": "Répondre aux personnes sans compte",
+      "publicLineHint": "L’agent répond en son propre nom aux clients qui n’ont pas lié de compte, sans les traiter comme des collègues. Chats privés WhatsApp uniquement.",
+      "publicLineNoLimit": "Cette ligne a d’abord besoin d’une limite de dépenses : donnez à l’agent un budget mensuel ou à l’organisation un plafond mensuel.",
+      "publicLineNoAgent": "Ce bot ne sert encore aucun agent. Associez-en un avant d’ouvrir la ligne.",
+      "publicLineServes": "Sert {agent}, version {version}",
+      "publicLineReaches": "Un client peut atteindre :",
+      "publicLineReachKnowledge": "Connaissances : {names}",
+      "publicLineReachContext": "Fichiers de contexte : {names}",
+      "publicLineReachSkills": "Skills : {names}",
+      "publicLineReachTables": "Tables : {names}",
+      "publicLineReachWeb": "Le web : {names}",
+      "publicLineReachCode": "Code et workspaces : {names}",
+      "publicLineReachGeneration": "Médias générés : {names}",
+      "publicLineReachDelegates": "Autres agents : {names}",
+      "publicLineReachMcp": "Serveurs MCP : {names}",
+      "publicLineReachFiles": "Les fichiers qu’il envoie",
+      "publicLineOutsideLedger": "non compté dans la limite de dépenses",
+      "publicLineTableGrant": "{name} : {operations}",
+      "publicLineMayCreate": "peut créer des tables",
+      "customersLoadMore": "Charger plus",
+      "customersTotal": "{shown} clients sur {total}",
+      "publicLineAgentBudget": "Budget mensuel de l’agent : {amount}",
+      "publicLineOrgCap": "Plafond mensuel de l’organisation : {amount}",
+      "publicLineRate": "Chaque client est limité à {count, plural, one {# message par minute} other {# messages par minute}}",
+      "publicLineApprovalExpiry": "Une approbation que personne ne tranche expire après {hours, plural, one {# heure} other {# heures}}",
+      "publicLineFileCap": "Fichiers jusqu’à {mb} Mo",
+      "publicLineVoiceCap": "Les notes vocales jusqu’à {mb} Mo sont transcrites",
+      "publicLineVoiceNeedsCap": "Les notes vocales exigent un plafond d’organisation et sont refusées tant qu’aucun n’est défini",
+      "publicLineRefused": "Un client ne peut jamais atteindre : {list}",
+      "publicLineRefusedMemory": "la mémoire",
+      "publicLineRefusedConversationSearch": "la recherche de conversations",
+      "publicLineRefusedArtifacts": "la publication de pages",
+      "publicLineRefusedWorkflows": "les workflows",
+      "publicLineRefusedBackgroundTasks": "les tâches en arrière-plan",
+      "publicLineRefusedPlatformMcp": "le serveur MCP de la plateforme",
+      "publicLineFiles": "Accepter les fichiers des clients",
+      "publicLineFilesHint": "Stockés au nom de la personne qui a associé l’agent. Si l’option est désactivée, un fichier est refusé poliment.",
+      "publicLineBadge": "Ligne publique",
+      "bindingApproved": "Demande approuvée",
+      "bindingDeclined": "Demande refusée",
+      "bindingRequests": "Demandes d’association",
+      "bindingRequestsHint": "Les personnes qui créent des agents font leur demande ici avant qu’un agent réponde aux clients sur une ligne publique. L’approuver applique la modification en votre nom.",
+      "bindingRequestLine": "{requester} demande à {kind, select, bind {associer {agent} à {bot}} environment {changer l’environnement de {agent} sur {bot}} resume {réactiver {agent} sur {bot}} other {modifier {agent} sur {bot}}}",
+      "someone": "Quelqu’un",
+      "bindingRequestNote": "Note : {note}",
+      "approve": "Approuver",
+      "decline": "Refuser",
+      "customersTitle": "Clients de {bot}",
+      "customerSearch": "Rechercher par numéro de téléphone",
+      "customerSearchButton": "Rechercher",
+      "customerShowAll": "Tout afficher",
+      "customersNone": "Aucun client pour l’instant",
+      "customerNoMatch": "Aucun client n’a ce numéro",
+      "customerUnverifiedName": "{name} (non vérifié)",
+      "customerLastMessage": "Dernier message {when}",
+      "customerNoMessages": "Aucun message pour l’instant",
+      "customerLinked": "Lié",
+      "customerLinkedWhy": "Cette personne a lié un compte : c’est donc un membre, et non un client à oublier.",
+      "customerForget": "Oublier {name}",
+      "customerForgetTitle": "Oublier {name} ?",
+      "customerForgetBody": "Cette action efface le client de tous les bots WhatsApp de l’organisation : son numéro, son nom et ses messages, ainsi que les fichiers et approbations de ses chats. Ses runs restent pour la comptabilité, sans ce qu’il a dit. Cette action est irréversible.",
+      "customerForgetConfirm": "Oublier le client",
+      "customerForgotten": "Client oublié",
+      "publicLineReachIntegrations": "Comptes connectés de l’organisation : {names}",
+      "mattermostSetupMethod": "Méthode de connexion",
+      "mattermostSetupManual": "Configuration manuelle",
+      "mattermostSetupManualHint": "Saisissez un token de bot existant et l’URL du serveur.",
+      "mattermostSetupPlugin": "Utiliser le plugin",
+      "mattermostSetupPluginHint": "Créez et connectez le bot depuis Mattermost.",
+      "mattermostPluginIntro": "Installez le plugin AgenticOS sur votre propre serveur Mattermost. Aucun compte AgenticOS Bridge n’est nécessaire.",
+      "mattermostPluginInstall": "Téléchargez ou compilez le bundle du plugin, importez-le dans Mattermost → System Console → Plugin Management, puis activez-le.",
+      "mattermostPluginConfigure": "Renseignez l’URL HTTPS de cette instance AgenticOS, l’ID de votre organisation et l’ID d’un agent publié dans les paramètres du plugin.",
+      "mattermostPluginConnect": "Exécutez <command>/agenticos connect</command> dans le canal Mattermost cible et suivez la fenêtre d’autorisation privée.",
+      "mattermostPluginOrganization": "ID de l’organisation : <code>{id}</code>",
+      "mattermostPluginInstructions": "Plugin et instructions d’installation",
+      "mattermostPluginFinishHint": "Après la connexion dans Mattermost, actualisez les canaux ici. Chaque personne doit lier son propre compte AgenticOS avant de discuter.",
+      "mattermostPluginRefresh": "Actualiser les canaux",
+      "botTokenHintWhatsapp": "Le token d’accès de l’utilisateur système, dans les paramètres Meta Business. Utilisez un token permanent : un token temporaire cesse de fonctionner en moins d’un jour.",
+      "whatsappPhoneNumberId": "ID du numéro de téléphone",
+      "whatsappPhoneNumberIdHint": "Dans l’application Meta, sous WhatsApp, API setup. C’est l’ID du numéro, pas le numéro de téléphone lui-même.",
+      "whatsappAccountId": "ID du compte WhatsApp Business",
+      "whatsappAccountIdHint": "Le compte propriétaire du numéro, affiché à côté de lui sous API setup.",
+      "whatsappAppSecret": "App secret",
+      "whatsappAppSecretHint": "Dans l’application Meta, sous App settings, Basic. Chaque message entrant est vérifié avec ce secret.",
+      "whatsappVerifyToken": "Token de vérification",
+      "whatsappVerifyTokenHint": "Une chaîne de votre choix, d’au moins 8 caractères. Meta la demande quand vous abonnez le webhook. Elle est stockée chiffrée et n’est plus jamais affichée.",
+      "whatsappCallback": "URL de rappel",
+      "whatsappCallbackHint": "Meta appelle cette adresse. Le token de vérification est celui que vous avez choisi en enregistrant le bot ; il n’est jamais affiché ici.",
+      "whatsappSetupSteps": "Dans votre application Meta :",
+      "whatsappStepCallback": "Sous WhatsApp, Configuration, collez l’URL de rappel et le token de vérification.",
+      "whatsappStepSubscribe": "Abonnez-vous au champ messages.",
+      "whatsappStepLive": "Passez l’application en mode Live.",
+      "whatsappSendDown": "Impossible d’envoyer les réponses",
+      "whatsappStepToken": "Utilisez un token d’accès permanent d’utilisateur système."
     },
     "invitations": {
       "acceptInvitation": "Accepter l’invitation",
       "clickBelowAcceptInvitation": "Cliquez ci-dessous pour accepter cette invitation et rejoindre l’équipe.",
       "failedAcceptInvitation": "Échec de l’acceptation de l’invitation",
       "joining": "Inscription...",
-      "redirectingYourOrganizations": "Redirection vers vos organisations...",
       "teamInvitation": "Invitation d’équipe",
       "youAposVeBeen": "Vous avez été invité à rejoindre une organisation.",
       "youJoinedOrganization": "Vous avez rejoint l’organisation !"
@@ -9311,7 +9581,10 @@
       "fullView": "Vue complète",
       "keepInSync": "Synchroniser les fichiers",
       "keepInSyncWhy": "Connectez Drive, SharePoint ou un site web et les nouveaux fichiers arrivent d'eux-mêmes.",
-      "readingPage": "Lecture de la page {page, number} sur {total, number}"
+      "readingPage": "Lecture de la page {page, number} sur {total, number}",
+      "credentialRefused": "L’identifiant ··{hint} a été refusé le {date}. Corrigez-le dans le Vault.",
+      "credentialRefusedNoHint": "L’identifiant a été refusé le {date}. Corrigez-le dans le Vault.",
+      "credentialRefusedVault": "Ouvrir le Vault"
     },
     "mcp-servers": {
       "integrations": "Intégrations",
@@ -9506,7 +9779,9 @@
       "customRoleCreated": "Rôle créé",
       "customRoleSaved": "Rôle enregistré",
       "customRoleDeleted": "Rôle supprimé",
-      "deleteOrganizationDescription": "L’organisation est supprimée définitivement pour tous ses membres : agents, conversations, salons, fichiers, bases de connaissances, tables et clés enregistrées. Cette action est irréversible."
+      "deleteOrganizationDescription": "L’organisation est supprimée définitivement pour tous ses membres : agents, conversations, salons, fichiers, bases de connaissances, tables et clés enregistrées. Cette action est irréversible.",
+      "deleteOrganization": "Supprimer l’organisation",
+      "deleteOrganizationTitle": "Supprimer {name} ?"
     },
     "rag": {
       "active": "Actif",
@@ -9839,7 +10114,9 @@
           "grader": "Correcteur",
           "improve": "Améliorer",
           "knowledge_gaps": "Lacunes de connaissances",
-          "test_questions": "Questions de test"
+          "test_questions": "Questions de test",
+          "key_drafts": "Propositions de clés",
+          "key_coverage": "Couverture des clés"
         },
         "open": {
           "openEvalRun": "Ouvrir le run d’éval",
@@ -9935,7 +10212,13 @@
       "changeBudget": "Modifier le budget",
       "setBudget": "Définir un budget",
       "averageRun": "{amount} par exécution en moyenne",
-      "undoAnswer": "Annuler"
+      "undoAnswer": "Annuler",
+      "rawRecord": "Enregistrement brut",
+      "recordedFailure": "Pourquoi ce run s’est arrêté",
+      "undeliveredWindowNoTemplate": "Non remis : hors de la fenêtre de 24 heures de WhatsApp et aucun modèle de réponse tardive n’est défini.",
+      "undeliveredWindowTemplateFailed": "Non remis : hors de la fenêtre de 24 heures de WhatsApp et le modèle de réponse tardive n’a pas pu être envoyé.",
+      "undeliveredOther": "Cette réponse n’a pas été remise.",
+      "surfaceWhatsapp": "WhatsApp"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -10177,7 +10460,11 @@
       "prefTableCellsReview": "Cellules à vérifier",
       "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre dont la modification ou « Démarrer » a lancé le remplissage.",
       "prefMemoryDeadlineChange": "Changements d’échéance en mémoire",
-      "prefMemoryDeadlineChangeTrigger": "L’échéance d’un engagement partagé auquel vous avez accès change, est annulée ou requiert une vérification."
+      "prefMemoryDeadlineChangeTrigger": "L’échéance d’un engagement partagé auquel vous avez accès change, est annulée ou requiert une vérification.",
+      "prefChannelBindingRequested": "Demandes d’association",
+      "prefChannelBindingRequestedTrigger": "Quelqu’un demande à associer un agent à une ligne WhatsApp publique, à changer son environnement ou à lever sa pause. Envoyé aux personnes qui gèrent les canaux.",
+      "prefChannelBindingDecided": "Décisions d’association",
+      "prefChannelBindingDecidedTrigger": "Un administrateur a approuvé ou refusé votre demande concernant une ligne publique."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -10240,9 +10527,107 @@
         "reconnect": "Reconnecter",
         "disconnect": "Déconnecter {email}",
         "disconnectTitle": "Déconnecter {email} ?",
-        "disconnectDetail": "Les agents qui lisent ce compte perdent ses dossiers dès leur prochain run. L’accès accordé est supprimé du vault.",
+        "disconnectDetail": "Les agents, les workflows, la synchronisation des connaissances et les veilles perdent l’accès à ce compte. L’autorisation stockée est supprimée du Vault.",
         "disconnectConfirm": "Déconnecter",
-        "reconnectNamed": "Reconnecter {email}"
+        "reconnectNamed": "Reconnecter {email}",
+        "updateAccess": "Mettre à jour l’accès",
+        "managePersonalAccounts": "Gérer mes comptes",
+        "updateAccessNamed": "Mettre à jour l’accès de {email}",
+        "picker": {
+          "title": "Connecter un compte",
+          "description": "Choisissez un service à connecter.",
+          "personal": "Mon compte",
+          "organization": "Compte de l’organisation",
+          "products": {
+            "google": "Gmail, Calendar, Drive et documents",
+            "microsoft": "Outlook, OneDrive, Office et Teams",
+            "slack": "Messages et canaux",
+            "imap": "E-mail avec un mot de passe d’application",
+            "odoo": "CRM, ventes et données métier"
+          }
+        },
+        "pollingFailed": "Échec de l’interrogation. Vérifiez les autorisations du compte et les sources sélectionnées.",
+        "setup": {
+          "title": "Connecter {provider}",
+          "description": "Choisissez les applications à autoriser, puis connectez-vous à votre compte.",
+          "redirect": "URL de redirection",
+          "copyRedirect": "Copier l’URL de redirection",
+          "google": "Créez un projet Cloud, activez les API ci-dessous, configurez un écran de consentement interne ou externe, puis créez un client OAuth web. Les applications externes en mode test émettent des refresh tokens valables sept jours. Les intégrations natives utilisent les API ordinaires ; aucun aperçu MCP ni client « AI-powered » n’est requis.",
+          "microsoft": "Enregistrez une application web dans Entra. Choisissez un tenant, ou common pour les comptes professionnels et personnels, puis ajoutez l’URL de redirection et les autorisations déléguées ci-dessous. Ajoutez un secret client. Certaines autorisations exigent le consentement de l’administrateur du tenant. La messagerie et le calendrier Outlook se connectent à Exchange Online via Microsoft Graph.",
+          "slack": "Créez une application interne dans chaque workspace, ou ajoutez ces scopes utilisateur et cette URL de redirection à votre application de bot existante. L’installation peut exiger l’approbation d’un administrateur et compte dans la limite d’applications du workspace. Les outils natifs n’ont pas besoin de l’option Agents MCP Server ; ne l’activez que si vous utilisez Slack MCP.",
+          "openConsole": "Ouvrir la console du provider",
+          "saveClient": "Enregistrer l’application OAuth dans le Vault",
+          "write": "Inclure les autorisations d’écriture (les écritures des agents exigent toujours une approbation)",
+          "scopes": "Autorisations demandées",
+          "connect": "Continuer vers le consentement du compte",
+          "provider": {
+            "google": "Google",
+            "microsoft": "Microsoft",
+            "slack": "Slack",
+            "imap": "IMAP",
+            "odoo": "Odoo"
+          },
+          "tokenPath": "Utiliser un token Slack existant, d’utilisateur ou de bot",
+          "accountLabel": "Libellé du compte",
+          "token": "Token Slack",
+          "saveToken": "Connecter avec un token",
+          "oauth": "OAuth",
+          "serviceAccount": "Compte de service",
+          "application": "Accès de l’application",
+          "delegation": "Pour la messagerie ou les calendriers Workspace, un administrateur doit activer la délégation à l’échelle du domaine et autoriser exactement les scopes ci-dessous. Indiquez l’adresse de la boîte à utiliser par délégation. Sans délégation, Drive doit être partagé avec le compte de service. Choisir l’identité de l’application exige un accès en modification à cet identifiant du Vault ; pouvoir consulter un identifiant partagé ne suffit pas.",
+          "appPermissions": "Accordez les autorisations d’application et le consentement administrateur dans Entra. La messagerie et le calendrier exigent l’adresse d’une boîte cible ; Teams exige l’ID d’objet d’un utilisateur de l’annuaire. Excel et la publication normale dans Teams exigent un OAuth délégué. Choisir l’identité de l’application exige un accès en modification à cet identifiant du Vault ; pouvoir consulter un identifiant partagé ne suffit pas.",
+          "credential": "Identifiant du Vault",
+          "chooseCredential": "Choisir un identifiant",
+          "subject": "Adresse de la boîte ou ID d’objet de l’utilisateur Teams dans l’annuaire",
+          "imap": "La messagerie IMAP utilise un TLS vérifié et un mot de passe d’application. Demandez à l’opérateur d’ajouter le nom d’hôte à MIRAGE_ALLOWED_HOSTS. Microsoft 365 ne prend pas en charge cette méthode par mot de passe.",
+          "host": "Nom d’hôte IMAP",
+          "port": "Port",
+          "username": "Nom d’utilisateur de la boîte",
+          "password": "Mot de passe d’application",
+          "folder": "Dossier de la boîte",
+          "product": "Produit",
+          "saveCredential": "Enregistrer l’identifiant dans le Vault",
+          "googleMcp": "Pour le MCP hébergé par Google, rejoignez l’aperçu Workspace MCP, activez les API du produit et les API MCP, configurez le consentement et créez un client OAuth web marqué pour un agent « AI-powered ». En mode test externe, les refresh tokens peuvent expirer au bout de sept jours. Copiez l’URL de redirection à l’identique.",
+          "slackMcp": "Pour Slack MCP, enregistrez une application interne ou Marketplace, ajoutez cette URL de redirection et les scopes du serveur, puis activez Agents → MCP Server. Les limites d’applications du workspace et l’approbation de l’administrateur s’appliquent toujours.",
+          "microsoftMcp": "Enregistrez une application web Entra avec cette URL de redirection et les scopes délégués requis par le serveur MCP. Microsoft Work IQ a ses propres exigences de licence.",
+          "odoo": "Utilisez JSON-2 avec Odoo 19+. Créez une clé API pour un utilisateur métier doté des seuls droits d’accès nécessaires. Demandez à l’opérateur d’approuver l’hôte HTTPS exact dans ODOO_ALLOWED_HOSTS. Odoo Online exige un forfait Custom pour l’accès API externe. Les clés expirent ; reconnectez-vous après les avoir renouvelées.",
+          "odooOrigin": "Origine HTTPS d’Odoo",
+          "odooDatabase": "Nom de la base de données",
+          "odooKey": "Clé API Odoo",
+          "connectDirect": "Connecter le compte",
+          "adminTitle": "Intégrations de l’organisation",
+          "adminDescription": "Un administrateur enregistre chaque provider une seule fois. Les membres peuvent ensuite connecter leurs propres comptes, ou un administrateur peut connecter des comptes partagés de l’organisation.",
+          "configure": "Configurer",
+          "configureProvider": "Configurer {provider}",
+          "clientStatus": {
+            "missing": "Configuration requise",
+            "ready": "Client OAuth enregistré",
+            "ambiguous": "Plusieurs clients OAuth — n’en gardez qu’un"
+          },
+          "organizationSetupRequired": "Cette organisation n’a pas terminé la configuration de cette intégration.",
+          "askAdministrator": "Demandez à un administrateur de la configurer dans Vault → Intégrations.",
+          "manageCredentials": "Gérer les identifiants dans le Vault",
+          "accountOptions": "Options du compte",
+          "manageIntegrations": "Intégrations",
+          "credentialsSource": "Méthode de connexion",
+          "continueAgenticos": "Continuer avec AgenticOS",
+          "ownCredentials": "Utiliser vos propres identifiants",
+          "bridgePrivacy": "Utilisez l’application OAuth d’AgenticOS. Les tokens sont échangés via notre bridge et stockés dans le Vault de ce déploiement. Vos données de travail vont directement au provider.",
+          "bridgeUnavailable": "Pas encore disponible sur ce déploiement.",
+          "bridgeRequestAccess": "Pour demander un code d’accès, écrivez à <contact></contact>.",
+          "ownCredentialsHelp": "Utilisez l’application OAuth de votre organisation.",
+          "bridgeHelp": "Connectez-vous sans configurer d’application OAuth."
+        },
+        "userAccountsTitle": "Comptes connectés de chaque utilisateur",
+        "accountOwner": "À qui appartiennent les comptes à utiliser",
+        "chooseAccount": "Choisir un compte connecté",
+        "manageAccounts": "Gérer les comptes connectés",
+        "chooseAccounts": "Choisir des comptes connectés",
+        "multipleAccountsHint": "Sélectionnez chaque compte de l’organisation que cet agent peut utiliser. S’il y en a plusieurs, il demande lequel utiliser quand c’est nécessaire.",
+        "userAccountsHint": "Chaque personne connecte ses propres comptes.",
+        "legacyAccountFilter": "Cette configuration enregistrée limite les comptes utilisateur à « {name} ».",
+        "removeAccountFilter": "Retirer le filtre de compte",
+        "addAccount": "Ajouter un compte"
       },
       "emptyTitle": "Aucun identifiant pour l’instant",
       "emptyDetail": "Ajoutez une clé ou connectez un compte pour l’utiliser avec vos agents.",
@@ -10290,7 +10675,9 @@
       "newWatch": "Surveiller et informer",
       "newRoutine": "Nouvelle routine",
       "scheduledTask": "Exécuter selon une planification",
-      "eventTask": "Exécuter à l’arrivée d’un événement"
+      "eventTask": "Exécuter à l’arrivée d’un événement",
+      "watchNeedsEnabling": "Activez la veille dans les paramètres de l’organisation.",
+      "watchNeedsConnection": "Connectez d’abord un compte MCP dans Connexions."
     },
     "signIns": {
       "cancel": "Annuler",
@@ -10848,7 +11235,7 @@
       "identity": "Identité",
       "access": "Accès et comptes",
       "notices": "Annonces et maintenance",
-      "services": "Voix et mobile",
+      "services": "Services et coûts",
       "operations": "Mises à jour et diagnostics",
       "files": "Limites des fichiers"
     }
@@ -10951,7 +11338,14 @@
     "targetCollection": "Collection cible",
     "updatedCount": "{count} mis à jour",
     "useExisting": "Utiliser l’existant",
-    "useIntegration": "Utiliser cette intégration"
+    "useIntegration": "Utiliser cette intégration",
+    "credentialTest": "Tester la connexion",
+    "credentialTesting": "Test en cours...",
+    "credentialTestOk": "La connexion fonctionne.",
+    "credentialTestFailed": "La connexion n’a pas pu être testée.",
+    "connectedAccount": "Compte connecté de l’organisation",
+    "useVaultCredential": "Utiliser plutôt un identifiant du vault",
+    "usingConnectedAccount": "Cette source lit via le compte de l’organisation sélectionné. Aucun identifiant supplémentaire n’est nécessaire."
   },
   "ragStatus": {
     "cancelled": "Annulé",
@@ -11834,7 +12228,8 @@
         "done": "Dissociée de GitHub"
       }
     },
-    "builtIn": "Intégré"
+    "builtIn": "Intégré",
+    "savingReachesEveryAgent": "L’enregistrement atteint chaque agent associé à ce skill dès son prochain run. Il n’y a ni brouillon ni étape de publication."
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Un passage correspond à un motif d’attaque} other {# passages correspondent à des motifs d’attaque}}",
@@ -12082,7 +12477,8 @@
       "none": "Les 30 derniers jours cumulés. Faites glisser la ligne vers le bas pour fixer une limite.",
       "fits": "Les 30 derniers jours auraient tenu sous cette limite.",
       "stops": "Avec cette limite, les agents se seraient arrêtés le {date} pendant {count, plural, one {# jour} other {# jours}}."
-    }
+    },
+    "signupClosedInviteNote": "Les inscriptions sont fermées sur ce déploiement : seule une personne qui a déjà un compte peut accepter. Pour inviter quelqu’un sans compte, un administrateur doit d’abord ouvrir l’inscription aux personnes invitées."
   },
   "theme": {
     "darkMode": "Mode sombre",
@@ -12203,7 +12599,13 @@
       "total": "Somme",
       "sortAndFilter": "Trier et filtrer",
       "allColumns": "Toutes les colonnes"
-    }
+    },
+    "selectEmpty": "Aucun choix disponible pour l’instant",
+    "runtimeApprovePlan": "Approuver le plan",
+    "runtimeRejectPlan": "Refuser le plan",
+    "runtimeYes": "Oui",
+    "runtimeNo": "Non",
+    "pickBetween": "Choisissez entre {minimum} et {maximum}."
   },
   "vault": {
     "webhookCredentials": "Identifiants de webhook",
@@ -12325,13 +12727,24 @@
       "chatGPTSignIn": "{name} est une connexion ChatGPT pour accéder aux modèles via un abonnement ChatGPT. Les fonctions vocales exigent une clé API OpenAI ; cette connexion ne peut pas être utilisée ici."
     },
     "notRecorded": "Non enregistré",
-    "googleAccount": "Compte Google",
     "endpointsLabel": "Adresses auxquelles cette clé peut être envoyée",
     "endpointsHelp": "Uniquement pour une adresse saisie à côté de la clé : une passerelle, un serveur auto-hébergé, un service de sandbox. Une par ligne, chemin compris. L'API propre d'un fournisseur n'en demande aucune.",
     "endpointsLine": "Ligne {line} : {message}",
     "sentTo": "Envoyée à {endpoints}",
     "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie.",
-    "authorizeAgain": "Autoriser à nouveau"
+    "authorizeAgain": "Autoriser à nouveau",
+    "noKeysYet": "Aucune clé pour l’instant",
+    "chatgptPlanDeclined": "Le partage du forfait a été refusé. L’enregistrement a été conservé, mais cette autorisation ne peut pas exécuter de modèles. Reconnectez-vous et approuvez l’utilisation du forfait.",
+    "chatgptOfficialHelp": "Le consentement officiel de l’application ChatGPT utilise l’API Responses publique, séparément de Codex. Ce déploiement doit être éligible et activé par son opérateur. Recopiez ici l’adresse finale en 127.0.0.1. Refuser le partage du forfait conserve l’enregistrement sans activer l’inférence.",
+    "chatgptOwnerOnly": "Vous seul pouvez exécuter des modèles avec cette autorisation. Les profils partagés, les clés API et les tâches en arrière-plan ne peuvent pas l’utiliser.",
+    "chatgptDeviceHelp": "Approuvez cette connexion sur ChatGPT avec un code court ; rien à recopier ici.",
+    "chatgptDeviceStart": "Se connecter avec un code",
+    "chatgptDeviceEnter": "Saisissez ce code sur ChatGPT. Cette page continue d’elle-même une fois que vous l’avez approuvé.",
+    "chatgptDeviceCopy": "Copier le code",
+    "chatgptDeviceOpen": "Ouvrir ChatGPT",
+    "chatgptDeviceWaiting": "En attente de votre approbation…",
+    "chatgptDeviceApproved": "Approuvé.",
+    "chatgptPasteInstead": "Coller plutôt une adresse"
   },
   "context": {
     "created": "{name} créé",
@@ -12390,10 +12803,10 @@
   "avatarColor": {
     "auto": "Couleur automatique",
     "label": "Couleur de l’avatar",
-    "option": "Couleur {n}"
+    "option": "Couleur {n}",
+    "lookHint": "Balayez pour explorer. Choisissez-en un pour l’adopter."
   },
   "triggers": {
-    "setupReviewDescription": "La routine est enregistrée et en pause. Vérifiez ses sources et choisissez quelles actions peuvent s’exécuter sans demander. Enregistrez une fois pour l’activer, ou terminez plus tard pour la laisser en pause.",
     "finishLater": "Terminer plus tard",
     "stopWaitingRun": "Arrêter le run en attente",
     "deliveryUnavailable": "Dernière réponse indisponible dans le chat",
@@ -12411,7 +12824,7 @@
       "preparation": "Préparation de l’agent"
     },
     "attemptReason": {
-      "platform_identity_required": "Activez Agir en tant que créateur ou retirez la liaison MCP intégrée de la plateforme de l’agent et de ses délégués.",
+      "platform_identity_required": "Activez Exécuter en mon nom ou retirez de l’agent et de ses délégués la liaison au serveur MCP intégré de la plateforme.",
       "source_review_required": "Vérifiez les sources de la routine et les connexions indisponibles avant de réessayer.",
       "agent_unavailable": "Vérifiez la version publiée, la configuration et l’accès de l’agent avant de réactiver cette routine.",
       "preparation_failed": "La préparation a échoué avant la création d’un run d’agent. Demandez à un opérateur d’inspecter les journaux du worker pour cette heure.",
@@ -12460,7 +12873,12 @@
       "google_drive": "Sur un fichier dans Google Drive",
       "microsoft_files": "Sur un fichier dans OneDrive ou SharePoint",
       "google_calendar": "Avant une réunion Google Agenda",
-      "outlook_calendar": "Avant une réunion Outlook"
+      "outlook_calendar": "Avant une réunion Outlook",
+      "slack": "Slack",
+      "teams": "Teams",
+      "google_sheets": "Google Sheets",
+      "imap_mail": "IMAP",
+      "odoo": "Odoo"
     },
     "panelTitle": "Routines",
     "empty": "Cet agent ne s’exécute que lorsque quelqu’un lui écrit.",
@@ -12525,10 +12943,6 @@
     "weekdayFri": "Ven",
     "weekdaySat": "Sam",
     "weekdaySun": "Dim",
-    "summaryDaily": "S’exécute tous les jours à {time} ({zone}).",
-    "summaryEveryNDays": "S’exécute {count, plural, =1 {tous les jours} other {tous les # jours}}, en continu à partir de son enregistrement.",
-    "summaryWeekly": "S’exécute à {time} ({zone}) le {days}.",
-    "summaryMonthly": "S’exécute le jour {day} de chaque mois à {time} ({zone}).",
     "eventSource": "Se déclenche sur",
     "sourceGithub": "Une issue GitHub",
     "webhookUrlPreview": "URL de livraison",
@@ -12668,7 +13082,6 @@
     "choiceWeekly": "Chaque semaine",
     "choiceCustom": "Personnalisée",
     "moreOptions": "Plus d’options",
-    "summaryInterval": "S’exécute {unit, select, minutes {{count, plural, =1 {chaque minute} other {toutes les # minutes}}} hours {{count, plural, =1 {chaque heure} other {toutes les # heures}}} other {{count, plural, =1 {chaque jour} other {tous les # jours}}}}, à partir de son enregistrement.",
     "templatesMore": "{count, plural, =1 {Afficher 1 de plus} other {Afficher # de plus}}",
     "templatesFewer": "Afficher moins",
     "local": {
@@ -12693,22 +13106,10 @@
       "revoke": "Révoquer",
       "waitingDevice": "En attente de l’ordinateur ({count})"
     },
-    "answerToLabel": "Répondre aussi dans",
-    "answerTo": {
-      "primary": "Ma conversation avec cet agent",
-      "run_log": "Le journal du run uniquement",
-      "conversation": "Le chat où elle a été créée"
-    },
-    "answerToHint": {
-      "primary": "Chaque résultat est aussi publié dans votre propre conversation avec cet agent, pour que tout ce qu’il vous dit soit au même endroit.",
-      "run_log": "Les résultats restent dans le journal du run ; rien n’est publié dans vos chats.",
-      "conversation": "Chaque résultat est publié dans le chat pour lequel cette routine a été créée."
-    },
     "budgetLabel": "Budget mensuel ({currency}, facultatif)",
     "budgetCreatorOnly": "Seule la personne qui a créé cette routine peut relever ou supprimer sa limite tant qu’elle s’exécute en son nom.",
     "budgetHint": "Ce que cette routine peut dépenser par mois. Une fois la limite atteinte, elle se met en pause et reprend le premier du mois. Elle resserre les limites de l’agent et de l’organisation, sans jamais les lever.",
     "budgetPlaceholder": "Aucune limite propre",
-    "pausedBudget": "En pause - budget",
     "loadingRoutine": "Chargement de la routine…",
     "routineLoadError": "La routine n’a pas pu être chargée.",
     "retryRoutine": "Réessayer",
@@ -12733,16 +13134,8 @@
     "advancedOptions": "Options avancées",
     "advancedOptionsHint": "Valeurs par défaut : version publiée actuelle, protection standard contre les échecs et vos préférences de notification.",
     "budgetInvalid": "Saisissez un montant positif, ou laissez vide pour supprimer cette limite.",
-    "resultMode": "Quand remonter les résultats",
-    "resultReport": "Après chaque run terminé",
-    "resultInbox": "Uniquement quand quelque chose requiert de l’attention",
-    "resultReportHint": "Envoyer un rapport dans la conversation choisie après chaque run.",
-    "resultInboxHint": "Crée un dossier de boîte de réception et un chat de travail par élément source. Les ébauches demandées y sont incluses ; les vérifications sans changement restent silencieuses. L’envoi exige toujours la permission et l’approbation appropriées.",
     "clearSearch": "Effacer la recherche",
     "noRoutineMatchesHint": "Essayez un nom d’agent, un titre de routine ou des mots de son message.",
-    "setupRequired": "Configuration requise",
-    "setupRequiredHint": "Enregistrée et en pause. Réparez les sources, vérifiez l’accès, puis activez cette routine.",
-    "setupOwnerRequired": "Enregistrée et en pause. Son créateur doit réparer et revoir les sources.",
     "filteredEventTitle": "Dernier événement GitHub filtré",
     "filteredEventHint": "Le dernier échantillon conservé des rejets de filtre vérifiés est affiché, mis à jour au plus une fois par minute. Il n’a pas démarré de run. Le contenu de la charge utile n’est pas stocké.",
     "filteredEventEmpty": "Aucun événement filtré n’a encore été enregistré. Cela ne confirme pas qu’un webhook soit arrivé.",
@@ -12834,7 +13227,39 @@
     "keepRunning": "Laisser « {name} » s’exécuter",
     "nextDays": "Les sept prochains jours",
     "nothingThatDay": "Rien ne s'exécute ce jour-là.",
-    "recentRuns": "{count, plural, one {Dernière exécution} other {# dernières exécutions}}, {failed} en échec"
+    "recentRuns": "{count, plural, one {Dernière exécution} other {# dernières exécutions}}, {failed} en échec",
+    "chatModeLabel": "Conversations",
+    "chatMode": {
+      "per_run": "Nouveau chat à chaque run",
+      "shared": "Historique partagé — lecture seule"
+    },
+    "chatModeHint": {
+      "per_run": "Continuez la conversation après chaque run. Les messages de suivi ne modifient pas la routine.",
+      "shared": "Conservez les runs dans un seul historique en lecture seule. Dérivez une réponse pour continuer dans un nouveau chat."
+    },
+    "openExecutionChat": "Ouvrir le chat",
+    "blockers": {
+      "label": "État de préparation de la routine",
+      "resumeBlocked": "La reprise sera sans effet tant que ceci n’est pas corrigé :",
+      "review": "Vérifier l’accès",
+      "openRuns": "Ouvrir les runs",
+      "ownerOnly": "Seul son créateur peut corriger cela.",
+      "creator_inactive": "Son créateur n’est plus un membre actif : elle ne peut donc pas s’exécuter.",
+      "creator_cannot_run": "Son créateur ne peut plus exécuter cet agent.",
+      "agent_unavailable": "L’agent n’a aucune version publiée que cette routine puisse exécuter.",
+      "ended": "Sa date de fin est passée.",
+      "sources_setup": "Ses sources n’ont pas encore été vérifiées.",
+      "sources_review": "L’agent ou ses sources ont changé depuis la dernière vérification. Vérifiez-les à nouveau.",
+      "routine_changed": "Les réglages de la routine ont changé depuis la dernière vérification, par exemple l’identité sous laquelle elle s’exécute ou les endroits où elle lit et livre. Vérifiez à nouveau son accès.",
+      "platform_identity": "Le serveur MCP de la plateforme exige que cette routine agisse au nom de son créateur.",
+      "awaiting_approval": "{held, select, yes {Un run précédent attend une approbation. Aucun nouveau run ne démarre tant qu’elle n’est pas tranchée.} other {Un run précédent attend une approbation.}}",
+      "awaiting_answer": "{held, select, yes {Un run précédent attend une réponse. Aucun nouveau run ne démarre tant qu’il ne l’a pas reçue.} other {Un run précédent attend une réponse.}}",
+      "budget_exhausted": "Le budget de ce mois est épuisé. Elle s’exécutera de nouveau le premier du mois.",
+      "actions_need_approval": "{count, plural, =1 {1 outil demande avant de s’exécuter : un run qui l’utilise attend donc une approbation.} other {# outils demandent avant de s’exécuter : un run qui les utilise attend donc une approbation.}}",
+      "readiness_checking": "Vérification que cette routine peut s’exécuter…",
+      "readiness_unavailable": "Impossible de vérifier si cette routine peut s’exécuter. Exécuter maintenant vérifiera tout de même ses autorisations.",
+      "trust_not_allowed": "Elle fait confiance à son agent, ce que son créateur ou l’organisation n’autorise plus. Vérifiez à nouveau son accès."
+    }
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -12928,7 +13353,13 @@
       "members": "OWNER, MEMBER et COLLABORATOR. Les contributeurs externes sont exclus. Les bots et le compte connecté restent exclus.",
       "contributors": "OWNER, MEMBER, COLLABORATOR et CONTRIBUTOR. Les contributeurs occasionnels sont exclus. Les bots et le compte connecté restent exclus.",
       "anyone": "Toutes les associations d’auteur, y compris les contributeurs occasionnels et les personnes sans contribution antérieure. Les bots et le compte connecté restent exclus."
-    }
+    },
+    "integrationConversations": "Conversations (ID séparés par des virgules)",
+    "integrationMentions": "Uniquement les mentions de moi",
+    "integrationDirect": "Uniquement les messages directs",
+    "integrationSpreadsheet": "ID de la feuille de calcul",
+    "integrationSheet": "Nom de l’onglet",
+    "integrationAccount": "Compte connecté"
   },
   "agentTemplates": {
     "browse": "Modèles d’agents",
@@ -13162,6 +13593,74 @@
         "prepareNamed": "Configurer {name}",
         "preparing": "Préparation…",
         "refresh": "Actualiser le statut"
+      },
+      "externalAgents": {
+        "title": "Agents ACP externes",
+        "description": "Enregistrez un programme ACP installé pour des tâches sur cet ordinateur. Il utilise sa propre connexion et son propre modèle, peut modifier des fichiers et exécuter des commandes, et peut entraîner des frais hors d’AgenticOS.",
+        "id": "ID de l’agent",
+        "name": "Nom d’affichage",
+        "program": "Chemin absolu de l’exécutable",
+        "args": "Arguments (tableau JSON)",
+        "save": "Enregistrer l’agent",
+        "remove": "Retirer",
+        "removeNamed": "Retirer {name}",
+        "help": "Utilisez cet ID dans la capability Agent ACP externe. Les arguments sont des chaînes séparées, par exemple acp. N’y mettez jamais de mots de passe ni de tokens. Connectez-vous avec la commande propre au programme avant de lancer des tâches. Enregistrez-le à nouveau après un changement de compte pour effacer les sessions enregistrées.",
+        "invalidArgs": "Saisissez un tableau JSON contenant uniquement des chaînes.",
+        "provider": "Modèle de configuration",
+        "custom": "Programme ACP personnalisé",
+        "antigravityHelp": "Utilisez le chemin absolu de agy et l’argument acp. La connexion personnelle Google est imposée ; les clés API Gemini héritées de l’environnement de l’application sont retirées. Exécutez d’abord agy acp --login. Dans le Builder, utilisez cet ID dans Agent ACP externe ; inspect_acp_agent lit les choix de modèles de ce compte. Il s’agit d’une exécution déléguée. L’éligibilité réelle du compte et les limites du forfait restent à vérifier.",
+        "antigravityApi": "Antigravity · Clé API Gemini",
+        "antigravityKeyHelp": "Utilisez le chemin absolu de agy et l’argument acp. Un run utilise la clé Gemini choisie dans le vault, sinon la GEMINI_API_KEY héritée par l’application de bureau, avec la connexion gemini-api-key ; sans clé, le lancement est refusé et ne se rabat jamais sur la connexion Google enregistrée. Les tarifs et conditions de l’API Gemini s’appliquent, pas un abonnement Google AI ; AgenticOS ne chiffre pas le coût de cette utilisation.",
+        "antigravityRisk": "Les conditions supplémentaires de Google (section 6) restreignent l’utilisation de la connexion grand public via des outils tiers, et Google peut limiter ou suspendre les comptes qu’il juge en infraction. Vous utilisez ce modèle avec des agents AgenticOS à vos propres risques ; le modèle avec clé API Gemini évite ce problème.",
+        "antigravityRiskAccept": "Je comprends que mon compte Google peut être limité ou suspendu, et j’accepte ce risque.",
+        "opencodeHelp": "Enregistrez l’exécutable opencode installé avec acp. Connectez les providers avec opencode auth login ou /connect dans son TUI. inspect_acp_agent lit l’état actuel des modèles, y compris les mises à jour différées. Configurez les endpoints personnalisés dans OpenCode même ; AgenticOS ne copie pas les clés du vault et n’écrase pas ses fichiers. Les modèles peuvent utiliser un accès gratuit, un abonnement ou un solde API.",
+        "opencodeGoHelp": "Tâches de code uniquement. Connectez la clé Go précisément comme opencode-go dans OpenCode, puis sélectionnez un ID de modèle opencode-go/ exact depuis inspect_acp_agent. Les autres espaces de noms de modèle principal sont refusés. Go Extra Usage peut consommer des crédits Console, et les réglages de modèles auxiliaires d’OpenCode peuvent entraîner d’autres frais. Vérifiez ces réglages séparément ; AgenticOS ne chiffre pas le coût de l’utilisation du runtime.",
+        "cursorHelp": "Installez d’abord la CLI Cursor, exécutez agent login et vérifiez agent status. Choisissez le chemin absolu de l’exécutable agent. Ce modèle utilise le compte de la CLI et retire les surcharges CURSOR_API_KEY et CURSOR_AUTH_TOKEN héritées ; il ne permet pas l’enregistrement par clé API. Les modèles et les frais dépendent de votre compte Cursor. Les questions à l’utilisateur et les approbations de plan arrêtent la tâche pour vérification dans la CLI. Enregistrez-le à nouveau après un changement de compte.",
+        "clineApi": "Clé API Cline",
+        "clineHelp": "Installez une CLI Cline compatible ACP et choisissez son chemin absolu. Pour le modèle avec compte, terminez d’abord cline auth ; les clés héritées sont retirées. Le modèle avec clé API exige CLINE_API_KEY dans l’environnement de l’application de bureau et refuse le lancement si elle manque, sans se rabattre sur la connexion enregistrée. Les deux fixent le provider à Cline et lancent --acp directement. Les crédits, les modèles gratuits et les frais dépendent de votre compte. Enregistrez-le à nouveau après un changement d’identifiants.",
+        "vibeHelp": "Installez Mistral Vibe et terminez d’abord vibe --setup. Choisissez le chemin absolu de vibe-acp, sans argument. Vibe gère la connexion par navigateur et les clés API ; une connexion par navigateur ne prouve pas l’accès à un abonnement Le Chat. Ce processus désactive la télémétrie et active le catalogue de compte expérimental sans modifier vos fichiers. L’état des identifiants n’indique que l’origine de la clé, jamais une clé ni l’identité d’un compte. Enregistrez-le à nouveau après un changement de compte. Laissez vide l’ID du modèle externe ; choisissez le modèle dans Vibe même, car son sélecteur ACP peut enregistrer des valeurs par défaut.",
+        "grokHelp": "Installez Grok Build et exécutez d’abord grok login (grok login --device-auth pour une connexion par appareil). Choisissez le chemin absolu de l’exécutable grok. Le modèle désactive les mises à jour en arrière-plan et l’authentification par clé API, retire les clés xAI héritées et demande l’authentification headless en cache. Une CLI qui annonce encore l’authentification par clé API est refusée. Les réglages du compte et de la passerelle déterminent la facturation ; l’enregistrement par clé API n’est pas pris en charge. Enregistrez-le à nouveau après un changement de compte.",
+        "kimiHelp": "Installez la CLI Kimi Code et terminez d’abord kimi login. Choisissez le chemin absolu de son exécutable kimi ; ce modèle lance acp et vérifie que la connexion enregistrée est prête, sans importer d’identifiants. La configuration de votre CLI peut inclure des providers personnalisés facturés séparément. Laissez vide l’ID du modèle externe et choisissez le modèle dans Kimi même. Les questions à l’utilisateur arrêtent la tâche pour vérification dans la CLI. Enregistrez-le à nouveau après un changement de compte.",
+        "qwenHelp": "Installez Qwen Code et utilisez /auth dans qwen pour choisir Qwen Account with Subscription. Sélectionnez le chemin absolu de qwen. Ce modèle sélectionne explicitement qwen-subscription sans appeler ACP authenticate ni importer de tokens, et retire les surcharges OpenAI héritées de clé, d’endpoint et de modèle. Laissez vide l’ID du modèle externe ; choisissez un modèle de l’abonnement dans Qwen. Les anciennes CLI peuvent ne pas prendre en charge ce mode. L’accès et les quotas dépendent de votre compte. Enregistrez-le à nouveau après un changement de compte.",
+        "qwenSubscription": "Abonnement Qwen",
+        "museApi": "Clé API Muse",
+        "hermesHelp": "Sélectionnez l’exécutable Python de l’environnement Hermes documenté, sans argument. L’application de bureau gère l’hôte ACP au premier plan ; elle ne se rattache jamais à votre passerelle partagée. Chaque conversation privée a son propre dossier Hermes. Le premier lancement affiche les instructions de configuration natives pour ce dossier. Effectuez-y la configuration du modèle et du provider et la connexion à Nous Portal ; ne copiez ni un autre dossier ni des fichiers de tokens. Les outils natifs, le choix entre API et abonnement et les frais restent gérés par Hermes ; AgenticOS ne chiffre pas ces frais.",
+        "museHelp": "Muse exige la CLI 1.4.23 et utilise le SDK officiel, à une version fixée, via un hôte MSP dédié. Exécutez d’abord muse pour configurer le compte. Les clés API de l’environnement et enregistrées priment sur la connexion par navigateur ; l’état des identifiants indique l’origine réelle. Le mode clé API exige META_API_KEY dans l’application de bureau. Les outils et extensions natifs gardent un accès local ; AgenticOS ne chiffre pas ces frais.",
+        "piHelp": "Pi utilise un RPC natif avec ses propres comptes, extensions et modèle configurés. Exécutez pi, connectez-vous et sélectionnez d’abord le provider et le modèle. Laissez vide l’ID du modèle externe. Les outils et extensions natifs ont un accès local complet. Les dialogues pris en charge apparaissent dans le chat en direct ; aucun outil de la plateforme ni identifiant du vault n’est transmis. AgenticOS ne chiffre pas ces frais.",
+        "devinHelp": "Installez la CLI Devin, exécutez devin auth login et vérifiez devin auth status. Choisissez le chemin absolu de devin. Ce modèle lance l’agent ACP local avec les autorisations normales et exige la méthode devin-browser annoncée. La facturation et l’autorisation de la CLI en entreprise dépendent de votre compte. Il ne lance pas --cloud et n’appelle pas l’API de tâches cloud. Laissez vide l’ID du modèle externe et choisissez le modèle dans Devin. Enregistrez-le à nouveau après un changement de compte.",
+        "account": {
+          "status": "Vérifier le compte",
+          "signIn": "Se connecter à Muse",
+          "signOut": "Se déconnecter de Muse",
+          "cancel": "Annuler",
+          "envKey": "Une clé API de l’environnement est active ; la déconnexion ne peut pas la retirer.",
+          "apiKey": "Une clé API enregistrée est active.",
+          "accountLogin": "Le compte Muse est connecté.",
+          "loggedOut": "Muse est déconnecté.",
+          "keyless": "Cet endpoint n’exige aucun identifiant",
+          "openSignIn": "Ouvrir la connexion Muse",
+          "deviceCode": "Code d’appareil",
+          "waiting": "En attente de la fin de votre connexion. Gardez cette page ouverte.",
+          "failed": "L’opération sur le compte n’a pas abouti. Vérifiez la confirmation native, la version de la CLI et la clé d’environnement, puis réessayez."
+        },
+        "piKeyHelp": "Pi 1.5.2 est requis. Ce modèle ne reçoit la clé API du vault sélectionnée que si vous y avez vous-même accès. Choisissez le provider de clé du vault correspondant à Pi et un ID de modèle exact dans la configuration de l’agent. Pi utilise une configuration isolée ; les connexions enregistrées et les extensions détectées sont exclues. La clé n’est stockée ni dans les arguments ni dans les fichiers générés. Les outils natifs ont un accès local complet. AgenticOS ne chiffre pas les frais d’API.",
+        "cursorApi": "Clé API Cursor",
+        "grokApi": "Clé API Grok",
+        "cliAccount": {
+          "status": "Vérifier le compte",
+          "sign_in": "Se connecter",
+          "reconnect": "Reconnecter le compte",
+          "sign_out": "Se déconnecter",
+          "cancel": "Annuler",
+          "waiting": "Terminez l’opération sur le compte dans la fenêtre de navigateur de la CLI.",
+          "signed_in": "La CLI signale un compte actif. L’accès au forfait n’est pas vérifié.",
+          "signed_out": "La CLI est déconnectée.",
+          "unknown": "La CLI n’a pas signalé d’état de compte reconnu.",
+          "environment_key": "Une clé d’environnement héritée est active ; retirez-la de l’environnement de l’application de bureau pour vous déconnecter.",
+          "openSignIn": "Ouvrir la connexion de l’éditeur",
+          "deviceCode": "Code d’appareil",
+          "failed": "L’opération sur le compte n’a pas abouti. Vérifiez la confirmation native et l’installation de la CLI."
+        }
       }
     },
     "quickAsk": {
@@ -13254,7 +13753,8 @@
       "done": {
         "title": "Tout est prêt",
         "body": "Tout ce qui se trouve ici est dans les Paramètres si vous souhaitez le modifier."
-      }
+      },
+      "onlyInApp": "Cet accueil est réservé à l’application de bureau AgenticOS."
     },
     "readiness": {
       "title": "État de l’application",
@@ -13296,7 +13796,8 @@
       "opening": "Ouverture de votre workspace…",
       "permissionNoteMac": "Ces vérifications ne capturent ni écran, ni audio, ni presse-papiers. Les permissions sont facultatives et demandées uniquement lorsque vous cliquez. macOS peut exiger de redémarrer l’application après une modification de l’enregistrement de l’écran.",
       "screenCaptureDeniedElsewhere": "Votre système n’a pas accordé l’accès à l’écran à cette application. Autorisez-le dans les paramètres de confidentialité du système, puis actualisez.",
-      "link": "Lier"
+      "link": "Lier",
+      "connect": "Connecter"
     },
     "notificationSettings": {
       "title": "Notifications de bureau",
@@ -13334,7 +13835,6 @@
     }
   },
   "mobile": {
-    "settings": {},
     "addPhone": {
       "title": "Ajouter un téléphone",
       "description": "Connectez l’application AgenticOS sous votre identité en scannant un code. Le code fonctionne une seule fois, pendant une minute.",
@@ -13513,6 +14013,18 @@
           "label": "Sur cet ordinateur",
           "description": "Les tâches utilisent les connexions locales et travaillent dans les dossiers que vous approuvez dans l’application de bureau.",
           "summary": "Exécuter Claude Code et Codex en parallèle dans des sessions séparées via l’application de bureau."
+        }
+      }
+    },
+    "external_acp": {
+      "auth_method": {
+        "configured": {
+          "label": "Réglage du programme",
+          "description": "Utilisez le compte configuré dans le programme, ou sélectionnez explicitement la connexion personnelle Google d’Antigravity. Si la méthode n’est pas disponible, la tâche échoue sans basculer vers une clé API ou un autre compte."
+        },
+        "oauth-personal": {
+          "label": "Connexion personnelle Google d’Antigravity",
+          "description": "Utilisez le compte configuré dans le programme, ou sélectionnez explicitement la connexion personnelle Google d’Antigravity. Si la méthode n’est pas disponible, la tâche échoue sans basculer vers une clé API ou un autre compte."
         }
       }
     }
@@ -13928,10 +14440,21 @@
       "google_docs": "Google Docs",
       "google_sheets": "Google Sheets",
       "google_workspace": "Google Workspace",
-      "outlook_calendar": "Outlook Calendar",
+      "outlook_calendar": "Calendrier Outlook",
       "onedrive": "OneDrive",
       "excel": "Excel",
-      "microsoft_365": "Microsoft 365"
+      "microsoft_365": "Microsoft 365",
+      "google_slides": "Google Slides",
+      "word": "Word",
+      "teams": "Teams",
+      "imap_mail": "IMAP",
+      "odoo_contacts": "Odoo Contacts",
+      "odoo_crm": "Odoo CRM",
+      "odoo_sales": "Odoo Ventes",
+      "odoo_accounting": "Odoo Facturation",
+      "odoo_inventory": "Odoo Inventaire",
+      "odoo_projects": "Odoo Projets",
+      "odoo": "Odoo"
     },
     "nodeSummaryBranches": "{count, plural, =0 {Branche par défaut uniquement} one {# branche et par défaut} other {# branches et par défaut}}",
     "nodeSummaryCollect": "Collecte les éléments en échec et continue",
@@ -16251,6 +16774,18 @@
       "recipes": {
         "label": "Recettes prêtes à l’emploi",
         "ask": "Montre-moi les recettes prêtes à l’emploi - un bot de FAQ, un widget de site web, un bot Slack, un rapport hebdomadaire - et aide-moi à en choisir une."
+      },
+      "tasks": {
+        "label": "Planifier mes tâches",
+        "ask": "Aide-moi à organiser mon travail sur un tableau de tâches. Demande-moi sur quoi je travaille, une question à la fois, et ajoute les tâches pour moi."
+      },
+      "routine": {
+        "label": "Configurer une routine",
+        "ask": "J’aimerais que quelque chose soit fait pour moi à intervalles réguliers. Demande-moi quoi et à quelle fréquence, puis configure la routine."
+      },
+      "project": {
+        "label": "Démarrer un projet",
+        "ask": "Aide-moi à démarrer un projet pour mes fichiers, mes instructions et mes chats. Demande-moi à quoi il sert et configure-le."
       }
     },
     "bubbles": {
@@ -16326,7 +16861,18 @@
       }
     },
     "setup": {
-      "bubble": "Je ne suis pas encore connecté à un modèle, donc je ne peux pas réfléchir. Voulez-vous que je vous montre comment en connecter un ?"
+      "bubble": "Je ne suis pas encore connecté à un modèle, donc je ne peux pas réfléchir. Voulez-vous que je vous montre comment en connecter un ?",
+      "title": "Connecter un modèle",
+      "typing": "{name} écrit…",
+      "openBuilder": "Ouvrir mes réglages de modèle",
+      "steps": {
+        "intro": "Bonjour, je suis {name}. J’aide à créer des agents et à se repérer dans la plateforme - mais pour réfléchir, il me faut un modèle de langage, et aucun n’est encore connecté. Voici comment en connecter un. Cela prend environ deux minutes.",
+        "key": "<b>Étape 1 : obtenez une clé API.</b> Connectez-vous à un provider de modèles - Anthropic, OpenAI, Google ou un autre - et créez une clé API dans sa console. C’est une longue chaîne qui commence souvent par « sk- ». Si votre entreprise héberge son propre modèle, par exemple sur Ollama ou vLLM, son adresse suffit.",
+        "settings": "<b>Étape 2 : ouvrez-moi dans l’Agent Builder.</b> Sous Modèle, choisissez le provider et collez la clé. Elle va directement dans le vault, chiffrée - personne ne la revoit en entier, moi compris.",
+        "model": "<b>Étape 3 : choisissez un modèle et publiez.</b> Un modèle performant de milieu de gamme est un bon début, et vous pouvez en changer à tout moment.",
+        "done": "<b>C’est tout.</b> Revenez ici et je vous dirai bonjour. Tous les autres agents de votre organisation peuvent aussi utiliser ce modèle.",
+        "askAdmin": "<b>Qui peut le faire :</b> seul un administrateur de votre organisation peut connecter un modèle. Demandez-lui de suivre ces étapes - cela prend environ deux minutes, et je serai ensuite disponible pour tout le monde."
+      }
     },
     "screenshot": "Lui montrer cette page",
     "screenshotFailed": "La capture d’écran n’a pas pu être réalisée. Collez-en une dans la conversation à la place.",
@@ -16709,6 +17255,174 @@
       "example1": "Une longue session de diapositives avec de nombreuses commandes de téléchargement de polices continue sans ouvrir de nouvelle conversation",
       "needs": "Rien de plus.",
       "never": "Ne supprime jamais rien de la conversation : tout le monde la voit en entier. Ne masque ni ne modifie jamais le contenu pour contourner un filtre."
+    },
+    "external_acp": {
+      "name": "Agent ACP externe",
+      "does": "Confie une tâche complète à un programme ACP installé sur votre ordinateur.",
+      "example1": "Utiliser un assistant installé localement pour examiner un dépôt",
+      "example2": "Poursuivre une session nommée avec une autre tâche",
+      "needs": "L’application de bureau, un programme ACP enregistré et connecté, et un dossier approuvé en accès complet.",
+      "never": "S’exécute avec les accès de votre compte local. Aucun confinement en lecture seule ni transfert d’outils de la plateforme. Réglez l’approbation humaine sur Toujours demander pour approuver chaque tâche."
+    },
+    "gmail": {
+      "name": "Gmail",
+      "does": "Utilise Gmail via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "google_calendar": {
+      "name": "Google Calendar",
+      "does": "Utilise Google Calendar via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "google_drive": {
+      "name": "Google Drive",
+      "does": "Utilise Google Drive via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "google_docs": {
+      "name": "Google Docs",
+      "does": "Utilise Google Docs via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "google_sheets": {
+      "name": "Google Sheets",
+      "does": "Utilise Google Sheets via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "google_slides": {
+      "name": "Google Slides",
+      "does": "Utilise Google Slides via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "outlook_mail": {
+      "name": "Messagerie Outlook",
+      "does": "Utilise la messagerie Outlook via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "outlook_calendar": {
+      "name": "Calendrier Outlook",
+      "does": "Utilise le calendrier Outlook via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "microsoft_files": {
+      "name": "OneDrive / SharePoint",
+      "does": "Utilise OneDrive / SharePoint via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "excel": {
+      "name": "Excel",
+      "does": "Utilise Excel via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "teams": {
+      "name": "Teams",
+      "does": "Utilise Teams via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "slack": {
+      "name": "Slack",
+      "does": "Utilise Slack via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "imap_mail": {
+      "name": "Messagerie IMAP",
+      "does": "Lit une boîte aux lettres via IMAP avec un mot de passe d’application.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Lire les nouveaux messages de la boîte",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "word": {
+      "name": "Word",
+      "does": "Lit et écrit des documents Word dans OneDrive ou SharePoint.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte connecté dans le Vault avec les scopes requis pour le produit.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "odoo_contacts": {
+      "name": "Odoo Contacts",
+      "does": "Lit et met à jour les données métier d’Odoo Contacts via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte Odoo 19+ connecté dans le Vault, les modules métier installés et les droits d’accès Odoo correspondants.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "odoo_crm": {
+      "name": "Odoo CRM",
+      "does": "Lit et met à jour les données métier d’Odoo CRM via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte Odoo 19+ connecté dans le Vault, les modules métier installés et les droits d’accès Odoo correspondants.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "odoo_sales": {
+      "name": "Odoo Ventes",
+      "does": "Lit et met à jour les données métier d’Odoo Ventes via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte Odoo 19+ connecté dans le Vault, les modules métier installés et les droits d’accès Odoo correspondants.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "odoo_accounting": {
+      "name": "Odoo Facturation",
+      "does": "Lit et met à jour les données métier d’Odoo Facturation via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte Odoo 19+ connecté dans le Vault, les modules métier installés et les droits d’accès Odoo correspondants.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "odoo_inventory": {
+      "name": "Odoo Inventaire",
+      "does": "Lit et met à jour les données métier d’Odoo Inventaire via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte Odoo 19+ connecté dans le Vault, les modules métier installés et les droits d’accès Odoo correspondants.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
+    },
+    "odoo_projects": {
+      "name": "Odoo Projets",
+      "does": "Lit et met à jour les données métier d’Odoo Projets via un compte connecté.",
+      "example1": "Rechercher des informations dans le compte sélectionné",
+      "example2": "Préparer une modification et demander une approbation",
+      "needs": "Un compte Odoo 19+ connecté dans le Vault, les modules métier installés et les droits d’accès Odoo correspondants.",
+      "never": "Ne lit jamais le compte d’une autre personne ; les écritures exigent une approbation."
     }
   },
   "capabilityCategories": {
@@ -16718,7 +17432,12 @@
     "reasoning": "Réflexion et planification",
     "research": "Le web",
     "utility": "Au quotidien",
-    "advanced": "Avancé"
+    "advanced": "Avancé",
+    "basics": "Travail quotidien",
+    "outputs": "Créer et présenter",
+    "delegation": "Déléguer à des agents",
+    "automation": "Automatisation",
+    "integrations": "Produits connectés"
   },
   "audience": {
     "label": "Qui peut l’utiliser",
@@ -16791,7 +17510,7 @@
       },
       "timezone": {
         "title": "Fuseau horaire déclaré par le navigateur",
-        "description": "Un fuseau horaire IANA comme Europe/Warsaw. Réglez-le sur la région du proxy : un navigateur dont l’horloge et l’adresse divergent est pris pour un bot."
+        "description": "Un fuseau horaire IANA comme Europe/Warsaw. Réglez-le sur la région du proxy : un navigateur dont l’horloge et l’adresse divergent est pris pour un bot. Vide : le fuseau de la personne, ou celui du déploiement."
       },
       "locale": {
         "title": "Langue déclarée par le navigateur",
@@ -17468,6 +18187,552 @@
       "keep_turns": {
         "title": "Tours récents conservés en entier",
         "description": "Tours terminés dont les appels d’outils restent entiers quand l’historique dépasse le seuil. Le tour en cours est toujours conservé."
+      }
+    },
+    "external_acp": {
+      "agent_id": {
+        "title": "ID de l’agent de bureau",
+        "description": "L’ID enregistré dans les paramètres de l’application de bureau, sur l’ordinateur de la personne à l’origine de la demande. La connexion et les réglages de modèle appartiennent à ce programme."
+      },
+      "timeout_minutes": {
+        "title": "Limite de temps (minutes)",
+        "description": "Durée maximale d’une tâche avant son arrêt."
+      },
+      "auth_method": {
+        "title": "Mode d’authentification",
+        "description": "Utilisez le compte configuré dans le programme, ou sélectionnez explicitement la connexion personnelle Google d’Antigravity. Si la méthode n’est pas disponible, la tâche échoue sans basculer vers une clé API ou un autre compte."
+      },
+      "model_id": {
+        "title": "ID du modèle externe",
+        "description": "ID exact facultatif, obtenu avec inspect_acp_agent sur ce compte. Vide, le programme garde son propre modèle. Ce réglage sélectionne un modèle du runtime, pas un profil de modèle AgenticOS."
+      },
+      "api_provider": {
+        "title": "Provider de la clé du vault",
+        "description": "Clé API du vault facultative pour le runtime natif : Inception, DeepSeek ou OpenRouter via un modèle Pi avec clé, ou Gemini via le modèle Antigravity avec clé API Gemini. Exige le modèle natif correspondant et que le membre à l’origine de la demande ait lui-même accès à la clé dans le vault. Les identifiants enregistrés d’une CLI ne sont jamais importés."
+      },
+      "platform_tools": {
+        "title": "Transmettre les outils de la plateforme",
+        "description": "Autorise ce runtime natif à appeler les outils déjà admis dans ce run AgenticOS. Les autorisations, budgets, approbations et contrôles de résultats de la plateforme s’appliquent toujours. Exige l’ordinateur privé approuvé du membre à l’origine de la demande."
+      }
+    },
+    "gmail": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "google_calendar": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "google_drive": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "google_docs": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "google_sheets": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "google_slides": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "outlook_mail": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "outlook_calendar": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "microsoft_files": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "excel": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "teams": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "slack": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "imap_mail": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "word": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "odoo_contacts": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "odoo_crm": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "odoo_sales": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "odoo_accounting": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "odoo_inventory": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
+      }
+    },
+    "odoo_projects": {
+      "account": {
+        "title": "Propriétaire du compte",
+        "description": "Utiliser le compte de chaque personne ou un compte de l’organisation."
+      },
+      "account_name": {
+        "title": "Nom du compte",
+        "description": "Le nom ou le libellé du compte connecté. Laissez vide pour rendre disponibles les comptes de la personne concernée et demander lequel utiliser si nécessaire."
+      },
+      "connection_id": {
+        "title": "Compte de l’organisation",
+        "description": "Le compte de l’organisation à utiliser quand le propriétaire du compte est l’organisation."
+      },
+      "channels": {
+        "title": "Conversations",
+        "description": "ID des conversations à lire dans les flux de modifications Slack ou Teams. Les canaux Teams utilisent channel/team-id/channel-id. Laissez vide pour que Teams lise, avec le seul accès de l’application, tous les chats de l’utilisateur configuré."
+      },
+      "disabled_tools": {
+        "title": "Outils désactivés",
+        "description": "ID stables des outils que cette capability ne doit pas proposer."
+      },
+      "connection_ids": {
+        "title": "Comptes de l’organisation",
+        "description": "Les comptes de l’organisation que cette capability peut utiliser. S’il y en a plusieurs, l’agent demande lequel utiliser quand la demande est ambiguë."
       }
     }
   },
@@ -18384,7 +19649,6 @@
       "suggestReferenceAction": "Comparer avec la référence",
       "judgeChanged": "Les notes données par le juge ou le modèle précédent ne seront pas comparables à celles données à partir de maintenant.",
       "cancel": "Annuler",
-      "groupEvalRun": "Run d’éval · {when}",
       "agentGone": "Un agent qui a disparu",
       "agentVersion": "{name} · v{version}",
       "answer": "Réponse",
@@ -18697,7 +19961,8 @@
       "max_cost_usd": "Coûte au plus (USD)",
       "max_latency_ms": "Répond en moins de (ms)",
       "judge": "Critère du juge",
-      "length": "A une longueur"
+      "length": "A une longueur",
+      "keys": "Clés couvertes"
     },
     "checkPlaceholder": {
       "contains": "30 jours",
@@ -18854,7 +20119,8 @@
       "testRuns": "Runs de test",
       "reviewAnswers": "Examiner les réponses",
       "helpers": "Génération et amélioration",
-      "helpersHint": "Choisissez les modèles et les instructions utilisés pour rédiger des cas et suggérer des améliorations."
+      "helpersHint": "Choisissez les modèles et les instructions utilisés pour rédiger des cas et suggérer des améliorations.",
+      "keyCoverage": "Couverture des clés"
     },
     "resultsTable": {
       "question": "Question",
@@ -18890,6 +20156,58 @@
       "summary": "{good} réponses sur {total} étaient bonnes",
       "fix": "Corriger {count, plural, one {# question} other {# questions}}",
       "close": "Fermer"
+    },
+    "keysCheck": {
+      "key": "Clé {row} de la vérification {number}",
+      "value": "Valeur de la clé {row} de la vérification {number}",
+      "remove": "Retirer la clé {row} de la vérification {number}",
+      "add": "Ajouter une clé",
+      "keyPlaceholder": "Numéro de facture",
+      "valuePlaceholder": "INV-2024-0042"
+    },
+    "keyDraft": {
+      "start": "Lister les clés de la réponse de référence",
+      "retry": "Réessayer",
+      "running": "Recensement des faits de la réponse de référence…",
+      "none": "La réponse de référence n’énonce aucun fait à vérifier.",
+      "found": "{count, plural, =1 {1 clé trouvée} other {# clés trouvées}} : {names}{more, plural, =0 {} other { et # de plus}}.",
+      "use": "Utiliser ces clés",
+      "dismiss": "Ignorer",
+      "failed": "Les clés n’ont pas pu être listées : {error}",
+      "noReference": "Enregistrez une réponse de référence pour en lister les clés.",
+      "saveFirst": "Enregistrez d’abord la réponse de référence : les clés sont listées à partir de la version enregistrée.",
+      "failedToStart": "Les clés n’ont pas pu être demandées",
+      "failedToDismiss": "Les clés proposées n’ont pas pu être ignorées",
+      "loading": "Recherche de clés proposées…",
+      "unreadable": "Les clés proposées n’ont pas pu être lues."
+    },
+    "keyCoverage": {
+      "title": "Couverture des clés",
+      "hint": "Les clés des vérifications de ce dataset qu’aucune source d’un agent - bases de connaissances, fichiers de contexte, skills et serveurs MCP - ne contient. L’agent de couverture des sources lit uniquement les libellés des clés, jamais leurs valeurs.",
+      "agent": "Agent",
+      "chooseAgent": "Choisir un agent publié",
+      "agentsFailed": "Les agents n’ont pas pu être chargés",
+      "noAgents": "Aucun agent publié à vérifier",
+      "noAgentsHint": "Publiez d’abord un agent : un rapport lit la version qu’il exécute.",
+      "check": "Vérifier la couverture",
+      "recheck": "Vérifier à nouveau",
+      "none": "Pas encore vérifié pour cet agent.",
+      "noneReadOnly": "Pas encore vérifié pour cet agent. Une personne qui peut le modifier peut lancer la vérification.",
+      "running": "Évaluation des sources qui contiennent chaque clé…",
+      "failed": "La couverture n’a pas pu être évaluée : {error}",
+      "summary": "{count, plural, =1 {1 clé} other {# clés}} dans la version {version} : {covered, plural, other {#}} avec une source, {uncovered, plural, other {#}} sans source, {unsure, plural, other {#}} en doute.",
+      "outOfDate": "Établi pour une version antérieure de l’agent ou du dataset : Améliorer ne le lit donc plus. Relancez la vérification pour le mettre à jour.",
+      "sourcesChanged": "Des sources ont changé depuis cette vérification : Améliorer ne la lit donc plus. Relancez la vérification pour la mettre à jour.",
+      "unseen": "{count, plural, =1 {1 source de cet agent n’a pas été lue} other {# sources de cet agent n’ont pas été lues}} - des sources que la personne à l’origine de la demande ne peut pas voir, ou des serveurs MCP atteints via le compte de chaque personne. Améliorer n’utilise donc pas ce rapport.",
+      "from": "Source : {sources}",
+      "hiddenSource": "une source que vous ne pouvez pas voir",
+      "verdict": {
+        "covered": "Couverte",
+        "not_covered": "Aucune source",
+        "unsure": "En doute"
+      },
+      "failedToStart": "La vérification de la couverture n’a pas pu démarrer",
+      "unreadable": "Le rapport de couverture n’a pas pu être lu."
     }
   },
   "knowledgeGaps": {
@@ -18973,14 +20291,35 @@
       "phone": "numéro de téléphone"
     },
     "flagsConfirm": "J’ai vérifié : rien ici n’identifie une personne, ou cela a sa place dans la base de connaissances.",
-    "addToKnowledgeBase": "Ajouter à {knowledgeBase}",
     "saveContent": "Enregistrer",
     "contentSaved": "Contenu enregistré",
     "contentAdded": "Ajouté à {knowledgeBase}. Le document est en cours de traitement.",
     "coveredBy": "Couvert par <link>{name}</link>, ajouté à la base de connaissances à partir de ce sujet.",
     "alreadyCoveredBy": "Le rédacteur a constaté que ces questions avaient déjà une réponse, dans {sources}. Si c’est le cas, écartez le sujet au lieu d’ajouter du contenu.",
     "alreadyCovered": "Le rédacteur a constaté que ces questions avaient déjà une réponse. Si c’est le cas, écartez le sujet au lieu d’ajouter du contenu.",
-    "draftAgainInSession": "Une nouvelle ébauche remplace celle que cette session a testée, ce test ne s’applique donc plus à elle."
+    "draftAgainInSession": "Une nouvelle ébauche remplace celle que cette session a testée, ce test ne s’applique donc plus à elle.",
+    "topicSummaryTests": "{count, plural, =1 {Apparu dans 1 question de test} other {Apparu dans # questions de test}} dans {knowledgeBase}",
+    "topicSummaryMixed": "{count, plural, =1 {Demandé une fois} other {Demandé # fois}} par {askers, plural, =1 {une personne} other {# personnes}}, et dans {tests, plural, =1 {1 question de test} other {# questions de test}}, dans {knowledgeBase}",
+    "testQuestion": "Question de test",
+    "addedLabel": "Ajouté à {knowledgeBase}",
+    "addedNotice": "{author, select, person {Rédigé par une personne et ajouté à la base de connaissances depuis ce sujet.} other {Rédigé par un modèle à partir des questions ci-dessus, puis vérifié et ajouté à la base de connaissances depuis ce sujet.}}",
+    "personDraftLabel": "Rédigé par une personne — pas encore ajouté",
+    "personDraftNotice": "Une personne autorisée à modifier cette base de connaissances doit encore l’ajouter.",
+    "workspace": {
+      "draft": "Document suggéré",
+      "evidence": "Pourquoi c’est nécessaire ({count})",
+      "unsaved": "Modifications non enregistrées. Enregistrez le brouillon avant de générer une autre version.",
+      "discardTitle": "Abandonner les modifications non enregistrées ?",
+      "discardBody": "Vos modifications de ce document n’ont pas été enregistrées.",
+      "discard": "Abandonner les modifications",
+      "keepEditing": "Continuer la modification",
+      "add": "Ajouter à la base de connaissances",
+      "target": "Cible : {name}",
+      "read": "Lire le document",
+      "edit": "Modifier le document",
+      "searchDetails": "Pourquoi cette question a-t-elle été signalée ?"
+    },
+    "draftCreated": "Brouillon créé {time}"
   },
   "evals": {
     "title": "Évals",
@@ -21171,7 +22510,8 @@
       "identityProfileHint": "Ajoutez votre photo et le nom que vos coéquipiers verront. Votre rôle et vos horaires de travail viennent ensuite.",
       "identityProfileBenefitTitle": "Un visage familier dans chaque organisation",
       "identityProfileBenefitBody": "Votre photo et votre nom d’affichage aident vos coéquipiers à vous reconnaître dans les conversations partagées.",
-      "teamHint": "Faites entrer vos équipes dans l’organisation. Vous pouvez les inviter maintenant ou continuer et revenir plus tard."
+      "teamHint": "Faites entrer vos équipes dans l’organisation. Vous pouvez les inviter maintenant ou continuer et revenir plus tard.",
+      "subscriptions": "Vos abonnements"
     },
     "workbench": {
       "memberHint": "Le propriétaire de votre organisation peut partager un agent avec vous. Vous n’avez pas besoin de votre propre clé API.",
@@ -21268,7 +22608,6 @@
     "team": "Préparer votre équipe",
     "teamHint": "Avant d’inviter : vérifiez qu’un membre peut exécuter l’agent partagé et que l’adresse de votre serveur est accessible depuis son ordinateur. Une adresse localhost ne fonctionne que sur votre ordinateur.",
     "localTeamWarning": "Ce lien utilise une adresse locale. Vos collègues sur d’autres ordinateurs ne peuvent pas l’utiliser. Demandez à l’administrateur du déploiement une adresse de serveur accessible avant de partager.",
-    "invitationFailure": "Impossible d’accepter cette invitation. Elle a peut-être expiré, été révoquée, déjà été acceptée ou appartenir à une autre adresse e-mail. Vérifiez le compte avec lequel vous êtes connecté et demandez un nouveau lien à l’expéditeur si nécessaire.",
     "examples": {
       "meeting": {
         "title": "Transformer des notes de réunion en plan d’action",
@@ -21297,19 +22636,8 @@
     "invite": "Inviter un collègue",
     "loadHint": "Vérifiez la connexion ou choisissez une autre organisation à laquelle vous appartenez. Un échec de vérification ne supprime pas vos données.",
     "choiceNotSaved": "Votre choix n’a pas été enregistré. Veuillez réessayer.",
-    "offer": {
-      "adminTitle": "Configurer l’organisation de votre équipe",
-      "adminHint": "Organisation, collègues et IA — une étape à la fois.",
-      "adminAction": "Poursuivre la configuration",
-      "memberTitle": "Essayons votre première tâche",
-      "memberHint": "Choisissez un exemple et voyez comment un agent peut vous aider.",
-      "memberAction": "Essayer un exemple",
-      "dismiss": "Masquer pendant 24 heures"
-    },
     "guided": {
       "guideLabel": "Votre guide de configuration",
-      "question": "Question {current} sur {total}",
-      "changeLater": "Vous pourrez modifier cela plus tard",
       "back": "Retour",
       "keepCurrent": "Conserver les paramètres actuels",
       "saving": "Enregistrement…",
@@ -21331,11 +22659,9 @@
       "openBody": "Les personnes peuvent créer un compte, selon vos domaines e-mail autorisés.",
       "closedTitle": "Inscriptions fermées",
       "closedBody": "Suspendre les nouvelles inscriptions. Les comptes existants conservent leur accès.",
-      "domainsPreserved": "Les domaines e-mail autorisés et les limites de comptes existants restent inchangés.",
       "destinationTitle": "Où les nouveaux comptes doivent-ils démarrer ?",
       "destinationGuide": "Vous pouvez envoyer les nouvelles personnes directement dans cette organisation d’entreprise. Cela s’applique aux futurs comptes ; cela ne déplace pas les personnes existantes et ne modifie pas leurs rôles.",
       "destinationBody": "Utiliser cette organisation pour les nouveaux comptes. Leur rôle de départ configuré est : {role}.",
-      "destinationHint": "Sélectionnez la carte de l’entreprise pour utiliser cette organisation, ou conservez votre destination actuelle.",
       "otherDestination": "Une autre organisation est actuellement celle par défaut. Sélectionner cette carte la remplace, pour les futurs comptes uniquement.",
       "personalTitle": "Créer aussi des organisations personnelles",
       "personalBody": "Donnez aussi une organisation personnelle aux futurs comptes. Désactivez pour une configuration réservée à l’entreprise.",
@@ -21363,33 +22689,21 @@
       "budgetTitle": "Quelle limite mensuelle vous convient ?",
       "budgetGuide": "Vous gardez le contrôle de l’usage de l’IA. Choisissez un montant de départ ou déplacez le curseur. Je ne l’enregistrerai que lorsque vous continuerez.",
       "unlimited": "Sans limite",
-      "unlimitedHint": "Choisissez un montant ci-dessous pour définir un plafond",
-      "perMonth": "USD par mois, pour l’ensemble de cette organisation",
       "budgetSlider": "Curseur du budget mensuel ({currency})",
       "budgetInvalid": "Choisissez un montant positif, ou aucune limite.",
       "budgetHint": "Cela plafonne l’usage de l’IA suivi pour l’ensemble des agents de cette organisation. Ce n’est ni un abonnement ni un crédit prépayé. La facturation du provider est distincte.",
       "workspaceReadyTitle": "Prêt pour votre première tâche",
-      "workspaceReadyGuide": "L’essentiel est en place. Nous pouvons essayer une première tâche maintenant. Les politiques avancées et les fonctions vocales sont ici si vous en avez besoin — ouvrir une section ne modifie pas ses paramètres.",
-      "readyForPeople": "L’espace de votre équipe prend forme",
-      "readyForPeopleBody": "{workspace} a sa propre identité et ses propres paramètres. Vos agents, conversations et politiques existants restent en place.",
-      "advancedOptional": "Facultatif — n’explorez ces sections que lorsque vous en avez besoin. Chaque section utilise ses commandes d’enregistrement habituelles.",
+      "workspaceReadyGuide": "Votre organisation est configurée. Les politiques avancées et les fonctions vocales sont ici si vous en avez besoin — ouvrir une section ne modifie pas ses paramètres.",
       "advancedSafety": "Approbations et données publiques",
       "advancedAssistants": "Assistants et automatisation de l’organisation",
       "advancedVoice": "Conversations vocales",
       "openOrganizationSettings": "Tous les paramètres de l’organisation ↗",
-      "memberReturningGuide": "Bienvenue dans une nouvelle organisation. Votre profil personnel existe déjà : vous pouvez le conserver et passer directement à une première tâche. On ne vous demandera pas de configurer l’organisation.",
-      "memberNewGuide": "Bonjour ! Je vais vous aider à vous installer : une courte présentation, un peu de contexte, puis une première tâche. Vous pouvez ignorer toute information personnelle. Votre administrateur s’occupe de la configuration de l’organisation.",
-      "memberWelcome": "Bienvenue dans {workspace}",
-      "memberWelcomeBody": "Vos collègues, vos agents et vos connaissances partagées sont ici. Rendons votre première visite utile — une petite étape à la fois.",
-      "memberExistingProfile": "Votre nom, votre photo et votre contexte de travail suivent votre compte. Vous pouvez les utiliser ici ou les relire avant de continuer.",
-      "useSavedProfile": "Utiliser mon profil enregistré",
-      "reviewProfile": "Relire mon profil",
-      "letsGo": "C’est parti",
       "memberStep": {
         "welcome": "Bienvenue",
         "profile": "Votre profil",
         "context": "Votre contexte",
-        "task": "Première tâche"
+        "task": "Première tâche",
+        "subscriptions": "Vos abonnements"
       },
       "guideName": "AgenticOS",
       "advancedAccess": "Domaines e-mail, rôles de départ et limites de comptes ↗",
@@ -21399,7 +22713,8 @@
       "advancedVoiceHint": "Choisissez les réglages de transcription et de voix pour ce workspace.",
       "openGovernanceSettings": "Ouvrir budget et approbations",
       "openAssistantSettings": "Ouvrir les réglages de l’assistant",
-      "openVoiceSettings": "Ouvrir les réglages vocaux"
+      "openVoiceSettings": "Ouvrir les réglages vocaux",
+      "subscriptionsGuide": "Connectez les abonnements que vous utilisez déjà. Vous pourrez ajouter d’autres comptes plus tard, ou continuer sans en connecter."
     },
     "configurationGuide": {
       "title": "Découvrir les réglages facultatifs",
@@ -21459,7 +22774,18 @@
       "modelPrice": "{input} en entrée, {output} en sortie par million de jetons",
       "useModel": "Utiliser ce modèle",
       "modelInUse": "En service",
-      "pickModel": "Choisissez un modèle dans le catalogue ci-dessous."
+      "pickModel": "Choisissez un modèle dans le catalogue ci-dessous.",
+      "chooseProvider": "Choisissez un provider que vous utilisez déjà, ou connectez-en un nouveau.",
+      "changeProvider": "Tous les providers",
+      "connectionTitle": "Connectez votre compte",
+      "modelTitle": "Choisissez votre modèle",
+      "vaultKey": "Clé du Vault utilisée : {name}",
+      "chooseModel": "Parcourir les modèles",
+      "changeConnection": "Modifier",
+      "applying": "Enregistrement de votre modèle…",
+      "loadFailed": "Nous n’avons pas pu charger les providers disponibles. Réessayez.",
+      "noProviders": "Aucun provider de modèles n’est disponible sur ce déploiement.",
+      "existingModels": "Choisissez un modèle déjà connecté à votre workspace."
     },
     "first": {
       "title": "Configurer {app}",
@@ -21504,6 +22830,339 @@
       },
       "connected": "{name} est connecté",
       "invitationOnly": "Les nouveaux comptes se créent sur invitation tant que vous ne changez pas ce réglage."
+    },
+    "subscriptions": {
+      "title": "Quels abonnements avez-vous déjà ?",
+      "description": "Sélectionnez vos forfaits et connectez-vous ici. Vous pouvez en connecter plusieurs, ou continuer sans en connecter.",
+      "connected": "Connecté",
+      "hint": "Vos comptes sont personnels. Choisissez leurs modèles dans le chat ; ils ne remplacent pas le modèle partagé de votre organisation.",
+      "personalHint": "Vos comptes sont personnels et le restent. Ils ne remplacent pas le modèle partagé de votre organisation."
+    },
+    "experience": {
+      "configureAgent": "Configurer AgenticOS",
+      "designs": "Style de l’accueil",
+      "variants": {
+        "conversation": "Conversation",
+        "studio": "Studio",
+        "launchpad": "Rampe de lancement"
+      },
+      "journeyTitle": "Votre workspace prend forme",
+      "introductions": {
+        "conversation": "Une conversation. Vos propres outils.",
+        "studio": "Créez un espace qui fonctionne comme vous.",
+        "launchpad": "Apportez vos modèles. Connectez vos outils. Créez du concret."
+      },
+      "agenticosAside": "Avance sur le travail avec vous et crée les agents et workflows dont votre équipe a besoin.",
+      "agenticosName": "AgenticOS",
+      "modelsTitle": "Choisissez le moteur de votre travail",
+      "modelsGuide": "Vous avez déjà un modèle ou une clé API ? Utilisez-les ici. Vous pouvez aussi choisir un modèle déjà présent dans votre workspace.",
+      "modelsScope": "Votre choix est retenu pour vos propres nouveaux chats. Les abonnements personnels restent les vôtres ; les réglages par défaut des agents partagés se configurent dans le Builder.",
+      "toolsTitle": "Donnez à vos agents des connexions utiles",
+      "toolsGuide": "Connectez les services que vous utilisez, ou apportez votre propre serveur MCP. Vous choisissez les comptes et les outils que chaque agent peut utiliser.",
+      "toolsHint": "Utilisez le même catalogue de connexions que l’application : connectez-vous à un service ou ajoutez un serveur personnalisé. Tout est facultatif ici.",
+      "toolsScope": "Connecter un compte n’y donne pas accès à tous les agents. Associez ses outils dans le Builder, ou demandez de l’aide à AgenticOS.",
+      "launchTitle": "Faites connaissance avec vos premiers coéquipiers",
+      "launchGuide": "AgenticOS vous aide à avancer et crée des agents et des workflows adaptés à la façon de travailler de votre équipe.",
+      "dailyPartner": "Votre agent au quotidien",
+      "builderPartner": "Votre créateur d’agents",
+      "agenticosBody": "Recherchez, rédigez, travaillez avec des documents et du code. Commencez par une vraie tâche, puis ajoutez les outils et les connaissances nécessaires.",
+      "architectBody": "Décrivez un processus à améliorer. L’Architecte vous aide à concevoir un agent ou un workflow, avec ses instructions, ses outils et ses connexions.",
+      "openAgent": "Commencer avec AgenticOS",
+      "setupAgent": "Configurer AgenticOS",
+      "openArchitect": "Créer avec l’Architecte",
+      "agentUnavailable": "Votre workspace n’a pas encore rendu cet agent disponible. Demandez à un administrateur de le configurer.",
+      "architectUnavailable": "L’Architecte est désactivé, n’a pas de modèle ou n’est pas disponible pour votre compte. Votre administrateur peut le configurer dans les paramètres du workspace.",
+      "launchHint": "Ouvrir un agent ne lance aucune requête au modèle. Choisissez votre tâche et envoyez-la quand vous êtes prêt.",
+      "agentsFailed": "Impossible de charger cet agent",
+      "retry": "Réessayer",
+      "phases": {
+        "workspace": "Workspace",
+        "you": "À propos de vous",
+        "models": "Modèles et abonnements",
+        "tools": "Outils et MCP",
+        "team": "Équipe et paramètres",
+        "launch": "Vos agents"
+      },
+      "configureArchitect": "Configurer l’Architecte",
+      "continue": "Continuer"
+    },
+    "preferences": {
+      "languageTitle": "Quelle langue vous est la plus naturelle ?",
+      "appearanceTitle": "Mettez l’application à votre goût.",
+      "position": "{current} sur {total}",
+      "continue": "Continuer",
+      "finish": "Continuer vers la configuration"
+    },
+    "quick": {
+      "title": "Configurer {app}",
+      "conversation": "Conversation de configuration",
+      "openApp": "Ouvrir l’application",
+      "progress": "Progression de la configuration",
+      "progressValue": "Étape {step} sur {total} : {name}",
+      "keys": "Appuyez sur 1–{last} pour choisir",
+      "saveFailed": "Je n’ai pas pu enregistrer cela ({reason}). Voulez-vous réessayer ?",
+      "steps": {
+        "usage": "Pour qui",
+        "company": "Entreprise",
+        "language": "Langue",
+        "role": "Activité",
+        "ai": "IA",
+        "tools": "Outils",
+        "access": "Inscription",
+        "mfa": "Connexion en deux étapes",
+        "landing": "Nouveaux arrivants",
+        "team": "Équipe",
+        "name": "Nom",
+        "job": "Votre rôle",
+        "work": "Votre travail",
+        "hours": "Horaires de travail"
+      },
+      "chat": {
+        "agent": "AgenticOS",
+        "company": "Parlons de votre entreprise : comment s’appelle-t-elle ?",
+        "language": "Pour commencer : quelle langue utilisons-nous ?",
+        "role": "Dernière question : que ferez-vous surtout ici ?",
+        "ai": "Passons à l’essentiel : comment vos agents doivent-ils accéder à un modèle ?",
+        "tools": "Vos agents doivent-ils accéder à des outils, comme GitHub, Linear ou Notion ? Cette étape est facultative.",
+        "skipped": "Ignoré pour l’instant",
+        "typing": "AgenticOS écrit",
+        "access": "Merci. Qui doit pouvoir créer un compte ici ?",
+        "mfa": "Tout le monde doit-il se connecter avec une deuxième étape, comme une application d’authentification ?",
+        "landing": "Où les nouvelles personnes doivent-elles commencer à leur arrivée ?",
+        "team": "Voulez-vous inviter votre équipe maintenant ?",
+        "name": "Comment vos collègues et vos agents doivent-ils vous appeler ?",
+        "job": "Parlez-moi un peu de vous. Quel est votre rôle ?",
+        "work": "Sur quoi travaillez-vous en ce moment ? Une phrase ou deux suffisent.",
+        "hours": "Et quand travaillez-vous d’habitude ?",
+        "usage": "Pour qui configurez-vous ceci : une entreprise, ou vous seul ?"
+      },
+      "composer": {
+        "choose": "Choisissez une réponse ci-dessus",
+        "waiting": "AgenticOS écrit…"
+      },
+      "usage": {
+        "hint": "Pour vous seul, on saute le nom de l’entreprise, les règles d’inscription et les invitations. Vous pourrez ajouter une entreprise plus tard.",
+        "label": "Pour qui",
+        "company": "Une entreprise",
+        "companyHint": "Donnez-lui un nom, invitez des personnes, choisissez leur mode de connexion",
+        "personal": "Moi uniquement",
+        "personalHint": "Ni entreprise ni invitations. Personne d’autre ne peut s’inscrire"
+      },
+      "company": {
+        "hint": "C’est le nom du workspace que rejoint votre équipe. Vous pourrez le changer plus tard.",
+        "label": "Nom de l’entreprise",
+        "placeholder": "Northwind",
+        "send": "Envoyer",
+        "enter": "Appuyez sur Entrée pour envoyer",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Je n’ai pas vu de nom. Comment s’appelle votre entreprise ?",
+          "short": "C’est un peu court pour un nom d’entreprise : il faut au moins deux caractères. Quel est le nom complet ?",
+          "long": "Cela fait {count} caractères, et un nom d’entreprise en compte au plus {max}. Quel nom court mettriez-vous sur une facture ?",
+          "symbols": "Cela ne ressemble pas à un nom : il n’y a ni lettre ni chiffre. Comment s’appelle l’entreprise ?",
+          "email": "Cela ressemble à une adresse e-mail. Il me faut le nom de l’entreprise, comme Northwind. Comment s’appelle-t-elle ?",
+          "url": "Cela ressemble à une adresse web. Il me faut le nom de l’entreprise plutôt que son site. Comment s’appelle-t-elle ?",
+          "server": "Je n’ai pas pu créer le workspace avec ce nom. Le serveur a répondu : « {reason} ». Pouvez-vous essayer un autre nom ?"
+        },
+        "renameFailed": "L’entreprise n’a pas pu être renommée."
+      },
+      "language": {
+        "hint": "La console et les réponses de vos agents suivent ce choix. Vous pouvez le changer à tout moment dans les Paramètres.",
+        "label": "Langues"
+      },
+      "role": {
+        "hint": "Ce choix définit votre barre latérale. Tout le reste est à un clic, sous Plus.",
+        "label": "Rôles",
+        "use": "Utiliser des agents",
+        "useHint": "Chat, projets et approbations",
+        "build": "Créer des agents",
+        "buildHint": "Agents, workflows et connaissances",
+        "administer": "Gérer la plateforme",
+        "administerHint": "Tout, y compris les connexions et l’équipe"
+      },
+      "ai": {
+        "hint": "Les agents répondent dès qu’un modèle est connecté. Vous pourrez en ajouter d’autres plus tard.",
+        "label": "Façons de connecter l’IA",
+        "subscription": "Mon abonnement",
+        "subscriptionHint": "Claude ou ChatGPT, que vous payez déjà",
+        "localPlans": "{names} {count, plural, one {est connecté} other {sont connectés}} sur cet ordinateur. Connectez-vous ici avec {count, plural, one {le même compte} other {les mêmes comptes}} et vos agents utiliseront {count, plural, one {ce forfait} other {ces forfaits}}.",
+        "key": "Clé API",
+        "keyHint": "Anthropic, OpenAI, Google, OpenRouter et d’autres",
+        "local": "Modèle local",
+        "localHint": "Ollama ou un proxy LiteLLM sur votre réseau",
+        "connected": "{count, plural, one {# modèle connecté} other {# modèles connectés}}",
+        "skip": "Ignorer pour l’instant",
+        "another": "Choisir une autre méthode",
+        "continueWith": "Continuer avec {model}",
+        "pickModel": "Lequel de ses modèles doit vous répondre ?",
+        "intro": {
+          "subscription": "Connectez-vous avec l’abonnement que vous avez déjà. Vos agents l’utilisent, et il reste le vôtre.",
+          "key": "Choisissez le provider et collez une clé. Je la vérifierai avant de l’enregistrer.",
+          "local": "Dites-moi où tourne votre serveur de modèles et quel modèle utiliser."
+        }
+      },
+      "tools": {
+        "hint": "Connectez un service et vos agents pourront y lire et y agir. Chaque connexion demande son propre compte.",
+        "later": "Vous pouvez ajouter des outils à tout moment depuis Connexions.",
+        "skip": "Ignorer pour l’instant",
+        "continue": "Continuer avec {count, plural, one {# outil} other {# outils}}"
+      },
+      "chapters": {
+        "deployment": "Déploiement",
+        "organization": "Organisation",
+        "you": "Vous"
+      },
+      "access": {
+        "hint": "Vous pouvez changer ce choix à tout moment dans les paramètres du déploiement.",
+        "label": "Inscription",
+        "invite_only": "Uniquement les personnes que nous invitons",
+        "invite_onlyHint": "Les nouvelles personnes ont besoin d’une invitation",
+        "open": "Toute personne qui a accès à cette adresse",
+        "openHint": "Dans la limite de vos domaines e-mail autorisés",
+        "closed": "Personne de nouveau pour l’instant",
+        "closedHint": "Les comptes existants conservent leur accès"
+      },
+      "mfa": {
+        "hint": "Ce choix s’applique à tous les comptes de ce déploiement. Vous pourrez le changer plus tard.",
+        "label": "Connexion en deux étapes",
+        "require": "L’exiger pour tout le monde",
+        "requireHint": "Chaque personne configure une application d’authentification",
+        "optional": "Laisser le choix à chacun",
+        "optionalHint": "Chacun peut l’activer dans ses paramètres",
+        "yoursFirst": "Configurez d’abord votre propre deuxième étape, pour ne pas vous retrouver bloqué. Je l’activerai ensuite pour tout le monde.",
+        "back": "Retour",
+        "turnOn": "L’activer pour tout le monde"
+      },
+      "landing": {
+        "hint": "Ce choix s’applique aux comptes créés à partir de maintenant ; les personnes déjà présentes ne bougent pas.",
+        "label": "Où commencent les nouveaux arrivants",
+        "company": "Dans {company}",
+        "companyHint": "Avec les agents de l’entreprise dès la première connexion",
+        "both": "Dans {company}, avec leur propre espace",
+        "bothHint": "L’entreprise et une organisation personnelle",
+        "personal": "Dans leur propre espace",
+        "personalHint": "Elles rejoignent l’entreprise sur invitation"
+      },
+      "team": {
+        "hint": "Les personnes invitées reçoivent un e-mail avec un lien. Vous pouvez inviter d’autres personnes à tout moment depuis Membres.",
+        "email": "Inviter par e-mail",
+        "link": "Créer un lien d’invitation",
+        "local": "Ce déploiement tourne sur une adresse locale : personne d’autre ne peut encore ouvrir une invitation. Invitez votre équipe quand il aura une adresse accessible.",
+        "invited": "{count, plural, one {# personne invitée} other {# personnes invitées}}",
+        "continue": "Continuer",
+        "skip": "Pas maintenant"
+      },
+      "summary": {
+        "title": "Votre configuration",
+        "done": "Configuration terminée",
+        "intro": "Tout est prêt. Voici nos choix ; modifiez ce que vous voulez.",
+        "change": "Modifier",
+        "notSet": "Non défini",
+        "openApp": "Ouvrir l’application",
+        "noAi": "Il reste une chose : aucun modèle n’est encore connecté, les agents ne peuvent donc pas répondre. Modifiez IA ci-dessous pour utiliser votre propre abonnement, une clé de provider ou un modèle local.",
+        "waitForAi": "Voici nos choix. Aucun agent ne peut encore vous répondre : un administrateur doit d’abord connecter un modèle d’IA. Vous pouvez explorer l’application en attendant.",
+        "back": "Revenir au récapitulatif"
+      },
+      "name": {
+        "label": "Votre nom",
+        "placeholder": "Alex Morgan",
+        "send": "Envoyer",
+        "enter": "Appuyez sur Entrée pour envoyer",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Je n’ai pas vu de nom. Comment devons-nous vous appeler ?",
+          "long": "Cela fait {count} caractères, et un nom en compte au plus {max}. Quelle forme plus courte utilisez-vous ?",
+          "letters": "Cela ne ressemble pas à un nom : il ne contient aucune lettre. Comment devons-nous vous appeler ?",
+          "email": "Cela ressemble à une adresse e-mail. Il me faut votre nom, comme Alex Morgan. Comment devons-nous vous appeler ?",
+          "url": "Cela ressemble à une adresse web. Il me faut votre nom. Comment devons-nous vous appeler ?",
+          "server": "Je n’ai pas pu enregistrer ce nom. Le serveur a répondu : « {reason} ». Pouvez-vous réessayer ?"
+        },
+        "hint": "Vos collègues et vos agents le voient. Vous pourrez le changer plus tard dans votre profil."
+      },
+      "skipQuestion": "Passer cette question",
+      "job": {
+        "hint": "Chaque agent le lit au début d’une conversation : vous n’aurez plus jamais à l’expliquer.",
+        "label": "Votre rôle",
+        "placeholder": "Directeur commercial chez Northwind",
+        "send": "Envoyer",
+        "enter": "Appuyez sur Entrée pour envoyer",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Je n’ai pas compris. Quel est votre rôle ? Vous pouvez aussi passer la question.",
+          "long": "Cela fait {count} caractères, et ce champ en accepte au plus {max}. Quelle est la version courte ?",
+          "server": "Je n’ai pas pu enregistrer cela. Le serveur a répondu : « {reason} ». Pouvez-vous réessayer ?"
+        }
+      },
+      "work": {
+        "hint": "Projets, clients, sujets : tout ce que vous devriez sinon expliquer au début de chaque chat.",
+        "label": "Ce sur quoi vous travaillez",
+        "placeholder": "Grands comptes en Europe du Nord ; revue hebdomadaire du pipeline avec le directeur financier.",
+        "send": "Envoyer",
+        "enter": "Entrée envoie, Maj+Entrée commence une nouvelle ligne",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Je n’ai pas compris. Sur quoi travaillez-vous ? Vous pouvez aussi passer la question.",
+          "long": "Cela fait {count} caractères, et ce champ en accepte au plus {max}. Pouvez-vous raccourcir un peu ?",
+          "server": "Je n’ai pas pu enregistrer cela. Le serveur a répondu : « {reason} ». Pouvez-vous réessayer ?"
+        }
+      },
+      "hours": {
+        "hint": "Les agents s’organisent autour de vos horaires et de votre fuseau ; rien n’est retenu ni déplacé.",
+        "label": "Horaires de travail",
+        "zone": "Votre fuseau horaire",
+        "usualHint": "La semaine de travail habituelle",
+        "own": "Définir mes propres jours et horaires",
+        "ownHint": "Choisissez les jours, puis vos heures de début et de fin",
+        "varies": "C’est variable",
+        "variesHint": "Les agents ne présumeront aucun horaire",
+        "back": "Retour",
+        "save": "Enregistrer mes horaires"
+      }
+    },
+    "member": {
+      "title": "Commencer dans {workspace}",
+      "steps": {
+        "name": "Nom",
+        "language": "Langue",
+        "role": "Activité",
+        "ai": "IA",
+        "task": "Chat",
+        "job": "Votre rôle",
+        "work": "Votre travail",
+        "hours": "Horaires de travail"
+      },
+      "greeting": "Bonjour ! Bienvenue dans {workspace}. Quelques questions rapides et c’est parti.",
+      "greetingNamed": "Bonjour {name} ! Bienvenue dans {workspace}. Quelques questions rapides et c’est parti.",
+      "chat": {
+        "name": "Comment vos collègues doivent-ils vous appeler ?",
+        "language": "Quelle langue utilisons-nous ?",
+        "role": "C’est noté. Que ferez-vous surtout ici ?",
+        "ai": "Avant de commencer : aucun agent ne peut encore vous répondre ici. Un administrateur connecte le modèle d’IA et décide quels agents vous pouvez utiliser.",
+        "aiConnect": "Avant de commencer : aucun agent ne peut encore répondre ici, car aucun modèle d’IA n’est connecté.",
+        "task": "C’est tout, merci. Vos agents vous attendent dans le chat.",
+        "taskWaiting": "C’est tout ce qu’il me faut. Dès qu’un agent pourra vous répondre, vous le trouverez dans le chat."
+      },
+      "name": {
+        "hint": "Vos collègues et vos agents le voient. Vous pourrez le changer plus tard dans votre profil."
+      },
+      "role": {
+        "hint": "Ce choix définit votre barre latérale. Vous pouvez le changer à tout moment depuis celle-ci."
+      },
+      "ai": {
+        "hint": "Les administrateurs de {workspace} s’en occupent. Vous pouvez continuer et explorer l’application en attendant.",
+        "hintContact": "Si cela vous bloque, écrivez à {email}. Vous pouvez continuer et explorer l’application en attendant.",
+        "hintConnect": "Vous pouvez en connecter un dans le chat : votre propre abonnement, une clé de provider ou un modèle local.",
+        "email": "Écrire à {email}",
+        "subject": "Connexion d’un modèle d’IA dans {workspace}",
+        "continue": "Continuer"
+      },
+      "task": {
+        "hint": "Demandez ce que vous voulez, ou dites ce que vous aimeriez accomplir. L’agent sait déjà qui vous êtes et quand vous travaillez.",
+        "hintWaiting": "Le chat indique ce qui manque encore, et vous pouvez explorer l’application en attendant.",
+        "hintConnect": "C’est dans le chat que vous connectez un modèle ; vos agents répondent dès qu’il y en a un.",
+        "chat": "Aller au chat",
+        "failed": "Une erreur s’est produite : {reason}"
+      }
     }
   },
   "skillImprovement": {
@@ -30828,7 +32487,21 @@
     "vaultHelp": "Ces clés n’appartiennent qu’à vous. Connectez-les ou remplacez-les dans les paramètres du chat de l’agent. Supprimer une clé bloque les futurs runs jusqu’à ce que vous vous reconnectiez.",
     "remove": "Supprimer la connexion",
     "loading": "Chargement des connexions…",
-    "defaultEndpoint": "Provider par défaut"
+    "defaultEndpoint": "Provider par défaut",
+    "copilot": {
+      "title": "Connectez votre compte Copilot",
+      "destination": "Utilisez votre compte pour {model} sur GitHub.com Copilot.",
+      "privacy": "Seuls vos chats web, une fois connecté, peuvent utiliser cette connexion. Supprimez-la dans vos connexions de modèles personnelles ; révoquez séparément l’autorisation OAuth dans les paramètres GitHub.",
+      "approveOwnCode": "N’approuvez que le code affiché dans cette fenêtre AgenticOS.",
+      "code": "Code d’appareil GitHub",
+      "openGitHub": "Ouvrir l’autorisation d’appareil GitHub",
+      "pending": "Pas encore approuvé. Attendez {seconds} secondes avant de vérifier à nouveau.",
+      "check": "Vérifier l’autorisation",
+      "restart": "Démarrer une nouvelle connexion",
+      "reconnect": "Se reconnecter avec GitHub",
+      "connect": "Se connecter avec GitHub",
+      "retained": "Votre connexion actuelle reste active jusqu’à la vérification de la nouvelle."
+    }
   },
   "consoleExperience": {
     "title": "Accueil du chat",
@@ -30904,8 +32577,8 @@
       "personalHint": "Gardez les sections que vous utilisez. Les restrictions de votre organisation et de votre déploiement restent applicables.",
       "deploymentTitle": "Disponibilité de la console",
       "deploymentHint": "Choisissez la navigation et les suggestions facultatives accessibles aux organisations. Les droits sur les ressources restent inchangés.",
-      "navigationHint": "Les pages masquées restent accessibles par URL avec les droits requis. Les réglages du compte et le changement d’organisation restent disponibles.",
-      "simple": "Assistant simple",
+      "navigationHint": "Les pages masquées restent accessibles par lien. Les réglages du compte et le changement d’organisation sont toujours là.",
+      "simple": "Simple",
       "role": "Rôle",
       "preview": "Aperçu de la navigation",
       "previewRole": "Aperçu en tant que {role}",
@@ -30935,7 +32608,11 @@
       "presetBuild": "Construire",
       "presetBuildHint": "La valeur par défaut de votre organisation pour votre rôle. Elle évolue lorsque votre organisation la modifie.",
       "presetAdminister": "Administrer",
-      "presetAdministerHint": "Toutes les pages que votre organisation vous propose, enregistrées comme votre propre liste."
+      "presetAdministerHint": "Toutes les pages que votre organisation vous propose, enregistrées comme votre propre liste.",
+      "presetsLabel": "Sélections prêtes à l’emploi",
+      "presetDefault": "Par défaut",
+      "presetAll": "Tout",
+      "resetNavigation": "Rétablir les valeurs par défaut"
     },
     "catalogs": {
       "personalTitle": "Catalogues",
@@ -30973,7 +32650,7 @@
       "open": "Ouvrir l’aperçu de la console",
       "hint": "Paramètres du rôle avant les choix personnels. La navigation utilise votre brouillon ; le dashboard, les catalogues et les annonces utilisent les paramètres enregistrés. Les cartes ne chargent aucune donnée privée.",
       "navigation": "Navigation",
-      "dashboard": "Dashboard",
+      "dashboard": "Tableau de bord",
       "catalogs": "Catalogues",
       "emptyDashboard": "Aucune carte du dashboard affichée.",
       "emptyNavigation": "Aucune entrée de navigation principale affichée.",
@@ -31328,10 +33005,70 @@
   "subscriptionAccounts": {
     "disabledTitle": "Les abonnements ne sont pas activés ici",
     "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur du déploiement de l’activer avant de connecter un abonnement personnel.",
-    "description": "Connectez vos propres abonnements ici ou dans le sélecteur de modèle. Ils ne servent que dans vos propres chats."
+    "description": "Connectez vos propres abonnements ici ou dans le sélecteur de modèle. Ils ne servent que dans vos propres chats.",
+    "title": "Comptes d’abonnement",
+    "retry": "Réessayer",
+    "dialogTitle": "Connecter {name}",
+    "deviceHelp": "Ouvrez la page de connexion, saisissez ce code et approuvez. Cette fenêtre se termine d’elle-même.",
+    "browserHelp": "1. Ouvrez la page de connexion et approuvez l’accès. 2. Si la page finale est inaccessible, copiez l’adresse complète depuis la barre d’adresse du navigateur. 3. Collez-la ci-dessous et terminez la connexion.",
+    "starting": "Démarrage de la connexion…",
+    "copyCode": "Copier le code",
+    "openSignIn": "Ouvrir la connexion {name}",
+    "redirectLabel": "Adresse finale affichée par votre navigateur",
+    "waiting": "En attente de la confirmation du provider…",
+    "refused": "Le provider a refusé la connexion. Fermez cette fenêtre et réessayez.",
+    "finish": "Terminer",
+    "connected": "{name} est connecté",
+    "providers": {
+      "claude": "Claude Code (Pro, Max)",
+      "codex": "ChatGPT (Codex)",
+      "antigravity": "Google Antigravity",
+      "xai": "Grok (xAI)",
+      "kimi": "Kimi Code (kimi.com)",
+      "kimi-ai": "Kimi Code (kimi.ai)",
+      "devin": "Devin",
+      "meta": "Meta AI"
+    },
+    "localReturnHelp": "Cette connexion revient vers localhost sur votre ordinateur, pas vers le site AgenticOS. Un site web ne peut ni lire cet onglet ni afficher une page sur ce port local. La barre d’adresse contient tout de même le résultat nécessaire pour terminer la connexion.",
+    "risk": "Les providers peuvent limiter l’utilisation d’un abonnement hors de leurs propres applications et suspendre un compte pour cela. Vous vous connectez à vos propres risques.",
+    "notConnected": "Non connecté",
+    "unavailable": "Indisponible",
+    "connect": "Connecter",
+    "connectAnother": "Ajouter un compte",
+    "disconnect": "Déconnecter",
+    "loadFailed": "Vos comptes d’abonnement n’ont pas pu être chargés"
   },
   "modelSources": {
-    "unavailable": "La connexion par abonnement est désactivée sur ce déploiement. Demandez à un administrateur du déploiement de l’activer."
+    "unavailable": "La connexion par abonnement est désactivée sur ce déploiement. Demandez à un administrateur du déploiement de l’activer.",
+    "subscriptions": "Vos abonnements",
+    "organization": "Modèles de l’organisation / clés API",
+    "custom": "Avancé / endpoint personnalisé",
+    "gateway": "Passerelle d’abonnement (endpoint personnalisé)",
+    "subscriptionHint": "Les modèles de ce compte utilisent les instructions et les outils d’AgenticOS dans vos propres chats.",
+    "loading": "Chargement de vos comptes…",
+    "connected": "Connecté",
+    "reconnect": "Reconnecter",
+    "loadFailed": "Vos comptes ou modèles n’ont pas pu être chargés",
+    "model": "Modèle",
+    "chooseModel": "Choisissez un modèle de ce compte",
+    "noModels": "Ce compte n’a encore annoncé aucun modèle. Réessayez une fois la connexion terminée.",
+    "account": "Compte",
+    "accountNumber": "Compte {number}",
+    "usageAndLimits": "Utilisation et limites",
+    "usageUnavailable": "Ce provider n’a communiqué aucune limite d’utilisation pour ce compte.",
+    "usageStale": "Dernière utilisation communiquée — ces valeurs ont pu changer.",
+    "fiveHourWindow": "Fenêtre de 5 heures",
+    "weeklyWindow": "Limite hebdomadaire",
+    "minutesWindow": "Fenêtre de {minutes} minutes",
+    "usageWindow": "Fenêtre d’utilisation",
+    "usageRemaining": "{remaining} restants",
+    "usageConsumed": "Quota utilisé",
+    "usageResets": "Réinitialisation {time}",
+    "usageObserved": "Communiqué {time}. Mis à jour après les réponses du provider.",
+    "refreshUsage": "Actualiser les limites",
+    "usageFailed": "Impossible de mettre à jour les limites. Réessayez l’actualisation.",
+    "dailyWindow": "Limite quotidienne",
+    "hoursWindow": "Fenêtre de {hours} heures"
   },
   "stepUp": {
     "title": "Confirmez que c'est vous",
@@ -31985,6 +33722,42 @@
     }
   },
   "settingsSaveBar": {
-    "saved": "Enregistré"
+    "saved": "Enregistré",
+    "unsaved": "Modifications non enregistrées",
+    "saving": "Enregistrement…",
+    "failed": "Vos modifications n’ont pas été enregistrées. Réessayez.",
+    "discard": "Abandonner",
+    "save": "Enregistrer",
+    "invalid": "Certaines modifications ne sont pas encore valides. Corrigez-les pour enregistrer."
+  },
+  "approvalFeedback": {
+    "savedApproval": "Déjà approuvé : {action}",
+    "savedRejection": "Déjà refusé : {action}",
+    "retryResume": "Réessayer la reprise",
+    "trigger": "Refuser avec un commentaire",
+    "hint": "L’action proposée ne s’exécutera pas. Votre commentaire est enregistré avec le refus.",
+    "batchHint": "Tous les appels listés seront refusés. Laissez une note uniquement sur les appels que vous voulez commenter.",
+    "call": "Appel {number} : {action}",
+    "comment": "Commentaire",
+    "submit": "Refuser et envoyer le commentaire",
+    "rejectAll": "Tout refuser et envoyer les commentaires"
+  },
+  "agentDelegation": {
+    "coding_agent": {
+      "name": "Claude Code et Codex",
+      "description": "Déléguez des tâches de code à Claude Code ou à Codex dans un workspace. Votre agent AgenticOS principal garde la conversation."
+    },
+    "external_acp": {
+      "name": "Autres agents installés",
+      "description": "Déléguez des tâches à Cursor, Qwen Code, Kimi, Hermes ou à un autre agent enregistré. Connectez et configurez séparément l’agent installé."
+    }
+  },
+  "onboardingStatus": {
+    "header": "Prise en main",
+    "completed": "Terminée",
+    "notStarted": "Pas commencée",
+    "inProgress": "En cours",
+    "unknown": "Non disponible",
+    "otherStep": "Configuration"
   }
 }
