@@ -32,6 +32,24 @@ describe("ViewSwitcher", () => {
     expect(onViewChange).toHaveBeenCalledWith("deployment");
   });
 
+  it("says when somebody reaches for a tab, by pointer or by keyboard", async () => {
+    const onViewIntent = vi.fn();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ViewSwitcher
+          views={["me", "org"]}
+          view="me"
+          onViewChange={vi.fn()}
+          onViewIntent={onViewIntent}
+        />
+      </NextIntlClientProvider>,
+    );
+    await userEvent.hover(screen.getByRole("button", { name: "Organization" }));
+    expect(onViewIntent).toHaveBeenLastCalledWith("org");
+    await userEvent.tab();
+    expect(onViewIntent).toHaveBeenLastCalledWith("me");
+  });
+
   it("draws nothing for a reader with one view", () => {
     renderSwitcher(["me"], "me");
     expect(screen.queryByRole("group", { name: "Dashboard view" })).not.toBeInTheDocument();

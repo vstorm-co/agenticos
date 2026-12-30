@@ -19,6 +19,14 @@ interface UseDashboardLayoutResult {
   reset: () => Promise<void>;
 }
 
+/** One view's arrangement as a query, for the page to ask before the view opens. */
+export function dashboardLayoutQuery(orgId: string | null, view: DashboardView) {
+  return {
+    queryKey: qk.dashboard.layout(orgId ?? "current", view),
+    queryFn: () => getLayout(view),
+  };
+}
+
 /**
  * The caller's saved arrangement of one dashboard view in the active organization.
  *
@@ -30,12 +38,10 @@ interface UseDashboardLayoutResult {
 export function useDashboardLayout(view: DashboardView): UseDashboardLayoutResult {
   const queryClient = useQueryClient();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const queryKey = qk.dashboard.layout(activeOrgId ?? "current", view);
+  const query = dashboardLayoutQuery(activeOrgId, view);
+  const { queryKey } = query;
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey,
-    queryFn: () => getLayout(view),
-  });
+  const { data, isLoading, error, refetch } = useQuery(query);
 
   const saveMutation = useMutation({
     // Snapshot the key when the mutation starts, not when onSuccess runs: save,

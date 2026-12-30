@@ -6,7 +6,6 @@ import { TAB_TRIGGER } from "@/components/ui/control-styles";
 import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import type { DashboardView } from "@/lib/dashboard/layouts";
-import { crossfade } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,10 +16,13 @@ export function ViewSwitcher({
   views,
   view,
   onViewChange,
+  onViewIntent,
 }: {
   views: readonly DashboardView[];
   view: DashboardView;
   onViewChange: (view: DashboardView) => void;
+  /** Somebody is reaching for a tab they have not picked yet. */
+  onViewIntent?: (view: DashboardView) => void;
 }) {
   const t = useTranslations("dashboard.views");
   const strip = useRef<HTMLDivElement>(null);
@@ -44,7 +46,9 @@ export function ViewSwitcher({
           key={option}
           type="button"
           aria-pressed={view === option}
-          onClick={() => crossfade(strip.current, () => onViewChange(option))}
+          onClick={() => onViewChange(option)}
+          onPointerEnter={() => onViewIntent?.(option)}
+          onFocus={() => onViewIntent?.(option)}
           className={cn(
             TAB_TRIGGER,
             "max-md:grow",

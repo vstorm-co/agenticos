@@ -94,6 +94,7 @@ function Hero({ title, body, children }: { title: string; body: string; children
   return (
     <section
       aria-label={title}
+      data-ui-card
       className="bg-card flex flex-col rounded-2xl border p-5 lg:col-span-12"
     >
       <WidgetOutline

@@ -1,0 +1,12 @@
+/* While the frames glide underneath, a card is only what it holds. */
+.stage[data-changing] > :nth-child(n + 2) :global([data-ui-card]) {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* What fades out is a picture: nothing in it starts moving again. */
+.over :global(*),
+/* The change above already brought the cards in. */
+.stage[data-changed] :global(.rise-in > *) {
+  animation: none;
+}

@@ -18,7 +18,8 @@ export function DashboardLoading({ sections }: { sections: SectionDef[] }) {
       role="status"
       aria-busy="true"
       aria-label={t("loading")}
-      className={cn(ARRANGED_GRID_CLASS, "animate-pulse motion-reduce:animate-none")}
+      data-dashboard-loading
+      className={ARRANGED_GRID_CLASS}
     >
       {sections
         .flatMap((section) => section.entries)
@@ -33,14 +34,17 @@ function CardShell({ entry }: { entry: LayoutEntry }) {
   return (
     <div
       aria-hidden
+      data-ui-card
       className={cn(
         CARD_SURFACE,
         "@container/widget flex min-h-64 flex-col rounded-2xl p-5",
         SPAN_CLASS[entry.span],
       )}
     >
-      <span className="bg-foreground/[0.07] mb-4 block h-3.5 w-28 rounded" />
-      <WidgetOutline shape={EMPTY_CARDS[entry.widget].shape ?? "list"} fade={false} />
+      <div className="flex flex-1 animate-pulse flex-col motion-reduce:animate-none">
+        <span className="bg-foreground/[0.07] mb-4 block h-3.5 w-28 rounded" />
+        <WidgetOutline shape={EMPTY_CARDS[entry.widget].shape ?? "list"} fade={false} />
+      </div>
     </div>
   );
 }

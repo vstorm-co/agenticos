@@ -109,6 +109,9 @@ Two things are versioned separately from this file and worth knowing about:
   workflow's logs, no longer take a line of their own.
 - **Chat**, **Rooms** and **Inbox** in the navigation show a blinking dot instead of
   a number; pointing at it says how many wait.
+- Going from **Me** to **Organization**, **Group** or **Deployment** on the dashboard
+  keeps the cards' frames: they glide to their new size while only what is in them
+  changes. A view opened before is there at once.
 - Going from one room to the next keeps the screen still: only the name and the
   messages change.
 - **Explore** groups its cards by kind: agents, apps, projects and tables. Its filters,

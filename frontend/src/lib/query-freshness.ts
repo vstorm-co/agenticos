@@ -20,6 +20,8 @@ export const DASHBOARD_STALE_MS = 30 * 60 * 1000;
 export const DASHBOARD_FRESHNESS = {
   refetchOnWindowFocus: true,
   staleTime: DASHBOARD_STALE_MS,
+  // Kept as long as it is fresh, so a view opened before is there at once.
+  gcTime: DASHBOARD_STALE_MS,
   // Hold the last answer while the next one is in flight.
   //
   // A period change is a new query key, so without this `isLoading` is true and

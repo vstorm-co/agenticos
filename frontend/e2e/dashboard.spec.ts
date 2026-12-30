@@ -88,7 +88,7 @@ test.describe("Dashboard", () => {
       await switcher.getByRole("button", { name: "Organization", exact: true }).click();
       const panel = page.locator('[data-dashboard-view="org"]');
       await expect(panel).toBeVisible();
-      await expect(panel).not.toHaveAttribute("data-state", "active");
+      await expect(page.locator("[data-changing]")).toHaveCount(0);
       if (width >= 768) {
         const period = await page
           .getByRole("button", { name: "Period", exact: true })
@@ -103,7 +103,8 @@ test.describe("Dashboard", () => {
         .toBeLessThan(1);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await switcher.getByRole("button", { name: "Me", exact: true }).click();
-      await expect(page.locator('[data-dashboard-view="me"]')).toHaveCSS("animation-name", "none");
+      await expect(page.locator('[data-dashboard-view="me"]')).toBeVisible();
+      await expect(page.locator("[data-changing]")).toHaveCount(0);
       await page.emulateMedia({ reducedMotion: "no-preference" });
     }
   });

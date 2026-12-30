@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { TooltipProvider } from "@/components/ui";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSyncExternalStore, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import DashboardPage from "./page";
 import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
@@ -679,11 +679,21 @@ describe("the view switcher", () => {
 });
 
 describe("dashboard scope motion", () => {
-  function panel(view: string): HTMLElement {
-    const element = document.querySelector(`[data-dashboard-view="${view}"]`);
-    if (!(element instanceof HTMLElement)) throw new Error(`Missing dashboard view ${view}`);
-    return element;
-  }
+  const ready = (view: string) =>
+    waitFor(() => expect(document.querySelector(`[data-dashboard-view="${view}"]`)).not.toBeNull());
+  const pick = (view: string) => userEvent.click(screen.getByText(`dashboard.views.${view}.label`));
+  let played: Element[];
+
+  beforeEach(() => {
+    played = [];
+    Element.prototype.animate = vi.fn(function (this: Element) {
+      played.push(this);
+      return { cancel: vi.fn(), finished: Promise.resolve() } as unknown as Animation;
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
 
   it.each(["me", "org", "group", "deployment"])(
     "keeps the restored %s view still when the page first becomes ready",
@@ -692,54 +702,64 @@ describe("dashboard scope motion", () => {
       groupList = { items: [{ id: "g1", name: "Finance", icon: null, member_count: 3 }], total: 1 };
       params.set("view", view);
       render(<DashboardPage />, { wrapper });
-      await waitFor(() =>
-        expect(document.querySelector(`[data-dashboard-view="${view}"]`)).not.toBeNull(),
-      );
-      expect(panel(view)).not.toHaveAttribute("data-state", "active");
+      await ready(view);
+      expect(played).toEqual([]);
     },
   );
 
-  it("animates an explicit tab change, then settles without replaying child animations", async () => {
+  it("changes softly on a tab, and leaves one page behind", async () => {
     render(<DashboardPage />, { wrapper });
-    await screen.findByText("dashboard.views.org.label");
-    await userEvent.click(screen.getByText("dashboard.views.org.label"));
-    const content = panel("org");
-    expect(content).toHaveAttribute("data-state", "active");
-    expect(content).toHaveAttribute("data-direction", "forward");
-    const child = content.firstElementChild;
-    if (!child) throw new Error("Expected dashboard content after the scope change");
-    // React selects this event because jsdom has no AnimationEvent constructor.
-    fireEvent(child, new Event("webkitAnimationEnd", { bubbles: true }));
-    expect(content).toHaveAttribute("data-state", "active");
-    fireEvent(content, new Event("webkitAnimationEnd", { bubbles: true }));
-    expect(content).toBeInTheDocument();
-    expect(panel("org")).not.toHaveAttribute("data-state", "active");
-    await userEvent.click(screen.getByText("dashboard.views.org.label"));
-    expect(content).not.toHaveAttribute("data-state", "active");
-    await userEvent.click(screen.getByText("dashboard.views.me.label"));
-    expect(panel("me")).toHaveAttribute("data-direction", "back");
+    await ready("me");
+    await pick("org");
+    await ready("org");
+    expect(played.length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelector("[data-changing]")).toBeNull());
+    expect(document.querySelectorAll("[data-dashboard-view]")).toHaveLength(1);
+    played = [];
+    await pick("org");
+    expect(played).toEqual([]);
   });
 
-  it("restores Back and Forward destinations without another entrance", async () => {
+  it("asks what a view needs as its tab is reached for", async () => {
+    auth.isAppAdmin = true;
     render(<DashboardPage />, { wrapper });
-    await screen.findByText("dashboard.views.org.label");
-    await userEvent.click(screen.getByText("dashboard.views.org.label"));
-    expect(panel("org")).toHaveAttribute("data-state", "active");
+    await ready("me");
+    vi.mocked(apiClient.get).mockClear();
+    await userEvent.hover(screen.getByText("dashboard.views.deployment.label"));
+    expect(callsTo("/me/dashboard-layout?view=deployment")).toHaveLength(1);
+    // The deployment's page is never the one that says how to begin.
+    expect(callsTo("/stats/usage")).toHaveLength(0);
+    await userEvent.hover(screen.getByText("dashboard.views.org.label"));
+    expect(callsTo("/me/dashboard-layout?view=org")).toHaveLength(1);
+    expect(callsTo("/stats/usage")).toHaveLength(1);
+  });
+
+  it("shows a view opened before without its outlines", async () => {
+    render(<DashboardPage />, { wrapper });
+    await ready("me");
+    await pick("org");
+    await ready("org");
+    await pick("me");
+    expect(document.querySelector('[data-dashboard-view="me"]')).not.toBeNull();
+    expect(document.querySelector("[data-dashboard-loading]")).toBeNull();
+  });
+
+  it("restores Back and Forward destinations at once", async () => {
+    render(<DashboardPage />, { wrapper });
+    await ready("me");
+    await pick("org");
+    await ready("org");
+    played = [];
     act(() => {
       params.delete("view");
       window.dispatchEvent(new PopStateEvent("popstate"));
       window.dispatchEvent(new Event("dashboard:test-navigation"));
     });
-    expect(panel("me")).not.toHaveAttribute("data-state", "active");
-    act(() => {
-      params.set("view", "org");
-      window.dispatchEvent(new PopStateEvent("popstate"));
-      window.dispatchEvent(new Event("dashboard:test-navigation"));
-    });
-    expect(panel("org")).not.toHaveAttribute("data-state", "active");
+    await ready("me");
+    expect(played).toEqual([]);
   });
 
-  it("animates an explicit group choice without animating a restored group URL", async () => {
+  it("changes softly from one group to another, not on a restored group URL", async () => {
     groupList = {
       items: [
         { id: "g1", name: "Finance", icon: null, member_count: 3 },
@@ -753,13 +773,17 @@ describe("dashboard scope motion", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "dashboard.views.group.pick: Finance" }),
     );
+    played = [];
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Sales" }));
     expect(params.get("group")).toBe("g2");
-    expect(panel("group")).toHaveAttribute("data-state", "active");
-    expect(panel("group")).toHaveAttribute("data-direction", "forward");
+    await ready("group");
+    expect(played.length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelector("[data-changing]")).toBeNull());
+    played = [];
     params.set("group", "g1");
     page.rerender(<DashboardPage />);
-    expect(panel("group")).not.toHaveAttribute("data-state", "active");
+    await ready("group");
+    expect(played).toEqual([]);
   });
 });
 

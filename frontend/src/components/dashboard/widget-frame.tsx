@@ -49,6 +49,7 @@ export function WidgetFrame({
 
   return (
     <Card
+      data-bare={framed ? undefined : ""}
       className={cn(
         "group @container/widget relative flex h-full min-w-0 flex-col shadow-none",
         framed

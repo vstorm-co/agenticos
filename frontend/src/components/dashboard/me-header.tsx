@@ -60,7 +60,9 @@ export function DashboardHeader({
                 month: "long",
               }).format(now)}
           </span>
-          <span className="min-w-0 truncate">{title ?? salutation}</span>
+          <span data-soft-title className="min-w-0 truncate">
+            {title ?? salutation}
+          </span>
         </span>
       }
       actions={actions}

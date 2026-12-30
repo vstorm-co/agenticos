@@ -3,11 +3,13 @@
 import { ChevronDown, ChevronRight, LayoutGrid } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CardContext } from "@/components/dashboard/card-context";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardLoading } from "@/components/dashboard/dashboard-loading";
+import { DashboardStage, type StageHandle } from "@/components/dashboard/dashboard-stage";
 import { GroupTitle } from "@/components/dashboard/group-title";
 import { DashboardHeader } from "@/components/dashboard/me-header";
 import { GroupStart, MeStart, OrgStart } from "@/components/dashboard/nothing-yet";
@@ -24,6 +26,8 @@ import {
   usePermissions,
   useUsageStats,
 } from "@/hooks";
+import { dashboardLayoutQuery } from "@/hooks/use-dashboard-layout";
+import { usageStatsQuery } from "@/hooks/use-usage-stats";
 import { useOrganizations, useRoomsEnabled } from "@/hooks/use-organizations";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import {
@@ -57,7 +61,6 @@ import { BAND_GAP, HEADING_GAP } from "@/lib/dashboard/system";
 import { cn, setUrlParam } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
-import styles from "./dashboard.module.css";
 
 /**
  * The role-aware dashboard, now arrangeable. Three layers decide what renders,
@@ -123,12 +126,11 @@ export default function DashboardPage() {
   const timed = view === "org" || view === "group";
   const period = useMemo(() => parsePeriodParam(timed ? periodParam : null), [timed, periodParam]);
   const [editing, setEditing] = useState(false);
-  const [animatedPanel, setAnimatedPanel] = useState<{
-    key: string;
-    direction: "forward" | "back";
-  } | null>(null);
+  const stage = useRef<StageHandle>(null);
+  const queryClient = useQueryClient();
   useEffect(() => {
-    const restore = () => setAnimatedPanel(null);
+    // Back and Forward bring a page back as it was, with nothing to announce.
+    const restore = () => stage.current?.still();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
@@ -192,23 +194,23 @@ export default function DashboardPage() {
     setUrlParam("period", formatPeriodParam(next));
   };
   const changeView = (next: DashboardView) => {
-    if (next !== view)
-      setAnimatedPanel({
-        key: `${next}:${next === "group" ? (group?.id ?? "") : ""}`,
-        direction: available.indexOf(next) > available.indexOf(view) ? "forward" : "back",
-      });
+    if (next !== view) stage.current?.pick();
     setUrlParam("view", next === fallbackView ? null : next);
   };
+  /** Reads what decides a view's page as somebody reaches for its tab. */
+  const prepareView = (next: DashboardView) => {
+    void queryClient.prefetchQuery(dashboardLayoutQuery(activeOrgId, next));
+    if (next !== "deployment" && can(next === "me" ? Perm.agentsRun : Perm.runsView))
+      void queryClient.prefetchQuery(
+        usageStatsQuery(
+          start,
+          next === "me" ? "own" : "org",
+          next === "group" && group ? { groupId: group.id } : undefined,
+        ),
+      );
+  };
   const changeGroup = (next: string) => {
-    if (next !== group?.id)
-      setAnimatedPanel({
-        key: `group:${next}`,
-        direction:
-          groups.findIndex((entry) => entry.id === next) >
-          groups.findIndex((entry) => entry.id === group?.id)
-            ? "forward"
-            : "back",
-      });
+    if (next !== group?.id) stage.current?.pick();
     setUrlParam("group", next);
   };
 
@@ -230,6 +232,8 @@ export default function DashboardPage() {
           : undefined;
   const settling =
     isLoading || layoutLoading || presentation.pending || (viewParam === "group" && groupsLoading);
+
+  const waiting = settling || undecided;
 
   // What this view may hold at all, before anybody's permissions: Rooms while
   // the organization has them, and in a group's view only what narrows to it.
@@ -322,9 +326,18 @@ export default function DashboardPage() {
     </Button>
   );
   const periodMenu = timed ? (
-    <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+    <div data-soft-title>
+      <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+    </div>
   ) : null;
-  const tabs = <ViewSwitcher views={available} view={view} onViewChange={changeView} />;
+  const tabs = (
+    <ViewSwitcher
+      views={available}
+      view={view}
+      onViewChange={changeView}
+      onViewIntent={prepareView}
+    />
+  );
 
   const first = sourceEntries === null ? PHONE_FIRST[view] : undefined;
   const bands = (
@@ -338,7 +351,7 @@ export default function DashboardPage() {
         return (
           <section key={section.id}>
             {heading ? (
-              <h2>
+              <h2 data-soft-part>
                 <button
                   type="button"
                   onClick={toggleCollapsed}
@@ -432,44 +445,37 @@ export default function DashboardPage() {
           {tabs}
         </div>
       ) : null}
-      {settling || undecided ? (
-        <DashboardLoading sections={settling ? DEFAULT_LAYOUTS[view] : visible} />
-      ) : (
-        <CardContext value={widen}>
-          <div
-            key={panelKey}
-            className={cn(styles.panel, "flex flex-1 flex-col gap-4")}
-            data-state={animatedPanel?.key === panelKey ? "active" : undefined}
-            data-direction={animatedPanel?.key === panelKey ? animatedPanel.direction : undefined}
-            data-dashboard-view={view}
-            onAnimationEnd={(event) => {
-              if (event.target === event.currentTarget) setAnimatedPanel(null);
-            }}
-          >
-            {nothingYet && view === "me" ? (
-              <MeStart period={period} />
-            ) : nothingYet && view === "org" && activeOrgId ? (
-              <OrgStart orgId={activeOrgId} />
-            ) : nothingYet && view === "group" && activeOrgId && group ? (
-              <GroupStart orgId={activeOrgId} group={group} />
-            ) : visible.length === 0 ? (
-              <EmptyState
-                icon={LayoutGrid}
-                title={t("edit.emptyTitle")}
-                cta={{ label: t("edit.customize"), onClick: () => setEditing(true) }}
-                secondaryCta={
-                  storedEntries !== null
-                    ? { label: t("edit.reset"), onClick: () => void resetLayout() }
-                    : undefined
-                }
-              />
-            ) : (
-              bands
-            )}
-            {phone ? customize : null}
-          </div>
-        </CardContext>
-      )}
+      <DashboardStage ref={stage} id={waiting ? `${panelKey}:loading` : panelKey}>
+        {waiting ? (
+          <DashboardLoading sections={settling ? DEFAULT_LAYOUTS[view] : visible} />
+        ) : (
+          <CardContext value={widen}>
+            <div className="flex flex-1 flex-col gap-4" data-dashboard-view={view}>
+              {nothingYet && view === "me" ? (
+                <MeStart period={period} />
+              ) : nothingYet && view === "org" && activeOrgId ? (
+                <OrgStart orgId={activeOrgId} />
+              ) : nothingYet && view === "group" && activeOrgId && group ? (
+                <GroupStart orgId={activeOrgId} group={group} />
+              ) : visible.length === 0 ? (
+                <EmptyState
+                  icon={LayoutGrid}
+                  title={t("edit.emptyTitle")}
+                  cta={{ label: t("edit.customize"), onClick: () => setEditing(true) }}
+                  secondaryCta={
+                    storedEntries !== null
+                      ? { label: t("edit.reset"), onClick: () => void resetLayout() }
+                      : undefined
+                  }
+                />
+              ) : (
+                bands
+              )}
+              {phone ? <div data-soft-part>{customize}</div> : null}
+            </div>
+          </CardContext>
+        )}
+      </DashboardStage>
     </div>
   );
 }
