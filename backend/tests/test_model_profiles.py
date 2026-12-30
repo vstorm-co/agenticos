@@ -410,6 +410,7 @@ class TestProviderCatalog:
             ("cheaper_inference", "https://api.cheaperinference.com/v1/"),
             ("hopscotch", "https://api.hopscotchlabs.ai/v1/"),
             ("voight", "https://gateway.voight.xyz/v1/"),
+            ("nodecode", "https://api.nodecode.ai/v1/"),
             ("trustedrouter", "https://api.trustedrouter.com/v1/"),
             ("xindu", "https://xindu.xyz/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
@@ -434,6 +435,7 @@ class TestProviderCatalog:
             "worldrouter",
             "hopscotch",
             "voight",
+            "nodecode",
             "trustedrouter",
             "xindu",
         }
@@ -459,8 +461,8 @@ class TestProviderCatalog:
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
         assert str(regional.client.base_url) == "https://regional.example/v1/"
-        # TrustedRouter publishes its list, so its key goes with runs only.
-        public = provider == "trustedrouter"
+        # Public catalogs keep the key for runs only.
+        public = provider in {"nodecode", "trustedrouter"}
         assert (LISTINGS[provider].auth_header is None) is public
         assert LISTINGS[provider].auth_template == ("{key}" if public else "Bearer {key}")
         assert CUSTOM_LISTINGS[provider] is not public
