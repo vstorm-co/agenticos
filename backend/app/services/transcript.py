@@ -543,13 +543,10 @@ class TranscriptService:
         """
         if run.conversation_id is None:
             return None
-        # Whoever started the run typed it - unless it ran as a surface's
-        # publisher for a visitor, or a chat account says who instead.
-        author = (
-            None
-            if run.initiated_by_publisher_fallback or run.channel_identity_id is not None
-            else run.user_id
-        )
+        # Whoever started the run typed it, unless it ran as a surface's publisher
+        # for a visitor. A question from a channel names its chat account instead.
+        writer = None if run.initiated_by_publisher_fallback else run.user_id
+        author = None if run.channel_identity_id is not None else writer
         try:
             async with self.db.begin_nested():
                 if prompt or attachments:
@@ -586,7 +583,7 @@ class TranscriptService:
                         run,
                         answer=answer,
                         tool_calls=tool_calls,
-                        parts=_steered_parts(steers, tool_calls, answer, author)
+                        parts=_steered_parts(steers, tool_calls, answer, writer)
                         if steers
                         else None,
                         parked=parked,

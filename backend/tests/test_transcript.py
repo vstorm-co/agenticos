@@ -471,14 +471,15 @@ class TestReadingWhatAnInheritedCallReturned:
 class TestWritingTheTranscript:
     @pytest.mark.parametrize("answer", ["done", ""])
     @pytest.mark.parametrize("visitor", [False, True])
-    async def test_api_corrections_stay_between_the_calls_that_surrounded_them(
-        self, conversations, answer, visitor
+    @pytest.mark.parametrize("account", [None, uuid.uuid4()], ids=["console", "channel"])
+    async def test_corrections_stay_between_the_calls_that_surrounded_them(
+        self, conversations, answer, visitor, account
     ):
         person = uuid.uuid4()
         # The publisher a visitor's run stands in under wrote none of it.
         steer = {"type": "steer"} | ({} if visitor else {"author_user_id": str(person)})
         await TranscriptService(_session()).record(
-            _run(user_id=person, publisher_fallback=visitor),
+            _run(user_id=person, publisher_fallback=visitor, channel_identity_id=account),
             prompt="go",
             answer=answer,
             steers={"earlier-segment": ["urgent"], "one": ["use EUR", "not USD"]},

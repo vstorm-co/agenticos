@@ -345,6 +345,20 @@ it("gives each addition of a replayed turn the person who wrote it", () => {
   ]);
 });
 
+it("gives an addition from a channel the chat account that wrote it", () => {
+  const { parts } = conversationMessageToChatMessage(
+    raw({
+      role: "assistant",
+      parts: [{ type: "steer", text: "In euros" }],
+      steered_by: [
+        { sender: null, sender_gone: false, author: { platform: "slack", username: "ada" } },
+      ],
+    }),
+  );
+
+  expect(parts?.[0]?.steeredBy?.account).toEqual({ platform: "slack", name: "@ada" });
+});
+
 describe("conversationMessagesToChatMessages", () => {
   it("converts a whole history in order", () => {
     const messages = conversationMessagesToChatMessages([

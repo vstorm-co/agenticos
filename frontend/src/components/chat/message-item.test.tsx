@@ -18,7 +18,14 @@ import { ChatScope } from "@/stores/chat-scope";
 import { useWorkingStore } from "@/stores/working-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import type { Agent } from "@/types/agents";
-import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } from "@/types";
+import type {
+  ChannelAccount,
+  ChatMessage,
+  ChatMessageFile,
+  MessagePart,
+  ToolCall,
+  TurnUsage,
+} from "@/types";
 
 // The MCP connections a step is named from. `MessageItem` reads them once per turn
 // and hands them to each step, so a public surface can render the same step without
@@ -668,6 +675,27 @@ describe("the ordered timeline", () => {
     expect(screen.getByText(name)).toBeInTheDocument();
     expect(screen.queryByText("You")).toBeNull();
     expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).toBeNull();
+  });
+
+  it("puts the chat account above what it added from a channel, unless the reader linked it", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const added = (account: ChannelAccount) =>
+      item({
+        parts: [
+          { id: "p-1", type: "steer", content: "use the EU numbers", steeredBy: { account } },
+        ],
+      });
+
+    const { unmount } = added({ platform: "slack", name: "ada" });
+    expect(screen.getByText("ada")).toBeInTheDocument();
+    expect(screen.getByText("Unverified")).toBeInTheDocument();
+    expect(screen.queryByText("You")).toBeNull();
+    unmount();
+
+    added({ platform: "slack", name: "kacper.w", userId: "u-1" });
+    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.queryByText("Unverified")).toBeNull();
+    expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).not.toBeNull();
   });
 
   it("names the delegate that asked, where one did (#1042)", () => {

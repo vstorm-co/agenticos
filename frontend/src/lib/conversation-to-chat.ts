@@ -43,6 +43,13 @@ export interface RawMessageAuthor {
   user_id?: string | null;
 }
 
+/** Who wrote a `steer` entry - see `SteerSender` in the backend schemas. */
+export interface RawSteerSender {
+  sender?: ChatPerson | null;
+  sender_gone?: boolean;
+  author?: RawMessageAuthor | null;
+}
+
 /** One entry of a stored timeline - see `MessagePart` in the backend schemas. */
 export interface RawMessagePart {
   setup_agent_id?: string | null;
@@ -105,7 +112,7 @@ export interface RawMessage {
    */
   parts?: RawMessagePart[] | null;
   /** Who wrote each `steer` entry of `parts`, in their order. */
-  steered_by?: SteerSender[] | null;
+  steered_by?: RawSteerSender[] | null;
   user_rating?: number | null;
   rating_count?: { likes: number; dislikes: number } | null;
   reactions?: ReactionGroup[] | null;
@@ -141,7 +148,7 @@ export function replayStoredParts(
   stored: RawMessagePart[],
   toolCalls: ToolCall[],
   msgId: string,
-  steeredBy: SteerSender[] = [],
+  steeredBy: RawSteerSender[] = [],
 ): MessagePart[] {
   const byId = new Map(toolCalls.map((tc) => [tc.id, tc]));
   const steers = stored.filter((entry) => entry.type === "steer");
@@ -203,7 +210,9 @@ export function replayStoredParts(
       id: `${msgId}-${entry.type}-${index}`,
       type: entry.type,
       content: entry.text,
-      ...(entry.type === "steer" && { steeredBy: steeredBy[steers.indexOf(entry)] }),
+      ...(entry.type === "steer" && {
+        steeredBy: steerSenderFromWire(steeredBy[steers.indexOf(entry)]),
+      }),
     });
   });
   return parts;
@@ -264,6 +273,12 @@ function accountFromWire(author: RawMessageAuthor | null | undefined): ChannelAc
         userId: author.user_id ?? undefined,
       }
     : undefined;
+}
+
+function steerSenderFromWire(by: RawSteerSender | undefined): SteerSender | undefined {
+  return (
+    by && { sender: by.sender, sender_gone: by.sender_gone, account: accountFromWire(by.author) }
+  );
 }
 
 export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {

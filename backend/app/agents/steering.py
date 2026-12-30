@@ -59,6 +59,8 @@ class Steer:
     text: str
     by: ChatPerson | None = None
     """Who wrote it, where that is not the person whose turn it is."""
+    source_id: str | None = None
+    """The chat app's own id for the message, where it came from one."""
     applied: bool = False
 
 
@@ -107,8 +109,10 @@ class SteeringInbox:
         finally:
             self._listeners = [entry for entry in self._listeners if entry is not listener]
 
-    def add(self, text: str, *, by: ChatPerson | None = None) -> Steer:
-        steer = Steer(text=text, by=by)
+    def add(
+        self, text: str, *, by: ChatPerson | None = None, source_id: str | None = None
+    ) -> Steer:
+        steer = Steer(text=text, by=by, source_id=source_id)
         self._steers.append(steer)
         target, words = _session_correction(text)
         for session, listener in self._listeners:
@@ -122,6 +126,10 @@ class SteeringInbox:
         for steer in waiting:
             steer.applied = True
         return waiting
+
+    def applied_sources(self) -> list[str]:
+        """The chat app's ids of the messages a model request has carried."""
+        return [steer.source_id for steer in self._steers if steer.applied and steer.source_id]
 
     def unapplied(self) -> list[str]:
         """What arrived too late for any request - to be sent as a message of its own."""

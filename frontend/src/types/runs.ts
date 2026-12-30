@@ -1,3 +1,4 @@
+import type { RawSteerSender } from "@/lib/conversation-to-chat";
 import type { ReactionGroup, ToolUIVisibilityStamp } from "./chat";
 import type { ChatPerson } from "./conversation";
 
@@ -240,7 +241,7 @@ export interface RunTranscriptMessage {
    */
   parts?:
     | {
-        type: "text" | "thinking" | "tool" | "ask_user";
+        type: "text" | "thinking" | "tool" | "ask_user" | "steer";
         text?: string | null;
         tool_call_id?: string | null;
         question?: string | null;
@@ -248,6 +249,8 @@ export interface RunTranscriptMessage {
         asked_by?: string | null;
       }[]
     | null;
+  /** Who wrote each `steer` entry of `parts`, in their order. */
+  steered_by?: RawSteerSender[] | null;
   tool_calls?:
     | {
         tool_call_id: string;

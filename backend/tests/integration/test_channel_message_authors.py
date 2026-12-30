@@ -6,6 +6,7 @@ one, or where the account is linked to an active member of this organization.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -136,6 +137,24 @@ class _Thread:
         await self.db.flush()
         return message
 
+    async def answer(self, run: AgentRun, added_by: User | None = None) -> None:
+        """The run's answer, with something its asker added on the way."""
+        self.said += 1
+        part = {"type": "steer", "text": "In euros"}
+        if added_by is not None:
+            part["author_user_id"] = str(added_by.id)
+        self.db.add(
+            Message(
+                conversation_id=self.conversation.id,
+                role="assistant",
+                content="Done",
+                run_id=run.id,
+                parts=[part, {"type": "text", "text": "Done"}],
+                created_at=_START + timedelta(minutes=self.said),
+            )
+        )
+        await self.db.flush()
+
     async def read(self, **how) -> list[MessageRead]:
         items, _, _, _ = await ConversationService(self.db).transcript(
             self.conversation.id,
@@ -153,6 +172,19 @@ def _names(message: MessageRead) -> tuple[str | None, str | None]:
         message.sender.name if message.sender else None,
         message.author.display_name if message.author else None,
     )
+
+
+def _added(answers: Sequence[MessageRead]) -> list[tuple[str | None, str | None, uuid.UUID | None]]:
+    """The member, the account and the account's owner each answer's addition names."""
+    return [
+        (
+            by.sender and by.sender.name,
+            by.author and by.author.display_name,
+            by.author and by.author.user_id,
+        )
+        for answer in answers
+        for by in answer.steered_by or []
+    ]
 
 
 class TestTheChat:
@@ -211,6 +243,27 @@ class TestTheChat:
         assert _names(message) == (None, "sam")
         assert message.author is not None and message.author.user_id is None
         assert account.user_id == stranger.id
+
+    async def test_an_addition_names_the_member_or_the_account_that_asked(self, db) -> None:
+        thread = await _Thread.open(db)
+        nora = await _member(db, thread.organization, "Nora Lind")
+        hers = await _account(db, "nora.l", user=nora)
+        ada = await _account(db, "ada", user=None)
+        await thread.answer(await thread.run(hers, user_id=nora.id), added_by=nora)
+        await thread.answer(
+            await thread.run(ada, user_id=thread.owner.id, initiated_by_publisher_fallback=True)
+        )
+        await thread.answer(await thread.run(hers, runs_as_agent=True))
+        gone = await thread.run(ada, runs_as_agent=True)
+        gone.channel_identity_id = None
+        await thread.answer(gone)
+
+        assert _added(await thread.read()) == [
+            ("Nora Lind", None, None),
+            (None, "ada", None),
+            (None, "nora.l", nora.id),
+            (None, None, None),
+        ]
 
     async def test_what_was_typed_in_the_console_names_no_account(self, db) -> None:
         thread = await _Thread.open(db)
@@ -345,6 +398,38 @@ class TestTheRunPanel:
         hidden = await self._asked(thread, run, may_not)
         assert shown(hidden) == [("nora.l", None), ("rita.r", reader.id)]
         assert [q.asked_in_chat and q.asked_in_chat.name for q in hidden] == ["nora.l", "rita.r"]
+
+    @pytest.mark.security
+    async def test_an_addition_names_other_members_only_to_who_may_see_them(self, db) -> None:
+        thread = await _Thread.open(db)
+        reader = await _member(db, thread.organization, "Rita Reader")
+        nora = await _member(db, thread.organization, "Nora Lind")
+        hers = await _account(db, "nora.l", user=nora)
+        own = await _account(db, "rita.r", user=reader)
+        await thread.answer(await thread.run(hers, user_id=nora.id), added_by=nora)
+        await thread.answer(await thread.run(own, user_id=reader.id), added_by=reader)
+        await thread.answer(await thread.run(hers, runs_as_agent=True))
+        run = await thread.run(own, runs_as_agent=True)
+        await thread.answer(run)
+        may_not = AuthContext(
+            user_id=reader.id,
+            organization_id=thread.organization.id,
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
+        )
+
+        assert _added(await self._asked(thread, run)) == [
+            ("Nora Lind", None, None),
+            ("Rita Reader", None, None),
+            (None, "nora.l", nora.id),
+            (None, "rita.r", reader.id),
+        ]
+        assert _added(await self._asked(thread, run, may_not)) == [
+            (None, None, None),
+            ("Rita Reader", None, None),
+            (None, "nora.l", None),
+            (None, "rita.r", reader.id),
+        ]
 
     @pytest.mark.security
     async def test_an_account_linked_after_the_run_gives_no_id_of_the_member(self, db) -> None:

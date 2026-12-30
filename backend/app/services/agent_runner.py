@@ -12446,7 +12446,8 @@ class AgentRunnerService:
     async def transcript_askers(
         self, ctx: AuthContext, run: AgentRun, messages: Sequence[Message | MessageRead]
     ) -> dict[UUID, dict[str, Any]]:
-        """Who asked each question of a transcript, as the run list's "Asked by" names them.
+        """Who asked each question of a transcript, as the run list's "Asked by" names them,
+        and who added to an answer while it was written.
 
         The account that signed the turn, as the chat shows it. A turn that no
         account signed belongs to whoever its run names: the person it ran as, the
@@ -12459,17 +12460,22 @@ class AgentRunnerService:
         A reader without `members:view` gets no other member's name: a signed turn
         then gets an entry that takes away its `sender`, and the channel account of
         a member with it. An unsigned turn keeps the account without the id of the
-        member who linked it. Their own questions keep all of it.
+        member who linked it. Their own questions keep all of it. The same holds for
+        what somebody added to an answer.
         """
-        questions = [m for m in messages if isinstance(m, Message) and m.role == "user"]
-        if run.conversation_id is None or not questions:
+        rows = [m for m in messages if isinstance(m, Message)]
+        if run.conversation_id is None or not rows:
             return {}
+        questions = [m for m in rows if m.role == "user"]
         conversations = ConversationService(self.db)
-        await conversations.name_senders(questions, run.conversation_id)
+        await conversations.name_senders(rows, run.conversation_id)
         await conversations.attach_authors(questions)
         sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
         named: defaultdict[UUID, dict[str, Any]] = defaultdict(dict)
         if not sees_members:
+            for m in rows:
+                if added := getattr(m, "steered_by", None):
+                    named[m.id]["steered_by"] = [by.without_members(ctx.user_id) for by in added]
             for m in questions:
                 sender = getattr(m, "sender", None)
                 account = getattr(m, "author", None)

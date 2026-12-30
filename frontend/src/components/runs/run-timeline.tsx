@@ -14,6 +14,7 @@ import { CopyButton } from "@/components/chat/copy-button";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { MessageCost } from "@/components/chat/message-cost";
+import { useSteerAuthor } from "@/components/chat/use-steer-author";
 import { surfaceLabel } from "@/components/runs/surface-icon";
 import { AddToDatasetButton } from "@/components/datasets/add-to-dataset-button";
 import { FileCard, FileViewer } from "@/components/files";
@@ -28,7 +29,7 @@ import { isRenderSafeImage, suffixOf } from "@/lib/file-kinds";
 import { glideOrJump } from "@/lib/motion";
 import { cn, formatDateTime } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
-import type { ChatMessage, ChatMessageFile, ToolCall } from "@/types";
+import type { ChatMessage, ChatMessageFile, SteerSender, ToolCall } from "@/types";
 import type { RunTranscriptMessage } from "@/types/runs";
 import { StandaloneRunTimeline } from "./standalone-run-timeline";
 
@@ -377,6 +378,8 @@ function TimelineTurn({
                 <div className="font-medium">{t("answered")}</div>
                 <div className="text-foreground/80 whitespace-pre-wrap">{part.answer}</div>
               </div>
+            ) : part.type === "steer" ? (
+              <Addition key={part.id} text={part.content ?? ""} by={part.steeredBy} />
             ) : (
               // Rendered, not printed. This is the same text the chat shows
               // through `MarkdownContent`, and it was coming out here as raw
@@ -419,6 +422,26 @@ function TimelineTurn({
         </div>
       )}
     </li>
+  );
+}
+
+/** What somebody sent into the run while it worked, under their name: not the agent's words. */
+function Addition({ text, by }: { text: string; by?: SteerSender }) {
+  const { name, unverified } = useSteerAuthor(by);
+  return (
+    <div className="border-foreground/10 space-y-1 border-l pl-3">
+      <div className="flex min-w-0 items-center gap-1.5 text-xs">
+        <span className="text-foreground min-w-0 font-medium break-words">{name}</span>
+        {unverified && (
+          <Badge variant="outline" className="shrink-0">
+            {unverified}
+          </Badge>
+        )}
+      </div>
+      <CopyablePanel text={text}>
+        <div className="text-sm whitespace-pre-wrap">{text}</div>
+      </CopyablePanel>
+    </div>
   );
 }
 

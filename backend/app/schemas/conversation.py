@@ -440,10 +440,22 @@ class ChatPerson(BaseSchema):
 
 
 class SteerSender(BaseSchema):
-    """Who added a `steer`. With neither field set, nobody knows whose words they are."""
+    """Who added a `steer`. With no field set, nobody knows whose words they are."""
 
     sender: ChatPerson | None = None
     sender_gone: bool = Field(default=False, description="Their account no longer exists")
+    author: MessageAuthor | None = Field(
+        default=None,
+        description="The chat account that wrote it, where it came from a channel and no member is known to have",
+    )
+
+    def without_members(self, reader: UUID | None) -> SteerSender:
+        """The same for a reader who may not see the members, `reader` themself aside."""
+        if self.sender is not None and self.sender.user_id != reader:
+            return SteerSender()
+        if self.author is not None and self.author.user_id != reader:
+            return SteerSender(author=self.author.model_copy(update={"user_id": None}))
+        return self
 
 
 class MessageReplyRef(BaseSchema):

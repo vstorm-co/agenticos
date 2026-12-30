@@ -153,6 +153,35 @@ describe("who asked", () => {
     expect(screen.getByTitle("Asked in Slack by ada (unverified), through Helper")).toBeVisible();
   });
 
+  it("puts the name of whoever added to the run above their words, apart from the agent's", () => {
+    serve({
+      items: [
+        turn({
+          parts: [
+            { type: "steer", text: "Use the **EU** numbers" },
+            { type: "steer", text: "And round them" },
+            { type: "steer", text: "Thanks" },
+            { type: "text", text: "Here they are." },
+          ],
+          steered_by: [
+            { sender: person("u-nora", "Nora Lind") },
+            { author: { platform: "slack", display_name: "ada" } },
+            {},
+          ],
+        }),
+      ],
+    });
+
+    renderTimeline();
+
+    const above = (words: string) =>
+      screen.getByText(words).parentElement!.previousElementSibling?.textContent;
+    expect(above("Use the **EU** numbers")).toBe("Nora Lind");
+    expect(above("And round them")).toBe("adaUnverified");
+    expect(above("Thanks")).toBe("Someone in this chat");
+    expect(above("Here they are.")).toBeUndefined();
+  });
+
   it.each([
     ["a visitor", { asked_by_visitor: true }, /^Anonymous participant/],
     ["a member who left", { sender_gone: true }, /^A former member/],

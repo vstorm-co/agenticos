@@ -1715,10 +1715,7 @@ class ConversationService:
                 posts, organization_id=conversation.organization_id, linked=linked
             )
         for msg, account in posts:
-            author = MessageAuthor.model_validate(account)
-            if account.user_id not in linked:
-                author = author.model_copy(update={"user_id": None})
-            msg.author = author  # ty: ignore[missing-attribute]
+            msg.author = _account_as_author(account, linked)  # ty: ignore[missing-attribute]
             member = members.get(msg.id)
             if member is not None:
                 msg.sender = ChatPerson.of(member)  # ty: ignore[missing-attribute]
@@ -1826,7 +1823,8 @@ class ConversationService:
 
         One stored without its writer was the asker's: only they could add to a turn
         outside a room. A chat several people share, or one forked from a room, does
-        not say whose it was, so there it stays unnamed.
+        not say whose it was, so there it stays unnamed. A run from a channel does say:
+        the chat account that asked is the only one that can add to it.
         """
         answers = [
             (msg, stored)
@@ -1841,19 +1839,39 @@ class ConversationService:
         ]
         if not answers:
             return
-        askers: dict[UUID, agent_run_repo.RunStarter] = {}
-        if not several_people and not getattr(conversation, "source_room_ids", None):
-            askers = await agent_run_repo.run_starters(
-                self.db,
-                organization_id=conversation.organization_id,
-                run_ids={msg.run_id for msg, stored in answers if msg.run_id and None in stored},
-            )
+        askers = await agent_run_repo.run_starters(
+            self.db,
+            organization_id=conversation.organization_id,
+            run_ids={msg.run_id for msg, stored in answers if msg.run_id and None in stored},
+        )
+        accounts = await conversation_repo.authors_of(
+            self.db, [a.channel_identity_id for a in askers.values() if a.channel_identity_id]
+        )
+        linked = await member_repo.get_active_ids(
+            self.db,
+            organization_id=conversation.organization_id,
+            user_ids=[one.user_id for one in accounts.values() if one.user_id is not None],
+        )
+        only_the_asker = not several_people and not getattr(conversation, "source_room_ids", None)
 
         def writer(msg: Message, stored: object) -> UUID | None:
             if stored is not None:
                 return UUID(str(stored))
-            asker = askers.get(msg.run_id) if msg.run_id else None
+            asker = askers.get(msg.run_id) if msg.run_id and only_the_asker else None
             return None if asker is None or asker.for_a_visitor else asker.user_id
+
+        def unnamed(msg: Message, stored: object) -> SteerSender:
+            if stored is not None:
+                return SteerSender(sender_gone=True)
+            asker = askers.get(msg.run_id) if msg.run_id else None
+            account = (
+                accounts.get(asker.channel_identity_id)
+                if asker is not None and asker.channel_identity_id is not None
+                else None
+            )
+            return SteerSender(
+                author=None if account is None else _account_as_author(account, linked)
+            )
 
         written = [(msg, [(writer(msg, one), one) for one in stored]) for msg, stored in answers]
         people = await conversation_repo.users_by_id(
@@ -1864,7 +1882,7 @@ class ConversationService:
             for who, stored in entries:
                 person = None if who is None else people.get(who)
                 named.append(
-                    SteerSender(sender_gone=stored is not None)
+                    unnamed(msg, stored)
                     if person is None
                     else SteerSender(sender=ChatPerson.of(person))
                 )
@@ -2936,7 +2954,8 @@ class ConversationService:
         the room.
 
         `for_model` omits refused turns before pagination and removes quoted
-        reply excerpts; the console keeps its complete transcript.
+        reply excerpts and the names chat accounts gave themselves; the console
+        keeps its complete transcript.
 
         The cost is summed over every turn, not over the page asked for, and is
         `None` where nothing in the thread was ever measured. The last field says
@@ -2966,13 +2985,7 @@ class ConversationService:
         await self._attach_senders(items, conversation)
         if for_model:
             return (
-                await self.shown_calls(
-                    [
-                        MessageRead.model_validate(msg).model_copy(update={"reply_to": None})
-                        for msg in items
-                    ],
-                    ctx,
-                ),
+                await self.shown_calls([_for_a_model(msg) for msg in items], ctx),
                 total,
                 await self._cost(conversation_id),
                 conversation.requires_rooms,
@@ -3444,6 +3457,19 @@ class ConversationService:
 def _a_persons_turn(message: Message) -> bool:
     """A turn somebody typed in the console - not an answer, not a chat account's."""
     return message.role == "user" and getattr(message, "channel_identity_id", None) is None
+
+
+def _for_a_model(message: Message) -> MessageRead:
+    """A row without the excerpt it quotes or the name a chat account gave itself."""
+    read = MessageRead.model_validate(message)
+    added = read.steered_by and [by.model_copy(update={"author": None}) for by in read.steered_by]
+    return read.model_copy(update={"reply_to": None, "steered_by": added})
+
+
+def _account_as_author(account: ChannelIdentity, linked: Collection[UUID]) -> MessageAuthor:
+    """The chat account as a reader gets it, with its owner's id only for one of `linked`."""
+    author = MessageAuthor.model_validate(account)
+    return author if account.user_id in linked else author.model_copy(update={"user_id": None})
 
 
 _EXCERPT_CHARS = 280

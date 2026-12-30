@@ -3052,10 +3052,12 @@ class RunStarter(NamedTuple):
         user_id: The person it ran as, or `None` where it ran as nobody.
         for_a_visitor: It ran as its surface's publisher for somebody who is not
             signed in, so `user_id` did not ask.
+        channel_identity_id: The chat account that asked, for a run from a channel.
     """
 
     user_id: UUID | None
     for_a_visitor: bool
+    channel_identity_id: UUID | None = None
 
 
 async def run_starters(
@@ -3065,11 +3067,16 @@ async def run_starters(
     if not run_ids:
         return {}
     rows = await db.execute(
-        select(AgentRun.id, AgentRun.user_id, AgentRun.initiated_by_publisher_fallback).where(
-            AgentRun.organization_id == organization_id, AgentRun.id.in_(run_ids)
-        )
+        select(
+            AgentRun.id,
+            AgentRun.user_id,
+            AgentRun.initiated_by_publisher_fallback,
+            AgentRun.channel_identity_id,
+        ).where(AgentRun.organization_id == organization_id, AgentRun.id.in_(run_ids))
     )
-    return {run_id: RunStarter(user_id, visitor) for run_id, user_id, visitor in rows}
+    return {
+        run_id: RunStarter(user_id, visitor, account) for run_id, user_id, visitor, account in rows
+    }
 
 
 def chat_account_name(identity: ChannelIdentity) -> str:

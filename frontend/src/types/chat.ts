@@ -320,10 +320,12 @@ export interface MessagePart {
   steeredBy?: SteerSender;
 }
 
-/** Who added a message to a running turn. With neither set, nobody knows who. */
+/** Who added a message to a running turn. With none set, nobody knows who. */
 export interface SteerSender {
   sender?: ChatPerson | null;
   sender_gone?: boolean;
+  /** The chat account that wrote it, where no member is known to have. */
+  account?: ChannelAccount;
 }
 
 export type ChartType = "line" | "bar" | "pie" | "area" | "scatter";

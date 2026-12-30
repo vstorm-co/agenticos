@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
@@ -28,7 +29,6 @@ import { cn } from "@/lib/utils";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import type { DelegateRef } from "@/lib/delegations";
 import { toolStep, type McpServerRef } from "@/lib/tool-steps";
-import { useAuthStore } from "@/stores/auth-store";
 import type { MessagePart, MessageReply, SteerSender, ToolCall } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { AgentSteps } from "./agent-step";
@@ -49,6 +49,7 @@ import { WorkflowRunCard } from "./workflow-run-card";
 import { TurnVisuals } from "./visual-panel";
 import { ChartMessage, parseChartResult } from "./chart-message";
 import { PersonFace } from "./person-face";
+import { useSteerAuthor } from "./use-steer-author";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
 import { reasoningHeadline, useTurnElapsed, WorkFold } from "./work-fold";
@@ -454,11 +455,8 @@ function PartialText({
  * the agent had taken.
  */
 export function SteerBlock({ text, by }: { text: string; by?: SteerSender }) {
-  const t = useTranslations("chat");
   const compact = useInChatScope();
-  const me = useAuthStore((state) => state.user?.id);
-  const sender = by?.sender ?? null;
-  const own = sender !== null && sender.user_id === me;
+  const { own, sender, name, unverified } = useSteerAuthor(by);
   return (
     <div className="flex flex-col items-end gap-2 py-2">
       <div className="flex flex-row-reverse items-center gap-2">
@@ -484,10 +482,13 @@ export function SteerBlock({ text, by }: { text: string; by?: SteerSender }) {
             compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
           )}
         >
-          {own
-            ? t("rail.you")
-            : (sender?.name ?? t(by?.sender_gone ? "rail.formerMember" : "rail.someone"))}
+          {name}
         </span>
+        {unverified && (
+          <Badge variant="outline" className="shrink-0">
+            {unverified}
+          </Badge>
+        )}
       </div>
       <div className="max-w-[85%]">
         <BubbleVoiceProvider value={{ kind: own ? "self" : "person" }}>
