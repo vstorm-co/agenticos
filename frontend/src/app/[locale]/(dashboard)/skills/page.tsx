@@ -1,19 +1,16 @@
 "use client";
 
 import { useListSize } from "@/hooks/use-list-size";
-import { FilterChip } from "@/components/ui/filter-chip";
-import { FILTER_CONTROL } from "@/components/ui/control-styles";
-
 import { useState } from "react";
 import {
   BookOpen,
-  ChevronDown,
   FolderGit2,
   Library,
-  ListFilter,
   Lock,
   Plus,
   Upload,
+  ArrowDownWideNarrow,
+  Shapes,
 } from "lucide-react";
 
 import { ListFilters } from "@/components/ui/list-filters";
@@ -24,6 +21,7 @@ import { ImportSkillPackageDialog } from "@/components/skills/import-skill-packa
 import { CreateSkillDialog } from "@/components/skills/create-skill-dialog";
 import { SkillGalleryDialog } from "@/components/skills/skill-gallery-dialog";
 import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
+import { LabelFilter } from "@/components/agents/label-filter";
 import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu";
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
@@ -32,17 +30,16 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   ListCard,
   ListCardEmpty,
   PAGE_SIZE,
   Pager,
   SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   useDebounced,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
@@ -56,6 +53,7 @@ import { useTranslations } from "next-intl";
 export default function SkillsPage() {
   const [selectedSkill, skillView] = useUrlOverlay("skill");
   const t = useTranslations("pages.skills");
+  const tSkills = useTranslations("skills");
   const tPackage = useTranslations("skills.package");
   const tGitHub = useTranslations("skills.github");
   const tc = useTranslations("common");
@@ -104,13 +102,6 @@ export default function SkillsPage() {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || selectedCategories.length > 0 || groupId !== null;
-
-  function toggleCategory(entry: string) {
-    setSelectedCategories((picked) =>
-      picked.includes(entry) ? picked.filter((one) => one !== entry) : [...picked, entry],
-    );
-    setPage(0);
-  }
 
   const isBusy = isLoading || isLoadingPermissions;
   useListSize("skill", isBusy || error || isFiltering ? undefined : total);
@@ -190,104 +181,49 @@ export default function SkillsPage() {
           Number(arrange !== "none")
         }
       >
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs" aria-hidden>
-            {t("arrangeBy")}
-          </span>
-          <ArrangeMenu
-            fullLabel
-            value={arrange}
-            onChange={(next) => {
-              setArrangeParam(next === "none" ? null : next);
-              setPage(0);
-            }}
-          />
-        </div>
-        <div className="flex flex-col gap-3">
-          {/* A menu of checkboxes rather than a chip row: shelves are
-                  additive - "devops or data" is a sensible question - and a
-                  row of twenty chips is a wall where a count is a summary.
-                  It appears only once somebody has categorized something -
-                  a filter over one shelf filters nothing. */}
-          <div className="grid grid-cols-1 gap-2">
-            {categories.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  {/* Drawn like every other filter in the console - the
-                          agents' label filters and the selects beside them. */}
-                  <Button variant="outline" className={FILTER_CONTROL}>
-                    <ListFilter
-                      className="size-3.5 shrink-0 opacity-70"
-                      strokeWidth={1.75}
-                      aria-hidden
-                    />
-                    {selectedCategories.length === 0
-                      ? t("allCategories")
-                      : selectedCategories.length === 1
-                        ? categoryLabel(selectedCategories[0]!)
-                        : t("categoryCount", { count: selectedCategories.length })}
-                    <ChevronDown className="h-4 w-4 opacity-60" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {categories.map((entry) => (
-                    <DropdownMenuCheckboxItem
-                      key={entry}
-                      checked={selectedCategories.includes(entry)}
-                      onCheckedChange={() => toggleCategory(entry)}
-                      // Picking several is the point; the menu staying open
-                      // is what makes it a multi-select rather than a detour.
-                      onSelect={(event) => event.preventDefault()}
-                    >
-                      {categoryLabel(entry)}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                  {selectedCategories.length > 0 && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          setSelectedCategories([]);
-                          setPage(0);
-                        }}
-                      >
-                        {t("clearFilter")}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground text-xs">{t("sort")}</span>
-            <FilterChip
-              active={sort === "name"}
-              onClick={() => {
-                setSort("name");
-                setPage(0);
-              }}
-            >
-              {t("name")}
-            </FilterChip>
-            <FilterChip
-              active={sort === "updated"}
-              onClick={() => {
-                setSort("updated");
-                setPage(0);
-              }}
-            >
-              {t("recentlyUpdated")}
-            </FilterChip>
-          </div>
-        </div>
+        <ArrangeMenu
+          value={arrange}
+          onChange={(next) => {
+            setArrangeParam(next === "none" ? null : next);
+            setPage(0);
+          }}
+        />
+        <LabelFilter
+          icon={Shapes}
+          options={categories}
+          selected={selectedCategories}
+          onChange={(next) => {
+            setSelectedCategories(next);
+            setPage(0);
+          }}
+          labelOf={categoryLabel}
+          ariaLabel={tSkills("category")}
+          allLabel={t("allCategories")}
+          countLabel={(count) => t("categoryCount", { count })}
+          clearLabel={t("clearFilter")}
+        />
+        <GroupFilter
+          value={groupId}
+          onChange={(next) => {
+            setGroupId(next);
+            setPage(0);
+          }}
+        />
+        <Select
+          value={sort}
+          onValueChange={(value) => {
+            setSort(value as typeof sort);
+            setPage(0);
+          }}
+        >
+          <SelectTrigger icon={ArrowDownWideNarrow} aria-label={t("sort")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="name">{t("name")}</SelectItem>
+            <SelectItem value="updated">{t("recentlyUpdated")}</SelectItem>
+          </SelectContent>
+        </Select>
       </ListFilters>
     </div>
   );

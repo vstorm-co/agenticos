@@ -266,10 +266,10 @@
     "mine": "Moje działy",
     "organization": "Cała organizacja",
     "search": "Szukaj wszystkiego",
-    "types": "Wszystkie typy",
-    "department": "Wszystkie działy",
-    "category": "Wszystkie kategorie",
-    "tag": "Wszystkie tagi",
+    "types": "Typ",
+    "department": "Dział",
+    "category": "Kategoria",
+    "tag": "Tag",
     "clear": "Wyczyść filtry",
     "failed": "Nie udało się wczytać katalogu.",
     "noPins": "Przypnij coś, aby widzieć to tutaj i w menu bocznym.",
@@ -283,7 +283,8 @@
       "app": "Aplikacje",
       "project": "Projekty",
       "table": "Tabele"
-    }
+    },
+    "every": "Wszystkie"
   },
   "nav": {
     "rooms": "Pokoje",
@@ -3847,7 +3848,7 @@
       "impersonationNoticeToggle": "Wysyłaj e-mail, gdy administrator działa jako dana osoba",
       "impersonationNoticeToggleHint": "Wysyłany raz, przy rozpoczęciu, z nazwą administratora. Wyłączony - jedynym zapisem jest ślad audytu.",
       "searchOrganizations": "Szukaj po nazwie, slugu lub właścicielu…",
-      "filterByKind": "Filtruj według rodzaju",
+      "filterByKind": "Rodzaj",
       "kindAll": "Wszystkie organizacje",
       "kindPersonal": "Osobiste",
       "kindTeam": "Zespołowe",
@@ -3940,9 +3941,9 @@
       "duplicate": "Duplikuj",
       "eachPublishFreezesSpec": "Każda publikacja zamraża spec. Runy zapisują wersję, więc to, co agent zrobił w zeszły wtorek, da się wyjaśnić po tuzinie edycji. Przywrócenie publikuje nową wersję skopiowaną ze starej - oś czasu pokazuje, że nastąpił rollback, zamiast udawać, że złej wersji nigdy nie było.",
       "environments": "Środowiska",
-      "filterByStatus": "Filtruj według statusu",
-      "filterByCategory": "Filtruj według kategorii",
-      "filterByTag": "Filtruj według tagu",
+      "filterByStatus": "Status",
+      "filterByCategory": "Kategoria",
+      "filterByTag": "Tag",
       "allCategories": "Wszystkie kategorie",
       "categoryCount": "{count, plural, one {1 kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
       "allTags": "Wszystkie tagi",
@@ -4799,7 +4800,7 @@
       "activity": "Aktywność",
       "activity2": "Aktywność",
       "agentOrTask": "Agent lub zadanie",
-      "agentFilter": "Filtruj według agenta",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Tutaj pojawią się prośby wymagające Twojej decyzji.",
       "answered": "Odpowiedzieli",
       "anyAgent": "Wszyscy agenci",
@@ -4859,7 +4860,7 @@
       "messagesCount": "{count, plural, one {1 wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}}",
       "milliseconds": "{ms} ms",
       "model": "Model",
-      "modelFilter": "Filtruj według modelu",
+      "modelFilter": "Model",
       "modelRunHadNo": "Model w tym runie nie miał ceny, więc to wartość minimalna",
       "toolArgsRepaired": "{count, plural, one {Naprawiono błędne argumenty jednego wywołania narzędzia zamiast je ponawiać} few {Naprawiono błędne argumenty # wywołań narzędzi zamiast je ponawiać} many {Naprawiono błędne argumenty # wywołań narzędzi zamiast je ponawiać} other {Naprawiono błędne argumenty # wywołań narzędzi zamiast je ponawiać}}",
       "cacheSplit": "Z wejścia {read, number} odczytanych z cache dostawcy i {write, number} do niego zapisanych - wyceniane osobno",
@@ -4893,7 +4894,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Osoba",
       "askedByColumn": "Osoba pytająca",
-      "personFilter": "Filtruj według osoby",
+      "personFilter": "Osoba",
       "previousRun": "Poprzedni run",
       "problemsOnly": "Problemy",
       "partialOnly": "Odpowiedzi częściowe",
@@ -4903,7 +4904,7 @@
       "ratedDown": "Łapka w dół",
       "ratedDownCount": "{count, plural, one {Łapka w dół raz} few {Łapka w dół # razy} many {Łapka w dół # razy} other {Łapka w dół # razy}}",
       "ratedUp": "Łapka w górę",
-      "ratingFilter": "Filtruj według oceny",
+      "ratingFilter": "Ocena",
       "reasoning": "Rozumowanie",
       "recordWasTrimmed": "Ten zapis został przycięty do limitu rozmiaru - wiadomości, a może i schematy argumentów, zostały pominięte.",
       "reject": "Odrzuć",
@@ -4950,13 +4951,13 @@
       "spendWindow": "Wydatki",
       "started": "Rozpoczęto",
       "status": "Status",
-      "statusFilter": "Filtruj według statusu",
+      "statusFilter": "Status",
       "typeFilter": "Typ",
       "anyType": "Wszystko",
       "surface": "Powierzchnia",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Filtruj według powierzchni",
+      "surfaceFilter": "Powierzchnia",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -4988,7 +4989,7 @@
       "turnsInRun": "{count, plural, one {1 tura} few {# tury} many {# tur} other {# tury}}",
       "unpricedRuns": "{count, plural, one {1 run} few {# runy} many {# runów} other {# runu}} w tym wierszu nie dało się wycenić - koszt to wartość minimalna.",
       "version": "wersja",
-      "versionFilter": "Filtruj według wersji",
+      "versionFilter": "Wersja",
       "versionStripCouldNot": "Nie udało się odczytać podsumowania wersji",
       "versionsCaption": "Ostatnie 30 dni, więc wersja może pokazywać mniej runów niż cała historia w tabeli poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. Runy obejmują to, co ta wersja zrobiła jako delegat.",
       "versionsTitle": "Według wersji",
@@ -5032,7 +5033,7 @@
         "missedTokens": "Tokeny z cache pominięte"
       },
       "modalityVoice": "Rozmowa głosowa",
-      "modalityFilter": "Filtruj według rodzaju",
+      "modalityFilter": "Rodzaj",
       "anyModality": "Dowolny rodzaj",
       "modalityText": "Tekst",
       "modalityVoiceCalls": "Rozmowy głosowe",
@@ -5066,7 +5067,7 @@
       "evalCaseGradedTitle": "Sędzia ocenia przypadek runu ewaluacji",
       "evalCaseGradedBody": "Ten run to sędzia oceniający jedną odpowiedź runu ewaluacji, który nie zapisuje rozmowy. Odpowiedź, ocena i uzasadnienie sędziego są w runie ewaluacji.",
       "grading": "Ocena: {input}",
-      "sourceFilter": "Filtruj według pochodzenia",
+      "sourceFilter": "Pochodzenie",
       "anySource": "Dowolne pochodzenie",
       "sourceConversations": "Rozmowy",
       "sourceEvaluation": "Poprawianie i ewaluacje",
@@ -5434,7 +5435,7 @@
       "catalog": "Tabele",
       "shownCount": "{count, plural, one {1 tabela} few {# tabele} many {# tabel} other {# tabeli}}",
       "searchPlaceholder": "Szukaj tabel…",
-      "shownFilter": "Które tabele",
+      "shownFilter": "Pokaż",
       "shown": {
         "live": "Aktywne tabele",
         "all": "Także zarchiwizowane"
@@ -5596,7 +5597,7 @@
         "restore": "Przywróć"
       },
       "home": {
-        "tabsLabel": "Czyje tabele",
+        "tabsLabel": "Właściciel",
         "scope": {
           "all": "Wszystkie tabele",
           "mine": "Moje",
@@ -5901,7 +5902,7 @@
       "nothingMatches": "Nic nie pasuje",
       "noWorkflowHereMatches": "Żaden workflow tutaj nie ma tego statusu.",
       "clearFilter": "Wyczyść filtr",
-      "filterByStatus": "Filtruj według statusu",
+      "filterByStatus": "Status",
       "filter": {
         "all": "Dowolny status",
         "draft": "Robocze",
@@ -6028,9 +6029,9 @@
       "deleteTitle": "Usunąć {name}?",
       "deleteDescription": "Jego wersje, runy i udostępnienia znikną razem z nim i nie da się tego cofnąć. Workflow z trwającymi runami nie zostanie usunięty.",
       "searchPlaceholder": "Szukaj workflow",
-      "filterByTag": "Filtruj po tagu",
+      "filterByTag": "Tag",
       "allTags": "Wszystkie tagi",
-      "sortBy": "Sortuj workflow",
+      "sortBy": "Sortowanie",
       "sort": {
         "edited": "Ostatnio edytowane",
         "name": "Nazwa",
@@ -8646,7 +8647,7 @@
     "sortByModified": "Według zmiany",
     "sortByName": "Według nazwy",
     "sortBySize": "Według rozmiaru",
-    "sortFiles": "Sortuj pliki",
+    "sortFiles": "Sortowanie",
     "table": {
       "actions": "Akcje",
       "address": "Adres",
@@ -8693,7 +8694,7 @@
       "searchPlaceholder": "Szukaj w każdym folderze",
       "source": "Źródło",
       "stored": "zapisane",
-      "whoPutItThere": "Kto to tam umieścił",
+      "whoPutItThere": "Dodane przez",
       "shelf": {
         "label": "Rodzaj pliku",
         "all": "Wszystkie",
@@ -10483,7 +10484,7 @@
     "connected": "Podłączony",
     "connectedForOrg": "{name} jest teraz dostępny dla agentów tej organizacji.",
     "connectedForYou": "{name} jest podłączony dla Twojego asystenta.",
-    "connectionState": "Stan połączenia",
+    "connectionState": "Połączenie",
     "couldNotDisconnect": "Nie udało się odłączyć",
     "couldNotSaveServer": "Nie udało się zapisać serwera",
     "couldNotSaveTool": "Nie udało się zapisać wyboru narzędzi",
@@ -14961,7 +14962,9 @@
     "allTasksDone": "Wszystkie zadania zrobione",
     "fileCount": "{count, plural, =0 {Brak plików} one {# plik} few {# pliki} other {# plików}}",
     "addFile": "Dodaj plik",
-    "openFiles": "Otwórz pliki"
+    "openFiles": "Otwórz pliki",
+    "project": "Projekt",
+    "filterEvery": "Wszystkie"
   },
   "voiceGlow": {
     "title": "Animacja dyktowania",
@@ -16300,7 +16303,7 @@
     "openWorkflow": "Otwórz workflow",
     "liveOnlyCurrent": "Dane na żywo są dostępne tylko w bieżącej wersji.",
     "openCurrent": "Otwórz bieżącą",
-    "filterByAgent": "Filtruj według agenta",
+    "filterByAgent": "Agent",
     "everyAgent": "Wszystkie agenty",
     "environmentBadge": "Opublikowano z tego środowiska",
     "actions": {
@@ -16362,7 +16365,7 @@
     "unarchive": "Przywróć",
     "archivedBadge": "Zarchiwizowany",
     "statusPublished": "Opublikowany",
-    "shownFilter": "Które aplikacje",
+    "shownFilter": "Pokaż",
     "shown": {
       "live": "Aktywne aplikacje",
       "all": "Także zarchiwizowane"
@@ -17630,7 +17633,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Filtruj po grupie",
+      "label": "Grupa",
       "every": "Wszystkie grupy",
       "nothingShared": "Nic tutaj nie jest jeszcze udostępnione grupie {name}",
       "nothingSharedHint": "Udostępnij coś grupie z panelu Udostępnianie albo dodaj kilka rzeczy naraz ze strony grupy."
@@ -33419,8 +33422,7 @@
     "settingsHint": "Zmień nazwę pokoju, jego opis i to, kto może go znaleźć.",
     "archive": "Zarchiwizuj pokój",
     "header": {
-      "counts": "{people, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenci} many {, # agentów} other {, # agenta}}",
-      "addAgent": "Dodaj agenta"
+      "counts": "{people, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenci} many {, # agentów} other {, # agenta}}"
     },
     "intro": {
       "room": "Tu zaczyna się ten pokój.",

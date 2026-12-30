@@ -8,7 +8,7 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { ArrowDownWideNarrow, Activity, Library, Plus, Upload } from "lucide-react";
+import { Activity, ArrowDownWideNarrow, Library, Plus, Upload, CircleDot, Tag } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -181,9 +181,9 @@ export default function WorkflowsPage() {
           Number(sort !== "edited")
         }
       >
-        <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
+        <ProjectFilter value={projectId} onChange={setProjectId} />
         <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>
-          <SelectTrigger size="sm" className="w-36" aria-label={t("filterByStatus")}>
+          <SelectTrigger size="sm" icon={CircleDot} aria-label={t("filterByStatus")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -210,7 +210,7 @@ export default function WorkflowsPage() {
               list.setPage(0);
             }}
           >
-            <SelectTrigger size="sm" className="w-36" aria-label={t("filterByTag")}>
+            <SelectTrigger size="sm" icon={Tag} aria-label={t("filterByTag")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -227,12 +227,7 @@ export default function WorkflowsPage() {
           value={sort}
           onValueChange={(value) => setSortParam(value === "edited" ? null : value)}
         >
-          <SelectTrigger
-            size="sm"
-            icon={ArrowDownWideNarrow}
-            className="w-40"
-            aria-label={t("sortBy")}
-          >
+          <SelectTrigger size="sm" icon={ArrowDownWideNarrow} aria-label={t("sortBy")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

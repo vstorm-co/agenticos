@@ -13,6 +13,8 @@ import {
   MENU_LABEL,
   MENU_SEPARATOR,
 } from "./control-styles";
+import { BESIDE, FILTER_ROW, FilterMenuContext, FilterRowText } from "./filter-menu";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -32,6 +34,14 @@ const SelectTrigger = React.forwardRef<
   }
 >(({ className, children, size = "default", icon, ...props }, ref) => {
   const Icon = icon ?? (size === "sm" ? ListFilter : undefined);
+  if (React.useContext(FilterMenuContext))
+    return (
+      <SelectPrimitive.Trigger ref={ref} className={FILTER_ROW} {...props}>
+        <FilterRowText icon={icon} label={props["aria-label"]}>
+          {children}
+        </FilterRowText>
+      </SelectPrimitive.Trigger>
+    );
   return (
     <SelectPrimitive.Trigger
       ref={ref}
@@ -111,35 +121,41 @@ const SelectContent = React.forwardRef<
       ...props
     },
     ref,
-  ) => (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        ref={ref}
-        className={cn(
-          FLOATING_PANEL,
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 relative z-50 max-h-[min(24rem,calc(var(--radix-select-content-available-height,24rem)-var(--panel-inset,0px)))] max-w-[calc(100vw-1.5rem)] min-w-[8rem] origin-[var(--radix-select-content-transform-origin)] overflow-hidden",
-          className,
-        )}
-        position={position}
-        sideOffset={sideOffset}
-        collisionPadding={collisionPadding}
-        {...props}
-      >
-        <SelectScrollUpButton />
-        <SelectPrimitive.Viewport
+  ) => {
+    const phone = usePhoneLayout();
+    const beside = React.useContext(FilterMenuContext) && !phone;
+    return (
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content
+          ref={ref}
           className={cn(
-            "group/options overscroll-contain p-1.5",
-            position === "popper" &&
-              "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
+            FLOATING_PANEL,
+            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 relative z-50 max-h-[min(24rem,calc(var(--radix-select-content-available-height,24rem)-var(--panel-inset,0px)))] max-w-[calc(100vw-1.5rem)] min-w-[8rem] origin-[var(--radix-select-content-transform-origin)] overflow-hidden",
+            className,
           )}
+          position={position}
+          sideOffset={sideOffset}
+          collisionPadding={collisionPadding}
+          {...(beside && BESIDE)}
+          {...props}
         >
-          {children}
-          <SelectEmpty>{empty}</SelectEmpty>
-        </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
-      </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
-  ),
+          <SelectScrollUpButton />
+          <SelectPrimitive.Viewport
+            className={cn(
+              "group/options overscroll-contain p-1.5",
+              position === "popper" &&
+                "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
+              beside && "min-w-56",
+            )}
+          >
+            {children}
+            <SelectEmpty>{empty}</SelectEmpty>
+          </SelectPrimitive.Viewport>
+          <SelectScrollDownButton />
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    );
+  },
 );
 SelectContent.displayName = SelectPrimitive.Content.displayName;
 

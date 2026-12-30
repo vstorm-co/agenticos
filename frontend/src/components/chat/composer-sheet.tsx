@@ -39,6 +39,8 @@ interface ComposerSheetProps {
   projectPanel?: (close: () => void) => ReactNode;
   /** The project the chat is in or will start in: named on its row, marked on the `+`. */
   project?: ComposerProject | null;
+  /** What the agent can be pointed at - its skills, its connections - a row a kind. */
+  offers?: readonly ComposerAction[];
   /** A voice call with the agent, as one more row; absent where none is offered. */
   call?: ComposerCall;
   /** What the place the message is written in adds, a room's poll for one. */
@@ -78,7 +80,9 @@ export interface ComposerAction {
   disabled?: boolean;
   /** Opens beside the row at a desk, in place of `run`. */
   panel?: (close: () => void) => ReactNode;
-  run: () => void;
+  /** A phone's sheet shows the panel too, rather than running `run`. */
+  inSheet?: boolean;
+  run?: () => void;
 }
 
 /**
@@ -96,6 +100,7 @@ export function ComposerSheet({
   onProject,
   projectPanel,
   project,
+  offers = [],
   call,
   extra = [],
   phoneRows,
@@ -146,6 +151,7 @@ export function ComposerSheet({
           },
         ]
       : []),
+    ...offers,
     ...(call
       ? [
           {
@@ -288,7 +294,7 @@ export function ComposerSheet({
                     disabled={action.disabled}
                     onClick={() => {
                       setSheetOpen(false);
-                      action.run();
+                      action.run?.();
                     }}
                   />
                 ))}

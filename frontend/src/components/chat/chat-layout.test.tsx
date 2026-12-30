@@ -59,6 +59,9 @@ vi.mock("@/hooks/use-projects", () => ({
   useProjectOfConversation: () => ({ data: state.project }),
 }));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => state.phone }));
+vi.mock("./use-warm-model-library", () => ({
+  useWarmModelLibrary: vi.fn(),
+}));
 vi.mock("./chat-model-picker", () => ({
   ChatModelPicker: () => (
     <>
@@ -236,7 +239,6 @@ it("heads the panel with the chat, its actions first and what it used last", asy
   );
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
-  expect(within(panel).getByRole("heading", { name: "Quarterly plan" })).toBeVisible();
   const actions = within(panel).getByRole("button", { name: "Fixture action" });
   // A closed row like the others, saying the two figures that matter.
   const row = within(panel).getByText("Usage").closest("summary")!;
@@ -257,13 +259,24 @@ it("heads the panel with the chat, its actions first and what it used last", asy
   expect(screen.queryByRole("dialog", { name: "Chat controls" })).not.toBeInTheDocument();
 });
 
-it("keeps the generic heading without a conversation, and no workspace outside a project", async () => {
+it("offers no workspace outside a project", async () => {
   state.project = null;
   render(<ChatComposerControls desktop={false} harnesses={[]} agentCapabilities={["sandbox"]} />);
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
-  expect(within(panel).getByRole("heading", { name: "Chat controls" })).toBeVisible();
   expect(within(panel).queryByText("Project workspace summary")).not.toBeInTheDocument();
+});
+
+it("stays closed before the first message, unless the chat has something to work on", () => {
+  state.project = null;
+  const controls = (desktop: boolean) => (
+    <ChatComposerControls disabled desktop={desktop} harnesses={["codex"]} />
+  );
+  const { rerender } = render(controls(false));
+  expect(screen.getByRole("button", { name: "Chat controls" })).toBeDisabled();
+
+  rerender(controls(true));
+  expect(screen.getByRole("button", { name: "Chat controls" })).toBeEnabled();
 });
 
 it("opens a phone sheet with settings and usage collapsed", async () => {
@@ -400,7 +413,7 @@ it("restores the menu's entry point after closing without changing saved prefere
   expect(within(panel).getByText("Context used: fixture")).toBeVisible();
   await userEvent.click(within(panel).getByText("Tools & files"));
   expect(within(panel).getByText("Project workspace summary")).toBeVisible();
-  await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
+  await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog", { name: "Chat controls" })).not.toBeInTheDocument();
   expect(trigger).toHaveFocus();
   expect(trigger).toHaveAttribute("title", "Chat controls");

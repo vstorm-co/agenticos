@@ -585,7 +585,13 @@ export function ChatModelPicker({
             ? () => void refetchModels()
             : undefined
         }
-        loadingProviders={loadingPurposes}
+        // Until what is connected is known too: the providers are grouped by it.
+        loadingProviders={
+          loadingPurposes ||
+          loadingProfiles ||
+          loadingSecrets ||
+          personalAccounts.accounts.isLoading
+        }
         configurationForm={endpointForm}
         needsCredential={
           !requiresEndpoint &&

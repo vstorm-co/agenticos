@@ -1,5 +1,18 @@
 "use client";
 
+import {
+  AudioLines,
+  Bot,
+  CircleDot,
+  Cpu,
+  FlaskConical,
+  History,
+  Inbox,
+  RadioTower,
+  Shapes,
+  ThumbsUp,
+  UserRound,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -104,7 +117,7 @@ export function RunFilterBar({
   return (
     <>
       <Select value={filters.type} onValueChange={(value) => setType(value as RunFilters["type"])}>
-        <SelectTrigger size="sm" className="w-auto" aria-label={t("typeFilter")}>
+        <SelectTrigger icon={Shapes} aria-label={t("typeFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -121,7 +134,7 @@ export function RunFilterBar({
         value={filters.status}
         onValueChange={(value) => set({ status: value as RunFilters["status"] })}
       >
-        <SelectTrigger size="sm" className="w-auto" aria-label={t("statusFilter")}>
+        <SelectTrigger icon={CircleDot} aria-label={t("statusFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -137,7 +150,7 @@ export function RunFilterBar({
         </SelectContent>
       </Select>
       <Select value={filters.surface} onValueChange={(value) => set({ surface: value })}>
-        <SelectTrigger size="sm" className="w-auto" aria-label={t("surfaceFilter")}>
+        <SelectTrigger icon={RadioTower} aria-label={t("surfaceFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -156,7 +169,7 @@ export function RunFilterBar({
         value={filters.source}
         onValueChange={(value) => set({ source: value as RunFilters["source"] })}
       >
-        <SelectTrigger size="sm" className="w-auto" aria-label={t("sourceFilter")}>
+        <SelectTrigger icon={Inbox} aria-label={t("sourceFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -170,7 +183,7 @@ export function RunFilterBar({
         value={filters.modality}
         onValueChange={(value) => set({ modality: value as RunFilters["modality"] })}
       >
-        <SelectTrigger size="sm" className="w-[140px]" aria-label={t("modalityFilter")}>
+        <SelectTrigger icon={AudioLines} aria-label={t("modalityFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -186,7 +199,7 @@ export function RunFilterBar({
         value={filters.rated}
         onValueChange={(value) => set({ rated: value as RunFilters["rated"] })}
       >
-        <SelectTrigger size="sm" className="w-auto" aria-label={t("ratingFilter")}>
+        <SelectTrigger icon={ThumbsUp} aria-label={t("ratingFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -201,7 +214,7 @@ export function RunFilterBar({
         value={filters.test}
         onValueChange={(value) => set({ test: value as RunFilters["test"] })}
       >
-        <SelectTrigger size="sm" className="w-auto" aria-label={t("testFilter")}>
+        <SelectTrigger icon={FlaskConical} aria-label={t("testFilter")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -264,7 +277,7 @@ function ModelSelect({
 
   return (
     <Select value={model} onValueChange={onModelChange}>
-      <SelectTrigger size="sm" className="w-auto" aria-label={t("modelFilter")}>
+      <SelectTrigger icon={Cpu} aria-label={t("modelFilter")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -294,7 +307,7 @@ function AgentSelect({
       value={agentId ?? "all"}
       onValueChange={(value) => onAgentChange(value === "all" ? null : value)}
     >
-      <SelectTrigger size="sm" className="w-auto" aria-label={t("agentFilter")}>
+      <SelectTrigger icon={Bot} aria-label={t("agentFilter")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -339,7 +352,7 @@ function PersonSelect({
 
   return (
     <Select value={userId} onValueChange={onUserChange}>
-      <SelectTrigger size="sm" className="w-auto" aria-label={t("personFilter")}>
+      <SelectTrigger icon={UserRound} aria-label={t("personFilter")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -384,7 +397,7 @@ function VersionSelect({
 
   return (
     <Select value={versionId} onValueChange={onVersionChange}>
-      <SelectTrigger size="sm" className="w-auto" aria-label={t("versionFilter")}>
+      <SelectTrigger icon={History} aria-label={t("versionFilter")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import { PHONE_QUERY } from "@/hooks/use-phone-layout";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { ListFilters } from "./list-filters";
 
 function mount(active: number) {
@@ -98,5 +99,28 @@ describe("ListFilters", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("draws a select as a row naming the filter and its value", async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ListFilters active={0} open>
+          <Select value="all">
+            <SelectTrigger className="w-44" aria-label="Status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="draft">Draft</SelectItem>
+            </SelectContent>
+          </Select>
+        </ListFilters>
+      </NextIntlClientProvider>,
+    );
+    const row = screen.getByRole("combobox", { name: "Status" });
+    expect(row).toHaveTextContent("StatusAll");
+    expect(row).not.toHaveClass("w-44");
+    await userEvent.click(row);
+    expect(await screen.findByRole("option", { name: "Draft" })).toBeVisible();
   });
 });

@@ -3,7 +3,7 @@
 import { useListSize } from "@/hooks/use-list-size";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
-import { ArrowDownWideNarrow, FolderOpen } from "lucide-react";
+import { ArrowDownWideNarrow, FolderOpen, UserRound } from "lucide-react";
 
 import {
   ListCard,
@@ -183,29 +183,27 @@ function FlatFiles() {
             className="sm:w-56"
           />
           <ListFilters active={Number(origin !== "any") + Number(sort !== "modified")}>
-            <div className="grid gap-3 [&_button]:w-full">
-              <Select value={origin} onValueChange={(value) => setOrigin(value as Origin)}>
-                <SelectTrigger size="sm" aria-label={t("workspaces.whoPutItThere")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="any">{t("workspaces.fromAnyone")}</SelectItem>
-                  <SelectItem value="upload">{t("workspaces.fromMe")}</SelectItem>
-                  <SelectItem value="agent">{t("workspaces.fromTheAgent")}</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={sort} onValueChange={(value) => setSort(value as FlatSort)}>
-                <SelectTrigger size="sm" icon={ArrowDownWideNarrow} aria-label={t("sortFiles")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="name">{t("sortByName")}</SelectItem>
-                  <SelectItem value="size">{t("sortBySize")}</SelectItem>
-                  <SelectItem value="modified">{t("sortByModified")}</SelectItem>
-                  <SelectItem value="agent">{t("sortByAgent")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <Select value={origin} onValueChange={(value) => setOrigin(value as Origin)}>
+              <SelectTrigger icon={UserRound} aria-label={t("workspaces.whoPutItThere")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">{t("workspaces.fromAnyone")}</SelectItem>
+                <SelectItem value="upload">{t("workspaces.fromMe")}</SelectItem>
+                <SelectItem value="agent">{t("workspaces.fromTheAgent")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={(value) => setSort(value as FlatSort)}>
+              <SelectTrigger size="sm" icon={ArrowDownWideNarrow} aria-label={t("sortFiles")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">{t("sortByName")}</SelectItem>
+                <SelectItem value="size">{t("sortBySize")}</SelectItem>
+                <SelectItem value="modified">{t("sortByModified")}</SelectItem>
+                <SelectItem value="agent">{t("sortByAgent")}</SelectItem>
+              </SelectContent>
+            </Select>
           </ListFilters>
         </div>
       </PageToolbar>

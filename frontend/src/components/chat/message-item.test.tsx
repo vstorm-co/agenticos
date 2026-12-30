@@ -1089,7 +1089,7 @@ describe("what a person attached", () => {
       avatarVersion: 2,
     });
 
-    item({ role: "user", content: "x" });
+    item({ role: "user", content: "x", speaking: { unsettled: "" } });
 
     expect(screen.getByText("KW")).toBeVisible();
   });
@@ -1099,9 +1099,16 @@ describe("what a person attached", () => {
       user: { id: "u-1", full_name: "Kacper W", email: "k@example.com" } as never,
     });
 
-    item({ role: "user", content: "x" });
+    item({ role: "user", content: "x", speaking: { unsettled: "" } });
 
     expect(screen.getByText("KW")).toBeVisible();
+  });
+
+  it("keeps its author for a screen reader alone on the reader's own words", () => {
+    const { container } = item({ role: "user", content: "x" });
+
+    expect(container.querySelector("[data-message-author]")).toHaveTextContent("You");
+    expect(screen.getByText("You")).toHaveClass("sr-only");
   });
 
   it("names a teammate's turn in a project's chat by them, not as You", () => {

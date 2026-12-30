@@ -1,10 +1,8 @@
 "use client";
 
-import { FILTER_CONTROL } from "@/components/ui/control-styles";
-import { ChevronDown, ListFilter } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import {
-  Button,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -12,10 +10,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { BESIDE, FilterRow } from "@/components/ui/filter-menu";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
 /**
  * A multi-select over one discovery facet - the agents catalog's categories or
- * tags - drawn as the skills page draws its category filter.
+ * tags, the skills' categories - as one row of a list's filter menu.
  *
  * The choices are the server's (every label on an agent the caller may list),
  * so a filter is picked rather than guessed at. A selected value the choices no
@@ -27,27 +27,33 @@ import {
  * disabled rather than offered as picks that would change nothing (#1930).
  */
 export function LabelFilter({
+  icon,
   options,
   selected,
   onChange,
+  labelOf = (value) => value,
   ariaLabel,
   allLabel,
   countLabel,
   clearLabel,
   max,
 }: {
+  icon?: LucideIcon;
   options: string[];
   selected: string[];
   onChange: (next: string[]) => void;
+  /** A value in the reader's words, where it is not one already. */
+  labelOf?: (value: string) => string;
   ariaLabel: string;
   allLabel: string;
   countLabel: (count: number) => string;
   clearLabel: string;
-  max: number;
+  max?: number;
 }) {
+  const phone = usePhoneLayout();
   const choices = [...new Set([...options, ...selected])].sort();
   if (choices.length === 0) return null;
-  const full = selected.length >= max;
+  const full = max !== undefined && selected.length >= max;
 
   const toggle = (value: string) =>
     onChange(
@@ -57,21 +63,23 @@ export function LabelFilter({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {/* Drawn like the select beside it - a filter in a row of filters, not
-            a pill among inputs. */}
-        <Button variant="outline" size="sm" aria-label={ariaLabel} className={FILTER_CONTROL}>
-          <ListFilter className="shrink-0 opacity-70" strokeWidth={1.75} aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-start">
-            {selected.length === 0
+        <FilterRow
+          icon={icon}
+          label={ariaLabel}
+          value={
+            selected.length === 0
               ? allLabel
               : selected.length === 1
-                ? selected[0]
-                : countLabel(selected.length)}
-          </span>
-          <ChevronDown className="opacity-60" />
-        </Button>
+                ? labelOf(selected[0]!)
+                : countLabel(selected.length)
+          }
+        />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+      <DropdownMenuContent
+        align="start"
+        {...(!phone && BESIDE)}
+        className="max-h-80 min-w-56 overflow-y-auto"
+      >
         {choices.map((value) => (
           <DropdownMenuCheckboxItem
             key={value}
@@ -82,7 +90,7 @@ export function LabelFilter({
             // makes it a multi-select rather than a detour.
             onSelect={(event) => event.preventDefault()}
           >
-            {value}
+            {labelOf(value)}
           </DropdownMenuCheckboxItem>
         ))}
         {selected.length > 0 && (

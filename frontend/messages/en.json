@@ -6030,7 +6030,7 @@
     "connected": "Connected",
     "connectedForOrg": "{name} is now available to this organization's agents.",
     "connectedForYou": "{name} is connected for your assistant.",
-    "connectionState": "Connection state",
+    "connectionState": "Connection",
     "couldNotDisconnect": "Could not disconnect",
     "couldNotSaveServer": "Could not save the server",
     "couldNotSaveTool": "Could not save the tool selection",
@@ -6200,10 +6200,10 @@
     "mine": "My departments",
     "organization": "Organization-wide",
     "search": "Search everything here",
-    "types": "All types",
-    "department": "All departments",
-    "category": "All categories",
-    "tag": "All tags",
+    "types": "Type",
+    "department": "Department",
+    "category": "Category",
+    "tag": "Tag",
     "clear": "Clear filters",
     "failed": "Could not load the catalog.",
     "noPins": "Pin something to see it here and in the sidebar.",
@@ -6217,7 +6217,8 @@
       "app": "Apps",
       "project": "Projects",
       "table": "Tables"
-    }
+    },
+    "every": "All"
   },
   "nav": {
     "rooms": "Rooms",
@@ -7998,7 +7999,7 @@
       "nothingMatches": "Nothing matches",
       "noWorkflowHereMatches": "No workflow here has that status.",
       "clearFilter": "Clear filter",
-      "filterByStatus": "Filter by status",
+      "filterByStatus": "Status",
       "filter": {
         "all": "Any status",
         "draft": "Drafts",
@@ -8290,9 +8291,9 @@
       "deleteTitle": "Delete {name}?",
       "deleteDescription": "Its versions, runs and shares go with it, and this cannot be undone. A workflow with runs still going is not deleted.",
       "searchPlaceholder": "Search workflows",
-      "filterByTag": "Filter by tag",
+      "filterByTag": "Tag",
       "allTags": "All tags",
-      "sortBy": "Sort workflows",
+      "sortBy": "Sort",
       "sort": {
         "edited": "Last edited",
         "name": "Name",
@@ -9009,7 +9010,7 @@
       "impersonationNoticeToggle": "Email people when an administrator acts as them",
       "impersonationNoticeToggleHint": "Sent once, when the impersonation starts, naming the administrator. Off, the audit trail is the only record.",
       "searchOrganizations": "Search by name, slug or owner…",
-      "filterByKind": "Filter by kind",
+      "filterByKind": "Kind",
       "kindAll": "All organizations",
       "kindPersonal": "Personal",
       "kindTeam": "Team",
@@ -9093,9 +9094,9 @@
       "duplicate": "Duplicate",
       "eachPublishFreezesSpec": "Each publish freezes a spec. Runs record the version, so what an agent did last Tuesday stays answerable after a dozen edits. Restoring publishes a new version copied from the old one - the timeline shows that a rollback happened rather than pretending the bad version never existed.",
       "environments": "Environments",
-      "filterByStatus": "Filter by status",
-      "filterByCategory": "Filter by category",
-      "filterByTag": "Filter by tag",
+      "filterByStatus": "Status",
+      "filterByCategory": "Category",
+      "filterByTag": "Tag",
       "allCategories": "All categories",
       "categoryCount": "{count, plural, =1 {1 category} other {# categories}}",
       "allTags": "All tags",
@@ -9963,7 +9964,7 @@
       "activity": "Activity",
       "activity2": "Activity",
       "agentOrTask": "Agent or task",
-      "agentFilter": "Filter by agent",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Requests that need your decision will appear here.",
       "answered": "They answered",
       "anyAgent": "All agents",
@@ -10023,7 +10024,7 @@
       "messagesCount": "{count, plural, =1 {1 message} other {# messages}}",
       "milliseconds": "{ms} ms",
       "model": "Model",
-      "modelFilter": "Filter by model",
+      "modelFilter": "Model",
       "modelRunHadNo": "A model in this run had no price, so this is a floor",
       "toolArgsRepaired": "{count, plural, =1 {Repaired one tool call's malformed arguments instead of retrying it} other {Repaired # tool calls' malformed arguments instead of retrying them}}",
       "cacheSplit": "Of the input, {read, number} read from the provider's cache and {write, number} written to it - priced apart from the rest",
@@ -10057,7 +10058,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Person",
       "askedByColumn": "Asked by",
-      "personFilter": "Filter by person",
+      "personFilter": "Person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
       "partialOnly": "Partial answers",
@@ -10067,7 +10068,7 @@
       "ratedDown": "Rated down",
       "ratedDownCount": "{count, plural, =1 {Rated down once} other {Rated down # times}}",
       "ratedUp": "Rated up",
-      "ratingFilter": "Filter by rating",
+      "ratingFilter": "Rating",
       "reasoning": "Reasoning",
       "recordWasTrimmed": "This record was trimmed to fit its size limit - the messages, and possibly the argument schemas, were dropped.",
       "reject": "Reject",
@@ -10114,13 +10115,13 @@
       "spendWindow": "Spend",
       "started": "Started",
       "status": "Status",
-      "statusFilter": "Filter by status",
+      "statusFilter": "Status",
       "typeFilter": "Type",
       "anyType": "Everything",
       "surface": "Surface",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Filter by surface",
+      "surfaceFilter": "Surface",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -10153,7 +10154,7 @@
       "turnsInRun": "{count, plural, =1 {1 turn} other {# turns}}",
       "unpricedRuns": "{count, plural, =1 {1 run} other {# runs}} in this row could not be priced - the cost is a floor.",
       "version": "version",
-      "versionFilter": "Filter by version",
+      "versionFilter": "Version",
       "versionStripCouldNot": "The per-version summary could not be read",
       "versionsCaption": "The last 30 days, so a version can show fewer runs than the whole history in the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. Runs include what this version did as a delegate.",
       "versionsTitle": "By version",
@@ -10197,7 +10198,7 @@
         "missedTokens": "Cached tokens missed"
       },
       "modalityVoice": "Voice call",
-      "modalityFilter": "Filter by kind",
+      "modalityFilter": "Kind",
       "anyModality": "Any kind",
       "modalityText": "Text",
       "modalityVoiceCalls": "Voice calls",
@@ -10231,7 +10232,7 @@
       "evalCaseGradedTitle": "The judge grading a case of an eval run",
       "evalCaseGradedBody": "This run is the judge grading one answer of an eval run, which keeps no conversation. The answer, the grade and the judge's reasons are on the eval run.",
       "grading": "Grading: {input}",
-      "sourceFilter": "Filter by source",
+      "sourceFilter": "Source",
       "anySource": "Any source",
       "sourceConversations": "Conversations",
       "sourceEvaluation": "Improve and evals",
@@ -10921,7 +10922,7 @@
       "catalog": "Tables",
       "shownCount": "{count, plural, =1 {1 table} other {# tables}}",
       "searchPlaceholder": "Search tables…",
-      "shownFilter": "Which tables",
+      "shownFilter": "Show",
       "shown": {
         "live": "Active tables",
         "all": "Archived included"
@@ -11083,7 +11084,7 @@
         "restore": "Restore"
       },
       "home": {
-        "tabsLabel": "Whose tables",
+        "tabsLabel": "Owner",
         "scope": {
           "all": "All tables",
           "mine": "Mine",
@@ -11658,7 +11659,7 @@
     "sortByModified": "By modified",
     "sortByName": "By name",
     "sortBySize": "By size",
-    "sortFiles": "Sort files",
+    "sortFiles": "Sort",
     "table": {
       "actions": "Actions",
       "address": "Address",
@@ -11710,7 +11711,7 @@
       "source": "Source",
       "stored": "stored",
       "untitledChat": "Untitled chat",
-      "whoPutItThere": "Who put it there",
+      "whoPutItThere": "Added by",
       "workspace": "Workspace",
       "shelf": {
         "label": "Kind of file",
@@ -15405,7 +15406,7 @@
     "openWorkflow": "Open the workflow",
     "liveOnlyCurrent": "Live data only on the current version.",
     "openCurrent": "Open current",
-    "filterByAgent": "Filter by agent",
+    "filterByAgent": "Agent",
     "everyAgent": "Every agent",
     "environmentBadge": "Published from this environment",
     "actions": {
@@ -15467,7 +15468,7 @@
     "unarchive": "Restore",
     "archivedBadge": "Archived",
     "statusPublished": "Published",
-    "shownFilter": "Which apps",
+    "shownFilter": "Show",
     "shown": {
       "live": "Active apps",
       "all": "Archived included"
@@ -16735,7 +16736,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Filter by group",
+      "label": "Group",
       "every": "Every group",
       "nothingShared": "Nothing here is shared with {name} yet",
       "nothingSharedHint": "Share something with the group from its Sharing panel, or add several at once from the group's page."
@@ -19292,7 +19293,9 @@
     "allTasksDone": "Every task is done",
     "fileCount": "{count, plural, =0 {No files yet} one {# file} other {# files}}",
     "addFile": "Add file",
-    "openFiles": "Open files"
+    "openFiles": "Open files",
+    "project": "Project",
+    "filterEvery": "All"
   },
   "voiceGlow": {
     "title": "Voice glow",
@@ -33652,8 +33655,7 @@
     "settingsHint": "Change the room's name, description and who can find it.",
     "archive": "Archive room",
     "header": {
-      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
-      "addAgent": "Add an agent"
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}"
     },
     "intro": {
       "room": "This is where the room begins.",

@@ -3,7 +3,8 @@
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { FileIcon } from "@/components/files/file-icon";
-import { BookOpen, Database, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
+import { KnowledgeIcon, SkillIcon } from "@/components/icons/product-icons";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -87,7 +88,7 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
         className={cn(size, "text-[8px]")}
       />
     );
-  const Icon = item.kind === "collection" ? Database : BookOpen;
+  const Icon = item.kind === "collection" ? KnowledgeIcon : SkillIcon;
   return <Icon className={cn(size, "text-muted-foreground")} aria-hidden />;
 }
 

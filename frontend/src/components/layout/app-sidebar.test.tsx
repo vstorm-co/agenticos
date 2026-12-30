@@ -140,14 +140,14 @@ describe("SidebarNav", () => {
     can.mockReturnValue(true);
     const { rerender } = render(<SidebarNav chatOnly />);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/inbox",
       "/chat",
       "/room",
-      "/inbox",
     ]);
     rerender(<SidebarNav chatOnly embeddedChats />);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/room",
       "/inbox",
+      "/room",
     ]);
     rerender(<SidebarNav chatOnly={false} />);
     expect(screen.getByRole("link", { name: "agents" })).toBeVisible();
@@ -393,10 +393,10 @@ describe("SidebarNav", () => {
 
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("title"))).toEqual([
       "dashboard",
+      "inbox",
+      "explore",
       "chat",
       "rooms",
-      "explore",
-      "inbox",
       "allProjects",
       "agents",
     ]);
@@ -481,10 +481,10 @@ describe("the navigation definition", () => {
     // will refuse them.
     const open = new Set([
       "dashboard",
+      "inbox",
+      "explore",
       "chat",
       "rooms",
-      "explore",
-      "inbox",
       "backgroundWork",
       "organizations",
       "groups",
@@ -541,10 +541,10 @@ describe("daily-work navigation", () => {
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs.slice(0, 11)).toEqual([
       "/dashboard",
+      "/inbox",
+      "/explore",
       "/chat",
       "/room",
-      "/explore",
-      "/inbox",
       "/projects?new=1",
       "/projects",
       "/agents",

@@ -93,9 +93,6 @@ export const NAV_GROUPS: NavGroup[] = [
     domain: "use",
     items: [
       { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard, rail: true },
-      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat", rail: true },
-      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms", rail: true },
-      { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass, rail: true },
       {
         labelKey: "inbox",
         href: ROUTES.INBOX,
@@ -104,6 +101,9 @@ export const NAV_GROUPS: NavGroup[] = [
         count: "inbox",
         rail: true,
       },
+      { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass, rail: true },
+      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat", rail: true },
+      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms", rail: true },
     ],
   },
   {

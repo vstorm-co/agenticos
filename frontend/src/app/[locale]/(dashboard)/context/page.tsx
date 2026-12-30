@@ -3,10 +3,9 @@
 import { UndoRow } from "@/components/ui/undo-row";
 import { useRemovalStore } from "@/stores/removal-store";
 import { useListSize } from "@/hooks/use-list-size";
-import { FilterChip } from "@/components/ui/filter-chip";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { FileText, Lock, Plus, Trash2 } from "lucide-react";
+import { FileText, Lock, Plus, Trash2, ArrowDownWideNarrow } from "lucide-react";
 
 import { toast } from "sonner";
 
@@ -42,6 +41,11 @@ import {
   PAGE_SIZE,
   Pager,
   SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   useDebounced,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
@@ -225,36 +229,28 @@ export default function ContextPage() {
           className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
         />
         <ListFilters active={Number(groupId !== null) + Number(sort !== "name")}>
-          <div className="flex flex-col gap-3">
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-muted-foreground text-xs">{t("sort")}</span>
-              <FilterChip
-                active={sort === "name"}
-                onClick={() => {
-                  setSort("name");
-                  setPage(0);
-                }}
-              >
-                {t("name")}
-              </FilterChip>
-              <FilterChip
-                active={sort === "updated"}
-                onClick={() => {
-                  setSort("updated");
-                  setPage(0);
-                }}
-              >
-                {t("recentlyUpdated")}
-              </FilterChip>
-            </div>
-          </div>
+          <GroupFilter
+            value={groupId}
+            onChange={(next) => {
+              setGroupId(next);
+              setPage(0);
+            }}
+          />
+          <Select
+            value={sort}
+            onValueChange={(value) => {
+              setSort(value as typeof sort);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger icon={ArrowDownWideNarrow} aria-label={t("sort")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name">{t("name")}</SelectItem>
+              <SelectItem value="updated">{t("recentlyUpdated")}</SelectItem>
+            </SelectContent>
+          </Select>
         </ListFilters>
       </div>
     ) : undefined;

@@ -324,7 +324,7 @@ it("reveals the selected provider when the dialog opens", () => {
 
 it("reserves the provider navigation while provider connections load", () => {
   render(<ChatModelLibrary {...props()} loadingProviders />);
-  expect(screen.getByRole("status")).toHaveTextContent("Provider");
+  expect(screen.getByRole("status")).toHaveTextContent("Loading models");
   expect(screen.queryByRole("button", { name: "OpenRouter" })).not.toBeInTheDocument();
 });
 

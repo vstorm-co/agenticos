@@ -264,7 +264,7 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await expect(trigger).toHaveText("Filters");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     if (path === "/agents") {
-      await panel.getByRole("combobox", { name: "Filter by status" }).click();
+      await panel.getByRole("combobox", { name: "Status" }).click();
       const published = page.getByRole("option", { name: "published", exact: true });
       await published.click();
     }

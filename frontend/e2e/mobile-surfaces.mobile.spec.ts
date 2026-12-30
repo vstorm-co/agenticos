@@ -346,7 +346,7 @@ for (const platform of ["ios", "android"] as const) {
 
         await filters.tap();
         const panel = page.getByRole("dialog", { name: "Filters", exact: true });
-        const status = panel.getByRole("combobox", { name: "Filter by status" });
+        const status = panel.getByRole("combobox", { name: "Status" });
         await expectTouchTarget(status);
         await status.tap();
         await page.getByRole("option", { name: "published", exact: true }).tap();

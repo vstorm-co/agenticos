@@ -3,7 +3,7 @@
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Plug, Plus, Settings2, ListPlus } from "lucide-react";
+import { ListPlus, Plug, Plus, Settings2, KeyRound, Shapes, Tag } from "lucide-react";
 import { McpTemplateDialog } from "./mcp-template-dialog";
 import { toast } from "sonner";
 
@@ -984,7 +984,7 @@ export function McpServerList({
                     Number(state !== "all")
                   }
                 >
-                  <div className="grid min-w-0 gap-2">
+                  <>
                     {includeBuiltIn && allowMcpServers && (
                       <Select
                         value={kind}
@@ -995,7 +995,7 @@ export function McpServerList({
                         }}
                       >
                         <SelectTrigger
-                          className="w-full min-w-0"
+                          icon={Shapes}
                           aria-label={integrationText("integrationType")}
                         >
                           <SelectValue />
@@ -1008,7 +1008,7 @@ export function McpServerList({
                       </Select>
                     )}
                     <Select value={category} onValueChange={narrow}>
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
+                      <SelectTrigger icon={Tag} aria-label={t("category")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1027,7 +1027,7 @@ export function McpServerList({
                         setPage(0);
                       }}
                     >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                      <SelectTrigger icon={KeyRound} aria-label={t("authFilter")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1046,7 +1046,7 @@ export function McpServerList({
                         setPage(0);
                       }}
                     >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("connectionState")}>
+                      <SelectTrigger icon={Plug} aria-label={t("connectionState")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1061,7 +1061,7 @@ export function McpServerList({
                         <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </>
                 </ListFilters>
                 {actionSlot ? createPortal(actions, actionSlot) : actions}
               </div>

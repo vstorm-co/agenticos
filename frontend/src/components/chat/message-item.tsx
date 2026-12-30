@@ -325,6 +325,8 @@ export const MessageItem = memo(function MessageItem({
         : { kind: "agent" };
   // Which side the person's message sits on: the right is the chat's, never a room's.
   const right = isUser && !flat;
+  // Nobody has to be told which words are theirs: the side and the bubble say it.
+  const plainOwn = right && !teammate && !former && !message.speaking;
   const faceSize = compact ? "h-6 w-6" : right ? "h-7 w-7" : "h-9 w-9";
   const react = useToggleReaction(message);
   const { actions, dialogs, reply, copyInline } = useMessageActions({
@@ -430,6 +432,19 @@ export const MessageItem = memo(function MessageItem({
     disc
   );
 
+  const sheetButton = reachable && (
+    <button
+      type="button"
+      className="text-muted-foreground active:bg-accent touch:inline-flex -my-2 hidden size-10 shrink-0 items-center justify-center rounded-full"
+      data-short-answer-menu={(!isUser && latest && !tall) || undefined}
+      aria-label={t("actions.title")}
+      aria-haspopup="dialog"
+      onClick={() => setSheetOpen(true)}
+    >
+      <MoreHorizontal aria-hidden className="size-4" />
+    </button>
+  );
+
   const words = (
     <MessageBody
       message={message}
@@ -483,6 +498,8 @@ export const MessageItem = memo(function MessageItem({
             : compact || isGrouped
               ? "pb-2"
               : "pb-3",
+        // Its time and actions stand under it, in room kept for them.
+        plainOwn && !continuesTurn && "pb-9",
         right && "items-end",
         // A room's row reaches the edges of its column, so it lights up whole under the pointer.
         flat &&
@@ -531,7 +548,25 @@ export const MessageItem = memo(function MessageItem({
           )}
         </div>
       )}
-      {!continuesTurn && !followUp && (
+      {!continuesTurn && !followUp && plainOwn && (
+        <div data-message-author className="absolute right-0 bottom-0 z-10 flex h-7 items-center">
+          <span className="sr-only">{authorName}</span>
+          {reachable && (
+            <MessageToolbar
+              actions={actions}
+              reply={reply}
+              react={react}
+              mine={mine}
+              meta={meta}
+              compact={compact}
+              own
+              inline
+            />
+          )}
+          {sheetButton}
+        </div>
+      )}
+      {!continuesTurn && !followUp && !plainOwn && (
         <div
           data-message-author
           className={cn(
@@ -577,18 +612,7 @@ export const MessageItem = memo(function MessageItem({
               {message.timestamp.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
             </time>
           )}
-          {reachable && (
-            <button
-              type="button"
-              className="text-muted-foreground active:bg-accent touch:inline-flex -my-2 hidden size-10 shrink-0 items-center justify-center rounded-full"
-              data-short-answer-menu={(!isUser && latest && !tall) || undefined}
-              aria-label={t("actions.title")}
-              aria-haspopup="dialog"
-              onClick={() => setSheetOpen(true)}
-            >
-              <MoreHorizontal aria-hidden className="size-4" />
-            </button>
-          )}
+          {sheetButton}
           {reachable && right && (
             <MessageToolbar
               actions={actions}

@@ -1,5 +1,5 @@
 ---
-source_sha: "365630d0ae6d"
+source_sha: "1c482fd335a0"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -44,7 +44,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Czat, Pokoje, Odkrywaj, Inbox, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Inbox, Odkrywaj, Czat, Pokoje, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
@@ -162,7 +162,7 @@ Czat używa większych portretów agentów bez obwódek. W głównym czacie przy
 
 Wprowadzenia do stron i objaśnienia ustawień są dostępne pod ikoną informacji obok nagłówka. Bieżące podsumowania i ostrzeżenia o nieodwracalnych działaniach pozostają widoczne.
 
-W Agentach, Skills, Context i historii uruchomień przycisk **Filtry** rozwija dodatkowe opcje niezależnie od rozmiaru ekranu i pokazuje liczbę aktywnych filtrów.
+W Agentach, Skills, Context i historii uruchomień przycisk **Filtry** rozwija dodatkowe opcje niezależnie od rozmiaru ekranu i pokazuje liczbę aktywnych filtrów. Każdy filtr to wiersz z bieżącą wartością, a możliwości wyboru otwierają się obok menu.
 
 Karty agentów pokazują publikację i dostęp bez rozwijania. Karty Skills i Context zachowują podgląd dokumentu, opis, **Używa** (Used by) z portretami agentów i **Dodaj do agenta**. Kategoria i odbiorcy są obok akcji. Aby usunąć skill lub plik kontekstu, otwórz edytor i menu z trzema kropkami obok **Udostępnij** (Share); usunięcie wymaga potwierdzenia i uprawnień edytora.
 
@@ -839,6 +839,12 @@ to własne **pierwsze wiadomości** agenta, ustawiane w Builderze pod jego
 instrukcjami; agent bez nich proponuje cztery własne wiadomości czatu, w tym jedną
 z pytaniem, co potrafi, i jedną z ustawieniem rutyny.
 
+Menu **+** też pokazuje, co ma agent: **Skille**, **Połączenia** i **Wiedzę**.
+Otwórz listę, wyszukaj pozycję, a wybór trafi do tekstu jako to samo `@Nazwa`.
+**Połączenia** pokazują też usługi, których jeszcze nie masz podłączonych, z możliwością podłączenia.
+W pokoju są to listy agenta wskazanego w wiadomości albo tego, który odpowiadał ostatnio;
+wybór z listy tego drugiego wstawia też jego nazwę.
+
 Listy rozmów zachowują głównego agenta i pokazują też Claude Code lub Codex, gdy zapisane raporty zadań potwierdzają ich pracę w danym wątku. Sidebar, czaty projektu, dashboard i historia Quick Ask korzystają z tych samych ikon i etykiet. Każdy coding harness pojawia się raz, pozostaje po odświeżeniu i nie zależy od bieżących ustawień czatu. Sam wybór harnessu bez jego uruchomienia nie dopisuje go do historii.
 
 Panel Files otwiera się na kafelkach z podglądem każdego pliku - obrazem, pierwszymi liniami albo jego rodzajem - z przyciskiem dla każdego folderu najwyższego poziomu; **Pokaż jako listę** przełącza na drzewo, które grupuje pliki według folderów, rozróżniając identyczne nazwy w różnych katalogach. Podgląd HTML wczytuje lokalne arkusze stylów i ich zagnieżdżone zasoby przez ten sam mechanizm dostępu co stronę. Podgląd i Źródło pozostają oddzielne, a skrypty są wyłączone. Jeśli arkusza nie można odczytać, podgląd wskazuje, który plik zawiódł.
@@ -1427,7 +1433,7 @@ Jedno wyszukiwanie znajduje pokój albo osobę po nazwie. **Filtruj i sortuj** o
 - **Nowy pokój**, pod plusem obok nagłówka, otwiera pokój. Nadaj mu nazwę i wybierz, kto może go znaleźć; opis jest w **Opcjach zaawansowanych**. Pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
 - **Przeglądaj pokoje**, pod tym samym plusem, pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na liście zawsze znajdziesz wszystkie pokoje, do których należysz. Pozycja jest wyłączona, gdy nie ma do czego dołączyć.
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
-- **Wycisz powiadomienia** w menu pokoju sprawia, że jego wiadomości nie trafiają na Twój telefon i do przeglądarki. Pokój nadal pokazuje, ile ich nie przeczytano, ale nie dolicza ich do liczby obok **Pokoje**, a o wiadomości, która Cię wymienia, i tak się dowiesz. Pokój **Global** jest na początku wyciszony u wszystkich. Zobacz [push](mobile.md#push).
+- **Wycisz powiadomienia**, dzwonek obok nazwy pokoju, a na telefonie pozycja w jego menu, sprawia, że jego wiadomości nie trafiają na Twój telefon i do przeglądarki. Pokój nadal pokazuje, ile ich nie przeczytano, ale nie dolicza ich do liczby obok **Pokoje**, a o wiadomości, która Cię wymienia, i tak się dowiesz. Pokój **Global** jest na początku wyciszony u wszystkich. Zobacz [push](mobile.md#push).
 
 **Global** to pokój całej organizacji, oznaczony globusem i zawsze na górze listy. Istnieje od pierwszego dnia organizacji i są w nim wszyscy: dołączenie do organizacji dodaje cię do pokoju, a jej opuszczenie z niego usuwa. Organizacja osobista dostaje go razem z drugim członkiem. Nikt nie może sam go opuścić ani zostać z niego usunięty; nie da się go też zmienić na prywatny ani zarchiwizować. Właściciele pokoju, na początku właściciele organizacji, mogą zmienić jego nazwę i opis. Członkostwo i własność pokoju Global nadal odzwierciedlają zmiany w organizacji, gdy pokoje są wyłączone. W tym czasie komunikaty o dołączeniu i opuszczeniu pokoju są wstrzymane.
 
@@ -1439,7 +1445,7 @@ Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc admin
 
 Po wyjściu ostatniej osoby archiwum staje się prywatne, a nazwę można ponownie wykorzystać. W zapisie uruchomienia osoby spoza pokoju widzą tylko dane operacyjne, takie jak czas i zużycie tokenów. Tylko obecni członkowie pokoju widzą podgląd pytania, mogą przeczytać rozmowę i otworzyć pliki z tego uruchomienia. Jeśli po ponownym połączeniu brakuje potwierdzenia dostarczenia, sprawdź pokój przed ponownym wysłaniem wiadomości. Ponowienie zachowuje jej pierwotny identyfikator.
 
-Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** w jego menu wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
+Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**. Aby zapytać agenta, wskaż go przez `@` w polu wiadomości.
 
 W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
 

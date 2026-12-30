@@ -1,5 +1,5 @@
 ---
-source_sha: "365630d0ae6d"
+source_sha: "1c482fd335a0"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -46,7 +46,7 @@ Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste
 
 Seiten liegen auf einem abgerundeten Blatt neben der Seitenleiste. **Neuer Chat** ist die dunkle Schaltfläche oben in der Seitenleiste, die geöffnete Seite hat eine weiße Zeile, und der Posteingang zählt Wartendes in einem violetten Abzeichen.
 
-Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Chat, Räume, Entdecken, Posteingang, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; die laufende Version und eine neuere, falls es sie gibt, stehen im Menü unter deinem Avatar. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
+Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Posteingang, Entdecken, Chat, Räume, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; die laufende Version und eine neuere, falls es sie gibt, stehen im Menü unter deinem Avatar. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
 
 Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, neuem Chat und Suche. Das Einklappen auf ihre Leiste wird für Ihr Konto in diesem Browser gespeichert, bis Sie sie wieder aufklappen. Wenn das Fenster schmaler wird, klappt zuerst die Gesprächsliste ein, danach die Anwendungsnavigation. Eine automatisch eingeklappte Seitenleiste öffnet sich als Schublade, damit Chat und Workspace Platz behalten. Ein breiteres Fenster stellt das Layout wieder her, ohne gespeicherte Einstellungen zu ändern.
 
@@ -169,7 +169,7 @@ Im Chat sind Agentenporträts größer und ohne Ringe. Im Hauptchat schwebt der 
 
 Seiteneinführungen und Erläuterungen zu Einstellungen sind über das Informationssymbol neben der Überschrift erreichbar. Aktuelle Zusammenfassungen und Warnungen vor destruktiven Aktionen bleiben sichtbar.
 
-Bei Agenten, Skills, Context und im Ausführungsverlauf öffnet **Filter** zusätzliche Optionen auf jeder Bildschirmgröße und zeigt die Anzahl aktiver Filter.
+Bei Agenten, Skills, Context und im Ausführungsverlauf öffnet **Filter** zusätzliche Optionen auf jeder Bildschirmgröße und zeigt die Anzahl aktiver Filter. Jeder Filter ist eine Zeile mit seinem aktuellen Wert, und die Auswahl öffnet sich neben dem Menü.
 
 Agentenkarten zeigen Veröffentlichung und Zugriff direkt. Skills- und Context-Karten behalten Dokumentvorschau, Zusammenfassung, **Verwendet von** (Used by) mit Agentenporträts und **Zu einem Agenten hinzufügen** (Add to an agent) sichtbar. Kategorie und Zielgruppe stehen neben der Aktion. Zum Löschen eines Skills oder einer Kontextdatei öffnen Sie den Editor und das Drei-Punkte-Menü neben **Freigeben** (Share); dies erfordert eine Bestätigung und Bearbeitungsrechte.
 
@@ -888,6 +888,12 @@ Agents, im Builder unter seinen Instruktionen gesetzt; ein Agent ohne sie bietet
 die vier des Chats an, darunter eine, die fragt, was er kann, und eine, die eine
 Routine einrichtet.
 
+Auch das Menü **+** listet auf, was der Agent hat: **Skills**, **Verbindungen** und **Wissen**.
+Öffnen Sie eine Liste, suchen Sie darin, und die Auswahl steht als dasselbe `@Name` im Text.
+**Verbindungen** zeigt auch Dienste, die Sie noch nicht verbunden haben, und lässt sie verbinden.
+In einem Raum gehören die Listen dem Agenten, den Ihre Nachricht nennt, oder dem, der zuletzt geantwortet hat;
+eine Auswahl aus dessen Liste nennt auch ihn.
+
 Unterhaltungslisten behalten den Hauptagenten bei und nennen zusätzlich Claude Code oder Codex, wenn gespeicherte Aufgabenberichte ihre Mitarbeit belegen. Sidebar, Projektchats, Dashboard und Quick-Ask-Verlauf verwenden dieselben Symbole und Beschriftungen. Jeder Coding-Harness erscheint einmal, bleibt nach dem Aktualisieren sichtbar und ist unabhängig von aktuellen Chat-Einstellungen. Die Auswahl ohne Ausführung fügt ihn nicht zum Verlauf hinzu.
 
 Das Files-Panel öffnet sich mit Kacheln, die in jede Datei blicken - das Bild, die ersten Zeilen oder ihre Art -, mit einem Chip pro oberstem Ordner zum Eingrenzen; **Als Liste anzeigen** wechselt zum Baum, der Dateien nach Ordnern gruppiert und gleiche Namen in verschiedenen Verzeichnissen unterscheidet. HTML-Vorschauen laden lokale Stylesheets und ihre verschachtelten Ressourcen über denselben Dateizugriff wie die Seite. Vorschau und Quelltext bleiben getrennt; Skripte sind deaktiviert. Ist ein Stylesheet nicht lesbar, nennt die Vorschau die betroffene Datei.
@@ -1516,7 +1522,7 @@ Eine Suche findet einen Raum oder eine Person nach Namen. **Filtern und sortiere
 - **Neuer Raum**, hinter dem Plus neben der Überschrift, eröffnet einen. Geben Sie ihm einen Namen und wählen Sie, wer ihn finden kann; eine Beschreibung steht unter **Erweiterte Optionen**. **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
 - **Räume durchsuchen**, hinter demselben Plus, listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn. Mit den Pfeilen unter der Liste sehen Sie die nächsten zehn Räume. Die Liste enthält immer alle Räume, denen Sie angehören. Der Eintrag ist deaktiviert, wenn es keinen Raum zum Beitreten gibt.
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
-- **Benachrichtigungen stummschalten** im Menü eines Raums hält seine Nachrichten von deinem Smartphone und Browser fern. Der Raum zeigt weiter, wie viele du nicht gelesen hast, ohne sie zur Zahl neben **Räume** zu addieren, und über eine Nachricht, die dich nennt, erfährst du trotzdem. Der Raum **Global** ist anfangs für alle stummgeschaltet. Siehe [Push](mobile.md#push).
+- **Benachrichtigungen stummschalten**, die Glocke neben dem Namen eines Raums und auf dem Telefon in seinem Menü, hält seine Nachrichten von deinem Smartphone und Browser fern. Der Raum zeigt weiter, wie viele du nicht gelesen hast, ohne sie zur Zahl neben **Räume** zu addieren, und über eine Nachricht, die dich nennt, erfährst du trotzdem. Der Raum **Global** ist anfangs für alle stummgeschaltet. Siehe [Push](mobile.md#push).
 
 **Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern. Mitgliedschaft und Eigentümerschaft in Global folgen auch bei deaktivierten Räumen der Organisation. Hinweise auf Beitritte und Austritte bleiben in dieser Zeit aus.
 
@@ -1528,7 +1534,7 @@ Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Admini
 
 Verlässt das letzte Mitglied den Raum, wird das Archiv privat und der Name wieder frei. Außenstehende sehen im Laufprotokoll nur Betriebsdaten wie Dauer und Verbrauch. Nur aktuelle Raummitglieder können die Vorschau der Frage sehen, das Gespräch lesen und Dateien aus dem Lauf öffnen. Fehlt nach dem erneuten Verbinden die Zustellbestätigung, prüfen Sie vor dem erneuten Senden den Raum. Die Nachricht behält dabei ihre ursprüngliche ID.
 
-Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** in seinem Menü setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
+Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**. Um einen Agenten zu fragen, nennen Sie ihn mit `@` im Nachrichtenfeld.
 
 In Räumen und Threads stehen alle Nachrichten links, auch Ihre eigenen. Schreibt eine Person am selben Tag mehrmals hintereinander mit höchstens fünf Minuten Abstand, erscheinen ihr Name und ihr Bild nur einmal. Sie können weiterhin auf jede Nachricht einzeln reagieren oder sie löschen. Neben dem Namen eines Agenten steht **Agent**. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
 

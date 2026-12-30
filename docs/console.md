@@ -40,7 +40,7 @@ Sources remains a separate compact panel, and following a citation scrolls only 
 
 Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
 
-Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Chat, Rooms, Explore, Inbox, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
+Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Inbox, Explore, Chat, Rooms, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
@@ -159,7 +159,7 @@ On phones, skill and context editors keep descriptions, categories and file mana
 
 Page introductions and settings explanations are available from the information icon beside their heading. Live summaries and destructive-action warnings remain visible.
 
-In Agents, Skills, Context and run history, **Filters** reveals secondary controls on every screen size and shows how many filters are active.
+In Agents, Skills, Context and run history, **Filters** reveals secondary controls on every screen size and shows how many filters are active. Each filter is a row with its current value, and its choices open beside the menu.
 
 Agent cards show publication and access directly. Skills and Context cards keep the document preview, summary, **Used by** with agent portraits and **Add to an agent** visible. Category and audience metadata sit beside the action. To delete a skill or context file, open its editor and use the three-dot menu beside **Share**; deletion asks for confirmation and requires edit access.
 
@@ -824,6 +824,12 @@ are the agent's own **first messages**, set under its instructions in the
 Builder; an agent with none offers the chat's own four, two of them to ask what it
 can do and to set up a routine.
 
+The **+** menu lists the agent's **Skills**, **Connections** and **Knowledge**
+as well: open one, search it, and the pick lands in your text as the same `@Name`.
+**Connections** also shows the services you have not connected, each with a way to connect it.
+In a room the lists are those of the agent your message names, or of the one that answered last;
+picking from the latter names that agent too.
+
 Conversation lists keep the main agent and also name Claude Code or Codex when saved task reports show they worked in the thread. The sidebar, project chats, dashboard and Quick Ask history share the same portraits and labels. Each coding harness appears once, survives a refresh and is independent of current chat settings; choosing a harness without running it does not add it to the history.
 
 The Files panel opens on tiles that peek at each file - the picture, the first lines, or its kind - with a chip per top folder to narrow them; **Show as a list** switches to the tree, which groups files by folder, keeping identical names in different directories distinct. HTML previews load local stylesheets and their nested assets through the same file access as the page. Preview and Source remain separate; scripts stay disabled. If a linked stylesheet cannot be read, the preview says which one failed.
@@ -1396,7 +1402,7 @@ One search finds a room or a person by name. **Filter and sort** beside the head
 - **New room**, behind the plus beside the heading, opens one. Give it a name and choose who can find it; a description is under **Advanced options**. **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. All built-in roles except Viewer can create rooms. Custom roles need `rooms:create`.
 - **Browse rooms**, behind the same plus, lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it. Use the arrows below the list to see the next ten rooms. The list always holds all the rooms you belong to. It is off when there is no room to join.
 - A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
-- **Mute notifications**, in a room's menu, keeps its messages off your phone and browser. The room still shows how many you have not read, without adding them to the number beside **Rooms**, and a message that names you is still told. The **Global** room starts muted for everybody. See [push](mobile.md#push).
+- **Mute notifications**, the bell beside a room's name and in its menu on a phone, keeps its messages off your phone and browser. The room still shows how many you have not read, without adding them to the number beside **Rooms**, and a message that names you is still told. The **Global** room starts muted for everybody. See [push](mobile.md#push).
 
 **Global** is the organization's own room, marked with a globe and kept at the top of the list. It exists from the organization's first day and everybody is in it: joining the organization puts you in the room, and leaving the organization takes you out. A personal organization gets it with its second member. Nobody can leave it on their own or be removed from it, and it cannot be made private or archived. Its owners, at first the owners of the organization, can change its name and description. Global membership and ownership follow the organization while Rooms are disabled. Join and leave notices are paused during that time.
 
@@ -1408,7 +1414,7 @@ Only the people in a room read it, whatever their role, so an administrator who 
 
 When the last member leaves, the archive becomes private and its name is available again. People outside the room see only operational details in the run record, such as timing and usage. Only current members can see the question preview, read the transcript or open files from the run. If delivery cannot be confirmed after reconnecting, check the room before choosing **Send again**. A retry keeps the original message ID.
 
-An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**, and **Add an agent** in its menu puts an `@` in the message box, so you can name the agent to ask.
+An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**. To ask an agent, name it with `@` in the message box.
 
 In rooms and threads, messages appear on the left, including yours. When one person posts several times in a row, up to five minutes apart on the same day, their name and picture appear once. You can still react to or delete each post separately. An agent’s name carries the **agent** label. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
 

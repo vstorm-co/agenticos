@@ -69,7 +69,6 @@ describe("a room's header (#3902)", () => {
         room={room({ description: "Friday's release", member_count: 3 })}
         present={[grace]}
         agents={[scout]}
-        onAddAgent={vi.fn()}
       />,
       { wrapper },
     );
@@ -87,54 +86,28 @@ describe("a room's header (#3902)", () => {
     expect(await screen.findByRole("dialog", { name: "People in Launch" })).toBeVisible();
   });
 
-  it("starts naming an agent from Add an agent, and offers none to a reader who cannot write", async () => {
-    const onAddAgent = vi.fn();
-    const { rerender } = render(
-      <RoomHeader room={room()} present={[]} agents={[]} onAddAgent={onAddAgent} />,
-      { wrapper },
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Add an agent" }));
-    expect(onAddAgent).toHaveBeenCalledOnce();
-
-    rerender(<RoomHeader room={room()} present={[]} agents={[]} />);
-    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
-    expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
-    expect(screen.queryByRole("menuitem", { name: "Add an agent" })).toBeNull();
-  });
-
   it("mutes the room, and says how to hear it again", async () => {
     vi.mocked(apiClient.put).mockResolvedValue(room({ muted: true }));
     const header = (muted: boolean) => (
       <RoomHeader room={room({ muted })} present={[]} agents={[]} />
     );
     const { rerender } = render(header(false), { wrapper });
-    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Mute notifications" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mute notifications" }));
     expect(apiClient.put).toHaveBeenCalledWith("/rooms/r-launch/muted", { muted: true });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Notifications muted"));
 
     rerender(header(true));
-    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Turn notifications on" }));
+    await userEvent.click(screen.getByRole("button", { name: "Turn notifications on" }));
     expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/muted", { muted: false });
   });
 
   it("puts the room controls in the phone bar above the transcript", async () => {
     const phoneBar = document.createElement("span");
     document.body.append(phoneBar);
-    const onAddAgent = vi.fn();
     try {
-      render(
-        <RoomHeader
-          phoneBar={phoneBar}
-          room={room()}
-          present={[]}
-          agents={[]}
-          onAddAgent={onAddAgent}
-        />,
-        { wrapper },
-      );
+      render(<RoomHeader phoneBar={phoneBar} room={room()} present={[]} agents={[]} />, {
+        wrapper,
+      });
       expect(screen.queryByRole("heading", { name: "Launch" })).toBeNull();
       const options = screen.getByRole("button", { name: "Options for Launch" });
       expect(phoneBar).toContainElement(options);
@@ -143,8 +116,8 @@ describe("a room's header (#3902)", () => {
       expect(options).toHaveClass("pointer-events-auto");
       await userEvent.click(options);
       expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
-      await userEvent.click(screen.getByRole("menuitem", { name: "Add an agent" }));
-      expect(onAddAgent).toHaveBeenCalledOnce();
+      await userEvent.click(screen.getByRole("menuitem", { name: "Mute notifications" }));
+      expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/muted", { muted: true });
     } finally {
       phoneBar.remove();
     }
@@ -170,19 +143,15 @@ describe("a room's header (#3902)", () => {
       { wrapper },
     );
     expect(screen.getByRole("img", { name: "Private" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
-    expect(await screen.findByRole("menuitem", { name: "Settings" })).toBeVisible();
-    await userEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(await screen.findByRole("dialog", { name: "Launch settings" })).toBeVisible();
     unmount();
 
     render(<RoomHeader room={room()} present={[]} agents={[]} />, { wrapper });
-    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
-    expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
-    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
 
     // A member still reaches who is in the room, and closes it again.
-    await userEvent.click(screen.getByRole("menuitem", { name: "Members" }));
+    await userEvent.click(screen.getByRole("button", { name: "People in Launch" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("Grace Hopper");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -228,7 +197,6 @@ describe("a room's header (#3902)", () => {
     });
     expect(screen.getByText("Only the two of you")).toBeVisible();
     expect(screen.queryByRole("button", { name: /People in/ })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Options for Grace" }));
-    expect(screen.queryByRole("menuitem", { name: "Members" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
   });
 });

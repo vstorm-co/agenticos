@@ -1,67 +1,73 @@
 "use client";
 
 import { useState } from "react";
-import { FolderKanban, X } from "lucide-react";
+import { FolderKanban } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui";
-import { ProjectPickerDialog } from "@/components/projects/project-picker-dialog";
-import { useProject } from "@/hooks/use-projects";
-import { usePermissions } from "@/hooks/use-permissions";
-import { Perm } from "@/types/permissions";
 
-/** The same share-aware project picker used by chat; the URL owns the filter. */
+import { ProjectPanel } from "@/components/chat/project-panel";
+import { ProjectPickerDialog } from "@/components/projects/project-picker-dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { BESIDE, FilterRow } from "@/components/ui/filter-menu";
+import { usePermissions } from "@/hooks/use-permissions";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { useProject } from "@/hooks/use-projects";
+import { Perm } from "@/types/permissions";
+import type { Project } from "@/types/projects";
+
+/** The project a list is narrowed to, picked as the composer's `+` picks one; the URL owns it. */
 export function ProjectFilter({
   value,
   onChange,
-  fullLabel = false,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
-  fullLabel?: boolean;
 }) {
   const t = useTranslations("projects");
-  const ui = useTranslations("ui");
   const { can } = usePermissions();
+  const phone = usePhoneLayout();
   const [open, setOpen] = useState(false);
   if (!can(Perm.projectsView)) return null;
+  const pick = (project: Project | null) => {
+    setOpen(false);
+    onChange(project?.id ?? null);
+  };
+  const row = {
+    icon: FolderKanban,
+    label: t("project"),
+    value: value ? <SelectedProject id={value} /> : t("filterEvery"),
+  };
+  if (phone)
+    return (
+      <>
+        <FilterRow {...row} onClick={() => setOpen(true)} />
+        <ProjectPickerDialog
+          open={open}
+          onOpenChange={setOpen}
+          selectedId={value}
+          onPick={pick}
+          includeReadOnly
+        />
+      </>
+    );
   return (
-    <div className="flex gap-1">
-      <Button
-        variant={value ? "secondary" : "outline"}
-        className={fullLabel ? "max-md:h-11 max-md:flex-1 max-md:justify-start" : undefined}
-        onClick={() => setOpen(true)}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <FilterRow {...row} />
+      </PopoverTrigger>
+      <PopoverContent
+        {...BESIDE}
+        collisionPadding={12}
+        aria-label={row.label}
+        className="w-80 overflow-hidden p-0"
       >
-        <FolderKanban aria-hidden className="size-4" />
-        {/* An icon on a phone, so the filter shares the search row instead
-            of taking a row of its own; the word stays for screen readers. */}
-        {value ? (
-          <SelectedProject id={value} />
-        ) : (
-          <span className={fullLabel ? undefined : "max-sm:sr-only"}>{t("title")}</span>
-        )}
-      </Button>
-      {value && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={ui("clearFilters")}
-          onClick={() => onChange(null)}
-        >
-          <X aria-hidden />
-        </Button>
-      )}
-      <ProjectPickerDialog
-        open={open}
-        onOpenChange={setOpen}
-        selectedId={value}
-        onPick={(project) => onChange(project?.id ?? null)}
-        includeReadOnly
-      />
-    </div>
+        <ProjectPanel selectedId={value} onPick={pick} filter />
+      </PopoverContent>
+    </Popover>
   );
 }
+
 function SelectedProject({ id }: { id: string }) {
   const { project } = useProject(id);
   const t = useTranslations("projects");
-  return <span className="max-w-40 truncate">{project?.name ?? t("title")}</span>;
+  return <>{project?.name ?? t("project")}</>;
 }

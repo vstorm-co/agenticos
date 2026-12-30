@@ -3,7 +3,7 @@
 import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { Lock } from "lucide-react";
+import { Lock, Archive } from "lucide-react";
 import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -166,7 +166,7 @@ export default function ArtifactsPage() {
                   setPage(0);
                 }}
               >
-                <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
+                <SelectTrigger icon={Archive} aria-label={t("shownFilter")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

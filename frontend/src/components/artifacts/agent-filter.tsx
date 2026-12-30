@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +33,7 @@ export function AgentFilter({ agents, loading, value, onChange }: AgentFilterPro
   if (agents.length < 2 && value === null) return null;
   return (
     <Select value={value ?? EVERY} onValueChange={(next) => onChange(next === EVERY ? null : next)}>
-      <SelectTrigger size="sm" className="w-full sm:w-48" aria-label={t("filterByAgent")}>
+      <SelectTrigger icon={Bot} aria-label={t("filterByAgent")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

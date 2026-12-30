@@ -114,8 +114,10 @@ async function showFilters() {
 
 async function arrangeBy(current: string, next: string) {
   await showFilters();
-  await userEvent.click(screen.getByRole("button", { name: current }));
-  await userEvent.click(screen.getByRole("menuitemradio", { name: next }));
+  const row = screen.getByRole("combobox", { name: "Arrange by" });
+  expect(row).toHaveTextContent(current);
+  await userEvent.click(row);
+  await userEvent.click(screen.getByRole("option", { name: next }));
 }
 
 beforeEach(async () => {
@@ -134,7 +136,7 @@ describe("arranging the skills page", () => {
     render(<SkillsPage />, { wrapper });
     expect(await screen.findByText("lonely")).toBeInTheDocument();
     await showFilters();
-    expect(screen.getByRole("button", { name: "No sections" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Arrange by" })).toHaveTextContent("No sections");
     expect(requested("/skills/sections")).toEqual([]);
     expect(requested("/skills?")).toContain("/skills?sort=name&skip=0&limit=50");
   });

@@ -230,8 +230,8 @@
 @utility console-page-title {
   font-size: 1.375rem;
   line-height: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.019em;
+  font-weight: 500;
+  letter-spacing: -0.012em;
   text-wrap: balance;
   /* A phone's page opens on a large title, as its own apps do. */
   @media (width < 48rem) {

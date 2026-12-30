@@ -42,6 +42,8 @@ export type { ApprovalMode } from "@/stores/chat-controls-store";
 interface ChatControlsProps {
   /** One compact entry point above a narrow main chat. */
   floating?: boolean;
+  /** The chat has no message yet: the main chat's ⋯ waits for the first one. */
+  disabled?: boolean;
   /** The main chat's readings of what this conversation has used. */
   usageSlot?: ReactNode;
   /** The readings in a few characters, beside the closed Usage row. */
@@ -96,6 +98,7 @@ interface ChatControlsProps {
  */
 export function ChatControls({
   floating = false,
+  disabled = false,
   usageSlot,
   usageSummary,
   conversation,
@@ -171,6 +174,7 @@ export function ChatControls({
     return (
       <ChatComposerControls
         floating={floating}
+        disabled={disabled}
         usageSlot={usageSlot}
         usageSummary={usageSummary}
         conversation={conversation}

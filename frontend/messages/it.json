@@ -5799,7 +5799,7 @@
     "connected": "Collegato",
     "connectedForOrg": "{name} è ora disponibile per gli agent di questa organizzazione.",
     "connectedForYou": "{name} è connesso per il tuo assistente.",
-    "connectionState": "Stato della connessione",
+    "connectionState": "Connessione",
     "couldNotDisconnect": "Impossibile disconnettere",
     "couldNotSaveServer": "Impossibile salvare il server",
     "couldNotSaveTool": "Impossibile salvare la selezione degli strumenti",
@@ -5969,10 +5969,10 @@
     "mine": "I miei reparti",
     "organization": "Tutta l'organizzazione",
     "search": "Cerca tutto qui",
-    "types": "Tutti i tipi",
-    "department": "Tutti i reparti",
-    "category": "Tutte le categorie",
-    "tag": "Tutti i tag",
+    "types": "Tipo",
+    "department": "Reparto",
+    "category": "Categoria",
+    "tag": "Tag",
     "clear": "Azzera i filtri",
     "failed": "Impossibile caricare il catalogo.",
     "noPins": "Fissa qualcosa per vederlo qui e nella barra laterale.",
@@ -5986,7 +5986,8 @@
       "app": "App",
       "project": "Progetti",
       "table": "Tabelle"
-    }
+    },
+    "every": "Tutti"
   },
   "nav": {
     "rooms": "Canali",
@@ -7767,7 +7768,7 @@
       "nothingMatches": "Nessun risultato",
       "noWorkflowHereMatches": "Nessun workflow qui ha questo stato.",
       "clearFilter": "Cancella filtro",
-      "filterByStatus": "Filtra per stato",
+      "filterByStatus": "Stato",
       "filter": {
         "all": "Qualsiasi stato",
         "draft": "Bozze",
@@ -8059,9 +8060,9 @@
       "deleteTitle": "Eliminare {name}?",
       "deleteDescription": "Versioni, run e condivisioni verranno eliminati definitivamente. Un workflow con run ancora in corso non viene eliminato.",
       "searchPlaceholder": "Cerca workflow",
-      "filterByTag": "Filtra per tag",
+      "filterByTag": "Tag",
       "allTags": "Tutti i tag",
-      "sortBy": "Ordina workflow",
+      "sortBy": "Ordina",
       "sort": {
         "edited": "Ultima modifica",
         "name": "Nome",
@@ -8778,7 +8779,7 @@
       "impersonationNoticeToggle": "Invia un'email agli utenti quando un amministratore opera al loro posto",
       "impersonationNoticeToggleHint": "Inviata una sola volta all'inizio dell'accesso, indicando il nome dell'amministratore. Se disattivata, resta traccia solo nel registro di audit.",
       "searchOrganizations": "Cerca per nome, slug o proprietario…",
-      "filterByKind": "Filtra per tipo",
+      "filterByKind": "Tipo",
       "kindAll": "Tutte le organizzazioni",
       "kindPersonal": "Personale",
       "kindTeam": "Team",
@@ -8862,9 +8863,9 @@
       "duplicate": "Duplica",
       "eachPublishFreezesSpec": "Ogni pubblicazione congela uno spec. I run registrano la versione usata, così ciò che un agent ha fatto martedì scorso resta verificabile anche dopo decine di modifiche. Il ripristino pubblica una nuova versione copiata da quella precedente: la cronologia mostra che c'è stato un rollback invece di far finta che la versione errata non sia mai esistita.",
       "environments": "Ambienti",
-      "filterByStatus": "Filtra per stato",
-      "filterByCategory": "Filtra per categoria",
-      "filterByTag": "Filtra per tag",
+      "filterByStatus": "Stato",
+      "filterByCategory": "Categoria",
+      "filterByTag": "Tag",
       "allCategories": "Tutte le categorie",
       "categoryCount": "{count, plural, =1 {1 categoria} other {# categorie}}",
       "allTags": "Tutti i tag",
@@ -9732,7 +9733,7 @@
       "activity": "Attività",
       "activity2": "Attività",
       "agentOrTask": "Agent o attività",
-      "agentFilter": "Filtra per agent",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Qui compariranno le richieste su cui devi decidere.",
       "answered": "Ha risposto",
       "anyAgent": "Tutti gli agent",
@@ -9792,7 +9793,7 @@
       "messagesCount": "{count, plural, =1 {1 messaggio} other {# messaggi}}",
       "milliseconds": "{ms} ms",
       "model": "Modello",
-      "modelFilter": "Filtra per modello",
+      "modelFilter": "Modello",
       "modelRunHadNo": "Un modello in questo run non ha un prezzo configurato, quindi questo è un minimo",
       "toolArgsRepaired": "{count, plural, =1 {Riparati gli argomenti non validi di una chiamata a uno strumento invece di ripeterla} other {Riparati gli argomenti non validi di # chiamate a strumenti invece di ripeterle}}",
       "cacheSplit": "Dell'input, {read, number} letti dalla cache del provider e {write, number} scritti in cache, con tariffa separata",
@@ -9826,7 +9827,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Persona",
       "askedByColumn": "Richiesta da",
-      "personFilter": "Filtra per persona",
+      "personFilter": "Persona",
       "previousRun": "Run precedente",
       "problemsOnly": "Problemi",
       "partialOnly": "Risposte parziali",
@@ -9836,7 +9837,7 @@
       "ratedDown": "Valutazione negativa",
       "ratedDownCount": "{count, plural, =1 {Valutata negativamente una volta} other {Valutata negativamente # volte}}",
       "ratedUp": "Valutazione positiva",
-      "ratingFilter": "Filtra per valutazione",
+      "ratingFilter": "Valutazione",
       "reasoning": "Ragionamento",
       "recordWasTrimmed": "Questo record è stato ridotto per rispettare il limite di dimensione: i messaggi e, forse, gli schemi degli argomenti sono stati omessi.",
       "reject": "Rifiuta",
@@ -9883,13 +9884,13 @@
       "spendWindow": "Spesa",
       "started": "Avvio",
       "status": "Stato",
-      "statusFilter": "Filtra per stato",
+      "statusFilter": "Stato",
       "typeFilter": "Tipo",
       "anyType": "Tutto",
       "surface": "Canale",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Filtra per canale",
+      "surfaceFilter": "Canale",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -9922,7 +9923,7 @@
       "turnsInRun": "{count, plural, =1 {1 turno} other {# turni}}",
       "unpricedRuns": "Costo non calcolabile per {count, plural, =1 {1 run} other {# run}} in questa riga: il costo è una soglia minima.",
       "version": "versione",
-      "versionFilter": "Filtra per versione",
+      "versionFilter": "Versione",
       "versionStripCouldNot": "Impossibile leggere il riepilogo per versione",
       "versionsCaption": "Ultimi 30 giorni, quindi una versione può mostrare meno run rispetto all'intera cronologia nella tabella sotto. Completati include tutti gli stati, senza esclusioni, per corrispondere al grafico a ciambella Esiti nella dashboard. I run includono anche quanto svolto da questa versione come delegato.",
       "versionsTitle": "Per versione",
@@ -9966,7 +9967,7 @@
         "missedTokens": "Token in cache mancati"
       },
       "modalityVoice": "Chiamata vocale",
-      "modalityFilter": "Filtra per tipo",
+      "modalityFilter": "Tipo",
       "anyModality": "Qualsiasi tipo",
       "modalityText": "Testo",
       "modalityVoiceCalls": "Chiamate vocali",
@@ -10000,7 +10001,7 @@
       "evalCaseGradedTitle": "Il giudice che dà il voto a un caso di un run di valutazione",
       "evalCaseGradedBody": "Questo run è il giudice che dà il voto a una risposta di un run di valutazione, e non conserva alcuna conversazione. La risposta, il voto e le motivazioni del giudice si trovano nel run di valutazione.",
       "grading": "Giudizio: {input}",
-      "sourceFilter": "Filtra per origine",
+      "sourceFilter": "Origine",
       "anySource": "Qualsiasi origine",
       "sourceConversations": "Conversazioni",
       "sourceEvaluation": "Miglioramento e valutazioni",
@@ -10690,7 +10691,7 @@
       "catalog": "Tabelle",
       "shownCount": "{count, plural, =1 {1 tabella} other {# tabelle}}",
       "searchPlaceholder": "Cerca tabelle…",
-      "shownFilter": "Quali tabelle",
+      "shownFilter": "Mostra",
       "shown": {
         "live": "Tabelle attive",
         "all": "Archiviate incluse"
@@ -10852,7 +10853,7 @@
         "restore": "Ripristina"
       },
       "home": {
-        "tabsLabel": "Tabelle per proprietario",
+        "tabsLabel": "Proprietario",
         "scope": {
           "all": "Tutte le tabelle",
           "mine": "Le mie",
@@ -11427,7 +11428,7 @@
     "sortByModified": "Per data di modifica",
     "sortByName": "Per nome",
     "sortBySize": "Per dimensione",
-    "sortFiles": "Ordina file",
+    "sortFiles": "Ordina",
     "table": {
       "actions": "Azioni",
       "address": "Indirizzo",
@@ -11479,7 +11480,7 @@
       "source": "Sorgente",
       "stored": "archiviati",
       "untitledChat": "Chat senza titolo",
-      "whoPutItThere": "Chi lo ha inserito",
+      "whoPutItThere": "Aggiunto da",
       "workspace": "Workspace",
       "shelf": {
         "label": "Tipo di file",
@@ -15173,7 +15174,7 @@
     "openWorkflow": "Apri il workflow",
     "liveOnlyCurrent": "Dati in tempo reale solo sulla versione attuale.",
     "openCurrent": "Apri versione attuale",
-    "filterByAgent": "Filtra per agent",
+    "filterByAgent": "Agent",
     "everyAgent": "Tutti gli agent",
     "environmentBadge": "Pubblicata da questo ambiente",
     "actions": {
@@ -15235,7 +15236,7 @@
     "unarchive": "Ripristina",
     "archivedBadge": "Archiviato",
     "statusPublished": "Pubblicato",
-    "shownFilter": "Quali app",
+    "shownFilter": "Mostra",
     "shown": {
       "live": "App attive",
       "all": "Archiviate incluse"
@@ -16503,7 +16504,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Filtra per gruppo",
+      "label": "Gruppo",
       "every": "Tutti i gruppi",
       "nothingShared": "Qui non c'è ancora nulla condiviso con {name}",
       "nothingSharedHint": "Condividi una risorsa con il gruppo dal suo pannello Condivisione oppure aggiungine più di una dalla pagina del gruppo."
@@ -19060,7 +19061,9 @@
     "allTasksDone": "Tutte le attività sono completate",
     "fileCount": "{count, plural, =0 {Ancora nessun file} one {# file} other {# file}}",
     "addFile": "Aggiungi file",
-    "openFiles": "Apri file"
+    "openFiles": "Apri file",
+    "project": "Progetto",
+    "filterEvery": "Tutti"
   },
   "voiceGlow": {
     "title": "Bagliore della voce",
@@ -33420,8 +33423,7 @@
     "settingsHint": "Cambia nome e descrizione del canale, e chi può trovarlo.",
     "archive": "Archivia il canale",
     "header": {
-      "counts": "{people, plural, =1 {1 persona} other {# persone}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
-      "addAgent": "Aggiungi un agent"
+      "counts": "{people, plural, =1 {1 persona} other {# persone}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}"
     },
     "intro": {
       "room": "Il canale inizia qui.",

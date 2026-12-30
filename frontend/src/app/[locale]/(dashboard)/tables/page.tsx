@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Plus, Archive, UserRound } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -173,7 +173,7 @@ export default function TablesPage() {
                     setPage(0);
                   }}
                 >
-                  <SelectTrigger size="sm" className="w-44" aria-label={th("tabsLabel")}>
+                  <SelectTrigger icon={UserRound} aria-label={th("tabsLabel")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -193,7 +193,7 @@ export default function TablesPage() {
                     setPage(0);
                   }}
                 >
-                  <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
+                  <SelectTrigger icon={Archive} aria-label={t("shownFilter")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

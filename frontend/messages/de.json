@@ -5868,7 +5868,7 @@
     "connected": "Verbunden",
     "connectedForOrg": "{name} steht den Agents dieser Organisation jetzt zur Verfügung.",
     "connectedForYou": "{name} ist für Ihren Assistenten verbunden.",
-    "connectionState": "Verbindungszustand",
+    "connectionState": "Verbindung",
     "couldNotDisconnect": "Verbindung konnte nicht getrennt werden",
     "couldNotSaveServer": "Der Server konnte nicht gespeichert werden",
     "couldNotSaveTool": "Die Tool-Auswahl konnte nicht gespeichert werden",
@@ -6038,10 +6038,10 @@
     "mine": "Meine Abteilungen",
     "organization": "Organisationsweit",
     "search": "Alles durchsuchen",
-    "types": "Alle Typen",
-    "department": "Alle Abteilungen",
-    "category": "Alle Kategorien",
-    "tag": "Alle Tags",
+    "types": "Typ",
+    "department": "Abteilung",
+    "category": "Kategorie",
+    "tag": "Tag",
     "clear": "Filter löschen",
     "failed": "Katalog konnte nicht geladen werden.",
     "noPins": "Hefte etwas an, um es hier und in der Seitenleiste zu sehen.",
@@ -6055,7 +6055,8 @@
       "app": "Apps",
       "project": "Projekte",
       "table": "Tabellen"
-    }
+    },
+    "every": "Alle"
   },
   "nav": {
     "rooms": "Räume",
@@ -8213,7 +8214,7 @@
       "impersonationNoticeToggle": "Personen per E-Mail informieren, wenn eine Administration als sie handelt",
       "impersonationNoticeToggleHint": "Wird einmal gesendet, wenn die Identitätsübernahme beginnt, und nennt die Administration. Ausgeschaltet ist der Audit-Trail die einzige Aufzeichnung.",
       "searchOrganizations": "Nach Name, Slug oder Owner suchen …",
-      "filterByKind": "Nach Art filtern",
+      "filterByKind": "Art",
       "kindAll": "Alle Organisationen",
       "kindPersonal": "Persönlich",
       "kindTeam": "Team",
@@ -8297,9 +8298,9 @@
       "duplicate": "Duplizieren",
       "eachPublishFreezesSpec": "Jede Veröffentlichung friert einen Spec ein. Runs halten die Version fest, was ein Agent letzten Dienstag getan hat, bleibt also auch nach einem Dutzend Änderungen beantwortbar. Das Wiederherstellen veröffentlicht eine neue Version, die aus der alten kopiert ist – die Zeitleiste zeigt, dass zurückgerollt wurde, statt so zu tun, als habe es die schlechte Version nie gegeben.",
       "environments": "Umgebungen",
-      "filterByStatus": "Nach Status filtern",
-      "filterByCategory": "Nach Kategorie filtern",
-      "filterByTag": "Nach Tag filtern",
+      "filterByStatus": "Status",
+      "filterByCategory": "Kategorie",
+      "filterByTag": "Tag",
       "allCategories": "Alle Kategorien",
       "categoryCount": "{count, plural, =1 {1 Kategorie} other {# Kategorien}}",
       "allTags": "Alle Tags",
@@ -9166,7 +9167,7 @@
       "activity": "Aktivität",
       "activity2": "Aktivität",
       "agentOrTask": "Agent oder Aufgabe",
-      "agentFilter": "Nach Agent filtern",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Anfragen, die deine Entscheidung benötigen, erscheinen hier.",
       "answered": "Antwort erhalten",
       "anyAgent": "Alle Agents",
@@ -9226,7 +9227,7 @@
       "messagesCount": "{count, plural, =1 {1 Nachricht} other {# Nachrichten}}",
       "milliseconds": "{ms} ms",
       "model": "Modell",
-      "modelFilter": "Nach Modell filtern",
+      "modelFilter": "Modell",
       "modelRunHadNo": "Für ein Modell in diesem Run gab es keinen Preis, dies ist also eine Untergrenze",
       "toolArgsRepaired": "{count, plural, =1 {Die fehlerhaften Argumente eines Tool-Aufrufs wurden repariert statt wiederholt} other {Die fehlerhaften Argumente von # Tool-Aufrufen wurden repariert statt wiederholt}}",
       "cacheSplit": "Von der Eingabe {read, number} aus dem Cache des Anbieters gelesen und {write, number} hineingeschrieben - getrennt bepreist",
@@ -9260,7 +9261,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Person",
       "askedByColumn": "Angefragt von",
-      "personFilter": "Nach Person filtern",
+      "personFilter": "Person",
       "previousRun": "Vorheriger Run",
       "problemsOnly": "Probleme",
       "partialOnly": "Teilantworten",
@@ -9270,7 +9271,7 @@
       "ratedDown": "Negativ bewertet",
       "ratedDownCount": "{count, plural, =1 {Einmal negativ bewertet} other {# Mal negativ bewertet}}",
       "ratedUp": "Positiv bewertet",
-      "ratingFilter": "Nach Bewertung filtern",
+      "ratingFilter": "Bewertung",
       "reasoning": "Reasoning",
       "recordWasTrimmed": "Dieser Eintrag wurde auf seine Größengrenze gekürzt – die Nachrichten und womöglich die Argumentschemata sind weggefallen.",
       "reject": "Ablehnen",
@@ -9317,13 +9318,13 @@
       "spendWindow": "Ausgaben",
       "started": "Gestartet",
       "status": "Status",
-      "statusFilter": "Nach Status filtern",
+      "statusFilter": "Status",
       "typeFilter": "Typ",
       "anyType": "Alles",
       "surface": "Oberfläche",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Nach Oberfläche filtern",
+      "surfaceFilter": "Oberfläche",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -9356,7 +9357,7 @@
       "turnsInRun": "{count, plural, =1 {1 Zug} other {# Züge}}",
       "unpricedRuns": "{count, plural, =1 {1 Run} other {# Runs}} in dieser Zeile ließen sich nicht bepreisen – die Kosten sind eine Untergrenze.",
       "version": "Version",
-      "versionFilter": "Nach Version filtern",
+      "versionFilter": "Version",
       "versionStripCouldNot": "Die Zusammenfassung pro Version konnte nicht gelesen werden",
       "versionsCaption": "Die letzten 30 Tage, eine Version kann hier also weniger Runs zeigen als die ganze Historie in der Tabelle darunter. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. Die Runs schließen ein, was diese Version als Delegat getan hat.",
       "versionsTitle": "Nach Version",
@@ -9400,7 +9401,7 @@
         "missedTokens": "Verfehlte Cache-Tokens"
       },
       "modalityVoice": "Sprachanruf",
-      "modalityFilter": "Nach Art filtern",
+      "modalityFilter": "Art",
       "anyModality": "Jede Art",
       "modalityText": "Text",
       "modalityVoiceCalls": "Sprachanrufe",
@@ -9434,7 +9435,7 @@
       "evalCaseGradedTitle": "Der Bewerter bewertet einen Fall eines Eval-Runs",
       "evalCaseGradedBody": "Dieser Run ist der Bewerter, der eine Antwort eines Eval-Runs bewertet, der kein Gespräch speichert. Antwort, Bewertung und Begründung des Bewerters stehen im Eval-Run.",
       "grading": "Bewertung: {input}",
-      "sourceFilter": "Nach Herkunft filtern",
+      "sourceFilter": "Herkunft",
       "anySource": "Jede Herkunft",
       "sourceConversations": "Unterhaltungen",
       "sourceEvaluation": "Improve und Evals",
@@ -10123,7 +10124,7 @@
       "catalog": "Tabellen",
       "shownCount": "{count, plural, one {1 Tabelle} other {# Tabellen}}",
       "searchPlaceholder": "Tabellen durchsuchen…",
-      "shownFilter": "Welche Tabellen",
+      "shownFilter": "Anzeigen",
       "shown": {
         "live": "Aktive Tabellen",
         "all": "Auch archivierte"
@@ -10285,7 +10286,7 @@
         "restore": "Wiederherstellen"
       },
       "home": {
-        "tabsLabel": "Wessen Tabellen",
+        "tabsLabel": "Besitzer",
         "scope": {
           "all": "Alle Tabellen",
           "mine": "Meine",
@@ -10590,7 +10591,7 @@
       "nothingMatches": "Nichts passt",
       "noWorkflowHereMatches": "Kein Workflow hier hat diesen Status.",
       "clearFilter": "Filter zurücksetzen",
-      "filterByStatus": "Nach Status filtern",
+      "filterByStatus": "Status",
       "filter": {
         "all": "Jeder Status",
         "draft": "Entwürfe",
@@ -10717,9 +10718,9 @@
       "deleteTitle": "{name} löschen?",
       "deleteDescription": "Seine Versionen, Läufe und Freigaben gehen mit, und das lässt sich nicht rückgängig machen. Ein Workflow mit laufenden Läufen wird nicht gelöscht.",
       "searchPlaceholder": "Workflows durchsuchen",
-      "filterByTag": "Nach Tag filtern",
+      "filterByTag": "Tag",
       "allTags": "Alle Tags",
-      "sortBy": "Workflows sortieren",
+      "sortBy": "Sortierung",
       "sort": {
         "edited": "Zuletzt bearbeitet",
         "name": "Name",
@@ -11487,7 +11488,7 @@
     "sortByModified": "Nach Änderung",
     "sortByName": "Nach Name",
     "sortBySize": "Nach Größe",
-    "sortFiles": "Dateien sortieren",
+    "sortFiles": "Sortierung",
     "table": {
       "actions": "Aktionen",
       "address": "Adresse",
@@ -11539,7 +11540,7 @@
       "source": "Quelle",
       "stored": "gespeichert",
       "untitledChat": "Chat ohne Titel",
-      "whoPutItThere": "Wer sie dort abgelegt hat",
+      "whoPutItThere": "Hinzugefügt von",
       "workspace": "Workspace",
       "shelf": {
         "label": "Dateityp",
@@ -15037,7 +15038,7 @@
     "openWorkflow": "Workflow öffnen",
     "liveOnlyCurrent": "Live-Daten gibt es nur in der aktuellen Version.",
     "openCurrent": "Aktuelle Version öffnen",
-    "filterByAgent": "Nach Agent filtern",
+    "filterByAgent": "Agent",
     "everyAgent": "Alle Agents",
     "environmentBadge": "Aus dieser Umgebung veröffentlicht",
     "actions": {
@@ -15099,7 +15100,7 @@
     "unarchive": "Wiederherstellen",
     "archivedBadge": "Archiviert",
     "statusPublished": "Veröffentlicht",
-    "shownFilter": "Welche Apps",
+    "shownFilter": "Anzeigen",
     "shown": {
       "live": "Aktive Apps",
       "all": "Auch archivierte"
@@ -16367,7 +16368,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Nach Gruppe filtern",
+      "label": "Gruppe",
       "every": "Alle Gruppen",
       "nothingShared": "Hier ist noch nichts mit {name} geteilt",
       "nothingSharedHint": "Teilen Sie etwas über das Freigabe-Panel mit der Gruppe oder fügen Sie auf der Seite der Gruppe mehreres auf einmal hinzu."
@@ -18912,7 +18913,9 @@
     "allTasksDone": "Alle Aufgaben erledigt",
     "fileCount": "{count, plural, =0 {Noch keine Dateien} one {# Datei} other {# Dateien}}",
     "addFile": "Datei hinzufügen",
-    "openFiles": "Dateien öffnen"
+    "openFiles": "Dateien öffnen",
+    "project": "Projekt",
+    "filterEvery": "Alle"
   },
   "voiceGlow": {
     "title": "Diktieranimation",
@@ -33004,8 +33007,7 @@
     "settingsHint": "Ändern Sie den Namen und die Beschreibung des Raums und wer ihn finden kann.",
     "archive": "Raum archivieren",
     "header": {
-      "counts": "{people, plural, =1 {1 Person} other {# Personen}}{agents, plural, =0 {} =1 {, 1 Agent} other {, # Agenten}}",
-      "addAgent": "Agent hinzufügen"
+      "counts": "{people, plural, =1 {1 Person} other {# Personen}}{agents, plural, =0 {} =1 {, 1 Agent} other {, # Agenten}}"
     },
     "intro": {
       "room": "Hier beginnt dieser Raum.",

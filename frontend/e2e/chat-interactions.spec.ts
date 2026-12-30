@@ -609,11 +609,8 @@ for (const columnWidth of [300, 400]) {
       .poll(() => composer.evaluate((element) => element.getBoundingClientRect().width))
       .toBeLessThanOrEqual(columnWidth);
     await expectComposerControlsFit(composer);
-    await controls.click();
-    const settings = page.locator("[data-chat-settings-panel]");
-    await expect(settings).toBeVisible();
-    await settings.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(controls).toBeFocused();
+    // Nothing has been said in this chat, so there is nothing about it to open.
+    await expect(controls).toBeDisabled();
   });
 }
 

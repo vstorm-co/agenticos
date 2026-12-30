@@ -5615,7 +5615,7 @@
     "connected": "已連線",
     "connectedForOrg": "{name} 現已可供此組織的 agent 使用。",
     "connectedForYou": "{name} 已為你的助理連線。",
-    "connectionState": "連線狀態",
+    "connectionState": "連線",
     "couldNotDisconnect": "無法斷開連線",
     "couldNotSaveServer": "無法儲存伺服器",
     "couldNotSaveTool": "無法儲存工具選擇",
@@ -5785,10 +5785,10 @@
     "mine": "我的部門",
     "organization": "全組織",
     "search": "搜尋 agent 和應用",
-    "types": "全部型別",
-    "department": "全部部門",
-    "category": "全部分類",
-    "tag": "全部標籤",
+    "types": "類型",
+    "department": "部門",
+    "category": "分類",
+    "tag": "標籤",
     "clear": "清除篩選",
     "failed": "無法載入目錄。",
     "noPins": "固定一個 agent 或應用，它就會顯示在這裡和側邊欄中。",
@@ -5802,7 +5802,8 @@
       "app": "應用程式",
       "project": "專案",
       "table": "表格"
-    }
+    },
+    "every": "全部"
   },
   "nav": {
     "rooms": "房間",
@@ -7583,7 +7584,7 @@
       "nothingMatches": "沒有符合的內容",
       "noWorkflowHereMatches": "這裡沒有處於該狀態的工作流。",
       "clearFilter": "清除篩選",
-      "filterByStatus": "按狀態篩選",
+      "filterByStatus": "狀態",
       "filter": {
         "all": "任意狀態",
         "draft": "草稿",
@@ -7875,9 +7876,9 @@
       "deleteTitle": "刪除 {name}？",
       "deleteDescription": "其版本、run 和分享將一併刪除，且無法撤銷。仍有 run 在進行的工作流不會被刪除。",
       "searchPlaceholder": "搜尋工作流",
-      "filterByTag": "按標籤篩選",
+      "filterByTag": "標籤",
       "allTags": "所有標籤",
-      "sortBy": "工作流排序",
+      "sortBy": "排序",
       "sort": {
         "edited": "最近編輯",
         "name": "名稱",
@@ -8594,7 +8595,7 @@
       "impersonationNoticeToggle": "管理員以其身分操作時，向其傳送郵件",
       "impersonationNoticeToggleHint": "在代入開始時傳送一次，並寫明管理員是誰。關閉後，審計記錄是唯一的記錄。",
       "searchOrganizations": "按名稱、slug 或擁有者搜尋…",
-      "filterByKind": "按型別篩選",
+      "filterByKind": "型別",
       "kindAll": "所有組織",
       "kindPersonal": "個人",
       "kindTeam": "團隊",
@@ -8678,9 +8679,9 @@
       "duplicate": "複製",
       "eachPublishFreezesSpec": "每次發布都會凍結一份 spec。run 會記錄版本，因此即使之後又改了很多次，上週二 agent 做了什麼仍然可以追溯。恢復會基於舊版本複製併發布一個新版本，時間線會顯示發生過回滾，而不是假裝那個有問題的版本從未存在。",
       "environments": "環境",
-      "filterByStatus": "按狀態篩選",
-      "filterByCategory": "按分類篩選",
-      "filterByTag": "按標籤篩選",
+      "filterByStatus": "狀態",
+      "filterByCategory": "分類",
+      "filterByTag": "標籤",
       "allCategories": "所有分類",
       "categoryCount": "{count, plural, =1 {1 個分類} other {# 個分類}}",
       "allTags": "所有標籤",
@@ -9548,7 +9549,7 @@
       "activity": "活動",
       "activity2": "活動",
       "agentOrTask": "代理或任務",
-      "agentFilter": "按 agent 篩選",
+      "agentFilter": "智慧體",
       "agentsAreRunningWithout": "需要你決定的請求將顯示在此處。",
       "answered": "對方已回答",
       "anyAgent": "全部 agent",
@@ -9607,7 +9608,7 @@
       "messagesCount": "{count, plural, =1 {1 條訊息} other {# 條訊息}}",
       "milliseconds": "{ms} ms",
       "model": "模型",
-      "modelFilter": "按模型篩選",
+      "modelFilter": "模型",
       "modelRunHadNo": "此 run 中有模型沒有價格，因此這是下限",
       "toolArgsRepaired": "{count, plural, =1 {修復了 1 次工具呼叫的格式錯誤引數，而不是重試} other {修復了 # 次工具呼叫的格式錯誤引數，而不是重試}}",
       "cacheSplit": "輸入中有 {read, number} 個讀取自 provider 的快取，{write, number} 個寫入快取——兩者與其餘部分分開計價",
@@ -9641,7 +9642,7 @@
       "perVersionLatency": "p95",
       "personColumn": "人員",
       "askedByColumn": "提問者",
-      "personFilter": "按人員篩選",
+      "personFilter": "人員",
       "previousRun": "上一個 run",
       "problemsOnly": "有問題",
       "partialOnly": "部分回答",
@@ -9651,7 +9652,7 @@
       "ratedDown": "差評",
       "ratedDownCount": "{count, plural, =1 {被差評 1 次} other {被差評 # 次}}",
       "ratedUp": "好評",
-      "ratingFilter": "按評價篩選",
+      "ratingFilter": "評價",
       "reasoning": "推理",
       "recordWasTrimmed": "此記錄因超出大小限制而被裁剪，訊息（可能還有引數 schema）已被丟棄。",
       "reject": "拒絕",
@@ -9698,13 +9699,13 @@
       "spendWindow": "支出",
       "started": "開始時間",
       "status": "狀態",
-      "statusFilter": "按狀態篩選",
+      "statusFilter": "狀態",
       "typeFilter": "類型",
       "anyType": "全部",
       "surface": "頻道",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "按頻道篩選",
+      "surfaceFilter": "頻道",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -9737,7 +9738,7 @@
       "turnsInRun": "{count, plural, =1 {1 輪} other {# 輪}}",
       "unpricedRuns": "此行中有 {count, plural, =1 {1 個 run} other {# 個 run}}無法計價，成本為下限。",
       "version": "版本",
-      "versionFilter": "按版本篩選",
+      "versionFilter": "版本",
       "versionStripCouldNot": "無法讀取各版本彙總",
       "versionsCaption": "最近 30 天，因此某個版本顯示的 run 可能少於下表中的完整歷史。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。Run 包含此版本作為被委派方所執行的部分。",
       "versionsTitle": "按版本",
@@ -9781,7 +9782,7 @@
         "missedTokens": "未命中的快取 token"
       },
       "modalityVoice": "語音通話",
-      "modalityFilter": "按型別篩選",
+      "modalityFilter": "型別",
       "anyModality": "任意型別",
       "modalityText": "文字",
       "modalityVoiceCalls": "語音通話",
@@ -9815,7 +9816,7 @@
       "evalCaseGradedTitle": "為評估 run 中某個案例打分的評審",
       "evalCaseGradedBody": "此 run 是評審，為評估 run 中的一個答案打分，該評估不保留對話。答案、評分和評審理由見該評估 run。",
       "grading": "評審：{input}",
-      "sourceFilter": "按來源篩選",
+      "sourceFilter": "來源",
       "anySource": "任意來源",
       "sourceConversations": "對話",
       "sourceEvaluation": "改進與評估",
@@ -10506,7 +10507,7 @@
       "catalog": "表",
       "shownCount": "{count, plural, =1 {1 個表} other {# 個表}}",
       "searchPlaceholder": "搜尋表…",
-      "shownFilter": "顯示哪些表",
+      "shownFilter": "顯示",
       "shown": {
         "live": "活躍的表",
         "all": "包含已封存"
@@ -10668,7 +10669,7 @@
         "restore": "恢復"
       },
       "home": {
-        "tabsLabel": "誰的表",
+        "tabsLabel": "擁有者",
         "scope": {
           "all": "所有表",
           "mine": "我的",
@@ -11243,7 +11244,7 @@
     "sortByModified": "按修改時間",
     "sortByName": "按名稱",
     "sortBySize": "按大小",
-    "sortFiles": "排序檔案",
+    "sortFiles": "排序",
     "table": {
       "actions": "操作",
       "address": "地址",
@@ -11295,7 +11296,7 @@
       "source": "來源",
       "stored": "已儲存",
       "untitledChat": "未命名聊天",
-      "whoPutItThere": "誰放在那裡的",
+      "whoPutItThere": "新增者",
       "workspace": "Workspace",
       "shelf": {
         "all": "全部",
@@ -14976,7 +14977,7 @@
     "openWorkflow": "開啟工作流",
     "liveOnlyCurrent": "即時資料僅在目前版本可用。",
     "openCurrent": "開啟目前版本",
-    "filterByAgent": "按 agent 篩選",
+    "filterByAgent": "智慧體",
     "everyAgent": "所有 agent",
     "environmentBadge": "從此環境發布",
     "actions": {
@@ -15034,7 +15035,7 @@
     "unarchive": "恢復",
     "archivedBadge": "已封存",
     "statusPublished": "已發布",
-    "shownFilter": "顯示哪些應用",
+    "shownFilter": "顯示",
     "shown": {
       "live": "活躍應用",
       "all": "包含已封存"
@@ -16306,7 +16307,7 @@
       "openRun": "run"
     },
     "filter": {
-      "label": "按群組篩選",
+      "label": "群組",
       "every": "所有群組",
       "nothingShared": "尚未向 {name} 共享這裡的任何內容",
       "nothingSharedHint": "在群組的“共享”面板中向其共享內容，或在群組頁面中一次新增多項。"
@@ -18863,7 +18864,9 @@
     "openBoard": "開啟看板",
     "openFiles": "開啟檔案",
     "tasksDone": "已完成 {done}/{total}",
-    "tasksWaiting": "{count, plural, other {# 個任務等待人工處理}}"
+    "tasksWaiting": "{count, plural, other {# 個任務等待人工處理}}",
+    "project": "專案",
+    "filterEvery": "全部"
   },
   "voiceGlow": {
     "title": "語音光效",
@@ -33111,8 +33114,7 @@
     "settingsHint": "變更房間的名稱、說明以及誰可以找到它。",
     "archive": "封存房間",
     "header": {
-      "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 個 agent} other {，# 個 agent}}",
-      "addAgent": "新增 agent"
+      "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 個 agent} other {，# 個 agent}}"
     },
     "intro": {
       "room": "這個房間從這裡開始。",

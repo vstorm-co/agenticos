@@ -1,5 +1,5 @@
 ---
-source_sha: "365630d0ae6d"
+source_sha: "1c482fd335a0"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -46,7 +46,7 @@ Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista
 
 Las páginas se apoyan en una hoja redondeada junto a la barra lateral. **Nuevo chat** es el botón oscuro en la parte superior de la barra, la página abierta tiene una fila blanca y la bandeja de entrada cuenta lo pendiente en una insignia violeta.
 
-Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Chat, Rooms, Explore, Inbox, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; la versión que usas, y una más nueva si la hay, están en el menú de tu avatar. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
+Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Inbox, Explore, Chat, Rooms, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; la versión que usas, y una más nueva si la hay, están en el menú de tu avatar. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
 
 La lista de conversaciones de /chat empieza desplegada, con el control para plegarla, el chat nuevo y la búsqueda arriba. Plegarla en su barra se recuerda para tu cuenta en este navegador hasta que vuelvas a desplegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
@@ -168,7 +168,7 @@ El chat usa retratos de agentes más grandes y sin marcos. En el chat principal,
 
 Las introducciones de páginas y explicaciones de ajustes están en el icono de información junto al encabezado. Los resúmenes actuales y avisos de acciones destructivas siguen visibles.
 
-En Agentes, Skills, Context y el historial, **Filtros** despliega opciones adicionales en cualquier tamaño de pantalla e indica cuántos filtros están activos.
+En Agentes, Skills, Context y el historial, **Filtros** despliega opciones adicionales en cualquier tamaño de pantalla e indica cuántos filtros están activos. Cada filtro es una fila con su valor actual y sus opciones se abren junto al menú.
 
 Las tarjetas de agentes muestran publicación y acceso directamente. Las tarjetas de Skills y Context mantienen visibles la vista previa, el resumen, **Used by** con retratos y **Add to an agent**. Categoría y destinatarios están junto a la acción. Para borrar un skill o archivo de contexto, abre su editor y el menú de tres puntos junto a **Share**; se requiere confirmación y permiso de edición.
 
@@ -865,6 +865,12 @@ Encima, las tarjetas son los **primeros mensajes** propios del agent, definidos 
 el Builder bajo sus instrucciones; un agent sin ellos ofrece los cuatro del chat,
 entre ellos uno para preguntar qué puede hacer y otro para configurar una rutina.
 
+El menú **+** también muestra lo que tiene el agent: **Skills**, **Connections** y **Knowledge**.
+Abre una lista, busca en ella y lo elegido queda en tu texto como el mismo `@Nombre`.
+**Connections** muestra también los servicios que aún no has conectado, con la opción de conectarlos.
+En una sala las listas son las del agente que nombra tu mensaje o las del último que respondió;
+elegir algo de este último también lo nombra.
+
 Las listas de conversaciones conservan el agente principal y también muestran Claude Code o Codex cuando los informes de tareas guardados confirman su participación. La barra lateral, los chats de proyecto, el dashboard y el historial de Quick Ask comparten los mismos iconos y etiquetas. Cada coding harness aparece una vez, permanece tras actualizar y no depende de los ajustes actuales del chat. Seleccionarlo sin ejecutarlo no lo añade al historial.
 
 El panel Files se abre en mosaicos que muestran un vistazo de cada archivo - la imagen, las primeras líneas o su tipo -, con un chip por carpeta superior para acotarlos; **Mostrar como lista** cambia al árbol, que agrupa los archivos por carpetas y distingue nombres iguales en distintos directorios. Las vistas previas HTML cargan las hojas de estilo locales y sus recursos anidados mediante el mismo acceso que la página. La vista previa y el código fuente permanecen separados; los scripts siguen desactivados. Si no se puede leer una hoja de estilo, se indica cuál ha fallado.
@@ -1476,7 +1482,7 @@ Una sola búsqueda encuentra una sala o una persona por su nombre. **Filter and 
 - **Nueva sala**, tras el signo más junto al encabezado, abre una. Dale un nombre y elige quién puede encontrarla; la descripción está en **Advanced options**. Las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
 - **Explorar salas**, tras el mismo signo más, muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La lista siempre muestra todas las salas a las que perteneces. La opción está desactivada cuando no hay ninguna sala a la que unirse.
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
-- **Mute notifications**, en el menú de una sala, evita que sus mensajes lleguen a tu móvil y a tu navegador. La sala sigue mostrando cuántos no has leído, sin sumarlos al número junto a **Rooms**, y un mensaje que te nombra se avisa igualmente. La sala **Global** empieza silenciada para todos. Consulta [push](mobile.md#push).
+- **Mute notifications**, la campana junto al nombre de una sala y, en el teléfono, en su menú, evita que sus mensajes lleguen a tu móvil y a tu navegador. La sala sigue mostrando cuántos no has leído, sin sumarlos al número junto a **Rooms**, y un mensaje que te nombra se avisa igualmente. La sala **Global** empieza silenciada para todos. Consulta [push](mobile.md#push).
 
 **Global** es la sala de toda la organización, marcada con un globo terráqueo y siempre al principio de la lista. Existe desde el primer día de la organización y todos están en ella: unirte a la organización te añade a la sala, y dejarla te saca de ella. Una organización personal la recibe con su segundo miembro. Nadie puede salir por su cuenta ni ser expulsado de ella, y no se puede hacer privada ni archivar. Sus propietarios, al principio los de la organización, pueden cambiar el nombre y la descripción. La pertenencia a Global y sus propietarios siguen los cambios de la organización mientras las salas están desactivadas. Los avisos de entrada y salida se suspenden durante ese tiempo.
 
@@ -1488,7 +1494,7 @@ Solo las personas de una sala la leen, sea cual sea su rol, así que un administ
 
 Cuando sale el último miembro, el archivo pasa a ser privado y el nombre vuelve a estar disponible. Las personas ajenas a la sala solo ven datos operativos en el registro de la ejecución, como la duración y el consumo. Solo los miembros actuales de la sala pueden ver la vista previa de la pregunta, leer la conversación y abrir los archivos de la ejecución. Si al volver a conectarte no se confirma la entrega, revisa la sala antes de reenviar el mensaje. El reintento conserva el ID original del mensaje.
 
-Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas personas y agentes hay en ella; los agentes son los que han respondido allí. Las caras abren **Miembros**, y **Añadir un agente**, en su menú, pone una `@` en el cuadro de mensaje, para que puedas nombrar al agente al que quieres preguntar.
+Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas personas y agentes hay en ella; los agentes son los que han respondido allí. Las caras abren **Miembros**. Para preguntar a un agente, nómbralo con `@` en el cuadro de mensaje.
 
 En salas e hilos, todos los mensajes aparecen a la izquierda, incluidos los tuyos. Si una persona envía varios mensajes seguidos el mismo día con un intervalo de hasta cinco minutos entre ellos, su nombre y su foto aparecen una sola vez. Puedes reaccionar a cada mensaje o eliminarlo por separado. El nombre de un agente lleva la marca **agente**. Un punto en una cara, en la cabecera y junto a los mensajes, marca a alguien que tiene la sala abierta ahora. Sobre el cuadro de mensaje, una línea dice quién está escribiendo y qué agente está respondiendo.
 

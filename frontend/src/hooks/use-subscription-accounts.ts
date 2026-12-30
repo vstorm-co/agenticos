@@ -1,6 +1,12 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { useAuthStore } from "@/stores";
 import { qk } from "@/lib/query-keys";
@@ -57,6 +63,14 @@ export function useSubscriptionModels(provider: SubscriptionProvider, accountNam
   };
 }
 
+/** The signed-in person's accounts, as `useSubscriptionAccounts` reads them, for a prefetch. */
+export function subscriptionAccountsQuery(scope: string) {
+  return queryOptions({
+    queryKey: qk.subscriptionAccounts.mine(scope),
+    queryFn: listSubscriptionAccounts,
+  });
+}
+
 /** The signed-in person's own subscription accounts in the current organization. */
 export function useSubscriptionAccounts({ enabled = true }: { enabled?: boolean } = {}) {
   const tenant = useTenantId();
@@ -76,8 +90,7 @@ export function useSubscriptionAccounts({ enabled = true }: { enabled?: boolean 
     },
   };
   const accounts = useQuery({
-    queryKey: qk.subscriptionAccounts.mine(scope),
-    queryFn: listSubscriptionAccounts,
+    ...subscriptionAccountsQuery(scope),
     enabled: enabled && !!tenant && !!user,
     refetchInterval: 60_000,
   });

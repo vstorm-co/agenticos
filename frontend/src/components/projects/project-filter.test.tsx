@@ -3,62 +3,70 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ProjectFilter } from "./project-filter";
 import type { Project } from "@/types/projects";
-const state = vi.hoisted(() => ({ can: true, project: null as { name: string } | null }));
+
+const state = vi.hoisted(() => ({
+  can: true,
+  phone: false,
+  project: null as { name: string } | null,
+  projects: [
+    { id: "p", name: "Launch", can_use: true },
+    { id: "r", name: "Archive", can_use: false },
+  ],
+}));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => state.can }) }));
-vi.mock("@/hooks/use-projects", () => ({ useProject: () => ({ project: state.project }) }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => state.phone }));
+vi.mock("@/hooks/use-projects", () => ({
+  useProject: () => ({ project: state.project }),
+  useProjects: () => ({ projects: state.projects, isLoading: false, error: null }),
+}));
 vi.mock("./project-picker-dialog", () => ({
   ProjectPickerDialog: ({
     open,
     onPick,
-    onOpenChange,
-    includeReadOnly,
   }: {
     open: boolean;
     onPick: (project: Project | null) => void;
-    onOpenChange: (open: boolean) => void;
-    includeReadOnly: boolean;
-  }) =>
-    open ? (
-      <div>
-        <span>{String(includeReadOnly)}</span>
-        <button
-          onClick={() => {
-            onPick({ id: "p" } as Project);
-            onOpenChange(false);
-          }}
-        >
-          Pick
-        </button>
-        <button onClick={() => onPick(null)}>All</button>
-      </div>
-    ) : null,
+  }) => open && <button onClick={() => onPick({ id: "p" } as Project)}>Pick in the sheet</button>,
 }));
-beforeEach(() => {
-  state.can = true;
-  state.project = null;
-});
+
+beforeEach(() => Object.assign(state, { can: true, phone: false, project: null }));
+
+const row = () => screen.getByRole("button", { name: "Project" });
+
 it("is hidden without project-list permission", () => {
   state.can = false;
   const { container } = render(<ProjectFilter value={null} onChange={vi.fn()} />);
   expect(container).toBeEmptyDOMElement();
 });
-it("offers read-only projects and keeps the selected id in caller state", async () => {
+
+it("picks a project beside the row, a read-only one too, and offers no new one", async () => {
   const change = vi.fn();
   render(<ProjectFilter value={null} onChange={change} />);
-  await userEvent.click(screen.getByRole("button", { name: "Projects" }));
-  expect(screen.getByText("true")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "All" }));
-  expect(change).toHaveBeenCalledWith(null);
-  await userEvent.click(screen.getByRole("button", { name: "Pick" }));
-  expect(change).toHaveBeenLastCalledWith("p");
+  expect(row()).toHaveTextContent("All");
+  await userEvent.click(row());
+  expect(screen.queryByRole("button", { name: "New project" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Archive/ }));
+  expect(change).toHaveBeenCalledWith("r");
+  expect(screen.queryByRole("button", { name: /Launch/ })).toBeNull();
 });
-it("shows the project name when available and lets the member clear the filter", async () => {
+
+it("shows the picked project's name and goes back to all of them", async () => {
   const change = vi.fn();
   const { rerender } = render(<ProjectFilter value="p" onChange={change} />);
-  expect(screen.getByRole("button", { name: "Projects" })).toBeVisible();
+  expect(row()).toHaveTextContent("Project");
   state.project = { name: "Launch" };
   rerender(<ProjectFilter value="p" onChange={change} />);
-  expect(screen.getByRole("button", { name: "Launch" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(row()).toHaveTextContent("Launch");
+  await userEvent.click(row());
+  await userEvent.click(screen.getByRole("button", { name: "All" }));
   expect(change).toHaveBeenCalledWith(null);
+});
+
+it("opens the full picker on a phone", async () => {
+  state.phone = true;
+  const change = vi.fn();
+  render(<ProjectFilter value={null} onChange={change} />);
+  await userEvent.click(row());
+  await userEvent.click(screen.getByRole("button", { name: "Pick in the sheet" }));
+  expect(change).toHaveBeenCalledWith("p");
 });

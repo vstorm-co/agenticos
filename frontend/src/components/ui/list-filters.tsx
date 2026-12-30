@@ -7,12 +7,14 @@ import { useTranslations } from "next-intl";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 import { FILTER_CONTROL } from "./control-styles";
+import { FilterMenuContext } from "./filter-menu";
 import { FilterPanel } from "./filter-panel";
 import { CountPill } from "@/components/ui/count-pill";
 
 /**
- * Everything that narrows a list, behind one icon beside its search: a panel under
- * the icon, a sheet on a phone. The filters never add a line above the list.
+ * Everything that narrows a list, behind one icon beside its search: a menu of rows
+ * under the icon, a sheet on a phone. A row says what it narrows by and what it is
+ * set to, and its choices open beside it, as the composer's `+` opens its own. The filters never add a line above the list.
  */
 export function ListFilters({
   active,
@@ -34,7 +36,7 @@ export function ListFilters({
       title={t("filters")}
       open={open}
       onOpenChange={onOpenChange}
-      className="max-h-[min(32rem,var(--radix-popover-content-available-height))] w-72 scrollbar-thin overflow-y-auto overscroll-contain"
+      className="max-h-[min(32rem,var(--radix-popover-content-available-height))] w-72 scrollbar-thin overflow-y-auto overscroll-contain rounded-2xl p-2"
       trigger={
         <button
           type="button"
@@ -59,9 +61,9 @@ export function ListFilters({
         </button>
       }
     >
-      <div className="grid min-w-0 gap-3 [&_[role=combobox]]:w-full [&_button[aria-haspopup]]:w-full [&_button[aria-haspopup]]:justify-between">
-        {children}
-      </div>
+      <FilterMenuContext.Provider value={true}>
+        <div className="grid min-w-0 gap-0.5">{children}</div>
+      </FilterMenuContext.Provider>
     </FilterPanel>
   );
 }

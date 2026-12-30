@@ -134,6 +134,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The **+** menu of a chat and of a room lists the agent's skills, connections and
+  knowledge, each to search and put in the message, and the services you have not
+  connected yet. The chat's **⋯** menu is a list like it, and waits for the first
+  message. The model picker is read ahead, so it opens on its lists.
+- The filters of a list are a menu like the **+**: each row names a filter and what it
+  is set to, and its choices open beside it. Projects are searched right there.
+- The sidebar starts with Overview, Inbox, Explore, Chat and Rooms. A room's bell
+  beside its name mutes it, and its other controls stand in the header instead of a menu.
+- Your own messages are plain bubbles, without your name and picture over
+  them, an answer keeps one distance between all its blocks, starting prompts are
+  a list, and page titles are lighter.
 - Settings pages that are one list - reports, account activity, slash commands,
   API keys and browser sign-ins - lie on the page like every other list, without a second frame
   and title. An organization's search and invitations show on its Members tab alone.

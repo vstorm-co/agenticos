@@ -1891,6 +1891,10 @@ function ChatUIContent({
     ? undefined
     : openThread?.quoted;
   const thread = threadRoot && roomThread(threadRoot, quoted);
+  // Whoever answered here last is the likeliest to be asked next.
+  const lastAgentId = inRoom ? messages.findLast((message) => message.agentId)?.agentId : undefined;
+  const roomAgentId = lastAgentId ?? (inRoom ? participants[0]?.id : undefined);
+  const roomAgent = roomAgentId ? { id: roomAgentId, answers: false } : undefined;
   const quoteInThread = useCallback(
     (quoted?: MessageReply) => setOpenThread((open) => open && { ...open, quoted }),
     [],
@@ -1932,7 +1936,6 @@ function ChatUIContent({
     messages,
     loadEarlierMessages,
   ]);
-  const [mentionRequest, setMentionRequest] = useState(0);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -2123,6 +2126,8 @@ function ChatUIContent({
   const chatMenu = (floating: boolean) => (
     <ChatControls
       floating={floating}
+      // Nothing has been said yet, so there is nothing about this chat to open.
+      disabled={messages.length === 0 && !isLoadingConversation}
       onModelProfileChange={onModelProfileChange}
       onOpenWorkspace={(menuInBar || architect) && hasWorkspace ? openWorkspace : undefined}
       agentCapabilities={agentCapabilities}
@@ -2284,7 +2289,6 @@ function ChatUIContent({
               room={headerRoom}
               present={room ? present : []}
               agents={room ? roomAgents(messages, knownAgents, roomParticipants) : []}
-              onAddAgent={!room || readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
             />
           )}
           {room && !compact && (
@@ -2816,12 +2820,12 @@ function ChatUIContent({
                                     : undefined
                                 }
                                 roomMentions={roomComposer}
+                                roomAgent={roomAgent}
                                 roomConsentRequired={
                                   needsRoomConsent
                                     ? (mentions) => askedAgent(mentions, undefined) !== undefined
                                     : undefined
                                 }
-                                mentionRequest={mentionRequest}
                                 roomId={inRoom ? (conversationId ?? undefined) : undefined}
                                 roomTools={roomComposer && !compact}
                                 dropArea={threadRoot ? roomDropArea : undefined}
@@ -3143,6 +3147,7 @@ function ChatUIContent({
               answering: { to: quoted ?? null, cancel: () => quoteInThread(undefined) },
               roomId: conversationId ?? undefined,
               roomMentions: true,
+              roomAgent: thread?.agentId ? { id: thread.agentId, answers: true } : roomAgent,
               roomConsentRequired: needsRoomConsent
                 ? (mentions) => askedAgent(mentions, thread) !== undefined
                 : undefined,

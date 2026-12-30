@@ -6030,7 +6030,7 @@
     "connected": "Đã kết nối",
     "connectedForOrg": "{name} hiện đã khả dụng cho các agent của tổ chức này.",
     "connectedForYou": "{name} đã được kết nối cho trợ lý của bạn.",
-    "connectionState": "Trạng thái kết nối",
+    "connectionState": "Kết nối",
     "couldNotDisconnect": "Không thể ngắt kết nối",
     "couldNotSaveServer": "Không thể lưu server",
     "couldNotSaveTool": "Không thể lưu lựa chọn công cụ",
@@ -6200,10 +6200,10 @@
     "mine": "Phòng ban của tôi",
     "organization": "Toàn tổ chức",
     "search": "Tìm tác nhân và ứng dụng",
-    "types": "Tất cả loại",
-    "department": "Tất cả phòng ban",
-    "category": "Tất cả danh mục",
-    "tag": "Tất cả thẻ",
+    "types": "Loại",
+    "department": "Phòng ban",
+    "category": "Danh mục",
+    "tag": "Thẻ",
     "clear": "Xóa bộ lọc",
     "failed": "Không tải được danh mục.",
     "noPins": "Ghim tác nhân hoặc ứng dụng tại đây và trên thanh bên.",
@@ -6217,7 +6217,8 @@
       "app": "Ứng dụng",
       "project": "Dự án",
       "table": "Bảng"
-    }
+    },
+    "every": "Tất cả"
   },
   "nav": {
     "rooms": "Phòng",
@@ -7998,7 +7999,7 @@
       "nothingMatches": "Không có kết quả phù hợp",
       "noWorkflowHereMatches": "Không có quy trình nào ở đây có trạng thái đó.",
       "clearFilter": "Xoá bộ lọc",
-      "filterByStatus": "Lọc theo trạng thái",
+      "filterByStatus": "Trạng thái",
       "filter": {
         "all": "Mọi trạng thái",
         "draft": "Bản nháp",
@@ -8290,9 +8291,9 @@
       "deleteTitle": "Xoá {name}?",
       "deleteDescription": "Các phiên bản, run và chia sẻ của nó sẽ bị xoá cùng, và không thể hoàn tác. Quy trình đang có run chạy sẽ không bị xoá.",
       "searchPlaceholder": "Tìm quy trình",
-      "filterByTag": "Lọc theo thẻ",
+      "filterByTag": "Thẻ",
       "allTags": "Tất cả thẻ",
-      "sortBy": "Sắp xếp quy trình",
+      "sortBy": "Sắp xếp",
       "sort": {
         "edited": "Chỉnh sửa gần nhất",
         "name": "Tên",
@@ -9009,7 +9010,7 @@
       "impersonationNoticeToggle": "Gửi email cho mọi người khi quản trị viên hành động như họ",
       "impersonationNoticeToggleHint": "Gửi một lần, khi việc mạo danh bắt đầu, nêu tên quản trị viên. Khi tắt, nhật ký kiểm toán là bản ghi duy nhất.",
       "searchOrganizations": "Tìm theo tên, slug hoặc chủ sở hữu…",
-      "filterByKind": "Lọc theo loại",
+      "filterByKind": "Loại",
       "kindAll": "Tất cả tổ chức",
       "kindPersonal": "Cá nhân",
       "kindTeam": "Nhóm",
@@ -9093,9 +9094,9 @@
       "duplicate": "Nhân bản",
       "eachPublishFreezesSpec": "Mỗi lần xuất bản đóng băng một spec. Các run ghi lại phiên bản, nên việc agent làm hôm thứ Ba tuần trước vẫn truy vấn được sau hàng chục lần chỉnh sửa. Khôi phục sẽ xuất bản một phiên bản mới sao chép từ bản cũ - dòng thời gian cho thấy đã có một lần hoàn lại thay vì giả vờ phiên bản lỗi chưa từng tồn tại.",
       "environments": "Môi trường",
-      "filterByStatus": "Lọc theo trạng thái",
-      "filterByCategory": "Lọc theo danh mục",
-      "filterByTag": "Lọc theo thẻ",
+      "filterByStatus": "Trạng thái",
+      "filterByCategory": "Danh mục",
+      "filterByTag": "Thẻ",
       "allCategories": "Tất cả danh mục",
       "categoryCount": "{count, plural, =1 {1 danh mục} other {# danh mục}}",
       "allTags": "Tất cả thẻ",
@@ -9963,7 +9964,7 @@
       "activity": "Hoạt động",
       "activity2": "Hoạt động",
       "agentOrTask": "Agent hoặc tác vụ",
-      "agentFilter": "Lọc theo agent",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Các yêu cầu cần bạn quyết định sẽ xuất hiện ở đây.",
       "answered": "Họ đã trả lời",
       "anyAgent": "Tất cả agent",
@@ -10023,7 +10024,7 @@
       "messagesCount": "{count, plural, =1 {1 tin nhắn} other {# tin nhắn}}",
       "milliseconds": "{ms} ms",
       "model": "Mô hình",
-      "modelFilter": "Lọc theo mô hình",
+      "modelFilter": "Mô hình",
       "modelRunHadNo": "Một mô hình trong run này chưa có giá, nên đây là mức tối thiểu",
       "toolArgsRepaired": "{count, plural, =1 {Đã sửa đối số bị lỗi của một lệnh gọi công cụ thay vì thử lại} other {Đã sửa đối số bị lỗi của # lệnh gọi công cụ thay vì thử lại}}",
       "cacheSplit": "Trong phần đầu vào, {read, number} được đọc từ cache của provider và {write, number} được ghi vào đó - tính giá riêng với phần còn lại",
@@ -10057,7 +10058,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Người",
       "askedByColumn": "Người hỏi",
-      "personFilter": "Lọc theo người",
+      "personFilter": "Người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
       "partialOnly": "Câu trả lời một phần",
@@ -10067,7 +10068,7 @@
       "ratedDown": "Bị đánh giá thấp",
       "ratedDownCount": "{count, plural, =1 {Bị đánh giá thấp 1 lần} other {Bị đánh giá thấp # lần}}",
       "ratedUp": "Được đánh giá cao",
-      "ratingFilter": "Lọc theo đánh giá",
+      "ratingFilter": "Đánh giá",
       "reasoning": "Suy luận",
       "recordWasTrimmed": "Bản ghi này đã bị cắt bớt cho vừa giới hạn kích thước - các tin nhắn, và có thể cả schema đối số, đã bị loại bỏ.",
       "reject": "Từ chối",
@@ -10114,13 +10115,13 @@
       "spendWindow": "Chi phí",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
-      "statusFilter": "Lọc theo trạng thái",
+      "statusFilter": "Trạng thái",
       "typeFilter": "Loại",
       "anyType": "Tất cả",
       "surface": "Bề mặt",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Lọc theo bề mặt",
+      "surfaceFilter": "Bề mặt",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -10153,7 +10154,7 @@
       "turnsInRun": "{count, plural, =1 {1 lượt} other {# lượt}}",
       "unpricedRuns": "{count, plural, =1 {1 run} other {# run}} trong hàng này không thể tính giá - chi phí là mức tối thiểu.",
       "version": "phiên bản",
-      "versionFilter": "Lọc theo phiên bản",
+      "versionFilter": "Phiên bản",
       "versionStripCouldNot": "Không thể đọc bản tóm tắt theo phiên bản",
       "versionsCaption": "30 ngày qua, nên một phiên bản có thể hiện ít run hơn toàn bộ lịch sử trong bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.",
       "versionsTitle": "Theo phiên bản",
@@ -10197,7 +10198,7 @@
         "missedTokens": "Token cache bị bỏ lỡ"
       },
       "modalityVoice": "Cuộc gọi thoại",
-      "modalityFilter": "Lọc theo loại",
+      "modalityFilter": "Loại",
       "anyModality": "Mọi loại",
       "modalityText": "Văn bản",
       "modalityVoiceCalls": "Cuộc gọi thoại",
@@ -10231,7 +10232,7 @@
       "evalCaseGradedTitle": "Bộ chấm điểm một trường hợp của run đánh giá",
       "evalCaseGradedBody": "Run này là bộ chấm điểm một câu trả lời của run đánh giá, vốn không lưu hội thoại. Câu trả lời, điểm và lý do của bộ chấm nằm ở run đánh giá.",
       "grading": "Chấm điểm: {input}",
-      "sourceFilter": "Lọc theo nguồn",
+      "sourceFilter": "Nguồn",
       "anySource": "Mọi nguồn",
       "sourceConversations": "Hội thoại",
       "sourceEvaluation": "Cải thiện và đánh giá",
@@ -10921,7 +10922,7 @@
       "catalog": "Bảng",
       "shownCount": "{count, plural, =1 {1 bảng} other {# bảng}}",
       "searchPlaceholder": "Tìm bảng…",
-      "shownFilter": "Bảng nào",
+      "shownFilter": "Hiện",
       "shown": {
         "live": "Bảng đang dùng",
         "all": "Gồm cả đã lưu trữ"
@@ -11083,7 +11084,7 @@
         "restore": "Khôi phục"
       },
       "home": {
-        "tabsLabel": "Bảng của ai",
+        "tabsLabel": "Chủ sở hữu",
         "scope": {
           "all": "Tất cả bảng",
           "mine": "Của tôi",
@@ -11658,7 +11659,7 @@
     "sortByModified": "Theo ngày sửa",
     "sortByName": "Theo tên",
     "sortBySize": "Theo kích thước",
-    "sortFiles": "Sắp xếp tệp",
+    "sortFiles": "Sắp xếp",
     "table": {
       "actions": "Thao tác",
       "address": "Địa chỉ",
@@ -11710,7 +11711,7 @@
       "source": "Nguồn",
       "stored": "đã lưu",
       "untitledChat": "Cuộc trò chuyện chưa đặt tên",
-      "whoPutItThere": "Ai đã đặt nó ở đó",
+      "whoPutItThere": "Thêm bởi",
       "workspace": "Workspace",
       "shelf": {
         "label": "Loại tệp",
@@ -15404,7 +15405,7 @@
     "openWorkflow": "Mở quy trình",
     "liveOnlyCurrent": "Dữ liệu trực tiếp chỉ có ở phiên bản hiện tại.",
     "openCurrent": "Mở bản hiện tại",
-    "filterByAgent": "Lọc theo agent",
+    "filterByAgent": "Agent",
     "everyAgent": "Mọi agent",
     "environmentBadge": "Xuất bản từ môi trường này",
     "actions": {
@@ -15466,7 +15467,7 @@
     "unarchive": "Khôi phục",
     "archivedBadge": "Đã lưu trữ",
     "statusPublished": "Đã xuất bản",
-    "shownFilter": "App nào",
+    "shownFilter": "Hiện",
     "shown": {
       "live": "App đang hoạt động",
       "all": "Gồm cả đã lưu trữ"
@@ -16734,7 +16735,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Lọc theo nhóm",
+      "label": "Nhóm",
       "every": "Tất cả nhóm",
       "nothingShared": "Chưa có gì được chia sẻ với {name}",
       "nothingSharedHint": "Hãy chia sẻ nội dung với nhóm từ bảng Chia sẻ của nó, hoặc thêm nhiều mục cùng lúc từ trang của nhóm."
@@ -19291,7 +19292,9 @@
     "allTasksDone": "Mọi nhiệm vụ đã xong",
     "fileCount": "{count, plural, =0 {Chưa có tệp} other {# tệp}}",
     "addFile": "Thêm tệp",
-    "openFiles": "Mở tệp"
+    "openFiles": "Mở tệp",
+    "project": "Dự án",
+    "filterEvery": "Tất cả"
   },
   "voiceGlow": {
     "title": "Hiệu ứng sáng giọng nói",
@@ -33651,8 +33654,7 @@
     "settingsHint": "Đổi tên phòng, mô tả và ai có thể tìm thấy phòng.",
     "archive": "Lưu trữ phòng",
     "header": {
-      "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
-      "addAgent": "Thêm agent"
+      "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}"
     },
     "intro": {
       "room": "Phòng này bắt đầu từ đây.",

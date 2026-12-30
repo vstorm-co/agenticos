@@ -10,7 +10,7 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { Bot, Library, Plus } from "lucide-react";
+import { Bot, Library, Plus, CircleDot, Shapes, Tag } from "lucide-react";
 
 import { AgentCard } from "@/components/agents/agent-card";
 import { AGENT_DOT, AGENT_LABEL, StatusDot } from "@/components/agents/status-badge";
@@ -156,36 +156,27 @@ export default function AgentsPage() {
 
   const inlineFilters = (
     <>
-      <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
-      <div className="flex flex-col gap-1">
-        <span className="text-muted-foreground text-xs" aria-hidden>
-          {t("filterByStatus")}
-        </span>
-        <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-          <SelectTrigger
-            size="sm"
-            className="touch:min-h-11 w-32 sm:w-36"
-            aria-label={t("filterByStatus")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FILTERS.map((entry) => (
-              <SelectItem key={entry} value={entry}>
-                {entry === "all" ? (
-                  tAdmin("all")
-                ) : (
-                  // The colours the cards' avatar rings use: the filter is their legend.
-                  <span className="inline-flex items-center gap-2">
-                    <StatusDot className={cn("size-2", AGENT_DOT[entry])} />
-                    {tStatus(AGENT_LABEL[entry])}
-                  </span>
-                )}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <ProjectFilter value={projectId} onChange={setProjectId} />
+      <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
+        <SelectTrigger size="sm" icon={CircleDot} aria-label={t("filterByStatus")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {FILTERS.map((entry) => (
+            <SelectItem key={entry} value={entry}>
+              {entry === "all" ? (
+                tAdmin("all")
+              ) : (
+                // The colours the cards' avatar rings use: the filter is their legend.
+                <span className="inline-flex items-center gap-2">
+                  <StatusDot className={cn("size-2", AGENT_DOT[entry])} />
+                  {tStatus(AGENT_LABEL[entry])}
+                </span>
+              )}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </>
   );
   const hasLabels =
@@ -210,8 +201,9 @@ export default function AgentsPage() {
       >
         {inlineFilters}
         {hasLabels && (
-          <div className="grid grid-cols-1 gap-2">
+          <>
             <LabelFilter
+              icon={Shapes}
               options={categoryOptions}
               selected={categories}
               onChange={setCategories}
@@ -222,6 +214,7 @@ export default function AgentsPage() {
               max={MAX_AGENT_CATEGORIES}
             />
             <LabelFilter
+              icon={Tag}
               options={tagOptions}
               selected={tags}
               onChange={setTags}
@@ -231,7 +224,7 @@ export default function AgentsPage() {
               clearLabel={t("clearFilter")}
               max={MAX_AGENT_TAGS}
             />
-          </div>
+          </>
         )}
       </ListFilters>
     </div>

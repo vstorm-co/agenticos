@@ -5914,7 +5914,7 @@
     "connected": "Gekoppeld",
     "connectedForOrg": "{name} is nu beschikbaar voor de agents van deze organisatie.",
     "connectedForYou": "{name} is gekoppeld voor je assistent.",
-    "connectionState": "Koppelingsstatus",
+    "connectionState": "Verbinding",
     "couldNotDisconnect": "Kon niet ontkoppelen",
     "couldNotSaveServer": "Kon de server niet opslaan",
     "couldNotSaveTool": "Kon de toolselectie niet opslaan",
@@ -6084,10 +6084,10 @@
     "mine": "Mijn afdelingen",
     "organization": "Hele organisatie",
     "search": "Alles doorzoeken",
-    "types": "Alle typen",
-    "department": "Alle afdelingen",
-    "category": "Alle categorieën",
-    "tag": "Alle tags",
+    "types": "Type",
+    "department": "Afdeling",
+    "category": "Categorie",
+    "tag": "Tag",
     "clear": "Filters wissen",
     "failed": "Catalogus laden mislukt.",
     "noPins": "Zet iets vast om het hier en in de zijbalk te zien.",
@@ -6101,7 +6101,8 @@
       "app": "Apps",
       "project": "Projecten",
       "table": "Tabellen"
-    }
+    },
+    "every": "Alle"
   },
   "nav": {
     "rooms": "Ruimtes",
@@ -7882,7 +7883,7 @@
       "nothingMatches": "Geen resultaten",
       "noWorkflowHereMatches": "Hier heeft geen enkele workflow die status.",
       "clearFilter": "Filter wissen",
-      "filterByStatus": "Filteren op status",
+      "filterByStatus": "Status",
       "filter": {
         "all": "Elke status",
         "draft": "Concepten",
@@ -8172,9 +8173,9 @@
       "deleteTitle": "{name} verwijderen?",
       "deleteDescription": "De versies, runs en deelinstellingen worden ook verwijderd, en dit kan niet ongedaan worden gemaakt. Een workflow met runs die nog bezig zijn, wordt niet verwijderd.",
       "searchPlaceholder": "Workflows zoeken",
-      "filterByTag": "Filteren op tag",
+      "filterByTag": "Tag",
       "allTags": "Alle tags",
-      "sortBy": "Workflows sorteren",
+      "sortBy": "Sorteren",
       "sort": {
         "edited": "Laatst bewerkt",
         "name": "Naam",
@@ -8893,7 +8894,7 @@
       "impersonationNoticeToggle": "Mensen mailen wanneer een beheerder hun account gebruikt",
       "impersonationNoticeToggleHint": "Deze e-mail wordt één keer verstuurd, zodra een beheerder het account gebruikt, en vermeldt de naam van de beheerder. Als deze instelling uitstaat, wordt het alleen in de audittrail vastgelegd.",
       "searchOrganizations": "Zoeken op naam, slug of eigenaar…",
-      "filterByKind": "Filteren op soort",
+      "filterByKind": "Soort",
       "kindAll": "Alle organisaties",
       "kindPersonal": "Persoonlijk",
       "kindTeam": "Team",
@@ -8977,9 +8978,9 @@
       "duplicate": "Dupliceren",
       "eachPublishFreezesSpec": "Elke publicatie bevriest een spec. Runs leggen de versie vast, dus wat een agent vorige dinsdag deed, blijft na een dozijn bewerkingen te verklaren. Herstellen publiceert een nieuwe versie die van de oude is gekopieerd - de tijdlijn toont dat er werd teruggedraaid in plaats van te doen alsof de slechte versie nooit bestond.",
       "environments": "Omgevingen",
-      "filterByStatus": "Filteren op status",
-      "filterByCategory": "Filteren op categorie",
-      "filterByTag": "Filteren op tag",
+      "filterByStatus": "Status",
+      "filterByCategory": "Categorie",
+      "filterByTag": "Tag",
       "allCategories": "Alle categorieën",
       "categoryCount": "{count, plural, =1 {1 categorie} other {# categorieën}}",
       "allTags": "Alle tags",
@@ -9848,7 +9849,7 @@
       "activity": "Activiteit",
       "activity2": "Activiteit",
       "agentOrTask": "Agent of taak",
-      "agentFilter": "Filteren op agent",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Verzoeken die jouw beslissing nodig hebben, verschijnen hier.",
       "answered": "Beantwoord",
       "anyAgent": "Alle agents",
@@ -9908,7 +9909,7 @@
       "messagesCount": "{count, plural, =1 {1 bericht} other {# berichten}}",
       "milliseconds": "{ms} ms",
       "model": "Model",
-      "modelFilter": "Filteren op model",
+      "modelFilter": "Model",
       "modelRunHadNo": "Voor een model in deze run is geen prijs bekend, dus dit bedrag is een ondergrens",
       "toolArgsRepaired": "{count, plural, =1 {De ongeldige argumenten van één toolaanroep hersteld in plaats van hem opnieuw te proberen} other {De ongeldige argumenten van # toolaanroepen hersteld in plaats van ze opnieuw te proberen}}",
       "cacheSplit": "Van de invoer werden {read, number} uit de cache van de provider gelezen en {write, number} erin geschreven - met een eigen prijs, los van de rest",
@@ -9942,7 +9943,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Persoon",
       "askedByColumn": "Gevraagd door",
-      "personFilter": "Filteren op persoon",
+      "personFilter": "Persoon",
       "previousRun": "Vorige run",
       "problemsOnly": "Problemen",
       "partialOnly": "Gedeeltelijke antwoorden",
@@ -9952,7 +9953,7 @@
       "ratedDown": "Negatief beoordeeld",
       "ratedDownCount": "{count, plural, =1 {Eén keer negatief beoordeeld} other {# keer negatief beoordeeld}}",
       "ratedUp": "Positief beoordeeld",
-      "ratingFilter": "Filteren op beoordeling",
+      "ratingFilter": "Beoordeling",
       "reasoning": "Redeneren",
       "recordWasTrimmed": "Dit record is ingekort om binnen de groottelimiet te passen - de berichten, en mogelijk de argumentschema's, zijn weggelaten.",
       "reject": "Afwijzen",
@@ -9999,13 +10000,13 @@
       "spendWindow": "Uitgaven",
       "started": "Gestart",
       "status": "Status",
-      "statusFilter": "Filteren op status",
+      "statusFilter": "Status",
       "typeFilter": "Type",
       "anyType": "Alles",
       "surface": "Kanaal",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Filteren op kanaal",
+      "surfaceFilter": "Kanaal",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -10038,7 +10039,7 @@
       "turnsInRun": "{count, plural, =1 {1 beurt} other {# beurten}}",
       "unpricedRuns": "Voor {count, plural, =1 {1 run} other {# runs}} in deze rij kon geen prijs worden bepaald - de kosten zijn een ondergrens.",
       "version": "versie",
-      "versionFilter": "Filteren op versie",
+      "versionFilter": "Versie",
       "versionStripCouldNot": "De samenvatting per versie kon niet worden gelezen",
       "versionsCaption": "De afgelopen 30 dagen, dus een versie kan minder runs tonen dan de hele geschiedenis in de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. Runs omvatten wat deze versie deed als gedelegeerde.",
       "versionsTitle": "Per versie",
@@ -10082,7 +10083,7 @@
         "missedTokens": "Gemiste gecachete tokens"
       },
       "modalityVoice": "Spraakgesprek",
-      "modalityFilter": "Filteren op soort",
+      "modalityFilter": "Soort",
       "anyModality": "Elke soort",
       "modalityText": "Tekst",
       "modalityVoiceCalls": "Spraakgesprekken",
@@ -10116,7 +10117,7 @@
       "evalCaseGradedTitle": "De beoordelaar die een testgeval van een eval-run beoordeelt",
       "evalCaseGradedBody": "In deze run beoordeelt de beoordelaar één antwoord van een eval-run. Een eval-run bewaart geen gesprek; het antwoord, de beoordeling en de redenen van de beoordelaar staan bij de eval-run.",
       "grading": "Beoordeling: {input}",
-      "sourceFilter": "Filteren op bron",
+      "sourceFilter": "Bron",
       "anySource": "Elke bron",
       "sourceConversations": "Gesprekken",
       "sourceEvaluation": "Verbeteren en evals",
@@ -10805,7 +10806,7 @@
       "catalog": "Tabellen",
       "shownCount": "{count, plural, =1 {1 tabel} other {# tabellen}}",
       "searchPlaceholder": "Tabellen zoeken…",
-      "shownFilter": "Welke tabellen",
+      "shownFilter": "Tonen",
       "shown": {
         "live": "Actieve tabellen",
         "all": "Inclusief gearchiveerde"
@@ -10967,7 +10968,7 @@
         "restore": "Herstellen"
       },
       "home": {
-        "tabsLabel": "Wiens tabellen",
+        "tabsLabel": "Eigenaar",
         "scope": {
           "all": "Alle tabellen",
           "mine": "Van mij",
@@ -11542,7 +11543,7 @@
     "sortByModified": "Op wijzigingsdatum",
     "sortByName": "Op naam",
     "sortBySize": "Op grootte",
-    "sortFiles": "Bestanden sorteren",
+    "sortFiles": "Sorteren",
     "table": {
       "actions": "Acties",
       "address": "Adres",
@@ -11594,7 +11595,7 @@
       "source": "Bron",
       "stored": "opgeslagen",
       "untitledChat": "Chat zonder titel",
-      "whoPutItThere": "Wie het er heeft gezet",
+      "whoPutItThere": "Toegevoegd door",
       "workspace": "Workspace",
       "shelf": {
         "label": "Soort bestand",
@@ -15289,7 +15290,7 @@
     "openWorkflow": "De workflow openen",
     "liveOnlyCurrent": "Live gegevens alleen op de huidige versie.",
     "openCurrent": "Huidige openen",
-    "filterByAgent": "Filteren op agent",
+    "filterByAgent": "Agent",
     "everyAgent": "Elke agent",
     "environmentBadge": "Gepubliceerd vanuit deze omgeving",
     "actions": {
@@ -15351,7 +15352,7 @@
     "unarchive": "Herstellen",
     "archivedBadge": "Gearchiveerd",
     "statusPublished": "Gepubliceerd",
-    "shownFilter": "Welke apps",
+    "shownFilter": "Tonen",
     "shown": {
       "live": "Actieve apps",
       "all": "Inclusief gearchiveerde"
@@ -16619,7 +16620,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Filteren op groep",
+      "label": "Groep",
       "every": "Elke groep",
       "nothingShared": "Hier is nog niets gedeeld met {name}",
       "nothingSharedHint": "Deel iets met de groep via het paneel Delen ervan, of voeg er meerdere tegelijk toe vanaf de pagina van de groep."
@@ -19176,7 +19177,9 @@
     "allTasksDone": "Alle taken zijn klaar",
     "fileCount": "{count, plural, =0 {Nog geen bestanden} one {# bestand} other {# bestanden}}",
     "addFile": "Bestand toevoegen",
-    "openFiles": "Bestanden openen"
+    "openFiles": "Bestanden openen",
+    "project": "Project",
+    "filterEvery": "Alle"
   },
   "voiceGlow": {
     "title": "Spraakgloed",
@@ -33536,8 +33539,7 @@
     "settingsHint": "Wijzig de naam en beschrijving van de ruimte en wie hem kan vinden.",
     "archive": "Ruimte archiveren",
     "header": {
-      "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
-      "addAgent": "Agent toevoegen"
+      "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}"
     },
     "intro": {
       "room": "Hier begint deze ruimte.",

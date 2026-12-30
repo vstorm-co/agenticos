@@ -5,7 +5,6 @@ import { useComposerOverlay } from "./use-composer-overlay";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useId, useRef, useState, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 import "./chat-layout.css";
 import {
   ChevronDown,
@@ -29,16 +28,15 @@ import { useSubscriptionAccounts } from "@/hooks/use-subscription-accounts";
 import { ModelIcon } from "@/components/icons/model-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { Perm } from "@/types/permissions";
 import { catalogModelName } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
+import { ChatModelLibrarySkeleton } from "./chat-model-library-skeleton";
 import { PersonalModelConnection } from "./personal-model-connection";
 import { ConversationNotifications, WorkOn } from "./work-on";
 import { YourConnections } from "./your-connections";
 import { RememberedApprovalsSection } from "./remembered-approvals";
-import { WorkStatusIcon } from "./work-status";
 import { ActionSheetHeader } from "@/components/ui/action-sheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -47,11 +45,8 @@ import { useConversationStore } from "@/stores";
 import type { WorkStatus } from "@/types";
 
 import { MainChatContext, useMainChat } from "./main-chat-context";
-
-const ChatModelPicker = dynamic(
-  () => import("./chat-model-picker").then((module) => module.ChatModelPicker),
-  { loading: () => <Skeleton className="m-4 h-36" /> },
-);
+import { ModelPickerPanel } from "./model-picker-panel";
+import { useWarmModelLibrary } from "./use-warm-model-library";
 
 /** The main chat composition; embedded agent and Architect chats stay independent. */
 export function ChatLayout({ children }: { children: ReactNode }) {
@@ -102,6 +97,12 @@ function useComposerModel() {
         models.find((entry) => entry.id === model.model)?.name ?? model.model.split("/").at(-1),
       )
     : t("modelSection");
+  useWarmModelLibrary(
+    canChangeModel && agent !== undefined && !agent.personal_model_key,
+    model?.provider,
+    profiles.find((entry) => entry.id === (modelProfileId ?? agent?.published_model?.profile_id)),
+    catalog,
+  );
   return {
     selectedAgentId,
     agent,
@@ -160,7 +161,10 @@ export function ComposerModel({
       {(!inMenu || current.model) && (
         <span id={captionId} className="chat-model-caption">
           <span className="chat-model-name">{current.caption}</span>{" "}
-          {current.identity && <span className="chat-model-identity">{current.identity}</span>}
+          {current.identity && (
+            // On the row the name is enough; the provider is said, and in its tooltip.
+            <span className={inMenu ? "chat-model-identity" : "sr-only"}>{current.identity}</span>
+          )}
         </span>
       )}
       <DisclosureIcon
@@ -189,12 +193,9 @@ export function ComposerModel({
   const picker = current.agent?.personal_model_key ? (
     <PersonalModelConnection agentId={current.selectedAgentId} manage />
   ) : current.permissionsLoading ? (
-    <div aria-busy="true" className="grid gap-3 p-4">
-      <Skeleton className="h-8 w-1/3" />
-      <Skeleton className="h-36 w-full" />
-    </div>
+    <ChatModelLibrarySkeleton />
   ) : (
-    <ChatModelPicker
+    <ModelPickerPanel
       compact
       presentation="library"
       value={current.modelProfileId}
@@ -315,6 +316,7 @@ export function ChatComposerControls({
   harnesses,
   agentCapabilities,
   floating = false,
+  disabled = false,
 }: {
   /** What this chat has used, as readings. */
   usageSlot?: ReactNode;
@@ -330,6 +332,8 @@ export function ChatComposerControls({
   harnesses: readonly ("claude_code" | "codex")[];
   agentCapabilities?: readonly string[] | null;
   floating?: boolean;
+  /** Before the first message, when only what the chat works on is worth opening for. */
+  disabled?: boolean;
 }) {
   const t = useTranslations("chat.controls");
   const chat = useTranslations("chat");
@@ -345,13 +349,16 @@ export function ChatComposerControls({
   const panel = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   const title = conversation?.title ?? t("label");
+  // The folder and the computer the chat works on: chosen before the first message too.
+  const hasTools =
+    desktop ||
+    (inProject &&
+      agentCapabilities?.some(
+        (capability) => capability === "sandbox" || capability === "projects",
+      ));
   const settings = (
     <>
-      {(desktop ||
-        (inProject &&
-          agentCapabilities?.some(
-            (capability) => capability === "sandbox" || capability === "projects",
-          ))) && (
+      {hasTools && (
         <NativeDisclosure className="chat-settings-section">
           <summary data-plain>
             <SquareTerminal className="size-4" aria-hidden />
@@ -457,12 +464,14 @@ export function ChatComposerControls({
       aria-expanded={phone ? open : undefined}
       title={open ? undefined : t("label")}
       onClick={phone ? () => setOpen(true) : undefined}
+      disabled={disabled && !hasTools}
       data-chat-settings
       data-chat-settings-trigger
       data-tour="chat-settings"
       className={cn(
         "focus-visible:ring-ring hover:bg-muted relative rounded-lg outline-none focus-visible:ring-2",
         "text-muted-foreground grid size-9 shrink-0 place-items-center",
+        "disabled:pointer-events-none disabled:opacity-40",
         floating && "size-11 rounded-full",
       )}
     >
@@ -507,8 +516,8 @@ export function ChatComposerControls({
         data-chat-settings-panel
         ref={panel}
         tabIndex={-1}
-        // The panel itself takes focus, so its close button shows no focus ring
-        // on a pointer's open; Tab reaches the first row from here.
+        // The panel itself takes focus, so no row shows a focus ring on a
+        // pointer's open; Tab reaches the first one from here.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           panel.current?.focus({ preventScroll: true });
@@ -517,22 +526,8 @@ export function ChatComposerControls({
         aria-label={t("label")}
         side={floating ? "bottom" : "top"}
         align={floating ? "start" : "end"}
-        className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0 outline-none"
+        className="chat-settings-panel w-[min(21rem,calc(100vw-1.5rem))] rounded-2xl p-0 outline-none"
       >
-        <div className="chat-settings-heading">
-          <h2 className="chat-settings-title">
-            {conversation?.status && <WorkStatusIcon status={conversation.status} />}
-            <span>{title}</span>
-          </h2>
-          <button
-            type="button"
-            aria-label={common("close")}
-            onClick={close}
-            className="chat-settings-close grid size-9 shrink-0 place-items-center rounded-lg"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
         <div className="chat-settings-body">
           {workspace}
           {conversation?.actions(close, false)}

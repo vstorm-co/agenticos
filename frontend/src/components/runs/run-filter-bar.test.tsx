@@ -80,15 +80,7 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = "org-1";
     renderBar();
 
-    for (const name of [
-      "Filter by status",
-      "Filter by surface",
-      "Filter by kind",
-      "Filter by rating",
-      "Filter by agent",
-      "Filter by person",
-      "Filter by version",
-    ]) {
+    for (const name of ["Status", "Surface", "Kind", "Rating", "Agent", "Person", "Version"]) {
       expect(screen.getByRole("combobox", { name })).toBeVisible();
     }
   });
@@ -98,9 +90,9 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = "org-1";
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by agent" })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).toBeNull();
-    expect(screen.getByRole("combobox", { name: "Filter by status" })).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "Agent" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Status" })).toBeVisible();
   });
 
   it("withholds the person select with no organization to list members of", () => {
@@ -108,7 +100,7 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = null;
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by person" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Person" })).toBeNull();
   });
 
   it("withholds the version select when no agent narrows the history", () => {
@@ -116,7 +108,7 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = "org-1";
     renderBar(null);
 
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
   });
 });
 
@@ -137,7 +129,7 @@ describe("the model facet", () => {
     };
     renderBar();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by model" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
 
     expect(await screen.findByRole("option", { name: "gpt-4o-mini" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "claude-sonnet-5" })).toBeInTheDocument();
@@ -149,7 +141,7 @@ describe("the model facet", () => {
     usage.value = { by_model: [{ model_label: "gpt-4o-mini", runs: 3 }] };
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by model" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Model" })).toBeNull();
   });
 
   it("keeps a model the window has no runs of, when a link narrowed to it", async () => {
@@ -158,7 +150,7 @@ describe("the model facet", () => {
     usage.value = { by_model: [{ model_label: "gpt-4o-mini", runs: 3 }] };
     renderBar("agent-1", { ...DEFAULT_RUN_FILTERS, model: "claude-sonnet-5" });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by model" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
 
     expect(await screen.findByRole("option", { name: "claude-sonnet-5" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Any model" })).toBeInTheDocument();
@@ -181,7 +173,7 @@ describe("the kind filter", () => {
         />
       </NextIntlClientProvider>,
     );
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by kind" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
     expect(screen.getByRole("option", { name: "Any kind" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Text" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: "Voice calls" }));

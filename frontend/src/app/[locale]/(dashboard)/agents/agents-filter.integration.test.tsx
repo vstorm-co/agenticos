@@ -121,14 +121,14 @@ async function revealFilters() {
 
 async function pickCategory(name: string) {
   await revealFilters();
-  await userEvent.click(screen.getByRole("button", { name: "Filter by category" }));
+  await userEvent.click(screen.getByRole("button", { name: "Category" }));
   await userEvent.click(await screen.findByRole("menuitemcheckbox", { name }));
 }
 
 /** The status Select, among the page's filters. */
 async function statusFilter() {
   await revealFilters();
-  return screen.getByRole("combobox", { name: "Filter by status" });
+  return screen.getByRole("combobox", { name: "Status" });
 }
 
 const attention = { items: [] as unknown[] };
@@ -310,12 +310,12 @@ describe("the agents gallery filter", () => {
     await screen.findByText("Live");
 
     await revealFilters();
-    await userEvent.click(screen.getByRole("button", { name: "Filter by category" }));
+    await userEvent.click(screen.getByRole("button", { name: "Category" }));
 
     const choices = await screen.findAllByRole("menuitemcheckbox");
     expect(choices.map((choice) => choice.textContent)).toEqual(["reports", "sales"]);
     // No agent carries a tag, so there is nothing to filter by and no menu for it.
-    expect(screen.queryByRole("button", { name: "Filter by tag" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tag" })).toBeNull();
   });
 
   it("names the selection on the trigger and clears it from the menu", async () => {
@@ -325,18 +325,14 @@ describe("the agents gallery filter", () => {
     await pickCategory("sales");
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "reports" }));
     await userEvent.keyboard("{Escape}");
-    expect(screen.getByRole("button", { name: "Filter by category" })).toHaveTextContent(
-      "2 categories",
-    );
+    expect(screen.getByRole("button", { name: "Category" })).toHaveTextContent("2 categories");
 
     await revealFilters();
-    await userEvent.click(screen.getByRole("button", { name: "Filter by category" }));
+    await userEvent.click(screen.getByRole("button", { name: "Category" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Clear filter" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Filter by category" })).toHaveTextContent(
-        "All categories",
-      ),
+      expect(screen.getByRole("button", { name: "Category" })).toHaveTextContent("All categories"),
     );
   });
 

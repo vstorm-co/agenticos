@@ -7,10 +7,8 @@ import {
   Bell,
   BellOff,
   ChevronDown,
-  MoreHorizontal,
   PanelRight,
   Phone,
-  Plus,
   Search,
   Settings2,
   UsersRound,
@@ -47,23 +45,20 @@ const AGENTS_SHOWN = 1;
 
 /**
  * The top of an open room (#3902): its name, what it is for, who is in it -
- * people and the agents that answered there - and a way to ask one more agent.
+ * people and the agents that answered there.
  *
- * `present` is who has the room open now, marked with a dot. `onAddAgent` starts
- * an `@` in the composer, since an agent answers in a room when it is named;
- * absent where the reader cannot write.
+ * `present` is who has the room open now, marked with a dot. A desk shows each
+ * control as itself; a phone keeps them behind the room's name.
  */
 export function RoomHeader({
   room,
   present,
   agents,
-  onAddAgent,
   phoneBar,
 }: {
   room: Room;
   present: ChatPerson[];
   agents: Agent[];
-  onAddAgent?: () => void;
   phoneBar?: HTMLElement | null;
 }) {
   const t = useTranslations("rooms");
@@ -74,73 +69,61 @@ export function RoomHeader({
   const close = () => setDialog(null);
   const here = new Set(present.map((person) => person.user_id));
 
+  const toggleMute = () => mute.mutate({ roomId: room.id, muted: !room.muted });
+  const muteLabel = t(room.muted ? "unmute" : "mute");
   const counts = t("header.counts", { people: room.member_count, agents: agents.length });
   const joinCall = useJoinRoomCall(room);
   const inCall = useRoomCallStore((state) => state.room?.id === room.id);
   const talking = useRoomActivity(room.id).call !== null;
   const visibility = <RoomIcon room={room} className="size-4" />;
-  const actions = (
+  const dialogs = (
+    <>
+      {dialog === "members" && <RoomMembersDialog room={room} open onOpenChange={close} />}
+      {dialog === "search" && <RoomSearchDialog room={room} onClose={close} />}
+      {dialog === "settings" && <RoomSettingsDialog room={room} open onOpenChange={close} />}
+    </>
+  );
+  const phoneActions = (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          {phoneBar ? (
-            <button
-              type="button"
-              aria-label={t("options", { name: room.name })}
-              className="active:bg-accent focus-visible:ring-ring pointer-events-auto flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl px-1.5 focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <span className="text-muted-foreground hidden min-[375px]:block">{visibility}</span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{room.name}</span>
-                <span className="text-muted-foreground block truncate text-xs">{counts}</span>
-              </span>
-              <ChevronDown className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
-            </button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={t("options", { name: room.name })}
-              className="text-muted-foreground size-9 shrink-0 p-0"
-            >
-              <MoreHorizontal className="size-4" aria-hidden />
-            </Button>
-          )}
+          <button
+            type="button"
+            aria-label={t("options", { name: room.name })}
+            className="active:bg-accent focus-visible:ring-ring pointer-events-auto flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl px-1.5 focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <span className="text-muted-foreground hidden min-[375px]:block">{visibility}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{room.name}</span>
+              <span className="text-muted-foreground block truncate text-xs">{counts}</span>
+            </span>
+            <ChevronDown className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           data-phone-actions
-          align={phoneBar ? "center" : "end"}
+          align="center"
           className="w-max max-w-[min(20rem,90vw)] min-w-44 max-md:[&_[role=menuitem]]:min-h-11"
         >
-          {phoneBar && (
-            <div className="border-border mb-1 space-y-0.5 border-b px-3 py-2 text-sm wrap-anywhere">
-              <p className="flex items-center gap-2 font-medium">
-                {visibility}
-                {room.name}
-              </p>
-              {room.description && (
-                <p className="text-muted-foreground text-xs leading-relaxed">{room.description}</p>
-              )}
-            </div>
-          )}
-          {onAddAgent && (
-            <DropdownMenuItem onSelect={() => onAddAgent()}>
-              <Plus aria-hidden />
-              {t("header.addAgent")}
-            </DropdownMenuItem>
-          )}
-          {phoneBar && !inCall && !talking && !room.is_archived && (
+          <div className="border-border mb-1 space-y-0.5 border-b px-3 py-2 text-sm wrap-anywhere">
+            <p className="flex items-center gap-2 font-medium">
+              {visibility}
+              {room.name}
+            </p>
+            {room.description && (
+              <p className="text-muted-foreground text-xs leading-relaxed">{room.description}</p>
+            )}
+          </div>
+          {!inCall && !talking && !room.is_archived && (
             <DropdownMenuItem onSelect={joinCall}>
               <Phone aria-hidden />
               {t("call.start")}
             </DropdownMenuItem>
           )}
-          {phoneBar && (
-            <DropdownMenuItem onSelect={() => workspace.openPanel("tasks")}>
-              <PanelRight aria-hidden />
-              {t("keeps.panel")}
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem onSelect={() => workspace.openPanel("tasks")}>
+            <PanelRight aria-hidden />
+            {t("keeps.panel")}
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDialog("search")}>
             <Search aria-hidden />
             {t("search.hint")}
@@ -151,9 +134,9 @@ export function RoomHeader({
               {t("members")}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => mute.mutate({ roomId: room.id, muted: !room.muted })}>
+          <DropdownMenuItem onSelect={toggleMute}>
             {room.muted ? <Bell aria-hidden /> : <BellOff aria-hidden />}
-            {t(room.muted ? "unmute" : "mute")}
+            {muteLabel}
           </DropdownMenuItem>
           {room.my_role === "owner" && (
             <DropdownMenuItem onSelect={() => setDialog("settings")}>
@@ -163,12 +146,10 @@ export function RoomHeader({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {dialog === "members" && <RoomMembersDialog room={room} open onOpenChange={close} />}
-      {dialog === "search" && <RoomSearchDialog room={room} onClose={close} />}
-      {dialog === "settings" && <RoomSettingsDialog room={room} open onOpenChange={close} />}
+      {dialogs}
     </>
   );
-  if (phoneBar) return createPortal(actions, phoneBar);
+  if (phoneBar) return createPortal(phoneActions, phoneBar);
 
   return (
     <header className="border-border flex min-h-14 min-w-0 shrink-0 items-center gap-1 border-b px-3 py-2 sm:px-6">
@@ -178,6 +159,20 @@ export function RoomHeader({
           <h1 className="truncate text-base font-semibold" title={room.name}>
             {room.name}
           </h1>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={muteLabel}
+            title={muteLabel}
+            onClick={toggleMute}
+            className="text-muted-foreground touch-hit size-7 shrink-0 p-0"
+          >
+            {room.muted ? (
+              <BellOff className="size-3.5" aria-hidden />
+            ) : (
+              <Bell className="size-3.5" aria-hidden />
+            )}
+          </Button>
         </div>
         {(room.direct || room.description) && (
           <p
@@ -246,7 +241,19 @@ export function RoomHeader({
         </button>
       )}
       <RoomPanelButton room={room} />
-      {actions}
+      {room.my_role === "owner" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("settings")}
+          title={t("settings")}
+          onClick={() => setDialog("settings")}
+          className="text-muted-foreground size-9 shrink-0 p-0"
+        >
+          <Settings2 className="size-4" aria-hidden />
+        </Button>
+      )}
+      {dialogs}
     </header>
   );
 }

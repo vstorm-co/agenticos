@@ -1139,7 +1139,7 @@ describe("McpServerList", () => {
     await mount({ org: [connection()] });
 
     await openFilters();
-    await userEvent.click(screen.getByLabelText("Connection state"));
+    await userEvent.click(screen.getByLabelText("Connection"));
     await userEvent.click(screen.getByRole("option", { name: "Connected" }));
 
     expect(screen.getByRole("group", { name: "GitHub" })).toBeInTheDocument();
@@ -1701,7 +1701,7 @@ describe("connected servers across catalog pages", () => {
     expect(yours.getByRole("group", { name: "NetBox" })).toBeVisible();
     const more = within(screen.getByRole("region", { name: "More to connect" }));
     expect(more.queryByRole("group", { name: "Linear" })).toBeNull();
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
 
     expect(await screen.findByRole("group", { name: "Grafana" })).toBeVisible();
     expect(screen.getAllByRole("group", { name: "Grafana" })).toHaveLength(1);
@@ -1751,7 +1751,7 @@ describe("connected servers across catalog pages", () => {
         }),
       ],
     });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
 
     const card = await screen.findByRole("group", { name: "netbox" });
     expect(screen.getAllByRole("group", { name: "netbox" })).toHaveLength(1);
@@ -1771,7 +1771,7 @@ describe("connected servers across catalog pages", () => {
   it("paginates connected servers rather than accounts and clamps after the final page is removed", async () => {
     const org = catalogEntries.slice(0, 49).map((entry) => accountFor(entry));
     await mount({ org });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
     await userEvent.click(await screen.findByRole("button", { name: "Next page" }));
     const last = catalogEntries[48]!;
     const card = await screen.findByRole("group", { name: last.name });
@@ -1811,7 +1811,7 @@ describe("connected servers across catalog pages", () => {
     });
     const second = connection({ ...first, id: "netbox-second", name: "netbox-admin" });
     await mount({ org: [first, second] });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
     const card = await screen.findByRole("group", { name: "netbox" });
     await userEvent.click(
       within(card).getByRole("button", { name: "Manage 2 connections on netbox" }),
@@ -1926,7 +1926,7 @@ describe("connected servers across catalog pages", () => {
         await userEvent.type(screen.getByLabelText("Search servers…"), "GitHub");
       if (filter === "category") await filterBy("Category", "project management");
       if (filter === "sign-in") await filterBy("Sign-in", "OAuth");
-      if (filter === "state") await filterBy("Connection state", "Connected");
+      if (filter === "state") await filterBy("Connection", "Connected");
 
       await waitFor(() => {
         const calls = listCalls().slice(previousCalls);
@@ -1950,7 +1950,7 @@ describe("connected servers across catalog pages", () => {
       org: [accountFor(catalogEntries.at(-1)!)],
       own: [connection({ id: "n1", name: "netbox", catalog_key: null, url: "https://netbox/mcp" })],
     });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
     await filterBy("Category", "custom");
     await filterBy("Sign-in", "API token");
     await userEvent.type(screen.getByLabelText("Search servers…"), "netbox");
@@ -1958,7 +1958,7 @@ describe("connected servers across catalog pages", () => {
     expect(await screen.findByRole("group", { name: "netbox" })).toBeVisible();
     expect(screen.getAllByRole("group")).toHaveLength(1);
     expect(screen.queryByRole("group", { name: "Grafana" })).toBeNull();
-    await filterBy("Connection state", "Not connected");
+    await filterBy("Connection", "Not connected");
     await waitFor(() => expect(screen.queryByRole("group", { name: "netbox" })).toBeNull());
     expect(screen.queryAllByRole("group")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();

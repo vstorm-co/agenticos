@@ -9,7 +9,7 @@ import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Pin, PinOff } from "lucide-react";
+import { Pin, PinOff, LayoutGrid, Shapes, Tag, Users, type LucideIcon } from "lucide-react";
 import { AppIcon } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { AgentCard } from "@/components/agents/agent-card";
@@ -77,24 +77,27 @@ const textsOf = (item: CatalogItem) => [
 const EVERY = "@every";
 
 function Filter({
+  icon,
   label,
   options,
   value,
   onChange,
 }: {
+  icon: LucideIcon;
   label: string;
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useTranslations("explore");
   if (!options.length && !value) return null;
   return (
     <Select value={value || EVERY} onValueChange={(next) => onChange(next === EVERY ? "" : next)}>
-      <SelectTrigger aria-label={label}>
+      <SelectTrigger icon={icon} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={EVERY}>{label}</SelectItem>
+        <SelectItem value={EVERY}>{t("every")}</SelectItem>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
@@ -129,6 +132,7 @@ export function ExploreCatalog() {
   const filters = (
     <>
       <Filter
+        icon={Shapes}
         label={t("types")}
         options={CATALOG_KINDS.filter((kind) => items.some((item) => kindOf(item) === kind)).map(
           (kind) => ({ value: kind, label: t(`kinds.${kind}`) }),
@@ -137,6 +141,7 @@ export function ExploreCatalog() {
         onChange={setType}
       />
       <Filter
+        icon={Users}
         label={t("department")}
         options={[
           ...(items.some((item) => item.organization)
@@ -148,12 +153,13 @@ export function ExploreCatalog() {
         onChange={setDepartment}
       />
       <Filter
+        icon={LayoutGrid}
         label={t("category")}
         options={plain(categories)}
         value={category}
         onChange={setCategory}
       />
-      <Filter label={t("tag")} options={plain(tags)} value={tag} onChange={setTag} />
+      <Filter icon={Tag} label={t("tag")} options={plain(tags)} value={tag} onChange={setTag} />
       {(query || type || department || category || tag) && (
         <Button
           variant="ghost"

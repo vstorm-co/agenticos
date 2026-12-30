@@ -327,25 +327,6 @@ describe("ChatInput that takes words alone (#3902)", () => {
     await userEvent.keyboard("{Enter}");
     expect(messageOf(box)).toBe("ask @Legal ");
   });
-
-  it("starts an @ when it is asked from outside", async () => {
-    const { rerender } = render(
-      <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
-    );
-
-    rerender(
-      <ChatInput
-        onSend={vi.fn()}
-        agentId="agent-1"
-        textOnly
-        participants={legal}
-        mentionRequest={1}
-      />,
-    );
-
-    expect(messageOf(screen.getByRole("textbox"))).toBe("@");
-    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
-  });
 });
 
 describe("ChatInput paste", () => {

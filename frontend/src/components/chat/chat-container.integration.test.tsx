@@ -3516,23 +3516,6 @@ describe("the chat container - a conversation shared with the reader", () => {
     mount();
   }
 
-  it.each([null, "a-1"])("opens Add an agent even with global selection %s", async (selection) => {
-    const user = userEvent.setup();
-    openRoomWithAgent(selection);
-    expect(await screen.findByRole("heading", { name: "Launch" }, SETTLE)).toBeVisible();
-    const editor = await screen.findByRole(
-      "textbox",
-      { name: "Message #Launch, @ to mention" },
-      SETTLE,
-    );
-    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
-    await user.click(screen.getByRole("button", { name: "Options for Launch" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Add an agent" }));
-
-    expect(await screen.findByRole("option", { name: /AgenticOS/ })).toBeVisible();
-    expect(editor).toHaveTextContent("@");
-  });
-
   it("asks for a message to a person by their name, without a room's sign", async () => {
     openRoomWithAgent(null);
     const read = get.getMockImplementation()!;
@@ -3950,7 +3933,6 @@ describe("the chat container - a conversation shared with the reader", () => {
     await userEvent.keyboard("{Escape}");
     const menu = openChatMenu(container);
     await waitFor(() => {
-      expect(menu.getByRole("heading", { name: "Their plan" })).toBeVisible();
       expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
       expect(menu.getByRole("button", { name: "Status" })).toBeVisible();
     }, SETTLE);
@@ -4317,10 +4299,16 @@ it("offers the owner actions on a new chat before its first list refresh", async
   );
   const { container } = mount(undefined, true);
   await screen.findByRole("textbox");
+  // Nothing has been said, so there is nothing about the chat to open.
+  const trigger = () =>
+    container.querySelector("[data-chat-floating-controls] [aria-label='Chat controls']");
+  expect(trigger()).toBeDisabled();
   receive("conversation_created", { conversation_id: "c-created" });
+  receive("model_request_start", {});
+  receive("text_delta", { content: "Hello" });
+  await waitFor(() => expect(trigger()).toBeEnabled());
   const menu = openChatMenu(container);
   await waitFor(() => {
-    expect(menu.getByRole("heading", { name: "Newly titled chat" })).toBeVisible();
     expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
   }, SETTLE);
 });

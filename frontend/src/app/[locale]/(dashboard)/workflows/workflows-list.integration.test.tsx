@@ -133,7 +133,7 @@ describe("the workflows list", () => {
     await screen.findByRole("link", { name: "Open Live" });
 
     await showFilters();
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Drafts" }));
 
     expect(screen.getByRole("link", { name: "Open Draft" })).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe("the workflows list", () => {
     // The status filter always renders; the list query, gated on view, never runs.
     await showFilters();
     await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Filter by status" })).toBeInTheDocument(),
+      expect(screen.getByRole("combobox", { name: "Status" })).toBeInTheDocument(),
     );
     expect(apiClient.get).not.toHaveBeenCalledWith("/workflows");
   });
@@ -262,7 +262,7 @@ describe("the workflows list past one page", () => {
     // first page — the false negative Codex flagged, now fixed by filtering the
     // whole walked registry rather than one page of it.
     await showFilters();
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Live" }));
 
     expect(await screen.findByRole("link", { name: "Open FindMe" })).toBeInTheDocument();
@@ -308,18 +308,18 @@ describe("the workflows list past one page", () => {
       expect(order()).toEqual(["Open Beta", "Open Gamma", "Open Alpha"]);
 
       await showFilters();
-      await userEvent.click(screen.getByRole("combobox", { name: "Sort workflows" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
       await userEvent.click(screen.getByRole("option", { name: "Name" }));
       expect(order()).toEqual(["Open Alpha", "Open Beta", "Open Gamma"]);
 
       await showFilters();
-      await userEvent.click(screen.getByRole("combobox", { name: "Sort workflows" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
       await userEvent.click(screen.getByRole("option", { name: "Newest" }));
       expect(order()).toEqual(["Open Alpha", "Open Gamma", "Open Beta"]);
       expect(new URL(window.location.href).searchParams.get("sort")).toBe("created");
 
       await showFilters();
-      await userEvent.click(screen.getByRole("combobox", { name: "Sort workflows" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
       await userEvent.click(screen.getByRole("option", { name: "Last edited" }));
       expect(new URL(window.location.href).searchParams.get("sort")).toBeNull();
     });
@@ -332,12 +332,12 @@ describe("the workflows list past one page", () => {
       await screen.findByRole("link", { name: "Open Beta" });
 
       await showFilters();
-      await userEvent.click(screen.getByRole("combobox", { name: "Filter by tag" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Tag" }));
       await userEvent.click(screen.getByRole("option", { name: "sales" }));
       expect(order()).toEqual(["Open Beta", "Open Gamma"]);
 
       await showFilters();
-      await userEvent.click(screen.getByRole("combobox", { name: "Filter by tag" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Tag" }));
       await userEvent.click(screen.getByRole("option", { name: "All tags" }));
       expect(order()).toHaveLength(3);
     });
@@ -346,7 +346,7 @@ describe("the workflows list past one page", () => {
       serve(WORKFLOWS);
       render(<WorkflowsPage />, { wrapper });
       await screen.findByRole("link", { name: "Open Live" });
-      expect(screen.queryByRole("combobox", { name: "Filter by tag" })).toBeNull();
+      expect(screen.queryByRole("combobox", { name: "Tag" })).toBeNull();
     });
   });
 

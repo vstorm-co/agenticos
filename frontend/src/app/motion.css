@@ -4,6 +4,15 @@
    person's own - leaves every surface simply there. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]) {
+    /* A loading picture waits a moment, so what arrives at once never flashes
+       one; what replaces it fades in where it stood. */
+    & .motion-late {
+      animation: motion-appear 240ms var(--ease-out) 160ms backwards;
+    }
+    & .motion-settle {
+      animation: motion-appear 200ms var(--ease-out);
+    }
+
     /* A menu grows out of the button that opened it; its rows follow one by one. */
     & :is([data-slot="menu"], [data-slot="popover"])[data-state="open"] {
       --tw-enter-scale: 0.94;
@@ -96,7 +105,7 @@
 
     /* The composer's "+" fans its actions out from the thumb upwards. */
     & [data-composer-action] {
-      animation: motion-fan-in 260ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+      animation: motion-fan-in 220ms var(--ease-out) backwards;
       animation-delay: calc(var(--motion-row, 0) * 32ms);
     }
     & [data-chat-attach-trigger]:is([data-state="open"], [aria-expanded="true"]) > svg {
@@ -296,10 +305,12 @@
     outline-offset: 5px;
   }
 }
+/* From above and never past its place: a row below the menu's edge, even for a frame,
+   gives the menu a scrollbar. */
 @keyframes motion-fan-in {
   from {
     opacity: 0;
-    transform: translate(-6px, 10px) scale(0.92);
+    transform: translateY(-6px);
   }
 }
 @keyframes motion-roll {
@@ -594,5 +605,11 @@
   }
   70% {
     transform: translateY(-4px);
+  }
+}
+
+@keyframes motion-appear {
+  from {
+    opacity: 0;
   }
 }

@@ -92,14 +92,9 @@ const labels = () =>
     (button) => button.textContent,
   );
 
-it("draws the row menu's actions as tiles in its order, Delete last", () => {
+it("draws the row menu's actions as rows in its order, Delete last", () => {
   render(<Actions />);
   expect(labels()).toEqual(["Rename", "Share", "Status", "Favourite", "Archive", "Delete"]);
-  // One row while every name fits; jsdom measures each as fitting.
-  expect(document.querySelector("[data-open-conversation-actions]")).toHaveAttribute(
-    "data-columns",
-    "6",
-  );
 });
 
 it("names the current status on its tile", () => {

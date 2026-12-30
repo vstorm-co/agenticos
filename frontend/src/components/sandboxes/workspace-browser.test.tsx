@@ -344,7 +344,7 @@ describe("WorkspaceBrowser", () => {
     // and grouping an empty list drew nothing at all.
     render(<WorkspaceBrowser />);
 
-    await openFilter("Who put it there");
+    await openFilter("Added by");
     await userEvent.click(screen.getByRole("option", { name: "Attached" }));
 
     expect(screen.getByText(/No file matches that search/)).toBeVisible();
@@ -386,11 +386,11 @@ describe("WorkspaceBrowser", () => {
     const paths = () => screen.getAllByText(/\.csv/).map((node) => node.textContent?.split(" ")[0]);
     expect(paths()).toEqual(["new.csv", "old.csv"]);
 
-    await openFilter("Sort files");
+    await openFilter("Sort");
     await userEvent.click(screen.getByRole("option", { name: "By size" }));
     expect(paths()).toEqual(["old.csv", "new.csv"]);
 
-    await openFilter("Sort files");
+    await openFilter("Sort");
     await userEvent.click(screen.getByRole("option", { name: "By modified" }));
     expect(paths()).toEqual(["new.csv", "old.csv"]);
   });
@@ -410,7 +410,7 @@ describe("WorkspaceBrowser", () => {
     render(<WorkspaceBrowser />);
     const paths = () => screen.getAllByText(/\.csv/).map((node) => node.textContent?.split(" ")[0]);
 
-    await openFilter("Sort files");
+    await openFilter("Sort");
     await userEvent.click(screen.getByRole("option", { name: "By agent" }));
 
     expect(paths()).toEqual(["alpha.csv", "zeta.csv", "mid.csv"]);
@@ -531,13 +531,13 @@ describe("who put a file in the workspace", () => {
   it("filters to one or the other", async () => {
     render(<WorkspaceBrowser />);
 
-    await openFilter("Who put it there");
+    await openFilter("Added by");
     await userEvent.click(screen.getByRole("option", { name: "Attached" }));
 
     expect(screen.getByText("8b1e-book.pdf")).toBeVisible();
     expect(screen.queryByText("summary.md")).toBeNull();
 
-    await openFilter("Who put it there");
+    await openFilter("Added by");
     await userEvent.click(screen.getByRole("option", { name: "By the agent" }));
     expect(screen.getByText("summary.md")).toBeVisible();
     expect(screen.queryByText("8b1e-book.pdf")).toBeNull();

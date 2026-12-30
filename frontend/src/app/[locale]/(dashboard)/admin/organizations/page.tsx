@@ -3,7 +3,7 @@
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search, Building2 } from "lucide-react";
 import { OrganizationDetailDrawer } from "@/components/admin/organization-detail-drawer";
 
 import { ErrorState } from "@/components/states";
@@ -234,7 +234,7 @@ export default function AdminOrganizationsPage() {
             />
             <ListFilters active={kind === "all" ? 0 : 1}>
               <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
-                <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
+                <SelectTrigger icon={Building2} aria-label={t("filterByKind")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

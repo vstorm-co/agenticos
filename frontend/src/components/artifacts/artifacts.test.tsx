@@ -1367,12 +1367,12 @@ describe("the agent filter", () => {
   it("narrows to one agent and back to every agent", async () => {
     const onChange = vi.fn();
     const { rerender } = render(<AgentFilter agents={agents} value={null} onChange={onChange} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "Analyst" }));
     expect(onChange).toHaveBeenLastCalledWith("ag2");
 
     rerender(<AgentFilter agents={[]} value="ag2" onChange={onChange} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "Every agent" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
   });

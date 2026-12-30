@@ -225,7 +225,7 @@ describe("the call row", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
     const row = screen.getByRole("button", { name: /Call AgenticOS/ });
-    expect(row).toHaveTextContent("Turn on calls on its Voice card");
+    expect(row).toHaveAttribute("title", "Turn on calls on its Voice card");
     await userEvent.click(row);
     expect(run).toHaveBeenCalledOnce();
   });

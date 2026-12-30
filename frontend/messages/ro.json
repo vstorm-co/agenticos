@@ -5799,7 +5799,7 @@
     "connected": "Conectat",
     "connectedForOrg": "{name} este acum disponibil pentru agenții acestei organizații.",
     "connectedForYou": "{name} este conectat pentru asistentul tău.",
-    "connectionState": "Starea conexiunii",
+    "connectionState": "Conexiune",
     "couldNotDisconnect": "Deconectarea nu a reușit",
     "couldNotSaveServer": "Serverul nu a putut fi salvat",
     "couldNotSaveTool": "Selecția de instrumente nu a putut fi salvată",
@@ -5969,10 +5969,10 @@
     "mine": "Departamentele mele",
     "organization": "La nivelul organizației",
     "search": "Caută orice aici",
-    "types": "Toate tipurile",
-    "department": "Toate departamentele",
-    "category": "Toate categoriile",
-    "tag": "Toate etichetele",
+    "types": "Tip",
+    "department": "Departament",
+    "category": "Categorie",
+    "tag": "Etichetă",
     "clear": "Șterge filtrele",
     "failed": "Catalogul nu a putut fi încărcat.",
     "noPins": "Fixează ceva ca să apară aici și în bara laterală.",
@@ -5986,7 +5986,8 @@
       "app": "Aplicații",
       "project": "Proiecte",
       "table": "Tabele"
-    }
+    },
+    "every": "Toate"
   },
   "nav": {
     "rooms": "Canale",
@@ -7767,7 +7768,7 @@
       "nothingMatches": "Nimic nu corespunde",
       "noWorkflowHereMatches": "Niciun workflow de aici nu are acea stare.",
       "clearFilter": "Șterge filtrul",
-      "filterByStatus": "Filtrează după stare",
+      "filterByStatus": "Stare",
       "filter": {
         "all": "Orice stare",
         "draft": "Ciorne",
@@ -8059,9 +8060,9 @@
       "deleteTitle": "Ștergi {name}?",
       "deleteDescription": "Versiunile, run-urile și partajările sale sunt șterse odată cu el, iar acțiunea nu poate fi anulată. Un workflow cu run-uri încă în desfășurare nu este șters.",
       "searchPlaceholder": "Caută workflow-uri",
-      "filterByTag": "Filtrează după etichetă",
+      "filterByTag": "Etichetă",
       "allTags": "Toate etichetele",
-      "sortBy": "Sortează workflow-urile",
+      "sortBy": "Sortare",
       "sort": {
         "edited": "Ultima editare",
         "name": "Nume",
@@ -8778,7 +8779,7 @@
       "impersonationNoticeToggle": "Trimite e-mail persoanelor când un administrator acționează în numele lor",
       "impersonationNoticeToggleHint": "Se trimite o singură dată, la începutul impersonării, menționând administratorul. Când este dezactivat, jurnalul de audit este singura înregistrare.",
       "searchOrganizations": "Caută după nume, slug sau proprietar…",
-      "filterByKind": "Filtrează după tip",
+      "filterByKind": "Tip",
       "kindAll": "Toate organizațiile",
       "kindPersonal": "Personală",
       "kindTeam": "De echipă",
@@ -8862,9 +8863,9 @@
       "duplicate": "Duplică",
       "eachPublishFreezesSpec": "Fiecare publicare îngheață un spec. Run-urile înregistrează versiunea, așa că ceea ce a făcut un agent marțea trecută rămâne verificabil chiar și după zeci de modificări. Restaurarea publică o nouă versiune copiată din cea veche — cronologia arată că a avut loc o revenire, în loc să pretindă că versiunea greșită nu a existat.",
       "environments": "Medii",
-      "filterByStatus": "Filtrează după stare",
-      "filterByCategory": "Filtrează după categorie",
-      "filterByTag": "Filtrează după etichetă",
+      "filterByStatus": "Stare",
+      "filterByCategory": "Categorie",
+      "filterByTag": "Etichetă",
       "allCategories": "Toate categoriile",
       "categoryCount": "{count, plural, =1 {1 categorie} few {# categorii} other {# de categorii}}",
       "allTags": "Toate etichetele",
@@ -9732,7 +9733,7 @@
       "activity": "Activitate",
       "activity2": "Activitate",
       "agentOrTask": "Agent sau sarcină",
-      "agentFilter": "Filtrează după agent",
+      "agentFilter": "Agent",
       "agentsAreRunningWithout": "Solicitările care au nevoie de decizia ta vor apărea aici.",
       "answered": "Utilizatorul a răspuns",
       "anyAgent": "Toți agenții",
@@ -9792,7 +9793,7 @@
       "messagesCount": "{count, plural, =1 {1 mesaj} few {# mesaje} other {# de mesaje}}",
       "milliseconds": "{ms} ms",
       "model": "Model",
-      "modelFilter": "Filtrează după model",
+      "modelFilter": "Model",
       "modelRunHadNo": "Un model din acest run nu a avut un preț setat, deci aceasta este o valoare minimă",
       "toolArgsRepaired": "{count, plural, =1 {S-au reparat argumentele formatate greșit ale unui apel de instrument în loc să fie reîncercat} few {S-au reparat argumentele formatate greșit pentru # apeluri de instrument în loc să fie reîncercate} other {S-au reparat argumentele formatate greșit pentru # de apeluri de instrument în loc să fie reîncercate}}",
       "cacheSplit": "Din intrare, {read, number} au fost citite din cache-ul providerului și {write, number} au fost scrise în acesta - tarifate separat de restul",
@@ -9826,7 +9827,7 @@
       "perVersionLatency": "p95",
       "personColumn": "Persoană",
       "askedByColumn": "Solicitat de",
-      "personFilter": "Filtrează după persoană",
+      "personFilter": "Persoană",
       "previousRun": "Run-ul anterior",
       "problemsOnly": "Probleme",
       "partialOnly": "Răspunsuri parțiale",
@@ -9836,7 +9837,7 @@
       "ratedDown": "Evaluat negativ",
       "ratedDownCount": "{count, plural, =1 {Evaluat negativ o dată} few {Evaluat negativ de # ori} other {Evaluat negativ de # de ori}}",
       "ratedUp": "Evaluat pozitiv",
-      "ratingFilter": "Filtrează după evaluare",
+      "ratingFilter": "Evaluare",
       "reasoning": "Raționament",
       "recordWasTrimmed": "Această înregistrare a fost trunchiată pentru a se încadra în limita de dimensiune - mesajele și, posibil, schemele argumentelor au fost eliminate.",
       "reject": "Respinge",
@@ -9883,13 +9884,13 @@
       "spendWindow": "Cheltuieli",
       "started": "Început",
       "status": "Stare",
-      "statusFilter": "Filtrează după stare",
+      "statusFilter": "Stare",
       "typeFilter": "Tip",
       "anyType": "Tot",
       "surface": "Suprafață",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
-      "surfaceFilter": "Filtrează după suprafață",
+      "surfaceFilter": "Suprafață",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -9922,7 +9923,7 @@
       "turnsInRun": "{count, plural, =1 {1 tură} few {# ture} other {# de ture}}",
       "unpricedRuns": "{count, plural, =1 {1 run din acest rând nu a putut fi evaluat ca preț} few {# run-uri din acest rând nu au putut fi evaluate ca preț} other {# de run-uri din acest rând nu au putut fi evaluate ca preț}} - costul este o valoare minimă.",
       "version": "versiune",
-      "versionFilter": "Filtrează după versiune",
+      "versionFilter": "Versiune",
       "versionStripCouldNot": "Rezumatul pe versiuni nu a putut fi citit",
       "versionsCaption": "Ultimele 30 de zile, astfel încât o versiune poate afișa mai puține run-uri decât întregul istoric din tabelul de mai jos. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. Run-urile includ și ce a făcut această versiune ca delegat.",
       "versionsTitle": "După versiune",
@@ -9966,7 +9967,7 @@
         "missedTokens": "Tokenuri din cache ratate"
       },
       "modalityVoice": "Apel vocal",
-      "modalityFilter": "Filtrează după tip",
+      "modalityFilter": "Tip",
       "anyModality": "Orice tip",
       "modalityText": "Text",
       "modalityVoiceCalls": "Apeluri vocale",
@@ -10000,7 +10001,7 @@
       "evalCaseGradedTitle": "Judecătorul care notează un caz al unui run de evaluare",
       "evalCaseGradedBody": "Acest run este judecătorul care notează un răspuns al unui run de evaluare, care nu păstrează o conversație. Răspunsul, nota și motivele judecătorului se află pe run-ul de evaluare.",
       "grading": "Notare: {input}",
-      "sourceFilter": "Filtrează după sursă",
+      "sourceFilter": "Sursă",
       "anySource": "Orice sursă",
       "sourceConversations": "Conversații",
       "sourceEvaluation": "Îmbunătățire și Evaluări",
@@ -10690,7 +10691,7 @@
       "catalog": "Tabele",
       "shownCount": "{count, plural, =1 {1 tabel} few {# tabele} other {# de tabele}}",
       "searchPlaceholder": "Caută tabele…",
-      "shownFilter": "Care tabele",
+      "shownFilter": "Arată",
       "shown": {
         "live": "Tabele active",
         "all": "Arhivate incluse"
@@ -10852,7 +10853,7 @@
         "restore": "Restaurează"
       },
       "home": {
-        "tabsLabel": "Ale cui tabele",
+        "tabsLabel": "Proprietar",
         "scope": {
           "all": "Toate tabelele",
           "mine": "Ale mele",
@@ -11427,7 +11428,7 @@
     "sortByModified": "După data modificării",
     "sortByName": "După nume",
     "sortBySize": "După dimensiune",
-    "sortFiles": "Sortează fișierele",
+    "sortFiles": "Sortare",
     "table": {
       "actions": "Acțiuni",
       "address": "Adresă",
@@ -11479,7 +11480,7 @@
       "source": "Sursă",
       "stored": "stocate",
       "untitledChat": "Conversație fără titlu",
-      "whoPutItThere": "Cine l-a pus acolo",
+      "whoPutItThere": "Adăugat de",
       "workspace": "Workspace",
       "shelf": {
         "label": "Tip de fișier",
@@ -15173,7 +15174,7 @@
     "openWorkflow": "Deschide workflow-ul",
     "liveOnlyCurrent": "Date live doar pe versiunea curentă.",
     "openCurrent": "Deschide versiunea curentă",
-    "filterByAgent": "Filtrează după agent",
+    "filterByAgent": "Agent",
     "everyAgent": "Toți agenții",
     "environmentBadge": "Publicată din acest mediu",
     "actions": {
@@ -15235,7 +15236,7 @@
     "unarchive": "Restaurează",
     "archivedBadge": "Arhivat",
     "statusPublished": "Publicat",
-    "shownFilter": "Ce aplicații",
+    "shownFilter": "Arată",
     "shown": {
       "live": "Aplicații active",
       "all": "Inclusiv arhivate"
@@ -16503,7 +16504,7 @@
       "openRun": "Run"
     },
     "filter": {
-      "label": "Filtrează după grup",
+      "label": "Grup",
       "every": "Toate grupurile",
       "nothingShared": "Nimic de aici nu este partajat cu {name} încă",
       "nothingSharedHint": "Partajează ceva cu grupul din panoul său de partajare sau adaugă mai multe elemente deodată din pagina grupului."
@@ -19060,7 +19061,9 @@
     "allTasksDone": "Toate sarcinile sunt finalizate",
     "fileCount": "{count, plural, =0 {Încă niciun fișier} one {# fișier} few {# fișiere} other {# de fișiere}}",
     "addFile": "Adaugă fișier",
-    "openFiles": "Deschide fișierele"
+    "openFiles": "Deschide fișierele",
+    "project": "Proiect",
+    "filterEvery": "Toate"
   },
   "voiceGlow": {
     "title": "Strălucire vocală",
@@ -33420,8 +33423,7 @@
     "settingsHint": "Schimbă numele canalului, descrierea și cine îl poate găsi.",
     "archive": "Arhivează canalul",
     "header": {
-      "counts": "{people, plural, =1 {1 persoană} few {# persoane} other {# de persoane}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenți} other {, # de agenți}}",
-      "addAgent": "Adaugă un agent"
+      "counts": "{people, plural, =1 {1 persoană} few {# persoane} other {# de persoane}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenți} other {, # de agenți}}"
     },
     "intro": {
       "room": "Aici începe canalul.",

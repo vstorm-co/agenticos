@@ -26,7 +26,7 @@
 }
 
 :global(:root:not([data-motion="reduce"])) .ring:not(.done) .arc {
-  animation: turn 1s linear infinite;
+  animation: turn var(--run-ring-turn, 1s) linear infinite;
 }
 
 :global(:root:not([data-motion="reduce"])) .done .arc {

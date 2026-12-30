@@ -14,7 +14,7 @@ import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { Button, Spinner } from "@/components/ui";
-import { ArrowUp, Check, Mic, MicOff } from "lucide-react";
+import { ArrowUp, Check, Mic, MicOff, Plug } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
@@ -60,7 +60,12 @@ import { useComposerTools } from "@/components/rooms/composer-tools";
 import { withEmoji, type Draft } from "@/lib/emoticons";
 import { RoomLinks } from "./room-link-preview";
 import { MentionPalette } from "./mention-palette";
+import { MentionPanel } from "./mention-panel";
+import { ConnectionsToAdd } from "./connections-to-add";
+import { ConnectOwnServerDialog } from "@/components/agents/connect-server-dialog";
+import type { McpCatalogEntry } from "@/types/mcp";
 import { AiConsentGate } from "./ai-consent-gate";
+import { KnowledgeIcon, SkillIcon } from "@/components/icons/product-icons";
 import { useMentionables } from "@/hooks/use-mentionables";
 import {
   MAX_MENTIONS,
@@ -174,10 +179,13 @@ interface ChatInputProps {
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
-  /** Each change starts an `@` at the caret, as typing one does: a room's Add an agent. */
-  mentionRequest?: number;
   /** `@` offers only people and agents, as a room does. */
   roomMentions?: boolean;
+  /**
+   * The agent whose skills, connections and knowledge a room's `+` offers while
+   * the message names none; `answers` where it is asked unnamed, in its own thread.
+   */
+  roomAgent?: { id: string; answers: boolean };
   roomId?: string;
   dropArea?: RefObject<HTMLElement | null>;
   /** The room's own composer, which can also ask a poll and send later; a thread's cannot. */
@@ -341,6 +349,13 @@ export interface IncomingFiles {
 /** What a composer has taken: another chat opens another composer, which must not again. */
 const TAKEN = new WeakSet<IncomingFiles>();
 
+/** The kinds the `+` menu lists on their own, under the names the sidebar has for them. */
+const OFFERED_KINDS = [
+  { kind: "skill", label: "skills", icon: SkillIcon },
+  { kind: "mcp", label: "connections", icon: Plug },
+  { kind: "collection", label: "knowledge", icon: KnowledgeIcon },
+] as const;
+
 const PRIMARY_ACTION_FACE =
   "chat-input-primary-face bg-action text-action-foreground border-foreground/10 group-hover:bg-action-hover group-active:bg-action-active flex size-9 items-center justify-center rounded-lg border";
 
@@ -348,6 +363,9 @@ const PRIMARY_ACTION_FACE =
 function touchKeyboard(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
 }
+
+/** What belongs to an agent, and means nothing said to a room at large. */
+const AGENT_KINDS: ReadonlySet<Mentionable["kind"]> = new Set(["skill", "mcp", "collection"]);
 
 function mentionKeyOf(item: Mentionable): string {
   return `${item.kind}:${item.id}`;
@@ -358,8 +376,8 @@ export function ChatInput({
   containerConversationId,
   autoFocus = false,
   focusRequest = 0,
-  mentionRequest = 0,
   roomMentions = false,
+  roomAgent,
   roomId,
   dropArea,
   roomTools = false,
@@ -620,20 +638,38 @@ export function ChatInput({
     },
     [],
   );
-  const mentions = useMemo(() => stillMentioned(message, picked), [message, picked]);
+  const named = useMemo(() => stillMentioned(message, picked), [message, picked]);
+  // In a room the agent asked is the one the message names, or the thread's own;
+  // until one is, the + offers what the room's last agent has.
+  const askedAgentId = roomMentions
+    ? (named.find((item) => item.kind === "participant")?.id ??
+      (roomAgent?.answers ? roomAgent.id : null))
+    : agentId;
+  const offeringAgentId = askedAgentId ?? roomAgent?.id ?? null;
+  const offered = useMentionables(offeringAgentId, mentionsFromDraft);
+  // What an agent has goes with it: taken out of the message, or swapped for
+  // another, its skills are words again rather than a request nobody can meet.
+  const mentions = useMemo(() => {
+    if (!roomMentions) return named;
+    const has = new Set(offered.items.map(mentionKeyOf));
+    return named.filter(
+      (item) =>
+        !AGENT_KINDS.has(item.kind) ||
+        (askedAgentId !== null && (offered.isLoading || has.has(mentionKeyOf(item)))),
+    );
+  }, [named, roomMentions, offered.items, offered.isLoading, askedAgentId]);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   // The highlight is held as what it is, not where it is: people are ordered by
   // who is reachable, so a presence update can reorder the list under the menu.
   const [mentionKey, setMentionKey] = useState<string | null>(null);
-  // Only people and runnable agents can be addressed in a room. Connections
-  // and tools belonging to the private chat picker have no place here.
+  // `@` in a room addresses somebody: people and runnable agents. What an agent
+  // has is picked from the `+`.
   const mentionOpen = mentionQuery !== null && (roomMentions || agentId !== null) && !showPalette;
   useEffect(() => {
     if (!mentionOpen || !onMentionOpenChange) return;
     onMentionOpenChange(true);
     return () => onMentionOpenChange(false);
   }, [mentionOpen, onMentionOpenChange]);
-  const offered = useMentionables(roomMentions ? null : agentId, mentionsFromDraft);
   const mentionOffer = useMemo(() => {
     if (!mentionOpen || !mentionQuery) return { items: [], more: {} };
     // An agent the person can bring in is offered once, as somebody to answer:
@@ -673,16 +709,6 @@ export function ChatInput({
     caretAfterPick.current = null;
   }, [message]);
 
-  // An `@` put at the caret, the menu open on it, as if it had been typed there.
-  const startMention = () => {
-    const at = editorRef.current?.selection()?.to ?? message.length;
-    const lead = at > 0 && !/\s/.test(message[at - 1] ?? "") ? " " : "";
-    const start = at + lead.length;
-    caretAfterPick.current = start + 1;
-    setMessage(message.slice(0, at) + lead + "@" + message.slice(at));
-    setMentionQuery({ start, query: "" });
-    editorRef.current?.focus();
-  };
   const emojiRange = useRef<{ from: number; to: number } | null>(null);
   const insertEmoji = (emoji: string) => {
     const { from, to } = emojiRange.current ?? { from: message.length, to: message.length };
@@ -692,13 +718,6 @@ export function ChatInput({
     onTyping?.();
     editorRef.current?.focus();
   };
-  const previousMentionRequest = useRef(mentionRequest);
-  useEffect(() => {
-    if (previousMentionRequest.current === mentionRequest) return;
-    previousMentionRequest.current = mentionRequest;
-    startMention();
-  });
-
   const stopBrowserDictationForDraft = () => {
     if (!minimal || !isListening) return;
     const recognition = recognitionRef.current;
@@ -761,6 +780,73 @@ export function ChatInput({
     caretAfterPick.current = next.caret;
     setPicked(mentions.includes(item) ? mentions : [...mentions, item]);
   };
+  // Picked from the `+`: the same mention, put where the caret was.
+  const addMention = (item: Mentionable) => {
+    if (full && !mentions.includes(item)) return;
+    // A room's message asks nobody until it names an agent, so the first thing
+    // picked from one names it too.
+    const agent =
+      askedAgentId === null ? participants?.find((one) => one.id === offeringAgentId) : undefined;
+    const adding = [agent, item].filter((one) => one !== undefined);
+    const next = { text: message, caret: editorRef.current?.selection()?.to ?? message.length };
+    for (const one of adding) {
+      const { text, caret: at } = next;
+      const lead = at > 0 && !/\s/.test(text[at - 1] ?? "") ? " " : "";
+      Object.assign(
+        next,
+        insertMention(
+          `${text.slice(0, at)}${lead}@${text.slice(at)}`,
+          { start: at + lead.length, query: "" },
+          one,
+        ),
+      );
+    }
+    setMentionQuery(null);
+    setMessage(next.text);
+    caretAfterPick.current = next.caret;
+    setPicked([...mentions, ...adding.filter((one) => !mentions.includes(one))]);
+    editorRef.current?.focus({ preventScroll: true });
+  };
+  const [toConnect, setToConnect] = useState<McpCatalogEntry | null>(null);
+  const offers = OFFERED_KINDS.flatMap(({ kind, label, icon }) => {
+    // An agent the person cannot name here is one whose things they cannot ask for.
+    if (askedAgentId === null && !participants?.some((one) => one.id === offeringAgentId))
+      return [];
+    const items = offered.items.filter((item) => item.kind === kind);
+    const connecting = kind === "mcp" && mainChat && offeringAgentId !== null;
+    if (items.length === 0 && !connecting) return [];
+    return [
+      {
+        key: kind,
+        icon,
+        label: nav(label),
+        inSheet: true,
+        panel: (close: () => void) => (
+          <MentionPanel
+            items={items}
+            onPick={(item) => {
+              close();
+              addMention(item);
+            }}
+            more={
+              connecting
+                ? (query) => (
+                    <ConnectionsToAdd
+                      query={query}
+                      had={items}
+                      onForm={(entry) => {
+                        close();
+                        setToConnect(entry);
+                      }}
+                    />
+                  )
+                : undefined
+            }
+          />
+        ),
+      },
+    ];
+  });
   const canRegenerate = slashContext?.regenerateLast !== undefined;
   // The palette before the user's own commands have loaded: the built-ins, with their
   // copy resolved here because the registry holds keys (#446).
@@ -1565,12 +1651,18 @@ export function ChatInput({
             onProject={onProject}
             projectPanel={projectPanel}
             project={project}
+            offers={offers}
             call={call}
             extra={tools.actions}
             phoneRows={phoneRows}
             disabled={disabled || isUploading || confirmingMentions}
           />
           {tools.dialogs}
+          <ConnectOwnServerDialog
+            entry={toConnect}
+            onClose={() => setToConnect(null)}
+            keepThisTab
+          />
           {roomId && !disabled && !confirmingMentions && (
             <ReactionPicker
               label={t("insertEmoji")}

@@ -21,8 +21,8 @@ describe("a mention chip", () => {
   });
 
   it.each<[Mentionable, string]>([
-    [{ kind: "collection", id: "k", name: "Contracts" }, "lucide-database"],
-    [{ kind: "skill", id: "s", name: "refunds" }, "lucide-book-open"],
+    [{ kind: "collection", id: "k", name: "Contracts" }, "lucide-book-open"],
+    [{ kind: "skill", id: "s", name: "refunds" }, "lucide-puzzle"],
     [{ kind: "context", id: "c", name: "glossary" }, "lucide-file"],
     [{ kind: "conversation", id: "chat", name: "Research topic" }, "lucide-message-square"],
   ])("draws what kind of thing %o is", (item, icon) => {

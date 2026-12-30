@@ -92,7 +92,7 @@ describe("the rated-down filter", () => {
     if (filters) fireEvent.click(filters);
     await waitFor(() => expect(runsCalls()).not.toHaveLength(0));
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by rating" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Rating" }));
     await userEvent.click(await screen.findByRole("option", { name: "Rated down" }));
 
     await waitFor(() =>
@@ -106,7 +106,7 @@ describe("the rated-down filter", () => {
     render(<ControlledTab />, { wrapper });
     const filters = screen.queryByRole("button", { name: /^Filters/ });
     if (filters) fireEvent.click(filters);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by rating" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Rating" }));
     await userEvent.click(await screen.findByRole("option", { name: "Rated down" }));
 
     expect(await screen.findByText("No runs rated down")).toBeVisible();
@@ -119,7 +119,7 @@ describe("the rated-down filter", () => {
     const filters = screen.queryByRole("button", { name: /^Filters/ });
     if (filters) fireEvent.click(filters);
 
-    expect(screen.queryByRole("combobox", { name: "Filter by rating" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Rating" })).toBeNull();
   });
 
   it("blames the window when the unfiltered list is empty, not a filter and not the org", async () => {
@@ -182,7 +182,7 @@ describe("the source filter", () => {
     expect(await screen.findByText("chat-model")).toBeVisible();
     expect(screen.getByText("1–50 of 120")).toBeVisible();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Source" }));
     await userEvent.click(await screen.findByRole("option", { name: "Improve and evals" }));
 
     expect(await screen.findByText("1–50 of 60")).toBeVisible();
@@ -191,7 +191,7 @@ describe("the source filter", () => {
       params: expect.objectContaining({ source: "evaluation" }),
     });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Source" }));
     await userEvent.click(await screen.findByRole("option", { name: "Any source" }));
 
     expect(await screen.findByText("chat-model")).toBeVisible();
@@ -205,9 +205,9 @@ describe("the export beside the filters", () => {
     const filters = screen.queryByRole("button", { name: /^Filters/ });
     if (filters) fireEvent.click(filters);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(await screen.findByRole("option", { name: "Failed" }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by surface" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Surface" }));
     await userEvent.click(await screen.findByRole("option", { name: "Slack" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
@@ -226,7 +226,7 @@ describe("the export beside the filters", () => {
     const filters = screen.queryByRole("button", { name: /^Filters/ });
     if (filters) fireEvent.click(filters);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(await screen.findByRole("option", { name: "Problems" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
@@ -311,7 +311,7 @@ describe("everything in one table", () => {
   it("leaves the kind of call behind when a filter describes a run", async () => {
     await openFilters();
     await choose("Type", "Page recognition");
-    await choose("Filter by rating", "Rated down");
+    await choose("Rating", "Rated down");
 
     await waitFor(() => expect(lastCall()?.[0]).toBe("/runs"));
     expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent("Everything");

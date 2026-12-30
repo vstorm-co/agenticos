@@ -183,7 +183,7 @@ describe("the tables home", () => {
     });
 
     await showFilters();
-    await user.click(screen.getByRole("combobox", { name: "Which tables" }));
+    await user.click(screen.getByRole("combobox", { name: "Show" }));
     await user.click(screen.getByRole("option", { name: "Archived included" }));
 
     await waitFor(() => expect(lastListParams()).toMatchObject({ include_archived: "true" }));
