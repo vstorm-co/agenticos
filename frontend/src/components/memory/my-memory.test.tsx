@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MyMemory } from "./my-memory";
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { useAgents } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import type { AgentUsage } from "@/types/agents";
@@ -69,6 +70,26 @@ describe("memory workspace", () => {
     expect(notes).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("note-list")).toBeVisible();
     expect(screen.queryByText("memory-list")).toBeNull();
+  });
+
+  it("keeps whose memory it is behind the filter icon on a phone, on the tabs' line", async () => {
+    const media = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...media(query),
+      matches: query === PHONE_QUERY,
+    }));
+    can.mockReturnValue(true);
+    try {
+      const user = userEvent.setup();
+      render(<MyMemory />);
+      expect(screen.queryByRole("button", { name: "organization" })).toBeNull();
+      await user.click(screen.getByRole("button", { name: "filters" }));
+      await user.click(screen.getByRole("button", { name: "organization" }));
+      expect(screen.getByText("shared-claim-list")).toBeInTheDocument();
+    } finally {
+      can.mockReturnValue(false);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("offers the Objects tab only once memories name an object", () => {

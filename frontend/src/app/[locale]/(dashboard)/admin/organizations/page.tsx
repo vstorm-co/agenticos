@@ -217,7 +217,7 @@ export default function AdminOrganizationsPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3 md:min-h-0">
       <ListCard
         fill
         namedByPage

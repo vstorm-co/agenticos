@@ -4514,6 +4514,12 @@ button[data-press-feedback="surface"]:active {
     background-color: var(--color-control);
     color: var(--color-foreground);
   }
+  /* A list's few filters beside the title are as large as the title's own actions. */
+  [data-drawer-page] [data-page-toolbar] :is(button, [role="combobox"]) {
+    min-inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 999px;
+  }
   [data-drawer-page] .page-actions > [data-tour="page-secondary-actions"] {
     inline-size: 2.75rem;
     block-size: 2.75rem;
@@ -4607,9 +4613,16 @@ button[data-press-feedback="surface"]:active {
   .agent-editor-heading [data-status-ring] {
     margin-inline-start: 0.25rem;
   }
+  /* The version and what can be added share one line; a longer language wraps. */
   [data-case-controls],
-  [data-case-controls] > div {
+  [data-case-controls] > div:only-child {
     flex: 1 1 auto;
+  }
+  [data-case-controls] > div:not(:only-child) {
+    flex: 1 1 8.5rem;
+  }
+  [data-case-controls] > [data-tour="datasets-case-tools"]:not(:only-child) {
+    flex: 0 1 auto;
   }
   [data-case-controls] :is(button, [role="combobox"]):not([data-phone-create]),
   [data-table-view-toolbar] > button,

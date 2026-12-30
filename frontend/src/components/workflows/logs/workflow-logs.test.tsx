@@ -375,6 +375,22 @@ describe("WorkflowLogs", () => {
     expect(screen.getByRole("switch", { name: "Test runs" })).toBeChecked();
   });
 
+  it("keeps the switches behind the filter icon on a phone, where both count", async () => {
+    viewport.phone = true;
+    try {
+      url.values = { run: "last", test: "0" };
+      renderRaw(<WorkflowLogs workflowId="wf" />);
+      expect(screen.queryByRole("switch", { name: "Test runs" })).toBeNull();
+      const filters = screen.getByRole("button", { name: /^Filters/ });
+      expect(filters).toHaveTextContent("2");
+      await userEvent.click(filters);
+      await userEvent.click(screen.getByRole("switch", { name: "Test runs" }));
+      expect(url.set).toHaveBeenCalledWith("test", null);
+    } finally {
+      viewport.phone = false;
+    }
+  });
+
   it("shows only the newest run from Last run only, resolved by the server and followed", async () => {
     renderRaw(<WorkflowLogs workflowId="wf" />);
     expect(logs.options).toHaveBeenLastCalledWith({ follow: false });

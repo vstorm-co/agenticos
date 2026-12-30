@@ -60,7 +60,7 @@ export function VersionSelect({ versions, latest, value, onChange }: VersionSele
         <SelectContent>
           <SelectItem value={NEWEST} textValue={t("newestVersion")}>
             <span className="inline-flex items-center gap-2">
-              <GitBranch className="text-muted-foreground size-3.5" aria-hidden />
+              <GitBranch className="text-muted-foreground size-3.5 max-md:hidden" aria-hidden />
               {t("newestVersion")}
             </span>
           </SelectItem>

@@ -294,8 +294,8 @@ export function SpendTab({
 
   return (
     <div className="space-y-4">
-      <PageToolbar>
-        <div className="flex items-center gap-2 max-md:px-(--card-pad) max-md:py-3">
+      <PageToolbar compact>
+        <div className="flex items-center gap-2">
           {periodControl}
           <ExportMenu
             permission={Perm.runsView}

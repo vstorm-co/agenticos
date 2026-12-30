@@ -257,11 +257,12 @@ export function RunHistoryTab({
     );
 
   return (
-    // A column that fills the height its caller gives it: the filters and the
-    // pager stay put and the rows scroll under pinned headers, because the
-    // alternative - scrolling the page - takes all three off screen and leaves a
-    // wall of unlabelled numbers beside the run detail.
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    // From a tablet up, a column that fills the height its caller gives it: the
+    // filters and the pager stay put and the rows scroll under pinned headers,
+    // because scrolling the page there takes all three off screen and leaves a wall
+    // of unlabelled numbers beside the run detail. A phone's rows carry their own
+    // labels, so there the page scrolls and the pager ends the list.
+    <div className="flex flex-1 flex-col gap-4 md:min-h-0">
       {/* Narrowed to an agent, a per-version summary sits above the table - the
           builder's "did v4 behave better than v3" answered where the evidence
           is. Its completed share is the shared `completedShare`, so it reads as
@@ -270,10 +271,10 @@ export function RunHistoryTab({
       <section
         aria-label={t("runHistory2")}
         data-list-frame="page"
-        className="flex min-h-0 flex-1 flex-col"
+        className="flex flex-1 flex-col md:min-h-0"
       >
-        <PageToolbar>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 max-md:border-b max-md:py-3">
+        <PageToolbar compact>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {canView && (
               <>
                 {periodControl}
@@ -288,17 +289,15 @@ export function RunHistoryTab({
                 </ListFilters>
               </>
             )}
-            <div className="max-md:ml-auto">
-              {canView && (
-                <ExportMenu
-                  permission={Perm.runsView}
-                  {...(operation ? callsFile : runsFile)}
-                  choices={showsCalls && !operation ? [runsFile, callsFile] : undefined}
-                  rangeParams={{ from: "started_from", to: "started_to" }}
-                  range={{ from: periodStart(period), to: periodEnd(period) }}
-                />
-              )}
-            </div>
+            {canView && (
+              <ExportMenu
+                permission={Perm.runsView}
+                {...(operation ? callsFile : runsFile)}
+                choices={showsCalls && !operation ? [runsFile, callsFile] : undefined}
+                rangeParams={{ from: "started_from", to: "started_to" }}
+                range={{ from: periodStart(period), to: periodEnd(period) }}
+              />
+            )}
           </div>
         </PageToolbar>
         {agentId !== null && (
@@ -315,7 +314,7 @@ export function RunHistoryTab({
             </p>
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-1 flex-col md:min-h-0">
           {
             <>
               {!canView ? (

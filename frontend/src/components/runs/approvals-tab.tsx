@@ -132,6 +132,7 @@ export function ApprovalsTab({
       namedByPage
       fill
       title={t("approvalsTitle")}
+      compactControls
       controls={periodControl}
       action={
         <ExportMenu

@@ -260,7 +260,7 @@ export function DataTable<T>({
   const ownsScroll = rowHeight !== undefined || onEndReached !== undefined;
 
   const pager = clientPagination && !showError && recordCount > pageSize && (
-    <div className="border-border shrink-0 border-t px-(--card-pad) py-3">
+    <div className="border-border shrink-0 px-(--card-pad) py-3 max-md:pt-5 md:border-t">
       <PaginationBar
         page={currentPage}
         pageSize={pageSize}

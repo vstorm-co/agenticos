@@ -34,10 +34,11 @@ export function MyClaims({
       fill
       title={view("memories")}
       namedByPage
-      contentClassName="p-0"
+      contentClassName="p-0 max-md:pt-2"
       headerTour="my-claims"
       controls={
         <SearchInput
+          phoneDock
           value={q}
           onChange={setQ}
           maxLength={200}

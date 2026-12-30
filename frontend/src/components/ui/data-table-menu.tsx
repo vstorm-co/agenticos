@@ -16,7 +16,7 @@ import {
   RotateCcw,
   Rows3,
   Search,
-  SlidersHorizontal,
+  ArrowDownUp,
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -371,7 +371,7 @@ export function TableSheet<T>({ view, className }: { view: TableView<T>; classNa
             className,
           )}
         >
-          <SlidersHorizontal className="size-4" aria-hidden />
+          <ArrowDownUp className="size-4" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <MenuPanel label={column ? view.label(column) : t("sortAndFilter")} align="end">

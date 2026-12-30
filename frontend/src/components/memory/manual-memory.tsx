@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import {
   Button,
   ChoiceGroup,
@@ -52,8 +52,9 @@ function MemoryEditorDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" data-tour={tourTarget}>
-          {title}
+        <Button size="sm" variant="outline" data-phone-create data-tour={tourTarget}>
+          <Plus className="md:hidden" aria-hidden />
+          <span className="max-md:sr-only">{title}</span>
         </Button>
       </DialogTrigger>
       <DialogContent>

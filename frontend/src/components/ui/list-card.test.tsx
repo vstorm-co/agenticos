@@ -263,7 +263,7 @@ it("keeps pagination outside the table scrollport at the panel bottom", () => {
     </ListCard>,
   );
   const footer = screen.getByRole("button", { name: "Next page" }).parentElement;
-  expect(footer).toHaveClass("sticky", "bottom-0", "mt-auto", "shrink-0", "bg-card");
+  expect(footer).toHaveClass("md:sticky", "md:bottom-0", "mt-auto", "shrink-0", "bg-card");
   expect(footer?.parentElement).toHaveClass("flex", "flex-col", "md:min-h-0", "md:flex-1");
   expect(screen.getByRole("table").contains(footer)).toBe(false);
   expect(container.firstElementChild).toHaveClass("md:flex-1");
