@@ -144,7 +144,7 @@
       "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}",
       "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}"
     },
-    "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话；已记录的音频成本仅为下限。",
+    "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话。系统只记录音频成本，因此实际成本可能更高。",
     "accentColour": "强调色",
     "actsOutsideWorld": "会对外部世界执行操作",
     "actsWorld": "会对外部执行操作",
@@ -1255,7 +1255,7 @@
     "observationMentioned": "已提及 agent 的线程",
     "observationTimingHint": "@提及会触发立即回答，不受这些间隔影响。计划检查只分析新消息；间隔为空则不会发出模型请求。",
     "observationAllChannels": "此机器人可访问的所有渠道",
-    "observationAuthorityHint": "决策模型没有工具。自动回复使用已发布 agent 的主模型和已绑定的组织 MCP 账户，并遵循其正常的审批规则。个人账户和其他操作类工具需要有人在线程中提及机器人。需要审批的调用不会自动执行。两个模型的成本都会显示在活动中。",
+    "observationAuthorityHint": "决策模型没有工具。自动回复使用已发布 agent 的主模型和已绑定的组织 MCP 账户，并遵循其正常的审批规则。个人账户和其他操作类工具需要有人在线程中提及机器人。需要审批的调用不会自动执行。两个模型的成本都会显示在活动中，其中决策模型的成本属于平台工作。",
     "observationRequired": "选择决定 agent 是否应加入的模型。",
     "observationSaveFailed": "无法保存。你的修改仍保留在此表单中；请重试。",
     "observationSave": "保存参与设置",
@@ -2154,7 +2154,7 @@
     "thoughtAboutIt": "已思考",
     "title": "聊天",
     "tokensDetail": "输入 {input, number} · 输出 {output, number} token",
-    "tokensDetailPartial": "输入 {input, number} · 输出 {output, number} token，这是下限值：此 run 中有模型没有定价",
+    "tokensDetailPartial": "输入 {input, number} · 输出 {output, number} token。实际成本可能更高：此 run 中有模型没有定价",
     "tokensWithCache": "{detail}，其中输入有 {read, number} 从缓存读取、{write, number} 写入缓存",
     "toolApprovalRequired": "需要工具审批",
     "draftProposalTitle": "新的 agent 草稿",
@@ -2441,6 +2441,7 @@
       "approveUpdateRecord": "更改 {table} 中的一条记录",
       "approveCorrectMemory": "将“{before}”更正为“{after}”",
       "approveShareMemory": "分享给{audience, select, organization {整个组织} other {该项目}}：“{claim}”",
+      "approveUploadFile": "将 {file} 发送到 {destination}",
       "approveUpsertRecord": "创建或更新 {table} 中的一条记录",
       "recordsChecking": "正在检查记录",
       "recordsCreating": "正在添加记录",
@@ -2547,7 +2548,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "此对话累计计费：输入 {input, number} · 输出 {output, number}",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "此对话累计计费：输入 {input, number} · 输出 {output, number}，这是下限值：其中有模型没有定价",
+      "threadTotalPartialDetail": "此对话累计计费：输入 {input, number} · 输出 {output, number}。实际成本可能更高：其中有模型没有定价",
       "unmeasured": "使用中，此主机未报告具体数值",
       "workspace": "Workspace",
       "workspaceUsed": "已用 workspace",
@@ -2584,6 +2585,7 @@
       "jumpTo": "跳转到 {author} 的消息",
       "you": "你",
       "formerMember": "前成员",
+      "someone": "此聊天中的某人",
       "agent": "Agent",
       "empty": "此消息没有文本"
     },
@@ -2615,7 +2617,7 @@
       "today": "今天",
       "yesterday": "昨天"
     },
-    "exactCostPartial": "{cost}，这是下限值：本轮中有模型没有定价",
+    "exactCostPartial": "{cost}，实际成本可能更高：本轮中有模型没有定价",
     "sendNow": "立即发送",
     "sendNowHint": "立即发送到正在运行的任务，而不是等回答结束后",
     "sendNowNotWithFiles": "带文件的消息需等回答结束后发送",
@@ -3245,6 +3247,7 @@
       "heading": "Agent",
       "thinking": "正在思考",
       "waitingApproval": "需要你的审批",
+      "waitingOthers": "需由其他人审批",
       "waitingAnswer": "有问题要问你",
       "stopped": "已停止",
       "done": "答案已就绪",
@@ -3673,7 +3676,7 @@
           "description": "运行任意 agent，你自己的历史会显示在这里，且只有你能看到。",
           "title": "你还没有 run"
         },
-        "pending": "你的 run 中有 {count} 个正在等待他人的决定",
+        "pending": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定",
         "title": "你的活动",
         "unit": "你在本周期内的 run",
         "description": "你自己的 run，以及等待决定的内容。"
@@ -3872,8 +3875,8 @@
         "notRecorded": "未记录",
         "title": "支出",
         "unit": "本周期内",
-        "description": "本周期的成本，以及本自然月累计成本。月度数字与账单对账，因此特意不受周期筛选影响。",
-        "split": "模型 {models}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
+        "description": "本周期的成本。对整个组织还显示本自然月累计成本；该数字与账单对账，因此不受周期筛选影响。",
+        "split": "模型 {models}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{platform, select, none {} other { · 平台工作 {platform}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
         "spentLabel": "已支出 {amount}"
       },
       "surfaces": {
@@ -3893,7 +3896,6 @@
           "telegram": "Telegram",
           "web": "网页聊天",
           "workflow": "工作流",
-          "proactive": "主动触达",
           "table": "表",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -3918,7 +3920,7 @@
       "top-people": {
         "columns": {
           "cost": "成本",
-          "lastRun": "最近一次 run",
+          "lastUsed": "最近使用",
           "person": "人员",
           "runs": "Run"
         },
@@ -3927,6 +3929,8 @@
           "title": "还没有人运行过任何内容"
         },
         "others": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
+        "platformWork": "+{amount} 平台工作",
+        "withoutUse": "{count, plural, =1 {1 人没有使用 agent，但为其完成的工作花费了 {amount}} other {# 人没有使用 agent，但为他们完成的工作花费了 {amount}}}",
         "title": "谁在使用",
         "description": "使用最多的人，按 run 数排序，并附上成本。构建者和运维人员也能看到此列表，不仅限于所有者和管理员。"
       },
@@ -4551,6 +4555,7 @@
       "eveningNamed": "晚上好，{name}",
       "ran": "本周期内，你的 agent <b>{runs, plural, =0 {没有运行} =1 {运行了 1 次} other {运行了 # 次}}</b>。",
       "nothingWaiting": "没有等你处理的事项。",
+      "runsWaiting": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定。",
       "waitingOn": "你有 <b>{items}</b>。",
       "waiting": {
         "questions": "{count, plural, other {# 个问题待回答}}",
@@ -4655,6 +4660,7 @@
     "quietGroup": {
       "title": "{name} 在本周期内没有运行任何内容",
       "body": "{count, plural, =0 {还没有人在其中，请添加成员并向它共享一个 agent。} =1 {它唯一的成员还没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。} other {它的 # 位成员都没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。}}",
+      "cost": "不过，本周期内为该群组完成的工作仍花费了 {amount}。",
       "openGroup": "打开群组",
       "widen": "显示最近 90 天"
     },
@@ -5883,11 +5889,11 @@
       },
       "activity-overview": {
         "title": "查看活动",
-        "body": "每个 run 都会连同成本和结果一起记录，你可以看到 agent 做了什么，并在某个 run 等待决定时介入。这些数字是全部活动的汇总。"
+        "body": "每个 run 都会连同成本和结果一起记录，你可以看到 agent 做了什么，并在某个 run 等待决定时介入。每个标签页上的数字汇总该页的内容。"
       },
       "activity-runs": {
-        "title": "所有 run",
-        "body": "完整历史：谁运行了哪个 agent、花了多少成本、如何结束。可以筛选，也可以打开某个 run 查看完整对话及其调用的工具。"
+        "title": "Run 历史",
+        "body": "谁运行了哪个 agent、花了多少成本、如何结束。平台主动为人们做的事和没有新发现的监视检查默认隐藏，需要时可以显示。可以筛选列表，也可以打开某个 run 查看完整对话及其调用的工具。"
       },
       "activity-spend": {
         "title": "钱花在了哪里",
@@ -6896,7 +6902,7 @@
       },
       "org-proactivity-model": {
         "title": "选择主动式模型",
-        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议和 MCP 监视。这些检查独立使用此模型，与“活动”中显示的 AgenticOS 起始项无关。"
+        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议和 MCP 监视。这些检查独立使用此模型，与 AgenticOS 起始项无关。"
       },
       "org-proactivity": {
         "title": "主动式",
@@ -9471,7 +9477,7 @@
       "milliseconds": "{ms} ms",
       "model": "模型",
       "modelFilter": "按模型筛选",
-      "modelRunHadNo": "此 run 中有模型没有价格，因此这是下限",
+      "modelRunHadNo": "此 run 中有模型没有价格，因此实际成本可能更高",
       "toolArgsRepaired": "{count, plural, =1 {修复了 1 次工具调用的格式错误参数，而不是重试} other {修复了 # 次工具调用的格式错误参数，而不是重试}}",
       "cacheSplit": "输入中有 {read, number} 个读取自 provider 的缓存，{write, number} 个写入缓存——两者与其余部分分开计价",
       "modelSettings": "模型设置",
@@ -9480,6 +9486,7 @@
       "nextRun": "下一个 run",
       "noAccessToRuns": "无权查看 run 活动",
       "noAgentHasSpent": "尚无 agent 产生成本。",
+      "onlyPlatformWorkHasSpent": "除平台工作外，尚无 agent 产生成本。",
       "noInstructionsSent": "此 run 未发送任何指令。",
       "noRequestsRecorded": "此 run 未发起模型请求。",
       "noRunsInWindow": "此时间窗口内没有 run",
@@ -9499,8 +9506,18 @@
       "openTheChatBehind": "打开此 run 所在的聊天",
       "openTheRunItCame": "打开其来源的 run",
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
-      "othersRanAgents": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
-      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}。",
+      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "nothingNew": "没有新发现",
+      "platformWork": "平台工作",
+      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。没有新发现的监视检查也算作平台工作。",
+      "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
+      "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>",
+      "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>",
+      "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>",
+      "onlyPlatformWork": "这里只有平台工作",
+      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",
+      "showPlatformWork": "显示平台工作",
+      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}，不含平台工作。",
       "perPersonDisclosure": "除所有者和管理员外，构建者和运维人员也能看到此列表。",
       "perRun": "每个 run 的成本",
       "perVersionCompleted": "已完成",
@@ -9512,6 +9529,7 @@
       "personFilter": "按人员筛选",
       "previousRun": "上一个 run",
       "problemsOnly": "有问题",
+      "problemsAndPartial": "有问题或部分回答",
       "partialOnly": "部分回答",
       "wholeOnly": "完整完成",
       "providerColumn": "Provider",
@@ -9546,6 +9564,7 @@
       "resumeFailed": "无法恢复 run。",
       "resumeRun": "恢复",
       "runCouldNotBeRead": "无法读取该 run",
+      "runNeedsPermission": "读取 run 需要 runs:view 权限，此账户没有该权限。请联系此组织的管理员。",
       "runCount": "{count, plural, =1 {1 个 run} other {# 个 run}}",
       "runDetail": "Run 详情",
       "runHistory2": "Run 历史",
@@ -9557,12 +9576,12 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "显示所有 agent",
       "showingTheNewestOf": "{shown, plural, =1 {显示此时间窗口内已处理的 {total} 个中最新的 1 个} other {显示此时间窗口内已处理的 {total} 个中最新的 # 个}}。导出 CSV 可获取完整记录。",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {此时间窗口内有 1 个 run 无法计价，因此下方数字为下限} other {此时间窗口内有 # 个 run 无法计价，因此下方数字为下限}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {此时间窗口内有 1 个 run 无法计价，因此实际金额可能高于下方数字} other {此时间窗口内有 # 个 run 无法计价，因此实际金额可能高于下方数字}}",
       "specialistHasNoAgent": "定义在其父级 agent 内部，而非单独发布，因此没有可打开的 agent 页面。",
       "spend": "支出",
       "spendCouldNotBeRead": "无法读取支出",
       "spendFacet": "支出分组依据",
-      "organizationSpendIncludes": "包含索引和工作流的费用。",
+      "organizationSpendIncludes": "包含平台工作、索引和工作流的费用。",
       "retainedMonthlySpend": "包含已删除 run 在整月范围内的 {amount}。所选时间段的实际费用可能更低。",
       "spendWindow": "支出",
       "started": "开始时间",
@@ -9586,7 +9605,7 @@
       "surfaceTrigger": "触发器",
       "surfaceWeb": "网页",
       "systemPrompt": "系统 prompt",
-      "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的成本为下限",
+      "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的实际成本可能更高",
       "theMoneyWasStill": "支出依然发生了。这是报表出了问题，不是计量出了问题。",
       "theRunNamedIn": "此链接所指的 run 不在本组织中，或已被删除。",
       "theseRunsHappenedThe": "run 照常发生了。这是列表出了问题，不是记录出了问题。",
@@ -9603,11 +9622,11 @@
       "turnSystem": "系统",
       "turnUser": "你",
       "turnsInRun": "{count, plural, =1 {1 轮} other {# 轮}}",
-      "unpricedRuns": "此行中有 {count, plural, =1 {1 个 run} other {# 个 run}}无法计价，成本为下限。",
+      "unpricedRuns": "此金额中有 {count, plural, =1 {1 个 run} other {# 个 run}}无法计价，实际金额可能更高。",
       "version": "版本",
       "versionFilter": "按版本筛选",
       "versionStripCouldNot": "无法读取各版本汇总",
-      "versionsCaption": "最近 30 天，因此某个版本显示的 run 可能少于下表中的完整历史。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。Run 包含此版本作为被委派方所执行的部分。",
+      "versionsCaption": "所选时间段，不含评估、平台工作和渠道中的自动回复，因此某个版本显示的 run 可能少于下表。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。Run 包含此版本作为被委派方所执行的部分。",
       "versionsTitle": "按版本",
       "whatWentIn": "输入内容",
       "whatYourAgentsDid2": "agent 做了什么、花了多少成本，以及哪些在等待人工处理。",
@@ -9631,7 +9650,7 @@
       "anAgent": "某个 agent",
       "decidedSection": "已处理",
       "waitingSection": "等你处理",
-      "share": "分享",
+      "share": "占比",
       "monthAgainstCap": "本月 {spent} / {cap}",
       "spendOverTime": "支出趋势",
       "actionInService": "{service}：{action}",
@@ -9671,7 +9690,8 @@
       "stepApprovalLength": "{count, number} / {max, number} 个字符",
       "stepApprovalNotYours": "只有此步骤指定的人可以决定。",
       "stepApprovalEdited": "已编辑",
-      "surfaceProactive": "主动",
+      "surfaceWatchCheck": "监视检查",
+      "surfaceChannelReply": "渠道回复",
       "surfaceTable": "表",
       "standaloneRequest": "模型请求",
       "standaloneResponse": "模型响应",
@@ -9687,7 +9707,8 @@
       "grading": "评审：{input}",
       "sourceFilter": "按来源筛选",
       "anySource": "任意来源",
-      "sourceConversations": "对话",
+      "sourceConversations": "Agent 工作",
+      "sourcePerson": "由人启动",
       "sourceEvaluation": "改进与评估",
       "sourceSystem": "系统 agent",
       "source": {
@@ -10033,7 +10054,7 @@
       "prefContentReported": "被举报的消息",
       "prefContentReportedTrigger": "成员将某条消息举报为不当内容。发送给管理成员的人。",
       "prefTableCellsReview": "待审核的单元格",
-      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
+      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定，或无法填充这些单元格。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
       "prefMemoryDeadlineChange": "记忆截止日期变更",
       "prefMemoryDeadlineChangeTrigger": "你能阅读的共享承诺更改了截止日期、被取消或需要审核。"
     },
@@ -19687,7 +19708,7 @@
     "regroupStarted": "已开始分组。新主题将在一两分钟内出现。",
     "checkAnswers": "{count, plural, =1 {检查 1 个答案} other {检查 # 个答案}}",
     "checkAnswersHint": "模型会读取近期的答案，以及点踩评价上的评论，找出此知识库无法回答的问题。",
-    "checkStarted": "正在检查答案。完成后会出现新主题。其 run 在“活动”中，与评估一起列出。",
+    "checkStarted": "正在检查答案。完成后会出现新主题。其 run 在“活动”中，选择来源“系统 agent”即可找到。",
     "ungrouped": "{count, plural, =1 {有 1 个问题等待分组。} other {有 # 个问题等待分组。}}每 15 分钟分组一次。",
     "questionCount": "{count, plural, =1 {被问过 1 次} other {被问过 # 次}}",
     "lastAsked": "上次提问：{ago}",
@@ -32655,7 +32676,6 @@
     "recentEmpty": "尚无自动运行的内容",
     "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
     "routineRun": "例行任务 run",
-    "watchRun": "监视检查",
     "issue": {
       "routineStopped": "{name} 因反复失败而自行停止",
       "routineSetup": "{name} 需要先设置才能运行",

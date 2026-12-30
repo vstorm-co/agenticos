@@ -15,6 +15,8 @@ from app.agents.mcp import NEEDS_APPROVAL, PLATFORM_TOOL, needs_approval
 from app.agents.routine_authority import RoutineCheck
 from app.core.exceptions import AuthorizationError, BadRequestError
 
+REPORTING_TOOL = "agenticos_publish_inbox_finding"
+
 
 @dataclass
 class WatchReadReceipt:
@@ -23,6 +25,7 @@ class WatchReadReceipt:
     check: RoutineCheck | None = None
     failed_requests: set[str] = field(default_factory=set)
     failed_reports: set[str] = field(default_factory=set)
+    answered_reports: int = 0
     activation_at: datetime | None = None
 
 
@@ -71,6 +74,8 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
                 self.receipt.failed_reports.add(request)
                 raise
             self.receipt.failed_reports.discard(request)
+            if not _refused(result):
+                self.receipt.answered_reports += 1
             return result
         if needs_approval(tool.tool_def, "writes"):
             raise AuthorizationError(message="A watch cannot mutate its source.")
@@ -88,8 +93,10 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
         return result
 
 
+def _refused(result: object) -> bool:
+    """Whether the platform answered a report with its readable refusal, storing nothing."""
+    return isinstance(result, dict) and isinstance(result.get("error"), dict)
+
+
 def _reporter(tool: ToolDefinition) -> bool:
-    return (
-        tool.name == "agenticos_publish_inbox_finding"
-        and (tool.metadata or {}).get(PLATFORM_TOOL) is True
-    )
+    return tool.name == REPORTING_TOOL and (tool.metadata or {}).get(PLATFORM_TOOL) is True

@@ -13,6 +13,7 @@ import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
 import { RagActivityTab } from "@/components/runs/rag-activity-tab";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
+import { heldFigures } from "@/lib/query-freshness";
 import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -34,9 +35,13 @@ import { PAGE_CLEARANCE } from "@/lib/page-clearance";
 import {
   parseRunFilters,
   parseRunsTab,
+  parseSpendFacet,
+  platformWorkParam,
+  showsPlatformWork,
   writeRunFilters,
   type RunFilters,
 } from "@/lib/runs/filter-params";
+import { activityQuery } from "@/lib/runs/run-query";
 import { cn, setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { useLocale, useTranslations } from "next-intl";
@@ -63,9 +68,14 @@ import { useMoney } from "@/components/providers/currency-provider";
  * disappeared on whichever tab was open. Tabular figures so switching windows
  * does not shuffle the strip sideways.
  */
-function TabCount({ children }: { children: React.ReactNode }) {
+function TabCount({ isStale = false, children }: { isStale?: boolean; children: React.ReactNode }) {
   return (
-    <span className="bg-foreground/10 text-foreground/80 ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+    <span
+      {...heldFigures(
+        isStale,
+        "bg-foreground/10 text-foreground/80 ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+      )}
+    >
       {children}
     </span>
   );
@@ -89,7 +99,8 @@ export default function RunsPage() {
   // reach one is to name it, and `FocusedRun` is what answers. A row in the
   // table opens the same view, which is why this too is state and not only a
   // parameter somebody arrives with.
-  const [focusedRunId, runView] = useUrlOverlay("run");
+  // The list stays in use beside an open run, so closing it keeps the filters.
+  const [focusedRunId, runView] = useUrlOverlay("run", { keepParams: true });
   const focusRun = (id: string | null) => (id === null ? runView.close() : runView.open(id));
   // The dashboard's p95 figure links here sorted by duration over the same
   // window - the number and the runs behind it, one click apart. The sort
@@ -116,6 +127,15 @@ export default function RunsPage() {
     setFilters(next);
     writeRunFilters(next);
   };
+  // Not one of the filters: those count on the phone's button and take the blame for an
+  // empty list.
+  const [background, setBackground] = useState(() => searchParams.get("background"));
+  const platformWorkShown = showsPlatformWork(background, filters);
+  const showPlatformWork = (shown: boolean) => {
+    const next = platformWorkParam(shown, filters);
+    setBackground(next);
+    setUrlParam("background", next);
+  };
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until
@@ -123,6 +143,9 @@ export default function RunsPage() {
   // (#935). Resolved against the permission below rather than trusted, so a
   // link naming a tab the reader may not open lands on one they may.
   const [tabParam, changeTab] = useUrlState("tab");
+  // Which slice of the bill the Spend tab shows, so a card counting people can
+  // link to them.
+  const [spendFacet, changeSpendFacet] = useUrlState("by");
   const [approvalId, changeApproval] = useUrlState("approval");
   const {
     can,
@@ -184,12 +207,12 @@ export default function RunsPage() {
   // One control, drawn first among the open tab's filters: the window narrows
   // every tab, so each carries it where its other filters are.
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
-  const { total: runCount } = useRuns(undefined, {
-    startedFrom: range.from,
-    startedTo: range.to,
+  // Of the rows under the tab, so narrowed by everything that narrows them.
+  const { total: runCount } = useRuns(agentId ?? undefined, {
+    ...activityQuery(filters, period, platformWorkShown),
     enabled: canView,
   });
-  const { spend } = useSpend(range, { enabled: canView });
+  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView });
   const listColumn = useRef<HTMLDivElement>(null);
   // The list scrolls inside its own column while a run is open, so the row
   // that opened it is brought into that column's view rather than left where
@@ -254,6 +277,8 @@ export default function RunsPage() {
               // tab's content stayed hidden and switching appeared to do
               // nothing at all (#934).
               runView.replace(null);
+              // The slice belongs to the Spend tab in the same way.
+              changeSpendFacet(null);
             }}
           >
             <TabsList className="shrink-0" data-tour="activity-overview">
@@ -276,7 +301,7 @@ export default function RunsPage() {
                 <Wallet className="size-4 shrink-0" aria-hidden />
                 {t("spend")}
                 {spent > 0 && (
-                  <TabCount>
+                  <TabCount isStale={spendIsStale}>
                     {spend && hasPartialMonthSpend(spend) ? "≈ " : ""}
                     {money.format(spent, locale)}
                   </TabCount>
@@ -350,6 +375,8 @@ export default function RunsPage() {
                       filters={filters}
                       onFiltersChange={changeFilters}
                       onAgentChange={changeAgent}
+                      platformWorkShown={platformWorkShown}
+                      onPlatformWorkChange={showPlatformWork}
                       onFocusRun={focusRun}
                       focusedRunId={focusedRunId}
                       initialDurationSort={sortParam === "duration"}
@@ -358,7 +385,13 @@ export default function RunsPage() {
                 </TabsContent>
 
                 <TabsContent value="spend" data-tour="activity-spend" className="mt-0">
-                  <SpendTab period={period} periodControl={periodControl} />
+                  <SpendTab
+                    period={period}
+                    periodControl={periodControl}
+                    facet={parseSpendFacet(spendFacet)}
+                    // The default writes nothing, like every other choice in this address.
+                    onFacetChange={(next) => changeSpendFacet(next === "agent" ? null : next)}
+                  />
                 </TabsContent>
               </div>
 

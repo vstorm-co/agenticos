@@ -4,20 +4,25 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { resolveStyle } from "@/lib/dashboard/registry";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { Breakdown } from "../primitives/breakdown";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /** Which models did the work, as recorded on each run (`model_label`). */
-export function ModelMixWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function ModelMixWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.model-mix");
   const locale = useLocale();
   const style = resolveStyle("model-mix", options?.style);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={cardRunsHref({ period, card: options })}
+      options={options}
+    >
       <UsageBody period={period} emptyKey="model-mix" loadingVariant="bars" options={options}>
         {(usage) => {
           const rows = (usage.by_model ?? []).map((row) => ({
@@ -40,7 +45,7 @@ export function ModelMixWidget({ title, hint, period, seeAll, options }: Dashboa
             // A run that recorded no label cannot be asked for by one: the
             // filter matches the column, and "not recorded" is its absence.
             href: row.model_label
-              ? runsHref({ period, filters: { model: row.model_label } })
+              ? cardRunsHref({ period, card: options, filters: { model: row.model_label } })
               : undefined,
           }));
           const total = rows.reduce((sum, row) => sum + row.value, 0);

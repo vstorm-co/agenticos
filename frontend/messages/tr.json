@@ -4708,7 +4708,7 @@
         "draft": "Taslak",
         "published": "Yayımlanan"
       },
-      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz; kaydedilen ses maliyeti bir alt sınırdır.",
+      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz. Yalnızca ses maliyeti kaydedilir; bu nedenle gerçek maliyet daha yüksek olabilir.",
       "agentAposSBehaviour": "Agentın davranış talimatları kodda değil, burada bulunur. Ne yapması, neyi reddetmesi ve nasıl kaynak göstermesi gerektiğini açıkça belirtin. Markdown kullanın; model yapıyı okur. Uzun bir promptun izlenebilmesi için başlıklar ve listeler önemlidir; önizleme de bu yapıyı görüntüleyebilmenizi sağlar.",
       "agentAposSOwn": "Bu agent’ın aylık harcama sınırı. Kuruluşun sınırı da ayrıca geçerlidir.",
       "agentCannotBePublished": "Bu agent henüz yayımlanamaz",
@@ -5356,7 +5356,7 @@
       "prefContentReported": "Bildirilen mesajlar",
       "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
       "prefTableCellsReview": "İncelenecek hücreler",
-      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
+      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi veya onları dolduramadı. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
       "prefMemoryDeadlineChange": "Bellekteki tarih değişiklikleri",
       "prefMemoryDeadlineChangeTrigger": "Erişebildiğiniz ortak bir taahhüdün tarihi değişti, iptal edildi veya incelenmeli."
     },
@@ -6367,7 +6367,7 @@
       "milliseconds": "{ms} ms",
       "model": "Model",
       "modelFilter": "Modele göre filtrele",
-      "modelRunHadNo": "Bu runın bir modelinin fiyatı belirtilmemiş; bu nedenle gösterilen tutar alt sınırdır.",
+      "modelRunHadNo": "Bu runın bir modelinin fiyatı belirtilmemiş; bu nedenle gerçek maliyet daha yüksek olabilir.",
       "toolArgsRepaired": "{count, plural, =1 {Yeniden denemek yerine bozuk argümanlı 1 araç çağrısı düzeltildi} other {Yeniden denemek yerine bozuk argümanlı # araç çağrısı düzeltildi}}",
       "cacheSplit": "Girdinin {read, number} kadarı provider önbelleğinden okundu, {write, number} kadarı önbelleğe yazıldı; bunlar ayrı fiyatlandırılır.",
       "modelSettings": "Model ayarları",
@@ -6376,6 +6376,7 @@
       "nextRun": "Sonraki run",
       "noAccessToRuns": "Run etkinliğine erişim yok",
       "noAgentHasSpent": "Henüz hiçbir agent harcama yapmadı.",
+      "onlyPlatformWorkHasSpent": "Platform işleri dışında hiçbir agent harcama yapmadı.",
       "noInstructionsSent": "Bu runla birlikte hiçbir talimat gönderilmedi.",
       "noRequestsRecorded": "Bu run model isteğinde bulunmadı.",
       "noRunsInWindow": "Bu zaman aralığında run yok",
@@ -6395,8 +6396,19 @@
       "openTheChatBehind": "Bu runın gerçekleştiği sohbeti aç",
       "openTheRunItCame": "Kaynak runı aç",
       "openTheTraceInLogfire": "Logfire içindeki trace kaydını aç",
-      "othersRanAgents": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
-      "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}.",
+      "peopleNotListed": "{count, plural, =1 {Listede olmayan 1 kişi daha var} other {Listede olmayan # kişi daha var}}",
+      "nothingNew": "Yeni bir şey yok",
+      "platformWork": "Platform işleri",
+      "sourcePerson": "Bir kişinin başlattıkları",
+      "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin gece önerilerini hazırlar, belleklerini düzenler ve sonraki soruları önerir. Yeni bir şey bulmayan izleme kontrolleri de bunlara dahildir.",
+      "platformWorkInMonth": "Agent adının altındaki aylık tutar platform işlerini de içerir, çünkü aylık bütçesi bunları da sayar.",
+      "platformWorkLeftOutCount": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>",
+      "platformWorkLeftOut": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli. <toggle>Göster</toggle>",
+      "platformWorkIncluded": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri dahil. <toggle>Gizle</toggle>",
+      "onlyPlatformWork": "Burada yalnızca platform işleri var",
+      "onlyPlatformWorkHint": "Bu liste, yeni bir şey bulmayan izleme kontrollerini ve platformun kişiler için kendiliğinden yaptığı işleri göstermez. Eşleşen başka run yok.",
+      "showPlatformWork": "Platform işlerini göster",
+      "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}, platform işleri hariç.",
       "perPersonDisclosure": "Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür.",
       "perRun": "Run başına maliyet",
       "perVersionCompleted": "tamamlandı",
@@ -6407,6 +6419,7 @@
       "personFilter": "Kişiye göre filtrele",
       "previousRun": "Önceki run",
       "problemsOnly": "Sorunlar",
+      "problemsAndPartial": "Sorunlar ve kısmi yanıtlar",
       "partialOnly": "Kısmi yanıtlar",
       "wholeOnly": "Tamamen tamamlananlar",
       "providerColumn": "Provider",
@@ -6441,6 +6454,7 @@
       "resumeFailed": "Run sürdürülemedi.",
       "resumeRun": "Sürdür",
       "runCouldNotBeRead": "Bu run okunamadı",
+      "runNeedsPermission": "Bir run’ı görüntülemek için bu hesapta bulunmayan runs:view izni gerekir. Kuruluş yöneticisinden yardım isteyin.",
       "runCount": "{count, plural, =1 {1 run} other {# run}}",
       "runDetail": "Run ayrıntıları",
       "runHistory2": "Run geçmişi",
@@ -6452,12 +6466,12 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Tüm agentları göster",
       "showingTheNewestOf": "{shown, plural, =1 {Bu aralıkta kararı verilen toplam {total} kayıttan en yenisi gösteriliyor} other {Bu aralıkta kararı verilen toplam {total} kayıttan en yeni # tanesi gösteriliyor}}. Tüm kayıt için CSV’yi dışa aktarın.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {Bu aralıktaki 1 run fiyatlandırılamadı; bu nedenle aşağıdaki değerler alt sınırdır} other {Bu aralıktaki # run fiyatlandırılamadı; bu nedenle aşağıdaki değerler alt sınırdır}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {Bu aralıktaki 1 run fiyatlandırılamadı; bu nedenle gerçek tutarlar aşağıdakilerden yüksek olabilir} other {Bu aralıktaki # run fiyatlandırılamadı; bu nedenle gerçek tutarlar aşağıdakilerden yüksek olabilir}}",
       "specialistHasNoAgent": "Kendi başına yayımlanmak yerine başka bir agentın içinde tanımlanmıştır; bu nedenle açılacak ayrı bir agent sayfası yoktur.",
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
-      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
+      "organizationSpendIncludes": "Platform işleri, dizin oluşturma ve iş akışı ücretleri dahildir.",
       "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
@@ -6481,7 +6495,7 @@
       "surfaceTrigger": "Tetikleyici",
       "surfaceWeb": "Web",
       "systemPrompt": "Sistem promptu",
-      "theCostIsAFloor": "Bu runlardaki modellerden birinin fiyatı belirtilmemiş; bu nedenle agentın maliyeti en az bu kadardır.",
+      "theCostIsAFloor": "Bu runlardaki modellerden birinin fiyatı belirtilmemiş; bu nedenle bu agentın gerçek maliyeti daha yüksek olabilir.",
       "theMoneyWasStill": "Para yine de harcandı. Başarısız olan sayaç değil, rapordur.",
       "theRunNamedIn": "Bu bağlantıda belirtilen run bu kuruluşta yok veya silinmiş.",
       "theseRunsHappenedThe": "Runlar yine de gerçekleşti. Başarısız olan kayıt değil, listedir.",
@@ -6498,11 +6512,11 @@
       "turnSystem": "Sistem",
       "turnUser": "Siz",
       "turnsInRun": "{count, plural, =1 {1 tur} other {# tur}}",
-      "unpricedRuns": "Bu satırdaki {count, plural, =1 {1 run} other {# run}} fiyatlandırılamadı; maliyet en az belirtilen kadardır.",
+      "unpricedRuns": "Bu tutardaki {count, plural, =1 {1 run} other {# run}} fiyatlandırılamadı; gerçek tutar daha yüksek olabilir.",
       "version": "sürüm",
       "versionFilter": "Sürüme göre filtrele",
       "versionStripCouldNot": "Sürüme göre özet okunamadı",
-      "versionsCaption": "Son 30 gün gösterilir; bu nedenle sürümün run sayısı aşağıdaki tüm geçmiş tablosundakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.",
+      "versionsCaption": "Seçilen dönem; eval'ler, platform işleri ve kanallardaki otomatik yanıtlar hariç. Bu nedenle sürümün run sayısı aşağıdaki tablodakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.",
       "versionsTitle": "Sürüme göre",
       "whatWentIn": "Neler girdi",
       "whatYourAgentsDid2": "Agentlarınızın yaptıkları, maliyetleri ve kullanıcı bekleyen işler.",
@@ -6526,8 +6540,8 @@
       "anAgent": "Bir agent",
       "decidedSection": "Karar verildi",
       "waitingSection": "Sizden yanıt bekliyor",
-      "share": "Paylaş",
-      "monthAgainstCap": "Bu ay ${cap} sınırının ${spent} kadarı harcandı",
+      "share": "Pay",
+      "monthAgainstCap": "Bu ay {cap} sınırının {spent} kadarı harcandı",
       "spendOverTime": "Zamana göre harcama",
       "actionInService": "{service} içinde {action}",
       "approvalDetails": "Ayrıntılar",
@@ -6566,7 +6580,8 @@
       "stepApprovalLength": "{count, number} / {max, number} karakter",
       "stepApprovalNotYours": "Yalnızca bu adımda adı belirtilen kişiler karar verebilir.",
       "stepApprovalEdited": "Düzenlendi",
-      "surfaceProactive": "Proaktif",
+      "surfaceWatchCheck": "İzleme kontrolü",
+      "surfaceChannelReply": "Kanal yanıtı",
       "surfaceTable": "Tablo",
       "standaloneRequest": "Model isteği",
       "standaloneResponse": "Model yanıtı",
@@ -9871,7 +9886,7 @@
     "observationMentioned": "Ajandan daha önce bahsedilmiş ileti dizileri",
     "observationTimingHint": "@Bahsetme, bu aralıklardan bağımsız olarak hemen yanıt başlatır. Zamanlanmış kontroller yalnızca yeni iletileri analiz eder; boş aralıklarda model çağrısı yapılmaz.",
     "observationAllChannels": "Botun erişebildiği tüm kanallar",
-    "observationAuthorityHint": "Karar modelinin araçları yoktur. Otomatik yanıtlar ana modeli ve bağlı kuruluş MCP hesaplarını normal onay kurallarıyla kullanır. Kişisel hesaplar ve diğer eylem araçları için birinin konuda bottan bahsetmesi gerekir. Onay gerektiren çağrılar otomatik yürütülmez. Her iki modelin maliyeti Activity içinde görünür.",
+    "observationAuthorityHint": "Karar modelinin araçları yoktur. Otomatik yanıtlar ana modeli ve bağlı kuruluş MCP hesaplarını normal onay kurallarıyla kullanır. Kişisel hesaplar ve diğer eylem araçları için birinin konuda bottan bahsetmesi gerekir. Onay gerektiren çağrılar otomatik yürütülmez. Her iki modelin maliyeti Activity içinde görünür; karar modelininki platform işleri arasındadır.",
     "observationRequired": "Katılım kararını verecek modeli seçin.",
     "observationSaveFailed": "Kaydedilemedi. Değişiklikler formda duruyor; yeniden deneyin.",
     "observationSave": "Katılım ayarlarını kaydet",
@@ -10035,6 +10050,7 @@
       "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
       "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
       "nothingWaiting": "Sizden yanıt bekleyen bir şey yok.",
+      "runsWaiting": "{count, plural, other {Runlarınızdan # tanesi}} birinin kararını bekliyor.",
       "waitingOn": "<b>{items}</b> var.",
       "help": "Gününüze tek bakışta: ajanlarınızın yaptıkları, sizi bekleyenler ve kurulması kalanlar. Sekmeler kendi işiniz, kuruluş ve dağıtım arasında geçiş yapar."
     },
@@ -10131,6 +10147,7 @@
     "quietGroup": {
       "title": "{name} bu dönemde hiçbir şey çalıştırmadı",
       "body": "{count, plural, =0 {Henüz üye yok; kişi ekleyip grupla bir agent paylaşın.} =1 {Tek üyesi henüz agent çalıştırmadı. Grupla bir agent paylaşın; üyenin sohbetinde görünür.} other {# üyesinden hiçbiri agent çalıştırmadı. Grupla bir agent paylaşın; üyelerin sohbetinde görünür.}}",
+      "cost": "Yine de grup için yapılan işler bu dönemde {amount} tuttu.",
       "openGroup": "Grubu aç",
       "widen": "Son 90 günü göster"
     },
@@ -10321,7 +10338,7 @@
           "description": "Herhangi bir agent çalıştırın; yalnızca sizin görebileceğiniz geçmiş burada görünür.",
           "title": "Henüz runınız yok"
         },
-        "pending": "Runlarınızdan {count} tanesi birinin kararını bekliyor",
+        "pending": "{count, plural, other {Runlarınızdan # tanesi}} birinin kararını bekliyor",
         "title": "Etkinliğiniz",
         "unit": "bu dönemde sizin çalıştırdığınız runlar",
         "description": "Kendi runlarınız ve karar bekleyenler."
@@ -10415,7 +10432,7 @@
         },
         "failed": "başarısız",
         "partial": "kısmi yanıt",
-        "open": "Runları aç",
+        "open": "Run'ı aç",
         "title": "Son başarısızlıklar",
         "unknownAgent": "Bilinmeyen agent",
         "description": "En yeniden başlayarak başarısız olan veya budgetı tükenen runlar.",
@@ -10520,8 +10537,8 @@
         "notRecorded": "kaydedilmedi",
         "title": "Harcama",
         "unit": "bu dönemde",
-        "description": "Dönemin maliyeti ve bu takvim ayındaki toplam. Aylık tutar faturayla tutarlı olması için dönem filtresinden etkilenmez.",
-        "split": "Modeller için {models}{evals, select, none {} other { · değerlendirmeler için {evals}}}{improving, select, none {} other { · iyileştirmeler için {improving}}}{ingestion, select, none {} other { · dizinleme için {ingestion}}}",
+        "description": "Dönemin maliyeti. Tüm kuruluş için bu takvim ayındaki toplam da gösterilir; bu tutar faturayla tutarlı olması için dönem filtresinden etkilenmez.",
+        "split": "Modeller için {models}{evals, select, none {} other { · değerlendirmeler için {evals}}}{improving, select, none {} other { · iyileştirmeler için {improving}}}{platform, select, none {} other { · platform işleri için {platform}}}{ingestion, select, none {} other { · dizinleme için {ingestion}}}",
         "spentLabel": "{amount} harcandı"
       },
       "surfaces": {
@@ -10540,7 +10557,6 @@
           "web": "Web sohbeti",
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
-          "proactive": "Proaktif",
           "table": "Tablo",
           "zalo": "Zalo"
         },
@@ -10564,7 +10580,7 @@
       "top-people": {
         "columns": {
           "cost": "Maliyet",
-          "lastRun": "Son run",
+          "lastUsed": "Son kullanım",
           "person": "Kişi",
           "runs": "Runlar"
         },
@@ -10573,6 +10589,8 @@
           "title": "Henüz kimse hiçbir şey çalıştırmadı"
         },
         "others": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
+        "platformWork": "+{amount} platform işleri",
+        "withoutUse": "{count, plural, =1 {1 kişi agent kullanmadı, ancak onun için yapılan işler {amount} tuttu} other {# kişi agent kullanmadı, ancak onlar için yapılan işler {amount} tuttu}}",
         "title": "Kimler kullanıyor",
         "description": "En fazla run çalıştıran kişiler ve maliyetleri. Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür."
       },
@@ -11033,11 +11051,11 @@
       },
       "activity-overview": {
         "title": "Etkinliği izleyin",
-        "body": "Her run maliyeti ve sonucuyla kaydedilir. Böylece agent’larınızın neler yaptığını görebilir, karar bekleyen run’lara müdahale edebilirsiniz. Bu rakamlar tüm etkinliği özetler."
+        "body": "Her run maliyeti ve sonucuyla kaydedilir. Böylece agent’larınızın neler yaptığını görebilir, karar bekleyen run’lara müdahale edebilirsiniz. Her sekmedeki rakam o sekmenin içeriğini özetler."
       },
       "activity-runs": {
-        "title": "Tüm run’lar",
-        "body": "Eksiksiz geçmiş: hangi agent’ı kimin çalıştırdığı, maliyeti ve nasıl sonuçlandığı. Filtreleyin veya tüm konuşmayı ve çağrılan araçları görmek için bir run açın."
+        "title": "Run geçmişi",
+        "body": "Hangi agent’ı kimin çalıştırdığı, maliyeti ve nasıl sonuçlandığı. Platformun kişiler için kendiliğinden yaptığı işler ve yeni bir şey bulmayan izleme kontrolleri, siz gösterene kadar gizli kalır. Listeyi filtreleyin veya tüm konuşmayı ve çağrılan araçları görmek için bir run açın."
       },
       "activity-spend": {
         "title": "Harcamalar nereye gitti?",
@@ -11829,7 +11847,7 @@
       },
       "org-proactivity-model": {
         "title": "Proactivity modelini seçin",
-        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine ve MCP watch’larına uygular. Bu kontroller, Activity’de görünen AgenticOS başlangıç agent’ından bağımsız olarak bu modeli kullanır."
+        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine ve MCP watch’larına uygular. Bu kontroller, AgenticOS başlangıç agent’ından bağımsız olarak bu modeli kullanır."
       },
       "org-proactivity": {
         "title": "Proactivity",
@@ -12735,7 +12753,7 @@
     "thoughtAboutIt": "Üzerinde düşündü",
     "title": "Chat",
     "tokensDetail": "{input, number} input · {output, number} output token",
-    "tokensDetailPartial": "{input, number} input · {output, number} output token - alt sınırdır; bu run'daki bazı modellerin fiyatı bilinmiyor",
+    "tokensDetailPartial": "{input, number} input · {output, number} output token. Gerçek maliyet daha yüksek olabilir: bu run'daki bazı modellerin fiyatı bilinmiyor",
     "tokensWithCache": "{detail} - input'un {read, number} kadarı cache'ten okundu, {write, number} kadarı cache'e yazıldı",
     "toolApprovalRequired": "Tool onayı gerekiyor",
     "draftProposalTitle": "Yeni Agent taslağı",
@@ -13007,6 +13025,7 @@
       "approveUpdateRecord": "{table} tablosundaki kaydı değiştir",
       "approveCorrectMemory": "“{before}” ifadesini “{after}” olarak düzelt",
       "approveShareMemory": "{audience, select, organization {Tüm kuruluşla} other {Projeyle}} paylaş: “{claim}”",
+      "approveUploadFile": "{file} dosyasını {destination} adresine gönder",
       "approveUpsertRecord": "{table} tablosunda kayıt oluştur veya güncelle",
       "recordsChecking": "Kayıt aranıyor",
       "recordsCreating": "Kayıt ekleniyor",
@@ -13107,7 +13126,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "Bu konuşma boyunca ücretlendirilen {input, number} input · {output, number} output",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "Bu konuşma boyunca ücretlendirilen {input, number} input · {output, number} output - alt sınırdır; bazı modellerin fiyatı yok",
+      "threadTotalPartialDetail": "Bu konuşma boyunca ücretlendirilen {input, number} input · {output, number} output. Gerçek maliyet daha yüksek olabilir: bazı modellerin fiyatı yok",
       "unmeasured": "kullanımda - bu host bir değer bildirmedi",
       "workspace": "Workspace",
       "workspaceUsed": "Kullanılan workspace",
@@ -13144,6 +13163,7 @@
       "jumpTo": "{author} tarafından gönderilen mesaja git",
       "you": "Siz",
       "formerMember": "Eski bir üye",
+      "someone": "Bu sohbetten biri",
       "agent": "Agent",
       "empty": "Bu mesajda metin yok"
     },
@@ -13189,7 +13209,7 @@
       "today": "Bugün",
       "yesterday": "Dün"
     },
-    "exactCostPartial": "{cost} - alt sınırdır; bu turdaki bazı modellerin fiyatı yok",
+    "exactCostPartial": "{cost} - gerçek maliyet daha yüksek olabilir: bu turdaki bazı modellerin fiyatı yok",
     "sendNow": "Şimdi gönder",
     "sendNowHint": "Yanıt sonrasını beklemek yerine şu anda çalışan göreve gönder",
     "sendNowNotWithFiles": "Dosya içeren mesaj için yanıt beklenir",
@@ -13797,6 +13817,7 @@
       "heading": "Ajanlar",
       "thinking": "Düşünüyor",
       "waitingApproval": "Onayını bekliyor",
+      "waitingOthers": "Başka biri onaylamalı",
       "waitingAnswer": "Sana bir sorusu var",
       "stopped": "Durdu",
       "done": "Yanıt hazır",
@@ -29850,7 +29871,6 @@
     "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı",
     "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
     "routineRun": "Rutin çalıştırması",
-    "watchRun": "İzleme kontrolü",
     "issue": {
       "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
       "routineSetup": "{name} çalışmadan önce kurulmalı",

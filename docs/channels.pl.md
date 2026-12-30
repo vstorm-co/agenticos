@@ -1,5 +1,5 @@
 ---
-source_sha: "06a177cc88be"
+source_sha: "655d733180e5"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -91,9 +91,11 @@ otwiera, a on jest liczony na adres, tak jak socket widgetu.
 
 Opcja jest domyślnie wyłączona na każdym powiązaniu. Osoba z uprawnieniem **Manage channels** włącza ją w **Availability → Chat apps → Configure**. Wybiera osobny model decyzyjny, instrukcję określającą cel, obserwację wszystkich kanałów dostępnych botowi oraz dwa interwały: domyślnie 20 minut przed oznaczeniem agenta w rozmowie i 1 minutę po oznaczeniu. Bezpośrednie oznaczenie nadal wywołuje odpowiedź natychmiast. Sprawdzane są tylko nowe wiadomości ludzi; puste interwały nie wywołują modelu.
 
-Worker grupuje maksymalnie 20 wiadomości po 2000 znaków. Identyfikatory dostarczenia zapobiegają duplikatom przez siedem dni; okna referencyjne wygasają po siedmiu dniach bez aktywności. Zadania przetrwają restart, lecz płatna analiza lub odpowiedź nie jest automatycznie ponawiana. Zmiana lub wyłączenie powiązania, odebranie kontu uprawnień oraz odpowiedź na bezpośrednie oznaczenie unieważniają oczekujące uczestnictwo. Activity oddzielnie zapisuje decyzję małego modelu i odpowiedź agenta oraz koszt obu, także przy błędzie.
+Worker grupuje maksymalnie 20 wiadomości po 2000 znaków. Identyfikatory dostarczenia zapobiegają duplikatom przez siedem dni; okna referencyjne wygasają po siedmiu dniach bez aktywności. Zadania przetrwają restart, lecz płatna analiza lub odpowiedź nie jest automatycznie ponawiana. Zmiana lub wyłączenie powiązania, odebranie kontu uprawnień oraz odpowiedź na bezpośrednie oznaczenie unieważniają oczekujące uczestnictwo. Aktywność oddzielnie zapisuje decyzję małego modelu i odpowiedź agenta oraz koszt obu, także przy błędzie. Decyzja to [praca platformy](governance.md#what-the-dashboards-aggregates-show), więc lista ją pomija, dopóki nie wybierzesz **Pokaż je**.
 
-Automatyczne odpowiedzi korzystają z głównego modelu i instrukcji opublikowanego agenta oraz zachowują jego budżet, guardraile i ustawienia wyszukiwania narzędzi. Mogą używać wyłącznie kont MCP organizacji jawnie przypiętych do agenta, w granicach list narzędzi połączenia i powiązania. Połączenia prywatne, poświadczenia MCP platformy i pozostałe capabilities wykonujące akcje są niedostępne. Zwykłe zasady akceptacji MCP nadal obowiązują: wywołanie wymagające zgody nie wykona się ani nie zatrzyma przebiegu w oczekiwaniu. Agent wyjaśnia kolejny krok i prosi osobę o oznaczenie go w wątku. Zwykły przebieg korzysta wtedy z jej tożsamości i normalnych ustawień akceptacji. Konto wykonawcze należy do osoby zapisującej konfigurację; aktualne członkostwo i uprawnienie zarządzania kanałami są ponownie sprawdzane przed wywołaniem modelu i dostarczeniem odpowiedzi.
+Automatyczne odpowiedzi korzystają z głównego modelu i instrukcji opublikowanego agenta oraz zachowują jego budżet, guardraile i ustawienia wyszukiwania narzędzi. Odpowiedź jest dla wszystkich na kanale, więc nie wlicza się do niczyjego osobistego [limitu pracy z własnej inicjatywy](governance.md#proactive-work): zatrzymują ją budżet agenta i budżet organizacji.
+
+Mogą używać wyłącznie kont MCP organizacji jawnie przypiętych do agenta, w granicach list narzędzi połączenia i powiązania. Połączenia prywatne, poświadczenia MCP platformy i pozostałe capabilities wykonujące akcje są niedostępne. Zwykłe zasady akceptacji MCP nadal obowiązują: wywołanie wymagające zgody nie wykona się ani nie zatrzyma przebiegu w oczekiwaniu. Agent wyjaśnia kolejny krok i prosi osobę o oznaczenie go w wątku. Zwykły przebieg korzysta wtedy z jej tożsamości i normalnych ustawień akceptacji. Konto wykonawcze należy do osoby zapisującej konfigurację; aktualne członkostwo i uprawnienie zarządzania kanałami są ponownie sprawdzane przed wywołaniem modelu i dostarczeniem odpowiedzi.
 
 Obserwacja wymaga strumienia wiadomości grupowych: WebSocket lub obserwowany webhook wychodzący Mattermosta; pełne zdarzenia wiadomości Slacka zamiast samego `app_mention`; zgody RSC na wszystkie wiadomości w Teams; odpowiednich ustawień prywatności lub administratora Telegrama; albo dostępu do wiadomości i intentów Discorda. Analizowane są wyłącznie wiadomości dostarczane przez platformę. SMS, email i iMessage zachowują zwykły tryb pytanie–odpowiedź, bez tej obserwacji kanału.
 
@@ -2759,7 +2761,7 @@ angielsku.
 
     Polecenia slash i polecenia kontekstowe Discorda również korzystają z trwałej kolejki. Dane odroczonej odpowiedzi są szyfrowane sejfem organizacji, rotowane razem z uchwytami załączników i odtwarzane tylko na czas routingu. Zamówione pliki odpowiedzi są zapisywane z limitem i retencją plików generowanych organizacji przed zatwierdzeniem końcowej migawki, więc odzyskanie nie powtarza narzędzi. Pusta odpowiedź końcowa używa komunikatu statusu zamiast wewnętrznego błędu. Żądanie zatrzymania jest zatwierdzane przed potwierdzeniem i wybiera trwające zadanie główne nadawcy przed nowszym zakończonym pytaniem pobocznym. Import wątku pomija pytania `/btw`.
 
-- **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
+- **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Czat i run w sekcji **Aktywność** pokazują dopisek tam, gdzie agent go przeczytał, z nazwą członka organizacji albo konta w komunikatorze, z którego przyszedł. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
 
 - **Przycisk, który wznawia run, czeka na swoją kolej.** Naciśnięcie Approve, Reject lub odpowiedzi jest potwierdzane od razu, a run wznawia się w tej samej kolejce co wiadomości wątku: po turze, która już tam trwa, i przed wiadomościami wysłanymi w trakcie wznowienia, które czekają, zamiast dostać odmowę z powodu zajętego obszaru roboczego rozmowy. Zaznaczenie opcji w pytaniu wielokrotnego wyboru niczego nie wznawia i jest przyjmowane natychmiast. Run odrzucony w trakcie przygotowania jest od razu zapisywany jako nieudany, więc nie blokuje następnej tury wątku.
 
@@ -2988,6 +2990,12 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     więc pokój czyta się jak pokój, a nie jak jedna osoba mówiąca do siebie. To
     powiązanie założone potem stawia wcześniejszy wątek komuś przed oczami, bez
     uzupełniania wstecz: tura wskazuje konto czatowe, a konto zyskuje osobę.
+
+    **Czat podpisuje każdą wiadomość jej autorem.** Członka nazywa tam, gdzie
+    zapisał go run, a przy wpisie, na który nie odpowiedział żaden run, gdy konto
+    jest powiązane z aktywnym członkiem organizacji. Każde inne konto zachowuje
+    nazwę wpisaną przez jego właściciela, z dopiskiem **Niezweryfikowany**. „Ty”
+    stoi tylko nad twoimi własnymi wiadomościami.
 
     **Lista `/chat` domyślnie pomija wątki z kanałów.** `GET /conversations` przyjmuje `hide_channels`, domyślnie prawdę, więc pasek boczny nie zapełnia się wątkami, w których odpowiada bot; nadal otwierają się z linku, a `hide_channels=false` znów je wylistuje.
 

@@ -101,6 +101,7 @@ from app.repositories import organization as organization_repo
 from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.agent_run import RunFilter
 from app.schemas.change_event import ChangeEvent
 from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.improvement import NextStepBlocked
@@ -970,10 +971,10 @@ class NotificationService:
     ) -> tuple[str, str]:
         """The sentence naming who asked, and the in-app summary, for an approval.
 
-        A chat message from an unlinked person runs as the binding's publisher,
-        so "your approval" would be wrong for the publisher who gets this and
-        the email would otherwise never say a stranger asked. Wording only: the
-        audience is still resolved from `run.user_id`.
+        A chat message from an unlinked person runs as the binding's publisher or
+        as the agent itself, so "your approval" would be wrong for whoever gets
+        this and the email would otherwise never say a stranger asked. Wording
+        only: the audience is still resolved from `run.user_id`.
         """
         summary = f"{agent.name} is waiting on your approval"
         if run.surface == RunSurface.WORKFLOW.value:
@@ -983,7 +984,8 @@ class NotificationService:
                 f"Asked in the workflow {workflow}.",
                 f"{agent.name} is waiting on your approval in {workflow}",
             )
-        if not (run.initiated_by_publisher_fallback and run.channel_identity_id is not None):
+        by_an_account = run.initiated_by_publisher_fallback or run.runs_as_agent
+        if run.channel_identity_id is None or not by_an_account:
             return "", summary
         identity = await channel_identity_repo.get_by_id(self.db, run.channel_identity_id)
         if identity is None:
@@ -1103,7 +1105,7 @@ class NotificationService:
         if len(excerpt) > ROUTINE_EXCERPT_CHARS:
             excerpt = excerpt[: ROUTINE_EXCERPT_CHARS - 1].rstrip() + "…"
         target = (
-            "/routines" if source_conversation_id is None else f"/chat/{source_conversation_id}"
+            "/routines" if source_conversation_id is None else f"/chat?id={source_conversation_id}"
         )
         path = self._link(target, run.organization_id)
         await self._center.write(
@@ -2261,7 +2263,7 @@ class NotificationService:
         column_label: str,
         count: int,
     ) -> None:
-        """An agent filling a column left cells it was unsure of (#3900).
+        """An agent filling a column left cells it was unsure of or could not fill (#3900).
 
         Told to the member the fill ran as, once per column a day: the occurrence is
         the column and the day, so a column filled several times in a day is one item
@@ -2913,9 +2915,10 @@ class NotificationService:
         people filter into a folder, and then the one that mattered goes there
         too.
 
-        The breakdown answers who ran and how often; the **total comes from
-        `app.services.spend`**, which is the same number the organization's budget
-        is enforced against. Summing the breakdown instead made this email
+        How many runs, and by how many agents, is the dashboard's answer for the
+        same window, so the two never disagree about what a run is. The **total
+        comes from `app.services.spend`**, which is the same number the organization's
+        budget is enforced against. Summing a per-agent breakdown instead made this email
         disagree with that budget in both directions at once - it counted every
         delegated run twice, because a delegate's tokens are already inside its
         parent's cost, and it left out what ingestion spent embedding documents.
@@ -2939,12 +2942,20 @@ class NotificationService:
             return False
 
         # After the audience, not before: an organization whose last admin left
-        # still has runs, and pricing a report nobody will read is two queries
-        # spent on a write that does not happen. `until=window_start`, not
+        # still has runs, and pricing a report nobody will read is work spent on
+        # a write that does not happen. `until=window_start`, not
         # left open to "now": the dedup key below is keyed on `window_start`
         # alone, and a report that ran late would otherwise total a window
         # wider than the one its own occurrence id names.
         total = await organization_spend_since(self.db, organization_id, since, until=window_start)
+        runs = await agent_run_repo.count_runs(
+            self.db, organization_id=organization_id, start=since, end=window_start
+        )
+        if not runs and not total:
+            return False
+        agents = await agent_run_repo.runs_by_agent(
+            self.db, organization_id=organization_id, start=since, end=window_start
+        )
         organization = await organization_repo.get_by_id(self.db, organization_id)
         organization_name = organization.name if organization else "your organization"
         last_day = (window_start - timedelta(microseconds=1)).date()
@@ -2958,8 +2969,8 @@ class NotificationService:
             "period": "week" if period == "weekly" else "month",
             "org_name": organization_name,
             "total": f"{total:.2f}",
-            "runs": str(sum(row[3] for row in rows)),
-            "agents": str(len({row[0] for row in rows})),
+            "runs": str(runs),
+            "agents": str(len(agents)),
             "dashboard_url": absolute_context_url(dashboard_path),
             "app_name": settings.PROJECT_NAME,
         }
@@ -3032,19 +3043,34 @@ class NotificationService:
         if not recipients:
             return False
 
+        spent = sum_usd(row[2] for row in mine)
+        # Its delegated runs included, as in the spend beside them.
+        runs = sum(
+            count
+            for _agent_id, _name, count in await agent_run_repo.runs_by_agent(
+                self.db,
+                organization_id=agent.organization_id,
+                start=since,
+                end=window_start,
+                where=RunFilter(agent_id=agent.id),
+            )
+        )
+        if not runs and not spent:
+            return False
+
         organization = await organization_repo.get_by_id(self.db, agent.organization_id)
         organization_name = organization.name if organization else "your organization"
         dashboard_path = self._link(f"/agents/{agent.id}", agent.organization_id)
         quote = await CurrencyService(self.db).reporting_quote(agent.organization_id)
         render_context = {
             "reporting_quote": quote.model_dump(mode="json"),
-            "reported_total": CurrencyService.amount(quote, sum_usd(row[2] for row in mine)),
+            "reported_total": CurrencyService.amount(quote, spent),
             "wording": "agent_usage_report",
             "agent_name": agent.name,
             "period": "week" if period == "weekly" else "month",
             "org_name": organization_name,
-            "total": f"{sum_usd(row[2] for row in mine):.2f}",
-            "runs": str(sum(row[3] for row in mine)),
+            "total": f"{spent:.2f}",
+            "runs": str(runs),
             "agents": agent.name,
             "dashboard_url": absolute_context_url(dashboard_path),
             "app_name": settings.PROJECT_NAME,

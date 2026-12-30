@@ -85,9 +85,27 @@ class AgentRunRead(BaseSchema):
     )
     asked_in_chat: ChatAskerRead | None = Field(
         default=None,
-        description="The unverified channel account that asked when the run used publisher authority",
+        description=(
+            "The unverified channel account that asked, when the run used publisher "
+            "authority or ran as its agent"
+        ),
     )
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls the run where it shows its surface: the surface itself, "
+            "or on `proactive` what the run was. `watch_check` is a look through somebody's "
+            "watch, `channel_reply` the agent's own message in a channel it watches, and "
+            "`platform_work` what the platform did on its own to look after people"
+        )
+    )
+    found_nothing: bool = Field(
+        description=(
+            "Whether this was a watch's check that read its source, answered in full and had "
+            "nothing for anybody. Such a check counts as platform work. False on every other "
+            "run, and on a check from before this was recorded"
+        )
+    )
     system_role: str | None = Field(
         default=None,
         description=(
@@ -97,7 +115,10 @@ class AgentRunRead(BaseSchema):
         ),
     )
     is_test: bool = Field(
-        default=False, description="Started from the Builder's test panel (#2074)"
+        default=False,
+        description=(
+            "Started from the Builder's test panel, or by trying a workflow step on its cases"
+        ),
     )
     status: str
     model_label: str | None = None
@@ -175,9 +196,10 @@ class AgentRunRead(BaseSchema):
         default=None,
         description=(
             "The run before this one in its own conversation, by start time - "
-            "how a run detail walks to its neighbours. Sent on the single-run "
-            "read only, like `logfire_url`; null at the history's edge, and on "
-            "a run that never started or ran with no conversation"
+            "how a run detail walks to its neighbours. Steps over what the platform "
+            "does on its own, unless that waits for a person's decision. Sent on "
+            "the single-run read only, like `logfire_url`; null at the history's "
+            "edge, and on a run that never started or ran with no conversation"
         ),
     )
     next_run_id: UUID | None = Field(
@@ -338,9 +360,28 @@ class AgentRunRead(BaseSchema):
         return self
 
 
+class RunsLeftOutRead(BaseSchema):
+    """How many runs a list does not show, and what they cost."""
+
+    run_count: int
+    cost_usd: Decimal
+    partial_run_count: int = Field(
+        description=(
+            "How many of those runs could not be fully priced. Above zero, `cost_usd` is a floor"
+        )
+    )
+
+
 class AgentRunList(BaseSchema):
     items: list[AgentRunRead]
     total: int
+    background_left_out: RunsLeftOutRead | None = Field(
+        default=None,
+        description=(
+            "What `include_background=false` leaves out under the same filters. "
+            "Null when the list was not asked to leave it out"
+        ),
+    )
 
 
 class RunTranscriptMessage(MessageRead):
@@ -361,11 +402,19 @@ class RunTranscriptMessage(MessageRead):
             or null when nobody has. The same shape the rating repository counts in.
         rating_comment: The most recent down rating's comment, or null. An up
             rating's note is not it - the panel shows what people said was wrong.
+        sender: The member who asked. A reader without `members:view` gets it on
+            their own questions only, and null on everybody else's.
+        asked_in_chat: The unverified channel account that asked, as the run list
+            names it. Null when a member asked.
+        asked_by_visitor: Whether somebody who is not signed in asked, on a surface
+            that ran as its publisher and knows no account for them.
     """
 
     user_rating: int | None = None
     rating_count: dict[str, int] | None = None
     rating_comment: str | None = None
+    asked_in_chat: ChatAskerRead | None = None
+    asked_by_visitor: bool = False
 
 
 class RunTranscript(BaseSchema):
@@ -491,9 +540,9 @@ class ApprovalRead(BaseSchema):
         default=None,
         description=(
             "The chat account that asked, when the run is a chat message from an "
-            "unlinked person and so ran as the binding's publisher. Then "
-            "`triggered_by_user_id` and `triggered_by_email` are null: the publisher "
-            "did not trigger it. The account is unverified"
+            "unlinked person and so ran as the binding's publisher or as the agent "
+            "itself. Then `triggered_by_user_id` and `triggered_by_email` are null: no "
+            "member triggered it. The account is unverified"
         ),
     )
     decided_by_email: str | None = Field(
@@ -615,7 +664,7 @@ class ApprovalDecision(BaseSchema):
 class CostByAgent(BaseSchema):
     """One agent's line on the Spend tab.
 
-    Two cost figures with two different names, which is the rule this page
+    Three cost figures with three different names, which is the rule this page
     follows throughout: a number needing a different denominator needs a
     different word, never the same word with different arithmetic.
     """
@@ -636,6 +685,14 @@ class CostByAgent(BaseSchema):
             "groups by agent *and model* and carries `model_label` instead"
         ),
     )
+    agent_has_avatar: bool = Field(
+        default=False,
+        description="Whether `GET /agents/{id}/avatar` answers with a picture of the agent's own",
+    )
+    agent_avatar_color: int | None = Field(
+        default=None,
+        description="The colour slot, 1-10, chosen for the generated face. Null is automatic",
+    )
     model_label: str | None = Field(
         default=None,
         description=(
@@ -646,8 +703,8 @@ class CostByAgent(BaseSchema):
     )
     cost_usd: Decimal = Field(
         description=(
-            "This agent's share of the window, top-level runs only, so the "
-            "column sums to the total printed above it"
+            "What this agent's runs in the window cost, platform work included. "
+            "Top-level runs only, so the rows add up to the bill"
         )
     )
     run_count: int
@@ -665,13 +722,25 @@ class CostByAgent(BaseSchema):
             "row is outside the window (agenticos#620)"
         ),
     )
+    background_usd: Decimal = Field(
+        description=(
+            "The part of `cost_usd` that was platform work: what the platform did "
+            "on its own for people, such as preparing nightly suggestions or "
+            "proposing follow-up questions, and a watch's checks that found nothing. It is "
+            "inside `cost_usd`, never on top of it"
+        )
+    )
+    background_run_count: int = Field(description="The part of `run_count` that was platform work")
+    background_partial_run_count: int = Field(
+        description="The part of `partial_run_count` that was platform work"
+    )
     month_to_date_usd: Decimal | None = Field(
         default=None,
         description=(
-            "This agent's own calendar month, delegated runs **included** - "
-            "that is the spend its cap is a cap on, and a delegate's rows are "
-            "the only record of what it itself did. It does not sum to the "
-            "organization's month and must not be drawn as if it did"
+            "This agent's own calendar month, delegated runs and platform work "
+            "**included** - that is the spend its cap is a cap on, and a "
+            "delegate's rows are the only record of what it itself did. It does "
+            "not sum to the organization's month and must not be drawn as if it did"
         ),
     )
     monthly_cap_usd: Decimal | None = Field(
@@ -733,6 +802,14 @@ class CacheByAgentModel(BaseSchema):
         description="Tokens earlier requests had cached that these requests did not read back"
     )
     run_count: int = Field(description="Runs with at least one bust or expiry")
+    agent_has_avatar: bool = Field(
+        default=False,
+        description="Whether `GET /agents/{id}/avatar` answers with a picture of the agent's own",
+    )
+    agent_avatar_color: int | None = Field(
+        default=None,
+        description="The colour slot, 1-10, chosen for the generated face. Null is automatic",
+    )
 
 
 class CostByDay(BaseSchema):

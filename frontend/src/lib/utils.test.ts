@@ -195,6 +195,11 @@ describe("formatDate", () => {
     expect(formatDate("2026-07-31T12:00:00Z", "pl")).toBe("31 lip 2026");
   });
 
+  it("names the day in the zone it was counted in", () => {
+    expect(formatDate("2026-07-31T23:30:00Z", "en", "UTC")).toBe("Jul 31, 2026");
+    expect(formatDate("2026-07-31T23:30:00Z", "en", "Europe/Warsaw")).toBe("Aug 1, 2026");
+  });
+
   it("says nothing rather than 'Invalid Date' for what it cannot read", () => {
     // Which is what a listing shows for a row whose timestamp the API omitted.
     expect(formatDate(null, "en")).toBe("-");

@@ -12,11 +12,12 @@ from sqlalchemy.orm import aliased
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus
 from app.db.models.agent_pin import AgentPin
-from app.db.models.agent_run import AgentRun, RunSurface
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.project import Project
+from app.repositories.agent_run import background_work
 from app.repositories.conversation_member import sources_visible
 from app.repositories.organization import rooms_allowed
 
@@ -31,6 +32,15 @@ class PresenceRunRow:
     parent_agent_id: UUID | None
     project_id: UUID | None = None
     project_name: str | None = None
+
+
+@dataclass(frozen=True)
+class PendingCallKind:
+    """What decides who may answer a parked call of a run."""
+
+    run_id: UUID
+    always_asks: bool
+    platform_call: bool
 
 
 async def pinned_agent_ids(db: AsyncSession, *, user_id: UUID) -> list[UUID]:
@@ -59,8 +69,8 @@ async def set_pin(db: AsyncSession, *, user_id: UUID, agent_id: UUID, pinned: bo
 def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[bool]]:
     """Runs this person started or set going, of the organization's own agents.
 
-    Not an eval case, not a test from the builder, not a platform agent at work:
-    those are nobody's errand.
+    Not an eval case, not a test from the builder, not a platform agent at work or
+    the platform looking after the person: those are nobody's errand.
     """
     return [
         AgentRun.organization_id == organization_id,
@@ -68,6 +78,7 @@ def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[
         AgentRun.initiated_by_publisher_fallback.is_(False),
         AgentRun.is_test.is_(False),
         AgentRun.surface != RunSurface.EVAL.value,
+        ~background_work(),
         sources_visible(AgentRun.source_room_ids, organization_id, user_id),
         # A run can outlive its speaker's membership and even its room.
         or_(
@@ -143,6 +154,28 @@ async def presence_runs(
             project_name=project_name,
         )
         for run, title, name, pid, project_id, project_name in result.all()
+    ]
+
+
+async def pending_call_kinds(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
+) -> list[PendingCallKind]:
+    """Each kind of call that any of these runs still waits on a decision for."""
+    if not run_ids:
+        return []
+    result = await db.execute(
+        select(ToolApproval.run_id, ToolApproval.always_asks, ToolApproval.platform_call)
+        .where(
+            ToolApproval.organization_id == organization_id,
+            ToolApproval.run_id.in_(list(run_ids)),
+            ToolApproval.mcp_app_tool_call_id.is_(None),
+            ToolApproval.status == ApprovalStatus.PENDING.value,
+        )
+        .distinct()
+    )
+    return [
+        PendingCallKind(run_id=run_id, always_asks=always_asks, platform_call=platform_call)
+        for run_id, always_asks, platform_call in result.all()
     ]
 
 

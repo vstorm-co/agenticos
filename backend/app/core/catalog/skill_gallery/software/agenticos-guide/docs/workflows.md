@@ -526,6 +526,12 @@ flight, the monthly budget spent - is marked failed with the reason. Try the cas
 after changing the prompt, the model or the instructions. A step holds up to 50
 cases, and trying them needs `workflows:edit`, like testing the draft.
 
+These runs measure the step, so they are nobody's use of an agent. The dashboard adds
+their cost to the evals, and Activity lists them under **Improve and evals** and as
+test runs. Nobody gets a notice for each run that finishes or fails, but a request for
+an approval or an answer still arrives. An agent tried this way cannot call anybody by
+phone. **Test step** stays the use of the person who pressed it.
+
 ### Catalog agents { #an-agent-configured-in-the-step }
 
 **Run an agent** selects a published agent from the catalog. Choosing it pins its current published version; the version picker can choose an older one, or **Always the live version**. A pinned version is immutable: a published workflow keeps running it. **Always the live version** runs whichever version is live when the step runs, the one the agent's default environment serves. If that version cannot run, the step fails with the reason and never falls back to an older one. The run card shows "live (v4)", the version that answered. For an existing incomplete step, **Use published version** fills the missing pin before testing. Create or edit agents in the Agent Builder.
@@ -966,6 +972,7 @@ A run in progress refreshes every few seconds. **Cancel run** prevents further s
 Cancelling also stops an agent that is working. Within a few seconds its worker cancels
 the agent and its MCP request in flight, and no further model request or tool call starts.
 After up to 30 seconds for cleanup, the step and the agent run settle with what they spent.
+
 To stop one step's agent and leave the run going, choose **Stop agent** on that step, or call
 `POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`, with the same access as **Cancel run**. The
 step fails with `AGENT_STOPPED` and is not retried: its error route runs, or the run fails.

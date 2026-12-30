@@ -3740,9 +3740,11 @@ is limited to 15 seconds, two requests at most and 512 output tokens. There is
 no automatic retry. Suggestions may be lost on shutdown or connection loss;
 they never replace the answer with an error.
 
-Activity labels the auxiliary run **Follow-ups**. It keeps the source
-conversation’s read permissions and contributes to that conversation’s total
-cost, without marking it as busy or replacing its latest foreground run.
+The auxiliary run is
+[platform work](../governance.md#what-the-dashboards-aggregates-show): Activity leaves
+it out until you choose **Show them** above its list, or the **Follow-ups** surface. It
+keeps the source conversation’s read permissions and contributes to that conversation’s
+total cost, without marking it as busy or replacing its latest foreground run.
 
 `suggest_next_steps` remains the recorded identity of generated buttons, for
 history and existing spec overrides; it is not a callable tool of the main model.

@@ -31,6 +31,7 @@ from app.api.routes.v1._run_results import run_result
 from app.core.permissions import Perm
 from app.db.models.agent_run import (
     ApprovalStatus,
+    ProactiveWork,
     RunOrder,
     RunRating,
     RunSource,
@@ -52,6 +53,7 @@ from app.schemas.agent_run import (
     CostByKey,
     CostByProvider,
     CostSummary,
+    RunsLeftOutRead,
     RunTranscript,
     RunTranscriptMessage,
     ToolConsentRead,
@@ -89,9 +91,27 @@ async def list_runs(
     include_delegations: bool = Query(
         False, description="Include delegated runs - what one agent itself did"
     ),
-    surface: RunSurface | None = Query(None, description="Where the run came from"),
+    surface: RunSurface | ProactiveWork | None = Query(
+        None,
+        description=(
+            "Where the run came from. `proactive` holds three kinds of work, and "
+            "`watch_check`, `channel_reply` or `platform_work` asks for one of them, as a "
+            "run's `surface_name` says it"
+        ),
+    ),
     exclude_surface: RunSurface | None = Query(
         None, description="Leave out runs from this surface - the eval traffic, say"
+    ),
+    include_background: bool = Query(
+        True,
+        description=(
+            "`false` leaves out platform work: what the platform does on its own to look "
+            "after people, which is preparing nightly suggestions, tidying their memory, "
+            "proposing follow-up questions and deciding whether to answer in a watched "
+            "channel, and a watch's checks that found nothing. `background_left_out` then "
+            "says how many runs that was and what they cost. A run waiting for somebody's "
+            "decision is listed either way"
+        ),
     ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),
     conversation_id: UUID | None = Query(None, description="Runs that ran inside this thread"),
@@ -115,14 +135,23 @@ async def list_runs(
     rated: RunRating | None = Query(None, description="Only runs somebody rated this way"),
     modality: Literal["text", "voice"] | None = Query(None, description="Text runs or voice calls"),
     test: bool | None = Query(
-        None, description="Only runs from the Builder's test panel, or only the rest"
+        None,
+        description=(
+            "Only runs from the Builder's test panel or from trying a workflow step on its "
+            "cases, or only the rest"
+        ),
     ),
     source: RunSource | None = Query(
         None,
         description=(
-            "Conversations, the organization's agents answering evals, or the "
-            "platform's own agents at work - the judge, the assistant, the "
-            "knowledge-gap and case helpers"
+            "`conversation` leaves out evals and platform work. `person` is the part of it "
+            "that the person each run names started themselves: a chat, a channel message, an "
+            "API call or a workflow, and never a routine, a watch, a delegated run or a "
+            "widget visitor's, which names its publisher. `evaluation` is the "
+            "organization's agents answering evals, `system` the platform's own agents at "
+            "work - the judge, the assistant, the knowledge-gap and case helpers. "
+            "`platform_work` is what `include_background=false` leaves out, with a run of it "
+            "that waits for somebody's decision"
         ),
     ),
     order_by: RunOrder = Query(
@@ -169,31 +198,33 @@ async def list_runs(
     out, and the first run carries `voice_chain` - every connection summed.
     `modality=voice` lists calls alone.
     """
+    filters = RunFilters(
+        statuses=RunStatus.parse_csv(status),
+        partial=partial,
+        surface=None if surface is None else surface.value,
+        exclude_surface=None if exclude_surface is None else exclude_surface.value,
+        include_background=include_background,
+        user_id=user_id,
+        conversation_id=conversation_id,
+        trigger_id=trigger_id,
+        model_label=model_label,
+        started_from=started_from,
+        started_to=started_to,
+        environment_id=environment_id,
+        exposure_id=exposure_id,
+        agent_version_id=agent_version_id,
+        rated=rated,
+        modality=modality,
+        one_row_per_call=True,
+        is_test=test,
+        source=source,
+    )
     items, total = await service.list_runs(
         ctx,
         agent_id=agent_id,
         parent_run_id=parent_run_id,
         include_delegations=include_delegations,
-        filters=RunFilters(
-            statuses=RunStatus.parse_csv(status),
-            partial=partial,
-            surface=None if surface is None else surface.value,
-            exclude_surface=None if exclude_surface is None else exclude_surface.value,
-            user_id=user_id,
-            conversation_id=conversation_id,
-            trigger_id=trigger_id,
-            model_label=model_label,
-            started_from=started_from,
-            started_to=started_to,
-            environment_id=environment_id,
-            exposure_id=exposure_id,
-            agent_version_id=agent_version_id,
-            rated=rated,
-            modality=modality,
-            one_row_per_call=True,
-            is_test=test,
-            source=source,
-        ),
+        filters=filters,
         order_by=order_by,
         descending=descending,
         skip=skip,
@@ -212,12 +243,19 @@ async def list_runs(
         questions={run_id: link.case_input for run_id, link in links.items()},
     )
     chains = await service.voice_chains(ctx, [run.id for run in items if run.modality == "voice"])
-    channel_runs = [
-        run.id
-        for run in items
-        if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
-    ]
+    channel_runs = [run.id for run in items if run.channel_identity_id is not None]
     askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
+    left_out = None
+    if not include_background:
+        left_out = RunsLeftOutRead.model_validate(
+            await service.background_left_out(
+                ctx,
+                agent_id=agent_id,
+                parent_run_id=parent_run_id,
+                include_delegations=include_delegations,
+                filters=filters,
+            )
+        )
     return AgentRunList(
         items=[
             AgentRunRead.model_validate(run).model_copy(
@@ -233,6 +271,7 @@ async def list_runs(
             for run in items
         ],
         total=total,
+        background_left_out=left_out,
     )
 
 
@@ -254,8 +293,15 @@ async def export_runs(
     ),
     parent_run_id: UUID | None = Query(None),
     include_delegations: bool = Query(False),
-    surface: RunSurface | None = Query(None),
+    surface: RunSurface | ProactiveWork | None = Query(None),
     exclude_surface: RunSurface | None = Query(None),
+    include_background: bool = Query(
+        True,
+        description=(
+            "As on `GET /runs`: `false` leaves out platform work, a watch's checks that "
+            "found nothing included, and the file's name says so"
+        ),
+    ),
     user_id: UUID | None = Query(None),
     model_label: str | None = Query(None, max_length=255),
     environment_id: UUID | None = Query(None),
@@ -287,6 +333,7 @@ async def export_runs(
             partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
+            include_background=include_background,
             user_id=user_id,
             model_label=model_label,
             started_from=started_from,
@@ -388,9 +435,7 @@ async def get_run(
     down_rated = await service.down_rated_run_ids(ctx, [run.id])
     prev_run_id, next_run_id = await service.neighbor_run_ids(ctx, run)
     askers = (
-        await service.run_chat_askers(ctx, [run.id])
-        if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
-        else {}
+        await service.run_chat_askers(ctx, [run.id]) if run.channel_identity_id is not None else {}
     )
     return AgentRunRead.model_validate(run).model_copy(
         update={
@@ -495,12 +540,18 @@ async def get_run_transcript(
         for_model=for_model,
     )
     ratings = await service.transcript_ratings(ctx, [m.id for m in messages])
+    # A chat account's name is what its owner typed, so a model is not handed one.
+    askers = {} if for_model else await service.transcript_askers(ctx, run, messages)
     return RunTranscript(
         run_id=run.id,
         conversation_id=run.conversation_id,
         items=[
             RunTranscriptMessage.model_validate(m).model_copy(
-                update={**ratings[m.id], **({"reply_to": None} if for_model else {})}
+                update={
+                    **ratings[m.id],
+                    **askers.get(m.id, {}),
+                    **({"reply_to": None} if for_model else {}),
+                }
             )
             for m in messages
         ],
@@ -921,9 +972,14 @@ async def get_spend(
                 agent_id=row.agent_id,
                 agent_slug=row.agent_slug,
                 agent_name=row.agent_name,
+                agent_has_avatar=row.agent_has_avatar,
+                agent_avatar_color=row.agent_avatar_color,
                 cost_usd=row.cost_usd,
                 run_count=row.run_count,
                 partial_run_count=row.partial_run_count,
+                background_usd=row.background_usd,
+                background_run_count=row.background_run_count,
+                background_partial_run_count=row.background_partial_run_count,
                 month_to_date_usd=row.month_to_date_usd,
                 monthly_cap_usd=row.monthly_cap_usd,
             )
@@ -959,8 +1015,10 @@ async def get_spend(
                 expiries=expiries,
                 missed_tokens=missed,
                 run_count=runs,
+                agent_has_avatar=has_avatar,
+                agent_avatar_color=color,
             )
-            for agent_id, name, slug, model, busts, expiries, missed, runs in (
+            for agent_id, name, slug, model, busts, expiries, missed, runs, has_avatar, color in (
                 await service.cache_collapses(ctx, since=since, until=to_date)
             )
         ],
@@ -981,7 +1039,8 @@ async def export_spend(
     """The per-agent spend breakdown as CSV, over the window on the Spend tab.
 
     One row per agent - its window share (top-level runs only, so the column sums
-    to the bill), the runs behind it and how many could not be priced. The tab's
+    to the bill), the runs behind it, how many could not be priced, and how much of
+    each was platform work - which is inside them, not beside them. The tab's
     month-to-date and cap columns are left off, so every dollar column in the file
     shares one time base. The date range is **mandatory**, unlike `GET /spend`
     where `days` stands in for it, because an export has no default window to fall

@@ -1,5 +1,5 @@
 ---
-source_sha: "d06c836bb610"
+source_sha: "6e09fbaf0ab7"
 ---
 
 # Entornos { #environments }
@@ -273,7 +273,9 @@ aprobación continúa sobre el borrador tal como era al empezar el run.
 
 Cada turno ahí es un **run de prueba**: presupuestado y registrado como cualquier
 otro, marcado `test` en Activity y filtrable allí (**With test runs**, **Without
-test runs**, **Only test runs**; `?test=true` o `false` en `GET /api/v1/runs`). El
+test runs**, **Only test runs**; `?test=true` o `false` en `GET /api/v1/runs`). Llevan la
+misma marca los runs que
+[prueban un paso de workflow con sus casos](workflows.md#evals-for-a-model-step). El
 panel empieza una conversación nueva, vuelve a enviar el último mensaje tras un
 cambio y guarda unos prompts fijados para relanzarlos con un clic. Su anchura, qué
 responde y los prompts fijados se recuerdan por agent en tu navegador. El marco del

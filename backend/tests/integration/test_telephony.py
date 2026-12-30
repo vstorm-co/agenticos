@@ -1401,12 +1401,12 @@ async def test_operator_can_read_another_members_receipt_but_cannot_control_it(
         set_impersonator(None)
 
 
-async def test_spoken_source_run_retries_keep_the_original_owned_chat_receipt(db, monkeypatch):
+async def reporting_run(db: AsyncSession, ctx: AuthContext, **marks: object):
+    """A run of an agent the member lets call them, and the chat it runs in."""
     from app.db.models.agent import Agent, AgentVersion
-    from app.db.models.conversation import Conversation, Message
+    from app.db.models.conversation import Conversation
     from app.repositories import agent_run_repo
 
-    ctx, _, _, _, endpoint = await setup(db, monkeypatch)
     agent = Agent(
         organization_id=ctx.organization_id,
         owner_user_id=ctx.user_id,
@@ -1433,11 +1433,38 @@ async def test_spoken_source_run_retries_keep_the_original_owned_chat_receipt(db
         agent_version_id=version.id,
         user_id=ctx.user_id,
         conversation_id=source.id,
-        surface="web",
         model_label="test",
         started_at=datetime.now(UTC),
+        **{"surface": "web", **marks},
     )
     await db.flush()
+    return run, source
+
+
+@pytest.mark.parametrize("tried", [True, False])
+async def test_trying_a_steps_cases_rings_nobody_and_testing_the_step_still_may(
+    db, monkeypatch, tried: bool
+):
+    ctx, _, _, _, endpoint = await setup(db, monkeypatch)
+    run, _ = await reporting_run(db, ctx, surface="workflow", is_test=tried)
+    data = PhoneCallCreate(
+        request_key=uuid4(), endpoint_id=endpoint.id, mode="report", report="Summary"
+    )
+
+    placed = PhoneCallService(db).create(ctx, data, source_run_id=run.id)
+
+    if tried:
+        with pytest.raises(AuthorizationError, match="production run"):
+            await placed
+    else:
+        assert (await placed).id is not None
+
+
+async def test_spoken_source_run_retries_keep_the_original_owned_chat_receipt(db, monkeypatch):
+    from app.db.models.conversation import Message
+
+    ctx, _, _, _, endpoint = await setup(db, monkeypatch)
+    run, source = await reporting_run(db, ctx)
     service = PhoneCallService(db)
     data = PhoneCallCreate(
         request_key=uuid4(),

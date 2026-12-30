@@ -188,6 +188,25 @@ describe("the kind filter", () => {
   });
 });
 
+describe("the surface filter", () => {
+  const surfaceFilter = () => screen.getByRole("combobox", { name: "Filter by surface" });
+
+  it("offers an agent's work on its own under two names, and none for both", async () => {
+    renderBar();
+    await userEvent.click(surfaceFilter());
+
+    expect(screen.getByRole("option", { name: "Watch check" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Channel reply" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Proactive|, / })).toBeNull();
+  });
+
+  it("says what an older link holds that narrowed to all of it", () => {
+    renderBar("agent-1", { ...DEFAULT_RUN_FILTERS, surface: "proactive" });
+
+    expect(surfaceFilter()).toHaveTextContent("Watch check, Channel reply, Platform work");
+  });
+});
+
 describe("test runs (#2074)", () => {
   it("hides or keeps only the Builder's test runs", async () => {
     const onChange = vi.fn();

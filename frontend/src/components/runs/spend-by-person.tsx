@@ -7,11 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { LoadingState } from "@/components/states";
 import { Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
 import { usePeopleUsage, usePermissions, useUsageStats } from "@/hooks";
+import { heldFigures } from "@/lib/query-freshness";
 import { Perm } from "@/types/permissions";
 import type { PersonUsageRow } from "@/types/stats";
 
-/** A slice, not a directory: the busiest few, with the disclosure under them. */
-const ROWS = 10;
+/** As many people as the endpoint names in one answer. */
+const MOST_PEOPLE = 100;
 
 /**
  * Who spent the money - the Spend table's person facet.
@@ -26,7 +27,9 @@ const ROWS = 10;
  * facet rather than taking the vendor and key slices down with it - which is why
  * a failed request says so here rather than reporting that nobody spent anything.
  * The rows exclude delegated runs, the same as every other figure on the page, so
- * a delegate's cost is counted once inside the run that started it.
+ * a delegate's cost is counted once inside the run that started it. What the
+ * platform spent on its own for a person has a column of its own, and somebody
+ * with a cost and no use is listed too: the dashboard's card only counts them.
  */
 export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const t = useTranslations("pages.runs");
@@ -34,14 +37,22 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const { format: formatMoney } = useMoney();
   const { can } = usePermissions();
   const maySee = can(Perm.runsView);
-  const { byUser, isLoading, error, refetch } = usePeopleUsage(
+  const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
     { from, to },
-    { scope: "org", limit: ROWS, enabled: maySee },
+    { scope: "org", limit: MOST_PEOPLE, enabled: maySee },
   );
-  // The org headcount rides the composed usage answer for the same window, so a
-  // top-N list can say how many people it leaves unnamed without a second request.
-  const { usage } = useUsageStats({ from, to }, { scope: "org", enabled: maySee });
-  const others = Math.max((usage?.active_users?.active ?? 0) - byUser.length, 0);
+  // Only a full answer can have left somebody out, so only then is the headcount
+  // of the same window asked for.
+  const listIsFull = byUser.length >= MOST_PEOPLE;
+  const { usage, isStale: countIsStale } = useUsageStats(
+    { from, to },
+    { scope: "org", enabled: maySee && listIsFull },
+  );
+  // A question that is not asked keeps the last window's answer for good.
+  const unlisted =
+    listIsFull && usage
+      ? Math.max((usage.active_users?.active ?? 0) + (withoutUse?.people ?? 0) - byUser.length, 0)
+      : 0;
 
   if (!maySee) return null;
   if (isLoading) return <LoadingState variant="pending" className="m-5" />;
@@ -86,17 +97,28 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
       key: "cost",
       header: t("cost"),
       align: "right",
-      className: "pr-5",
       cell: (person) => (
         <span className="font-mono text-xs tabular-nums">
           {formatMoney(person.cost_usd, locale)}
         </span>
       ),
     },
+    {
+      key: "platform",
+      header: t("platformWork"),
+      align: "right",
+      // A phone has no room for the longer translations of this heading on one line.
+      className: "pr-5 max-sm:whitespace-normal",
+      cell: (person) => (
+        <span className="font-mono text-xs tabular-nums">
+          {formatMoney(person.background_usd, locale)}
+        </span>
+      ),
+    },
   ];
 
   return (
-    <div className="space-y-2 pb-4">
+    <div {...heldFigures(isStale || (listIsFull && countIsStale), "space-y-2 pb-4")}>
       <DataTable<PersonUsageRow>
         columns={columns}
         rows={byUser}
@@ -104,11 +126,12 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
         empty={t("nobodyHasRunAnything")}
         className="rounded-none border-0 bg-transparent"
       />
-      {others > 0 ? (
+      {unlisted > 0 ? (
         <p className="text-muted-foreground px-5 text-xs">
-          {t("othersRanAgents", { count: others })}
+          {t("peopleNotListed", { count: unlisted })}
         </p>
       ) : null}
+      <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>
     </div>
   );

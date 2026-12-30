@@ -12,6 +12,7 @@ import {
   DataTable,
   type Column,
 } from "@/components/ui";
+import { heldFigures } from "@/lib/query-freshness";
 import type { CacheByAgentModel } from "@/types/runs";
 
 /**
@@ -23,7 +24,14 @@ import type { CacheByAgentModel } from "@/types/runs";
  * billed at the full input rate; an *expiry* had simply outlived the provider's
  * retention. Absent when every cache held, which is the case worth not drawing.
  */
-export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] }) {
+export function CacheBustsCard({
+  rows,
+  isStale = false,
+}: {
+  rows: readonly CacheByAgentModel[];
+  /** The rows are the last window's, and the next one's are on their way. */
+  isStale?: boolean;
+}) {
   const t = useTranslations("pages.runs.cache");
   const locale = useLocale();
   if (rows.length === 0) return null;
@@ -40,6 +48,8 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
             <AgentAvatar
               agentId={row.agent_id}
               slug={row.agent_slug}
+              hasAvatar={row.agent_has_avatar}
+              colorSlot={row.agent_avatar_color}
               size="sm"
               className="h-5 w-5"
             />
@@ -81,7 +91,7 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
   ];
 
   return (
-    <Card>
+    <Card {...heldFigures(isStale)}>
       <CardHeader className="space-y-1 border-b px-5 py-4">
         <CardTitle className="text-sm">{t("title")}</CardTitle>
         <CardDescription className="text-xs">{t("description")}</CardDescription>

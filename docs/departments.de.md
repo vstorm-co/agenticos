@@ -1,5 +1,5 @@
 ---
-source_sha: "d315648a5edf"
+source_sha: "40686d1bdf6b"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -164,6 +164,11 @@ Eine Bewertung zählt für die Abteilung der Person, die sie abgegeben hat, und
 für jede Abteilung, in der diese Person ist. Die Karte **Antwortqualität nach
 Abteilung** im Dashboard ordnet die Abteilungen, die am wenigsten hilfreichen
 zuerst, über den Zeitraum des Dashboards.
+
+Die Liste der Agents zählt nur Runs, die Personen
+[selbst gestartet haben](governance.md#what-the-dashboards-aggregates-show). Das
+Budget enthält auch Arbeit, die in ihrem Namen erledigt wurde, etwa das Füllen einer
+Tabellenspalte.
 
 Die Karte auf der Seite ist für alle mit `runs:view` und für die Leitung der
 Abteilung; ein gewöhnliches Mitglied oder ein Mitglied einer anderen Abteilung

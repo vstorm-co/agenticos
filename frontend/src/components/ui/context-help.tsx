@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Button } from "./button";
 
@@ -17,15 +18,21 @@ const HOVER_CLOSE_MS = 200;
  * Opens when a mouse rests on the mark, as an info mark is expected to, and on
  * a click, a tap or the keyboard. Opened by hovering, it leaves the focus where
  * it was and closes once the pointer leaves both the mark and the help; opened
- * any other way it stays until dismissed.
+ * any other way it stays until dismissed. Asking, or a click in the help, is not a
+ * click on the row the mark stands in.
+ *
+ * `mark` stands in the text around it in place of the info icon, and needs a
+ * `label` that says more than the sign does.
  */
 export function ContextHelp({
   children,
   action,
+  mark,
+  label,
 }: {
   children?: ReactNode;
   action?: { label: string; icon: ReactNode; onClick: () => void };
-}) {
+} & ({ mark: string; label: string } | { mark?: undefined; label?: undefined })) {
   const [open, setOpen] = useState(false);
   const byHover = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -62,10 +69,11 @@ export function ContextHelp({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t("moreInformation")}
+          aria-label={label ?? t("moreInformation")}
           onPointerEnter={enter}
           onPointerLeave={leave}
           onClick={(event) => {
+            event.stopPropagation();
             // A click on a mark that hovering already opened keeps the help
             // open, and from then on it stays until dismissed.
             if (open && byHover.current) {
@@ -74,9 +82,14 @@ export function ContextHelp({
               byHover.current = false;
             }
           }}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch-hit inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+          className={cn(
+            "text-muted-foreground hover:text-foreground focus-visible:ring-ring touch-hit rounded-md outline-none focus-visible:ring-2",
+            mark === undefined && "inline-flex size-6 shrink-0 items-center justify-center",
+            // A mark can end a table's last column, where 44px centred on it would scroll the table.
+            mark !== undefined && "touch:after:-right-2 touch:after:left-[calc(100%-2.25rem)]",
+          )}
         >
-          <Info className="size-4" aria-hidden />
+          {mark ?? <Info className="size-4" aria-hidden />}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -84,6 +97,7 @@ export function ContextHelp({
         className="w-80 text-sm leading-relaxed"
         onPointerEnter={enter}
         onPointerLeave={leave}
+        onClick={(event) => event.stopPropagation()}
         onOpenAutoFocus={(event) => {
           if (byHover.current) event.preventDefault();
         }}

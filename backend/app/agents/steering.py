@@ -26,8 +26,16 @@ if TYPE_CHECKING:
     from pydantic_ai_harness.guardrails import GuardrailResult
 
     from app.agents.deps import AgentDeps
+    from app.schemas.conversation import ChatPerson
 
-__all__ = ["STEER_PREFIX", "Steer", "Steering", "SteeringInbox", "screen_steer"]
+__all__ = [
+    "STEER_PREFIX",
+    "Steer",
+    "Steering",
+    "SteeringInbox",
+    "from_the_room",
+    "screen_steer",
+]
 
 STEER_PREFIX = "[Added by the person while you were working - take it into account from here]"
 
@@ -49,6 +57,10 @@ class Steer:
     """One message, and whether a model request has carried it yet."""
 
     text: str
+    by: ChatPerson | None = None
+    """Who wrote it, where that is not the person whose turn it is."""
+    source_id: str | None = None
+    """The chat app's own id for the message, where it came from one."""
     applied: bool = False
 
 
@@ -56,11 +68,11 @@ class Steer:
 class SteeringInbox:
     """The messages a person sent to the run they are watching.
 
-    `on_applied` is told each one as it reaches the model, so the surface can
-    show it in place in the turn.
+    `on_applied` is told each one as it reaches the model, with who wrote it, so
+    the surface can show it in place in the turn.
     """
 
-    on_applied: Callable[[str], Awaitable[None]] | None = None
+    on_applied: Callable[[str, ChatPerson | None], Awaitable[None]] | None = None
     poll: Callable[[AgentDeps], AbstractAsyncContextManager[list[str]]] | None = None
     """A durable source may settle its receipts on successful exit after screening.
     The context ends before the model call, so it never holds a lock across it."""
@@ -97,8 +109,10 @@ class SteeringInbox:
         finally:
             self._listeners = [entry for entry in self._listeners if entry is not listener]
 
-    def add(self, text: str) -> Steer:
-        steer = Steer(text=text)
+    def add(
+        self, text: str, *, by: ChatPerson | None = None, source_id: str | None = None
+    ) -> Steer:
+        steer = Steer(text=text, by=by, source_id=source_id)
         self._steers.append(steer)
         target, words = _session_correction(text)
         for session, listener in self._listeners:
@@ -113,9 +127,18 @@ class SteeringInbox:
             steer.applied = True
         return waiting
 
+    def applied_sources(self) -> list[str]:
+        """The chat app's ids of the messages a model request has carried."""
+        return [steer.source_id for steer in self._steers if steer.applied and steer.source_id]
+
     def unapplied(self) -> list[str]:
         """What arrived too late for any request - to be sent as a message of its own."""
         return [steer.text for steer in self._steers if not steer.applied]
+
+
+def from_the_room(name: str, text: str) -> str:
+    """What another person in the room added, as the model reads it."""
+    return f"{name} (also in this room): {text}"
 
 
 def _session_correction(text: str) -> tuple[str | None, str]:
@@ -161,8 +184,8 @@ class Steering(AbstractCapability["AgentDeps"]):
             said = [screen_steer(inbox, steer.text) for steer in steers]
             inbox.delivered.extend(said)
             if inbox.on_applied is not None:
-                for text in said:
-                    await inbox.on_applied(text)
+                for steer, text in zip(steers, said, strict=True):
+                    await inbox.on_applied(text, steer.by)
         if inbox.transcript is not None:
             after = next(
                 (

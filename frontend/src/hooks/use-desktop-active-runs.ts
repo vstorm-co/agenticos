@@ -11,6 +11,7 @@ export function useDesktopActiveRuns() {
   return useRuns(undefined, {
     userId: user,
     statuses: ["running", "awaiting_answer", "awaiting_approval"],
+    includeBackground: false,
     enabled: !!user && can(Perm.runsView),
     refetchIntervalMs: 5000,
     refetchInBackground: true,

@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}",
       "approvalReviewer": "{state, select, on {Gibt frei: {count, plural, =0 {noch kein Tool} =1 {1 Tool} other {# Tools}}} other {Aus}}"
     },
-    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten; die erfassten Audiokosten sind eine Untergrenze.",
+    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten. Nur die Audiokosten werden erfasst, die tatsächlichen Kosten können also höher sein.",
     "accentColour": "Akzentfarbe",
     "actsOutsideWorld": "wirkt auf die Außenwelt",
     "actsWorld": "wirkt auf die Welt",
@@ -1440,7 +1440,7 @@
     "observationMentioned": "Threads, in denen der Agent bereits erwähnt wurde",
     "observationTimingHint": "Eine @Erwähnung löst unabhängig von diesen Intervallen sofort eine Antwort aus. Geplante Prüfungen analysieren nur neue Nachrichten; leere Intervalle verursachen keine Modellaufrufe.",
     "observationAllChannels": "Alle für den Bot zugänglichen Kanäle",
-    "observationAuthorityHint": "Das Entscheidungsmodell hat keine Tools. Automatische Antworten nutzen das Hauptmodell und die gebundenen MCP-Organisationskonten mit ihren Freigaberegeln. Persönliche Konten und andere Aktionstools erfordern eine Erwähnung des Bots durch eine Person. Freigabepflichtige Aufrufe werden nicht automatisch ausgeführt. Beide Modellkosten erscheinen in Aktivität.",
+    "observationAuthorityHint": "Das Entscheidungsmodell hat keine Tools. Automatische Antworten nutzen das Hauptmodell und die gebundenen MCP-Organisationskonten mit ihren Freigaberegeln. Persönliche Konten und andere Aktionstools erfordern eine Erwähnung des Bots durch eine Person. Freigabepflichtige Aufrufe werden nicht automatisch ausgeführt. Beide Modellkosten erscheinen in Aktivität, die des Entscheidungsmodells als Arbeit der Plattform.",
     "observationRequired": "Wählen Sie das Modell für die Teilnahmeentscheidung.",
     "observationSaveFailed": "Speichern fehlgeschlagen. Ihre Änderungen bleiben im Formular erhalten.",
     "observationSave": "Teilnahmeeinstellungen speichern",
@@ -2334,7 +2334,7 @@
     "thoughtAboutIt": "Hat darüber nachgedacht",
     "title": "Chat",
     "tokensDetail": "{input, number} Eingabe · {output, number} Ausgabe-Token",
-    "tokensDetailPartial": "{input, number} Eingabe · {output, number} Ausgabe-Token - eine Untergrenze: Für ein Modell in diesem Run gab es keinen Preis",
+    "tokensDetailPartial": "{input, number} Eingabe · {output, number} Ausgabe-Token. Die tatsächlichen Kosten können höher sein: Für ein Modell in diesem Run gab es keinen Preis",
     "tokensWithCache": "{detail} - von der Eingabe {read, number} aus dem Cache gelesen und {write, number} hineingeschrieben",
     "toolApprovalRequired": "Tool-Freigabe erforderlich",
     "draftProposalTitle": "Ein neuer Agent-Entwurf",
@@ -2621,6 +2621,7 @@
       "approveUpdateRecord": "Einen Datensatz in {table} ändern",
       "approveCorrectMemory": "„{before}“ zu „{after}“ korrigieren",
       "approveShareMemory": "Mit {audience, select, organization {der ganzen Organisation} other {dem Projekt}} teilen: „{claim}“",
+      "approveUploadFile": "{file} an {destination} senden",
       "approveUpsertRecord": "Einen Datensatz in {table} anlegen oder aktualisieren",
       "recordsChecking": "Sucht nach einem Datensatz",
       "recordsCreating": "Fügt einen Datensatz hinzu",
@@ -2727,7 +2728,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} ein · {output, number} aus, über diese Unterhaltung abgerechnet",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} ein · {output, number} aus, über diese Unterhaltung abgerechnet - eine Untergrenze: Für ein Modell darin gab es keinen Preis",
+      "threadTotalPartialDetail": "{input, number} ein · {output, number} aus, über diese Unterhaltung abgerechnet. Die tatsächlichen Kosten können höher sein: Für ein Modell darin gab es keinen Preis",
       "unmeasured": "in Nutzung - dieser Host hat keine Zahl gemeldet",
       "workspace": "Workspace",
       "workspaceUsed": "Workspace belegt",
@@ -2764,6 +2765,7 @@
       "jumpTo": "Zur Nachricht von {author} springen",
       "you": "Sie",
       "formerMember": "Ein ehemaliges Mitglied",
+      "someone": "Jemand in diesem Chat",
       "agent": "Agent",
       "empty": "Kein Text in dieser Nachricht"
     },
@@ -2809,7 +2811,7 @@
       "today": "Heute",
       "yesterday": "Gestern"
     },
-    "exactCostPartial": "{cost} - eine Untergrenze: ein Modell in dieser Runde hatte keinen Preis",
+    "exactCostPartial": "{cost} - die tatsächlichen Kosten können höher sein: ein Modell in dieser Runde hatte keinen Preis",
     "sendNow": "Jetzt senden",
     "sendNowHint": "Jetzt in die laufende Aufgabe senden, statt nach der Antwort",
     "sendNowNotWithFiles": "Eine Nachricht mit Dateien wartet auf die Antwort",
@@ -3429,6 +3431,7 @@
       "heading": "Agenten",
       "thinking": "Denkt nach",
       "waitingApproval": "Braucht deine Freigabe",
+      "waitingOthers": "Eine andere Person muss freigeben",
       "waitingAnswer": "Hat eine Frage an dich",
       "stopped": "Angehalten",
       "done": "Antwort bereit",
@@ -3854,7 +3857,7 @@
           "description": "Führen Sie irgendeinen Agent aus – Ihre eigene Historie erscheint hier, und nur für Sie.",
           "title": "Noch keine Runs von Ihnen"
         },
-        "pending": "{count} Ihrer Runs warten auf die Entscheidung von jemandem",
+        "pending": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem",
         "title": "Ihre Aktivität",
         "unit": "Runs von Ihnen in diesem Zeitraum",
         "description": "Ihre eigenen Runs und was auf eine Entscheidung wartet."
@@ -3948,7 +3951,7 @@
         },
         "failed": "fehlgeschlagen",
         "partial": "teilweise Antwort",
-        "open": "Runs öffnen",
+        "open": "Run öffnen",
         "title": "Letzte Fehlschläge",
         "unknownAgent": "Unbekannter Agent",
         "description": "Runs, die fehlgeschlagen sind oder kein Budget mehr hatten, neueste zuerst.",
@@ -4053,8 +4056,8 @@
         "notRecorded": "nicht erfasst",
         "title": "Ausgaben",
         "unit": "in diesem Zeitraum",
-        "description": "Was der Zeitraum gekostet hat und was dieser Kalendermonat bisher. Die Monatszahl stimmt mit der Rechnung überein und ignoriert den Zeitraumfilter deshalb absichtlich.",
-        "split": "{models} auf Modelle{evals, select, none {} other { · {evals} auf Evals}}{improving, select, none {} other { · {improving} auf Verbesserungen}}{ingestion, select, none {} other { · {ingestion} auf Indexierung}}",
+        "description": "Was der Zeitraum gekostet hat. Für die ganze Organisation auch dieser Kalendermonat bisher; dieser Betrag stimmt mit der Rechnung überein und ignoriert deshalb den Zeitraumfilter.",
+        "split": "{models} auf Modelle{evals, select, none {} other { · {evals} auf Evals}}{improving, select, none {} other { · {improving} auf Verbesserungen}}{platform, select, none {} other { · {platform} auf Arbeit der Plattform}}{ingestion, select, none {} other { · {ingestion} auf Indexierung}}",
         "spentLabel": "{amount} ausgegeben"
       },
       "surfaces": {
@@ -4074,7 +4077,6 @@
           "telegram": "Telegram",
           "web": "Web-Chat",
           "workflow": "Workflow",
-          "proactive": "Proaktiv",
           "table": "Tabelle",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4099,7 +4101,7 @@
       "top-people": {
         "columns": {
           "cost": "Kosten",
-          "lastRun": "Letzter Run",
+          "lastUsed": "Zuletzt genutzt",
           "person": "Person",
           "runs": "Runs"
         },
@@ -4108,6 +4110,8 @@
           "title": "Niemand hat etwas ausgeführt"
         },
         "others": "{count, plural, =1 {1 weitere Person hat mindestens einen Agent ausgeführt} other {# weitere Personen haben mindestens einen Agent ausgeführt}}",
+        "platformWork": "+{amount} Arbeit der Plattform",
+        "withoutUse": "{count, plural, =1 {1 Person hat keinen Agent genutzt, aber die Arbeit für sie hat {amount} gekostet} other {# Personen haben keinen Agent genutzt, aber die Arbeit für sie hat {amount} gekostet}}",
         "title": "Wer es nutzt",
         "description": "Die Personen, die es am meisten nutzen, nach Runs, mit den Kosten daneben. Diese Liste sehen auch Builder und Operator, nicht nur Owner und Admins."
       },
@@ -4715,6 +4719,7 @@
       "eveningNamed": "Guten Abend, {name}",
       "ran": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>.",
       "nothingWaiting": "Nichts wartet auf Sie.",
+      "runsWaiting": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem.",
       "waitingOn": "Sie haben <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# offene Frage} other {# offene Fragen}}",
@@ -4819,6 +4824,7 @@
     "quietGroup": {
       "title": "{name} hat in diesem Zeitraum nichts ausgeführt",
       "body": "{count, plural, =0 {Noch niemand ist darin - fügen Sie Personen hinzu und teilen Sie einen Agent mit der Gruppe.} =1 {Ihr einziges Mitglied hat keinen Agent ausgeführt. Teilen Sie einen Agent mit der Gruppe, dann erscheint er in seinem Chat.} other {Keines ihrer # Mitglieder hat einen Agent ausgeführt. Teilen Sie einen Agent mit der Gruppe, dann erscheint er in ihrem Chat.}}",
+      "cost": "Die Arbeit für die Gruppe hat in diesem Zeitraum trotzdem {amount} gekostet.",
       "openGroup": "Gruppe öffnen",
       "widen": "Letzte 90 Tage zeigen"
     },
@@ -6106,11 +6112,11 @@
       },
       "activity-overview": {
         "title": "Aktivität beobachten",
-        "body": "Jeder Run wird mit Kosten und Ergebnis festgehalten, Sie sehen also, was Ihre Agents getan haben, und können eingreifen, wenn einer auf eine Entscheidung wartet. Diese Zahlen fassen das Ganze zusammen."
+        "body": "Jeder Run wird mit Kosten und Ergebnis festgehalten, Sie sehen also, was Ihre Agents getan haben, und können eingreifen, wenn einer auf eine Entscheidung wartet. Die Zahl auf jedem Tab fasst zusammen, was er enthält."
       },
       "activity-runs": {
-        "title": "Jeder Run",
-        "body": "Die vollständige Historie: wer welchen Agent ausgeführt hat, was er gekostet hat und wie er endete. Filtern Sie sie, oder öffnen Sie einen Run, um die ganze Unterhaltung und die aufgerufenen Tools zu sehen."
+        "title": "Run-Historie",
+        "body": "Wer welchen Agent ausgeführt hat, was es gekostet hat und wie es endete. Was die Plattform von sich aus für Personen tut, bleibt ausgeblendet, bis Sie es einblenden, ebenso Beobachtungsprüfungen ohne Fund. Filtern Sie die Liste, oder öffnen Sie einen Run, um die ganze Unterhaltung und die aufgerufenen Tools zu sehen."
       },
       "activity-spend": {
         "title": "Wohin das Geld geflossen ist",
@@ -7127,7 +7133,7 @@
       },
       "org-proactivity-model": {
         "title": "Proaktivitätsmodell auswählen",
-        "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Save übernimmt es für nächtliche Vorschläge und MCP-Beobachtungen. Diese Prüfungen verwenden dieses Modell unabhängig vom AgenticOS-Startagenten in der Aktivität."
+        "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Save übernimmt es für nächtliche Vorschläge und MCP-Beobachtungen. Diese Prüfungen verwenden dieses Modell unabhängig vom AgenticOS-Startagenten."
       },
       "org-proactivity": {
         "title": "Proaktivität",
@@ -9051,7 +9057,7 @@
       "milliseconds": "{ms} ms",
       "model": "Modell",
       "modelFilter": "Nach Modell filtern",
-      "modelRunHadNo": "Für ein Modell in diesem Run gab es keinen Preis, dies ist also eine Untergrenze",
+      "modelRunHadNo": "Für ein Modell in diesem Run gab es keinen Preis, die tatsächlichen Kosten können also höher sein",
       "toolArgsRepaired": "{count, plural, =1 {Die fehlerhaften Argumente eines Tool-Aufrufs wurden repariert statt wiederholt} other {Die fehlerhaften Argumente von # Tool-Aufrufen wurden repariert statt wiederholt}}",
       "cacheSplit": "Von der Eingabe {read, number} aus dem Cache des Anbieters gelesen und {write, number} hineingeschrieben - getrennt bepreist",
       "modelSettings": "Modelleinstellungen",
@@ -9060,6 +9066,7 @@
       "nextRun": "Nächster Run",
       "noAccessToRuns": "Kein Zugriff auf die Run-Aktivität",
       "noAgentHasSpent": "Noch hat kein Agent etwas gekostet.",
+      "onlyPlatformWorkHasSpent": "Abgesehen von der Arbeit der Plattform hat kein Agent etwas gekostet.",
       "noInstructionsSent": "Mit diesem Run wurden keine Instruktionen gesendet.",
       "noRequestsRecorded": "Dieser Run hat keine Modellanfrage gestellt.",
       "noRunsInWindow": "Keine Runs in diesem Zeitraum",
@@ -9079,8 +9086,18 @@
       "openTheChatBehind": "Den Chat öffnen, in dem dieser Run stattfand",
       "openTheRunItCame": "Den Run öffnen, aus dem er stammt",
       "openTheTraceInLogfire": "Den Trace in Logfire öffnen",
-      "othersRanAgents": "{count, plural, =1 {1 weitere Person hat mindestens einen Agent ausgeführt} other {# weitere Personen haben mindestens einen Agent ausgeführt}}",
-      "overRunsInWindow": "Über {count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}} in diesem Zeitraum.",
+      "peopleNotListed": "{count, plural, =1 {1 weitere Person ist nicht aufgeführt} other {# weitere Personen sind nicht aufgeführt}}",
+      "nothingNew": "Nichts Neues",
+      "platformWork": "Arbeit der Plattform",
+      "platformWorkHint": "Die Arbeit der Plattform wird getrennt von den Kosten gezählt. Sie umfasst, was die Plattform von sich aus für Personen tut: zum Beispiel nächtliche Vorschläge vorbereiten, ihr Gedächtnis aufräumen und Folgefragen anbieten. Auch Beobachtungsprüfungen ohne Fund zählen dazu.",
+      "platformWorkInMonth": "Der Monatsbetrag unter dem Namen eines Agents enthält die Arbeit der Plattform, weil sein Monatsbudget sie mitzählt.",
+      "platformWorkLeftOutCount": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind ausgeblendet: {count, plural, =1 {1 Run} other {# Runs}}, {amount}. <toggle>Einblenden</toggle>",
+      "platformWorkLeftOut": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind ausgeblendet. <toggle>Einblenden</toggle>",
+      "platformWorkIncluded": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind enthalten. <toggle>Ausblenden</toggle>",
+      "onlyPlatformWork": "Hier gibt es nur Arbeit der Plattform",
+      "onlyPlatformWorkHint": "Diese Liste blendet Beobachtungsprüfungen ohne Fund aus und das, was die Plattform von sich aus für Personen tut. Andere passende Runs gibt es nicht.",
+      "showPlatformWork": "Arbeit der Plattform einblenden",
+      "overRunsInWindow": "Über {count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}} in diesem Zeitraum, ohne Arbeit der Plattform.",
       "perPersonDisclosure": "Diese Liste sehen auch Builder und Operator, nicht nur Owner und Admins.",
       "perRun": "Kosten pro Run",
       "perVersionCompleted": "abgeschlossen",
@@ -9092,6 +9109,7 @@
       "personFilter": "Nach Person filtern",
       "previousRun": "Vorheriger Run",
       "problemsOnly": "Probleme",
+      "problemsAndPartial": "Probleme und Teilantworten",
       "partialOnly": "Teilantworten",
       "wholeOnly": "Vollständig abgeschlossen",
       "providerColumn": "Provider",
@@ -9126,6 +9144,7 @@
       "resumeFailed": "Der Run konnte nicht fortgesetzt werden.",
       "resumeRun": "Fortsetzen",
       "runCouldNotBeRead": "Dieser Run konnte nicht gelesen werden",
+      "runNeedsPermission": "Einen Run zu lesen braucht die Berechtigung runs:view, die dieses Konto nicht hat. Fragen Sie einen Admin dieser Organisation.",
       "runCount": "{count, plural, =1 {1 Run} other {# Runs}}",
       "runDetail": "Run-Details",
       "runHistory2": "Run-Historie",
@@ -9137,12 +9156,12 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Jeden Agent anzeigen",
       "showingTheNewestOf": "{shown, plural, =1 {Der neueste von {total} in diesem Zeitraum entschiedenen wird angezeigt} other {Die neuesten # von {total} in diesem Zeitraum entschiedenen werden angezeigt}}. Exportieren Sie die CSV für den ganzen Datensatz.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {1 Run in diesem Zeitraum ließ sich nicht bepreisen, die Zahlen unten sind also eine Untergrenze} other {# Runs in diesem Zeitraum ließen sich nicht bepreisen, die Zahlen unten sind also eine Untergrenze}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {1 Run in diesem Zeitraum ließ sich nicht bepreisen, die tatsächlichen Beträge können also höher sein als die Zahlen unten} other {# Runs in diesem Zeitraum ließen sich nicht bepreisen, die tatsächlichen Beträge können also höher sein als die Zahlen unten}}",
       "specialistHasNoAgent": "Innerhalb des Eltern-Agents definiert statt eigenständig veröffentlicht, es gibt also keine Agent-Seite zum Öffnen.",
       "spend": "Ausgaben",
       "spendCouldNotBeRead": "Die Ausgaben konnten nicht gelesen werden",
       "spendFacet": "Ausgaben aufschlüsseln nach",
-      "organizationSpendIncludes": "Enthält Kosten für Indexierung und Workflows.",
+      "organizationSpendIncludes": "Enthält die Arbeit der Plattform sowie Kosten für Indexierung und Workflows.",
       "retainedMonthlySpend": "Enthält {amount} für gelöschte Läufe aus ganzen Monaten. Der gewählte Zeitraum kann weniger kosten.",
       "spendWindow": "Ausgaben",
       "started": "Gestartet",
@@ -9166,7 +9185,7 @@
       "surfaceTrigger": "Trigger",
       "surfaceWeb": "Web",
       "systemPrompt": "System-Prompt",
-      "theCostIsAFloor": "Für ein Modell in diesen Runs gab es keinen Preis, die Kosten dieses Agents sind also eine Untergrenze",
+      "theCostIsAFloor": "Für ein Modell in diesen Runs gab es keinen Preis, die tatsächlichen Kosten dieses Agents können also höher sein",
       "theMoneyWasStill": "Das Geld wurde trotzdem ausgegeben. Hier scheitert der Bericht, nicht die Messung.",
       "theRunNamedIn": "Der in diesem Link genannte Run gehört nicht zu dieser Organisation oder wurde gelöscht.",
       "theseRunsHappenedThe": "Die Runs haben so oder so stattgefunden. Hier scheitert die Liste, nicht die Aufzeichnung.",
@@ -9183,11 +9202,11 @@
       "turnSystem": "System",
       "turnUser": "Sie",
       "turnsInRun": "{count, plural, =1 {1 Zug} other {# Züge}}",
-      "unpricedRuns": "{count, plural, =1 {1 Run} other {# Runs}} in dieser Zeile ließen sich nicht bepreisen – die Kosten sind eine Untergrenze.",
+      "unpricedRuns": "{count, plural, =1 {1 Run hinter diesem Betrag ließ} other {# Runs hinter diesem Betrag ließen}} sich nicht bepreisen – der tatsächliche Betrag kann höher sein.",
       "version": "Version",
       "versionFilter": "Nach Version filtern",
       "versionStripCouldNot": "Die Zusammenfassung pro Version konnte nicht gelesen werden",
-      "versionsCaption": "Die letzten 30 Tage, eine Version kann hier also weniger Runs zeigen als die ganze Historie in der Tabelle darunter. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. Die Runs schließen ein, was diese Version als Delegat getan hat.",
+      "versionsCaption": "Der gewählte Zeitraum ohne Evals, Arbeit der Plattform und automatische Antworten in Kanälen, eine Version kann hier also weniger Runs zeigen als die Tabelle darunter. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. Die Runs schließen ein, was diese Version als Delegat getan hat.",
       "versionsTitle": "Nach Version",
       "whatWentIn": "Was hineinging",
       "whatYourAgentsDid2": "Was Ihre Agents getan haben, was es gekostet hat und was auf einen Menschen wartet.",
@@ -9251,7 +9270,8 @@
       "stepApprovalLength": "{count, number} von {max, number} Zeichen",
       "stepApprovalNotYours": "Nur die in diesem Schritt genannten Personen können darüber entscheiden.",
       "stepApprovalEdited": "Bearbeitet",
-      "surfaceProactive": "Proaktiv",
+      "surfaceWatchCheck": "Beobachtungsprüfung",
+      "surfaceChannelReply": "Antwort im Kanal",
       "surfaceTable": "Tabelle",
       "standaloneRequest": "Modellanfrage",
       "standaloneResponse": "Modellantwort",
@@ -9267,7 +9287,8 @@
       "grading": "Bewertung: {input}",
       "sourceFilter": "Nach Herkunft filtern",
       "anySource": "Jede Herkunft",
-      "sourceConversations": "Unterhaltungen",
+      "sourceConversations": "Arbeit der Agents",
+      "sourcePerson": "Von einer Person gestartet",
       "sourceEvaluation": "Improve und Evals",
       "sourceSystem": "System-Agents",
       "source": {
@@ -9612,7 +9633,7 @@
       "prefContentReported": "Gemeldete Nachrichten",
       "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten.",
       "prefTableCellsReview": "Zu prüfende Zellen",
-      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, dessen Änderung oder „Starten“ das Füllen begonnen hat.",
+      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher oder konnte sie nicht füllen. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, dessen Änderung oder „Starten“ das Füllen begonnen hat.",
       "prefMemoryDeadlineChange": "Terminänderungen in Erinnerungen",
       "prefMemoryDeadlineChangeTrigger": "Eine zugängliche gemeinsame Verpflichtung ändert ihren Termin, wird abgesagt oder muss geprüft werden."
     },
@@ -19697,7 +19718,7 @@
     "regroupStarted": "Gruppierung gestartet. Neue Themen erscheinen in ein bis zwei Minuten.",
     "checkAnswers": "{count, plural, =1 {1 Antwort prüfen} other {# Antworten prüfen}}",
     "checkAnswersHint": "Ein Modell liest die letzten Antworten und die Kommentare zu negativen Bewertungen auf Fragen, die diese Wissensbasis nicht beantworten konnte.",
-    "checkStarted": "Antworten werden geprüft. Neue Themen erscheinen, sobald es fertig ist. Die Runs stehen in der Aktivität, Evals eingeschlossen.",
+    "checkStarted": "Antworten werden geprüft. Neue Themen erscheinen, sobald es fertig ist. Die Runs stehen in der Aktivität. Um sie zu finden, wählen Sie die Herkunft „System-Agents“.",
     "ungrouped": "{count, plural, =1 {1 Frage wartet} other {# Fragen warten}} auf die Gruppierung. Sie läuft alle 15 Minuten.",
     "questionCount": "{count, plural, =1 {Einmal gefragt} other {# Mal gefragt}}",
     "lastAsked": "Zuletzt {ago}",
@@ -32385,7 +32406,6 @@
     "recentEmpty": "Noch nichts ist von selbst gelaufen",
     "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
     "routineRun": "Routinelauf",
-    "watchRun": "Beobachtungsprüfung",
     "issue": {
       "routineStopped": "{name} hat sich nach wiederholten Fehlern selbst angehalten",
       "routineSetup": "{name} muss eingerichtet werden, bevor sie laufen kann",

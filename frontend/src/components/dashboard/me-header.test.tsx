@@ -10,9 +10,15 @@ const useUsageStatsMock = vi.fn();
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
-const others = vi.hoisted(() => ({
-  value: { review: 0, suites: 0, suggestions: 0, settled: true },
-}));
+const NOTHING = {
+  approvals: 0,
+  questions: 0,
+  suggestions: 0,
+  decidesAll: false,
+  runsToDecide: 0,
+  settled: true,
+};
+const others = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock("@/hooks/use-waiting-on-me", async (original) => ({
   ...(await original<typeof import("@/hooks/use-waiting-on-me")>()),
   useWaitingOnMe: () => others.value,
@@ -35,7 +41,7 @@ function mount(canRun = true) {
 
 beforeEach(() => {
   useUsageStatsMock.mockReset();
-  others.value = { review: 0, suites: 0, suggestions: 0, settled: true };
+  others.value = NOTHING;
   user = { full_name: "Kacper Włodarczyk", email: "kacper@example.com" };
 });
 
@@ -56,7 +62,8 @@ describe("partOfDay and firstName", () => {
 
 describe("the Me view's header", () => {
   it("greets the person by name and sums up their period", () => {
-    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 73, pending_approvals: 1 } });
+    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 73, pending_approvals: 0 } });
+    others.value = { ...NOTHING, approvals: 1 };
     mount();
 
     expect(screen.getByRole("heading")).toHaveTextContent(
@@ -68,6 +75,15 @@ describe("the Me view's header", () => {
       { from: PERIOD.from, to: PERIOD.to },
       { scope: "own", enabled: true },
     );
+  });
+
+  it("marks the last period's count, and not what waits now, while the next one loads", () => {
+    const usage = { total_runs: 73, pending_approvals: 1 };
+    useUsageStatsMock.mockReturnValue({ usage, isStale: true });
+    mount();
+
+    expect(screen.getByText(/73 times/).closest("[aria-busy='true']")).not.toBeNull();
+    expect(screen.getByText("1 action to approve").closest("[aria-busy='true']")).toBeNull();
   });
 
   it("greets without a name, and describes the page until the usage answers", () => {
@@ -112,7 +128,7 @@ describe("the Me view's header", () => {
 
   it("claims nothing waits only once every list it reads has answered", () => {
     useUsageStatsMock.mockReturnValue({ usage: { total_runs: 4, pending_approvals: 0 } });
-    others.value = { review: 0, suites: 0, suggestions: 0, settled: false };
+    others.value = { ...NOTHING, settled: false };
     mount();
 
     expect(screen.getByText(/4 times/)).toBeVisible();
@@ -121,10 +137,47 @@ describe("the Me view's header", () => {
 
   it("counts personal Inbox proposals without authoring or evaluation queues", () => {
     useUsageStatsMock.mockReturnValue({ usage: { total_runs: 16, pending_approvals: 0 } });
-    others.value = { review: 9, suites: 1, suggestions: 1, settled: true };
+    others.value = { ...NOTHING, review: 9, suites: 1, suggestions: 1 };
     mount();
 
     expect(screen.queryByText(/Nothing is waiting on you/)).toBeNull();
     expect(screen.getByText("1 suggestion in Inbox")).toBeVisible();
+  });
+
+  it("tells the person whose run waits that somebody else has to decide", () => {
+    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 3, pending_approvals: 1 } });
+    mount();
+
+    expect(screen.getByText(/3 times/).parentElement).toHaveTextContent(
+      /in this period\. 1 of your runs is waiting on someone's decision\.$/,
+    );
+    expect(screen.queryByText(/to approve/)).toBeNull();
+  });
+
+  it("names what the reader has to do before what others have to", () => {
+    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 3, pending_approvals: 2 } });
+    others.value = { ...NOTHING, questions: 1 };
+    mount();
+
+    expect(screen.getByText(/3 times/).parentElement).toHaveTextContent(
+      /You have 1 question to answer\. 2 of your runs are waiting on someone's decision\.$/,
+    );
+  });
+
+  it("does not say so to a reader who may release the run themselves", () => {
+    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 3, pending_approvals: 1 } });
+    others.value = { ...NOTHING, approvals: 1, decidesAll: true };
+    mount();
+
+    expect(screen.getByText("1 action to approve")).toBeVisible();
+    expect(screen.queryByText(/someone's decision/)).toBeNull();
+  });
+
+  it("does not say who has to decide before it knows what the reader may decide", () => {
+    useUsageStatsMock.mockReturnValue({ usage: { total_runs: 3, pending_approvals: 1 } });
+    others.value = { ...NOTHING, settled: false };
+    mount();
+
+    expect(screen.queryByText(/someone's decision/)).toBeNull();
   });
 });

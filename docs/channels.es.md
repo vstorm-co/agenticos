@@ -1,5 +1,5 @@
 ---
-source_sha: "06a177cc88be"
+source_sha: "655d733180e5"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -92,9 +92,9 @@ ese se cuenta por dirección como el del widget.
 
 La función está desactivada por defecto en cada vinculación. Un miembro con **Manage channels** la activa en **Availability → Chat apps → Configure** y elige un modelo de decisión independiente, instrucciones de enfoque, la observación de todos los canales accesibles al bot. Hay dos intervalos configurables: por defecto 20 minutos antes de mencionar al agente en la conversación y 1 minuto después. Las menciones directas siguen recibiendo respuesta inmediata. Sin mensajes humanos nuevos no se llama al modelo.
 
-El worker agrupa como máximo 20 mensajes de 2000 caracteres. Los recibos de entrega evitan duplicados durante siete días y las ventanas de referencia caducan tras siete días sin actividad. Las tareas sobreviven a reinicios, pero los análisis pagados y las respuestas nunca se reintentan automáticamente. Editar o desactivar la vinculación, retirar los permisos de la cuenta o responder a una mención directa invalida la participación pendiente. Activity registra por separado la decisión y la respuesta del agente y el coste de ambos, también en caso de error.
+El worker agrupa como máximo 20 mensajes de 2000 caracteres. Los recibos de entrega evitan duplicados durante siete días y las ventanas de referencia caducan tras siete días sin actividad. Las tareas sobreviven a reinicios, pero los análisis pagados y las respuestas nunca se reintentan automáticamente. Editar o desactivar la vinculación, retirar los permisos de la cuenta o responder a una mención directa invalida la participación pendiente. Activity registra por separado la decisión y la respuesta del agente y el coste de ambos, también en caso de error. La decisión es [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show), así que la lista la deja fuera hasta que eliges **Show them**.
 
-Las respuestas automáticas usan el modelo principal y las instrucciones del agente publicado, conservando su presupuesto, guardrails y búsqueda de herramientas.
+Las respuestas automáticas usan el modelo principal y las instrucciones del agente publicado, conservando su presupuesto, guardrails y búsqueda de herramientas. Una respuesta es para todos en el canal, así que no cuenta para el [límite de trabajo por iniciativa propia](governance.md#proactive-work) de ninguna persona: la detienen el presupuesto del agente y el de la organización.
 
 Solo pueden utilizar las cuentas MCP de organización vinculadas explícitamente al agente, dentro de las listas de herramientas permitidas por la conexión y la vinculación. Las conexiones personales, credenciales MCP de la plataforma y otras capacidades de acción no están disponibles. Se mantienen las reglas de aprobación MCP: una llamada que necesita aprobación se rechaza sin ejecutarla ni aparcar el flujo. El agente explica el siguiente paso y pide que una persona lo mencione en el hilo; el flujo normal usa entonces su identidad y los ajustes habituales de aprobación.
 
@@ -2838,7 +2838,7 @@ paquete de la app de Teams se fijan una vez por bot y quedan en inglés.
 
     Los comandos slash y contextuales de Discord también usan admisión duradera. Las credenciales de respuesta diferida se cifran con el almacén de la organización, se rotan con los identificadores de adjuntos y se restauran solo durante el enrutamiento. Los archivos de respuesta solicitados se guardan bajo la cuota y retención de archivos generados de la organización antes de confirmar la instantánea final; recuperarlos no repite herramientas. Las respuestas terminales vacías usan el aviso de estado en lugar del error interno. Una solicitud de parada se confirma en la base antes de anunciarla y prioriza la tarea principal activa del remitente frente a una pregunta lateral posterior ya completada. La importación del hilo excluye preguntas `/btw`.
 
-- **El remitente puede añadir contexto durante el run.** Antes de la siguiente petición al modelo, el worker consume hasta ocho añadidos de texto pendientes de la misma persona en el mismo hilo. Vuelve a comprobar acceso y guardrails de entrada. Los mensajes de otra persona, archivos, otros comandos y añadidos tardíos esperan su propio turno. Solo se incorporan mensajes dirigidos al bot; también funciona entre workers. `/status` y `/stop` (o `status` y `stop`) afectan únicamente al último run principal del remitente en ese hilo. Stop actúa antes de la siguiente petición al modelo; una acción en curso puede terminar. `/btw` utiliza un trabajo independiente y siempre se ejecuta sin herramientas, incluso cuando otro worker ejecuta el turno principal.
+- **El remitente puede añadir contexto durante el run.** Antes de la siguiente petición al modelo, el worker consume hasta ocho añadidos de texto pendientes de la misma persona en el mismo hilo. Vuelve a comprobar acceso y guardrails de entrada. El chat y el run en **Activity** muestran el añadido donde el agente lo leyó, con el nombre del miembro o de la cuenta de chat que lo envió. Los mensajes de otra persona, archivos, otros comandos y añadidos tardíos esperan su propio turno. Solo se incorporan mensajes dirigidos al bot; también funciona entre workers. `/status` y `/stop` (o `status` y `stop`) afectan únicamente al último run principal del remitente en ese hilo. Stop actúa antes de la siguiente petición al modelo; una acción en curso puede terminar. `/btw` utiliza un trabajo independiente y siempre se ejecuta sin herramientas, incluso cuando otro worker ejecuta el turno principal.
 
 - **Un botón que continúa un run espera su turno.** Una pulsación en Approve, Reject o una respuesta se confirma de inmediato, y el run continúa después en la misma cola que los mensajes del hilo: tras un turno que ya se esté ejecutando allí y antes de los mensajes enviados mientras continúa, que esperan en lugar de ser rechazados porque el espacio de trabajo de la conversación está ocupado. Una selección en una pregunta de opción múltiple no continúa nada y se acepta al momento. Un run rechazado mientras se prepara se registra como fallido enseguida, así que nunca bloquea el siguiente turno del hilo.
 
@@ -3070,6 +3070,12 @@ El diagnóstico de servicios personales incluye enlaces MCP y productos nativos 
     persona hablando sola. Vincularse después es lo que pone el hilo anterior
     delante de alguien, sin relleno hacia atrás: el turno apunta a la cuenta de chat
     y la cuenta gana una persona.
+
+    **El chat dice quién escribió cada mensaje.** Nombra a un miembro cuando el run
+    lo registró o, en una publicación que ningún run respondió, cuando la cuenta está
+    vinculada a un miembro activo de la organización. Cualquier otra cuenta conserva
+    el nombre que escribió su dueño, con la nota **Unverified**. «You» aparece solo
+    sobre tus propios mensajes.
 
     **La lista de `/chat` omite por defecto los hilos de canales.** `GET /conversations` acepta `hide_channels`, verdadero por defecto, para que la barra lateral no se llene de hilos en los que responde un bot; se siguen abriendo desde su enlace, y `hide_channels=false` los vuelve a listar.
 

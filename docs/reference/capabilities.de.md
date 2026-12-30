@@ -1,5 +1,5 @@
 ---
-source_sha: "5f275e3e8115"
+source_sha: "04e78bc617bb"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -4155,9 +4155,12 @@ auf 15 Sekunden, höchstens zwei Anfragen und 512 Ausgabetokens begrenzt. Es gib
 keine automatische Wiederholung. Beim Herunterfahren oder Verbindungsverlust
 können Vorschläge verloren gehen; die Antwort wird niemals durch einen Fehler ersetzt.
 
-Activity kennzeichnet den Hilfs-Run als **Nächste Schritte**. Er behält die
-Leseberechtigungen der ursprünglichen Unterhaltung und zählt zu deren Gesamtkosten,
-ohne sie als beschäftigt zu markieren oder ihren letzten Haupt-Run zu ersetzen.
+Der Hilfs-Run ist
+[Arbeit der Plattform](../governance.md#what-the-dashboards-aggregates-show): Aktivität
+lässt ihn aus, bis Sie über der Liste **Einblenden** oder die Oberfläche **Nächste
+Schritte** wählen. Er behält die Leseberechtigungen der ursprünglichen Unterhaltung und
+zählt zu deren Gesamtkosten, ohne sie als beschäftigt zu markieren oder ihren letzten
+Haupt-Run zu ersetzen.
 
 `suggest_next_steps` bleibt für Verlauf und bestehende Spec-Einstellungen die
 gespeicherte Identität der Schaltflächen; das Hauptmodell kann es nicht aufrufen.

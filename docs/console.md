@@ -311,7 +311,7 @@ may open. Everybody opens on **Me**:
 
 The personal Briefing aligns each title and source with its actions. Discover follows it directly. Recent visuals fit their images inside centered previews. Answered questions stop waiting when the server starts their admitted continuation. Clicking a dismissible toast closes it with a short exit; loading notices remain visible.
 
-Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include the reader’s tool approvals, parked chat questions and open Inbox proposals.
+Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include what **Inbox** holds for the reader: the approvals they may decide, unanswered questions and open proposals. When one of the reader’s own runs waits for somebody else, the greeting says so separately.
 
 The organization's view shows the cards that answer with data, grouped into
 bands. The rest - integrations, channels, routines, knowledge sync, departments,
@@ -322,6 +322,29 @@ members, sandboxes - wait in the catalog, one click away under **Customize**:
 | _(untitled, at the top)_ | The summary, runs over time and how they ended                                                                                                                |
 | **Needs attention**      | What is waiting: [approvals](governance.md#approvals), recent failures, budget headroom, your most recent [notifications](#the-bell)                          |
 | **Usage & cost**         | Which agents are used, spend, [voice minutes](#voice-calls), when the work happens, where runs come from, model mix, latency, answer quality, who is using it |
+
+**Runs on these cards are the work agents did**: chats and API calls, and also
+routines, watches, table columns and workflow steps. Evals are not counted. Neither is
+**platform work**: what the platform does for people on its own, such as preparing
+nightly suggestions, tidying their memory and proposing follow-up questions, and a
+watch's checks that found nothing. Both still cost money, so **Spend** names them beside
+the other parts of the bill.
+
+Failed platform work is not under recent failures, and it does not mark an agent as
+needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
+are the ones you started yourself, and the cost is everything done in your name.
+
+**Who is using it** lists the people who used an agent themselves, and when each of them
+last did. A name opens the runs it counts: the ones that person started. Under a person's
+cost it shows what platform work cost for them. A line below
+the list counts the people who used no agent but had work done for them, and what that
+work cost. It opens **Activity → Spend → By person**, which names them. The API gives the
+same figures: see
+[what the dashboard's aggregates show](governance.md#what-the-dashboards-aggregates-show).
+
+**Agents: adopted and forgotten** names the published agents that did no work in the
+period. It leaves out an agent that somebody's active watch runs on, and **AgenticOS**,
+which nightly suggestions are recorded under.
 
 **Approval outcomes** waits in the catalog, for whoever may view workflows. It shows how
 people decided the [approval steps](workflows.md#running-a-workflow) the period's
@@ -384,7 +407,9 @@ Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
 and recent agents first and searches names and descriptions.
 
-The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then waiting on somebody else, then stopped, then working, then thinking, then an answer you have not opened, then idle.
+
+Only your own runs count: chats you started, routines and watches you created, and work an agent delegated for you. [Platform work](governance.md#what-the-dashboards-aggregates-show), such as suggesting a follow-up question or tidying your memory, does not make an agent look busy, stopped or recently used. A watch's check shows while it runs, and one that found nothing leaves no trace here afterwards. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
@@ -412,7 +437,9 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is listed there only while it waits for a person's decision.
+
+**Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
 
 ## Routines and watches
 
@@ -498,7 +525,8 @@ With **Daily briefing & suggestions** on, the same briefing comes once a day
 even without findings, when there is something to say since the last one:
 
 - **Overnight** - how many of your routines, watches, triggers and schedules
-  finished, failed, or were stopped by a budget.
+  finished, failed, or were stopped by a budget. A watch's check that found nothing
+  is not counted.
 - **Waiting for you** - approvals, questions from agents, and runs that left a
   gated step in their answer for you to finish because nobody could approve it.
 - **New in your memory** - how many things your agents newly remembered about
@@ -650,7 +678,8 @@ marks, and the card then ticks them off as they run
 
 Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
-and when a form has been open, unfinished, for a minute.
+and when a form has been open, unfinished, for a minute. It does not mention
+platform work that failed.
 
 Before a model is connected, the Architect opens the same chat with a setup card. Somebody who may connect a model - `connections:manage` and `agents:edit`, and for the Architect also `org:settings` - is offered three ways: your own subscription, a provider key or a local model. Everybody else is told that an administrator connects one for the team and needs no key of their own, with a link to email the organization's owner, and their bubble does not ask them to connect anything.
 
@@ -907,9 +936,10 @@ If an assistant reply cannot be saved, the chat tells you to copy any text you n
 it sits in a queue above the composer and goes out when the run ends. Drag a
 queued message, or use its arrows, to change the order. **Send now** puts it into
 the running task instead - the agent reads it at its next step and adjusts course
-without starting over, and it appears in the conversation where it landed. A
-message carrying files always waits for the answer. Slack, Telegram and
-Mattermost keep their own behaviour, described in [Channels](channels.md).
+without starting over, and it appears in the conversation where it landed, under
+the name of the person who sent it. A message carrying files always waits for the
+answer. Slack, Telegram and Mattermost keep their own behaviour, described in
+[Channels](channels.md).
 
 **Leaving while it answers.** You do not have to wait for it. Close the tab, quit
 the app or open another conversation, and the agent finishes the answer on its
@@ -1461,7 +1491,7 @@ Open **Runs → RAG & summaries** to see model calls for indexing, search and em
 
 The same view lists metered conversation summaries. Only message counts are recorded for the exchange. Summary charges already count towards the run. Export CSV applies the period and operation filters across all pages and omits request and response content.
 
-**Activity** lists every run in the organization to a holder of `runs:view`:
+**Activity** lists the runs in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the
 platform's own agents at work. Who may read a run and its transcript does not
 change with the kind of run.
@@ -1473,9 +1503,35 @@ for the case generator. An agent answering an eval case is labelled **Eval**.
 Beside the label is a link to where that work is read: the Improve session, the
 eval run, the knowledge-gap topic or the dataset.
 
-The **Source** filter narrows the list to **Conversations**, **Improve and
-evals** or **System agents**. It starts on every source, so a link from a draft
-or a session to its run lands on a row the list shows.
+The **Source** filter narrows the list to one kind of work. It starts on every source,
+so a link from a draft or a session to its run lands on a row the list shows:
+
+- **Agent work** - what agents were asked for, including routines, workflows and tables.
+- **Started by a person** - the part of agent work that people started themselves. Choose
+  a person too, and the list holds what the dashboard counts as their use.
+- **Improve and evals** and **System agents** - the evals, and the platform's own agents.
+- **Platform work** - what the platform does for people on its own, and a watch's checks
+  that found nothing. See
+  [what counts as platform work](governance.md#what-the-dashboards-aggregates-show).
+
+Activity opens without platform work. If that leaves runs out, a line above the list says
+how many and what they cost: **Show them** adds them, and **Leave them out** hides them
+again. A `+` after the cost means at least that much: some of those runs could not be fully
+priced. The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing
+the filters or changing the period does not change it.
+
+A run that waits for a person's decision is always listed. The **Surface** column calls a
+run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**. Choosing
+the surface **Watch check** shows every check, and one that found nothing says **Nothing
+new**. The surface **Follow-ups** holds platform work alone.
+
+**Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
+what the agent's runs cost. An agent's month against its budget includes both, because
+the budget counts both.
+
+The page's address keeps the list's filters, the choice about platform work, the open
+tab and how **Spend** splits the cost, so a link you share opens the same view.
+`/runs?tab=spend&by=person`, for example, opens the cost by person.
 
 ### Partial answers { #partial-answers }
 
@@ -1486,6 +1542,10 @@ chat answer. Hover it for the reason (see
 Partial row for these; the completed shares in the Summary and Activity cards
 count clean completions only.
 
+The **Status** filter lists them alone under **Partial answers**, or beside the runs that
+failed under **Problems and partial answers**. The second is what **Recent failures** on
+the dashboard shows, and what its **See all** opens.
+
 ## What each area is for
 
 **Overview** (Dashboard), **Chat** and **Inbox** lead the sidebar. **Build & manage**
@@ -1494,9 +1554,9 @@ and Apps visible by default; Projects follow. Event sources is also linked from
 routine and workflow source pickers. Explicit organization-role and personal
 navigation choices still apply.
 
-**Knowledge** opens by default and holds Knowledge bases, Tables, Skills, Context
+**Knowledge** starts collapsed and holds Knowledge bases, Tables, Skills, Context
 and Documents. Its manually chosen open or closed state is remembered.
-**Monitoring** groups Activity and Background work and starts collapsed.
+**Monitoring** groups Activity and Background work and starts collapsed too.
 
 **Connections** (MCP servers, Channels, Remote agents, Vault, Sandboxes) and
 **Organization** (Organizations, Groups) remain collapsible and remember your

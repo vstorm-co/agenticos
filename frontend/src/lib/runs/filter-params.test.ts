@@ -4,11 +4,15 @@ import {
   activeFilterCount,
   DEFAULT_RUN_FILTERS,
   isNarrowed,
+  offersPlatformWork,
   parseRunFilters,
   parseRunsTab,
+  parseSpendFacet,
+  platformWorkParam,
   runFilterParams,
   runsHref,
   runStatusQuery,
+  showsPlatformWork,
   type RunFilters,
 } from "./filter-params";
 
@@ -95,11 +99,32 @@ describe("a link to a slice", () => {
     expect(runsHref({ tab: "runs" })).toBe("/runs");
   });
 
+  it("names the slice of the bill a card counts, and leaves the default one out", () => {
+    expect(runsHref({ tab: "spend", by: "person" })).toBe("/runs?tab=spend&by=person");
+    expect(runsHref({ tab: "spend", by: "agent" })).toBe("/runs?tab=spend");
+  });
+
   it("carries an agent and a sort where a card hands those over", () => {
     const href = runsHref({ period, agentId: "agent-1", sort: "duration" });
 
     expect(href).toContain("agent=agent-1");
     expect(href).toContain("sort=duration");
+  });
+
+  it("asks for the runs a person started where the card counts only those", () => {
+    const card = { userId: "user-1", agentId: "agent-1" };
+
+    expect(runsHref({ card, filters: { status: "failed" } })).toBe(
+      "/runs?status=failed&person=user-1&source=person&agent=agent-1",
+    );
+    // A card narrowed to an agent alone counts whatever that agent did for anybody.
+    expect(runsHref({ card: { agentId: "agent-1" } })).toBe("/runs?agent=agent-1");
+  });
+
+  it("opens the agent a row names, whatever the card is narrowed to", () => {
+    expect(runsHref({ card: { userId: "user-1" }, agentId: "agent-2" })).toBe(
+      "/runs?person=user-1&source=person&agent=agent-2",
+    );
   });
 
   it("is the plain runs page when nothing narrows it", () => {
@@ -128,6 +153,18 @@ describe("which tab a link opens", () => {
     expect(parseRunsTab("approvals", false)).toBe("runs");
     // And only that tab is gated - spend is not.
     expect(parseRunsTab("spend", false)).toBe("spend");
+  });
+});
+
+describe("which slice of the bill a link opens", () => {
+  it("reads back the slice it names", () => {
+    expect(parseSpendFacet("person")).toBe("person");
+    expect(parseSpendFacet(" key ")).toBe("key");
+  });
+
+  it("opens on the agents when nothing names one, or this build does not have it", () => {
+    expect(parseSpendFacet(null)).toBe("agent");
+    expect(parseSpendFacet("team")).toBe("agent");
   });
 });
 
@@ -170,5 +207,81 @@ describe("runStatusQuery", () => {
       const href = runsHref({ filters: { status } });
       expect(parseRunFilters(new URLSearchParams(href.split("?")[1])).status).toBe(status);
     }
+  });
+});
+
+describe("platform work in the list", () => {
+  it.each([
+    [null, "all", false],
+    ["show", "all", true],
+    ["hide", "all", false],
+    ["sideways", "all", false],
+    [null, "slack", false],
+    ["show", "slack", true],
+    [null, "proactive", true],
+    ["show", "proactive", true],
+    ["hide", "proactive", false],
+    ["sideways", "proactive", true],
+    [null, "watch_check", true],
+    ["hide", "watch_check", false],
+    [null, "channel_reply", false],
+    [null, "follow_ups", true],
+    ["hide", "follow_ups", true],
+  ])("reads background=%s on the surface %s as shown: %s", (background, surface, shown) => {
+    expect(showsPlatformWork(background, { surface, source: "all" })).toBe(shown);
+  });
+
+  it.each([
+    ["platform_work", null, true],
+    // Hidden there, it would leave an empty list.
+    ["platform_work", "hide", true],
+    ["conversation", null, false],
+  ] as const)(
+    "reads the source %s with background=%s as shown: %s",
+    (source, background, shown) => {
+      expect(showsPlatformWork(background, { surface: "all", source })).toBe(shown);
+    },
+  );
+
+  it.each([
+    [true, "all", "show"],
+    [false, "all", null],
+    [true, "proactive", "show"],
+    [false, "proactive", "hide"],
+    [true, "watch_check", "show"],
+    [false, "watch_check", "hide"],
+  ])("writes shown=%s on the surface %s as %s", (shown, surface, written) => {
+    const filters = { surface, source: "all" } as const;
+    expect(platformWorkParam(shown, filters)).toBe(written);
+    expect(showsPlatformWork(written, filters)).toBe(shown);
+    // The choice outlives the surface it was made on.
+    expect(showsPlatformWork(written, DEFAULT_RUN_FILTERS)).toBe(shown);
+  });
+
+  it.each([
+    [{}, true],
+    [{ surface: "proactive" }, true],
+    // An agent that failed, or one person's runs, may still sit beside platform work.
+    [{ status: "failed", userId: "user-1", rated: "down" }, true],
+    [{ surface: "follow_ups" }, false],
+    [{ surface: "slack" }, false],
+    [{ surface: "watch_check" }, true],
+    [{ surface: "channel_reply" }, false],
+    [{ source: "platform_work" }, false],
+    [{ source: "conversation" }, false],
+    [{ source: "evaluation", surface: "proactive" }, false],
+    [{ source: "system" }, false],
+  ] satisfies [Partial<RunFilters>, boolean][])(
+    "offers a choice under %j: %s",
+    (filters, offered) => {
+      expect(offersPlatformWork({ ...DEFAULT_RUN_FILTERS, ...filters })).toBe(offered);
+    },
+  );
+
+  it("travels in a link beside the slice it belongs to, and only when named", () => {
+    expect(runsHref({ filters: { surface: "proactive" }, background: "hide" })).toBe(
+      "/runs?surface=proactive&background=hide",
+    );
+    expect(runsHref({ filters: { surface: "proactive" } })).toBe("/runs?surface=proactive");
   });
 });

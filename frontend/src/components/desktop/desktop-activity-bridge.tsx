@@ -47,7 +47,9 @@ export function DesktopActivityBridge() {
               : "approval",
           { agent: agents.find((a) => a.id === run.agent_id)?.name ?? t("agent") },
         ),
-        path: run.conversation_id ? `/chat?id=${run.conversation_id}` : `/runs/${run.id}`,
+        path: run.conversation_id
+          ? `/chat?id=${run.conversation_id}`
+          : `${ROUTES.RUNS}?run=${run.id}`,
         stop_conversation:
           run.conversation_id && working[run.conversation_id] && !handed[run.conversation_id]
             ? run.conversation_id

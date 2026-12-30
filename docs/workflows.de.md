@@ -1,5 +1,5 @@
 ---
-source_sha: "0a9db283815a"
+source_sha: "05dacfb995cc"
 ---
 
 # Workflows { #workflows }
@@ -581,6 +581,13 @@ Lauf nicht starten kann - zu viel Arbeit in Bearbeitung, das Monatsbudget aufgeb
 Änderung von Prompt, Modell oder Anweisungen aus. Ein Schritt hält bis zu 50 Fälle,
 und sie auszuführen braucht `workflows:edit`, wie das Testen des Drafts.
 
+Diese Läufe messen den Schritt, sie sind also niemandes Nutzung eines Agents. Das
+Dashboard rechnet ihre Kosten zu den Evals, und die Aktivität führt sie unter **Improve
+und Evals** (Improve and evals) und als Test-Runs. Niemand bekommt für jeden Lauf, der
+endet oder fehlschlägt, eine eigene Meldung, aber eine Bitte um Freigabe oder Antwort
+kommt weiterhin an. Ein so ausgeführter Agent kann niemanden anrufen. **Schritt testen**
+(Test step) bleibt die Nutzung der Person, die darauf geklickt hat.
+
 ### Katalogagenten { #an-agent-configured-in-the-step }
 
 **Agent ausführen** (Run an agent) wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden, oder **Immer die Live-Version**. Eine fixierte Version ist unveränderlich: Ein veröffentlichter Workflow führt sie weiter aus. **Immer die Live-Version** führt die Version aus, die beim Ausführen des Schritts live ist, also die, die die Standardumgebung des Agents bedient. Kann diese Version nicht laufen, schlägt der Schritt mit dem Grund fehl und greift nie auf eine ältere zurück. Die Run-Karte zeigt „live (v4)“, die Version, die geantwortet hat. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
@@ -1083,7 +1090,9 @@ Ein laufender Run aktualisiert sich alle paar Sekunden. **Run abbrechen** verhin
 Das Abbrechen stoppt auch einen Agent, der gerade arbeitet. Innerhalb weniger Sekunden
 bricht sein Worker den Agent und dessen laufende MCP-Anfrage ab, und es beginnt keine
 weitere Modellanfrage und kein weiterer Tool-Aufruf. Nach höchstens 30 Sekunden zum
-Aufräumen werden der Schritt und der Run des Agents mit ihren Kosten abgeschlossen. Um nur
+Aufräumen werden der Schritt und der Run des Agents mit ihren Kosten abgeschlossen.
+
+Um nur
 den Agent eines Schritts zu stoppen und den Run weiterlaufen zu lassen, wählen Sie bei
 diesem Schritt **Agent stoppen** oder rufen Sie
 `POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop` auf. Dafür gilt derselbe Zugriff wie für

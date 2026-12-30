@@ -13,7 +13,6 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -44,8 +43,11 @@ from app.repositories.conversation import PersonRequest
 from app.schemas.conversation import MessageCreate
 from app.services.conversation import ConversationService
 from app.services.proactive._nightly import NightlyLook
+from app.services.proactive._thinker import ProactiveThinker
+from app.services.spend import organization_spend_since
 from tests.history_fixtures import CHECKPOINT_PROVENANCE as _PROVENANCE
 from tests.history_fixtures import stored_checkpoint as _checkpoint
+from tests.test_proactive import _Request
 
 pytestmark = pytest.mark.anyio
 
@@ -135,6 +137,7 @@ async def _run(
     cost: str,
     started_at=_NOW,
     system_role: str | None = None,
+    **columns: object,
 ) -> None:
     db.add(
         AgentRun(
@@ -147,6 +150,7 @@ async def _run(
             system_role=system_role,
             started_at=started_at,
             cost_usd=Decimal(cost),
+            **columns,
         )
     )
     await db.flush()
@@ -323,6 +327,50 @@ class TestBackgroundSpend:
             await agent_run_repo.last_nightly_run_at(db, organization_id=org.id, user_id=user.id)
             == _NOW
         )
+
+    async def test_an_agents_own_channel_replies_do_not_spend_the_limit_of_whoever_enabled_them(
+        self, db
+    ) -> None:
+        """The person's look and watches go on; the organization's bill still has every dollar.
+
+        `exposure_id` is empty on these replies, as deleting the channel's binding leaves it.
+        """
+        user = await _person(db)
+        org = await _organization(db, user)
+        await _turned_on(db, org)
+        org.proactive_watches_enabled = True
+        agent = await _agent(db, org)
+        ctx = AuthContext(user_id=user.id, organization_id=org.id, role="member")
+        proactive = RunSurface.PROACTIVE
+        watch = {
+            "routine_kind": "watch",
+            "routine_origin_id": uuid.uuid4(),
+            "routine_policy": {"approved_sources": []},
+        }
+        await _run(db, org, agent, user, surface=proactive, cost="0.05", system_role=DAILY_BRIEFING)
+        await _run(db, org, agent, user, surface=proactive, cost="0.10", **watch)
+        await _run(
+            db,
+            org,
+            agent,
+            user,
+            surface=proactive,
+            cost="9",
+            initiated_by_publisher_fallback=True,
+        )
+        since = _NOW - timedelta(days=1)
+
+        assert await agent_run_repo.proactive_spend_since(
+            db, organization_id=org.id, user_id=user.id, since=since
+        ) == Decimal("0.15")
+        assert await organization_spend_since(db, org.id, since) == Decimal("9.15")
+        thinker = ProactiveThinker(db)
+        assert await thinker.allowance(ctx, "nightly") == org.proactive_model_profile_id
+        assert await thinker.allowance(ctx, "watches") == org.proactive_model_profile_id
+
+        await _run(db, org, agent, user, surface=proactive, cost="1", **watch)
+
+        assert await thinker.allowance(ctx, "nightly") is None
 
     async def test_nobody_looked_at_yet_has_no_last_look(self, db) -> None:
         user = await _person(db)
@@ -1524,7 +1572,15 @@ class TestTheMorningBriefing:
         ran(RunStatus.FAILED)
         ran(RunStatus.LOOP_STOPPED)
         ran(RunStatus.BUDGET_EXCEEDED)
-        # Not the night's: a chat, before the last briefing, a test, someone else's.
+        watch = {
+            "surface": RunSurface.PROACTIVE.value,
+            "routine_kind": "watch",
+            "routine_policy": {},
+        }
+        ran(RunStatus.COMPLETED, routine_origin_id=uuid.uuid4(), **watch)
+        # Not the night's: a watch with nothing new, a chat, before the last briefing, a
+        # test, someone else's.
+        ran(RunStatus.COMPLETED, routine_origin_id=uuid.uuid4(), found_nothing=True, **watch)
         ran(RunStatus.FAILED, surface=RunSurface.WEB.value)
         ran(RunStatus.FAILED, ended_at=since - timedelta(minutes=1))
         ran(RunStatus.FAILED, is_test=True)
@@ -1537,7 +1593,7 @@ class TestTheMorningBriefing:
             db, organization_id=org.id, user_id=person.id, since=since
         )
         assert night == agent_run_repo.Overnight(
-            finished=3, failed=2, budget_stopped=1, held_back=1
+            finished=4, failed=2, budget_stopped=1, held_back=1
         )
         assert (
             await agent_run_repo.count_unanswered_runs(
@@ -1590,7 +1646,6 @@ async def test_proactive_heartbeat_and_cancelled_usage_survive_the_job_rollback(
     db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.services import run_heartbeat as heartbeat
-    from app.services.proactive._thinker import ProactiveThinker
 
     user = await _person(db)
     organization = await _organization(db, user)
@@ -1614,14 +1669,7 @@ async def test_proactive_heartbeat_and_cancelled_usage_survive_the_job_rollback(
         await asyncio.Event().wait()
         return "unreachable"
 
-    request = SimpleNamespace(
-        build=TestModel,
-        label="Test",
-        model="test",
-        provider="test",
-        secret_id=None,
-        params={},
-    )
+    request = _Request(TestModel, label="Test", model="test", provider="test")
     with (
         patch.object(ProactiveThinker, "allowance", AsyncMock(return_value=uuid.uuid4())),
         patch(
@@ -1695,7 +1743,6 @@ async def test_a_failed_proactive_run_is_not_an_unknown_use_of_its_agents_skills
 
     from app.db.models.skill import Skill
     from app.repositories import skill_usage_repo
-    from app.services.proactive._thinker import ProactiveThinker
 
     user = await _person(db)
     organization = await _organization(db, user)
@@ -1718,14 +1765,7 @@ async def test_a_failed_proactive_run_is_not_an_unknown_use_of_its_agents_skills
     def broken(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         raise UnexpectedModelBehavior("The provider answered nonsense")
 
-    request = SimpleNamespace(
-        build=lambda: FunctionModel(broken),
-        params={},
-        label="Test",
-        model="test",
-        provider="test",
-        secret_id=None,
-    )
+    request = _Request(lambda: FunctionModel(broken), label="Test", model="test", provider="test")
     with (
         patch.object(ProactiveThinker, "allowance", AsyncMock(return_value=uuid.uuid4())),
         patch(

@@ -1,5 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
+import { cn } from "@/lib/utils";
+
 /** How long a dashboard card's answer is reused before a look at the page asks again. */
 export const DASHBOARD_STALE_MS = 30 * 60 * 1000;
 
@@ -26,7 +28,20 @@ export const DASHBOARD_FRESHNESS = {
   // ten cards drop to skeletons at once - the page blanks, reflows, and comes
   // back. That is the "skeleton flash on refetch" every dashboard guide names,
   // and the fix is the same everywhere: keep the previous render, mark it as
-  // stale, swap the numbers when they arrive. `UsageBody` dims what it is
-  // holding so the staleness is visible rather than silently wrong.
+  // stale, swap the numbers when they arrive. `heldFigures` is that mark.
   placeholderData: keepPreviousData,
 } as const;
+
+/**
+ * What marks figures as the last window's while the next one's are on their way.
+ *
+ * Dimmed, so the numbers on screen are visibly the ones being replaced, and
+ * `aria-busy` for a screen reader, which cannot see the opacity. For the figures
+ * alone: the control that picks the window has to stay within reach.
+ */
+export function heldFigures(isStale: boolean, className?: string) {
+  return {
+    "aria-busy": isStale || undefined,
+    className: cn("transition-opacity", className, isStale && "pointer-events-none opacity-50"),
+  };
+}

@@ -139,6 +139,25 @@ async def test_a_failure_older_than_a_day_or_somebody_elses_is_not_raised(db) ->
     assert signals.failed_run_id is None
 
 
+async def test_a_routines_failure_is_raised_and_the_platforms_own_is_not(db) -> None:
+    org, owner = await _org(db)
+    agent = await _agent(db, org, owner)
+    routine = await _run(
+        db,
+        org,
+        agent,
+        owner,
+        surface=RunSurface.SCHEDULE.value,
+        started_at=datetime.now(UTC) - timedelta(hours=3),
+    )
+    for surface in (RunSurface.FOLLOW_UPS, RunSurface.PROACTIVE):
+        await _run(db, org, agent, owner, surface=surface.value)
+
+    signals = await AssistantService(db).signals(_ctx(org, owner))
+
+    assert signals.failed_run_id == routine.id
+
+
 async def test_a_viewer_hears_only_what_their_pages_would_show(db) -> None:
     """No `approvals:decide`, no `runs:view`, and agents only where shared: a
     private agent of the owner's is not one the viewer can see."""

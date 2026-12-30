@@ -1,5 +1,5 @@
 ---
-source_sha: "0a9db283815a"
+source_sha: "05dacfb995cc"
 ---
 
 # Workflows { #workflows }
@@ -558,6 +558,13 @@ como no superado con el motivo. Prueba los casos tras cambiar el prompt, el mode
 las instrucciones. Un paso admite hasta 50 casos, y probarlos requiere
 `workflows:edit`, como probar el borrador.
 
+Estas ejecuciones miden el paso, así que no son el uso de un agente por parte de nadie.
+El dashboard suma su coste a los evals, y Activity las muestra en **Improve and evals** y
+como runs de prueba. Nadie recibe un aviso por cada ejecución que termina o falla, pero
+la petición de una aprobación o de una respuesta sigue llegando. Un agente probado así
+no puede llamar a nadie por teléfono. **Test step** sigue siendo el uso de la persona
+que lo pulsó.
+
 ### Agentes del catálogo { #an-agent-configured-in-the-step }
 
 **Run an agent** selecciona un agente publicado del catálogo y fija su versión publicada actual. Puede elegir una versión anterior, o **Always the live version**. Una versión fijada es inmutable: un workflow publicado sigue ejecutándola. **Always the live version** ejecuta la versión que esté live cuando se ejecuta el paso, la que sirve el entorno predeterminado del agente. Si esa versión no puede ejecutarse, el paso falla con el motivo y nunca recurre a una anterior. La tarjeta del run muestra «live (v4)», la versión que respondió. **Use published version** completa una versión ausente antes de probar. Cree y edite agentes en Agent Builder.
@@ -1025,7 +1032,9 @@ Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se
 Cancelar también detiene a un agent que está trabajando. En pocos segundos su worker cancela
 el agent y su solicitud MCP en curso, y no empieza ninguna otra solicitud al modelo ni
 llamada a una herramienta. Tras un máximo de 30 segundos de limpieza, el paso y el run del
-agent se cierran con lo que gastaron. Para detener solo el agent de un paso y dejar que el
+agent se cierran con lo que gastaron.
+
+Para detener solo el agent de un paso y dejar que el
 run continúe, elige **Stop agent** en ese paso o llama a
 `POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`, con el mismo acceso que **Cancelar run**.
 El paso falla con `AGENT_STOPPED` y no se reintenta: se ejecuta su ruta de error o el run

@@ -17,6 +17,7 @@ keep in step, and the ordering is only true if there is one.
 """
 
 from dataclasses import dataclass, field
+from uuid import UUID
 
 from app.schemas.conversation import MessageFileSource, MessagePart
 
@@ -94,12 +95,19 @@ class TurnTimeline:
             MessagePart(type="ask_user", question=question, answer=answer, asked_by=asked_by)
         )
 
-    def add_steer(self, text: str) -> None:
-        """Record what the person added mid-run, where it reached the model (#2087).
+    def add_steer(self, text: str, *, author: UUID, name: str | None = None) -> None:
+        """Record what a person added mid-run, where it reached the model (#2087).
 
         Never coalesced: two corrections are two moments in the turn.
+
+        Args:
+            text: Their words.
+            author: Who wrote them.
+            name: What the model was told to call them, for somebody else in the room.
         """
-        self.parts.append(MessagePart(type="steer", text=text))
+        self.parts.append(
+            MessagePart(type="steer", text=text, author_user_id=author, author_name=name)
+        )
 
     def mark(self) -> TimelineMark:
         """Where the turn stands now, for `rewind` to return to."""

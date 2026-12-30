@@ -23,11 +23,13 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
 import { RunTimeline } from "@/components/runs/run-timeline";
+import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -180,16 +182,22 @@ export function FocusedRun({
   // false while a failure for *this* one is already known - and the held row
   // would otherwise be drawn as though it were the answer to the id in the URL.
   if (error) {
-    // The two reasons do not read the same. A run that is gone - or in another
+    // The reasons do not read the same. A run that is gone - or in another
     // tenant, which the API answers identically and on purpose - is a fact about
-    // the link. Anything else is a fact about the request, and saying "no such
-    // run" for a refused permission sends somebody looking for a run that is
-    // there.
+    // the link. A refused permission is a fact about the reader: "no such run"
+    // would send them looking for a run that is there, and a retry never helps.
+    // Anything else is a fact about the request.
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         {unavailableHeader}
         {error instanceof ApiError && error.status === 404 ? (
           <EmptyState icon={Activity} title={t("noSuchRun")} description={t("theRunNamedIn")} />
+        ) : error instanceof ApiError && error.status === 403 ? (
+          <EmptyState
+            icon={Activity}
+            title={t("noAccessToRuns")}
+            description={t("runNeedsPermission")}
+          />
         ) : (
           <ErrorState
             title={t("runCouldNotBeRead")}
@@ -237,6 +245,7 @@ export function FocusedRun({
             {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
             <RunStatusBadge status={run.status} />
             <PartialBadge reason={run.partial_reason} status={run.status} />
+            <NothingNewBadge foundNothing={run.found_nothing} />
             {run.eval_case && (
               <Link
                 href={evalCaseHref(run.eval_case)}
@@ -312,8 +321,8 @@ export function FocusedRun({
           )}
         >
           <span className="flex items-center gap-1.5">
-            <SurfaceIcon surface={run.surface} />
-            {surfaceLabel(run.surface, t)}
+            <SurfaceIcon surface={run.surface_name} />
+            {surfaceLabel(run.surface_name, t)}
             <ModalityBadge modality={run.modality} />
           </span>
           <span className="flex items-center gap-1.5">
@@ -351,11 +360,7 @@ export function FocusedRun({
           )}
           <Fact label={t("cost")}>
             {formatMoney(run.cost_usd, locale)}
-            {run.cost_is_partial && (
-              <span className="text-muted-foreground" title={t("modelRunHadNo")}>
-                {" +"}
-              </span>
-            )}
+            {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
           </Fact>
           <Fact label={t("took")}>{formatRunDuration(run.started_at, run.ended_at, locale)}</Fact>
         </dl>
@@ -513,6 +518,7 @@ function AgentIdentity({ agentId }: { agentId: string }) {
           agentId={agentId}
           slug={agent.slug}
           hasAvatar={agent.has_avatar ?? false}
+          colorSlot={agent.avatar_color}
           size="sm"
         />
       </span>

@@ -21,7 +21,7 @@ are contracts, not rows, and the page names each as evidence to obtain.
 import asyncio
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -68,6 +68,7 @@ from app.db.models.user import User
 from app.db.models.visual import Visual
 from app.db.models.workflow_file import WorkflowFile
 from app.db.session import get_db_context
+from app.schemas.model_profile import MemberAssertion
 from app.services.rag_scratch import SCRATCH_DIRECTORY
 
 # Every column holding a path under `MEDIA_DIR`. The unreferenced-file scan is
@@ -327,6 +328,17 @@ def _settings_section() -> Section:
     )
 
 
+def _members_told(stored: Mapping[str, object] | None) -> str:
+    """Who each member is, as a profile that asserts its members tells its gateway."""
+    if stored is None:
+        return ""
+    assertion = MemberAssertion.model_validate(stored)
+    told = "platform id" if assertion.subject == "user_id" else "OIDC subject"
+    if assertion.include_email:
+        told += " and email"
+    return f"told who each member is: {told}"
+
+
 async def _model_destinations(db: AsyncSession) -> Section:
     """Every provider and endpoint an agent's model call can reach."""
     result = await db.execute(
@@ -336,6 +348,7 @@ async def _model_destinations(db: AsyncSession) -> Section:
             ModelProfile.provider,
             ModelProfile.model,
             ModelProfile.base_url,
+            ModelProfile.member_assertion,
         )
         .join(Organization, Organization.id == ModelProfile.organization_id)
         .order_by(Organization.name, ModelProfile.label)
@@ -347,18 +360,31 @@ async def _model_destinations(db: AsyncSession) -> Section:
             provider,
             model,
             base_url or "provider default",
-            # A custom `base_url` is refused without a host or with credentials
-            # in it, but plain HTTP is accepted so an Ollama or a gateway on the
-            # deployment's own network works. Off that network it sends the
-            # prompt and the key in clear, so each one here is a question for
-            # the review rather than a finding on its own.
-            "plain HTTP" if (base_url or "").startswith("http://") else "",
+            "; ".join(
+                note
+                for note in (
+                    # A custom `base_url` is refused without a host or with
+                    # credentials in it, but plain HTTP is accepted so an Ollama
+                    # or a gateway on the deployment's own network works. Off
+                    # that network it sends the prompt and the key in clear, so
+                    # each one here is a question for the review rather than a
+                    # finding on its own.
+                    "plain HTTP" if (base_url or "").startswith("http://") else "",
+                    # Personal data on every request, beside the prompt: the
+                    # gateway learns who each member is, not only what they ask.
+                    _members_told(member_assertion),
+                )
+                if note
+            ),
         ]
-        for org, label, provider, model, base_url in result.all()
+        for org, label, provider, model, base_url, member_assertion in result.all()
     ]
     return Section(
         title="Model destinations",
-        note="Where prompts, attachments, retrieved chunks and tool results go.",
+        note=(
+            "Where prompts, attachments, retrieved chunks and tool results go, and which "
+            "endpoints are also told who each member is."
+        ),
         headers=("Organization", "Profile", "Provider", "Model", "Endpoint", "Note"),
         rows=rows,
     )

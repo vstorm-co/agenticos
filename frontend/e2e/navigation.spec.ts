@@ -74,6 +74,7 @@ const DASHBOARD_PAGES: {
       page
         .getByRole("columnheader", { name: "Started" })
         .or(page.getByText("No runs in this window"))
+        .or(page.getByText("Only platform work ran here"))
         .first(),
   },
   {

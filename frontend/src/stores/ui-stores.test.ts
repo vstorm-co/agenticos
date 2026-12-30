@@ -69,7 +69,6 @@ describe("the two sidebars", () => {
       isCollapsed: true,
       chatNavigationExpanded: false,
       openGroups: [],
-      closedGroups: [],
     });
     useSidebarStore.getState().toggleGroup("connections");
     useSidebarStore.getState().toggleChatNavigation();
@@ -83,7 +82,6 @@ describe("the two sidebars", () => {
       isCollapsed: true,
       chatNavigationExpanded: true,
       openGroups: ["connections"],
-      closedGroups: [],
     });
 
     useSidebarStore.getState().toggleGroup("connections");
@@ -390,45 +388,28 @@ describe("useChatBandsStore", () => {
   });
 });
 
-it("remembers an explicit knowledge closure across reloads and lets it reopen", async () => {
-  useSidebarStore.setState({ openGroups: ["connections"], closedGroups: [] });
-  useSidebarStore.getState().toggleGroup("knowledge");
-  expect(useSidebarStore.getState().closedGroups).toEqual(["knowledge"]);
-  const saved = window.localStorage.getItem("agenticos.sidebar");
-  if (saved === null) throw new Error("Sidebar preferences were not persisted");
-  useSidebarStore.setState({ closedGroups: [] });
-  window.localStorage.setItem("agenticos.sidebar", saved);
-  await useSidebarStore.persist.rehydrate();
-  expect(useSidebarStore.getState().closedGroups).toEqual(["knowledge"]);
-  expect(useSidebarStore.getState().openGroups).toEqual(["connections"]);
-  useSidebarStore.getState().toggleGroup("knowledge");
-  expect(useSidebarStore.getState().closedGroups).toEqual([]);
-  expect(useSidebarStore.getState().openGroups).toEqual(["connections", "knowledge"]);
-});
+it.each(["knowledge", "connections", "monitoring"])(
+  "opens %s on the first click and folds it on the second",
+  (group) => {
+    useSidebarStore.setState({ openGroups: [] });
+    useSidebarStore.getState().toggleGroup(group);
+    expect(useSidebarStore.getState().openGroups).toEqual([group]);
+    useSidebarStore.getState().toggleGroup(group);
+    expect(useSidebarStore.getState().openGroups).toEqual([]);
+  },
+);
 
-it("retains older connection preferences when explicit closures are not stored yet", async () => {
-  useSidebarStore.setState({ closedGroups: [] });
+it.each([
+  ["opened", ["connections", "knowledge"], []],
+  ["closed", ["connections"], ["knowledge"]],
+])("keeps a group that somebody %s as they left it", async (_choice, openGroups, closedGroups) => {
   window.localStorage.setItem(
     "agenticos.sidebar",
-    JSON.stringify({
-      state: { isCollapsed: true, openGroups: ["connections", "organization"] },
-      version: 0,
-    }),
+    JSON.stringify({ state: { isCollapsed: true, openGroups, closedGroups }, version: 0 }),
   );
   await useSidebarStore.persist.rehydrate();
-  expect(useSidebarStore.getState().openGroups).toEqual(["connections", "organization"]);
-  expect(useSidebarStore.getState().closedGroups).toEqual([]);
+  expect(useSidebarStore.getState().openGroups).toEqual(openGroups);
   expect(useSidebarStore.getState().isCollapsed).toBe(true);
-});
-
-it("can close an explicitly opened sidebar group without duplicating stored preferences", () => {
-  useSidebarStore.setState({ openGroups: ["connections"], closedGroups: ["organization"] });
-  useSidebarStore.getState().toggleGroup("connections");
-  expect(useSidebarStore.getState().openGroups).toEqual([]);
-  expect(useSidebarStore.getState().closedGroups).toEqual(["organization", "connections"]);
-  useSidebarStore.getState().toggleGroup("connections");
-  expect(useSidebarStore.getState().openGroups).toEqual(["connections"]);
-  expect(useSidebarStore.getState().closedGroups).toEqual(["organization"]);
 });
 
 it("toggles one browser panel while explicit tab selection remains idempotent", () => {

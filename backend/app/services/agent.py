@@ -495,6 +495,7 @@ async def persist_assistant_turn(
     mcp_origins: Mapping[str, UUID] | None = None,
     draft_tools: Collection[str] = (),
     reply_to_message_id: UUID | None = None,
+    impersonated: bool = False,
 ) -> str | None:
     """Persist the assistant message and any tool calls. Returns the saved message id.
 
@@ -546,6 +547,9 @@ async def persist_assistant_turn(
 
     `reply_to_message_id` is the room's thread the turn was asked in, so the
     answer is read in that thread rather than in the room's own line (#3902).
+
+    `impersonated` says an administrator ran the turn as this person, for the
+    suggestions made after the answer.
     """
     try:
         async with get_db_context() as db:
@@ -567,6 +571,7 @@ async def persist_assistant_turn(
                 UUID(conversation_id),
                 organization_id=organization_id,
                 run_id=run_id,
+                impersonated=impersonated,
                 data=MessageCreate(
                     role="assistant",
                     content=output,
