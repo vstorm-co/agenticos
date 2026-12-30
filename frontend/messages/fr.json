@@ -9883,6 +9883,8 @@
       "retainedMonthlySpend": "Inclut {amount} pour les exécutions supprimées sur des mois entiers. Le coût de la période peut être inférieur.",
       "spendWindow": "Dépense",
       "spentOnNobodyListed": "{amount} de la dépense ci-dessus ne concernent personne dans ce tableau : par exemple les évals, les améliorations, l’indexation et les runs de personnes sans compte.",
+      "spentOnNobodyListedInGroup": "{amount} de la dépense ci-dessus ne concernent personne dans ce tableau : par exemple les évals et les améliorations.",
+      "nobodyInGroupUsedAnAgent": "Personne dans ce groupe n’a utilisé d’agent sur cette période",
       "started": "Démarré",
       "status": "Statut",
       "statusFilter": "Filtrer par statut",
@@ -16415,7 +16417,7 @@
     "exportCsv": "Exporter en CSV",
     "noCapSpent": "dépensés ce mois-ci - aucun plafond mensuel",
     "ofCap": "sur le plafond mensuel de {cap} - {left} restants",
-    "spendLeavesOut": "Ce montant ne comprend pas les routines ni les veilles, car le budget mensuel ne les limite pas.",
+    "spendLeavesOut": "Ce montant ne comprend ni les routines, ni les veilles, ni l’essentiel du travail de la plateforme, car le budget mensuel ne les limite pas.",
     "quality": {
       "title": "Qualité des réponses",
       "ratingCount": "{count, plural, =0 {Aucune note} =1 {1 note} other {# notes}} · 30 jours",
@@ -32983,7 +32985,7 @@
       "routineFailing": "{name} a échoué à sa dernière exécution",
       "watchStopped": "La veille {name} est arrêtée",
       "watchFailing": "La veille {name} a échoué à sa dernière vérification",
-      "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
+      "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème au cours des 7 derniers jours"
     }
   },
   "moderation": {

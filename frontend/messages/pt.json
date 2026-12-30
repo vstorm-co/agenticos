@@ -9883,6 +9883,8 @@
       "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
       "spentOnNobodyListed": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações, melhorias, indexação e execuções de pessoas sem conta.",
+      "spentOnNobodyListedInGroup": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações e melhorias.",
+      "nobodyInGroupUsedAnAgent": "Ninguém deste grupo usou um agente neste período",
       "started": "Iniciada",
       "status": "Status",
       "statusFilter": "Filtrar por status",
@@ -16416,7 +16418,7 @@
     "exportCsv": "Exportar CSV",
     "noCapSpent": "gastos neste mês - sem limite mensal",
     "ofCap": "de {cap} de limite mensal - restam {left}",
-    "spendLeavesOut": "Este valor não inclui rotinas nem monitoramentos, porque o orçamento mensal não os limita.",
+    "spendLeavesOut": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma, porque o orçamento mensal não os limita.",
     "quality": {
       "title": "Qualidade das respostas",
       "ratingCount": "{count, plural, =0 {Nenhuma avaliação} =1 {1 avaliação} other {# avaliações}} · últimos 30 dias",
@@ -32984,7 +32986,7 @@
       "routineFailing": "{name} falhou na última execução",
       "watchStopped": "O monitoramento {name} está parado",
       "watchFailing": "O monitoramento {name} falhou na última verificação",
-      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
+      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nos últimos 7 dias"
     }
   },
   "moderation": {

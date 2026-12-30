@@ -321,7 +321,7 @@ describe("the per-person spend breakdown", () => {
 
     render(<SpendByPerson from="2026-07-08" to="2026-08-07" groupId="group-1" />, { wrapper });
 
-    expect(await screen.findByText("pages.runs.noRunsInWindow")).toBeVisible();
+    expect(await screen.findByText("pages.runs.nobodyInGroupUsedAnAgent")).toBeVisible();
     expect(screen.queryByText("pages.runs.nobodyHasRunAnything")).toBeNull();
   });
 });

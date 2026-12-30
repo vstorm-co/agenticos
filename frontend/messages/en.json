@@ -9998,6 +9998,8 @@
       "retainedMonthlySpend": "Includes {amount} for deleted runs across whole months. The selected period may cost less.",
       "spendWindow": "Spend",
       "spentOnNobodyListed": "{amount} of the spend above belongs to nobody in this table, for example evals, improvements, indexing and runs of people without an account.",
+      "spentOnNobodyListedInGroup": "{amount} of the spend above belongs to nobody in this table, for example evals and improvements.",
+      "nobodyInGroupUsedAnAgent": "Nobody in this group used an agent in this window",
       "started": "Started",
       "status": "Status",
       "statusFilter": "Filter by status",
@@ -16532,7 +16534,7 @@
     "exportCsv": "Export CSV",
     "noCapSpent": "spent this month - no monthly cap",
     "ofCap": "of the {cap} monthly cap - {left} left",
-    "spendLeavesOut": "This figure leaves out routines and watches, because the monthly budget does not limit them.",
+    "spendLeavesOut": "This figure leaves out routines, watches and most platform work, because the monthly budget does not limit them.",
     "quality": {
       "title": "Answer quality",
       "ratingCount": "{count, plural, =0 {No ratings} =1 {1 rating} other {# ratings}} · 30 days",
@@ -33100,7 +33102,7 @@
       "routineFailing": "{name} failed on its last run",
       "watchStopped": "Watch {name} has stopped",
       "watchFailing": "Watch {name} failed on its last check",
-      "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
+      "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem in the last 7 days"
     }
   },
   "moderation": {

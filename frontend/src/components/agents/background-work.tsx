@@ -38,7 +38,7 @@ export type BackgroundIssue =
 /**
  * What in an agent's unattended work wants a person: a routine or a watch that
  * stopped, cannot run, ran out of budget or keeps failing, and the runs that
- * ended on a problem this week.
+ * ended on a problem in the last 7 days.
  */
 export function backgroundIssues(
   triggers: Trigger[],

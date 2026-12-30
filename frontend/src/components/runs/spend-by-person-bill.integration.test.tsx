@@ -25,6 +25,7 @@ const JULY = { from: "2026-07-01", to: "2026-07-31" };
 const AUGUST = { from: "2026-08-01", to: "2026-08-31" };
 const SEPTEMBER = { from: "2026-09-01", to: "2026-09-30" };
 const LINE = /of the spend above belongs to nobody in this table/;
+const FOR_EVERYBODY = /for example evals, improvements, indexing and runs of people without/;
 
 function person(id: string, cost_usd: string, background_usd = "0", runs = 1): PersonUsageRow {
   return {
@@ -78,6 +79,7 @@ describe("the people's rows against the bill", () => {
     render(table()(JULY));
 
     expect(await screen.findByText(LINE)).toHaveTextContent(/^\$1\.06 of the spend above/);
+    expect(screen.getByText(FOR_EVERYBODY)).toBeVisible();
   });
 
   it("asks for the bill of the very days the table covers", async () => {
@@ -93,8 +95,11 @@ describe("the people's rows against the bill", () => {
   it("sets a group's people against that group's bill alone", async () => {
     serve({ [JULY.from]: { people: PEOPLE, bill: { window_cost_usd: "3.00" } } });
     render(table("group-1")(JULY));
-    await screen.findByText(LINE);
 
+    // A group's bill holds no indexing and no runs of people without an account.
+    expect(await screen.findByText(LINE)).toHaveTextContent(
+      /for example evals and improvements\.$/,
+    );
     expect(apiClient.get).toHaveBeenCalledWith("/spend", {
       params: {
         from: "2026-07-01T00:00:00.000Z",

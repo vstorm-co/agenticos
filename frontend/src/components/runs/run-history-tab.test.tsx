@@ -183,6 +183,65 @@ it("dims the last question's runs, not the filters, until the new answer is ther
   expect(filters.closest("[aria-busy='true']")).toBeNull();
 });
 
+describe("a count held over from the last question", () => {
+  const LEFT_OUT = { run_count: 37, cost_usd: "1.30", partial_run_count: 0 };
+  const held = (selector: string) =>
+    screen.getByText(selector, { exact: false }).closest("[aria-busy='true']");
+
+  it("is dimmed with the pager and what was left out, until the new answer is there", () => {
+    useRunsMock.mockReturnValue({
+      runs: [aRun()],
+      total: 120,
+      backgroundLeftOut: LEFT_OUT,
+      isStale: true,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderTab();
+
+    expect(held("1–50 of 120")).toHaveClass("opacity-50");
+    expect(held("are left out: 37 runs")).toHaveClass("opacity-50");
+  });
+
+  it("is that of every page, so turning one dims only the rows", async () => {
+    const answer = {
+      runs: [aRun()],
+      total: 120,
+      backgroundLeftOut: LEFT_OUT,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+    useRunsMock.mockImplementation((_agent, options: { skip: number }) => ({
+      ...answer,
+      isStale: options.skip > 0,
+    }));
+    renderTab();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    expect(screen.getByRole("table").closest("[aria-busy='true']")).not.toBeNull();
+    expect(held("51–100 of 120")).toBeNull();
+    expect(held("are left out: 37 runs")).toBeNull();
+  });
+
+  it("says nothing of its empty list, which was the answer to something else", () => {
+    useRunsMock.mockReturnValue({
+      runs: [],
+      total: 0,
+      isStale: true,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderTab();
+
+    expect(screen.queryByText("No runs in this window")).toBeNull();
+    expect(screen.getByRole("status")).toBeVisible();
+  });
+});
+
 describe("run history controls", () => {
   it("opens on the feed - newest first, over the page's window", () => {
     renderTab();
@@ -445,6 +504,31 @@ describe("run history controls", () => {
 
     expect(lastOptions()).toMatchObject({ skip: 50 });
     expect(screen.getByText("51–100 of 120")).toBeInTheDocument();
+  });
+
+  it("goes to the last page there is when the list got shorter than the page being read", async () => {
+    let total = 120;
+    useRunsMock.mockImplementation((_agent, options: { skip: number }) => ({
+      runs: options.skip < total ? [aRun()] : [],
+      total,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    const { rerender } = renderTab();
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("101–120 of 120")).toBeInTheDocument();
+
+    total = 60;
+    rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ControlledTab />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText("51–60 of 60")).toBeInTheDocument();
+    expect(lastOptions()).toMatchObject({ skip: 50 });
   });
 
   it("snaps back to the first page when a filter redefines the set", async () => {

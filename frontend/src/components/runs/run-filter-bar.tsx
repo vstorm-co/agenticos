@@ -257,9 +257,11 @@ function ModelSelect({
 }) {
   const t = useTranslations("pages.runs");
   const { usage } = useUsageStats({ from: period.from, to: period.to }, { filter: { groupId } });
-  const labels = (usage?.by_model ?? [])
+  const recorded = (usage?.by_model ?? [])
     .map((row) => row.model_label)
     .filter((label): label is string => label !== null);
+  // One model reached through two providers is two rows of one name.
+  const labels = [...new Set(recorded)];
   // Whatever a link narrowed to, even if the window holds no runs of it - the
   // control has to be able to say what it is showing, and to clear it.
   const options = labels.includes(model) || model === "all" ? labels : [...labels, model];

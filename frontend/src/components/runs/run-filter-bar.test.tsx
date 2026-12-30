@@ -135,6 +135,8 @@ describe("the model facet", () => {
       by_model: [
         { model_label: "gpt-4o-mini", runs: 3 },
         { model_label: "claude-sonnet-5", runs: 2 },
+        // The same model through another provider.
+        { model_label: "gpt-4o-mini", runs: 1 },
         // A run that recorded no label cannot be asked for by one: the filter
         // matches the column, and "not recorded" is its absence.
         { model_label: null, runs: 1 },

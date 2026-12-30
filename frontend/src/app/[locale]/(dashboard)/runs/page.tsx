@@ -28,6 +28,7 @@ import {
   useWorkflowApprovalHistory,
   useWorkflowApprovals,
 } from "@/hooks";
+import { organizationInQuery } from "@/hooks/use-active-organization";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { periodEnd, periodStart } from "@/lib/dashboard/period";
 import { formatPeriodParam, parsePeriodParam, type Period } from "@/lib/dashboard/period";
@@ -214,7 +215,9 @@ export default function RunsPage() {
   const organizationId = useOrgStore((state) => state.activeOrgId);
   const cameFrom = useRef(organizationId);
   const leaveGroup = useEffectEvent(() => {
-    if (groupId !== undefined) changeFilters({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+    // An address that names the organization the reader arrives in names its group too.
+    if (groupId === undefined || organizationInQuery(searchParams) === organizationId) return;
+    changeFilters({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
   });
   useEffect(() => {
     const left = cameFrom.current;

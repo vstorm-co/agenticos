@@ -137,7 +137,7 @@ describe("BackgroundWork", () => {
         .map((item) => item.textContent),
     ).toEqual([
       "Morning briefing needs setting up before it can run",
-      "1 routine run ended on a problem this week",
+      "1 routine run ended on a problem in the last 7 days",
     ]);
     const order = Array.from(
       document.querySelectorAll("[data-agent-background] > *"),
@@ -164,7 +164,7 @@ describe("BackgroundWork", () => {
     render(<BackgroundWork agentId="a1" canViewRuns />);
 
     const link = screen.getByRole("link", {
-      name: "2 routine runs ended on a problem this week",
+      name: "2 routine runs ended on a problem in the last 7 days",
     });
     expect(link).toHaveAttribute(
       "href",

@@ -78,8 +78,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  params.delete("group");
-  params.delete("status");
+  for (const name of ["group", "status", "org"]) params.delete(name);
   window.history.replaceState(null, "", "/");
   useOrgStore.setState({ activeOrgId: null });
 });
@@ -173,5 +172,19 @@ describe("Activity, arriving from a group's dashboard", () => {
     expect(inAddress()).toBeNull();
     await waitFor(() => expect(groupsAskedFor("/spend").at(-1)).toBeUndefined());
     expect(groupsAskedFor("/runs").at(-1)).toBeUndefined();
+  });
+
+  it("keeps the group on the way to the organization the address names with it", async () => {
+    const named = "5f0c6a2e-7f0b-4c55-9f5e-0c3f4a1b2c3d";
+    params.set("org", named);
+    window.history.replaceState(null, "", `/runs?org=${named}&group=group-1`);
+    render(<RunsPage />, { wrapper });
+    await screen.findByText("$12.33");
+
+    act(() => useOrgStore.setState({ activeOrgId: named }));
+    expect(inAddress()).toBe("group-1");
+
+    act(() => useOrgStore.setState({ activeOrgId: "org-1" }));
+    expect(inAddress()).toBeNull();
   });
 });

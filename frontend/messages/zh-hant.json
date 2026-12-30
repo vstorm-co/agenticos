@@ -9583,6 +9583,8 @@
       "retainedMonthlySpend": "包含已刪除 run 在整月範圍內的 {amount}。所選時間段的實際費用可能更低。",
       "spendWindow": "支出",
       "spentOnNobodyListed": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估、改進、索引和沒有帳戶的人發起的 run。",
+      "spentOnNobodyListedInGroup": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估和改進。",
+      "nobodyInGroupUsedAnAgent": "此時間視窗內，該群組中沒有人使用 agent",
       "started": "開始時間",
       "status": "狀態",
       "statusFilter": "按狀態篩選",
@@ -16116,7 +16118,7 @@
     "exportCsv": "匯出 CSV",
     "noCapSpent": "本月已支出，無月度上限",
     "ofCap": "月度上限 {cap}，剩餘 {left}",
-    "spendLeavesOut": "此金額不包含例行任務和監視，因為每月 budget 不限制它們。",
+    "spendLeavesOut": "此金額不包含例行任務、監視和大部分平台工作，因為每月 budget 不限制它們。",
     "quality": {
       "title": "回答品質",
       "ratingCount": "{count, plural, =0 {沒有評分} =1 {1 個評分} other {# 個評分}} · 30 天",
@@ -32684,7 +32686,7 @@
       "routineFailing": "{name} 上次執行失敗",
       "watchStopped": "監視 {name} 已停止",
       "watchFailing": "監視 {name} 上次檢查失敗",
-      "runsFailed": "本週有 {count, plural, other {# 個例行任務 run}} 因問題而結束"
+      "runsFailed": "最近 7 天有 {count, plural, other {# 個例行任務 run}} 因問題而結束"
     }
   },
   "moderation": {

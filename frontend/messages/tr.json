@@ -6473,6 +6473,8 @@
       "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "spentOnNobodyListed": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler, iyileştirmeler, dizinleme ve hesabı olmayan kişilerin run’ları.",
+      "spentOnNobodyListedInGroup": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler ve iyileştirmeler.",
+      "nobodyInGroupUsedAnAgent": "Bu gruptan kimse bu zaman aralığında agent kullanmadı",
       "started": "Başlangıç",
       "status": "Durum",
       "statusFilter": "Duruma göre filtrele",
@@ -15452,7 +15454,7 @@
     "exportCsv": "CSV dışa aktar",
     "noCapSpent": "bu ay harcandı - aylık sınır yok",
     "ofCap": "aylık {cap} sınırından {left} kaldı",
-    "spendLeavesOut": "Bu tutar rutinleri ve izlemeleri içermez, çünkü aylık bütçe bunları sınırlamaz.",
+    "spendLeavesOut": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez, çünkü aylık bütçe bunları sınırlamaz.",
     "quality": {
       "title": "Yanıt kalitesi",
       "ratingCount": "{count, plural, =0 {Değerlendirme yok} =1 {1 değerlendirme} other {# değerlendirme}} · 30 gün",
@@ -29879,7 +29881,7 @@
       "routineFailing": "{name} son çalıştırmasında başarısız oldu",
       "watchStopped": "{name} izlemesi durdu",
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
-      "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+      "runsFailed": "Son 7 günde {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
     }
   },
   "moderation": {

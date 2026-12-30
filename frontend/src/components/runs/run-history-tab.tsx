@@ -184,10 +184,14 @@ export function RunHistoryTab({
   );
   const narrowed = isNarrowed(filters);
   const platformWorkToggle = useRef<HTMLButtonElement>(null);
-  // An answer that counts what it left out was not asked for platform work. Until the one
-  // that was arrives, its empty list says nothing about what this question will find.
-  const awaitingPlatformWork =
-    platformWorkShown && runs.length === 0 && (backgroundLeftOut?.run_count ?? 0) > 0;
+  // An empty list held over from the last question says nothing about what this one will find.
+  const awaitingRows = isStale && runs.length === 0;
+  // The pages of one question share its count, and another question starts from its first page.
+  const countIsStale = isStale && page === 0;
+  // A list that got shorter can end before the page being read.
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  if (page > lastPage && !isLoading && !isStale && !error)
+    setPaging({ key: narrowingKey, page: lastPage });
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -294,6 +298,7 @@ export function RunHistoryTab({
               shown={platformWorkShown}
               leftOut={backgroundLeftOut}
               loading={isLoading}
+              isStale={countIsStale}
               onShownChange={onPlatformWorkChange}
             />
           )}
@@ -310,7 +315,7 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading || awaitingPlatformWork ? (
+              ) : isLoading || awaitingRows ? (
                 <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
               ) : error ? (
                 <ErrorState
@@ -377,7 +382,7 @@ export function RunHistoryTab({
                       membersById={membersById}
                     />
                   </div>
-                  <ListCardFootRow className="shrink-0">
+                  <ListCardFootRow {...heldFigures(countIsStale, "shrink-0")}>
                     <PaginationBar
                       page={page}
                       pageSize={PAGE_SIZE}

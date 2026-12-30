@@ -170,7 +170,7 @@ export function SpendByPerson({
         columns={columns}
         rows={byUser}
         getRowKey={(person) => person.user_id}
-        empty={t(groupId === undefined ? "nobodyHasRunAnything" : "noRunsInWindow")}
+        empty={t(groupId === undefined ? "nobodyHasRunAnything" : "nobodyInGroupUsedAnAgent")}
         className="rounded-none border-0 bg-transparent"
       />
       {unlisted > 0 ? (
@@ -181,7 +181,7 @@ export function SpendByPerson({
       {/* Two answers held over from before can be of two different windows. */}
       {spend && !isStale && !billIsStale && missing >= LEAST_USD ? (
         <p className="text-muted-foreground px-5 text-xs">
-          {t("spentOnNobodyListed", {
+          {t(groupId === undefined ? "spentOnNobodyListed" : "spentOnNobodyListedInGroup", {
             amount: `${hasPartialMonthSpend(spend) ? "≈ " : ""}${formatMoney(missing, locale)}`,
           })}
         </p>

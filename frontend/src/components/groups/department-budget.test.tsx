@@ -19,6 +19,8 @@ describe("DepartmentBudget", () => {
 
     expect(screen.getByText("15 runs")).toBeVisible();
     expect(screen.getByText("$9.33")).toBeVisible();
-    expect(screen.getByText(/^This figure leaves out routines and watches/)).toBeVisible();
+    expect(
+      screen.getByText(/^This figure leaves out routines, watches and most platform work/),
+    ).toBeVisible();
   });
 });

@@ -12,7 +12,15 @@ const NOTHING: RunsLeftOut = { run_count: 0, cost_usd: "0.000000", partial_run_c
 const SOME: RunsLeftOut = { run_count: 2, cost_usd: "0.420000", partial_run_count: 0 };
 
 function line(props: { leftOut?: RunsLeftOut | null; loading: boolean }) {
-  return <PlatformWorkLine shown={false} leftOut={undefined} onShownChange={vi.fn()} {...props} />;
+  return (
+    <PlatformWorkLine
+      shown={false}
+      leftOut={undefined}
+      isStale={false}
+      onShownChange={vi.fn()}
+      {...props}
+    />
+  );
 }
 
 describe("the line about platform work", () => {

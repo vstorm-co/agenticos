@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { Button } from "@/components/ui";
+import { heldFigures } from "@/lib/query-freshness";
 import type { RunsLeftOut } from "@/types/runs";
 
 /**
@@ -24,6 +25,7 @@ export function PlatformWorkLine({
   shown,
   leftOut,
   loading,
+  isStale,
   onShownChange,
   ref,
 }: {
@@ -32,6 +34,8 @@ export function PlatformWorkLine({
   leftOut: RunsLeftOut | null | undefined;
   /** Whether the list's first answer is still on its way. */
   loading: boolean;
+  /** Whether `leftOut` still answers the question before this one. */
+  isStale: boolean;
   onShownChange: (shown: boolean) => void;
   /** The button, for a control elsewhere that shows platform work and goes away. */
   ref?: Ref<HTMLButtonElement>;
@@ -51,7 +55,8 @@ export function PlatformWorkLine({
       ref={ref}
       variant="link"
       size="sm"
-      className="h-auto p-0 text-xs"
+      // Held figures take no clicks, and this is no figure.
+      className="pointer-events-auto h-auto p-0 text-xs"
       aria-describedby={sentenceId}
       onClick={() => {
         setPressed(true);
@@ -73,7 +78,11 @@ export function PlatformWorkLine({
   return (
     <div className="touch:min-h-11 flex min-h-4 min-w-0 items-center">
       {!silent && (
-        <p id={sentenceId} aria-live="polite" className="text-muted-foreground text-xs">
+        <p
+          id={sentenceId}
+          aria-live="polite"
+          {...heldFigures(isStale, "text-muted-foreground text-xs")}
+        >
           {sentence()}
         </p>
       )}
