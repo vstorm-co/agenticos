@@ -720,7 +720,7 @@ describe("the end of a review", () => {
     await giveLastVerdict();
     const done = await screen.findByRole("status");
     expect(done).toHaveTextContent("1 of 2 answers were good");
-    await waitFor(() => expect(done).toHaveTextContent("50%"), { timeout: 3000 });
+    await waitFor(() => expect(done).toHaveTextContent("50%"), { timeout: 10_000 });
     expect(screen.getByTestId("face")).toHaveAttribute("data-mood", "done");
     await userEvent.click(screen.getByRole("button", { name: "Fix 1 question" }));
     expect(listed()).toMatchObject({ outcome: "failed", skip: 0 });

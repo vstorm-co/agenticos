@@ -110,7 +110,7 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
 }) => {
   const { dataset, run } = seeded;
   await page.goto(`/datasets/${dataset}`);
-  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
   await page.getByRole("menuitem", { name: "Test runs", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}\\?tab=evals$`));
   await page.locator(`a[href*="/evals/${run}"]`).first().click();

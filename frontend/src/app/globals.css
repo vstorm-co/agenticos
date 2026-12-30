@@ -4573,7 +4573,7 @@ button[data-press-feedback="surface"]:active {
     overflow-wrap: anywhere;
   }
   [data-detail-heading] :is([data-page-summary], [aria-label][role="group"]),
-  [data-workflow-controls] {
+  [data-heading-controls] {
     grid-column: 1 / -1;
     order: 2;
   }
@@ -4600,24 +4600,24 @@ button[data-press-feedback="surface"]:active {
     gap: 0.375rem;
   }
   [data-detail-heading] .page-actions > button:not([data-phone-create]),
-  [data-workflow-controls] ~ button,
+  [data-heading-controls] ~ button,
   [data-detail-heading] [data-split-button] button {
     min-height: 2.75rem;
     min-width: 2.75rem;
     padding-inline: 0.625rem;
   }
   [data-detail-heading] .page-actions > button,
-  [data-workflow-controls] ~ button {
+  [data-heading-controls] ~ button {
     border-radius: 999px;
   }
-  [data-page-heading]:has([data-workflow-controls]) :is(.page-actions, .page-actions > div) {
+  [data-page-heading]:has([data-heading-controls]) :is(.page-actions, .page-actions > div) {
     display: contents;
   }
-  [data-workflow-controls] ~ button {
+  [data-heading-controls] ~ button {
     grid-area: 1 / 2;
     order: 1;
   }
-  [data-workflow-controls] {
+  [data-heading-controls] {
     justify-content: space-between;
   }
   .agent-editor-heading [data-status-ring] {

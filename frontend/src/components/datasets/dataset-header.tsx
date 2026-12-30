@@ -85,8 +85,9 @@ export const datasetViewLabel = (view: DatasetView) => VIEW[view].label;
  * rest behind a menu.
  *
  * The questions are the page; test runs, reviews, key coverage and settings open
- * from the menu in their place, with renaming, sharing, files and deleting. Edit details and Delete are drawn only for a caller who may edit
- * the dataset. Export is off while the dataset holds no case.
+ * from the menu in their place, with renaming, sharing, files and deleting. On a phone
+ * the actions take a line under the name. Edit details and Delete are drawn only for a
+ * caller who may edit the dataset. Export is off while the dataset holds no case.
  */
 export function DatasetHeader({
   dataset,
@@ -111,7 +112,6 @@ export function DatasetHeader({
 
   return (
     <PageHeader
-      className="dataset-heading"
       title={dataset.name}
       icon={standing && <ScoreRing share={standing.rate} />}
       access={visibilityAccess(dataset.visibility, (key) => t(`visibility.${key}`))}
@@ -128,8 +128,10 @@ export function DatasetHeader({
       help={standing ? (dataset.description ?? undefined) : undefined}
       breadcrumbs={[{ label: t("title"), href: ROUTES.DATASETS }, { label: dataset.name }]}
       actions={
-        <>
-          {actions}
+        <div className="contents">
+          <div data-heading-controls className="flex flex-wrap items-center gap-2 md:contents">
+            {actions}
+          </div>
           {onImport !== undefined && (
             <>
               <input
@@ -235,7 +237,7 @@ export function DatasetHeader({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-        </>
+        </div>
       }
     />
   );

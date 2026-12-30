@@ -195,7 +195,8 @@ function WordByWord({
   const t = useTranslations("chat.resultCards");
   const was = useAnswer(before, item.case_id);
   const now = useAnswer(after, item.case_id);
-  const parts = was && now ? diffWords(was, now) : null;
+  // The same words can fail for what the agent did, not what it said: nothing to compare.
+  const parts = was && now && was !== now ? diffWords(was, now) : null;
   return (
     <div className="border-t px-4 py-3 text-sm">
       <p className="flex items-start gap-3">

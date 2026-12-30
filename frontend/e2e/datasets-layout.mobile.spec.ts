@@ -41,7 +41,7 @@ test("case editing keeps fields and save reachable on narrow and short screens",
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   const datasetUrl = page.url().split("?")[0];
   await page
-    .getByRole("tabpanel", { name: "Cases", exact: true })
+    .getByRole("region", { name: "Cases", exact: true })
     .getByRole("button", { name: "Add case", exact: true })
     .click();
   dialog = page.getByRole("dialog");

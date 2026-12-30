@@ -22,7 +22,7 @@ async function activeOrganization(page: Page): Promise<string> {
   return read();
 }
 
-test("a dataset's tour opens each tab it describes and runs to its end", async ({ page }) => {
+test("a dataset's tour opens each view it describes and runs to its end", async ({ page }) => {
   await page.goto("/datasets");
   const organizationId = await activeOrganization(page);
   const headers = { "X-Organization-Id": organizationId };
@@ -39,17 +39,16 @@ test("a dataset's tour opens each tab it describes and runs to its end", async (
   expect(added.ok(), await added.text()).toBeTruthy();
 
   await page.goto(`/datasets/${id}`);
-  const tabFor: Record<string, string> = {
-    "Have cases drafted": "Cases",
+  const viewFor: Record<string, string> = {
     "How cases are graded": "Settings",
     "The judge": "Settings",
     Review: "Review answers",
     "Configure the evaluation helpers": "Settings",
   };
   const seen = await walkPageTour(page, async (title) => {
-    const tab = tabFor[title];
-    if (tab)
-      await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("data-state", "active");
+    const view = viewFor[title];
+    if (view)
+      await expect(page.getByRole("heading", { name: view, level: 2, exact: true })).toBeVisible();
   });
   expect(seen).toEqual(
     expect.arrayContaining([

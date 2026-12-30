@@ -17,7 +17,8 @@ test("pipeline models and instructions belong to the dataset", async ({ page }) 
     path: "/api/datasets",
   });
   await page.waitForURL(/\/datasets\/[^/?]+$/);
-  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
   const generator = page.locator('[data-tour="datasets-generator-settings"]');
   await generator.getByRole("combobox").click();
   await page.getByRole("option").first().click();

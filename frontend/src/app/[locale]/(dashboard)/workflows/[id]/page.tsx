@@ -243,7 +243,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
   );
   const controls = (
     <div className="contents">
-      <div data-workflow-controls className="flex flex-wrap items-center gap-2 md:contents">
+      <div data-heading-controls className="flex flex-wrap items-center gap-2 md:contents">
         <ActiveSwitch
           workflow={workflow}
           canEdit={editing}

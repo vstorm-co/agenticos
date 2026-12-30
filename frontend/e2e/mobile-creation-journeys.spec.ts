@@ -293,7 +293,7 @@ test("phone dataset creation reaches settings, versioned cases and a real CSV do
     expect(reread.description).toBe("Reviewed on a phone.");
     expect(Number(reread.improvement_holdout_share)).toBe(0.4);
     await page
-      .getByRole("tabpanel", { name: "Cases", exact: true })
+      .getByRole("region", { name: "Cases", exact: true })
       .getByRole("button", { name: "Add case", exact: true })
       .click();
     form = page.getByRole("dialog");

@@ -41,9 +41,7 @@ export function ScoreRing({
           className="stroke-foreground transition-[stroke-dasharray] duration-700"
         />
       </svg>
-      <span className="text-[11px] font-semibold tabular-nums">
-        {label ?? percent(share, locale)}
-      </span>
+      <span className="text-xs font-semibold tabular-nums">{label ?? percent(share, locale)}</span>
     </span>
   );
 }

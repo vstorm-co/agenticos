@@ -68,6 +68,14 @@ it("leads with the decision, then shows the broken answer beside the one before 
   expect(screen.getByText("4800")).toHaveClass("underline");
 });
 
+it("compares nothing when both answers say the same", () => {
+  state.flips = [flip("c1", "regression")];
+  answers.new = "It is 4608 net";
+  render(<EvalResult id="run" />);
+  expect(screen.getByText("Question c1")).toBeVisible();
+  expect(screen.queryByText("Before")).toBeNull();
+});
+
 it("does not call a run better while answers still wait for a person", () => {
   state.verdict = "better";
   state.undecided = 2;
