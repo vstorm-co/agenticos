@@ -1201,6 +1201,30 @@ async def test_remembered_tool_choice_is_scoped_versioned_and_revocable(
     )
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("scope", ["conversation", "agent"])
+async def test_one_ask_again_withdraws_every_click_that_remembered_the_choice(
+    db: AsyncSession, scope: str
+) -> None:
+    """Choices were saved but not honoured, so people clicked the same one repeatedly."""
+    org, _, run, ctx = await _consent_chat(db)
+    first, second, other = [await _approval(db, org, run) for _ in range(3)]
+    other.tool_id = "delete_email"
+    await db.flush()
+    service = ApprovalService(db)
+    with patch("app.services.approvals.spawn_after_commit") as spawn:
+        spawn.side_effect = lambda _, coroutine, **kwargs: coroutine.close()
+        for approval in (first, second, other):
+            await service.decide(ctx, approval.id, approved=True, remember_scope=scope)
+
+    await service.revoke_consent(ctx, first.id)
+
+    assert (
+        await service.remembered_consent(ctx, run.id, tool_name="send_email", account=None) is None
+    )
+    assert [kept.tool_id for kept in await service.list_consents(ctx)] == ["delete_email"]
+
+
 @pytest.mark.parametrize(
     "changed",
     [

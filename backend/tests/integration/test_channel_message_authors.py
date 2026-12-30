@@ -15,7 +15,7 @@ from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Sc
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.channel_identity import ChannelIdentity
-from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.schemas.agent_run import RunTranscriptMessage
@@ -137,23 +137,23 @@ class _Thread:
         await self.db.flush()
         return message
 
-    async def answer(self, run: AgentRun, added_by: User | None = None) -> None:
+    async def answer(self, run: AgentRun, added_by: User | None = None) -> Message:
         """The run's answer, with something its asker added on the way."""
         self.said += 1
         part = {"type": "steer", "text": "In euros"}
         if added_by is not None:
             part["author_user_id"] = str(added_by.id)
-        self.db.add(
-            Message(
-                conversation_id=self.conversation.id,
-                role="assistant",
-                content="Done",
-                run_id=run.id,
-                parts=[part, {"type": "text", "text": "Done"}],
-                created_at=_START + timedelta(minutes=self.said),
-            )
+        message = Message(
+            conversation_id=self.conversation.id,
+            role="assistant",
+            content="Done",
+            run_id=run.id,
+            parts=[part, {"type": "text", "text": "Done"}],
+            created_at=_START + timedelta(minutes=self.said),
         )
+        self.db.add(message)
         await self.db.flush()
+        return message
 
     async def read(self, **how) -> list[MessageRead]:
         items, _, _, _ = await ConversationService(self.db).transcript(
@@ -398,6 +398,43 @@ class TestTheRunPanel:
         hidden = await self._asked(thread, run, may_not)
         assert shown(hidden) == [("nora.l", None), ("rita.r", reader.id)]
         assert [q.asked_in_chat and q.asked_in_chat.name for q in hidden] == ["nora.l", "rita.r"]
+
+    @pytest.mark.security
+    async def test_an_answer_with_a_redacted_call_still_names_who_added_to_it(self, db) -> None:
+        thread = await _Thread.open(db)
+        reader = await _member(db, thread.organization, "Rita Reader")
+        nora = await _member(db, thread.organization, "Nora Lind")
+        run = await thread.run(await _account(db, "nora.l", user=nora), user_id=nora.id)
+        answer = await thread.answer(run, added_by=nora)
+        db.add(
+            ToolCall(
+                message_id=answer.id,
+                tool_call_id="call-1",
+                tool_name="lookup",
+                args={"key": "secret"},
+                result="secret",
+                status="completed",
+                started_at=_START,
+                ui_visibility="redacted",
+            )
+        )
+        await db.flush()
+        db.expire(answer, ["tool_calls"])
+
+        def seen_by(*perms: Perm) -> AuthContext:
+            return AuthContext(
+                user_id=reader.id,
+                organization_id=thread.organization.id,
+                role=CUSTOM_ROLE,
+                role_perms=tuple((perm, Scope.ALL) for perm in perms),
+            )
+
+        named = await self._asked(thread, run, seen_by(Perm.RUNS_VIEW, Perm.MEMBERS_VIEW))
+        unnamed = await self._asked(thread, run, seen_by(Perm.RUNS_VIEW))
+
+        assert _added(named) == [("Nora Lind", None, None)]
+        assert _added(unnamed) == [(None, None, None)]
+        assert "secret" not in str([m.tool_calls for m in [*named, *unnamed]])
 
     @pytest.mark.security
     async def test_an_addition_names_other_members_only_to_who_may_see_them(self, db) -> None:

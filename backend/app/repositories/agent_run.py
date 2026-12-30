@@ -3888,6 +3888,32 @@ async def remembered_tool_approval(
     )
 
 
+async def forget_tool_consent(db: AsyncSession, approval: ToolApproval) -> None:
+    """Withdraw a remembered choice from every click of this person that made it."""
+    same = [
+        ToolApproval.organization_id == approval.organization_id,
+        ToolApproval.agent_id == approval.agent_id,
+        ToolApproval.tool_id == approval.tool_id,
+        ToolApproval.account.is_not_distinct_from(approval.account),
+        ToolApproval.decided_by_user_id == approval.decided_by_user_id,
+        ToolApproval.remember_scope == approval.remember_scope,
+    ]
+    if approval.remember_scope == "conversation":
+        chat = select(AgentRun.conversation_id).where(AgentRun.id == approval.run_id)
+        same.append(
+            ToolApproval.run_id.in_(
+                select(AgentRun.id).where(AgentRun.conversation_id == chat.scalar_subquery())
+            )
+        )
+    await db.execute(
+        sql_update(ToolApproval)
+        .where(or_(ToolApproval.id == approval.id, and_(*same)))
+        .values(remember_scope=None)
+        .execution_options(synchronize_session=False)
+    )
+    await db.refresh(approval)
+
+
 async def list_tool_consents(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> list[tuple[ToolApproval, str]]:

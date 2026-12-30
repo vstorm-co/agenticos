@@ -12464,18 +12464,29 @@ class AgentRunnerService:
         what somebody added to an answer.
         """
         rows = [m for m in messages if isinstance(m, Message)]
-        if run.conversation_id is None or not rows:
+        if run.conversation_id is None or not messages:
             return {}
+        # An answer with a hidden call is a copy made before anybody was named on it
+        # (`ConversationService.shown_calls`), so its names are read from the stored row.
+        copied = {m.id for m in messages if not isinstance(m, Message)}
+        stored = (
+            list((await conversation_repo.messages_by_id(self.db, copied)).values())
+            if copied
+            else []
+        )
         questions = [m for m in rows if m.role == "user"]
         conversations = ConversationService(self.db)
-        await conversations.name_senders(rows, run.conversation_id)
+        await conversations.name_senders([*rows, *stored], run.conversation_id)
         await conversations.attach_authors(questions)
         sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
         named: defaultdict[UUID, dict[str, Any]] = defaultdict(dict)
+        for m in [*rows, *stored]:
+            added = getattr(m, "steered_by", None)
+            if added and (m.id in copied or not sees_members):
+                named[m.id]["steered_by"] = (
+                    added if sees_members else [by.without_members(ctx.user_id) for by in added]
+                )
         if not sees_members:
-            for m in rows:
-                if added := getattr(m, "steered_by", None):
-                    named[m.id]["steered_by"] = [by.without_members(ctx.user_id) for by in added]
             for m in questions:
                 sender = getattr(m, "sender", None)
                 account = getattr(m, "author", None)
