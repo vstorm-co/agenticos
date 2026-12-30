@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import { UnpricedMark } from "./unpriced-mark";
 
-const WHY = "3 runs behind this amount could not be priced, so it is a floor.";
+const WHY = "3 runs behind this amount could not be priced, so the real amount may be higher.";
 
 /** A cost in a row that opens on a click, which is where most of the marks are. */
 function Row({ onOpen }: { onOpen: () => void }) {
