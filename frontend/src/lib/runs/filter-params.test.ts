@@ -316,11 +316,4 @@ describe("platform work in the list", () => {
       expect(offersPlatformWork({ ...DEFAULT_RUN_FILTERS, ...filters })).toBe(offered);
     },
   );
-
-  it("travels in a link beside the slice it belongs to, and only when named", () => {
-    expect(runsHref({ filters: { surface: "proactive" }, background: "hide" })).toBe(
-      "/runs?surface=proactive&background=hide",
-    );
-    expect(runsHref({ filters: { surface: "proactive" } })).toBe("/runs?surface=proactive");
-  });
 });

@@ -197,15 +197,12 @@ export function runsHref(options: {
   tab?: RunsTab;
   /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
   by?: SpendFacet;
-  /** Platform work in the list or out of it, where the caller counted it otherwise than the page. */
-  background?: "show" | "hide";
 }): string {
   const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.by && options.by !== "agent") params.set("by", options.by);
   if (options.agentId) params.set("agent", options.agentId);
   if (options.sort) params.set("sort", options.sort);
-  if (options.background) params.set("background", options.background);
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();
   return query ? `${ROUTES.RUNS}?${query}` : ROUTES.RUNS;
@@ -226,7 +223,7 @@ export function cardRunsHref({
   card,
   filters,
   ...link
-}: Omit<Parameters<typeof runsHref>[0], "period" | "background"> & {
+}: Omit<Parameters<typeof runsHref>[0], "period"> & {
   period: Period;
   /** What the card is narrowed to. */
   card: WidgetOptions | undefined;

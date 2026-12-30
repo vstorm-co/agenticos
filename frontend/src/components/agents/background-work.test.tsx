@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BackgroundWork, backgroundIssues, RECENT_BACKGROUND_RUNS } from "./background-work";
+import { parsePeriodParam } from "@/lib/dashboard/period";
+import { parseRunFilters } from "@/lib/runs/filter-params";
+import { activityQuery } from "@/lib/runs/run-query";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
 import type { AgentRun } from "@/types/runs";
@@ -153,6 +156,28 @@ describe("BackgroundWork", () => {
       "a1",
       expect.objectContaining({ surface: "proactive", includeBackground: false }),
     );
+  });
+
+  it("opens the failed routine runs it counted", () => {
+    vi.setSystemTime(new Date("2026-12-31T10:00:00Z"));
+    runsBy.mockImplementation(({ statuses }) => (statuses ? [run("f1"), run("f2")] : []));
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    const link = screen.getByRole("link", {
+      name: "2 routine runs ended on a problem this week",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "/runs?surface=schedule&status=problems&agent=a1&period=7d",
+    );
+    const opened = new URL(link.getAttribute("href")!, "https://console.test").searchParams;
+    const listed = activityQuery(
+      parseRunFilters(opened),
+      parsePeriodParam(opened.get("period")),
+      false,
+    );
+    expect(runQueries).toHaveBeenCalledWith("a1", { enabled: true, ...listed });
+    vi.useRealTimers();
   });
 
   it("names each run as the run list does, and a routine's run as what it is", () => {

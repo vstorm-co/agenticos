@@ -12,23 +12,20 @@ import { useRuns } from "@/hooks/use-runs";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
 import { ROUTES } from "@/lib/constants";
+import { resolvePreset } from "@/lib/dashboard/period";
+import { DEFAULT_RUN_FILTERS, runsHref } from "@/lib/runs/filter-params";
+import { activityQuery } from "@/lib/runs/run-query";
 import { systemRoleLabel } from "@/lib/runs/system-role";
 import { timeAgo } from "@/lib/utils";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
-import type { AgentRun, RunStatus } from "@/types/runs";
+import type { AgentRun } from "@/types/runs";
 
 /** How many of the latest unattended runs the card lists. */
 export const RECENT_BACKGROUND_RUNS = 8;
 
-/** Ended on something somebody may need to look at; a cancel was somebody's choice. */
-const PROBLEMS: RunStatus[] = ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"];
-
-/** Seven days back, to the minute: one key per minute instead of one per render. */
-function weekAgo(): string {
-  const minute = 60_000;
-  return new Date(Math.floor(Date.now() / minute) * minute - 7 * 24 * 60 * minute).toISOString();
-}
+/** The routine runs that went wrong: what the card counts and what its link opens. */
+const FAILED_ROUTINE_RUNS = { surface: "schedule", status: "problems" } as const;
 
 export type BackgroundIssue =
   | {
@@ -89,7 +86,7 @@ export function BackgroundWork({
   const locale = useLocale();
   const { triggers } = useTriggers(agentId);
   const { watches } = useWatches();
-  const since = weekAgo();
+  const week = resolvePreset("7d");
   const [platformWorkShown, setPlatformWorkShown] = useState(false);
   const latest = useRef<HTMLDivElement>(null);
   const scheduled = useRuns(agentId, { enabled: canViewRuns, surface: "schedule" });
@@ -101,9 +98,7 @@ export function BackgroundWork({
   const checks = useRuns(agentId, { enabled: canViewRuns, surface: "watch_check" });
   const failed = useRuns(agentId, {
     enabled: canViewRuns,
-    surface: "schedule",
-    statuses: PROBLEMS,
-    startedFrom: since,
+    ...activityQuery({ ...DEFAULT_RUN_FILTERS, ...FAILED_ROUTINE_RUNS }, week, false),
   });
 
   const mine = watches.filter((watch) => watch.agent_id === agentId);
@@ -161,7 +156,7 @@ export function BackgroundWork({
                 {issue.kind === "runsFailed" ? (
                   <Link
                     className="underline-offset-2 hover:underline"
-                    href={`${ROUTES.RUNS}?agent=${agentId}`}
+                    href={runsHref({ agentId, period: week, filters: FAILED_ROUTINE_RUNS })}
                   >
                     {issueText(issue)}
                   </Link>
