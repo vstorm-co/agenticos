@@ -8,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useAgents } from "@/hooks/use-agents";
 import { usePermissions } from "@/hooks/use-permissions";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { ListFilters } from "@/components/ui/list-filters";
 import { useOrgStore } from "@/stores";
 import { coversOrganization, Perm } from "@/types/permissions";
 import { MyClaims } from "./my-claims";
@@ -75,11 +77,33 @@ function MemoryWorkspace({
     queryKey: [...qk.memory.all(org), "objects", activeLibrary, "", "all", null],
     queryFn: () => getMemoryObjects(activeLibrary, "", "all", null),
   });
+  const phone = usePhoneLayout();
   const showObjects = view === "objects" || (objects.data?.items.length ?? 0) > 0;
   const pickLibrary = (next: MemoryLibrary) => {
     setLibrary(next);
     setLinkedObject(undefined);
   };
+  const scopes = (
+    <div
+      role="group"
+      data-view-switch
+      aria-label={libraryText("scopeLabel")}
+      className="bg-muted flex rounded-lg p-0.5"
+    >
+      {(["personal", "organization"] as const).map((scope) => (
+        <Button
+          key={scope}
+          size="sm"
+          variant="ghost"
+          aria-pressed={activeLibrary === scope}
+          className="aria-pressed:bg-background h-7 rounded-md px-3 aria-pressed:shadow-sm max-md:h-11 max-md:flex-1"
+          onClick={() => pickLibrary(scope)}
+        >
+          {libraryText(scope)}
+        </Button>
+      ))}
+    </div>
+  );
   return (
     <Tabs
       value={view}
@@ -107,27 +131,12 @@ function MemoryWorkspace({
           </TabsTrigger>
         </TabsList>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {canViewShared && (
-            <div
-              role="group"
-              data-view-switch
-              aria-label={libraryText("scopeLabel")}
-              className="bg-muted flex rounded-lg p-0.5"
-            >
-              {(["personal", "organization"] as const).map((scope) => (
-                <Button
-                  key={scope}
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={activeLibrary === scope}
-                  className="aria-pressed:bg-background h-7 rounded-md px-3 aria-pressed:shadow-sm"
-                  onClick={() => pickLibrary(scope)}
-                >
-                  {libraryText(scope)}
-                </Button>
-              ))}
-            </div>
-          )}
+          {canViewShared &&
+            (phone ? (
+              <ListFilters active={Number(activeLibrary === "organization")}>{scopes}</ListFilters>
+            ) : (
+              scopes
+            ))}
           {isOwner && (
             <Button
               size="sm"

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ListFilter, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -84,6 +85,7 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
   const tNode = useTranslations("workflowNodes");
   const locale = useLocale();
   const router = useRouter();
+  const phone = usePhoneLayout();
   const { workflow } = useWorkflow(workflowId);
   const { nodes: catalog, isLoading: catalogLoading } = useNodeCatalog();
   const [step, setStep] = useUrlState("step");
@@ -294,16 +296,37 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
     reach !== undefined ||
     test === "0" ||
     searched !== "";
+  // On a phone they join the filters, so search and one icon make a single line.
+  const switches = (
+    <>
+      <ToolbarSwitch
+        id="log-test-runs"
+        label={t("logIncludeTest")}
+        checked={test !== "0"}
+        onChange={(on) => {
+          setTest(on ? null : "0");
+          setPage(null);
+        }}
+      />
+      <ToolbarSwitch
+        id="log-last-run"
+        label={t("logLastRun")}
+        checked={run === LAST_RUN}
+        onChange={(on) => setRunFilter(on ? LAST_RUN : "", true)}
+      />
+    </>
+  );
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4 md:min-h-0">
       <ListCard
         fill
         namedByPage
         title={t("logsTitle")}
         data-tour="workflow-logs"
         controls={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-md:flex-nowrap">
             <SearchInput
+              phoneDock
               value={typed}
               onChange={(next) => {
                 setTyped(next);
@@ -313,26 +336,13 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
               className="sm:w-56"
               maxLength={200}
             />
-            <ToolbarSwitch
-              id="log-test-runs"
-              label={t("logIncludeTest")}
-              checked={test !== "0"}
-              onChange={(on) => {
-                setTest(on ? null : "0");
-                setPage(null);
-              }}
-            />
-            <ToolbarSwitch
-              id="log-last-run"
-              label={t("logLastRun")}
-              checked={run === LAST_RUN}
-              onChange={(on) => setRunFilter(on ? LAST_RUN : "", true)}
-            />
+            {!phone && switches}
             <ListFilters
               open={filtersOpen || runProblem !== undefined}
               onOpenChange={setFiltersOpen}
-              active={Number(run !== null && run !== LAST_RUN) + Number(test === "0")}
+              active={Number(run !== null && (phone || run !== LAST_RUN)) + Number(test === "0")}
             >
+              {phone && switches}
               <RunFilter
                 value={run === LAST_RUN ? "" : (run ?? "")}
                 last={run === LAST_RUN}

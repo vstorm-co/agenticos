@@ -20,20 +20,18 @@ import { cn } from "@/lib/utils";
  * on its own root does NOT stop this box's min-content from growing to the
  * transcript's height. The workflow editor needs it for the same reason: its
  * palette and property panel scroll inside a workspace that fills the window.
- * Memory's list scrolls under its tabs and search, which stay in view. A
- * knowledge base's page scrolls its documents inside their card, keeping the
- * tabs above and the pager below in view.
  */
-const OWN_SCROLL_PANE =
-  /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
+const OWN_SCROLL_PANE = /\/(?:chat|room|projects\/[^/]+)(?:\/|$)|\/workflows\/[^/]+$/;
 
 /**
- * One that does so only beside a wide screen's sidebar: the permission matrix
- * scrolls in its card there. On a phone the roles above it already outgrow the
- * window, and a box that does not grow with them leaves the last card under the
+ * Those that do so only on a wide screen, where the tabs above a list and the pager
+ * below it stay in view. On a phone they and the title took half the window from the
+ * rows, so the page scrolls as one and the pager stands after the last row. A box
+ * that does not grow with its content would also leave the last card under the
  * navigation bar with nothing left to scroll.
  */
-const WIDE_SCROLL_PANE = /\/orgs\/[^/]+\/roles\/?$/;
+const WIDE_SCROLL_PANE =
+  /\/runs(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$|\/orgs\/[^/]+\/roles\/?$/;
 
 /**
  * Routes that place their own room under themselves, lower down.
@@ -120,7 +118,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       className={cn(
         "page-enter flex flex-1 flex-col",
         OWN_SCROLL_PANE.test(pathname) && !workflowRunPage && "min-h-0",
-        WIDE_SCROLL_PANE.test(pathname) && "md:min-h-0",
+        WIDE_SCROLL_PANE.test(pathname) && !workflowRunPage && "md:min-h-0",
         (!OWN_BOTTOM_ROOM.test(pathname) || workflowRunPage) && PAGE_CLEARANCE,
       )}
     >

@@ -89,3 +89,35 @@ it("offers only valid nearby page numbers on phones and keeps the current page a
     vi.unstubAllGlobals();
   }
 });
+
+it("starts the next page from its first row on a phone, where the pager ends the list", async () => {
+  const media = window.matchMedia.bind(window);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    ...media(query),
+    matches: query === PHONE_QUERY,
+  }));
+  try {
+    const bar = (
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PaginationBar page={0} pageSize={50} total={120} onPage={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <main>
+        <div data-list-frame="page">{bar}</div>
+      </main>,
+    );
+    screen.getByRole("main").scrollTop = 900;
+    await user.click(screen.getByRole("button", { name: messages.ui.nextPage }));
+    expect(screen.getByRole("main").scrollTop).toBe(0);
+
+    // One section among others: the page is not its to move.
+    rerender(<main>{bar}</main>);
+    screen.getByRole("main").scrollTop = 900;
+    await user.click(screen.getByRole("button", { name: messages.ui.nextPage }));
+    expect(screen.getByRole("main").scrollTop).toBe(900);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

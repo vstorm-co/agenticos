@@ -194,7 +194,7 @@ export default function RunsPage() {
   );
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col", PAGE_CLEARANCE)}>
+    <div className={cn("flex flex-1 flex-col md:min-h-0", PAGE_CLEARANCE)}>
       <PageHeader
         className="mb-4 shrink-0"
         title={t("activity2")}
@@ -224,7 +224,7 @@ export default function RunsPage() {
           )}
           <Tabs
             value={tab}
-            className="flex min-h-0 flex-1 flex-col"
+            className="flex flex-1 flex-col md:min-h-0"
             onValueChange={(next) => {
               // `null` for the default, so switching back to Runs leaves no
               // `?tab=runs` behind: an unset narrowing writes nothing on this
@@ -273,10 +273,10 @@ export default function RunsPage() {
 
             {/* Both panes fill the available viewport. Rows keep their natural
                 height while the table's scroll region absorbs spare space. */}
-            <div className="flex min-h-0 flex-1 items-stretch gap-4 max-md:mt-2">
+            <div className="flex flex-1 items-stretch gap-4 max-md:mt-2 md:min-h-0">
               <div
                 className={cn(
-                  "flex min-h-0 min-w-0 flex-1 scrollbar-thin flex-col overflow-auto",
+                  "flex min-w-0 flex-1 scrollbar-thin flex-col md:min-h-0 md:overflow-auto",
                   focusedRunId !== null && "hidden lg:flex",
                 )}
                 ref={listColumn}
@@ -285,9 +285,9 @@ export default function RunsPage() {
                   <TabsContent
                     value="approvals"
                     data-tour="activity-approvals"
-                    className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
+                    className="mt-0 flex-1 flex-col data-[state=active]:flex md:min-h-0"
                   >
-                    <div className="flex min-h-0 flex-1 flex-col gap-4">
+                    <div className="flex flex-1 flex-col gap-4 md:min-h-0">
                       <WorkflowApprovalsCard />
                       <ApprovalsTab
                         period={period}
@@ -302,7 +302,7 @@ export default function RunsPage() {
                 <TabsContent
                   value="runs"
                   data-tour="activity-runs"
-                  className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
+                  className="mt-0 flex-1 flex-col data-[state=active]:flex md:min-h-0"
                 >
                   <RunHistoryTab
                     periodControl={periodControl}

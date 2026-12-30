@@ -22,7 +22,7 @@ export function AgentSpendCards({ rows }: { rows: readonly CostByAgent[] }) {
   const dearest = [...rows].sort((a, b) => Number(b.cost_usd) - Number(a.cost_usd));
   const most = Number(dearest[0]?.cost_usd ?? 0);
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {dearest.map((row) => (
         <li
           key={row.agent_id}

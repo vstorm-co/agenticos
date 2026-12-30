@@ -32,16 +32,37 @@ it("draws tabs and search on the title's line, before the page's action", () => 
   ).toBeTruthy();
 });
 
-it("keeps them over the list on a phone", () => {
+function onPhone() {
   const matchMedia = window.matchMedia.bind(window);
   vi.stubGlobal("matchMedia", (query: string) => ({
     ...matchMedia(query),
     matches: query === PHONE_QUERY,
   }));
+}
+
+it("keeps them over the list on a phone", () => {
+  onPhone();
   render(page);
   expect(within(header()).queryByRole("textbox")).toBeNull();
   expect(screen.getByRole("textbox", { name: "Search" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Mine" })).toBeInTheDocument();
+});
+
+it("joins a few small buttons to a phone's title, so they take no line of their own", () => {
+  onPhone();
+  render(
+    <>
+      <PageHeader title="Activity" />
+      <PageToolbar compact>
+        <button>30 days</button>
+      </PageToolbar>
+      <ListCard namedByPage compactControls title="Approvals" controls={<button>Status</button>}>
+        rows
+      </ListCard>
+    </>,
+  );
+  expect(within(header()).getByRole("button", { name: "30 days" })).toBeInTheDocument();
+  expect(within(header()).getByRole("button", { name: "Status" })).toBeInTheDocument();
 });
 
 it("keeps a list's own toolbar where the page has no header, and drops an empty list's", () => {

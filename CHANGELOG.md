@@ -103,6 +103,10 @@ Two things are versioned separately from this file and worth knowing about:
   On a phone the same choices open from the bottom of the screen. The separate filter
   and column buttons of members, background jobs, the run history and a workflow's runs
   and logs moved into the headings.
+- On a phone a list scrolls with its page and the page numbers stand after the last
+  row instead of covering the rows; the next page opens at its first row. The period,
+  filters and export of **Activity**, and the filters of knowledge bases, memory and a
+  workflow's logs, no longer take a line of their own.
 - **Chat**, **Rooms** and **Inbox** in the navigation show a blinking dot instead of
   a number; pointing at it says how many wait.
 - Going from one room to the next keeps the screen still: only the name and the

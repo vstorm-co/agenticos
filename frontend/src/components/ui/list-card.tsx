@@ -37,6 +37,7 @@ export function ListCard({
   controls,
   action,
   namedByPage = false,
+  compactControls = false,
   framed = false,
   bare = false,
   layout = "panel",
@@ -52,6 +53,7 @@ export function ListCard({
     <PageList
       {...{ title, controls, action, layout, fill, empty, contentClassName, headerTour }}
       framed={framed}
+      compactControls={compactControls}
       className={className}
       {...rest}
     >
@@ -100,6 +102,8 @@ type ListCardProps = {
   bare?: boolean;
   /** Grid content has gallery padding; flush tables can set contentClassName. */
   layout?: "panel" | "grid";
+  /** The controls are a few small buttons: on a phone they join the page's title. */
+  compactControls?: boolean;
   /** Fill the remaining page area, including an empty list. */
   fill?: boolean;
   /**
@@ -118,7 +122,7 @@ type ListCardProps = {
   children: ReactNode;
 } & HTMLAttributes<HTMLDivElement>;
 
-type ListParts = Omit<ListCardProps, "namedByPage" | "framed">;
+type ListParts = Omit<ListCardProps, "namedByPage" | "framed" | "compactControls">;
 
 /** A page's own list: a toolbar over the rows, the title for a screen reader. */
 function PageList({
@@ -134,12 +138,13 @@ function PageList({
   children,
   bare: _bare,
   framed = false,
+  compactControls = false,
   ...rest
-}: ListParts & { framed?: boolean }) {
+}: ListParts & Pick<ListCardProps, "framed" | "compactControls">) {
   // Beside the page's title from a tablet up; a phone keeps search under the title.
   const slot = usePageToolbarSlot();
   const phone = usePhoneLayout();
-  const inHeader = slot !== null && !phone;
+  const inHeader = slot !== null && (!phone || compactControls || (!controls && !action));
   // Where a phone's list puts the button that sorts and filters its table.
   const [tableSlot, setTableSlot] = useState<HTMLElement | null>(null);
   {
@@ -218,7 +223,7 @@ function PageList({
             fill && FILL,
           )}
         >
-          <TableControlsSlot value={tableSlot}>{children}</TableControlsSlot>
+          <TableControlsSlot value={inHeader ? slot : tableSlot}>{children}</TableControlsSlot>
         </CardContent>
       </Frame>
     );
@@ -365,7 +370,7 @@ export function ListCardFootRow({
     <div
       className={cn(
         // Empty when its pager has one page to show and draws nothing.
-        "border-border bg-card in-data-[list-frame=page]:bg-background sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-(--card-pad) py-3 empty:hidden in-data-[list-frame=page]:rounded-none",
+        "border-border bg-card in-data-[list-frame=page]:bg-background z-20 mt-auto shrink-0 rounded-b-xl px-(--card-pad) py-3 empty:hidden in-data-[list-frame=page]:rounded-none max-md:pt-5 md:sticky md:bottom-0 md:border-t",
         className,
       )}
     >

@@ -142,13 +142,14 @@ describe("the page transition wrapper", () => {
     expect(rootClasses("/room")).not.toContain("pb-");
   });
 
-  it("constrains Activity so the history and inspector fill the viewport", () => {
-    expect(rootClasses("/en/runs")).toContain("min-h-0");
+  it("constrains Activity on a wide screen only, where the history and inspector fill it", () => {
+    expect(rootClasses("/en/runs").split(" ")).toContain("md:min-h-0");
+    expect(rootClasses("/en/runs").split(" ")).not.toContain("min-h-0");
     expect(rootClasses("/en/runs")).not.toContain("pb-");
   });
 
   it("constrains memory so the list scrolls under its tabs and search", () => {
-    expect(rootClasses("/en/settings/memory")).toContain("min-h-0");
+    expect(rootClasses("/en/settings/memory").split(" ")).toContain("md:min-h-0");
     expect(rootClasses("/en/settings/profile")).not.toContain("min-h-0");
   });
 
@@ -161,8 +162,8 @@ describe("the page transition wrapper", () => {
 });
 
 it("bounds paged admin lists without constraining organization detail pages", () => {
-  expect(rootClasses("/en/admin/users")).toContain("min-h-0");
-  expect(rootClasses("/pl/admin/organizations")).toContain("min-h-0");
+  expect(rootClasses("/en/admin/users").split(" ")).toContain("md:min-h-0");
+  expect(rootClasses("/pl/admin/organizations").split(" ")).toContain("md:min-h-0");
   expect(rootClasses("/en/admin/organizations/org-id")).not.toContain("min-h-0");
 });
 
@@ -176,7 +177,7 @@ it("bounds the permission matrix while keeping other organization forms scrollab
 });
 
 it("bounds a knowledge base's page so its documents scroll inside their card", () => {
-  expect(rootClasses("/en/rag/kb-1")).toContain("min-h-0");
-  expect(rootClasses("/pl/rag/kb-1/")).toContain("min-h-0");
+  expect(rootClasses("/en/rag/kb-1").split(" ")).toContain("md:min-h-0");
+  expect(rootClasses("/pl/rag/kb-1/").split(" ")).toContain("md:min-h-0");
   expect(rootClasses("/en/rag")).not.toContain("min-h-0");
 });

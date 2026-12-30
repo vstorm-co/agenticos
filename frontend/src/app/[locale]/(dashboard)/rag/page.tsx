@@ -25,6 +25,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
+import { ListFilters } from "@/components/ui/list-filters";
 import { FilePreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
@@ -72,6 +73,7 @@ export default function RAGPage() {
   // them.
   const [groupId, setGroupId] = useUrlState("group");
   const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
+  const phone = usePhoneLayout();
   const { groups } = useGroups(orgId);
   const groupName = groups.find((entry) => entry.id === groupId)?.name;
   const shown =
@@ -137,9 +139,16 @@ export default function RAGPage() {
             namedByPage
             title={t("bases")}
             empty={!loading && !listError && kbs.length === 0}
+            compactControls
             controls={
               !listError && (loading || kbs.length > 0) && groups.length > 0 ? (
-                <GroupFilter value={groupId} onChange={setGroupId} />
+                phone ? (
+                  <ListFilters active={Number(groupId !== null)}>
+                    <GroupFilter value={groupId} onChange={setGroupId} />
+                  </ListFilters>
+                ) : (
+                  <GroupFilter value={groupId} onChange={setGroupId} />
+                )
               ) : undefined
             }
           >

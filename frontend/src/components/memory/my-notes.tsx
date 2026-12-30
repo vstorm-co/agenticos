@@ -31,7 +31,7 @@ export function MyNotes({
       fill
       title={view("notes")}
       namedByPage
-      contentClassName="p-0"
+      contentClassName="p-0 max-md:pt-2"
       headerTour="my-memory"
       onClickCapture={(event) => {
         if (!note || !(event.target instanceof Element)) return;
@@ -56,7 +56,13 @@ export function MyNotes({
         }
       }}
       controls={
-        <SearchInput value={q} onChange={setQ} maxLength={200} placeholder={view("searchNotes")} />
+        <SearchInput
+          phoneDock
+          value={q}
+          onChange={setQ}
+          maxLength={200}
+          placeholder={view("searchNotes")}
+        />
       }
     >
       {isLoading ? (

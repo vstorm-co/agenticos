@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -77,6 +77,13 @@ export function PaginationBar({
   );
 }
 
+/** The pager stands after a phone's last row, so the next page starts from its first one. */
+function listTop(nav: HTMLElement | null) {
+  if (!nav?.closest('[data-list-frame="page"]')) return;
+  for (let box = nav.parentElement; box; box = box.parentElement)
+    if (box.scrollTop > 0) box.scrollTop = 0;
+}
+
 /** Shared navigation for counted pages and cursor-backed lists. */
 export function PageNavigation({
   page,
@@ -94,18 +101,23 @@ export function PageNavigation({
   const t = useTranslations("ui");
   const pageLabel = useTranslations("kb");
   const phone = usePhoneLayout();
+  const nav = useRef<HTMLDivElement>(null);
+  const go = (next: number) => {
+    onPage(next);
+    if (phone) listTop(nav.current);
+  };
   // Cursor-based lists can only move one page at a time.
   const numbered = phone && pageCount !== undefined && page < pageCount;
   const first = numbered ? Math.max(0, Math.min(page - 1, pageCount - 3)) : 0;
   return (
-    <div data-page-navigation className="mx-auto flex w-fit items-center gap-1">
+    <div ref={nav} data-page-navigation className="mx-auto flex w-fit items-center gap-1">
       <Button
         type="button"
         variant="outline"
         size="sm"
         className="size-8 p-0 max-md:size-11 max-md:rounded-full"
         disabled={page <= 0 || isLoading}
-        onClick={() => onPage(page - 1)}
+        onClick={() => go(page - 1)}
         aria-label={t("previousPage")}
       >
         <ChevronLeft className="size-4" aria-hidden />
@@ -124,7 +136,7 @@ export function PageNavigation({
               disabled={isLoading}
               className="size-11 rounded-full p-0 tabular-nums"
               onClick={() => {
-                if (target !== page) onPage(target);
+                if (target !== page) go(target);
               }}
             >
               {target + 1}
@@ -150,7 +162,7 @@ export function PageNavigation({
         size="sm"
         className="size-8 p-0 max-md:size-11 max-md:rounded-full"
         disabled={!hasNext || isLoading}
-        onClick={() => onPage(page + 1)}
+        onClick={() => go(page + 1)}
         aria-label={t("nextPage")}
       >
         <ChevronRight className="size-4" aria-hidden />
