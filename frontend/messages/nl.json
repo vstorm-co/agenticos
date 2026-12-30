@@ -2339,7 +2339,8 @@
       "madeVideo": "Video gemaakt",
       "madeSpeech": "Opname gemaakt",
       "starting": "Uitzoeken wat je nodig hebt",
-      "workingOutAnswer": "Het antwoord uitwerken"
+      "workingOutAnswer": "Het antwoord uitwerken",
+      "goal": "{goal, select, look {Informatie opgezocht} make {Resultaat gemaakt} compute {Uitgerekend} ask {Andere agent gevraagd} other {Acties uitgevoerd}}"
     },
     "stopNotSent": "Het stopverzoek kon niet worden verzonden. De verbinding is gesloten.",
     "stopUnconfirmed": "Het stopverzoek is onbevestigd. Controleer de status van de run in de chat.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Bericht aan {name}",
       "waitsFor": "Wacht op het antwoord van {name}.",
       "approved": "{named, select, no {Goedgekeurd} other {Goedgekeurd door {name}}}",
-      "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}"
+      "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}",
+      "answers": "antwoordt {name}"
     },
     "rail": {
-      "label": "Naar een bericht springen",
-      "previous": "Vorig bericht",
-      "next": "Volgend bericht",
-      "jumpTo": "Naar het bericht van {author} springen",
-      "you": "Jij",
+      "label": "Gestelde vragen",
+      "jumpTo": "Ga naar: {text}",
       "formerMember": "Een voormalig lid",
-      "agent": "Agent",
-      "empty": "Geen tekst in dit bericht"
+      "empty": "Geen tekst in dit bericht",
+      "you": "Jij",
+      "agent": "Agent"
     },
     "browserHeading": "Browser",
     "browserClose": "Het browserpaneel sluiten",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Tabel {table}. Je kunt het terugdraaien in de geschiedenis van het record.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} wijzigen van “{from}” naar “{to}”?} other {{record}: {column} leegmaken, nu “{from}”?}}} other {{record}: {column} instellen op “{to}”?}}"
-      }
+        "change": "“{record}” wijzigen?",
+        "before": "Voor:",
+        "after": "Na:",
+        "empty": "Leeg"
+      },
+      "allowAll": "Alle {count} goedkeuren",
+      "place": "{place} van {count}",
+      "allowed": "Goedgekeurd: {action}",
+      "refused": "Afgewezen: {action}"
     },
     "notes": {
       "label": "Over deze chat",
       "read": "Gelezen bestanden",
       "made": "Gemaakt in deze chat",
       "all": "Alle {count} bronnen"
-    }
+    },
+    "answerComing": "Antwoordt",
+    "newAnswer": "Nieuw antwoord"
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Lijn",
       "bars": "Staven",
-      "donut": "Ring",
+      "donut": "Eén balk",
       "meter": "Staaf"
     },
     "options": {
@@ -11555,7 +11564,8 @@
     "failed": "Je wijzigingen zijn niet opgeslagen. Probeer het opnieuw.",
     "discard": "Verwerpen",
     "save": "Opslaan",
-    "invalid": "Sommige wijzigingen zijn nog niet geldig. Corrigeer ze om op te slaan."
+    "invalid": "Sommige wijzigingen zijn nog niet geldig. Corrigeer ze om op te slaan.",
+    "saved": "Opgeslagen"
   },
   "settings": {
     "builtCommands": "Ingebouwd",
@@ -13216,7 +13226,8 @@
     "readWhole": "Alles lezen",
     "keepRunning": "‘{name}’ laten draaien",
     "nextDays": "De komende zeven dagen",
-    "nothingThatDay": "Die dag draait er niets."
+    "nothingThatDay": "Die dag draait er niets.",
+    "recentRuns": "Laatste uitvoeringen: {count}, mislukt: {failed}"
   },
   "portals": {
     "backToServices": "Terug naar services",

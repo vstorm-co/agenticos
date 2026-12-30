@@ -18,7 +18,10 @@ export function MainViewport({ children }: { children: ReactNode }) {
   useBackScroll(main, address);
   const chat = pathname === "/chat" || pathname === "/room";
   return (
-    <div className="bg-background border-border relative flex min-h-0 min-w-0 flex-1 flex-col md:my-2 md:me-2 md:overflow-hidden md:rounded-2xl md:border">
+    <div
+      data-page-sheet
+      className="bg-background border-border relative flex min-h-0 min-w-0 flex-1 flex-col md:my-2 md:me-2 md:overflow-hidden md:rounded-2xl md:border"
+    >
       {chat && <div aria-hidden className="chat-window-drag-region" data-tauri-drag-region />}
       {!chat && <div aria-hidden className="window-drag-strip" data-tauri-drag-region />}
       <main

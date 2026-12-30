@@ -2150,7 +2150,8 @@
       "madeSpeech": "產生了一段錄音",
       "starting": "正在弄清你的需求",
       "workingOutAnswer": "正在整理答案",
-      "partialText": "最後更新 · 沒有最終回答"
+      "partialText": "最後更新 · 沒有最終回答",
+      "goal": "{goal, select, look {查找資訊} make {整理結果} compute {計算} ask {詢問其他代理程式} other {執行操作}}"
     },
     "stopNotSent": "無法傳送停止請求，連線已關閉。",
     "stopUnconfirmed": "停止請求未得到確認。請在聊天中檢視 run 的狀態。",
@@ -2590,17 +2591,16 @@
       "directPlaceholder": "向 {name} 傳送訊息",
       "waitsFor": "正在等待 {name} 回應。",
       "approved": "{named, select, no {已核准} other {{name} 已核准}}",
-      "rejected": "{named, select, no {已拒絕} other {{name} 已拒絕}}"
+      "rejected": "{named, select, no {已拒絕} other {{name} 已拒絕}}",
+      "answers": "回覆 {name}"
     },
     "rail": {
-      "label": "跳轉到某條訊息",
-      "previous": "上一條訊息",
-      "next": "下一條訊息",
-      "jumpTo": "跳轉到 {author} 的訊息",
-      "you": "你",
+      "label": "已提出的問題",
+      "jumpTo": "前往：{text}",
       "formerMember": "前成員",
-      "agent": "Agent",
-      "empty": "此訊息沒有文字"
+      "empty": "此訊息沒有文字",
+      "you": "你",
+      "agent": "Agent"
     },
     "browserHeading": "瀏覽器",
     "browserClose": "關閉瀏覽器面板",
@@ -3638,8 +3638,15 @@
       },
       "cell": {
         "where": "表格 {table}。可在記錄的歷史中復原。",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}：將 {column} 從「{from}」改為「{to}」？} other {{record}：清空 {column}（目前為「{from}」）？}}} other {{record}：將 {column} 設為「{to}」？}}"
-      }
+        "change": "變更「{record}」？",
+        "before": "之前：",
+        "after": "之後：",
+        "empty": "空白"
+      },
+      "allowAll": "全部核准（{count}）",
+      "place": "{place}/{count}",
+      "allowed": "已核准：{action}",
+      "refused": "已拒絕：{action}"
     },
     "requestFiltered": "與模型的連線被網路過濾器攔截。請嘗試換個說法重送上一則訊息；若持續發生，請聯絡管理員。",
     "historyShelved": {
@@ -3651,7 +3658,9 @@
       "label": "關於此聊天",
       "made": "在此聊天中建立",
       "read": "已讀取的檔案"
-    }
+    },
+    "answerComing": "正在回答",
+    "newAnswer": "新回答"
   },
   "approvalFeedback": {
     "savedApproval": "已核准：{action}",
@@ -4571,7 +4580,7 @@
     "styles": {
       "area": "折線",
       "bars": "條形圖",
-      "donut": "環形",
+      "donut": "單條",
       "meter": "橫條"
     },
     "options": {
@@ -11256,7 +11265,8 @@
     "failed": "更改未儲存。請重試。",
     "discard": "放棄",
     "save": "儲存",
-    "invalid": "部分更改尚無效。請更正後再儲存。"
+    "invalid": "部分更改尚無效。請更正後再儲存。",
+    "saved": "已儲存"
   },
   "settings": {
     "builtCommands": "內建",
@@ -12904,7 +12914,8 @@
     "lastAnswer": "上次回答",
     "nextDays": "未來七天",
     "nothingThatDay": "當天沒有執行。",
-    "readWhole": "閱讀全文"
+    "readWhole": "閱讀全文",
+    "recentRuns": "最近執行：{count}，失敗：{failed}"
   },
   "portals": {
     "backToServices": "返回服務",

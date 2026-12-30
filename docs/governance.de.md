@@ -1,5 +1,5 @@
 ---
-source_sha: "4749323b56a9"
+source_sha: "5cbb8cf8f71e"
 ---
 
 # Governance { #governance }
@@ -1229,8 +1229,8 @@ gefragt:
 | `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet an, ihn zu archivieren. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
 | `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
 
-Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
-summieren sich weiterhin auf `total_runs`, und sein Segment `awaiting_approval`
+Die Invariante, die so oder so überlebt: Die Teile der Ergebniskarte
+summieren sich weiterhin auf `total_runs`, und ihr Teil `awaiting_approval`
 zählt weiterhin dieselben geparkten Runs wie die Freigabe-Karte, denn diese drei
 kommen von derselben Seite des Schalters.
 

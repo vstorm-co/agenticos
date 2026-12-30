@@ -1093,8 +1093,8 @@ Two aggregates take the other side, and both are asked about one agent:
 | `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names every published agent without one as forgotten and offers to archive it. Its bars can therefore exceed the run total beside them; nothing sums them |
 | `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions                                                                                                                                                  |
 
-The invariant that survives either way: the outcomes donut's segments still sum
-to `total_runs`, and its `awaiting_approval` segment still counts the same
+The invariant that survives either way: the parts of the outcomes card still sum
+to `total_runs`, and its `awaiting_approval` part still counts the same
 parked runs as the approvals card, because those three come from the same side
 of the switch.
 

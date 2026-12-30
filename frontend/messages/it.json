@@ -2339,7 +2339,8 @@
       "madeVideo": "Ho creato un video",
       "madeSpeech": "Ho creato un audio",
       "starting": "Sto capendo di cosa hai bisogno",
-      "workingOutAnswer": "Sto elaborando la risposta"
+      "workingOutAnswer": "Sto elaborando la risposta",
+      "goal": "{goal, select, look {Ricerca di informazioni} make {Preparazione del risultato} compute {Calcoli} ask {Domanda a un altro agente} other {Azioni eseguite}}"
     },
     "stopNotSent": "Impossibile inviare la richiesta di interruzione. La connessione è chiusa.",
     "stopUnconfirmed": "La richiesta di interruzione non è confermata. Controlla nella chat lo stato del run.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Scrivi a {name}",
       "waitsFor": "In attesa della risposta di {name}.",
       "approved": "{named, select, no {Approvata} other {Approvata da {name}}}",
-      "rejected": "{named, select, no {Rifiutata} other {Rifiutata da {name}}}"
+      "rejected": "{named, select, no {Rifiutata} other {Rifiutata da {name}}}",
+      "answers": "risponde a {name}"
     },
     "rail": {
-      "label": "Vai a un messaggio",
-      "previous": "Messaggio precedente",
-      "next": "Messaggio successivo",
-      "jumpTo": "Vai al messaggio di {author}",
-      "you": "Tu",
+      "label": "Domande poste",
+      "jumpTo": "Vai a: {text}",
       "formerMember": "Un ex membro",
-      "agent": "Agent",
-      "empty": "Nessun testo in questo messaggio"
+      "empty": "Nessun testo in questo messaggio",
+      "you": "Tu",
+      "agent": "Agent"
     },
     "browserHeading": "Browser",
     "browserClose": "Chiudi il pannello del browser",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Tabella {table}. Puoi annullare dalla cronologia del record.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: cambiare {column} da “{from}” a “{to}”?} other {{record}: svuotare {column}, ora “{from}”?}}} other {{record}: impostare {column} su “{to}”?}}"
-      }
+        "change": "Modificare “{record}”?",
+        "before": "Prima:",
+        "after": "Dopo:",
+        "empty": "Vuoto"
+      },
+      "allowAll": "Approva tutte e {count}",
+      "place": "{place} di {count}",
+      "allowed": "Approvato: {action}",
+      "refused": "Rifiutato: {action}"
     },
     "notes": {
       "label": "Su questa chat",
       "read": "File letti",
       "made": "Creati in questa chat",
       "all": "Tutte le {count} fonti"
-    }
+    },
+    "answerComing": "Sta rispondendo",
+    "newAnswer": "Nuova risposta"
   },
   "approvalFeedback": {
     "savedApproval": "Già approvato: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Linea",
       "bars": "Barre",
-      "donut": "Anello",
+      "donut": "Una barra",
       "meter": "Barre"
     },
     "options": {
@@ -11440,7 +11449,8 @@
     "failed": "Le tue modifiche non sono state salvate. Riprova.",
     "discard": "Scarta",
     "save": "Salva",
-    "invalid": "Alcune modifiche non sono ancora valide. Correggile per salvare."
+    "invalid": "Alcune modifiche non sono ancora valide. Correggile per salvare.",
+    "saved": "Salvato"
   },
   "settings": {
     "builtCommands": "Integrati",
@@ -13101,7 +13111,8 @@
     "readWhole": "Leggi tutto",
     "keepRunning": "Mantieni attiva “{name}”",
     "nextDays": "I prossimi sette giorni",
-    "nothingThatDay": "Quel giorno non viene eseguito nulla."
+    "nothingThatDay": "Quel giorno non viene eseguito nulla.",
+    "recentRuns": "Ultime esecuzioni: {count}, non riuscite: {failed}"
   },
   "portals": {
     "backToServices": "Torna ai servizi",

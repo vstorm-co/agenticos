@@ -124,7 +124,8 @@ describe("the agent adoption widget", () => {
 
     const faces = [...container.querySelectorAll("g.mo-root")].map((face) => face.innerHTML);
 
-    expect(faces).toHaveLength(2);
-    expect(faces[0]).not.toBe(faces[1]);
+    // One on the block of the busiest and one on each line.
+    expect(faces).toHaveLength(3);
+    expect(new Set(faces).size).toBe(2);
   });
 });

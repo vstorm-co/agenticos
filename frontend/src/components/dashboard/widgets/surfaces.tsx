@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { SurfaceIcon } from "@/components/runs/surface-icon";
 import { resolveStyle } from "@/lib/dashboard/registry";
@@ -48,7 +48,6 @@ const KNOWN_SURFACES = new Set([
  */
 export function SurfacesWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.surfaces");
-  const locale = useLocale();
   const style = resolveStyle("surfaces", options?.style);
 
   return (
@@ -68,15 +67,8 @@ export function SurfacesWidget({ title, period, seeAll, options }: DashboardWidg
             // Activity's facets travel in the URL (#768).
             href: runsHref({ period, filters: { surface: row.surface } }),
           }));
-          const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (
-            <Breakdown
-              rows={rows}
-              style={style === "donut" ? "donut" : "bars"}
-              centerLabel={total.toLocaleString(locale)}
-              centerSub={t("unit")}
-              next="surfaces"
-            />
+            <Breakdown rows={rows} style={style === "donut" ? "donut" : "bars"} next="surfaces" />
           );
         }}
       </UsageBody>

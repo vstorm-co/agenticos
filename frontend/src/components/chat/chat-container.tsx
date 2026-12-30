@@ -20,7 +20,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
-import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
+import { Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, MessageReply, RoomThread } from "@/types";
@@ -129,7 +129,9 @@ import { ReadersDialog } from "@/components/rooms/read-by";
 import { RoomCallPanel } from "@/components/rooms/room-call-panel";
 import { RoomApproval } from "./room-approval";
 import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
+import { ApprovalDock } from "./approval-dock";
 import { TurnRail } from "./turn-rail";
+import { JumpToLatest } from "./jump-to-latest";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
 import { MentionShareDialog } from "./mention-share-dialog";
@@ -144,7 +146,6 @@ import { ConnectAccountPrompt } from "./connect-account-prompt";
 import { ConnectServicesCard } from "./connect-services-card";
 import { PendingMessages } from "./pending-messages";
 import { PlanStrip } from "./plan-strip";
-import { ToolApprovalDialog } from "./tool-approval-dialog";
 import { QuestionInteractionContext, type QuestionInteraction } from "./question-interaction";
 import type {
   PendingApproval,
@@ -183,7 +184,6 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useOnline } from "@/hooks/use-online";
 import { offlineAvailable } from "@/lib/offline/device-cache";
 import { useSlashCommands } from "@/hooks";
-import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { useChatViewport } from "@/hooks/use-chat-viewport";
 import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
@@ -2075,32 +2075,24 @@ function ChatUIContent({
   const railEntries = useMemo(
     () =>
       showRail
-        ? transcript.map((message) => ({
-            id: message.id,
-            author:
-              message.role === "user"
-                ? message.sender && message.sender.user_id !== authUser?.id
-                  ? message.sender.name
-                  : message.senderGone
-                    ? t("rail.formerMember")
-                    : t("rail.you")
-                : ((message.agentId ? agentNames.get(message.agentId)?.name : undefined) ??
-                  t("rail.agent")),
-            preview: (message.content ?? "").trim(),
-            isUser: message.role === "user",
-            agentId: message.role === "user" ? undefined : (message.agentId ?? undefined),
-            agentSlug:
-              message.role === "user" ? undefined : agentNames.get(message.agentId ?? "")?.slug,
-            hasAvatar: message.agentId ? agentNames.get(message.agentId)?.hasAvatar : false,
-            // A person's face is drawn from their id, an agent's from its own; the
-            // rail never has to know which, it just hands over the seed.
-            seed:
-              message.role === "user"
-                ? (message.sender?.user_id ?? authUser?.id ?? message.id)
-                : (message.agentId ?? message.id),
-          }))
+        ? transcript.flatMap((message) =>
+            message.role === "user"
+              ? [
+                  {
+                    id: message.id,
+                    author:
+                      message.sender && message.sender.user_id !== authUser?.id
+                        ? message.sender.name
+                        : message.senderGone
+                          ? t("rail.formerMember")
+                          : undefined,
+                    preview: message.content ?? "",
+                  },
+                ]
+              : [],
+          )
         : [],
-    [showRail, transcript, agentNames, authUser, t],
+    [showRail, transcript, authUser, t],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.
@@ -2531,17 +2523,16 @@ function ChatUIContent({
           >
             {allowReader && <AnswerReader key={conversationId ?? "new"} ref={reader} />}
             {/* Floating decisions must not resize the measured dock or shift the transcript. */}
-            {pendingApproval && onResumeDecisions && !inRoom && (
+            {onResumeDecisions && !inRoom && (
               <div
                 data-chat-approval-overlay
                 className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
               >
                 <div className={contentRail}>
-                  <div className="chat-composer-width pointer-events-auto rounded-2xl shadow-lg">
-                    <ToolApprovalDialog
-                      savedDecisions={pendingApproval.savedDecisions}
-                      actionRequests={pendingApproval.actionRequests}
-                      reviewConfigs={pendingApproval.reviewConfigs}
+                  <div className="chat-composer-width">
+                    <ApprovalDock
+                      key={conversationId ?? "new"}
+                      approval={pendingApproval ?? null}
                       onDecisions={onResumeDecisions}
                       mayRemember={mayRememberApproval}
                       disabled={readOnly || !isConnected || isStopping}
@@ -2550,24 +2541,14 @@ function ChatUIContent({
                 </div>
               </div>
             )}
-            {/* Back to the newest message, floating over the transcript just
-                above the composer, round as the phone app's own chrome is. */}
             {behindLatest &&
               onJumpToLatest &&
               !(pendingApproval && onResumeDecisions && !inRoom) && (
-                <button
-                  type="button"
-                  onClick={onJumpToLatest}
-                  aria-label={t("jumpToLatest")}
-                  title={t("jumpToLatest")}
-                  data-chat-jump-latest
-                  className={cn(
-                    ROUND_CHROME,
-                    "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
-                  )}
-                >
-                  <ArrowDown aria-hidden />
-                </button>
+                <JumpToLatest
+                  latest={transcript.at(-1)}
+                  agent={agentNames.get(transcript.at(-1)?.agentId ?? "")}
+                  onJump={onJumpToLatest}
+                />
               )}
             <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings sit beside the composer. */}

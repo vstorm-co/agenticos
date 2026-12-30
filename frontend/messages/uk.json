@@ -2339,7 +2339,8 @@
       "madeVideo": "Створено відео",
       "madeSpeech": "Створено запис",
       "starting": "З'ясовую, що вам потрібно",
-      "workingOutAnswer": "Обмірковую відповідь"
+      "workingOutAnswer": "Обмірковую відповідь",
+      "goal": "{goal, select, look {Пошук інформації} make {Підготовка результату} compute {Обчислення} ask {Запит до іншого агента} other {Виконання дій}}"
     },
     "stopNotSent": "Не вдалося надіслати запит на зупинку. З’єднання закрите.",
     "stopUnconfirmed": "Підтвердження запиту на зупинку ще немає. Перевірте стан запуску в чаті.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Написати: {name}",
       "waitsFor": "Очікує на відповідь: {name}.",
       "approved": "{named, select, no {Схвалено} other {Схвалено: {name}}}",
-      "rejected": "{named, select, no {Відхилено} other {Відхилено: {name}}}"
+      "rejected": "{named, select, no {Відхилено} other {Відхилено: {name}}}",
+      "answers": "відповідає: {name}"
     },
     "rail": {
-      "label": "Перейти до повідомлення",
-      "previous": "Попереднє повідомлення",
-      "next": "Наступне повідомлення",
-      "jumpTo": "Перейти до повідомлення з {author}",
-      "you": "Ви",
+      "label": "Поставлені запитання",
+      "jumpTo": "Перейти до: {text}",
       "formerMember": "Колишній член",
-      "agent": "Агент",
-      "empty": "Немає тексту в цьому повідомленні"
+      "empty": "Немає тексту в цьому повідомленні",
+      "you": "Ви",
+      "agent": "Агент"
     },
     "browserHeading": "Навігатор",
     "browserClose": "Закрити панель переглядача",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Таблиця {table}. Скасувати можна в історії запису.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: змінити «{column}» з «{from}» на «{to}»?} other {{record}: очистити «{column}» (зараз «{from}»)?}}} other {{record}: установити «{column}» на «{to}»?}}"
-      }
+        "change": "Змінити «{record}»?",
+        "before": "До:",
+        "after": "Після:",
+        "empty": "Порожньо"
+      },
+      "allowAll": "Схвалити всі {count}",
+      "place": "{place} з {count}",
+      "allowed": "Схвалено: {action}",
+      "refused": "Відхилено: {action}"
     },
     "notes": {
       "label": "Про цей чат",
       "read": "Прочитані файли",
       "made": "Створено в цьому чаті",
       "all": "Усі джерела: {count}"
-    }
+    },
+    "answerComing": "Відповідає",
+    "newAnswer": "Нова відповідь"
   },
   "approvalFeedback": {
     "savedApproval": "Вже схвалено: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Лінія",
       "bars": "Бари",
-      "donut": "Кільце",
+      "donut": "Одна смуга",
       "meter": "Смуги"
     },
     "options": {
@@ -11440,7 +11449,8 @@
     "failed": "Ваші зміни не збережено. Спробуйте ще раз.",
     "discard": "Відкинути",
     "save": "Зберегти",
-    "invalid": "Деякі зміни ще недійсні. Виправте їх, щоб зберегти."
+    "invalid": "Деякі зміни ще недійсні. Виправте їх, щоб зберегти.",
+    "saved": "Збережено"
   },
   "settings": {
     "builtCommands": "Вбудовані",
@@ -13101,7 +13111,8 @@
     "readWhole": "Прочитати все",
     "keepRunning": "Продовжувати запускати «{name}»",
     "nextDays": "Наступні сім днів",
-    "nothingThatDay": "Цього дня нічого не запускається."
+    "nothingThatDay": "Цього дня нічого не запускається.",
+    "recentRuns": "Останні запуски: {count}, невдалі: {failed}"
   },
   "portals": {
     "backToServices": "Назад до служб",

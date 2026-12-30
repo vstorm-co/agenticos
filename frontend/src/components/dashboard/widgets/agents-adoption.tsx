@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
+import { seedPastel } from "@/lib/avatar-blob";
+import { resolveStyle } from "@/lib/dashboard/registry";
 import { runsHref } from "@/lib/runs/filter-params";
 import { AgentFace } from "../agent-face";
 import { BarList } from "../primitives/bar-list";
+import { SplitList } from "../primitives/split-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
@@ -24,7 +28,13 @@ export function AgentsAdoptionWidget({ title, period, seeAll, options }: Dashboa
       options={options}
     >
       <UsageBody widget="agents" period={period} options={options}>
-        {(usage) => <Ranking period={period} rows={usage.by_agent ?? []} />}
+        {(usage) => (
+          <Ranking
+            period={period}
+            rows={usage.by_agent ?? []}
+            split={resolveStyle("agents", options?.style) === "donut"}
+          />
+        )}
       </UsageBody>
     </WidgetFrame>
   );
@@ -33,7 +43,10 @@ export function AgentsAdoptionWidget({ title, period, seeAll, options }: Dashboa
 function Ranking({
   rows,
   period,
+  split,
 }: {
+  /** One bar shared between the agents, rather than one for each. */
+  split: boolean;
   rows: { agent_id: string; name: string; runs: number }[];
   period: DashboardWidgetProps["period"];
 }) {
@@ -43,15 +56,36 @@ function Ranking({
   const idle = agents.filter((agent) => agent.status === "published" && !ran.has(agent.id)).length;
   return (
     <>
-      <BarList
-        next="agents"
-        items={rows.slice(0, SHOWN).map((row) => ({
-          label: row.name,
-          value: row.runs,
-          href: runsHref({ period, agentId: row.agent_id }),
-          icon: <AgentFace agentId={row.agent_id} className="size-7" />,
-        }))}
-      />
+      {split && rows.length > 1 ? (
+        <SplitList
+          parts={rows.slice(0, SHOWN).map((row) => ({
+            id: row.agent_id,
+            label: (
+              <Link
+                href={runsHref({ period, agentId: row.agent_id })}
+                className="font-medium hover:underline"
+              >
+                {row.name}
+              </Link>
+            ),
+            value: row.runs,
+            color: seedPastel(
+              agents.find((agent) => agent.id === row.agent_id)?.slug ?? row.agent_id,
+            ),
+            icon: <AgentFace agentId={row.agent_id} className="size-7" />,
+          }))}
+        />
+      ) : (
+        <BarList
+          next="agents"
+          items={rows.slice(0, SHOWN).map((row) => ({
+            label: row.name,
+            value: row.runs,
+            href: runsHref({ period, agentId: row.agent_id }),
+            icon: <AgentFace agentId={row.agent_id} className="size-7" />,
+          }))}
+        />
+      )}
       {idle > 0 && rows.length >= SHOWN ? (
         <p className="text-muted-foreground mt-auto pt-2 text-xs">{t("idle", { count: idle })}</p>
       ) : null}

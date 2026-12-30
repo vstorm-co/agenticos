@@ -85,8 +85,13 @@ interface ToolApprovalDialogProps {
  * and Reject rather than "Submit 1 call" - the question is not how many calls
  * there are.
  */
-export function ToolApprovalDialog({
-  actionRequests,
+export function ToolApprovalDialog(props: ToolApprovalDialogProps) {
+  // Answers collected from a stack belong to the calls they were given for.
+  return <Request key={props.actionRequests.map((action) => action.id).join()} {...props} />;
+}
+
+function Request({
+  actionRequests: asked,
   savedDecisions = [],
   onDecisions,
   disabled = false,
@@ -96,10 +101,15 @@ export function ToolApprovalDialog({
   const feedback = useTranslations("approvalFeedback");
   const { can } = usePermissions();
   const decidesAll = can(Perm.approvalsDecide);
-  const yours = decidesAll
-    ? actionRequests
-    : actionRequests.filter((action) => action.may_decide === true);
-  const partial = yours.length < actionRequests.length;
+  const mine = decidesAll ? asked : asked.filter((action) => action.may_decide === true);
+  const partial = mine.length < asked.length;
+  // Several calls lie on each other: the top one is read and answered, then the next.
+  // Nothing is sent before the last, as the run goes on only once all are answered.
+  const [answers, setAnswers] = useState<Decision[]>([]);
+  // Several of one kind - everybody an agent would invite - stay one question.
+  const stacked = !partial && asked.length > 1 && approvalKind(asked) === null;
+  const actionRequests = stacked ? [asked[answers.length]!] : asked;
+  const yours = stacked ? actionRequests : mine;
   const mayDecide = decidesAll || yours.length > 0;
   // A call only one person may answer names them to everybody else who reads it.
   const waitsFor = actionRequests.find((action) => action.waits_for)?.waits_for;
@@ -107,23 +117,29 @@ export function ToolApprovalDialog({
   const batch = actionRequests.length > 1;
 
   const sameTool =
-    yours.length > 0 &&
-    yours.every(
+    mine.length > 0 &&
+    mine.every(
       (action) =>
         action.can_remember === true &&
         !action.subagent_name &&
-        action.tool_name === yours[0]!.tool_name &&
-        action.account === yours[0]!.account,
+        action.tool_name === mine[0]!.tool_name &&
+        action.account === mine[0]!.account,
     );
   const hiddenFromThem = yours.some((action) => action.always_asks && action.content_hidden);
-  const mayApprove = yours.every(
-    (action) => action.may_approve ?? !(action.always_asks && action.content_hidden),
-  );
-  const decide = (decisions: Decision[]) =>
-    partial ? onDecisions(decisions, yours) : onDecisions(decisions);
-  const decideAll = (type: "approve" | "reject", scope?: Decision["remember_scope"]) =>
+  const mayApprove = approvable(yours);
+  const decide = (decisions: Decision[]) => {
+    if (partial) return onDecisions(decisions, yours);
+    const all = [...answers, ...decisions];
+    if (all.length === asked.length) onDecisions(all);
+    else setAnswers(all);
+  };
+  const decideAll = (
+    type: "approve" | "reject",
+    scope?: Decision["remember_scope"],
+    calls: ActionRequest[] = yours,
+  ) =>
     decide(
-      yours.map((_, index) => ({
+      calls.map((_, index) => ({
         type,
         ...(index === 0 && scope ? { remember_scope: scope } : {}),
       })),
@@ -134,7 +150,8 @@ export function ToolApprovalDialog({
   const planned = actionRequests.length === 1 ? planOf(actionRequests[0]!) : null;
   const coveredSteps = planned?.steps.filter((step) => step.covered === true).length ?? 0;
   const words = useTranslations("chat.approvals");
-  const mayAskAgain = mayApprove && mayRemember && sameTool;
+  // Remembering a tool answers every call of it still waiting.
+  const mayAskAgain = mayRemember && sameTool && approvable(mine);
   const [rememberChat, setRememberChat] = useState(false);
 
   const approve = () =>
@@ -144,7 +161,20 @@ export function ToolApprovalDialog({
       ? words(`${kind}.approve`)
       : coveredSteps > 0
         ? words("plan.approve", { count: coveredSteps })
-        : t("approve");
+        : yours.length === 1 && planned === null && yours[0]!.tool_name !== AGENT_DRAFT_TOOL
+          ? said(phrase(yours[0]!.tool_name), t("approve"))
+          : t("approve");
+  const rest = stacked ? asked.slice(answers.length) : yours;
+  const allowRest = stacked && rest.length > 1 && approvable(rest) && (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={disabled}
+      onClick={() => decideAll("approve", undefined, rest)}
+    >
+      {words("allowAll", { count: rest.length })}
+    </Button>
+  );
   const rejectLabel = kind !== null ? words(`${kind}.reject`) : t("reject");
 
   const whyNot = hiddenFromThem
@@ -163,6 +193,7 @@ export function ToolApprovalDialog({
           {approveLabel}
         </Button>
       )}
+      {allowRest}
       {mayAskAgain && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -177,13 +208,13 @@ export function ToolApprovalDialog({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
-            {!small && (
-              <DropdownMenuItem onSelect={() => decideAll("approve", "conversation")}>
+            {(!small || stacked) && (
+              <DropdownMenuItem onSelect={() => decideAll("approve", "conversation", rest)}>
                 <MessageSquare className="size-4" aria-hidden />
                 {t("approvalRememberChat")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onSelect={() => decideAll("approve", "agent")}>
+            <DropdownMenuItem onSelect={() => decideAll("approve", "agent", rest)}>
               <ShieldCheck className="size-4" aria-hidden />
               {t("approvalRememberAgent")}
             </DropdownMenuItem>
@@ -213,12 +244,36 @@ export function ToolApprovalDialog({
       {waitsFor ? t("room.waitsFor", { name: waitsFor.name }) : t("decidingNeedsPermission")}
     </p>
   );
-  const frame = "border-border bg-card flex flex-col rounded-2xl border shadow-sm";
+  const frame = "border-border bg-card relative flex flex-col rounded-2xl border shadow-sm";
+  // The edges of the calls still waiting under the one being read.
+  const under = (stacked ? rest.slice(1, 3) : []).map((action, index) => (
+    <div
+      key={action.id}
+      aria-hidden
+      data-approval-under
+      className={cn(
+        "border-border bg-card absolute h-8 rounded-2xl border",
+        index === 0 ? "inset-x-3 -bottom-1.5" : "inset-x-6 -bottom-3 -z-1",
+      )}
+    />
+  ));
+  const pile = cn("@container relative isolate", under.length > 0 && "mb-3");
+  const place = stacked && (
+    <p className="text-muted-foreground text-xs tabular-nums">
+      {words("place", { place: answers.length + 1, count: asked.length })}
+    </p>
+  );
 
   if (small) {
     return (
-      <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
-        <div className={cn(frame, "gap-2 p-3.5")}>
+      <div className={pile} role="group" aria-label={t("toolApprovalRequired")}>
+        {under}
+        <div
+          key={answers.length}
+          data-approval-card={stacked || undefined}
+          className={cn(frame, "gap-2 p-3.5")}
+        >
+          {place}
           <div className="flex flex-col gap-3 @lg:flex-row @lg:items-start">
             <div className="max-h-[min(36dvh,20rem)] min-w-0 flex-1 overflow-y-auto overscroll-contain">
               <SmallRequest action={actionRequests[0]!} />
@@ -233,7 +288,7 @@ export function ToolApprovalDialog({
           </div>
           {!mayDecide && cannotDecide}
           {mayDecide && !mayApprove && <p className="text-muted-foreground text-sm">{whyNot}</p>}
-          {mayDecide && mayAskAgain && (
+          {mayDecide && mayAskAgain && !stacked && (
             <label className="text-muted-foreground flex min-h-8 items-center gap-2 text-sm @lg:ps-12">
               <Checkbox
                 checked={rememberChat}
@@ -258,8 +313,14 @@ export function ToolApprovalDialog({
         : null;
 
   return (
-    <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
-      <div className={cn(frame, "gap-4 p-4 @lg:p-6")}>
+    <div className={pile} role="group" aria-label={t("toolApprovalRequired")}>
+      {under}
+      <div
+        key={answers.length}
+        data-approval-card={stacked || undefined}
+        className={cn(frame, "gap-4 p-4 @lg:p-6")}
+      >
+        {place}
         {heading !== null && (
           <p className="text-base leading-6 font-semibold text-balance">{heading}</p>
         )}
@@ -323,6 +384,16 @@ export function ToolApprovalDialog({
     </div>
   );
 }
+
+/** Whether the server would take this person's approval of every one of them. */
+const approvable = (actions: ActionRequest[]) =>
+  actions.every((action) => action.may_approve ?? !(action.always_asks && action.content_hidden));
+
+/** The longest call a button can name; a longer one is asked in the card and answered plainly. */
+const NAMED = 32;
+
+/** What the button will do, in the words of the question over it. */
+const said = (action: string, plain: string) => (action.length <= NAMED ? action : plain);
 
 function planOf(action: ActionRequest) {
   return action.tool_name === OPERATOR_PLAN_TOOL

@@ -19,6 +19,7 @@ import {
   RoutineAccessDialog,
   type RoutineAccessTab,
 } from "@/components/triggers/routine-access-dialog";
+import { RecentDots } from "@/components/triggers/recent-dots";
 import { RoutineBlockers } from "@/components/triggers/routine-blockers";
 import { useAuthStore } from "@/stores";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -238,6 +239,7 @@ export function TriggerRow({
             </p>
           </div>
         </button>
+        <RecentDots outcomes={trigger.recent_outcomes ?? []} />
         <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden @min-[48rem]/routine:max-w-[50%] @min-[48rem]/routine:basis-auto">
           {trigger.can_manage && (
             <TooltipProvider>

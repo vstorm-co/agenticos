@@ -67,6 +67,18 @@ describe("platform objects", () => {
       { id: tableId, kind: "knowledge", title: null, href: `/rag/${tableId}` },
     ]);
   });
+  it("names a draft agent by its spec, and shows the workflow made with a table", () => {
+    const made = platformObjects([
+      call("agenticos_create_agent_draft", { id, draft_spec: { name: "Nora" } }),
+      call("agenticos_prepare_workflow_draft", { workflow: { id: tableId, name: "Refunds" } }),
+      call("agenticos_create_task", { id: tableId, table_id: id, title: "Plan" }),
+    ]);
+    expect(made.map(({ kind, title }) => [kind, title])).toEqual([
+      ["agent", "Nora"],
+      ["workflow", "Refunds"],
+      ["task", "Plan"],
+    ]);
+  });
   describe("the revisions a turn wrote to a record", () => {
     const write = (tool: string, args: unknown, revision: number): ToolCall => ({
       id: `${tool}-${revision}`,
@@ -85,6 +97,10 @@ describe("platform objects", () => {
       expect(spans([update(7, 7)])).toEqual([]);
       expect(spans([upsert(7, 7)])).toEqual([]);
       expect(spans([update(6, 7), update(7, 7)])).toEqual([{ from: 7, to: 7 }]);
+    });
+
+    it("takes no credit for a write that does not say what it changed", () => {
+      expect(spans([write("update", undefined, 5), upsert(null, 5)])).toEqual([]);
     });
 
     it("joins writes that follow each other", () => {

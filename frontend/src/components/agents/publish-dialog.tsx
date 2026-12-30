@@ -72,16 +72,18 @@ export function PublishDialog({
 }: PublishDialogProps) {
   // Kept from the click: once it is out, the next version is another one.
   const [live, setLive] = useState<number | null>(null);
-  const finish = useCallback(() => {
-    if (live === null) return;
-    setLive(null);
-    onOpenChange(false);
-    onPublished(live);
-  }, [live, onOpenChange, onPublished]);
+  const finish = useCallback(
+    (published: number) => {
+      setLive(null);
+      onOpenChange(false);
+      onPublished(published);
+    },
+    [onOpenChange, onPublished],
+  );
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => (live !== null && !next ? finish() : onOpenChange(next))}
+      onOpenChange={(next) => (live !== null && !next ? finish(live) : onOpenChange(next))}
     >
       <DialogContent className={DIALOG_CONFIRM}>
         {/* Mounted only while open, so the choices of a cancelled dialog do not
@@ -117,7 +119,7 @@ function PublishDialogBody({
 }: Omit<PublishDialogProps, "open" | "onConfirm" | "onPublished"> & {
   onConfirm: (updateCallers: string[]) => Promise<void>;
   live: number | null;
-  onSettled: () => void;
+  onSettled: (published: number) => void;
 }) {
   const t = useTranslations("agents");
   const tUi = useTranslations("ui");

@@ -5,7 +5,9 @@ import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { useJustSaved } from "@/hooks/use-just-saved";
 import { Input } from "./input";
+import { SavedTick } from "./saved-tick";
 
 interface InlineRenameProps {
   /** The name as the server holds it. */
@@ -55,6 +57,7 @@ export function InlineRename({
   const [draft, setDraft] = useState(value);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const saved = useJustSaved(saving, failure !== null);
   // Set once Escape or a save has closed the field: a focused field that is
   // removed can still report a blur, which must not save a second time.
   const closed = useRef(false);
@@ -140,6 +143,7 @@ export function InlineRename({
             className="text-muted-foreground touch:block hidden size-3.5 shrink-0"
           />
         </button>
+        {saved && <SavedTick saved className="ms-1 self-center" />}
         <span id={hint} hidden>
           {common("rename")}
         </span>

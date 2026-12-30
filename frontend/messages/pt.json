@@ -2339,7 +2339,8 @@
       "madeVideo": "Vídeo criado",
       "madeSpeech": "Gravação criada",
       "starting": "Entendendo o que você precisa",
-      "workingOutAnswer": "Elaborando a resposta"
+      "workingOutAnswer": "Elaborando a resposta",
+      "goal": "{goal, select, look {Pesquisa de informações} make {Preparação do resultado} compute {Cálculos} ask {Pergunta a outro agente} other {Ações executadas}}"
     },
     "stopNotSent": "Não foi possível enviar a solicitação de parada. A conexão está fechada.",
     "stopUnconfirmed": "A solicitação de parada está sem confirmação. Confira o status do run no chat.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Escrever para {name}",
       "waitsFor": "Aguardando a resposta de {name}.",
       "approved": "{named, select, no {Aprovado} other {Aprovado por {name}}}",
-      "rejected": "{named, select, no {Rejeitado} other {Rejeitado por {name}}}"
+      "rejected": "{named, select, no {Rejeitado} other {Rejeitado por {name}}}",
+      "answers": "responde a {name}"
     },
     "rail": {
-      "label": "Ir para uma mensagem",
-      "previous": "Mensagem anterior",
-      "next": "Próxima mensagem",
-      "jumpTo": "Ir para a mensagem de {author}",
-      "you": "Você",
+      "label": "O que foi perguntado",
+      "jumpTo": "Ir para: {text}",
       "formerMember": "Um ex-membro",
-      "agent": "Agente",
-      "empty": "Nenhum texto nesta mensagem"
+      "empty": "Nenhum texto nesta mensagem",
+      "you": "Você",
+      "agent": "Agente"
     },
     "browserHeading": "Navegador",
     "browserClose": "Fechar o painel do navegador",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Tabela {table}. Pode desfazer no histórico do registo.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: alterar {column} de “{from}” para “{to}”?} other {{record}: limpar {column}, agora “{from}”?}}} other {{record}: definir {column} como “{to}”?}}"
-      }
+        "change": "Alterar “{record}”?",
+        "before": "Antes:",
+        "after": "Depois:",
+        "empty": "Vazio"
+      },
+      "allowAll": "Aprovar todos os {count}",
+      "place": "{place} de {count}",
+      "allowed": "Aprovado: {action}",
+      "refused": "Rejeitado: {action}"
     },
     "notes": {
       "label": "Sobre esta conversa",
       "read": "Arquivos lidos",
       "made": "Criado nesta conversa",
       "all": "Todas as {count} fontes"
-    }
+    },
+    "answerComing": "A responder",
+    "newAnswer": "Nova resposta"
   },
   "approvalFeedback": {
     "savedApproval": "Já aprovada: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Linha",
       "bars": "Barras",
-      "donut": "Anel",
+      "donut": "Uma barra",
       "meter": "Barra"
     },
     "options": {
@@ -11555,7 +11564,8 @@
     "failed": "Suas alterações não foram salvas. Tente novamente.",
     "discard": "Descartar",
     "save": "Salvar",
-    "invalid": "Algumas alterações ainda não são válidas. Corrija-as para salvar."
+    "invalid": "Algumas alterações ainda não são válidas. Corrija-as para salvar.",
+    "saved": "Guardado"
   },
   "settings": {
     "builtCommands": "Integrados",
@@ -13216,7 +13226,8 @@
     "readWhole": "Ler tudo",
     "keepRunning": "Manter “{name}” em execução",
     "nextDays": "Os próximos sete dias",
-    "nothingThatDay": "Nada é executado nesse dia."
+    "nothingThatDay": "Nada é executado nesse dia.",
+    "recentRuns": "Últimas execuções: {count}, falhadas: {failed}"
   },
   "portals": {
     "backToServices": "Voltar para os serviços",

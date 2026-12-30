@@ -45,6 +45,7 @@ import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
 import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { useResponsiveChatShell } from "./responsive-chat-shell";
+import { useNavMarker } from "./use-nav-marker";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMotionReady } from "@/hooks/use-motion-ready";
@@ -136,6 +137,7 @@ export function SidebarNav({
 }) {
   const nav = useRef<HTMLElement>(null);
   const pathname = usePathname();
+  useNavMarker(nav, pathname);
   useEffect(() => {
     const list = nav.current;
     if (!list) return;
@@ -222,7 +224,7 @@ export function SidebarNav({
       // On a touch screen a folded heading is already a 40px row; the gap on
       // top of it spaced headings 54px apart against 42px links.
       className={cn(
-        "touch:gap-0 flex flex-col gap-3",
+        "touch:gap-0 relative flex flex-col gap-3",
         chatOnly ? "shrink-0 pb-2" : "py-3",
         collapsed ? "items-center px-2" : "px-3",
       )}

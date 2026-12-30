@@ -50,6 +50,9 @@ export type EventSource =
   | "webhook"
   | "zendesk";
 
+/** `skipped` never ran or was cancelled; `open` still runs or waits for a person. */
+export type ActivationOutcome = "ok" | "failed" | "skipped" | "open";
+
 export interface Trigger {
   consecutive_failures?: number;
   auto_stopped_at?: string | null;
@@ -131,6 +134,8 @@ export interface Trigger {
   last_delivery_status?:
     "delivered" | "pending" | "unavailable" | "run_log" | "no_answer" | "not_completed" | null;
   last_run_id: string | null;
+  /** How the latest activations ended, oldest first; filled in listings. */
+  recent_outcomes?: ActivationOutcome[];
   /** The one run-log conversation every fire appends to, opened eagerly on create. */
   conversation_id: string | null;
   /**

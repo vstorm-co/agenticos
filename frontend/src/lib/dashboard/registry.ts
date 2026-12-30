@@ -126,6 +126,7 @@ export const CATEGORY_ORDER: WidgetCategory[] = [
  * there is that widget's default, and a stored style it does not offer falls
  * back to it rather than rendering nothing.
  */
+/* `donut` is one bar cut into blocks: stored layouts keep the name it had as a ring. */
 export type WidgetStyle = "area" | "bars" | "donut" | "meter";
 
 /**
@@ -339,7 +340,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
     category: "usage",
-    options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
+    options: { period: true, agent: true, person: true },
     seeAll: ROUTES.RUNS,
   },
   surfaces: {
@@ -355,7 +356,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
     category: "usage",
-    options: { period: true, person: true },
+    options: { period: true, person: true, styles: ["donut", "bars"] },
     seeAll: ROUTES.AGENTS,
   },
   latency: {

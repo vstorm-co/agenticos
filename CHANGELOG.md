@@ -21,6 +21,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Chat: a run of tool calls closes into named stages, such as "Looked into it"
+  and "Made changes", each opening onto its steps. Several approvals wait as a
+  stack answered one at a time or all at once, the button names what it does, and
+  a changed value shows the old one beside the new. The marks at the side list
+  your questions. While you read further up, a pill shows the agent that is
+  answering. Copying a message shows on the message itself.
+- Each routine shows how its last 14 runs ended, one dot a run: finished, failed,
+  skipped or still going. `GET /triggers` returns them as `recent_outcomes`.
+- Rooms: a voice call is a pill at the top of the room with a wave beside whoever
+  speaks, somebody typing appears as their face and three dots, and an agent's
+  answer says whose question it answers.
+- Settings that save themselves, and the Save button, answer with a tick where you
+  changed them. An organization's name is saved as you stop typing.
+- Dashboard: runs are split between agents on one bar instead of a ring; point at
+  a part or tap it to read its share.
 - When an agent creates or changes something on the platform, the chat answer
   shows the object itself: an agent, routine, table, records, tasks, workflow,
   knowledge base, skill, project or who has access. Changed records show the old

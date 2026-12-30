@@ -465,6 +465,7 @@ export function DataTable<T>({
                 <tr
                   role={stackOnNarrow ? "row" : undefined}
                   key={`sk-${i}`}
+                  data-loading-row
                   style={rowHeight ? { height: rowHeight } : undefined}
                   // As tall as a row with a face and two lines, so the list does
                   // not grow under the reader when its rows arrive.

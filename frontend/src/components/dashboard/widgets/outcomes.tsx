@@ -1,19 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { resolveStyle } from "@/lib/dashboard/registry";
-import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
+import { statusTally } from "@/lib/run-outcomes";
 import { runsHref, type RunFilters } from "@/lib/runs/filter-params";
-import { DonutChart } from "../primitives/donut-chart";
 import { SplitList } from "../primitives/split-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /**
- * How the window's runs ended, as parts of one whole: a bar, or a ring.
+ * How the window's runs ended, as parts of one whole.
  *
  * Every row but the last opens the runs it counts. The last is several statuses
  * at once and the filter takes one, so it keeps its count and offers no link
@@ -22,8 +20,6 @@ import { UsageBody } from "./usage-body";
  */
 export function OutcomesWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.outcomes");
-  const locale = useLocale();
-  const style = resolveStyle("outcomes", options?.style);
 
   return (
     <WidgetFrame title={title} seeAll={seeAll} options={options}>
@@ -79,24 +75,6 @@ export function OutcomesWidget({ title, period, seeAll, options }: DashboardWidg
           const shown = parts.filter(
             (part) => part.value > 0 || part.id === "completed" || part.id === "failed",
           );
-          const share = formatCompletedShare(completedShare(tally), locale);
-          if (style === "donut") {
-            const rows = shown.map((part) => ({
-              name: t(`status.${part.id}`),
-              value: part.value,
-              color: part.color,
-              share: tally.total > 0 ? part.value / tally.total : 0,
-              href: part.status && runsHref({ period, filters: { status: part.status } }),
-            }));
-            return (
-              <DonutChart
-                segments={rows.filter((row) => row.value > 0)}
-                legend={rows}
-                centerLabel={share}
-                centerSub={t("completed")}
-              />
-            );
-          }
           return (
             <SplitList
               parts={shown.map((part) => ({

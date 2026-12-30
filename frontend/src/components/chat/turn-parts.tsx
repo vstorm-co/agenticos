@@ -50,6 +50,7 @@ import { ChartMessage, parseChartResult } from "./chart-message";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
 import { reasoningHeadline, useTurnElapsed, WorkFold } from "./work-fold";
+import { stagesOf, WorkStageRow } from "./work-stages";
 import { workOutcome } from "./work-outcome";
 import { useQuestionInteraction } from "./question-interaction";
 import { QuestionTurnCard } from "./question-turn-card";
@@ -156,8 +157,16 @@ export function TurnParts({
     : latest?.type === "thinking"
       ? (reasoningHeadline(latest.content) ?? tSteps("workingOutAnswer"))
       : undefined;
+  const stages = (run: Extract<PartRun, { kind: "tools" }>) =>
+    stagesOf(
+      run.parts.map((part) => part.toolCall!),
+      (call) => toolStep(call.name, call.args, true, tTools, mcpServers, call).kind,
+    );
   // A browse is shown in the turn whether or not the steps around it fold:
   // inside a folded run it would be a live browser nobody can see is running.
+  const stepCard = (call: ToolCall) => (
+    <ToolCallCard key={call.id} toolCall={call} mcpServers={mcpServers} agents={agents} />
+  );
   const render = (run: PartRun, visuals = true, afterWork = false, bareThinking = false) =>
     isQuestionRun(run) && run.kind === "tools" ? (
       <QuestionTurnCard
@@ -169,6 +178,14 @@ export function TurnParts({
             : undefined
         }
       />
+    ) : run.kind === "tools" && !visuals && stages(run).length > 0 ? (
+      <div key={run.parts[0].id} className="w-full">
+        {stages(run).map((stage) => (
+          <WorkStageRow key={stage.calls[0]!.id} stage={stage} mcpServers={mcpServers}>
+            <AgentSteps showAll>{stage.calls.map(stepCard)}</AgentSteps>
+          </WorkStageRow>
+        ))}
+      </div>
     ) : run.kind === "tools" ? (
       <div key={run.parts[0].id} className="w-full">
         <ToolGroup
@@ -184,16 +201,7 @@ export function TurnParts({
           calls={run.parts.map((part) => part.toolCall!)}
           mcpServers={mcpServers}
         >
-          <AgentSteps showAll>
-            {run.parts.map((part) => (
-              <ToolCallCard
-                key={part.id}
-                toolCall={part.toolCall!}
-                mcpServers={mcpServers}
-                agents={agents}
-              />
-            ))}
-          </AgentSteps>
+          <AgentSteps showAll>{run.parts.map((part) => stepCard(part.toolCall!))}</AgentSteps>
         </ToolGroup>
         {visuals && <TurnVisuals calls={visualCalls([run])} />}
         {visuals && <TurnDrafts calls={draftCalls([run])} conversationId={draftConversation} />}
@@ -573,8 +581,9 @@ export function TextBubble({
   return (
     <div
       data-message-text
+      data-opens-answer={showCursor || undefined}
       className={cn(
-        "prose-sm max-w-none leading-relaxed",
+        "prose-sm relative max-w-none leading-relaxed",
         compact ? "text-sm" : "chat-answer-copy text-base",
         // A little more air after the steps than between two rows of them: the
         // answer starts here, and set as tight as a step it read as one more.

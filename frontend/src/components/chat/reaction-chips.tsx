@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { avatarInitials, avatarPalette } from "@/lib/avatar-color";
@@ -32,6 +33,8 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
   const t = useTranslations("chat.reactions");
   const reader = useAuthStore((state) => state.user);
   const people = [...(useRoomThreads()?.people?.values() ?? [])];
+  // What was there when the message was drawn: only what is added after it lands.
+  const [first] = useState(() => new Set(groups.map((group) => group.emoji)));
   if (groups.length === 0) return null;
   return (
     <div
@@ -65,7 +68,11 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
               group.mine && "border-foreground/30 bg-muted",
             )}
           >
-            <span aria-hidden className="text-sm leading-none">
+            <span
+              aria-hidden
+              data-reaction-new={first.has(group.emoji) ? undefined : ""}
+              className="inline-block text-sm leading-none"
+            >
               {group.emoji}
             </span>
             {group.count <= FACES && group.people.length === group.count ? (

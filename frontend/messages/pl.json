@@ -1241,7 +1241,8 @@
       "madeVideo": "Utworzono wideo",
       "madeSpeech": "Utworzono nagranie",
       "starting": "Ustalam, czego potrzebujesz",
-      "workingOutAnswer": "Obmyślam odpowiedź"
+      "workingOutAnswer": "Obmyślam odpowiedź",
+      "goal": "{goal, select, look {Sprawdzanie informacji} make {Przygotowanie wyniku} compute {Obliczenia} ask {Pytanie do innego agenta} other {Wykonanie działań}}"
     },
     "stopNotSent": "Nie udało się wysłać żądania zatrzymania. Połączenie jest zamknięte.",
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",
@@ -1681,17 +1682,16 @@
       "directPlaceholder": "Napisz do: {name}",
       "waitsFor": "Czeka na odpowiedź: {name}.",
       "approved": "{named, select, no {Zatwierdzone} other {Zatwierdzone przez: {name}}}",
-      "rejected": "{named, select, no {Odrzucone} other {Odrzucone przez: {name}}}"
+      "rejected": "{named, select, no {Odrzucone} other {Odrzucone przez: {name}}}",
+      "answers": "odpowiada: {name}"
     },
     "rail": {
-      "label": "Przejdź do wiadomości",
-      "previous": "Poprzednia wiadomość",
-      "next": "Następna wiadomość",
-      "jumpTo": "Przejdź do wiadomości od {author}",
-      "you": "Ty",
+      "label": "O co padły pytania",
+      "jumpTo": "Przejdź do: {text}",
       "formerMember": "Były członek",
-      "agent": "Agent",
-      "empty": "Ta wiadomość nie ma tekstu"
+      "empty": "Ta wiadomość nie ma tekstu",
+      "you": "Ty",
+      "agent": "Agent"
     },
     "browserHeading": "Przeglądarka",
     "browserClose": "Zamknij panel przeglądarki",
@@ -2729,15 +2729,24 @@
       },
       "cell": {
         "where": "Tabela {table}. Cofniesz to w historii rekordu.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: zmienić „{column}” z „{from}” na „{to}”?} other {{record}: wyczyścić „{column}” (teraz „{from}”)?}}} other {{record}: ustawić „{column}” na „{to}”?}}"
-      }
+        "change": "Zmienić „{record}”?",
+        "before": "Przed:",
+        "after": "Po:",
+        "empty": "Puste"
+      },
+      "allowAll": "Zgoda na wszystkie {count}",
+      "place": "{place} z {count}",
+      "allowed": "Zgoda: {action}",
+      "refused": "Odmowa: {action}"
     },
     "notes": {
       "label": "O tej rozmowie",
       "read": "Przeczytane pliki",
       "made": "Zrobione w tej rozmowie",
       "all": "Wszystkie źródła: {count}"
-    }
+    },
+    "answerComing": "Odpowiada",
+    "newAnswer": "Nowa odpowiedź"
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -7729,7 +7738,7 @@
     "styles": {
       "area": "Linia",
       "bars": "Słupki",
-      "donut": "Pierścień",
+      "donut": "Jeden pasek",
       "meter": "Słupki"
     },
     "options": {
@@ -11132,7 +11141,8 @@
     "failed": "Zmiany nie zostały zapisane. Spróbuj ponownie.",
     "discard": "Odrzuć",
     "save": "Zapisz",
-    "invalid": "Niektóre zmiany są jeszcze nieprawidłowe. Popraw je, aby zapisać."
+    "invalid": "Niektóre zmiany są jeszcze nieprawidłowe. Popraw je, aby zapisać.",
+    "saved": "Zapisano"
   },
   "settings": {
     "builtCommands": "Wbudowane",
@@ -11877,7 +11887,8 @@
     "readWhole": "Czytaj całość",
     "keepRunning": "Uruchamiaj „{name}”",
     "nextDays": "Najbliższe siedem dni",
-    "nothingThatDay": "Tego dnia nic się nie uruchamia."
+    "nothingThatDay": "Tego dnia nic się nie uruchamia.",
+    "recentRuns": "Ostatnie uruchomienia: {count}, nieudane: {failed}"
   },
   "portals": {
     "backToServices": "Wróć do usług",

@@ -131,7 +131,7 @@ describe("a room's call (#3902)", () => {
   it("offers nobody to join a call in an archived room, and shows nothing without one", async () => {
     now = activity({ call: LIVE });
     const { unmount } = show(<RoomCallPanel room={room({ is_archived: true })} />);
-    expect(await screen.findByText("Voice call in progress")).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Voice call in Launch" })).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
     unmount();
     now = activity();

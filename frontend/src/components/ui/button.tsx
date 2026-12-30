@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Check } from "lucide-react";
 import { Spinner } from "./spinner";
 import { IconTooltip } from "./tooltip";
 import { CONTROL_DISABLED, CONTROL_FOCUS } from "./control-styles";
@@ -61,6 +62,8 @@ export interface ButtonProps
   asChild?: boolean;
   /** Keep the action label and dimensions while preventing repeated submissions. */
   loading?: boolean;
+  /** The action just succeeded: for a moment the button closes into a tick, where it stands. */
+  done?: boolean;
   /**
    * What an icon-only button's tooltip says: its `title`, else its
    * `aria-label`, unless given here. False for a button whose name is already
@@ -79,6 +82,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size,
       asChild = false,
       loading = false,
+      done = false,
       disabled,
       children,
       onClick,
@@ -111,12 +115,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // A layout can align by the drawn edge: a ghost button's text sits
         // its padding in from where its box starts.
         data-variant={variant ?? "default"}
-        className={cn(buttonVariants({ variant, size, className }), loading && "relative")}
+        className={cn(
+          buttonVariants({ variant, size, className }),
+          (loading || done) && "relative",
+        )}
         ref={ref}
         disabled={asChild ? undefined : unavailable}
         aria-disabled={asChild && unavailable ? true : props["aria-disabled"]}
         aria-busy={loading || props["aria-busy"]}
         data-loading={loading || undefined}
+        data-done={done || undefined}
         onClick={onClick}
         onClickCapture={
           asChild && unavailable
@@ -127,12 +135,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             : props.onClickCapture
         }
       >
-        {loading && !asChild ? (
+        {(loading || done) && !asChild ? (
           <>
             <span className="inline-flex items-center justify-center gap-[inherit] opacity-0">
               {children}
             </span>
-            <Spinner className="absolute size-4" aria-hidden="true" />
+            {done ? (
+              <Check data-drawn-tick className="absolute" aria-hidden="true" />
+            ) : (
+              <Spinner className="absolute size-4" aria-hidden="true" />
+            )}
           </>
         ) : (
           children

@@ -2339,7 +2339,8 @@
       "madeVideo": "Създадено видео",
       "madeSpeech": "Създаден запис",
       "starting": "Изяснява какво ви трябва",
-      "workingOutAnswer": "Обмисля отговора"
+      "workingOutAnswer": "Обмисля отговора",
+      "goal": "{goal, select, look {Проверка на информация} make {Подготовка на резултата} compute {Изчисления} ask {Въпрос към друг агент} other {Изпълнени действия}}"
     },
     "stopNotSent": "Заявката за спиране не можа да бъде изпратена. Връзката е затворена.",
     "stopUnconfirmed": "Заявката за спиране не е потвърдена. Проверете в чата състоянието на run-а.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Съобщение до {name}",
       "waitsFor": "Чака {name} да отговори на това.",
       "approved": "{named, select, no {Одобрено} other {Одобрено от {name}}}",
-      "rejected": "{named, select, no {Отхвърлено} other {Отхвърлено от {name}}}"
+      "rejected": "{named, select, no {Отхвърлено} other {Отхвърлено от {name}}}",
+      "answers": "отговаря на {name}"
     },
     "rail": {
-      "label": "Към съобщение",
-      "previous": "Предишно съобщение",
-      "next": "Следващо съобщение",
-      "jumpTo": "Към съобщението от {author}",
-      "you": "Вие",
+      "label": "Зададени въпроси",
+      "jumpTo": "Към: {text}",
       "formerMember": "Бивш член",
-      "agent": "Agent",
-      "empty": "В това съобщение няма текст"
+      "empty": "В това съобщение няма текст",
+      "you": "Вие",
+      "agent": "Agent"
     },
     "browserHeading": "Браузър",
     "browserClose": "Затваряне на панела с браузъра",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Таблица {table}. Можете да отмените промяната от историята на записа.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: промяна на {column} от „{from}“ на „{to}“?} other {{record}: изчистване на {column}, сега „{from}“?}}} other {{record}: задаване на {column} на „{to}“?}}"
-      }
+        "change": "Промяна на „{record}“?",
+        "before": "Преди:",
+        "after": "След:",
+        "empty": "Празно"
+      },
+      "allowAll": "Одобряване на всички {count}",
+      "place": "{place} от {count}",
+      "allowed": "Одобрено: {action}",
+      "refused": "Отказано: {action}"
     },
     "notes": {
       "label": "За този чат",
       "read": "Прочетени файлове",
       "made": "Създадено в този чат",
       "all": "Всички източници ({count})"
-    }
+    },
+    "answerComing": "Отговаря",
+    "newAnswer": "Нов отговор"
   },
   "approvalFeedback": {
     "savedApproval": "Вече одобрено: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Линия",
       "bars": "Стълбове",
-      "donut": "Пръстен",
+      "donut": "Една лента",
       "meter": "Лентова"
     },
     "options": {
@@ -11671,7 +11680,8 @@
     "failed": "Промените ви не са запазени. Опитайте отново.",
     "discard": "Отхвърляне",
     "save": "Запазване",
-    "invalid": "Някои промени още не са валидни. Поправете ги, за да запазите."
+    "invalid": "Някои промени още не са валидни. Поправете ги, за да запазите.",
+    "saved": "Запазено"
   },
   "settings": {
     "builtCommands": "Вградени",
@@ -13332,7 +13342,8 @@
     "readWhole": "Прочетете всичко",
     "keepRunning": "„{name}“ да продължи да работи",
     "nextDays": "Следващите седем дни",
-    "nothingThatDay": "В този ден няма нищо за изпълнение."
+    "nothingThatDay": "В този ден няма нищо за изпълнение.",
+    "recentRuns": "Последни изпълнения: {count}, неуспешни: {failed}"
   },
   "portals": {
     "backToServices": "Обратно към услугите",

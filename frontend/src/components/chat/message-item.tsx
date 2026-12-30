@@ -2,12 +2,21 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { isMe, MentionChip } from "./mention-chip";
 import { stillMentioned } from "@/lib/mentions";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { seedPastel } from "@/lib/avatar-blob";
 import { cn } from "@/lib/utils";
 import type { ChatMessage, ChatMessageFile, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -135,6 +144,8 @@ interface MessageItemProps {
   /** The question an answer replied to, when `MessageList` can see it. */
   question?: string;
   earlier?: boolean;
+  /** Whose question an agent in a room answers. */
+  askedBy?: string;
   /** What the person asked for, on the answer that ends the turn: a skill can be made of it. */
   request?: string;
 }
@@ -175,6 +186,7 @@ export const MessageItem = memo(function MessageItem({
   agents = [],
   question,
   earlier = false,
+  askedBy,
   request,
 }: MessageItemProps) {
   // Passing a new object for every answer on each text delta defeated memo.
@@ -546,8 +558,8 @@ export const MessageItem = memo(function MessageItem({
             )}
           </span>
           {flat && !isUser && (
-            <span className="bg-muted text-muted-foreground rounded px-1.5 py-px text-xs leading-4">
-              {t("room.agent")}
+            <span className="text-muted-foreground min-w-0 truncate text-xs">
+              {askedBy ? t("room.answers", { name: askedBy }) : t("room.agent")}
             </span>
           )}
           {flat && (
@@ -587,12 +599,19 @@ export const MessageItem = memo(function MessageItem({
       <BubbleVoiceProvider value={voice}>
         <div
           ref={measured}
+          style={
+            flat && !isUser
+              ? ({ "--agent-voice": seedPastel(message.agentId ?? message.id) } as CSSProperties)
+              : undefined
+          }
           className={cn(
             "overflow-hidden",
             compact ? "space-y-2" : "space-y-2",
             right ? "flex max-w-[85%] flex-col items-end" : "w-full",
             // Under the name, beside the face, as a room's messages are read.
             flat && "max-w-5xl pl-11",
+            // An agent speaks up along a thin edge in its own colour.
+            flat && !isUser && "room-agent-voice",
             !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}
@@ -715,8 +734,9 @@ export const MessageItem = memo(function MessageItem({
             />
           )}
 
-          {(message.reactions?.length ?? 0) > 0 && (
-            // Under the message, with air above them, as Slack has them.
+          {message.reactions !== undefined && (
+            // Under the message, with air above them, as Slack has them. Kept mounted
+            // while empty, so the first one put on it is seen landing.
             <ReactionChips
               groups={message.reactions ?? []}
               onToggle={react}

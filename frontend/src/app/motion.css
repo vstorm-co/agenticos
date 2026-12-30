@@ -1,0 +1,289 @@
+/* The console's small motion, picked idea by idea by its maintainer. Each effect says
+   where something came from or that it is done; none of them holds a control back.
+   All of it lives inside this block, so "Reduce motion" - the system's or the
+   person's own - leaves every surface simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) {
+    /* A menu grows out of the button that opened it; its rows follow one by one. */
+    & :is([data-slot="menu"], [data-slot="popover"])[data-state="open"] {
+      --tw-enter-scale: 0.94;
+    }
+    & [data-slot="menu"][data-state="open"] > :is([role^="menuitem"], [role="group"]) {
+      animation: motion-row-in 200ms var(--ease-out) backwards;
+      animation-delay: calc(var(--motion-row, 0) * 18ms);
+    }
+
+    &
+      :is(
+        [data-slot="menu"] > *,
+        [data-composer-action],
+        [data-empty-art] > *,
+        [data-loading-row]
+      ) {
+      &:nth-child(2) {
+        --motion-row: 1;
+      }
+      &:nth-child(3) {
+        --motion-row: 2;
+      }
+      &:nth-child(4) {
+        --motion-row: 3;
+      }
+      &:nth-child(5) {
+        --motion-row: 4;
+      }
+      &:nth-child(6) {
+        --motion-row: 5;
+      }
+      &:nth-child(7) {
+        --motion-row: 6;
+      }
+      &:nth-child(n + 8) {
+        --motion-row: 7;
+      }
+    }
+
+    /* The composer's "+" fans its actions out from the thumb upwards. */
+    & [data-composer-action] {
+      animation: motion-fan-in 260ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+      animation-delay: calc(var(--motion-row, 0) * 32ms);
+    }
+    & [data-chat-attach-trigger]:is([data-state="open"], [aria-expanded="true"]) > svg {
+      transform: rotate(45deg);
+    }
+
+    /* The step an agent is on rolls over in place when the next one starts. */
+    & [data-live-step] {
+      animation: motion-roll 260ms var(--ease-out);
+    }
+
+    /* The three dots drift apart and the first line of the answer grows where they were. */
+    & [data-opens-answer]::before {
+      content: "";
+      position: absolute;
+      top: 0.65em;
+      left: 0;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      color: var(--color-muted-foreground);
+      background: currentColor;
+      box-shadow:
+        8px 0 currentColor,
+        16px 0 currentColor;
+      opacity: 0;
+      pointer-events: none;
+      animation: motion-dots-open 420ms var(--ease-out);
+    }
+
+    /* Copied words light up for a moment, so no message elsewhere has to say it. */
+    & [data-flashed] [data-message-text] {
+      animation: motion-flash 900ms ease-out;
+    }
+
+    /* A decided request closes up into one line, and the next card of a stack rises. */
+    & [data-approval-settled] {
+      animation: motion-settle 280ms cubic-bezier(0.2, 1.1, 0.4, 1);
+    }
+    & [data-approval-card] {
+      animation: motion-rise 240ms var(--ease-out);
+    }
+
+    /* A field that was filled in wrongly shakes once, when it becomes wrong. */
+    & [data-field-wrong] [aria-invalid="true"] {
+      animation: motion-shake 320ms ease-in-out;
+    }
+
+    /* The three pictures over an empty list drift, each in its own time. */
+    & [data-empty-art] > * {
+      animation: motion-float 5.2s ease-in-out infinite alternate;
+      animation-delay: calc(var(--motion-row, 0) * -1.3s);
+    }
+
+    /* A reaction somebody just added is big first, then lands on its message. */
+    & [data-reaction-new] {
+      animation: motion-reaction 460ms cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    /* The lines of a list are drawn first; its grey shapes and then its text follow. */
+    & [data-loading-row] {
+      animation: motion-draw 420ms var(--ease-out) backwards;
+      animation-delay: calc(var(--motion-row, 0) * 28ms);
+    }
+
+    /* A tick is drawn, not swapped in. */
+    & [data-drawn-tick] path {
+      stroke-dasharray: 24;
+      animation: motion-tick 320ms var(--ease-out);
+    }
+
+    /* A button whose action went through closes into a circle where it stands. */
+    & button[data-done] {
+      animation: motion-close 1.4s var(--ease-out);
+    }
+
+    /* Three bars beside whoever is talking. */
+    & .voice-wave i {
+      animation: motion-wave 620ms ease-in-out infinite alternate;
+    }
+    & .voice-wave i:nth-child(2) {
+      animation-delay: -240ms;
+    }
+    & .voice-wave i:nth-child(3) {
+      animation-delay: -430ms;
+    }
+
+    /* The mark of the page you are on, arriving from the one you left. */
+    & .sidebar-nav-link[data-nav-arrived] > svg {
+      animation: motion-nudge 380ms var(--ease-out);
+    }
+  }
+}
+
+.voice-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.voice-wave i {
+  display: block;
+  width: 2px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* An agent's words in a room, along an edge in the colour of its face. */
+.room-agent-voice {
+  background: linear-gradient(var(--agent-voice), var(--agent-voice)) 2.125rem 0.25rem / 3px
+    calc(100% - 0.5rem) no-repeat;
+}
+
+/* The words under a field say what is wrong; the field itself keeps its own edge. */
+[data-field-wrong] [aria-invalid="true"]:not(:focus-visible) {
+  border-color: var(--color-field-border);
+}
+
+/* On a wide screen the page steps back while a dialog is open over it. `scale` makes
+   the sheet the box its fixed children are placed in, so a page showing something
+   full screen stays where it is. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) [data-page-sheet] {
+    transition: scale 260ms var(--ease-out);
+  }
+  :root:not([data-motion="reduce"])
+    body:has(> [data-dialog-veil][data-state="open"])
+    [data-page-sheet]:not(:has(.fixed)) {
+    scale: 0.985;
+  }
+}
+
+@keyframes motion-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes motion-fan-in {
+  from {
+    opacity: 0;
+    transform: translate(-6px, 10px) scale(0.92);
+  }
+}
+@keyframes motion-roll {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes motion-dots-open {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    box-shadow:
+      72px 0 currentColor,
+      144px 0 currentColor;
+    opacity: 0;
+  }
+}
+@keyframes motion-flash {
+  0%,
+  30% {
+    background-color: color-mix(in srgb, var(--color-foreground) 9%, transparent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-foreground) 9%, transparent);
+    border-radius: 2px;
+  }
+}
+@keyframes motion-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.12, 1.5);
+  }
+}
+@keyframes motion-rise {
+  from {
+    opacity: 0.4;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@keyframes motion-shake {
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+/* `translate`, so the tilt each picture already has is left alone. */
+@keyframes motion-float {
+  from {
+    translate: 0 2px;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes motion-reaction {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(2);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(1px) scale(0.94);
+  }
+}
+@keyframes motion-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes motion-nudge {
+  40% {
+    transform: translateX(2px) rotate(-6deg);
+  }
+}
+@keyframes motion-tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes motion-close {
+  0%,
+  100% {
+    clip-path: inset(0 0 round 12px);
+  }
+  18%,
+  82% {
+    clip-path: inset(0 calc(50% - 1.125rem) round 999px);
+  }
+}
+@keyframes motion-wave {
+  from {
+    transform: scaleY(0.4);
+  }
+}

@@ -2339,7 +2339,8 @@
       "madeVideo": "Đã tạo video",
       "madeSpeech": "Đã tạo bản ghi âm",
       "starting": "Đang tìm hiểu bạn cần gì",
-      "workingOutAnswer": "Đang soạn câu trả lời"
+      "workingOutAnswer": "Đang soạn câu trả lời",
+      "goal": "{goal, select, look {Đã tìm hiểu} make {Đã tạo kết quả} compute {Đã tính toán} ask {Đã hỏi agent khác} other {Đã thực hiện}}"
     },
     "stopNotSent": "Không thể gửi yêu cầu dừng. Kết nối đã đóng.",
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Nhắn cho {name}",
       "waitsFor": "Đang chờ {name} trả lời.",
       "approved": "{named, select, no {Đã duyệt} other {{name} đã duyệt}}",
-      "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}"
+      "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}",
+      "answers": "trả lời {name}"
     },
     "rail": {
-      "label": "Chuyển đến một tin nhắn",
-      "previous": "Tin nhắn trước",
-      "next": "Tin nhắn tiếp theo",
-      "jumpTo": "Chuyển đến tin nhắn của {author}",
-      "you": "Bạn",
+      "label": "Những câu đã hỏi",
+      "jumpTo": "Đi tới: {text}",
       "formerMember": "Một thành viên cũ",
-      "agent": "Agent",
-      "empty": "Tin nhắn này không có văn bản"
+      "empty": "Tin nhắn này không có văn bản",
+      "you": "Bạn",
+      "agent": "Agent"
     },
     "browserHeading": "Trình duyệt",
     "browserClose": "Đóng bảng trình duyệt",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Bảng {table}. Bạn có thể hoàn tác trong lịch sử bản ghi.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: đổi {column} từ “{from}” thành “{to}”?} other {{record}: xóa {column}, hiện là “{from}”?}}} other {{record}: đặt {column} thành “{to}”?}}"
-      }
+        "change": "Thay đổi “{record}”?",
+        "before": "Trước:",
+        "after": "Sau:",
+        "empty": "Trống"
+      },
+      "allowAll": "Phê duyệt cả {count}",
+      "place": "{place}/{count}",
+      "allowed": "Đã phê duyệt: {action}",
+      "refused": "Đã từ chối: {action}"
     },
     "notes": {
       "label": "Về cuộc trò chuyện này",
       "read": "Tệp đã đọc",
       "made": "Được tạo trong cuộc trò chuyện này",
       "all": "Tất cả {count} nguồn"
-    }
+    },
+    "answerComing": "Đang trả lời",
+    "newAnswer": "Câu trả lời mới"
   },
   "approvalFeedback": {
     "savedApproval": "Đã phê duyệt: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Đường",
       "bars": "Cột",
-      "donut": "Vòng",
+      "donut": "Một thanh",
       "meter": "Thanh"
     },
     "options": {
@@ -11671,7 +11680,8 @@
     "failed": "Thay đổi của bạn chưa được lưu. Hãy thử lại.",
     "discard": "Bỏ thay đổi",
     "save": "Lưu",
-    "invalid": "Một số thay đổi chưa hợp lệ. Hãy sửa lại để lưu."
+    "invalid": "Một số thay đổi chưa hợp lệ. Hãy sửa lại để lưu.",
+    "saved": "Đã lưu"
   },
   "settings": {
     "builtCommands": "Tích hợp sẵn",
@@ -13332,7 +13342,8 @@
     "readWhole": "Đọc toàn bộ",
     "keepRunning": "Tiếp tục chạy “{name}”",
     "nextDays": "Bảy ngày tới",
-    "nothingThatDay": "Không có gì chạy vào ngày đó."
+    "nothingThatDay": "Không có gì chạy vào ngày đó.",
+    "recentRuns": "Lần chạy gần nhất: {count}, thất bại: {failed}"
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",

@@ -3,6 +3,8 @@ export interface AskedBefore {
   question: string;
   /** Whether any turn came before the question, so there is a conversation to keep. */
   earlier: boolean;
+  /** Who asked, where the server named them. */
+  by?: string;
 }
 
 // Only openers that cannot start a question of its own: a pronoun or "I" can.

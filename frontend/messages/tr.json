@@ -10722,7 +10722,7 @@
     "styles": {
       "area": "Çizgi",
       "bars": "Çubuklar",
-      "donut": "Halka",
+      "donut": "Tek çubuk",
       "meter": "Çubuk"
     },
     "options": {
@@ -12714,7 +12714,8 @@
       "madeVideo": "Video oluşturuldu",
       "madeSpeech": "Kayıt oluşturuldu",
       "starting": "Neye ihtiyacın olduğunu anlıyorum",
-      "workingOutAnswer": "Yanıtı hazırlıyorum"
+      "workingOutAnswer": "Yanıtı hazırlıyorum",
+      "goal": "{goal, select, look {Bilgi araştırıldı} make {Sonuç hazırlandı} compute {Hesaplandı} ask {Başka bir agente soruldu} other {İşlemler yapıldı}}"
     },
     "stopNotSent": "Durdurma isteği gönderilemedi. Bağlantı kapalı.",
     "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",
@@ -13133,17 +13134,16 @@
       "directPlaceholder": "Mesaj yaz: {name}",
       "waitsFor": "{name} adlı kişinin yanıtı bekleniyor.",
       "approved": "{named, select, no {Onaylandı} other {{name} onayladı}}",
-      "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}"
+      "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}",
+      "answers": "yanıt: {name}"
     },
     "rail": {
-      "label": "Bir mesaja git",
-      "previous": "Önceki mesaj",
-      "next": "Sonraki mesaj",
-      "jumpTo": "{author} tarafından gönderilen mesaja git",
-      "you": "Siz",
+      "label": "Sorulan sorular",
+      "jumpTo": "Şuraya git: {text}",
       "formerMember": "Eski bir üye",
-      "agent": "Agent",
-      "empty": "Bu mesajda metin yok"
+      "empty": "Bu mesajda metin yok",
+      "you": "Siz",
+      "agent": "Agent"
     },
     "browserHeading": "Browser",
     "browserClose": "Browser panelini kapat",
@@ -14171,9 +14171,18 @@
       },
       "cell": {
         "where": "{table} tablosu. Kaydın geçmişinden geri alabilirsin.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} “{from}” yerine “{to}” olsun mu?} other {{record}: {column} temizlensin mi (şimdi “{from}”)?}}} other {{record}: {column} “{to}” olarak ayarlansın mı?}}"
-      }
-    }
+        "change": "“{record}” değiştirilsin mi?",
+        "before": "Önce:",
+        "after": "Sonra:",
+        "empty": "Boş"
+      },
+      "allowAll": "{count} isteğin tümünü onayla",
+      "place": "{place}/{count}",
+      "allowed": "Onaylandı: {action}",
+      "refused": "Reddedildi: {action}"
+    },
+    "answerComing": "Yanıtlıyor",
+    "newAnswer": "Yeni yanıt"
   },
   "admin": {
     "accountActions": "Hesap işlemleri",
@@ -15305,7 +15314,8 @@
       "label": "Bir odada paylaş",
       "hint": "Odadaki herkes yanıtı okur. Siz odada olduğunuz sürece paylaşılır.",
       "none": "Oda yok"
-    }
+    },
+    "recentRuns": "Son çalıştırmalar: {count}, başarısız: {failed}"
   },
   "teams": {
     "acmeCom": "acme.com",
@@ -30680,5 +30690,8 @@
       "other": "Başka tür sunucu",
       "private": "Bu modele giden sorular ve dosyalar ağından çıkmaz."
     }
+  },
+  "settingsSaveBar": {
+    "saved": "Kaydedildi"
   }
 }

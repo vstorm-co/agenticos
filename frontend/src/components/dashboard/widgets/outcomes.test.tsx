@@ -31,10 +31,10 @@ function withStatuses(byStatus: { status: string; runs: number }[]) {
   });
 }
 
-function renderWidget(style?: "bars" | "donut") {
+function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <OutcomesWidget title="Outcomes" period={PERIOD} options={{ style }} />
+      <OutcomesWidget title="Outcomes" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -66,18 +66,15 @@ describe("the outcomes widget", () => {
     expect(partial).toContain("status=partial");
   });
 
-  it.each(["bars", "donut"] as const)(
-    "keeps failures at zero and leaves other statuses out as %s",
-    (style) => {
-      withStatuses([{ status: "completed", runs: 56 }]);
-      renderWidget(style);
+  it("keeps failures at zero and leaves other statuses out", () => {
+    withStatuses([{ status: "completed", runs: 56 }]);
+    renderWidget();
 
-      const { status } = messages.dashboard.widgets.outcomes;
-      expect(within(rowFor(status.failed)).getByText("0")).toBeInTheDocument();
-      expect(screen.queryByText(status.budget_exceeded)).toBeNull();
-      expect(screen.queryByText(status.partial)).toBeNull();
-    },
-  );
+    const { status } = messages.dashboard.widgets.outcomes;
+    expect(within(rowFor(status.failed)).getByText("0")).toBeInTheDocument();
+    expect(screen.queryByText(status.budget_exceeded)).toBeNull();
+    expect(screen.queryByText(status.partial)).toBeNull();
+  });
 
   it("counts partial answers apart from clean completions", () => {
     // A completed run that wrapped up at a limit is a status of `completed` on
@@ -92,7 +89,7 @@ describe("the outcomes widget", () => {
       error: null,
       refetch: vi.fn(),
     });
-    renderWidget("donut");
+    renderWidget();
 
     const partial = rowFor(messages.dashboard.widgets.outcomes.status.partial);
     expect(within(partial).getByText("4")).toBeInTheDocument();
@@ -103,12 +100,12 @@ describe("the outcomes widget", () => {
 
   it("prints each status's share as well as its count", () => {
     // The count answers "how many" and the share answers "how much of the
-    // window", and a ring read by area is asking the second one.
+    // window".
     withStatuses([
       { status: "completed", runs: 3 },
       { status: "failed", runs: 1 },
     ]);
-    renderWidget("donut");
+    renderWidget();
 
     const failed = rowFor(messages.dashboard.widgets.outcomes.status.failed);
     expect(within(failed).getByText("25%")).toBeInTheDocument();

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
@@ -20,8 +21,8 @@ import {
   useRecordText,
 } from "./tool-results/table-call-data";
 
-/** The longest value a question quotes; a longer one is read below it instead. */
-const QUOTED = 60;
+/** More changed cells than this are read in the details instead. */
+const CHANGES = 5;
 
 const QUESTION = "leading-5 wrap-anywhere";
 
@@ -39,12 +40,12 @@ export function SmallRequest({
 }) {
   const call = parseTableCall(action.tool_name, action.args);
   const table = useCallTable(call);
-  const cell = call?.tool === "update" && call.values !== null ? Object.keys(call.values) : [];
+  const cells = call?.tool === "update" && call.values !== null ? Object.keys(call.values) : [];
   return (
     <div className="flex gap-3">
       {marked && <ToolMark toolName={action.tool_name} className="size-9" />}
-      {call !== null && table !== null && cell.length === 1 ? (
-        <CellQuestion action={action} call={call} table={table} columnId={cell[0]!} meta={meta} />
+      {call !== null && table !== null && cells.length > 0 && cells.length <= CHANGES ? (
+        <CellQuestion action={action} call={call} table={table} columnIds={cells} meta={meta} />
       ) : (
         <PlainQuestion action={action} meta={meta} />
       )}
@@ -75,49 +76,48 @@ export function CallReason({ action }: { action: ActionRequest }) {
 }
 
 /**
- * "Change State of Lumena from New to In progress?": the cell as it is now, read
- * by the person deciding, beside the one the call would write.
+ * "Change Lumena?" and each cell as it is now, read by the person deciding,
+ * beside the one the call would write.
  */
 function CellQuestion({
   action,
   call,
   table,
-  columnId,
+  columnIds,
   meta,
 }: {
   action: ActionRequest;
   meta?: ReactNode;
   call: TableCall;
   table: TableRead;
-  columnId: string;
+  columnIds: string[];
 }) {
   const t = useTranslations("chat.approvals");
   const text = useCellText();
   const recordText = useRecordText();
   const record = useCallRecord(call);
-  const column = table.columns.find((candidate) => candidate.id === columnId);
   const title = titleColumn(table.columns);
-  if (record === null || column === undefined) return <PlainQuestion action={action} meta={meta} />;
-  const name = title === null ? "" : recordText(title, record);
-  const from = recordText(column, record);
-  const to = text(column, call.values?.[columnId] ?? null);
-  // A question quotes what fits in it: a paragraph, or a record without a
-  // title, reads better as the labelled lines of the general card.
-  if (name === "" || [name, from, to].some((value) => value.length > QUOTED))
+  const columns = table.columns.filter((column) => columnIds.includes(column.id));
+  if (record === null || columns.length !== columnIds.length)
     return <PlainQuestion action={action} meta={meta} />;
+  const name = title === null ? "" : recordText(title, record);
+  if (name === "") return <PlainQuestion action={action} meta={meta} />;
   return (
-    <div className="min-w-0 flex-1 space-y-0.5">
+    <div className="min-w-0 flex-1 space-y-1.5">
       <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-base font-semibold")}>
-        {t("cell.ask", {
-          column: column.label,
-          record: writtenOut(name),
-          hadValue: from === "" ? "no" : "yes",
-          from: writtenOut(from),
-          hasValue: to === "" ? "no" : "yes",
-          to: writtenOut(to),
-        })}
+        {t("cell.change", { record: writtenOut(name) })}
       </p>
       {meta}
+      <dl className="space-y-1 text-sm">
+        {columns.map((column) => (
+          <CellChange
+            key={column.id}
+            label={column.label}
+            from={writtenOut(recordText(column, record))}
+            to={writtenOut(text(column, call.values?.[column.id] ?? null))}
+          />
+        ))}
+      </dl>
       <p className="text-muted-foreground text-sm">{t("cell.where", { table: table.name })}</p>
       <CallReason action={action} />
       <ApprovalDetails
@@ -126,6 +126,36 @@ function CellQuestion({
         platformCall={action.platform_call}
         named
       />
+    </div>
+  );
+}
+
+/** One cell before and after: the value that goes, struck through, and the one that comes. */
+export function CellChange({ label, from, to }: { label: string; from: string; to: string }) {
+  const t = useTranslations("chat.approvals.cell");
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <dt className="text-muted-foreground w-28 shrink-0 truncate" title={label}>
+        {label}
+      </dt>
+      <dd className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 wrap-anywhere">
+        {from !== "" && (
+          <>
+            <del className="text-muted-foreground line-clamp-3">
+              <span className="sr-only">{t("before")} </span>
+              {from}
+            </del>
+            <ArrowRight
+              className="text-muted-foreground size-3.5 shrink-0 self-center"
+              aria-hidden
+            />
+          </>
+        )}
+        <ins className="line-clamp-3 font-medium no-underline">
+          <span className="sr-only">{t("after")} </span>
+          {to === "" ? t("empty") : to}
+        </ins>
+      </dd>
     </div>
   );
 }

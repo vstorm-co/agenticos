@@ -2339,7 +2339,8 @@
       "madeVideo": "A creat un videoclip",
       "madeSpeech": "A creat o înregistrare",
       "starting": "Se analizează de ce ai nevoie",
-      "workingOutAnswer": "Se elaborează răspunsul"
+      "workingOutAnswer": "Se elaborează răspunsul",
+      "goal": "{goal, select, look {Căutarea informațiilor} make {Pregătirea rezultatului} compute {Calcule} ask {Întrebare către alt agent} other {Acțiuni efectuate}}"
     },
     "stopNotSent": "Solicitarea de oprire nu a putut fi trimisă. Conexiunea este închisă.",
     "stopUnconfirmed": "Solicitarea de oprire nu este confirmată. Verifică în chat starea run-ului.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Scrie-i lui {name}",
       "waitsFor": "Se așteaptă răspunsul de la {name}.",
       "approved": "{named, select, no {Aprobat} other {Aprobat de {name}}}",
-      "rejected": "{named, select, no {Respins} other {Respins de {name}}}"
+      "rejected": "{named, select, no {Respins} other {Respins de {name}}}",
+      "answers": "îi răspunde lui {name}"
     },
     "rail": {
-      "label": "Sari la un mesaj",
-      "previous": "Mesajul anterior",
-      "next": "Mesajul următor",
-      "jumpTo": "Sari la mesajul de la {author}",
-      "you": "Tu",
+      "label": "Întrebări puse",
+      "jumpTo": "Mergi la: {text}",
       "formerMember": "Un fost membru",
-      "agent": "Agent",
-      "empty": "Niciun text în acest mesaj"
+      "empty": "Niciun text în acest mesaj",
+      "you": "Tu",
+      "agent": "Agent"
     },
     "browserHeading": "Browser",
     "browserClose": "Închide panoul browserului",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Tabelul {table}. Poți anula din istoricul înregistrării.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: schimbi {column} din „{from}” în „{to}”?} other {{record}: golești {column}, acum „{from}”?}}} other {{record}: setezi {column} la „{to}”?}}"
-      }
+        "change": "Modifici „{record}”?",
+        "before": "Înainte:",
+        "after": "După:",
+        "empty": "Gol"
+      },
+      "allowAll": "Aprobă toate cele {count}",
+      "place": "{place} din {count}",
+      "allowed": "Aprobat: {action}",
+      "refused": "Respins: {action}"
     },
     "notes": {
       "label": "Despre acest chat",
       "read": "Fișiere citite",
       "made": "Create în acest chat",
       "all": "Toate sursele ({count})"
-    }
+    },
+    "answerComing": "Răspunde",
+    "newAnswer": "Răspuns nou"
   },
   "approvalFeedback": {
     "savedApproval": "Deja aprobat: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Linie",
       "bars": "Bare",
-      "donut": "Inel",
+      "donut": "O bară",
       "meter": "Bară"
     },
     "options": {
@@ -11440,7 +11449,8 @@
     "failed": "Modificările tale nu au fost salvate. Încearcă din nou.",
     "discard": "Renunță",
     "save": "Salvează",
-    "invalid": "Unele modificări nu sunt încă valide. Corectează-le pentru a salva."
+    "invalid": "Unele modificări nu sunt încă valide. Corectează-le pentru a salva.",
+    "saved": "Salvat"
   },
   "settings": {
     "builtCommands": "Încorporate",
@@ -13101,7 +13111,8 @@
     "readWhole": "Citește tot",
     "keepRunning": "Păstrează „{name}” activă",
     "nextDays": "Următoarele șapte zile",
-    "nothingThatDay": "În ziua aceea nu rulează nimic."
+    "nothingThatDay": "În ziua aceea nu rulează nimic.",
+    "recentRuns": "Ultimele rulări: {count}, eșuate: {failed}"
   },
   "portals": {
     "backToServices": "Înapoi la servicii",

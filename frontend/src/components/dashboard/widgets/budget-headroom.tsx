@@ -16,7 +16,7 @@ import { CapMeter } from "./spend";
 import type { DashboardWidgetProps } from "./types";
 
 /**
- * How close the month is to its caps - the cause the outcomes donut only
+ * How close the month is to its caps - the cause the outcomes card only
  * shows the symptom of. Both figures are calendar-month by design (a cap is
  * monthly), so this card deliberately ignores the period filter. Per-agent
  * bars appear for agents whose published spec carries its own cap.

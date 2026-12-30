@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OutcomesWidget } from "@/components/dashboard/widgets/outcomes";
@@ -11,7 +11,7 @@ import type { UsageStats, VersionUsageRow } from "@/types/stats";
 /**
  * The invariant of §8a.4, proven by rendering both surfaces.
  *
- * The dashboard's Outcomes donut and the Activity version strip both read one
+ * The dashboard's Outcomes card and the Activity version strip both read one
  * window's runs and print a "completed" share. They compute it through one
  * shared function (`completedShare`), so over the same rows the two numbers are
  * the same - and if either side ever started excluding a status from its
@@ -26,15 +26,9 @@ vi.mock("@/hooks", () => ({
 
 vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: vi.fn() }));
 
-// The donut paints inside recharts, which measures 0x0 in jsdom and draws no
-// SVG text - so its centre label is captured here rather than read off a chart
-// that never renders. The label is what the widget computes; the chart is not
-// the subject.
-vi.mock("@/components/dashboard/primitives/donut-chart", () => ({
-  DonutChart: ({ centerLabel }: { centerLabel: string }) => (
-    <div data-testid="donut-share">{centerLabel}</div>
-  ),
-}));
+/** The share the Outcomes card prints on its line for clean completions. */
+const cardShare = () =>
+  within(screen.getByText("Finished").closest("li")!).getByText(/%$/).textContent;
 
 const PERIOD: Period = { preset: "30d", from: "2026-07-01", to: "2026-07-30" };
 
@@ -97,7 +91,7 @@ beforeEach(() => {
 });
 
 describe("a window with partial answers", () => {
-  it("reads one completed share on the strip and the donut", () => {
+  it("reads one completed share on the strip and the card", () => {
     // Four completed runs, two of them partial, and one failed: clean completions
     // are two of five on every surface.
     vi.mocked(useUsageStats).mockReturnValue({
@@ -124,37 +118,37 @@ describe("a window with partial answers", () => {
 
     render(
       <>
-        <OutcomesWidget title="Outcomes" period={PERIOD} options={{ style: "donut" }} />
+        <OutcomesWidget title="Outcomes" period={PERIOD} />
         <VersionStrip agentId="a1" period={PERIOD} />
       </>,
     );
 
-    const donutShare = screen.getByTestId("donut-share").textContent;
+    const outcomesShare = cardShare();
     const stripShare = screen
       .getByText("completed")
       .parentElement?.querySelector("dd")?.textContent;
-    expect(donutShare).toBe("40%");
+    expect(outcomesShare).toBe("40%");
     expect(stripShare).toBe("40%");
   });
 });
 
-describe("the version strip and the Outcomes donut, rendered from the same rows", () => {
+describe("the version strip and the Outcomes card, rendered from the same rows", () => {
   it("print the same completed share, with cancelled in both denominators", () => {
     render(
       <>
-        <OutcomesWidget title="Outcomes" period={PERIOD} options={{ style: "donut" }} />
+        <OutcomesWidget title="Outcomes" period={PERIOD} />
         <VersionStrip agentId="a1" period={PERIOD} />
       </>,
     );
 
-    const donutShare = screen.getByTestId("donut-share").textContent;
+    const outcomesShare = cardShare();
     // The strip prints its share under a lowercase "completed" label.
     const stripShare = screen
       .getByText("completed")
       .parentElement?.querySelector("dd")?.textContent;
 
-    expect(stripShare).toBe(donutShare);
+    expect(stripShare).toBe(outcomesShare);
     // A third, not a half: the cancelled run is in the denominator on both sides.
-    expect(donutShare).toBe("33%");
+    expect(outcomesShare).toBe("33%");
   });
 });

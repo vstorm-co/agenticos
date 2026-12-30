@@ -132,7 +132,7 @@ export function ChatComposerMenu({
       onClick={phone ? () => setOpen(true) : undefined}
       className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 max-md:touch-none max-md:select-none max-md:[-webkit-touch-callout:none]"
     >
-      <Plus className="size-5 transition-transform duration-150" aria-hidden />
+      <Plus className="size-5 transition-transform duration-200" aria-hidden />
       {marked && (
         <span
           data-testid="composer-project-mark"
@@ -222,6 +222,7 @@ export function ChatComposerMenu({
         {actions.map((action) => (
           <button
             type="button"
+            data-composer-action
             key={action.key}
             disabled={action.disabled}
             className={cn(

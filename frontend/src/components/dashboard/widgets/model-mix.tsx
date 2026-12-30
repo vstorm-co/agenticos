@@ -23,7 +23,7 @@ export function ModelMixWidget({ title, period, seeAll, options }: DashboardWidg
           const rows = (usage.by_model ?? []).slice(0, 4).map((row) => ({
             // How often this model sent broken JSON that had to be repaired - a
             // signal for picking models, said only where it happened. In the
-            // label, which the bars and the donut's legend both show, rather
+            // label, which both ways of drawing it show, rather
             // than in the bars' narrow value column.
             label: row.tool_args_repaired
               ? t("modelRepaired", {
@@ -43,15 +43,8 @@ export function ModelMixWidget({ title, period, seeAll, options }: DashboardWidg
               ? runsHref({ period, filters: { model: row.model_label } })
               : undefined,
           }));
-          const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (
-            <Breakdown
-              rows={rows}
-              style={style === "donut" ? "donut" : "bars"}
-              centerLabel={total.toLocaleString(locale)}
-              centerSub={t("unit")}
-              next="model-mix"
-            />
+            <Breakdown rows={rows} style={style === "donut" ? "donut" : "bars"} next="model-mix" />
           );
         }}
       </UsageBody>

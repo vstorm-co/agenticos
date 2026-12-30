@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { useJustSaved } from "@/hooks/use-just-saved";
 import { cn } from "@/lib/utils";
 
 export interface SettingsSaveBarProps {
@@ -41,8 +42,13 @@ export function SettingsSaveBar({
   saveLabel,
 }: SettingsSaveBarProps) {
   const t = useTranslations("settingsSaveBar");
-  const shown = dirty || saving;
-  const status = saving ? t("saving") : (problem ?? (failed ? t("failed") : t("unsaved")));
+  const saved = useJustSaved(saving, failed) && !dirty;
+  const shown = dirty || saving || saved;
+  const status = saving
+    ? t("saving")
+    : saved
+      ? t("saved")
+      : (problem ?? (failed ? t("failed") : t("unsaved")));
   const alarming = !saving && (problem !== null || failed);
   return (
     <>
@@ -56,7 +62,7 @@ export function SettingsSaveBar({
         >
           <div
             role="region"
-            aria-label={t("unsaved")}
+            aria-label={saved ? t("saved") : t("unsaved")}
             className="bg-card border-border pointer-events-auto mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 shadow-lg"
           >
             <p
@@ -69,15 +75,16 @@ export function SettingsSaveBar({
               {status}
             </p>
             <div className="ms-auto flex shrink-0 items-center gap-2">
-              <Button type="button" variant="ghost" disabled={saving} onClick={onDiscard}>
+              <Button type="button" variant="ghost" disabled={saving || saved} onClick={onDiscard}>
                 {t("discard")}
               </Button>
               <Button
                 type={form ? "submit" : "button"}
                 form={form}
                 loading={saving}
+                done={saved}
                 disabled={problem !== null}
-                onClick={form ? undefined : onSave}
+                onClick={form || saved ? undefined : onSave}
               >
                 {saveLabel ?? t("save")}
               </Button>

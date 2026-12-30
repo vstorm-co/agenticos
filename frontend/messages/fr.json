@@ -2291,7 +2291,8 @@
       "madeVideo": "Vidéo créée",
       "madeSpeech": "Enregistrement créé",
       "starting": "Je cerne ce dont vous avez besoin",
-      "workingOutAnswer": "Je prépare la réponse"
+      "workingOutAnswer": "Je prépare la réponse",
+      "goal": "{goal, select, look {Recherche} make {Préparation du résultat} compute {Calculs} ask {Question à un autre agent} other {Actions effectuées}}"
     },
     "stopNotSent": "La demande d’arrêt n’a pas pu être envoyée. La connexion est fermée.",
     "stopUnconfirmed": "La demande d’arrêt reste sans confirmation. Consultez le chat pour connaître l’état du run.",
@@ -2727,17 +2728,16 @@
       "directPlaceholder": "Écrire à {name}",
       "waitsFor": "En attente de la réponse de {name}.",
       "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
-      "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"
+      "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}",
+      "answers": "répond à {name}"
     },
     "rail": {
-      "label": "Aller à un message",
-      "previous": "Message précédent",
-      "next": "Message suivant",
-      "jumpTo": "Aller au message de {author}",
-      "you": "Vous",
+      "label": "Questions posées",
+      "jumpTo": "Aller à : {text}",
       "formerMember": "Un ancien membre",
-      "agent": "Agent",
-      "empty": "Aucun texte dans ce message"
+      "empty": "Aucun texte dans ce message",
+      "you": "Vous",
+      "agent": "Agent"
     },
     "browserHeading": "Navigateur",
     "browserClose": "Fermer le panneau du navigateur",
@@ -3764,15 +3764,24 @@
       },
       "cell": {
         "where": "Table {table}. Vous pouvez l’annuler dans l’historique de l’enregistrement.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record} : changer {column} de « {from} » à « {to} » ?} other {{record} : vider {column}, actuellement « {from} » ?}}} other {{record} : définir {column} sur « {to} » ?}}"
-      }
+        "change": "Modifier « {record} » ?",
+        "before": "Avant :",
+        "after": "Après :",
+        "empty": "Vide"
+      },
+      "allowAll": "Approuver les {count}",
+      "place": "{place} sur {count}",
+      "allowed": "Approuvé : {action}",
+      "refused": "Refusé : {action}"
     },
     "notes": {
       "label": "À propos de cette discussion",
       "read": "Fichiers lus",
       "made": "Créé dans cette discussion",
       "all": "Les {count} sources"
-    }
+    },
+    "answerComing": "Répond",
+    "newAnswer": "Nouvelle réponse"
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -4661,7 +4670,7 @@
     "styles": {
       "area": "Ligne",
       "bars": "Barres",
-      "donut": "Anneau",
+      "donut": "Une barre",
       "meter": "Barres"
     },
     "options": {
@@ -12769,7 +12778,8 @@
     "readWhole": "Tout lire",
     "keepRunning": "Laisser « {name} » s’exécuter",
     "nextDays": "Les sept prochains jours",
-    "nothingThatDay": "Rien ne s'exécute ce jour-là."
+    "nothingThatDay": "Rien ne s'exécute ce jour-là.",
+    "recentRuns": "Dernières exécutions : {count}, échecs : {failed}"
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -31920,5 +31930,8 @@
       "other": "Autre type de serveur",
       "private": "Les questions et fichiers destinés à ce modèle ne quittent pas votre réseau."
     }
+  },
+  "settingsSaveBar": {
+    "saved": "Enregistré"
   }
 }

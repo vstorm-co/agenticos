@@ -2,9 +2,8 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
-  ChevronRight,
+  ChevronDown,
   CircleAlert,
-  Check,
   MessageCircleQuestion,
   OctagonPause,
   ShieldCheck,
@@ -12,7 +11,6 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ThinkingOrb } from "@/components/ui/thinking-orb";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
@@ -57,10 +55,12 @@ export function StartingLine({ elapsedMs }: { elapsedMs: number | null }) {
   const t = useTranslations("chat.steps");
   return (
     <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-sm">
-      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
-        <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
+      <span className="typing-dots shrink-0" aria-hidden>
+        <i />
+        <i />
+        <i />
       </span>
-      <span className="shimmer-text text-foreground/85 font-medium">{t("starting")}</span>
+      <span className="shimmer-text text-foreground/85">{t("starting")}</span>
       {elapsedMs !== null && (
         <>
           {" "}
@@ -161,6 +161,16 @@ export function WorkFold({
                 ? t("worked", { count: steps })
                 : t("workedFor", { duration, count: steps });
 
+  const Mark = failed
+    ? CircleAlert
+    : waiting === "awaiting_approval"
+      ? ShieldCheck
+      : waiting === "awaiting_answer"
+        ? MessageCircleQuestion
+        : stopped
+          ? OctagonPause
+          : null;
+
   return (
     <div>
       <button
@@ -172,27 +182,19 @@ export function WorkFold({
         onClick={() => setOpen(!open)}
         className="group text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:ring-ring flex min-h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
       >
-        <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
-          {failed ? (
-            <CircleAlert className="text-destructive size-3.5" />
-          ) : waiting === "awaiting_approval" ? (
-            <ShieldCheck className="text-foreground/75 size-3.5" />
-          ) : waiting === "awaiting_answer" ? (
-            <MessageCircleQuestion className="size-3.5" />
-          ) : stopped ? (
-            <OctagonPause className="size-3.5" />
-          ) : running ? (
-            <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
-          ) : (
-            <Check className="size-3.5" />
-          )}
-        </span>
+        {/* A mark only where the work needs somebody; work that is going or done is words. */}
+        {Mark && (
+          <Mark className={cn("size-3.5 shrink-0", failed && "text-destructive")} aria-hidden />
+        )}
         <span
+          // Keyed on what it says: the step rolls over in place as the next one starts.
+          key={running ? label : "settled"}
           title={label}
+          data-live-step={running || undefined}
           className={cn(
             // A long App title truncates rather than pushing the chevron off a phone.
             "min-w-0 truncate leading-5 whitespace-nowrap",
-            running ? "shimmer-text font-medium" : "tabular-nums",
+            running ? "shimmer-text" : "tabular-nums",
             (running || waiting) && "text-foreground/85",
           )}
         >
@@ -204,11 +206,11 @@ export function WorkFold({
             </>
           )}
         </span>
-        <ChevronRight
+        <ChevronDown
           aria-hidden
           className={cn(
             "size-3.5 shrink-0 opacity-50 transition-transform motion-reduce:transition-none",
-            open && !phone && "rotate-90",
+            open && !phone && "rotate-180",
           )}
         />
         {running && duration !== null && (

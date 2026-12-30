@@ -143,6 +143,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.SubContent
       ref={ref}
+      data-slot="menu"
       collisionPadding={8}
       className={cn(
         FLOATING_PANEL,
@@ -169,6 +170,7 @@ const DropdownMenuContent = React.forwardRef<
   <DropdownMenuPrimitive.Portal container={usePortalContainer()}>
     <DropdownMenuPrimitive.Content
       ref={ref}
+      data-slot="menu"
       collisionPadding={8}
       sideOffset={sideOffset}
       className={cn(

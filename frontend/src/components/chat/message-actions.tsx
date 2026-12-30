@@ -34,13 +34,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { removeRoomMessage } from "@/lib/rooms-api";
 import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
+import { flashMessage } from "@/lib/flash-message";
 import { useChatStore, useConversationStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -132,10 +132,10 @@ export function useMessageActions({
       : null,
   );
 
-  // After a menu closes there is no button left to confirm the copy.
-  const copyAnswer = async (inline: boolean) => {
+  // The words that were copied say so themselves: a menu that closed has no button left to.
+  const copyAnswer = async () => {
     if (!(await copy(copyText))) toast.error(tCommon("copyFailed"));
-    else if (!inline) toast.success(t("copy.copiedToClipboard"));
+    else flashMessage(message.id);
   };
   const actions: MessageAction[] = [];
   if (copyText) {
@@ -143,7 +143,7 @@ export function useMessageActions({
       id: "copy",
       label: t(copied ? "copy.copied" : "copy.copy"),
       icon: copied ? Check : Copy,
-      onSelect: () => void copyAnswer(false),
+      onSelect: () => void copyAnswer(),
     });
   }
   const reader = useContext(ReaderContext);
@@ -285,7 +285,7 @@ export function useMessageActions({
   return {
     actions,
     reply,
-    copyInline: () => void copyAnswer(window.matchMedia?.(PHONE_QUERY).matches === true),
+    copyInline: () => void copyAnswer(),
     dialogs: (
       <>
         {confirmRemoval && (

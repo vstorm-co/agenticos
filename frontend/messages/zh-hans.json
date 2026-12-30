@@ -2150,7 +2150,8 @@
       "madeSpeech": "生成了一段录音",
       "starting": "正在弄清你的需求",
       "workingOutAnswer": "正在整理答案",
-      "partialText": "最后更新 · 无最终回答"
+      "partialText": "最后更新 · 无最终回答",
+      "goal": "{goal, select, look {查找信息} make {整理结果} compute {计算} ask {询问其他智能体} other {执行操作}}"
     },
     "stopNotSent": "无法发送停止请求，连接已关闭。",
     "stopUnconfirmed": "停止请求未得到确认。请在聊天中查看 run 的状态。",
@@ -2590,17 +2591,16 @@
       "directPlaceholder": "向 {name} 发送消息",
       "waitsFor": "正在等待 {name} 回应。",
       "approved": "{named, select, no {已批准} other {{name} 已批准}}",
-      "rejected": "{named, select, no {已拒绝} other {{name} 已拒绝}}"
+      "rejected": "{named, select, no {已拒绝} other {{name} 已拒绝}}",
+      "answers": "回复 {name}"
     },
     "rail": {
-      "label": "跳转到某条消息",
-      "previous": "上一条消息",
-      "next": "下一条消息",
-      "jumpTo": "跳转到 {author} 的消息",
-      "you": "你",
+      "label": "已提出的问题",
+      "jumpTo": "前往：{text}",
       "formerMember": "前成员",
-      "agent": "Agent",
-      "empty": "此消息没有文本"
+      "empty": "此消息没有文本",
+      "you": "你",
+      "agent": "Agent"
     },
     "browserHeading": "浏览器",
     "browserClose": "关闭浏览器面板",
@@ -3638,8 +3638,15 @@
       },
       "cell": {
         "where": "表格 {table}。可在记录的历史中撤销。",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}：将 {column} 从“{from}”改为“{to}”？} other {{record}：清空 {column}（当前为“{from}”）？}}} other {{record}：将 {column} 设为“{to}”？}}"
-      }
+        "change": "更改“{record}”？",
+        "before": "之前：",
+        "after": "之后：",
+        "empty": "空"
+      },
+      "allowAll": "全部批准（{count}）",
+      "place": "{place}/{count}",
+      "allowed": "已批准：{action}",
+      "refused": "已拒绝：{action}"
     },
     "requestFiltered": "与模型的连接被网络过滤器拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
     "historyShelved": {
@@ -3651,7 +3658,9 @@
       "label": "关于此聊天",
       "made": "在此聊天中创建",
       "read": "已读取的文件"
-    }
+    },
+    "answerComing": "正在回答",
+    "newAnswer": "新回答"
   },
   "approvalFeedback": {
     "savedApproval": "已批准：{action}",
@@ -4571,7 +4580,7 @@
     "styles": {
       "area": "折线",
       "bars": "条形图",
-      "donut": "环形",
+      "donut": "单条",
       "meter": "条形"
     },
     "options": {
@@ -11256,7 +11265,8 @@
     "failed": "更改未保存。请重试。",
     "discard": "放弃",
     "save": "保存",
-    "invalid": "部分更改尚无效。请更正后再保存。"
+    "invalid": "部分更改尚无效。请更正后再保存。",
+    "saved": "已保存"
   },
   "settings": {
     "builtCommands": "内置",
@@ -12904,7 +12914,8 @@
     "lastAnswer": "上次回答",
     "nextDays": "未来七天",
     "nothingThatDay": "当天没有运行。",
-    "readWhole": "阅读全文"
+    "readWhole": "阅读全文",
+    "recentRuns": "最近运行：{count}，失败：{failed}"
   },
   "portals": {
     "backToServices": "返回服务",

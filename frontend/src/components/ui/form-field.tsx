@@ -75,6 +75,7 @@ export function FormField({
 
   return (
     <div
+      data-field-wrong={error ? "" : undefined}
       className={cn(
         layout === "switch"
           ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1"

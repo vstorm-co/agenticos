@@ -1,5 +1,5 @@
 ---
-source_sha: "4749323b56a9"
+source_sha: "5cbb8cf8f71e"
 ---
 
 # Governance { #governance }
@@ -1163,8 +1163,8 @@ Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 | `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta nazywa każdego opublikowanego agenta bez wiersza zapomnianym i proponuje jego zarchiwizowanie. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
 | `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
 
-Niezmiennik, który przeżywa w obu wariantach: segmenty pierścienia wyników dalej
-sumują się do `total_runs`, a jego segment `awaiting_approval` dalej liczy te
+Niezmiennik, który przeżywa w obu wariantach: części karty wyników dalej
+sumują się do `total_runs`, a jej część `awaiting_approval` dalej liczy te
 same zaparkowane runy co karta zatwierdzeń, bo te trzy rzeczy pochodzą z tej
 samej strony przełącznika.
 

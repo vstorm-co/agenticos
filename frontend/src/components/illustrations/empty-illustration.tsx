@@ -8,6 +8,7 @@ export function EmptyIllustration({ icon, className }: { icon: LucideIcon; class
   return (
     <div
       aria-hidden
+      data-empty-art
       className={cn(
         "relative mx-auto flex h-24 w-64 max-w-full items-center justify-center",
         className,

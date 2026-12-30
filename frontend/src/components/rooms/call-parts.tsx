@@ -38,7 +38,7 @@ export function CallClock({ startedAt }: { startedAt: string }) {
   );
 }
 
-/** A face in the call; it wears a ring while its person talks. */
+/** A face in the call; it wears a ring and a small wave while its person talks. */
 export function CallFace({
   person,
   stream = null,
@@ -61,6 +61,16 @@ export function CallFace({
       )}
     >
       <PersonFace person={person} className={className} />
+      {speaking && (
+        <span
+          aria-hidden
+          className="voice-wave bg-background text-success absolute -right-1.5 -bottom-1 rounded-full border px-1 py-0.5"
+        >
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
       {silent && (
         <span className="bg-background text-muted-foreground absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full border">
           <MicOff className="size-2" aria-hidden />

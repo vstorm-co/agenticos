@@ -1,10 +1,10 @@
 /**
  * The completed-share arithmetic shared by the Activity version strip and the
- * dashboard's Outcomes donut.
+ * dashboard's Outcomes card.
  *
  * Both surfaces answer one question under one word - what share of a window's
  * runs completed - and the way two screens drift apart on it is the
- * denominator: a donut that reads `cancelled` as "not a failure" and a strip
+ * denominator: a card that reads `cancelled` as "not a failure" and a strip
  * that reads it as "not completed" are each defensible and disagree on the same
  * rows. So the rule this module fixes, and `run-outcomes.test.ts` enforces, is
  * that nothing is excluded: `cancelled` and `budget_exceeded` sit in the
@@ -31,7 +31,7 @@ export function completedShare({ completed, total }: RunTally): number | null {
 }
 
 /**
- * The donut's tally: the clean `completed` count over the sum of every status.
+ * The card's tally: the clean `completed` count over the sum of every status.
  * `partialRuns` is the window's `partial_runs`, of the runs counted `completed`.
  *
  * Summed here rather than read off `total_runs` so numerator and denominator

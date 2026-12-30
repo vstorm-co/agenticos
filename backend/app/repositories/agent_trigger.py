@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     DateTime,
+    String,
     and_,
     case,
     cast,
@@ -19,6 +20,7 @@ from sqlalchemy import (
     or_,
     select,
     true,
+    union_all,
 )
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import JSONB, insert
@@ -844,6 +846,43 @@ async def list_attempts(
     )
     total = await db.scalar(select(func.count()).select_from(TriggerAttempt).where(*filters))
     return list(rows), int(total or 0)
+
+
+async def recent_statuses(
+    db: AsyncSession, *, trigger_ids: Sequence[UUID], per_trigger: int
+) -> dict[UUID, list[str]]:
+    """How the last `per_trigger` activations of each trigger ended, oldest first.
+
+    Runs and the activations that stopped before one, read together in a single
+    windowed query. A trigger that never fired is absent.
+    """
+    if not trigger_ids:
+        return {}
+    activations = union_all(
+        select(
+            AgentRun.trigger_id.label("trigger_id"),
+            cast(AgentRun.status, String).label("status"),
+            AgentRun.started_at.label("at"),
+        ).where(AgentRun.trigger_id.in_(trigger_ids), AgentRun.started_at.is_not(None)),
+        select(TriggerAttempt.trigger_id, TriggerAttempt.status, TriggerAttempt.occurred_at).where(
+            TriggerAttempt.trigger_id.in_(trigger_ids)
+        ),
+    ).subquery()
+    ranked = select(
+        activations,
+        func.row_number()
+        .over(partition_by=activations.c.trigger_id, order_by=activations.c.at.desc())
+        .label("rank"),
+    ).subquery()
+    result = await db.execute(
+        select(ranked.c.trigger_id, ranked.c.status)
+        .where(ranked.c.rank <= per_trigger)
+        .order_by(ranked.c.trigger_id, ranked.c.at)
+    )
+    statuses: dict[UUID, list[str]] = {}
+    for trigger_id, status in result.all():
+        statuses.setdefault(trigger_id, []).append(status)
+    return statuses
 
 
 async def list_signed_acting_as(

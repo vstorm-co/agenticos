@@ -12,7 +12,7 @@ import type { StatusCount, VersionUsageRow } from "@/types/stats";
 
 /**
  * One window of runs, expressed as the two shapes the two surfaces read: the
- * donut's per-status counts, and the version strip's single per-version row.
+ * card's per-status counts, and the version strip's single per-version row.
  * Both are derived from the same list, so a divergence in the shares can only
  * come from the arithmetic under test, not from the fixture.
  */
@@ -89,7 +89,7 @@ describe("partial answers", () => {
     expect(versionTally({ runs: 5, completed_runs: 4 })).toEqual({ completed: 4, total: 5 });
   });
 
-  it("give the donut and the version strip one share over one window", () => {
+  it("give the card and the version strip one share over one window", () => {
     const byStatus: StatusCount[] = [
       { status: "completed", runs: 4 },
       { status: "failed", runs: 1 },
@@ -125,19 +125,19 @@ describe("formatCompletedShare", () => {
   });
 });
 
-describe("the version strip and the Outcomes donut agree on the same rows", () => {
+describe("the version strip and the Outcomes card agree on the same rows", () => {
   it("read one completed share, with cancelled counted in both denominators", () => {
     // §8a.4: a window of one completed, one cancelled and one budget_exceeded
     // run. The two surfaces read one `by_status`; if either started excluding a
     // status this equality would break, which is the drift the test prevents.
     const { byStatus, version } = fromRuns(["completed", "cancelled", "budget_exceeded"]);
 
-    const donutShare = completedShare(statusTally(byStatus));
+    const cardShare = completedShare(statusTally(byStatus));
     const stripShare = completedShare(versionTally(version));
 
-    expect(donutShare).toBe(1 / 3);
-    expect(stripShare).toBe(donutShare);
-    expect(formatCompletedShare(stripShare, "en")).toBe(formatCompletedShare(donutShare, "en"));
+    expect(cardShare).toBe(1 / 3);
+    expect(stripShare).toBe(cardShare);
+    expect(formatCompletedShare(stripShare, "en")).toBe(formatCompletedShare(cardShare, "en"));
   });
 
   it("agree when every run completed, and when the window is empty", () => {

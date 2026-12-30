@@ -230,7 +230,11 @@ export function layoutMessages(messages: ChatMessage[], question?: string): Mess
     const ends = endsTurn(messages, index);
     usage = message.usage ?? (continues ? usage : undefined);
     if (message.role === "user")
-      asked = { question: message.content, earlier: index > 0 || question !== undefined };
+      asked = {
+        question: message.content,
+        earlier: index > 0 || question !== undefined,
+        by: message.sender?.name,
+      };
     return {
       message,
       groupPosition: positions.get(index),
@@ -418,6 +422,7 @@ function Transcript({
               agents={agents}
               question={row.asked?.question}
               earlier={row.asked?.earlier}
+              askedBy={row.asked?.by}
               request={pins ? undefined : row.request}
               onFork={onFork}
               forkingMessageId={forkingMessageId}

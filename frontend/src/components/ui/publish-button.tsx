@@ -28,13 +28,13 @@ export function PublishButton({
   publishing?: boolean;
   /** The version just published, once it is. */
   live?: number | null;
-  /** Called when the tick has been read. */
-  onSettled: () => void;
+  /** Called with the version when the tick has been read. */
+  onSettled: (version: number) => void;
 }) {
   const t = useTranslations("agents");
   useEffect(() => {
     if (live === null) return;
-    const timer = setTimeout(onSettled, LIVE_MS);
+    const timer = setTimeout(() => onSettled(live), LIVE_MS);
     return () => clearTimeout(timer);
   }, [live, onSettled]);
   const state = live !== null ? "live" : publishing ? "publishing" : undefined;

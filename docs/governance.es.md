@@ -1,5 +1,5 @@
 ---
-source_sha: "4749323b56a9"
+source_sha: "5cbb8cf8f71e"
 ---
 
 # Governance { #governance }
@@ -1180,8 +1180,8 @@ Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 | `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como olvidado a cada agent publicado sin una y ofrece archivarlo. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
 | `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones |
 
-El invariante que sobrevive en cualquier caso: los segmentos del donut de desenlaces
-siguen sumando `total_runs`, y su segmento `awaiting_approval` sigue contando los
+El invariante que sobrevive en cualquier caso: las partes de la tarjeta de desenlaces
+siguen sumando `total_runs`, y su parte `awaiting_approval` sigue contando los
 mismos runs aparcados que la tarjeta de aprobaciones, porque esos tres vienen del
 mismo lado del interruptor.
 

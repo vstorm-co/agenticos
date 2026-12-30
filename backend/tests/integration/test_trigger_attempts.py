@@ -60,6 +60,9 @@ async def test_attempt_identity_pagination_and_tenant_isolation(db: AsyncSession
         )
     assert repeated.outcome == "blocked" and repeated.attempt_id == first.id
     fire.assert_not_awaited()
+    assert await agent_trigger_repo.recent_statuses(
+        db, trigger_ids=[trigger.id], per_trigger=14
+    ) == {trigger.id: ["blocked"]}
     assert (
         await agent_trigger_repo.list_attempts(
             db, trigger_id=trigger.id, organization_id=uuid4(), skip=0, limit=50

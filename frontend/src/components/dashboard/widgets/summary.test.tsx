@@ -10,7 +10,7 @@ import type { UsageStats } from "@/types/stats";
 /**
  * The strip is a reading of the same window the cards below it read, so the
  * two ways it could go wrong are both agreement failures: computing a completed
- * share on a denominator the Outcomes donut does not use, and issuing a second
+ * share on a denominator the Outcomes card does not use, and issuing a second
  * request for numbers already in hand.
  */
 
@@ -48,13 +48,13 @@ function renderWidget(node: React.ReactNode) {
 beforeEach(() => useUsageStatsMock.mockReset());
 
 describe("the summary strip", () => {
-  it("counts a cancelled run in the denominator, as the Outcomes donut does", () => {
+  it("counts a cancelled run in the denominator, as the Outcomes card does", () => {
     withUsage();
     renderWidget(<SummaryWidget title="At a glance" period={PERIOD} />);
 
     // 30 completed of 40, with the four cancelled runs in the denominator like
     // every other outcome - the rule `run-outcomes` fixes so the strip and the
-    // donut two rows below it cannot print different percentages of one window.
+    // card two rows below it cannot print different percentages of one window.
     // Excluding them would read 30 of 36, or 83%.
     expect(screen.getByText("75%")).toBeVisible();
     // The failures are named beside the share.

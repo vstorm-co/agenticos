@@ -27,7 +27,7 @@ import type { VersionUsageRow } from "@/types/stats";
  * One card per version that ran in the window: how many runs it served, the
  * share that completed, its cost per run, and its p95. The completed share is
  * the shared `completedShare` - `completed / total` with nothing excluded - so
- * it prints as the same number the dashboard's Outcomes donut shows over the
+ * it prints as the same number the dashboard's Outcomes card shows over the
  * same rows, which is the whole point of §8a.4: two screens reading one
  * `by_status` must not drift apart under one word.
  *

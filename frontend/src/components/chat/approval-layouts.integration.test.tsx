@@ -87,9 +87,9 @@ beforeEach(() => {
 describe("one write a person can take back", () => {
   it("asks about the cell in the table's own words, as it is and as it would be", async () => {
     mount([update({ "c-note": "Active" })]);
-    expect(
-      await screen.findByText("Lumena: change State from “New” to “Active”?"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Change “Lumena”?")).toBeInTheDocument();
+    expect(screen.getByText("New").closest("del")).not.toBeNull();
+    expect(screen.getByText("Active").closest("ins")).not.toBeNull();
     expect(
       screen.getByText("Table Suppliers. You can undo it in the record’s history."),
     ).toBeInTheDocument();
@@ -97,14 +97,17 @@ describe("one write a person can take back", () => {
 
   it("says a cell would be cleared rather than set to nothing", async () => {
     mount([update({ "c-note": null })]);
-    expect(await screen.findByText("Lumena: clear State, now “New”?")).toBeInTheDocument();
+    expect(await screen.findByText("Change “Lumena”?")).toBeInTheDocument();
+    expect(screen.getByText("New").closest("del")).not.toBeNull();
+    expect(screen.getByText("Empty").closest("ins")).not.toBeNull();
   });
 
-  it("reads every cell as a labelled line when the call writes more than one", async () => {
+  it("shows every cell before and after when the call writes more than one", async () => {
     mount([update({ "c-note": "Active", "c-name": "Lumena 2" })]);
-    expect(await screen.findByText("Suppliers")).toBeInTheDocument();
-    expect(screen.getByText("Lumena 2")).toBeInTheDocument();
-    expect(screen.queryByText(/change State from/)).toBeNull();
+    expect(await screen.findByText("Change “Lumena”?")).toBeInTheDocument();
+    expect(screen.getByText("Lumena").closest("del")).not.toBeNull();
+    expect(screen.getByText("Lumena 2").closest("ins")).not.toBeNull();
+    expect(screen.getByText("Active").closest("ins")).not.toBeNull();
   });
 
   it("keeps the call as sent for somebody who cannot read the table", async () => {
@@ -151,7 +154,7 @@ describe("one write a person can take back", () => {
       permissions: [{ permission: "agents:run", scope: "all" }],
     };
     mount([update({ "c-note": "Active" })], true);
-    expect(await screen.findByText(/change State from/)).toBeInTheDocument();
+    expect(await screen.findByText("Change “Lumena”?")).toBeInTheDocument();
     expect(screen.getByText(/needs a permission you do not hold/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();

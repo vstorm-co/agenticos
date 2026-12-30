@@ -2339,7 +2339,8 @@
       "madeVideo": "Made a video",
       "madeSpeech": "Made a recording",
       "starting": "Working out what you need",
-      "workingOutAnswer": "Working out the answer"
+      "workingOutAnswer": "Working out the answer",
+      "goal": "{goal, select, look {Looked into it} make {Put it together} compute {Worked it out} ask {Asked another agent} other {Got it done}}"
     },
     "stopNotSent": "Could not send the stop request. The connection is closed.",
     "stopUnconfirmed": "The stop request is unconfirmed. Check the chat for the run's status.",
@@ -2779,17 +2780,16 @@
       "directPlaceholder": "Message {name}",
       "waitsFor": "Waiting for {name} to answer this.",
       "approved": "{named, select, no {Approved} other {Approved by {name}}}",
-      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}",
+      "answers": "answers {name}"
     },
     "rail": {
-      "label": "Jump to a message",
-      "previous": "Previous message",
-      "next": "Next message",
-      "jumpTo": "Jump to the message from {author}",
-      "you": "You",
+      "label": "What was asked",
+      "jumpTo": "Go to: {text}",
       "formerMember": "A former member",
-      "agent": "Agent",
-      "empty": "No text in this message"
+      "empty": "No text in this message",
+      "you": "You",
+      "agent": "Agent"
     },
     "browserHeading": "Browser",
     "browserClose": "Close the browser panel",
@@ -3827,15 +3827,24 @@
       },
       "cell": {
         "where": "Table {table}. You can undo it in the record’s history.",
-        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: change {column} from “{from}” to “{to}”?} other {{record}: clear {column}, now “{from}”?}}} other {{record}: set {column} to “{to}”?}}"
-      }
+        "change": "Change “{record}”?",
+        "before": "Before:",
+        "after": "After:",
+        "empty": "Empty"
+      },
+      "allowAll": "Approve all {count}",
+      "place": "{place} of {count}",
+      "allowed": "Approved: {action}",
+      "refused": "Rejected: {action}"
     },
     "notes": {
       "label": "About this chat",
       "read": "Files it read",
       "made": "Made in this chat",
       "all": "All {count} sources"
-    }
+    },
+    "answerComing": "Answering",
+    "newAnswer": "New answer"
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -4755,7 +4764,7 @@
     "styles": {
       "area": "Line",
       "bars": "Bars",
-      "donut": "Ring",
+      "donut": "One bar",
       "meter": "Bar"
     },
     "options": {
@@ -11671,7 +11680,8 @@
     "failed": "Your changes were not saved. Try again.",
     "discard": "Discard",
     "save": "Save",
-    "invalid": "Some changes are not valid yet. Correct them to save."
+    "invalid": "Some changes are not valid yet. Correct them to save.",
+    "saved": "Saved"
   },
   "settings": {
     "builtCommands": "Built-in",
@@ -13332,7 +13342,8 @@
     "readWhole": "Read it all",
     "keepRunning": "Keep “{name}” running",
     "nextDays": "The next seven days",
-    "nothingThatDay": "Nothing runs that day."
+    "nothingThatDay": "Nothing runs that day.",
+    "recentRuns": "{count, plural, one {Last run} other {Last # runs}}, {failed} failed"
   },
   "portals": {
     "backToServices": "Back to services",
