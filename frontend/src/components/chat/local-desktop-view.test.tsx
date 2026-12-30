@@ -64,9 +64,15 @@ it("says when the local desktop is starting, disconnected or unavailable", () =>
   view.rerender(<LocalDesktopView browse={desktop({ image: null })} visible />);
   expect(screen.getByText("Preparing environment")).toBeInTheDocument();
 
-  live.value = { ...live.value, status: "unavailable", browse: null };
+  live.value = { ...live.value, status: "live", browse: desktop() };
+  view.rerender(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
+
+  live.value = { ...live.value, status: "unavailable" };
   view.rerender(<LocalDesktopView browse={desktop()} visible />);
   expect(screen.getByText("Live view disconnected")).toBeInTheDocument();
+  expect(screen.queryByText("Live", { exact: true })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
 
   live.value = { ...live.value, status: "gone", browse: null };
   view.rerender(<LocalDesktopView browse={desktop()} visible />);

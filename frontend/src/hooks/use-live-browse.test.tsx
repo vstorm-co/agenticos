@@ -129,6 +129,25 @@ describe("useLiveBrowse", () => {
     expect(result.current.status).toBe("connecting");
   });
 
+  it("marks a live preview unavailable until a new snapshot arrives after a network drop", () => {
+    const { result } = renderHook(() => useLiveBrowse("run-1", "c1"));
+    const snapshot = {
+      type: "browser_snapshot",
+      task: "Desktop",
+      can_control: true,
+      trace: [frame({ kind: "browser_opened", step: 0, local_desktop: true })],
+      frame: frame({ kind: "browser_frame", image: "data:image/jpeg;base64,AA==" }),
+    };
+    receive(snapshot);
+    expect(result.current).toMatchObject({ status: "live", canControl: true });
+
+    act(() => socket.options!.onClose({ code: 1006 } as CloseEvent));
+    expect(result.current).toMatchObject({ status: "unavailable", canControl: false });
+
+    receive(snapshot);
+    expect(result.current).toMatchObject({ status: "live", canControl: true });
+  });
+
   it("sends a person's command as it is", () => {
     const { result } = renderHook(() => useLiveBrowse("run-1", "c1"));
     result.current.send({ type: "click", x: 4, y: 2 });

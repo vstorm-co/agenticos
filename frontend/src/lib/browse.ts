@@ -65,6 +65,7 @@ export interface Browse {
   nativeId?: string | null;
   resumable?: boolean;
   navigable?: boolean;
+  localDesktop?: boolean;
   controlError?: string | null;
   outcome: BrowseOutcome | null;
   detail: string | null;
@@ -99,6 +100,7 @@ function opened(frame: BrowserFrame): Browse {
     nativeId: frame.native_id ?? null,
     resumable: frame.resumable === true,
     navigable: frame.navigable === true,
+    localDesktop: frame.local_desktop === true,
     controlError: null,
     outcome: null,
     detail: null,
@@ -240,18 +242,9 @@ export function latestBrowserTabs(browses: Browse[]): Browse[] {
   return Array.from(tabs.values()).slice(-8);
 }
 
-/** A paired-device screen, not a managed conversation desktop or a browser tab. */
-export function isLocalDesktopBrowse(browse: Browse): boolean {
-  return !browse.navigable && !browse.nativeId && !browse.environmentId;
-}
-
 /** The newest local desktop preview in this chat, if the agent has shown one. */
 export function latestLocalDesktop(browses: readonly Browse[]): Browse | null {
-  for (let index = browses.length - 1; index >= 0; index -= 1) {
-    const browse = browses[index];
-    if (browse && isLocalDesktopBrowse(browse)) return browse;
-  }
-  return null;
+  return browses.findLast((browse) => browse.localDesktop) ?? null;
 }
 
 /**

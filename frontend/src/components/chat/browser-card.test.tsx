@@ -494,6 +494,7 @@ it("switches browser cards without closing a different selected page", async () 
 it("opens a local desktop beside the chat instead of an inline preview", async () => {
   const desktop = browse({
     navigable: false,
+    localDesktop: true,
     title: "This computer",
   });
   render(
@@ -506,6 +507,18 @@ it("opens a local desktop beside the chat instead of an inline preview", async (
   expect(screen.queryByRole("application")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Used a computer" }));
   expect(screen.getByLabelText("Desktop routing")).toHaveTextContent("desktop:desktop");
+});
+
+it("keeps a run-scoped sandbox desktop inline when Workspace has a Desktop pane", () => {
+  const desktop = browse({ navigable: false, title: "Sandbox desktop", url: null });
+  render(
+    <ChatWorkspaceProvider shared environmentPanels={["desktop"]}>
+      <BrowserCards browses={[desktop]} calls={[{ ...call(), name: "computer_screenshot" }]} />
+    </ChatWorkspaceProvider>,
+  );
+  expect(screen.getByRole("heading", { name: "Sandbox desktop" })).toBeInTheDocument();
+  expect(live.calls).toContainEqual(["run-1", "c1", true]);
+  expect(screen.queryByRole("button", { name: "Used a computer" })).not.toBeInTheDocument();
 });
 
 it("opens an owned desktop beside the chat without a second live socket inside the message", async () => {

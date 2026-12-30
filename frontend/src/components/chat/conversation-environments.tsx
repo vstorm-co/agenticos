@@ -11,7 +11,7 @@ import { workspaceActivityScope, type WorkspaceActivity } from "@/lib/workspace-
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
-import { isRunning, latestLocalDesktop, type Browse } from "@/lib/browse";
+import { isRunning, type Browse } from "@/lib/browse";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useRequiredChatWorkspace, type WorkspaceEnvironment } from "./chat-workspace-context";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
@@ -71,9 +71,13 @@ export function ConversationEnvironments({
   const openedActivity = useRef<string | null>(null);
   const routedLegacyActivity = useRef<string | null>(null);
   const browserPanel = useBrowserPanelStore.useApi();
-  const showActivity = useEffectEvent((panel: WorkspaceEnvironment) =>
-    workspace.openEnvironment(panel),
-  );
+  const desktopCollapsed = workspace.activePanel === null && workspace.lastPanel === "desktop";
+  const showActivity = useEffectEvent((panel: WorkspaceEnvironment) => {
+    if (desktopCollapsed || (workspace.activePanel === "desktop" && workspace.desktopPinned))
+      return false;
+    workspace.openEnvironment(panel);
+    return true;
+  });
   const routeLegacyActivity = useEffectEvent((key: string, callId: string, openingNow: boolean) => {
     const request = JSON.stringify([key, callId]);
     if (routedLegacyActivity.current === request) return;
@@ -83,11 +87,11 @@ export function ConversationEnvironments({
   useEffect(() => {
     if (!activity || activity.scope !== activityScope || !panels.includes(activity.panel)) return;
     const key = JSON.stringify([activity.scope, activity.id]);
-    const openingNow = openedActivity.current !== key;
-    if (openingNow) {
+    let openingNow = false;
+    if (openedActivity.current !== key) {
       openedActivity.current = key;
       // Open immediately; a late readiness response must never undo a later dismissal.
-      showActivity(activity.panel);
+      openingNow = showActivity(activity.panel);
     }
     if (activity.legacyBrowserCallId)
       routeLegacyActivity(key, activity.legacyBrowserCallId, openingNow);
@@ -130,7 +134,11 @@ export function ConversationEnvironments({
     refresh,
   ]);
 
-  const localBrowse = latestLocalDesktop(browses);
+  const latestDesktop = browses.findLast(
+    (browse) =>
+      !browse.navigable && !browse.nativeId && (browse.localDesktop || browse.environmentId),
+  );
+  const localBrowse = latestDesktop?.localDesktop ? latestDesktop : null;
   const desktopActivity = browses.findLast(
     (browse) => browse.environmentId && !browse.navigable && !browse.nativeId && isRunning(browse),
   );
@@ -138,7 +146,11 @@ export function ConversationEnvironments({
   const desktopCallId = desktopActivity?.callId;
   const openedDesktop = useRef(new Set<string>());
   const showDesktop = useEffectEvent(() => {
-    if (workspace.activePanel === null && !useSourcesPanelStore.getState().isOpen)
+    if (
+      workspace.activePanel === null &&
+      !desktopCollapsed &&
+      !useSourcesPanelStore.getState().isOpen
+    )
       workspace.openEnvironment("desktop");
   });
   useEffect(() => {
@@ -178,34 +190,22 @@ export function ConversationEnvironments({
     refresh,
   ]);
   const openedLocal = useRef<string | null>(null);
-  const localDismissed = useRef(false);
-  const showLocalDesktop = useEffectEvent(() => {
+  const showLocalDesktop = useEffectEvent((newRun: boolean) => {
     if (useSourcesPanelStore.getState().isOpen) return;
-    if (workspace.activePanel !== null && workspace.activePanel !== "desktop") return;
-    if (localDismissed.current) return;
+    if (workspace.activePanel !== null) return;
+    // A pin can restore a later run, while collapse still holds for the current run.
+    if (desktopCollapsed && !(workspace.desktopPinned && newRun)) return;
     workspace.openEnvironment("desktop");
   });
   useEffect(() => {
-    if (!localDesktop && localBrowse === null) return;
     if (!panels.includes("desktop") || conversationId === null) return;
     if (localBrowse === null || !isRunning(localBrowse)) return;
-    if (openedLocal.current === localBrowse.callId) return;
-    const reopenPinned = workspace.desktopPinned && localDismissed.current;
-    openedLocal.current = localBrowse.callId;
-    if (reopenPinned) localDismissed.current = false;
-    showLocalDesktop();
-  }, [
-    localDesktop,
-    localBrowse,
-    panels,
-    conversationId,
-    workspace.desktopPinned,
-    workspace.activePanel,
-  ]);
-  useEffect(() => {
-    if (workspace.activePanel === null) localDismissed.current = openedLocal.current !== null;
-    else if (workspace.activePanel === "desktop") localDismissed.current = false;
-  }, [workspace.activePanel]);
+    const key = JSON.stringify([activityScope, localBrowse.runId ?? localBrowse.callId]);
+    if (openedLocal.current === key) return;
+    const newRun = openedLocal.current !== null;
+    openedLocal.current = key;
+    showLocalDesktop(newRun);
+  }, [activityScope, localBrowse, panels, conversationId]);
 
   async function openWorkspace() {
     if (workspace.activePanel !== null) {
@@ -227,7 +227,7 @@ export function ConversationEnvironments({
       workspace.openPanel("browser", trigger.current);
       return;
     }
-    if (panels.includes("desktop") && (localDesktop || latestLocalDesktop(browses) !== null)) {
+    if (panels.includes("desktop") && (localDesktop || localBrowse !== null)) {
       workspace.openEnvironment("desktop", trigger.current);
       return;
     }
@@ -289,7 +289,9 @@ export function ConversationEnvironments({
         const active = visible && selected === kind;
         const localPane =
           kind === "desktop" &&
-          (localDesktop || environment?.refusal?.code === "local_device_required");
+          (localBrowse !== null ||
+            localDesktop ||
+            environment?.refusal?.code === "local_device_required");
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
             {localPane ? (

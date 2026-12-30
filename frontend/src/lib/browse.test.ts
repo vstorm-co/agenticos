@@ -513,6 +513,7 @@ it("keeps the last local desktop preview across a follow-up turn", () => {
       kind: "browser_opened",
       call_id: "screen",
       step: 0,
+      local_desktop: true,
       title: "This computer",
     }),
     frame({
@@ -531,7 +532,9 @@ it("keeps the last local desktop preview across a follow-up turn", () => {
     }),
   )[0]!;
 
-  expect(retainedChatBrowses([tab, desktop, owned]).map((entry) => entry.callId)).toEqual([
+  const sandbox = fold(frame({ kind: "browser_opened", call_id: "sandbox", step: 0 }))[0]!;
+
+  expect(retainedChatBrowses([tab, desktop, owned, sandbox]).map((entry) => entry.callId)).toEqual([
     "tab",
     "screen",
   ]);

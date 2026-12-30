@@ -372,6 +372,7 @@ def build_toolset(factory: ComputerFactory, policy: ToolPolicy) -> ComputerTools
                     goal="Computer use",
                     max_steps=policy.max_actions,
                     run_id=session.run_id,
+                    local_desktop=isinstance(computer, LocalComputer),
                 )
             )
         if session.sink is not None:

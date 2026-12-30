@@ -71,6 +71,7 @@ from app.agents.capabilities.computer_use._backends import (
     Capture,
     ComputerError,
     DaemonComputer,
+    LocalComputer,
     SandboxComputer,
     open_sandbox_desktop,
     png_size,
@@ -1071,7 +1072,17 @@ class TestTheTools:
         assert "1280x800" in text
         assert frames.kinds() == ["browser_opened", "browser_frame"]
         assert frames.events[0].title == "Test desktop"
+        assert frames.events[0].local_desktop is False
         assert (frames.events[1].image or "").startswith("data:image/jpeg;base64,")
+
+    async def test_the_paired_screen_is_identified_on_the_opening_frame(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        frames = _Frames()
+        monkeypatch.setattr(LocalComputer, "capture", AsyncMock(side_effect=_Desktop().capture))
+        await _tools(LocalComputer(uuid4()))["computer_screenshot"](_ctx(frames))
+        assert frames.events[0].kind == "browser_opened"
+        assert frames.events[0].local_desktop is True
 
     async def test_one_window_is_named_after_the_first_look_and_closed_with_the_run(self):
         """The chat draws a window under the tool call whose id it carries.

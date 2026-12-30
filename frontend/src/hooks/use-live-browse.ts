@@ -91,8 +91,9 @@ export function useLiveBrowse(runId: string, callId: string, enabled = true) {
   );
 
   const onClose = useCallback((event: CloseEvent) => {
-    const closed = CLOSED[event.code];
-    if (closed) setStatus(closed);
+    setStatus((current) => CLOSED[event.code] ?? (current === "live" ? "unavailable" : current));
+    setCanControl(false);
+    setCanRemember(false);
   }, []);
 
   const { connect, disconnect, sendMessage } = useWebSocket({

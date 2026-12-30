@@ -110,6 +110,9 @@ class BrowserEvent(BaseModel):
     navigable: bool = False
     """Whether this view is a browser tab rather than a computer screen."""
 
+    local_desktop: bool = False
+    """On opening a desktop view, whether it shows the user's paired computer."""
+
     max_steps: int | None = Field(
         default=None,
         description=(
