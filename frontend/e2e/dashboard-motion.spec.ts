@@ -37,6 +37,8 @@ for (const { preference, system, moving } of [
       "aria-pressed",
       "true",
     );
+    // The view's own panel follows its saved arrangement and whether anything ran.
+    await expect(page.locator('[data-dashboard-view="me"]')).toBeVisible();
     const frames = await strip.evaluate(async (element) => {
       const target = element.querySelector<HTMLButtonElement>('button[aria-pressed="false"]');
       if (!target) throw new Error("Expected another permitted dashboard scope");

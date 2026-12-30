@@ -458,6 +458,13 @@ for (const theme of ["light", "dark"] as const) {
         response,
         json: {
           ...body,
+          // What setup still needs would be an item of its own beside the findings.
+          reminders: {
+            availability: true,
+            organization_defaults: {},
+            preferences: {},
+            effective: { enabled: false, snooze_days: 1 },
+          },
           effective: {
             inbox: true,
             starters: true,

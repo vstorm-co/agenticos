@@ -158,6 +158,8 @@ test.describe("Dashboard", () => {
         width,
       );
     }
+    // A read still on its way would fail the next test.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("shows the owner the organization, with data where the seed has any", async ({ page }) => {
