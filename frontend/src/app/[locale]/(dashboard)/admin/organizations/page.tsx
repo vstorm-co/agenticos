@@ -44,6 +44,8 @@ const KINDS: { value: AdminOrgKind; labelKey: string }[] = [
   { value: "team", labelKey: "kindTeam" },
 ];
 
+const NEWEST = { by: "created_at", dir: "desc" } as const;
+
 /**
  * Every tenant on the deployment, one row each - its own tab rather than a
  * table at the bottom of the overview, where it competed with the figures for
@@ -64,7 +66,7 @@ export default function AdminOrganizationsPage() {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<AdminOrgKind>("all");
   const [page, setPage] = useState(0);
-  const { sort, setSort } = useUrlSort(ADMIN_ORG_SORT_KEYS, { by: "created_at", dir: "desc" });
+  const { sort, setSort } = useUrlSort(ADMIN_ORG_SORT_KEYS, NEWEST);
   // Typing is not a request per keystroke. The delay is on the term the query
   // key is built from rather than on the input, so the field itself stays live
   // - the same 300ms the users tab beside it waits.
@@ -109,6 +111,7 @@ export default function AdminOrganizationsPage() {
     () => [
       {
         key: "name",
+        kind: "text",
         header: t("name"),
         className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-(--card-pad)",
         sortable: true,
@@ -120,9 +123,8 @@ export default function AdminOrganizationsPage() {
               imageSrc={`/api/admin/organizations/${org.id}/avatar`}
               hasImage={org.has_avatar === true}
               colorSlot={org.avatar_color}
-              size="md"
               ariaHidden
-              className="shrink-0"
+              className="size-9.5 shrink-0 text-sm"
             />
             <div className="min-w-0">
               <p title={org.name} className="text-foreground truncate text-sm font-medium">
@@ -142,6 +144,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "owner",
+        kind: "text",
         hideBelow: "sm",
         header: t("owner"),
         // Who to ask about this tenant. An organization whose last owner left
@@ -162,6 +165,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "members",
+        kind: "number",
         hideBelow: "md",
         header: t("members"),
         align: "right",
@@ -170,6 +174,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "agents",
+        kind: "number",
         hideBelow: "md",
         header: t("agents2"),
         align: "right",
@@ -178,6 +183,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "created_at",
+        kind: "date",
         hideBelow: "sm",
         header: t("created"),
         sortable: true,
@@ -273,6 +279,7 @@ export default function AdminOrganizationsPage() {
           onRowClick={openOrganization}
           sort={sort}
           onSort={setSort}
+          defaultSort={NEWEST}
           error={
             error ? (
               <ErrorState description={t("organizationsCouldNotBeRead")} className="m-6" />

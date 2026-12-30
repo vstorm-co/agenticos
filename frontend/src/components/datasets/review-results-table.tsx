@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Badge, DataTable, type Column } from "@/components/ui";
+import { StatusText, DataTable, type Column } from "@/components/ui";
 import { formatDateTime } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import { modelShortName } from "@/lib/model-profiles";
@@ -24,9 +24,16 @@ export function ReviewResultsTable({
   const table = useTranslations("datasets.resultsTable");
   const locale = useLocale();
   const columns: Column<CaseScore>[] = [
-    { key: "question", header: table("question"), className: "min-w-0 md:w-[38%]", cell: question },
+    {
+      key: "question",
+      kind: "text",
+      header: table("question"),
+      className: "min-w-0 md:w-[38%]",
+      cell: question,
+    },
     {
       key: "agent",
+      kind: "text",
       header: table("agent"),
       hideBelow: "sm",
       cell: (score) => (
@@ -42,16 +49,22 @@ export function ReviewResultsTable({
     },
     {
       key: "result",
+      kind: "choice",
       header: table("result"),
       className: "w-28",
       cell: (score) => (
-        <Badge variant={score.outcome === false ? "destructive" : "secondary"}>
+        <StatusText
+          tone={
+            score.outcome === true ? "success" : score.outcome === false ? "destructive" : "neutral"
+          }
+        >
           {t(score.outcome === true ? "passed" : score.outcome === false ? "failed" : "unscored")}
-        </Badge>
+        </StatusText>
       ),
     },
     {
       key: "model",
+      kind: "text",
       header: table("model"),
       hideBelow: "lg",
       cell: (score) => (
@@ -65,6 +78,7 @@ export function ReviewResultsTable({
     },
     {
       key: "date",
+      kind: "date",
       header: table("date"),
       hideBelow: "md",
       cell: (score) => (
@@ -75,6 +89,7 @@ export function ReviewResultsTable({
     },
     {
       key: "source",
+      kind: "choice",
       header: table("source"),
       hideBelow: "lg",
       cell: (score) =>

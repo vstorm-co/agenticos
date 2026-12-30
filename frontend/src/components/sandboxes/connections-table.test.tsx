@@ -139,14 +139,14 @@ describe("ConnectionsTable", () => {
     expect(daytona.queryByRole("menuitem", { name: "What it allows" })).toBeNull();
   });
 
-  it("sorts by name when its header is pressed, since the caller holds every row", async () => {
+  it("sorts by name from its header's menu, since the caller holds every row", async () => {
     mount([
       connection({ id: "c-1", name: "Local Docker" }),
       connection({ id: "c-2", name: "Big box", is_default: false }),
     ]);
 
     await userEvent.click(screen.getByRole("button", { name: "Name" }));
-    await userEvent.click(screen.getByRole("button", { name: "Name" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "A to Z" }));
 
     const names = Array.from(
       screen.getAllByRole("rowgroup")[1]!.querySelectorAll("tr > td:first-child"),

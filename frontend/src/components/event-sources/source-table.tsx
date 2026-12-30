@@ -22,7 +22,6 @@ import { CopyButton } from "@/components/chat/copy-button";
 import { AccessLabel } from "@/components/sharing/access-label";
 import { ShareResourceDialog } from "@/components/sharing/share-resource-button";
 import {
-  Badge,
   Button,
   ConfirmDialog,
   DataTable,
@@ -34,6 +33,8 @@ import {
   DialogTitle,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  StatusText,
+  StatusToneDot,
   type Column,
 } from "@/components/ui";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -64,6 +65,8 @@ export function SourceTable({
   const columns: Column<EventSource>[] = [
     {
       key: "name",
+      kind: "text",
+      value: (source) => source.name,
       header: t("name"),
       className: "w-[20%] @max-md/table:w-full",
       cell: (source) => (
@@ -84,16 +87,24 @@ export function SourceTable({
     },
     {
       key: "status",
+      kind: "status",
+      order: ["paused", "active"],
+      value: (source) => (source.is_active ? "active" : "paused"),
+      optionLabel: (value) => t(value === "active" ? "active" : "paused"),
+      optionIcon: (value) => <StatusToneDot tone={value === "active" ? "success" : "neutral"} />,
       header: t("status"),
       className: "@md/table:w-[10%]",
       cell: (source) => (
-        <Badge variant={source.is_active ? "success" : "secondary"}>
+        <StatusText tone={source.is_active ? "success" : "neutral"}>
           {t(source.is_active ? "active" : "paused")}
-        </Badge>
+        </StatusText>
       ),
     },
     {
       key: "visibility",
+      kind: "choice",
+      value: (source) => source.visibility,
+      optionLabel: (value) => t(value === "private" ? "private" : "organization"),
       header: t("visibility"),
       className: "@md/table:w-[14%]",
       cell: (source) => (
@@ -105,6 +116,8 @@ export function SourceTable({
     },
     {
       key: "endpoint",
+      kind: "text",
+      value: (source) => source.webhook_url,
       header: t("liveUrl"),
       className: "@md/table:w-[20%] @max-md/table:w-full",
       cell: (source) => (
@@ -175,6 +188,7 @@ export function SourceTable({
       className="@md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
       stackOnNarrow
       fillHeight
+      pageList
     />
   );
 }

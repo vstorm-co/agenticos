@@ -188,7 +188,7 @@ for (const device of [
         await listSearch.fill(name);
         const record = device.phone
           ? page
-              .getByRole("listitem")
+              .getByRole("article")
               .filter({ has: page.getByRole("heading", { name, exact: true }) })
           : page.getByRole("row").filter({ hasText: name });
         await expect(record).toBeVisible();

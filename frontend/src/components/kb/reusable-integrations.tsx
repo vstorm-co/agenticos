@@ -129,9 +129,22 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
       .filter((service) => Object.hasOwn(SERVICE_KIND_LABELS, service.kind))
       .map((service): Row => ({ kind: "service", service })),
   ];
+  const nameOf = (row: Row) => {
+    if (row.kind === "source") return row.source.name;
+    return row.service.organization_id === null
+      ? t("deploymentWideNamed", { name: row.service.name })
+      : row.service.name;
+  };
+  const kindOf = (row: Row) =>
+    row.kind === "source"
+      ? (connectors.find((entry) => entry.type === row.source.connector_type)?.name ??
+        row.source.connector_type)
+      : t(SERVICE_KIND_LABELS[row.service.kind]);
   const columns: Column<Row>[] = [
     {
       key: "name",
+      kind: "text",
+      value: nameOf,
       header: t("name"),
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-3">
@@ -146,27 +159,21 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
               />
             </span>
           )}
-          <span className="min-w-0 font-medium break-words">
-            {row.kind === "source"
-              ? row.source.name
-              : row.service.organization_id === null
-                ? t("deploymentWideNamed", { name: row.service.name })
-                : row.service.name}
-          </span>
+          <span className="min-w-0 font-medium break-words">{nameOf(row)}</span>
         </div>
       ),
     },
     {
       key: "kind",
+      kind: "choice",
+      value: kindOf,
       header: t("serviceConnectionKind"),
-      cell: (row) =>
-        row.kind === "source"
-          ? (connectors.find((entry) => entry.type === row.source.connector_type)?.name ??
-            row.source.connector_type)
-          : t(SERVICE_KIND_LABELS[row.service.kind]),
+      cell: kindOf,
     },
     {
       key: "details",
+      kind: "text",
+      value: (row) => (row.kind === "service" ? row.service.base_url : null),
       header: t("integrationDetails"),
       cell: (row) => (
         <span className="text-muted-foreground break-all">

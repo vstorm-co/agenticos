@@ -1,12 +1,15 @@
 "use client";
 
+import { usePageToolbarSlot } from "@/components/ui/page-toolbar-slot";
 import { UndoButton, UndoRow } from "@/components/ui/undo-row";
 import { useRemovalStore } from "@/stores/removal-store";
 import { Search } from "lucide-react";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 
+import { useChanged } from "@/hooks/use-changed";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { PAGE_SIZE } from "@/components/ui/list-controls";
 import { PaginationBar } from "@/components/ui/pagination-bar";
@@ -14,53 +17,16 @@ import { SortButton } from "@/components/ui/sort-button";
 import { StickyScrollbar } from "@/components/ui/sticky-scrollbar";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { Button } from "./button";
+import { ColumnsMenu, HeadingMenu, TableChips, TableSheet } from "./data-table-menu";
+import type { Column, TableSort } from "./data-table-model";
+import { useTableControlsSlot } from "./table-controls-slot";
+import { useTableView } from "./use-table-view";
+
+export type { Column, TableSort } from "./data-table-model";
 
 /** Cell widths for the loading rows, cycled so a column does not read as one bar. */
 const SKELETON_WIDTHS = ["w-20", "w-14", "w-24", "w-16"] as const;
-
-export interface Column<T> {
-  /** Stable key for the column. Server-side sorting and filtering send it as-is. */
-  key: string;
-  header: ReactNode;
-  /** Plain label for stacked cells when the header contains interactive controls. */
-  stackedLabel?: string;
-  cell: (row: T) => ReactNode;
-  align?: "left" | "right" | "center";
-  /** Extra classes for the <td>/<th> (e.g. width, hidden on mobile). */
-  className?: string;
-  /**
-   * Hide this column below the given breakpoint so low-priority columns
-   * collapse on small screens instead of forcing horizontal scroll.
-   * Omit to keep the column always visible.
-   */
-  hideBelow?: "sm" | "md" | "lg";
-  /**
-   * Renders the header as a sort control. With `onSort` on the table the click
-   * is the caller's (server-side sorting); without it the table sorts the rows
-   * it holds, which needs `sortValue` — a client-mode column without one renders
-   * a plain header rather than a control that flips its arrow over rows that
-   * never move.
-   */
-  sortable?: boolean;
-  /**
-   * What this column sorts rows by when the table sorts client-side. A null
-   * sorts last in both directions: a run with no duration yet has no place on
-   * a fast-to-slow scale, which is a different fact from having been fast.
-   */
-  sortValue?: (row: T) => string | number | null;
-  /**
-   * This column's cell in a footer row under the records - a sum, a count.
-   * The row is drawn when any column has one, pinned to the bottom of a
-   * `fillHeight` table so it stays in view while the rows scroll, and scrolled
-   * sideways with them so each figure stays under its column.
-   */
-  footer?: ReactNode;
-}
-
-export interface TableSort {
-  by: string;
-  dir: "asc" | "desc";
-}
 
 /** Tailwind classes that hide a column until the given breakpoint. */
 const hideBelowClass = {
@@ -81,6 +47,13 @@ interface DataTableProps<T> {
    */
   afterRows?: ReactNode;
   getRowKey: (row: T, index: number) => string;
+  /**
+   * This table is the page's one list: on a phone the button that sorts and filters it
+   * joins the page's actions, instead of a line of its own.
+   */
+  pageList?: boolean;
+  /** What the caller's own search narrowed `rows` by. A new one starts at the first page. */
+  query?: string;
   loading?: boolean;
   /** Shown when not loading and rows is empty. */
   empty?: ReactNode;
@@ -147,12 +120,12 @@ interface DataTableProps<T> {
   /** The current sort when the server sorts. Owned by the caller, shown here. */
   sort?: TableSort;
   /**
-   * Asked to sort — the table computes the next state (same column flips, a new
-   * column starts descending) and hands it over whole, so no caller writes its
-   * own toggle reducer again. Omit to sort client-side via `sortValue`.
+   * Asked to sort: the table works out the next state and hands it over whole, so
+   * no caller writes its own toggle again. Omit it to sort in the client by each
+   * column's `value`.
    */
   onSort?: (sort: TableSort) => void;
-  /** Where client-side sorting starts. Ignored when `onSort` is given. */
+  /** Where client-side sorting starts, and what a hidden column's order gives way to. */
   defaultSort?: TableSort;
   /**
    * The height of every row, in pixels, to draw only the rows in view - for a
@@ -171,27 +144,19 @@ const OVERSCAN = 8;
 
 const alignClass = { left: "text-left", right: "text-right", center: "text-center" } as const;
 
-function compare(a: string | number | null, b: string | number | null, dir: "asc" | "desc") {
-  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
-  const order =
-    typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
-  return dir === "asc" ? order : -order;
-}
-
 /**
  * Flat, theme-aware table with built-in loading, empty and error states and
  * sortable headers — the one table primitive (#139).
  *
- * Two modes for sorting, because the two kinds of list in this product are
- * genuinely different: a list the client holds whole is this component's
- * problem (`sortValue`), and a list the server pages is a request
- * (`sort`/`onSort`) — a client-side sort of page one, on a list with three
- * pages, is worse than no header. Filtering deliberately lives outside: the
- * standard is a control strip inside the list card (`ListCardControlsRow`),
- * never a second header row under the columns.
+ * A heading with a `kind` is a menu: it sorts, filters by the values the column
+ * really holds, groups and hides. Two kinds of list, one menu - a list the client
+ * holds whole is this component's problem (`value`), and a list the server pages is
+ * a request (`sort`/`onSort` and a column's `filter`), because sorting or filtering
+ * page one of three claims an answer about rows nobody has seen. What is switched on
+ * stands in one line above the rows; there is no line while nothing is.
  */
 export function DataTable<T>({
-  columns,
+  columns: allColumns,
   rows,
   phoneRow,
   afterRows,
@@ -210,6 +175,8 @@ export function DataTable<T>({
   pageSize = PAGE_SIZE,
   stackOnNarrow = false,
   skeletonRows = 6,
+  pageList = false,
+  query,
   className,
   sort,
   onSort,
@@ -220,31 +187,28 @@ export function DataTable<T>({
   const t = useTranslations("ui");
   const phone = usePhoneLayout();
   const [page, setPage] = useState(0);
-  const [clientSort, setClientSort] = useState<TableSort | null>(defaultSort ?? null);
+  const view = useTableView({
+    columns: allColumns,
+    rows,
+    loading,
+    sort,
+    onSort,
+    defaultSort,
+    onChange: () => setPage(0),
+  });
+  if (useChanged(query)) setPage(0);
+  const { columns, rows: visible } = view;
+  const activeSort = view.sort;
+  const listSlot = useTableControlsSlot();
+  const pageSlot = usePageToolbarSlot();
+  const controlsSlot = (pageList ? pageSlot : null) ?? listSlot;
 
-  const serverSorted = onSort !== undefined;
-  const activeSort = serverSorted ? (sort ?? null) : clientSort;
-
-  const requestSort = (key: string) => {
-    const next: TableSort =
+  const requestSort = (key: string) =>
+    onSort?.(
       activeSort?.by === key
         ? { by: key, dir: activeSort.dir === "asc" ? "desc" : "asc" }
-        : { by: key, dir: "desc" };
-    setPage(0);
-    if (onSort) onSort(next);
-    else setClientSort(next);
-  };
-
-  const visible = useMemo(() => {
-    if (!rows) return rows;
-    let result = rows;
-    if (!serverSorted && clientSort) {
-      const col = columns.find((entry) => entry.key === clientSort.by);
-      const read = col?.sortValue;
-      if (read) result = [...result].sort((a, b) => compare(read(a), read(b), clientSort.dir));
-    }
-    return result;
-  }, [rows, columns, serverSorted, clientSort]);
+        : { by: key, dir: "desc" },
+    );
 
   const removals = useRemovalStore((state) => state.phases);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -265,14 +229,14 @@ export function DataTable<T>({
   const pageRows = clientPagination ? visible?.slice(pageOffset, pageOffset + pageSize) : visible;
   useEffect(() => {
     if (clientPagination && scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, [clientPagination, currentPage, clientSort]);
+  }, [clientPagination, currentPage, activeSort]);
 
   const total = pageRows?.length ?? 0;
   const first = rowHeight ? Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN) : 0;
-  const last = rowHeight
+  const lastRow = rowHeight
     ? Math.min(total, Math.ceil((scrollTop + viewport) / rowHeight) + OVERSCAN)
     : total;
-  const drawn = rowHeight ? pageRows?.slice(first, last) : pageRows;
+  const drawn = rowHeight ? pageRows?.slice(first, lastRow) : pageRows;
 
   const onScroll = (element: HTMLDivElement) => {
     if (rowHeight) setScrollTop(element.scrollTop);
@@ -283,7 +247,9 @@ export function DataTable<T>({
   // A failure wins over emptiness, because a failed request has no rows either
   // and would otherwise be drawn as a collection with nothing in it.
   const showError = !loading && error != null;
-  const showEmpty = !loading && !showError && visible && visible.length === 0;
+  const showEmpty = !loading && !showError && visible?.length === 0;
+  // The filters emptied it, not the list: said here, with the way back beside it.
+  const noMatch = showEmpty && view.filtered.length > 0;
   const showRows = !loading && !showError && !showEmpty;
   const showFooter = showRows && columns.some((col) => col.footer !== undefined);
   // A sheet keeps its add row and its figures at the bottom of the view, as a
@@ -305,28 +271,81 @@ export function DataTable<T>({
     </div>
   );
 
-  if (phone && phoneRow && showRows && !ownsScroll && !afterRows && !showFooter) {
-    const sortable = columns.filter(
-      (col) => col.sortable && (serverSorted || col.sortValue !== undefined),
+  const startsGroup = (index: number) => {
+    const row = pageRows?.[index];
+    const before = pageRows?.[index - 1];
+    return (
+      view.group !== null &&
+      row !== undefined &&
+      (before === undefined || view.groupLabel(before)?.value !== view.groupLabel(row)?.value)
     );
+  };
+  const groupHeading = (row: T) => {
+    const group = view.groupLabel(row);
+    return (
+      <span className="text-foreground flex items-center gap-2 text-sm font-semibold">
+        {group?.icon}
+        {group?.label}
+      </span>
+    );
+  };
+
+  // Filters that leave no row keep the headings: the menu that set them is still open.
+  const hasRows = !showError && ((rows?.length ?? 0) > 0 || view.filtered.length > 0);
+  // Headings on screen are their own menus; the sheet is for rows without them.
+  const offersSheet =
+    hasRows && !sheet && view.named.length > 0 && (phoneRow !== undefined || stackOnNarrow);
+  const inSlot = phone && controlsSlot !== null;
+  const hasChips = view.filtered.length > 0 || view.group !== null;
+  // The chips, and on a phone or in a narrow column the button that stands in for
+  // the headings: beside the list's search where it has one, else over the rows.
+  const controls = !showError && view.named.length > 0 && (
+    <>
+      {offersSheet && inSlot && createPortal(<TableSheet view={view} />, controlsSlot)}
+      <div
+        data-slot="table-controls"
+        className={cn(
+          "flex min-w-0 flex-wrap items-center gap-2 px-(--card-pad) empty:hidden in-data-[list-frame=page]:px-3",
+          hasChips && "py-2",
+          "[.phone-catalog_&]:px-0",
+        )}
+      >
+        <TableChips view={view} />
+        {offersSheet && !inSlot && (phone || stackOnNarrow) && (
+          <TableSheet
+            view={view}
+            className={cn("ms-auto", !phone && "hidden @max-md/table:grid")}
+          />
+        )}
+      </div>
+    </>
+  );
+  const last = columns.at(-1);
+  // The columns icon ends the heading row: over the row actions, or in a cell of its own
+  // where that heading is a menu itself or gives way to a narrow screen.
+  const columnsMenu = view.choosable && hasRows && <ColumnsMenu view={view} />;
+  const iconColumn =
+    Boolean(columnsMenu) &&
+    (last?.kind !== undefined || last?.hideBelow === "lg" || (phone && !!last?.hideBelow));
+  const span = columns.length + Number(iconColumn);
+
+  const noMatchNote = (
+    <div className="flex flex-col items-center gap-3 py-12">
+      <p className="text-foreground text-sm font-medium">{t("table.nothingMatches")}</p>
+      <Button variant="outline" size="sm" onClick={view.clear}>
+        {t("clearFilters")}
+      </Button>
+    </div>
+  );
+
+  if (phone && phoneRow && (showRows || noMatch) && !ownsScroll && !afterRows && !showFooter) {
     return (
       <div className="phone-catalog flex min-w-0 flex-col">
-        {sortable.length > 0 && (
-          <div className="text-muted-foreground flex min-w-0 scrollbar-none gap-4 overflow-x-auto px-2 text-xs whitespace-nowrap [&>button]:min-h-11 [&>button]:shrink-0">
-            {sortable.map((col) => (
-              <SortButton
-                key={col.key}
-                active={activeSort?.by === col.key}
-                direction={activeSort?.dir ?? "desc"}
-                onClick={() => requestSort(col.key)}
-              >
-                {col.header}
-              </SortButton>
-            ))}
-          </div>
-        )}
+        {controls}
+        {noMatch && noMatchNote}
         {pageRows?.map((row, i) => (
           <Fragment key={getRowKey(row, i)}>
+            {startsGroup(i) && <h3 className="px-2 pt-4 pb-1">{groupHeading(row)}</h3>}
             {removal ? (
               <UndoRow removalKey={removal(row).key} name={removal(row).name}>
                 {phoneRow(row)}
@@ -356,6 +375,7 @@ export function DataTable<T>({
         className,
       )}
     >
+      {controls}
       <div
         ref={scrollRef}
         onScroll={(event) => onScroll(event.currentTarget)}
@@ -384,11 +404,16 @@ export function DataTable<T>({
           <thead
             role={stackOnNarrow ? "rowgroup" : undefined}
             // Opaque, so a pinned header never lets the rows under it show through.
-            className={cn("bg-card", fillHeight && "sticky top-0 z-10", showEmpty && "hidden")}
+            className={cn(
+              // Only a pinned header has anything to hide.
+              fillHeight && (pageList ? "bg-background" : "bg-card"),
+              fillHeight && "sticky top-0 z-10",
+              showEmpty && !noMatch && "hidden",
+            )}
           >
-            <tr role={stackOnNarrow ? "row" : undefined} className="border-border border-b">
+            <tr role={stackOnNarrow ? "row" : undefined} className="border-foreground/20 border-b">
               {columns.map((col) => {
-                const sortsHere = col.sortable && (serverSorted || col.sortValue !== undefined);
+                const sortsHere = view.canSort(col);
                 const sorted = sortsHere && activeSort?.by === col.key ? activeSort : null;
                 return (
                   <th
@@ -403,13 +428,16 @@ export function DataTable<T>({
                       // header taller than the rows under it.
                       // A fixed height rather than padding alone, so a sortable
                       // heading (a button) and a plain one sit on the same line.
-                      "text-muted-foreground h-9 px-3 py-1.5 text-xs leading-5 font-medium whitespace-nowrap",
+                      "px-3 leading-5 whitespace-nowrap",
+                      sheet || dense
+                        ? "text-muted-foreground h-9 py-1.5 text-xs font-medium"
+                        : "text-foreground h-12 py-1 text-base font-semibold",
                       alignClass[col.align ?? "left"],
                       col.hideBelow && hideBelowClass[col.hideBelow],
                       col.className,
                     )}
                   >
-                    {sortsHere ? (
+                    {sortsHere && col.kind === undefined ? (
                       <SortButton
                         active={sorted !== null}
                         direction={sorted?.dir ?? "desc"}
@@ -417,12 +445,18 @@ export function DataTable<T>({
                       >
                         {col.header}
                       </SortButton>
+                    ) : col === last && !iconColumn && columnsMenu ? (
+                      <span className="sr-only">{col.header}</span>
+                    ) : hasRows ? (
+                      <HeadingMenu view={view} column={col} />
                     ) : (
                       col.header
                     )}
+                    {col === last && !iconColumn && columnsMenu}
                   </th>
                 );
               })}
+              {iconColumn && <th className="w-12 py-1 ps-0 pe-2">{columnsMenu}</th>}
             </tr>
           </thead>
           <tbody role={stackOnNarrow ? "rowgroup" : undefined}>
@@ -434,7 +468,7 @@ export function DataTable<T>({
                   style={rowHeight ? { height: rowHeight } : undefined}
                   // As tall as a row with a face and two lines, so the list does
                   // not grow under the reader when its rows arrive.
-                  className="border-border/60 h-14 border-b last:border-0"
+                  className={cn("border-border/60 border-b last:border-0", dense ? "h-10" : "h-16")}
                 >
                   {columns.map((col, index) => (
                     <td
@@ -456,7 +490,7 @@ export function DataTable<T>({
                       )}
                       {index === 0 ? (
                         <div className="flex items-center gap-3">
-                          <div className="bg-foreground/10 size-8 shrink-0 animate-pulse rounded-full" />
+                          <div className="bg-foreground/10 size-9.5 shrink-0 animate-pulse rounded-full" />
                           <div className="min-w-0 flex-1 space-y-2">
                             <div className="bg-foreground/10 h-3.5 w-40 max-w-full animate-pulse rounded" />
                             <div className="bg-foreground/[0.06] h-3 w-24 max-w-full animate-pulse rounded" />
@@ -485,84 +519,101 @@ export function DataTable<T>({
                 if (phase === "sent") return null;
                 const opens = phase === undefined ? onRowClick : undefined;
                 return (
-                  <tr
-                    role={stackOnNarrow ? "row" : undefined}
-                    key={getRowKey(row, pageOffset + first + offset)}
-                    style={rowHeight ? { height: rowHeight } : undefined}
-                    onClick={opens ? () => opens(row) : undefined}
-                    tabIndex={opens ? 0 : undefined}
-                    onKeyDown={
-                      opens
-                        ? (event) => {
-                            // A control inside the row keeps its own keyboard action.
-                            if (event.target !== event.currentTarget) return;
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              opens(row);
-                            }
-                          }
-                        : undefined
-                    }
-                    // `aria-selected` as well as the tint, because "which row is
-                    // open" is an answer a screen reader needs too, and a colour
-                    // is not one.
-                    aria-selected={
-                      isRowActive || isRowSelected
-                        ? Boolean(isRowActive?.(row) || isRowSelected?.(row))
-                        : undefined
-                    }
-                    data-selected={isRowSelected?.(row) || undefined}
-                    data-open={isRowActive?.(row) || undefined}
-                    className={cn(
-                      // `group/row`: a cell can answer the row's hover or focus -
-                      // a row number that turns into its checkbox, say.
-                      "group/row border-border/60 border-b transition-colors last:border-0 motion-reduce:transition-none",
-                      phase === "held" && "relative [&>td]:static! [&>td>*]:invisible",
-                      opens &&
-                        "hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
-                      isRowSelected?.(row) && "bg-primary/5 hover:bg-primary/[0.07]",
-                      isRowActive?.(row) && "bg-control-active hover:bg-control-active",
+                  <Fragment key={getRowKey(row, pageOffset + first + offset)}>
+                    {startsGroup(first + offset) && (
+                      <tr data-slot="group">
+                        <th
+                          scope="rowgroup"
+                          colSpan={span}
+                          className="h-12 px-3 pt-4 pb-1 text-left"
+                        >
+                          {groupHeading(row)}
+                        </th>
+                      </tr>
                     )}
-                  >
-                    {columns.map((col, index) => (
-                      <td
-                        role={stackOnNarrow ? "cell" : undefined}
-                        key={col.key}
-                        data-column={stackOnNarrow ? col.key : undefined}
-                        className={cn(
-                          "text-foreground px-3 py-1 @max-md/table:py-2",
-                          alignClass[col.align ?? "left"],
-                          col.hideBelow && hideBelowClass[col.hideBelow],
-                          col.className,
-                        )}
-                      >
-                        {stackOnNarrow && col.header && (
-                          <span
-                            data-slot="stacked-column-label"
-                            className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
-                          >
-                            {col.stackedLabel ?? col.header}
-                          </span>
-                        )}
-                        {col.cell(row)}
-                        {index === 0 && removed && phase === "held" && (
-                          <UndoButton
-                            removalKey={removed.key}
-                            name={removed.name}
-                            className="visible! rounded-none"
-                          />
-                        )}
-                      </td>
-                    ))}
-                  </tr>
+                    <tr
+                      role={stackOnNarrow ? "row" : undefined}
+                      style={rowHeight ? { height: rowHeight } : undefined}
+                      onClick={opens ? () => opens(row) : undefined}
+                      tabIndex={opens ? 0 : undefined}
+                      onKeyDown={
+                        opens
+                          ? (event) => {
+                              // A control inside the row keeps its own keyboard action.
+                              if (event.target !== event.currentTarget) return;
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                opens(row);
+                              }
+                            }
+                          : undefined
+                      }
+                      // `aria-selected` as well as the tint, because "which row is
+                      // open" is an answer a screen reader needs too, and a colour
+                      // is not one.
+                      aria-selected={
+                        isRowActive || isRowSelected
+                          ? Boolean(isRowActive?.(row) || isRowSelected?.(row))
+                          : undefined
+                      }
+                      data-selected={isRowSelected?.(row) || undefined}
+                      data-open={isRowActive?.(row) || undefined}
+                      className={cn(
+                        // `group/row`: a cell can answer the row's hover or focus -
+                        // a row number that turns into its checkbox, say.
+                        "group/row border-border/60 border-b transition-colors last:border-0 motion-reduce:transition-none",
+                        !dense && !sheet && !rowHeight && "@md/table:h-16",
+                        phase === "held" && "relative [&>td]:static! [&>td>*]:invisible",
+                        opens &&
+                          "hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
+                        isRowSelected?.(row) && "bg-primary/5 hover:bg-primary/[0.07]",
+                        isRowActive?.(row) && "bg-control-active hover:bg-control-active",
+                      )}
+                    >
+                      {columns.map((col, index) => (
+                        <td
+                          role={stackOnNarrow ? "cell" : undefined}
+                          key={col.key}
+                          data-column={stackOnNarrow ? col.key : undefined}
+                          className={cn(
+                            "text-foreground px-3 py-1 @max-md/table:py-2",
+                            alignClass[col.align ?? "left"],
+                            col.hideBelow && hideBelowClass[col.hideBelow],
+                            col.className,
+                          )}
+                        >
+                          {stackOnNarrow && col.header && (
+                            <span
+                              data-slot="stacked-column-label"
+                              className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
+                            >
+                              {col.stackedLabel ?? col.header}
+                            </span>
+                          )}
+                          {col.cell(row)}
+                          {index === 0 && removed && phase === "held" && (
+                            <UndoButton
+                              removalKey={removed.key}
+                              name={removed.name}
+                              className="visible! rounded-none"
+                            />
+                          )}
+                        </td>
+                      ))}
+                      {iconColumn && <td aria-hidden="true" className="p-0" />}
+                    </tr>
+                  </Fragment>
                 );
               })}
-            {!loading && last < total && (
-              <tr aria-hidden="true" style={{ height: (total - last) * (rowHeight as number) }} />
+            {!loading && lastRow < total && (
+              <tr
+                aria-hidden="true"
+                style={{ height: (total - lastRow) * (rowHeight as number) }}
+              />
             )}
             {!loading && !showError && afterRows && !pinBottom && (
               <tr>
-                <td colSpan={columns.length} className="p-0">
+                <td colSpan={span} className="p-0">
                   {afterRows}
                 </td>
               </tr>
@@ -580,7 +631,7 @@ export function DataTable<T>({
             >
               {pinBottom && afterRows && (
                 <tr className="border-border border-t">
-                  <td colSpan={columns.length} className="p-0">
+                  <td colSpan={span} className="p-0">
                     {afterRows}
                   </td>
                 </tr>
@@ -601,6 +652,7 @@ export function DataTable<T>({
                       {col.footer}
                     </td>
                   ))}
+                  {iconColumn && <td className="p-0" />}
                 </tr>
               )}
             </tfoot>
@@ -619,11 +671,13 @@ export function DataTable<T>({
           <div
             className={cn(
               "text-muted-foreground text-center text-sm [&>*]:border-0 [&>*]:bg-transparent",
-              !empty && "px-4 py-6",
+              !empty && !noMatch && "px-4 py-6",
               fillHeight && "flex flex-1 flex-col justify-center",
             )}
           >
-            {typeof empty === "string" || empty == null ? (
+            {noMatch ? (
+              noMatchNote
+            ) : typeof empty === "string" || empty == null ? (
               <div className="flex flex-col items-center justify-center gap-3 py-6">
                 <EmptyIllustration icon={Search} />
                 <p className="text-foreground text-sm font-medium">{empty ?? t("noResults")}</p>

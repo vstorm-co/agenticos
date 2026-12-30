@@ -55,9 +55,14 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
       </div>
     );
 
+  // The server names the ten who spent most. Only when that is everybody may the
+  // table sort them: the fewest runs among ten is not the fewest of all.
+  const whole = others === 0;
   const columns: Column<PersonUsageRow>[] = [
     {
       key: "person",
+      kind: "text",
+      value: whole ? (person) => person.full_name ?? person.email : undefined,
       header: t("personColumn"),
       className: "pl-6",
       cell: (person) => (
@@ -77,6 +82,8 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
     },
     {
       key: "runs",
+      kind: "number",
+      value: whole ? (person) => person.runs : undefined,
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -84,6 +91,8 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
     },
     {
       key: "cost",
+      kind: "number",
+      value: whole ? (person) => Number(person.cost_usd) : undefined,
       header: t("cost"),
       align: "right",
       className: "pr-6",

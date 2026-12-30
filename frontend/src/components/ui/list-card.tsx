@@ -1,10 +1,11 @@
 "use client";
 
-import type { HTMLAttributes, ReactNode } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePageToolbarSlot } from "@/components/ui/page-toolbar-slot";
+import { TableControlsSlot } from "@/components/ui/table-controls-slot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
@@ -139,6 +140,8 @@ function PageList({
   const slot = usePageToolbarSlot();
   const phone = usePhoneLayout();
   const inHeader = slot !== null && !phone;
+  // Where a phone's list puts the button that sorts and filters its table.
+  const [tableSlot, setTableSlot] = useState<HTMLElement | null>(null);
   {
     const gallery = layout === "grid";
     const Frame = framed ? Card : "div";
@@ -154,13 +157,14 @@ function PageList({
         ) : (
           <CardHeader
             data-list-toolbar
-            hidden={empty || (!controls && !action)}
+            hidden={empty || (!controls && !action && !phone)}
             data-tour={headerTour}
             className={cn(
               // A column narrowed by an open side panel puts the count on a second line
               // rather than over the controls.
               // One control and one action share a line on a phone too.
               "shrink-0 flex-row flex-wrap items-center gap-3 space-y-0 py-3 sm:min-h-14 sm:justify-between",
+              !controls && !action && "not-has-[[data-table-sheet]]:hidden",
               // Unframed, the filters start where the rows do, at the page's edge.
               framed ? "border-b px-(--card-pad)" : gallery ? "px-0" : "border-b px-0",
             )}
@@ -179,6 +183,9 @@ function PageList({
               >
                 {action}
               </div>
+            )}
+            {phone && (
+              <div ref={setTableSlot} data-table-slot className="ms-auto shrink-0 empty:hidden" />
             )}
           </CardHeader>
         )}
@@ -211,7 +218,7 @@ function PageList({
             fill && FILL,
           )}
         >
-          {children}
+          <TableControlsSlot value={tableSlot}>{children}</TableControlsSlot>
         </CardContent>
       </Frame>
     );

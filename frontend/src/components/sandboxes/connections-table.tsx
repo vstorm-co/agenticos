@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusText, StatusToneDot } from "@/components/ui";
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
 
@@ -71,13 +72,14 @@ export function ConnectionsTable({
     () => [
       {
         key: "name",
+        kind: "text",
+        value: (connection) => connection.name,
         // Takes what the others leave and cuts a long name short, rather than
         // pushing the actions off a phone.
         // Bound the name on wider screens instead of separating it from its metadata.
         className: "w-[28%] pl-6 @max-md/table:w-full",
         header: t("name"),
-        sortable: true,
-        sortValue: (connection) => connection.name,
+
         cell: (connection) => (
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
@@ -94,7 +96,7 @@ export function ConnectionsTable({
                   {t("default")}
                 </Badge>
               )}
-              {!connection.is_active && <Badge variant="outline">{t("off")}</Badge>}
+              {!connection.is_active && <StatusText className="shrink-0">{t("off")}</StatusText>}
             </div>
             <span className="text-muted-foreground mt-1 block pl-6 text-xs">
               {kindLabel(connection.kind, t)}
@@ -104,6 +106,8 @@ export function ConnectionsTable({
       },
       {
         key: "address",
+        kind: "text",
+        value: addressLabel,
         className: "w-[26%] @max-md/table:w-full",
         header: t("address"),
         cell: (connection) => (
@@ -117,19 +121,29 @@ export function ConnectionsTable({
       },
       {
         key: "credential",
+        kind: "status",
+        order: ["missing", "stored"],
+        value: (connection) => (connection.secret_id === null ? "missing" : "stored"),
+        optionLabel: (value) => t(value === "missing" ? "missing" : "inTheVault"),
+        optionIcon: (value) => (
+          <StatusToneDot tone={value === "missing" ? "destructive" : "neutral"} />
+        ),
         header: t("credential"),
         cell: (connection) =>
           connection.secret_id === null ? (
             // Not cosmetic: a connection with no credential resolves and
             // then refuses every session, which surfaces inside somebody's
             // conversation rather than here.
-            <Badge variant="destructive">{t("missing")}</Badge>
+            <StatusText tone="destructive">{t("missing")}</StatusText>
           ) : (
-            <Badge variant="secondary">{t("inTheVault")}</Badge>
+            <StatusText>{t("inTheVault")}</StatusText>
           ),
       },
       {
         key: "defaultRuntime",
+        kind: "choice",
+        value: (connection) => connection.default_runtime,
+        missingLabel: t("serviceSOwn"),
         header: t("defaultRuntime"),
         cell: (connection) =>
           // A runtime's name is an identifier and reads as one; "the service's
@@ -186,6 +200,7 @@ export function ConnectionsTable({
       clientPagination
       empty={empty}
       fillHeight
+      pageList
       columns={columns}
       phoneRow={(connection) => (
         <PhoneResourceDetails

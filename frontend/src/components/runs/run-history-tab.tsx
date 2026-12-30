@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Activity, Columns3, ThumbsDown } from "lucide-react";
+import { Activity, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -13,19 +13,10 @@ import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { PageToolbar } from "@/components/ui/page-toolbar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
-import { RunTable, type RunSort, type RunDetailColumn } from "@/components/runs/run-table";
+import { RunTable, type RunSort } from "@/components/runs/run-table";
 import { VersionStrip } from "@/components/runs/version-strip";
-import { ErrorState, LoadingState } from "@/components/states";
-import {
-  ListCardEmpty,
-  ListCardFootRow,
-  PaginationBar,
-  Button,
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-} from "@/components/ui";
+import { ErrorState } from "@/components/states";
+import { ListCardEmpty, ListCardFootRow, PaginationBar } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
@@ -100,11 +91,6 @@ export function RunHistoryTab({
   focusedRunId?: string | null;
   initialDurationSort?: boolean;
 }) {
-  const [detailColumns, setDetailColumns] = useState<RunDetailColumn[]>([
-    "user",
-    "surface",
-    "model",
-  ]);
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.runs");
   const router = useRouter();
@@ -243,6 +229,33 @@ export function RunHistoryTab({
     params: operation && { operation },
   };
 
+  const nothing =
+    filters.rated === "down" ? (
+      <ListCardEmpty
+        icon={ThumbsDown}
+        title={t("noRunsRatedDown")}
+        description={t("nothingHereWasRatedDown")}
+      />
+    ) : narrowed ? (
+      // The filters emptied it, not the organization: "no runs"
+      // over a narrowed list reads as a history that never happened.
+      <ListCardEmpty
+        icon={Activity}
+        title={t("noRunsMatch")}
+        description={t("loosenAFilterAbove")}
+      />
+    ) : (
+      // The window is always a narrowing too - an organization
+      // whose runs are all older than it must not be told nothing
+      // has ever run.
+      <ListCardEmpty
+        icon={Activity}
+        title={t("noRunsInWindow")}
+        description={t("widenTheWindowAbove")}
+        cta={{ label: t("askAnAgent"), onClick: () => router.push(ROUTES.CHAT) }}
+      />
+    );
+
   return (
     // A column that fills the height its caller gives it: the filters and the
     // pager stay put and the rows scroll under pinned headers, because the
@@ -273,42 +286,6 @@ export function RunHistoryTab({
                     onAgentChange={changeAgent}
                   />
                 </ListFilters>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    {/* Not on a phone, where the row folds to status and cost
-                        and there are no detail columns to choose. */}
-                    <Button variant="outline" size="sm" className="h-9 gap-2 max-sm:hidden">
-                      <Columns3 className="size-3.5" aria-hidden />
-                      {t("visibleColumns")}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {(
-                      [
-                        ["user", "askedByColumn"],
-                        ["surface", "surface"],
-                        ["model", "model"],
-                        ["tokens", "tokens"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <DropdownMenuCheckboxItem
-                        key={key}
-                        checked={detailColumns.includes(key)}
-                        onCheckedChange={(checked) => {
-                          setDetailColumns((current) =>
-                            checked
-                              ? [...current, key]
-                              : current.filter((column) => column !== key),
-                          );
-                          if (!checked && key === "tokens" && sort.by === "tokens")
-                            changeSort({ by: "started_at", dir: "desc" });
-                        }}
-                      >
-                        {t(label)}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </>
             )}
             <div className="max-md:ml-auto">
@@ -350,45 +327,20 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading ? (
-                <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-6" />
-              ) : error ? (
-                <ErrorState
-                  title={t("runHistoryCouldNot")}
-                  description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
-                  cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-                  className="m-6"
-                />
-              ) : rows.length === 0 ? (
-                filters.rated === "down" ? (
-                  <ListCardEmpty
-                    icon={ThumbsDown}
-                    title={t("noRunsRatedDown")}
-                    description={t("nothingHereWasRatedDown")}
-                  />
-                ) : narrowed ? (
-                  // The filters emptied it, not the organization: "no runs"
-                  // over a narrowed list reads as a history that never happened.
-                  <ListCardEmpty
-                    icon={Activity}
-                    title={t("noRunsMatch")}
-                    description={t("loosenAFilterAbove")}
-                  />
-                ) : (
-                  // The window is always a narrowing too - an organization
-                  // whose runs are all older than it must not be told nothing
-                  // has ever run.
-                  <ListCardEmpty
-                    icon={Activity}
-                    title={t("noRunsInWindow")}
-                    description={t("widenTheWindowAbove")}
-                    cta={{ label: t("askAnAgent"), onClick: () => router.push(ROUTES.CHAT) }}
-                  />
-                )
               ) : (
                 <>
                   <RunTable
-                    detailColumns={detailColumns}
+                    loading={isLoading}
+                    error={
+                      error ? (
+                        <ErrorState
+                          title={t("runHistoryCouldNot")}
+                          description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
+                          cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
+                        />
+                      ) : null
+                    }
+                    empty={nothing}
                     fillHeight
                     runs={rows}
                     sort={sort}
@@ -404,15 +356,17 @@ export function RunHistoryTab({
                     agentsById={canAgents ? agentsById : undefined}
                     membersById={membersById}
                   />
-                  <ListCardFootRow className="shrink-0">
-                    <PaginationBar
-                      page={page}
-                      pageSize={PAGE_SIZE}
-                      total={total}
-                      isLoading={isLoading}
-                      onPage={(next) => setPaging({ key: narrowingKey, page: next })}
-                    />
-                  </ListCardFootRow>
+                  {rows.length > 0 && !error && (
+                    <ListCardFootRow className="shrink-0">
+                      <PaginationBar
+                        page={page}
+                        pageSize={PAGE_SIZE}
+                        total={total}
+                        isLoading={isLoading}
+                        onPage={(next) => setPaging({ key: narrowingKey, page: next })}
+                      />
+                    </ListCardFootRow>
+                  )}
                 </>
               )}
             </>

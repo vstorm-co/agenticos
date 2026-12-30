@@ -1,5 +1,6 @@
 "use client";
 
+import type { OrganizationMember } from "@/types";
 import { useLocale, useTranslations } from "next-intl";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import type { OnboardingProgressStatus } from "@/types/onboarding-status";
@@ -35,6 +36,29 @@ function useStepLabel(step: string | null | undefined): string | null {
   return memberStep ? member(`memberStep.${memberStep}`) : t("otherStep");
 }
 
+export type OnboardingStatus = "completed" | "inProgress" | "notStarted" | "unknown";
+
+function statusOf({
+  completed_at,
+  current_step,
+  updated_at,
+}: OnboardingProgressStatus): OnboardingStatus {
+  if (completed_at) return "completed";
+  if (current_step || updated_at) return "inProgress";
+  return completed_at === undefined && current_step === undefined && updated_at === undefined
+    ? "unknown"
+    : "notStarted";
+}
+
+/** The same status, read off a member, for the column to sort and filter by. */
+export function onboardingStatus(member: OrganizationMember): OnboardingStatus {
+  return statusOf({
+    completed_at: member.onboarding_completed_at,
+    current_step: member.onboarding_current_step,
+    updated_at: member.onboarding_updated_at,
+  });
+}
+
 export function OnboardingStatusCell({
   completed_at,
   current_step,
@@ -43,13 +67,7 @@ export function OnboardingStatusCell({
   const t = useTranslations("onboardingStatus");
   const locale = useLocale();
   const step = useStepLabel(current_step);
-  const status = completed_at
-    ? "completed"
-    : current_step || updated_at
-      ? "inProgress"
-      : completed_at === undefined && current_step === undefined && updated_at === undefined
-        ? "unknown"
-        : "notStarted";
+  const status = statusOf({ completed_at, current_step, updated_at });
   const timestamp = completed_at || updated_at;
   return (
     <div

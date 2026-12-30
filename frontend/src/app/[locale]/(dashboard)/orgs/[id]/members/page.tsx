@@ -1,5 +1,8 @@
 "use client";
-import { ListFilters } from "@/components/ui/list-filters";
+import {
+  onboardingStatus,
+  type OnboardingStatus,
+} from "@/components/onboarding/onboarding-status-cell";
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 
 import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
@@ -41,11 +44,6 @@ import {
   ListCard,
   SearchInput,
   ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   type Column,
 } from "@/components/ui";
 import {
@@ -74,6 +72,9 @@ import { SettingsDrafts } from "@/components/settings/settings-drafts";
 interface PageProps {
   params: Promise<{ id: string }>;
 }
+
+/** From the widest authority to the narrowest; an organization's own roles follow. */
+const ROLE_ORDER = ["owner", "admin", "builder", "operator", "member", "viewer"];
 
 /** A label over a run of cards on one tab, quieter than the cards' own titles. */
 const GROUP_HEADING = "text-muted-foreground pt-2 text-sm font-medium first:pt-0";
@@ -109,7 +110,6 @@ export default function OrgMembersPage({ params }: PageProps) {
   const [removingBusy, setRemovingBusy] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [memberQuery, setMemberQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
 
   useEffect(() => {
     fetchMembers();
@@ -138,18 +138,22 @@ export default function OrgMembersPage({ params }: PageProps) {
     !org.is_personal;
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
-    return (
-      (roleFilter === "all" || heldRoleKey(member) === roleFilter) &&
-      `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle)
-    );
+    return `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle);
   });
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
   const showMfaStatus = canSettings === true;
   const columns = useMemo<Column<OrganizationMember>[]>(() => {
+    // A built-in role's label is its lower-case key.
+    const roleWord = (key: string) => {
+      const label = roleLabel(key);
+      return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+    };
     const cols: Column<OrganizationMember>[] = [
       {
         key: "member",
+        kind: "text",
+        value: (m) => m.full_name || m.email,
         className: "pl-6 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
         header: t("member"),
         cell: (m) => {
@@ -162,7 +166,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                 imageSrc={`/api/users/avatar/${m.user_id}`}
                 hasImage={!!m.avatar_url}
                 colorSlot={m.avatar_color}
-                className="h-8 w-8 shrink-0 text-xs"
+                className="size-9.5 shrink-0 text-sm"
                 ariaHidden
               />
               <div className="max-w-28 min-w-0 sm:max-w-xs @max-md/table:max-w-none">
@@ -190,12 +194,20 @@ export default function OrgMembersPage({ params }: PageProps) {
       },
       {
         key: "role",
+        kind: "choice",
+        value: heldRoleKey,
+        order: ROLE_ORDER,
+        optionLabel: roleWord,
         header: t("role2"),
         className: "@max-md/table:flex-1 @max-md/table:pl-6 @max-md/table:pt-1",
         cell: (member) => <MemberRole member={member} />,
       },
       {
         key: "onboarding",
+        kind: "status",
+        value: onboardingStatus,
+        order: ["notStarted", "inProgress", "completed", "unknown"],
+        optionLabel: (value) => onboarding(value as OnboardingStatus),
         header: onboarding("header"),
         cell: (member) => (
           <OnboardingStatusCell
@@ -207,6 +219,10 @@ export default function OrgMembersPage({ params }: PageProps) {
       },
       {
         key: "lastAction",
+        stackedLabel: t("lastAction"),
+        kind: "date",
+        value: (member) => member.last_action_at,
+        missingLabel: t("noRecordedAction"),
         header: <span title={t("lastActionHint")}>{t("lastAction")}</span>,
         cell: (member) => (
           <span
@@ -226,6 +242,17 @@ export default function OrgMembersPage({ params }: PageProps) {
     if (showMfaStatus) {
       cols.push({
         key: "mfa",
+        kind: "status",
+        order: ["none", "totp", "oidc"],
+        value: (m) => (m.totp_enabled ? "totp" : m.oidc_mfa_verified_at ? "oidc" : "none"),
+        optionLabel: (value) =>
+          mfa(
+            value === "totp"
+              ? "totpStatus"
+              : value === "oidc"
+                ? "oidcStatus"
+                : "unconfiguredStatus",
+          ),
         header: mfa("columnHeading"),
         cell: (m) => <MfaStatusBadge totp={m.totp_enabled} oidcVerified={m.oidc_mfa_verified_at} />,
       });
@@ -250,7 +277,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     });
 
     return cols;
-  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding]);
+  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding, roleLabel]);
 
   if (tab === "members" && permissionsError)
     return <ErrorState description={getErrorMessage(permissionsError, tErrors)} />;
@@ -321,26 +348,6 @@ export default function OrgMembersPage({ params }: PageProps) {
                 onChange={setMemberQuery}
                 placeholder={t("searchMembers")}
               />
-              <ListFilters active={Number(roleFilter !== "all")}>
-                <Select value={roleFilter} onValueChange={setRoleFilter}>
-                  <SelectTrigger
-                    className="w-auto min-w-36 capitalize"
-                    aria-label={t("filterRole")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("allRoles")}</SelectItem>
-                    {Array.from(new Set(members.map(heldRoleKey)))
-                      .sort()
-                      .map((role) => (
-                        <SelectItem key={role} value={role} className="capitalize">
-                          {roleLabel(role)}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </ListFilters>
             </div>
           }
           contentClassName="p-0"
@@ -392,6 +399,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                 />
               )}
               rows={visibleMembers}
+              query={memberQuery}
               // Keep the 2FA column stable while the organization permissions load.
               loading={isLoading || permissionsLoading}
               skeletonRows={4}

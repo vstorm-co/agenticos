@@ -152,15 +152,16 @@ describe("the jobs table", () => {
 
   it("narrows to one pool, and back to all of them", async () => {
     const onPool = vi.fn();
+    jobsState = { ...jobsState, data: { pages: [{ items: [job({ id: "j" })] }] } };
     const { rerender } = render(<JobsTable status={undefined} pool={undefined} onPool={onPool} />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by pool" }));
-    await userEvent.click(screen.getByRole("option", { name: "Ingestion" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pool" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ingestion" }));
     expect(onPool).toHaveBeenLastCalledWith("ingest");
 
     rerender(<JobsTable status={undefined} pool="ingest" onPool={onPool} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by pool" }));
-    await userEvent.click(screen.getByRole("option", { name: "All pools" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Clear: Pool" }));
     expect(onPool).toHaveBeenLastCalledWith(undefined);
   });
 

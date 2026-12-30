@@ -58,6 +58,8 @@ export function DirectoryMappingList({
   const columns: Column<DirectoryMapping>[] = [
     {
       key: "external",
+      kind: "text",
+      value: (mapping) => mapping.external_group,
       className: "pl-6 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
       header: t("externalGroup"),
       cell: (mapping) => (
@@ -68,6 +70,9 @@ export function DirectoryMappingList({
     },
     {
       key: "role",
+      kind: "choice",
+      value: (mapping) => mapping.custom_role_name ?? mapping.role,
+      optionLabel: (value) => value.charAt(0).toUpperCase() + value.slice(1),
       header: t("role"),
       className: "@max-md/table:w-2/5 @max-md/table:ps-6 @max-md/table:pt-1",
       cell: (mapping) => (
@@ -86,6 +91,10 @@ export function DirectoryMappingList({
     },
     {
       key: "group",
+      kind: "choice",
+      value: (mapping) =>
+        mapping.group_id === null ? null : (mapping.group_name ?? mapping.group_id),
+      missingLabel: t("noGroup"),
       header: t("group"),
       className: "@max-md/table:w-3/5 @max-md/table:pt-1",
       cell: (mapping) =>
@@ -213,6 +222,7 @@ export function DirectoryMappingList({
             </PhoneResourceDetails>
           )}
           rows={visible}
+          query={query}
           loading={isLoading}
           skeletonRows={3}
           fillHeight

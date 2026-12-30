@@ -18,6 +18,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Key-returning translator, the same convention as the sidebar tests: the
 // assertions below name message keys, not English copy.
 vi.mock("next-intl", async () => ({
+  useLocale: () => "en",
   useTranslations: (await import("@/test-utils/intl")).keyTranslations((ns, key) => `${ns}.${key}`),
 }));
 

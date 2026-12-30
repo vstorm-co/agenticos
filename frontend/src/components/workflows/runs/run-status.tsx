@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 
-import { Badge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { NodeRunStatus, WorkflowRunStatus } from "@/lib/workflows/types";
 
@@ -40,10 +39,10 @@ function Dot({ className }: { className: string }) {
 export function WorkflowRunStatusBadge({ status }: { status: WorkflowRunStatus }) {
   const t = useTranslations("pages.workflows.runStatus");
   return (
-    <Badge variant="outline" className="text-muted-foreground">
+    <span className="text-muted-foreground inline-flex items-center gap-2 text-xs whitespace-nowrap">
       <Dot className={RUN_DOT[status]} />
       {t(status)}
-    </Badge>
+    </span>
   );
 }
 

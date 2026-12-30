@@ -51,6 +51,13 @@ function row() {
   return within(screen.getByRole("table")).getAllByRole("row")[1] as HTMLElement;
 }
 
+/** The token count waits in the columns menu. */
+async function showTokens() {
+  await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+  await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Tokens" }));
+  await userEvent.keyboard("{Escape}");
+}
+
 describe("a completed run that wrapped up partway", () => {
   it("is marked Partial beside its status, with the reason on hover", () => {
     render(<RunTable runs={[run({ partial_reason: "request_limit" })]} />);
@@ -74,17 +81,15 @@ describe("a completed run that wrapped up partway", () => {
 });
 
 describe("a run history row", () => {
-  it("keeps essential columns while allowing metadata to be revealed", () => {
-    const view = render(<RunTable runs={[run()]} detailColumns={["surface"]} />);
-    expect(screen.queryByRole("columnheader", { name: "Model" })).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "Tokens" })).toBeNull();
-    expect(screen.getByRole("columnheader", { name: "Cost" })).toBeVisible();
-    view.rerender(<RunTable runs={[run()]} detailColumns={["surface", "model", "tokens"]} />);
+  it("keeps the tokens back until somebody asks for them", async () => {
+    render(<RunTable runs={[run()]} />);
     expect(screen.getByRole("columnheader", { name: "Model" })).toBeVisible();
+    expect(screen.queryByRole("columnheader", { name: "Tokens" })).toBeNull();
+    await showTokens();
     expect(screen.getByRole("columnheader", { name: "Tokens" })).toBeVisible();
   });
 
-  it("counts a model call's tokens, and leaves out the count of one that reported none", () => {
+  it("counts a model call's tokens, and leaves out the count of one that reported none", async () => {
     const call: RagCall = {
       id: "call-1",
       document_name: null,
@@ -103,9 +108,10 @@ describe("a run history row", () => {
       error: null,
       truncated: false,
     };
-    const view = render(<RunTable runs={[call]} detailColumns={["tokens"]} />);
+    const view = render(<RunTable runs={[call]} />);
+    await showTokens();
     expect(within(row()).getByText("1,200")).toBeVisible();
-    view.rerender(<RunTable runs={[{ ...call, input_tokens: null }]} detailColumns={["tokens"]} />);
+    view.rerender(<RunTable runs={[{ ...call, input_tokens: null }]} />);
     expect(within(row()).queryByText("1,200")).toBeNull();
   });
 
@@ -215,8 +221,9 @@ describe("a run history row", () => {
     expect(badge).not.toHaveTextContent("·");
   });
 
-  it("adds both halves of the token count, which is what a run cost in tokens", () => {
+  it("adds both halves of the token count, which is what a run cost in tokens", async () => {
     render(<RunTable runs={[run({ input_tokens: 1000, output_tokens: 100 })]} />);
+    await showTokens();
 
     expect(within(row()).getByText("1,100")).toBeVisible();
   });
@@ -276,48 +283,30 @@ describe("a run history row", () => {
 });
 
 describe("a sortable run table", () => {
-  it("has no sort controls when the caller hands it none", () => {
+  it("offers no order when the caller hands it none", async () => {
     // A delegations table and a focused run render rows whose order came from the
     // one query that asked for them; there is nothing on this page to re-sort.
     render(<RunTable runs={[run()]} />);
 
-    expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("sorts by duration when the Took header is used, slowest first", async () => {
-    const onSort = vi.fn();
-    render(<RunTable runs={[run()]} sort={{ by: "started_at", dir: "desc" }} onSort={onSort} />);
-
     await userEvent.click(screen.getByRole("button", { name: "Took" }));
 
-    expect(onSort).toHaveBeenCalledWith({ by: "duration", dir: "desc" });
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
   });
 
-  it("sorts by start time when the Started header is used", async () => {
+  it.each([
+    ["Took", "Longest first", { by: "duration", dir: "desc" }],
+    ["Took", "Shortest first", { by: "duration", dir: "asc" }],
+    ["Started", "Newest first", { by: "started_at", dir: "desc" }],
+    ["Tokens", "Highest first", { by: "tokens", dir: "desc" }],
+  ])("asks for %s, %s", async (heading, order, expected) => {
     const onSort = vi.fn();
-    render(<RunTable runs={[run()]} sort={{ by: "duration", dir: "desc" }} onSort={onSort} />);
+    render(<RunTable runs={[run()]} sort={{ by: "cost", dir: "desc" }} onSort={onSort} />);
+    await showTokens();
 
-    await userEvent.click(screen.getByRole("button", { name: "Started" }));
+    await userEvent.click(screen.getByRole("button", { name: heading }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: order }));
 
-    expect(onSort).toHaveBeenCalledWith({ by: "started_at", dir: "desc" });
-  });
-
-  it("flips the direction when the sorted header is pressed again", async () => {
-    const onSort = vi.fn();
-    render(<RunTable runs={[run()]} sort={{ by: "duration", dir: "desc" }} onSort={onSort} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Took" }));
-
-    expect(onSort).toHaveBeenCalledWith({ by: "duration", dir: "asc" });
-  });
-
-  it("sorts by token weight when the Tokens header is used, heaviest first", async () => {
-    const onSort = vi.fn();
-    render(<RunTable runs={[run()]} sort={{ by: "started_at", dir: "desc" }} onSort={onSort} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Tokens" }));
-
-    expect(onSort).toHaveBeenCalledWith({ by: "tokens", dir: "desc" });
+    expect(onSort).toHaveBeenCalledWith(expected);
   });
 
   it("marks a run somebody rated down, and says nothing on one nobody did", () => {

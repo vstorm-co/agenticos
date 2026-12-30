@@ -3,7 +3,7 @@
 import { useMoney } from "@/components/providers/currency-provider";
 import { cn } from "@/lib/utils";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -28,13 +28,14 @@ import type { AgentRun, RunStatus } from "@/types/runs";
 
 /** The orders `GET /runs` offers, matching `RunOrder` on the backend. */
 export type RunSortKey = "started_at" | "duration" | "cost" | "tokens";
-export type RunDetailColumn = "user" | "surface" | "model" | "tokens";
-const DETAIL_COLUMNS: ReadonlySet<string> = new Set(["user", "surface", "model", "tokens"]);
 
 export interface RunSort {
   by: RunSortKey;
   dir: "asc" | "desc";
 }
+
+/** Where the order goes when the column it was sorted by is hidden. */
+const NEWEST: RunSort = { by: "started_at", dir: "desc" };
 
 /**
  * A row's first cell: whose work it was with how it ended on the corner of its
@@ -111,7 +112,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
           status={status}
           reason={call.error ?? undefined}
           face={
-            <span className="bg-muted text-muted-foreground grid size-8 place-items-center rounded-full">
+            <span className="bg-muted text-muted-foreground grid size-9.5 place-items-center rounded-full">
               <Database className="size-4" aria-hidden />
             </span>
           }
@@ -206,11 +207,14 @@ export function RunTable({
   fillHeight,
   agentsById,
   membersById,
-  detailColumns,
+  loading,
+  error,
+  empty,
 }: {
   runs: readonly ActivityRow[];
-  /** Omit for all metadata, or choose the detail columns shown beside the essentials. */
-  detailColumns?: readonly RunDetailColumn[];
+  loading?: boolean;
+  error?: ReactNode;
+  empty?: ReactNode;
   sort?: RunSort;
   onSort?: (sort: RunSort) => void;
   /** Opens a row's detail. Given, every row becomes clickable; a delegations
@@ -230,6 +234,7 @@ export function RunTable({
   /** Faces for the User column, from the member list any member may read. */
   membersById?: Map<string, IdentifiedMember>;
 }) {
+  const rows = useMemo(() => [...runs], [runs]);
   const t = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -303,7 +308,7 @@ export function RunTable({
   const agentFace = (run: AgentRun) => {
     const agent = run.system_role ? undefined : agentsById?.get(run.agent_id);
     return agent === undefined ? (
-      <span className="bg-muted text-muted-foreground grid size-8 place-items-center rounded-full">
+      <span className="bg-muted text-muted-foreground grid size-9.5 place-items-center rounded-full">
         <Bot className="size-4" aria-hidden />
       </span>
     ) : (
@@ -314,15 +319,16 @@ export function RunTable({
           hasAvatar={agent.has_avatar ?? false}
           colorSlot={agent.avatar_color}
           size="sm"
-          className="size-8"
+          className="size-9.5"
         />
       </span>
     );
   };
 
-  const columns: Omit<Column<AgentRun>, "sortValue">[] = [
+  const columns: Omit<Column<AgentRun>, "value" | "total">[] = [
     {
       key: "agent",
+      kind: "text",
       header: t("agentOrTask"),
       // Takes what the figures leave, and truncates rather than widening the table.
       className: "w-full max-w-0 min-w-0 sm:min-w-56 sm:ps-6",
@@ -386,6 +392,7 @@ export function RunTable({
       ? ([
           {
             key: "user",
+            kind: "text",
             hideBelow: "sm",
             header: t("askedByColumn"),
             cell: personLabel,
@@ -394,6 +401,7 @@ export function RunTable({
       : []),
     {
       key: "surface",
+      kind: "choice",
       hideBelow: "sm",
       header: t("surface"),
       // The mark and the name together: the mark is what makes a column of
@@ -411,6 +419,7 @@ export function RunTable({
     },
     {
       key: "model",
+      kind: "text",
       hideBelow: "sm",
       header: t("model"),
       // The vendor's mark beside the profile label, the way the Builder's
@@ -432,6 +441,8 @@ export function RunTable({
     },
     {
       key: "tokens",
+      startsHidden: true,
+      kind: "number",
       hideBelow: "sm",
       header: t("tokens"),
       align: "right",
@@ -444,6 +455,7 @@ export function RunTable({
     },
     {
       key: "cost",
+      kind: "number",
       header: t("cost"),
       align: "right",
       className: "max-sm:w-24 max-sm:align-top",
@@ -462,6 +474,7 @@ export function RunTable({
     },
     {
       key: "duration",
+      kind: "duration",
       hideBelow: "sm",
       header: t("took"),
       align: "right",
@@ -487,6 +500,7 @@ export function RunTable({
     },
     {
       key: "started_at",
+      kind: "date",
       hideBelow: "sm",
       header: t("started"),
       sortable,
@@ -535,24 +549,21 @@ export function RunTable({
     },
   ];
 
-  const shown = columns
-    .filter(
-      (column) =>
-        detailColumns === undefined ||
-        !DETAIL_COLUMNS.has(column.key) ||
-        detailColumns.some((key) => key === column.key),
-    )
-    .map((column): Column<ActivityRow> => ({
-      ...column,
-      cell: (row) => (isRagCall(row) ? callCells[column.key]?.(row) : column.cell(row)),
-    }));
+  const shown = columns.map((column): Column<ActivityRow> => ({
+    ...column,
+    cell: (row) => (isRagCall(row) ? callCells[column.key]?.(row) : column.cell(row)),
+  }));
 
   return (
     <DataTable<ActivityRow>
       columns={shown}
-      rows={[...runs]}
+      rows={rows}
       getRowKey={(row) => row.id}
       sort={sort}
+      defaultSort={NEWEST}
+      loading={loading}
+      error={error}
+      empty={empty}
       // The keys the two sortable columns carry are exactly `RunSortKey`, so the
       // widening to `string` on the way through the primitive is undone here.
       onSort={onSort ? (next) => onSort({ by: next.by as RunSortKey, dir: next.dir }) : undefined}
@@ -562,8 +573,7 @@ export function RunTable({
       // Wide enough for every column from the small breakpoint up; a phone
       // shows two columns and needs no floor.
       className={cn(
-        "max-sm:[&_table]:table-fixed max-sm:[&_tbody_td]:py-3 max-sm:[&_tbody_td:last-child]:font-medium max-sm:[&_tbody_td:last-child]:tabular-nums",
-        detailColumns === undefined && "sm:[&_table]:min-w-[46rem]",
+        "max-sm:[&_table]:table-fixed sm:[&_table]:min-w-[40rem] max-sm:[&_tbody_td]:py-3 max-sm:[&_tbody_td:last-child]:font-medium max-sm:[&_tbody_td:last-child]:tabular-nums",
       )}
     />
   );

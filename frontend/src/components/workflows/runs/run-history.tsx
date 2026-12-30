@@ -3,27 +3,15 @@
 import { useMoney } from "@/components/providers/currency-provider";
 
 import Link from "next/link";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useState } from "react";
-import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState } from "@/components/states";
-import {
-  Column,
-  DataTable,
-  ListCard,
-  PaginationBar,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui";
+import { Column, DataTable, ListCard, PaginationBar } from "@/components/ui";
 import { useNodeCatalog, useRunHistory, useUrlState, useWorkflows } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
-import { formatDateTime, formatRunDuration } from "@/lib/utils";
+import { cn, formatDateTime, formatRunDuration } from "@/lib/utils";
 import { RUN_HISTORY_PAGE } from "@/lib/workflows/runs-api";
 import type { WorkflowRunRead, WorkflowRunStatus } from "@/lib/workflows/types";
 
@@ -31,7 +19,6 @@ import { CancelRunButton } from "./cancel-run-button";
 import { RunIdentity, RunSource, shortRunId } from "./run-reference";
 import { WorkflowRunStatusBadge, RUN_DOT } from "./run-status";
 
-const ALL = "all";
 const NARROW_CELL = "@max-md/table:w-1/2 @max-md/table:py-2";
 const STATUSES = Object.keys(RUN_DOT) as WorkflowRunStatus[];
 /** A run's version: a test of the whole draft, a test of one step, or the published one. */
@@ -106,7 +93,6 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
   const { workflows } = useWorkflows({ enabled: workflowId === undefined });
   const names = new Map(workflows.map((workflow) => [workflow.id, workflow.name]));
   const { nodes } = useNodeCatalog();
-  const onPhone = usePhoneLayout();
 
   const modeLabel = (run: WorkflowRunRead) => {
     const step = run.tested_step;
@@ -124,16 +110,19 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
   };
 
   /** A filter changed: back to the first page, which is where its results start. */
-  const narrow = (set: (value: string | null) => void) => (value: string) => {
-    set(value === ALL ? null : value);
-    setPage(null);
-  };
+  const narrow =
+    (set: (value: string | null) => void) =>
+    ([value]: string[]) => {
+      set(value ?? null);
+      setPage(null);
+    };
 
   const columns: Column<WorkflowRunRead>[] = [
     ...(workflowId === undefined
       ? [
           {
             key: "workflow",
+            kind: "text" as const,
             header: t("runColumns.workflow"),
             className: NARROW_CELL,
             cell: (run: WorkflowRunRead) => names.get(run.workflow_id) ?? "—",
@@ -142,12 +131,25 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       : []),
     {
       key: "id",
+      kind: "text",
       header: t("runColumns.id"),
       className: NARROW_CELL,
       cell: (run) => <RunIdentity runId={run.id} workflowId={run.workflow_id} />,
     },
     {
       key: "status",
+      kind: "status",
+      filter: {
+        options: STATUSES.map((value) => ({
+          value,
+          label: t(`runStatus.${value}`),
+          icon: (
+            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", RUN_DOT[value])} />
+          ),
+        })),
+        value: status === null ? [] : [status],
+        onChange: narrow(setStatus),
+      },
       header: t("runColumns.status"),
       className: NARROW_CELL,
       cell: (run) => (
@@ -161,24 +163,46 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
     },
     {
       key: "mode",
+      kind: "choice",
+      filter: {
+        options: MODES.map((value) => ({ value, label: t(MODE_LABEL[value]) })),
+        value: version === undefined || mode === null ? [] : [mode],
+        onChange: narrow(setMode),
+      },
       header: t("runColumns.mode"),
       className: NARROW_CELL,
       cell: modeLabel,
     },
     {
       key: "trigger",
+      kind: "choice",
+      filter: {
+        options: TRIGGERS.map((value) => ({ value, label: t(`trigger.${value}`) })),
+        value: trigger === null ? [] : [trigger],
+        onChange: narrow(setTrigger),
+      },
       header: t("runColumns.trigger"),
       className: "@max-md/table:order-last @max-md/table:w-full @max-md/table:py-2",
       cell: (run) => <RunSource run={run} />,
     },
     {
       key: "started",
+      kind: "date",
+      filter: {
+        options: Object.keys(SINCE_MS).map((value) => ({ value, label: t(`runSince.${value}`) })),
+        value: reach === undefined || since === null ? [] : [since],
+        onChange: (value) => {
+          setAnchor(Date.now());
+          narrow(setSince)(value);
+        },
+      },
       header: t("runColumns.started"),
       className: `${NARROW_CELL} @md/table:whitespace-nowrap`,
       cell: (run) => (run.started_at ? formatDateTime(run.started_at, locale) : "—"),
     },
     {
       key: "duration",
+      kind: "duration",
       header: t("runColumns.duration"),
       className: "whitespace-nowrap @max-md/table:hidden",
       cell: (run) => formatRunDuration(run.started_at, run.ended_at, locale),
@@ -186,6 +210,7 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
     },
     {
       key: "cost",
+      kind: "number",
       header: t("runColumns.cost"),
       className: "@max-md/table:hidden",
       align: "right",
@@ -213,132 +238,69 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       // No runs and no filter: the empty state says so without a filter button over it.
       empty={!isLoading && !error && total === 0 && !filtered}
       data-tour={workflowId === undefined ? "workflows-runs" : "workflow-run-history"}
-      controls={
-        <div className="flex flex-wrap items-center gap-2">
-          <ListFilters
-            active={
-              Number(status !== null) +
-              Number(version !== undefined) +
-              Number(trigger !== null) +
-              Number(reach !== undefined)
+    >
+      <DataTable
+        fillHeight
+        phoneRow={(run) => (
+          <div
+            className={
+              workflowId === undefined
+                ? "border-b py-2"
+                : "bg-card border-border mb-3 rounded-2xl border px-4 py-3"
             }
           >
-            <Filter
-              label={t("runFilterStatus")}
-              any={t("runFilterAnyStatus")}
-              value={status ?? ALL}
-              onChange={narrow(setStatus)}
-              options={STATUSES.map((value) => [value, t(`runStatus.${value}`)])}
-            />
-            <Filter
-              label={t("runFilterMode")}
-              any={t("runFilterAnyMode")}
-              value={version === undefined ? ALL : (mode as string)}
-              onChange={narrow(setMode)}
-              options={MODES.map((value) => [value, t(MODE_LABEL[value])])}
-            />
-            <Filter
-              label={t("runFilterTrigger")}
-              any={t("runFilterAnyTrigger")}
-              value={trigger ?? ALL}
-              onChange={narrow(setTrigger)}
-              options={TRIGGERS.map((value) => [value, t(`trigger.${value}`)])}
-            />
-            <Filter
-              label={t("runFilterSince")}
-              any={t("runFilterAnySince")}
-              value={reach === undefined ? ALL : (since as string)}
-              onChange={(value) => {
-                setAnchor(Date.now());
-                narrow(setSince)(value);
-              }}
-              options={Object.keys(SINCE_MS).map((value) => [value, t(`runSince.${value}`)])}
-            />
-          </ListFilters>
-        </div>
-      }
-    >
-      {onPhone && !isLoading && !error && runs.length > 0 ? (
-        <ul
-          className={
-            workflowId === undefined
-              ? "divide-border min-h-0 flex-1 divide-y overflow-y-auto"
-              : "min-h-0 flex-1 space-y-3 overflow-y-auto"
-          }
-          aria-label={t("runsTitle")}
-        >
-          {runs.map((run) => (
-            <li
-              key={run.id}
-              className={
-                workflowId === undefined
-                  ? "py-2"
-                  : "bg-card border-border rounded-2xl border px-4 py-3"
-              }
+            <Link
+              href={ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id)}
+              prefetch={false}
+              className="active:bg-accent/60 flex min-h-11 items-center gap-2 rounded-lg"
             >
-              <Link
-                href={ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id)}
-                prefetch={false}
-                className="active:bg-accent/60 flex min-h-11 items-center gap-2 rounded-lg"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {workflowId === undefined
-                      ? (names.get(run.workflow_id) ?? t("runTitle", { id: shortRunId(run.id) }))
-                      : run.started_at
-                        ? formatDateTime(run.started_at, locale)
-                        : t("runTitle", { id: shortRunId(run.id) })}
-                  </span>
-                  <span className="text-muted-foreground block text-xs wrap-anywhere">
-                    {modeLabel(run)}
-                    {workflowId === undefined ? (
-                      run.started_at && <> · {formatDateTime(run.started_at, locale)}</>
-                    ) : (
-                      <>
-                        {" "}
-                        · {formatRunDuration(run.started_at, run.ended_at, locale)} ·{" "}
-                        {money.runCost(run.spent_cost, run.cost_is_partial, locale)}
-                      </>
-                    )}
-                  </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  {workflowId === undefined
+                    ? (names.get(run.workflow_id) ?? t("runTitle", { id: shortRunId(run.id) }))
+                    : run.started_at
+                      ? formatDateTime(run.started_at, locale)
+                      : t("runTitle", { id: shortRunId(run.id) })}
                 </span>
-                <WorkflowRunStatusBadge status={run.status} />
-              </Link>
-              <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-                <RunIdentity runId={run.id} workflowId={run.workflow_id} />
-                {run.retry_of_run_id !== null && <span>{t("runRetryMark")}</span>}
-                <span className="min-w-0 wrap-anywhere">
-                  <RunSource run={run} />
+                <span className="text-muted-foreground block text-xs wrap-anywhere">
+                  {modeLabel(run)}
+                  {workflowId === undefined ? (
+                    run.started_at && <> · {formatDateTime(run.started_at, locale)}</>
+                  ) : (
+                    <>
+                      {" "}
+                      · {formatRunDuration(run.started_at, run.ended_at, locale)} ·{" "}
+                      {money.runCost(run.spent_cost, run.cost_is_partial, locale)}
+                    </>
+                  )}
                 </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <DataTable
-          fillHeight
-          // A phone gave five columns a third of their width each and cut the
-          // start time mid-date; stacked, each run is a labelled block.
-          stackOnNarrow
-          columns={columns}
-          rows={runs}
-          getRowKey={(run) => run.id}
-          loading={isLoading}
-          error={
-            error ? (
-              <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
-            ) : undefined
-          }
-          onRowClick={(run) => router.push(ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id))}
-          empty={
-            filtered ? (
-              <EmptyState title={t("runsNoMatch")} description={t("runsNoMatchDetail")} />
-            ) : (
-              <EmptyState title={t("runsEmpty")} description={t("runsEmptyDetail")} />
-            )
-          }
-        />
-      )}
+              </span>
+              <WorkflowRunStatusBadge status={run.status} />
+            </Link>
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+              <RunIdentity runId={run.id} workflowId={run.workflow_id} />
+              {run.retry_of_run_id !== null && <span>{t("runRetryMark")}</span>}
+              <span className="min-w-0 wrap-anywhere">
+                <RunSource run={run} />
+              </span>
+            </div>
+          </div>
+        )}
+        // A phone gave five columns a third of their width each and cut the
+        // start time mid-date; stacked, each run is a labelled block.
+        stackOnNarrow
+        columns={columns}
+        rows={runs}
+        getRowKey={(run) => run.id}
+        loading={isLoading}
+        error={
+          error ? (
+            <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+          ) : undefined
+        }
+        onRowClick={(run) => router.push(ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id))}
+        empty={<EmptyState title={t("runsEmpty")} description={t("runsEmptyDetail")} />}
+      />
       <div className="mt-auto shrink-0 pt-4">
         <PaginationBar
           page={page}
@@ -349,36 +311,5 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
         />
       </div>
     </ListCard>
-  );
-}
-
-function Filter({
-  label,
-  any,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  /** What the filter reads when it narrows nothing: "Any status", "Anyone". */
-  any: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: [string, string][];
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-8 w-auto min-w-32 text-xs" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{any}</SelectItem>
-        {options.map(([option, text]) => (
-          <SelectItem key={option} value={option}>
-            {text}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

@@ -46,8 +46,9 @@ describe("DataTable phone rows", () => {
       key: "name",
       header: "Name",
       cell: (row: Row) => row.name,
+      kind: "text" as const,
       sortable: true,
-      sortValue: (row: Row) => row.name,
+      value: (row: Row) => row.name,
     },
   ];
 
@@ -82,7 +83,9 @@ describe("DataTable phone rows", () => {
     await user.click(screen.getByRole("button", { name: messages.ui.nextPage }));
     expect(screen.queryByText("View Anna")).toBeNull();
     expect(screen.getByText("View Zoe")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: /Name/ }));
+    await user.click(screen.getByRole("button", { name: "Sort and filter" }));
+    await user.click(screen.getByRole("menuitem", { name: "Name" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Z to A" }));
     expect(screen.getByText("View Zoe")).toBeVisible();
     expect(screen.getByRole("button", { name: messages.ui.nextPage })).toBeEnabled();
   });
@@ -91,8 +94,11 @@ describe("DataTable phone rows", () => {
     vi.mocked(usePhoneLayout).mockReturnValue(true);
     const onSort = vi.fn();
     renderTable({ rows, phoneRow, columns, sort: { by: "name", dir: "desc" }, onSort });
-    await userEvent.click(screen.getByRole("button", { name: /Name/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Name/ }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "A to Z" }));
     expect(onSort).toHaveBeenCalledWith({ by: "name", dir: "asc" });
+    expect(screen.getByText("View Anna")).toBeInTheDocument();
   });
 
   it("keeps the original table on larger screens", () => {
@@ -243,15 +249,15 @@ const runColumns: Column<Run>[] = [
     key: "name",
     header: "Name",
     cell: (row) => row.name,
-    sortable: true,
-    sortValue: (row) => row.name,
+    kind: "text",
+    value: (row) => row.name,
   },
   {
     key: "seconds",
     header: "Took",
     cell: (row) => String(row.seconds),
-    sortable: true,
-    sortValue: (row) => row.seconds,
+    kind: "duration",
+    value: (row) => row.seconds,
   },
 ];
 
@@ -329,80 +335,81 @@ describe("rows ticked for a bulk action", () => {
   });
 });
 
+/** Opens a heading's menu and picks one line of it. */
+async function sortFrom(user: ReturnType<typeof userEvent.setup>, heading: string, line: string) {
+  await user.click(screen.getByRole("button", { name: heading }));
+  await user.click(screen.getByRole("menuitemcheckbox", { name: line }));
+}
+
 describe("DataTable client-side sorting", () => {
-  it("sorts the rows it holds when a sortable header is pressed, descending first", async () => {
+  it("words the order by what the column holds, and puts the list's own order back", async () => {
     const user = userEvent.setup();
     renderRuns();
-
-    await user.click(screen.getByRole("button", { name: "Name" }));
-
+    await sortFrom(user, "Name", "Z to A");
     expect(rowNames()).toEqual(["parked", "billing", "answers"]);
-  });
-
-  it("flips the direction when the same header is pressed again", async () => {
-    const user = userEvent.setup();
-    renderRuns();
-
-    const header = screen.getAllByRole("button")[0]!;
-    await user.click(header);
-    await user.click(header);
-
+    await sortFrom(user, "Name", "A to Z");
     expect(rowNames()).toEqual(["answers", "billing", "parked"]);
+    await sortFrom(user, "Name", "A to Z");
+    expect(rowNames()).toEqual(["billing", "answers", "parked"]);
   });
 
   it("sorts a row without a value last in both directions", async () => {
     const user = userEvent.setup();
     renderRuns({ defaultSort: { by: "seconds", dir: "desc" } });
-
     expect(rowNames()).toEqual(["answers", "billing", "parked"]);
-
-    await user.click(screen.getAllByRole("button")[1]!);
-
+    await sortFrom(user, "Took", "Shortest first");
     expect(rowNames()).toEqual(["billing", "answers", "parked"]);
   });
 
   it("marks the sorted column for a screen reader", () => {
     renderRuns({ defaultSort: { by: "name", dir: "asc" } });
-
     expect(screen.getAllByRole("columnheader")[0]!).toHaveAttribute("aria-sort", "ascending");
     expect(screen.getAllByRole("columnheader")[1]!).not.toHaveAttribute("aria-sort");
+    expect(screen.getByRole("button", { name: "Name" })).toHaveAttribute("aria-haspopup", "menu");
   });
 
-  // `sortable: true` without `sortValue` in client mode would be a control that
-  // flips its arrow over rows that never move — so it is not a control at all.
-  it("renders a plain header for a client-mode column with nothing to sort by", () => {
+  it("renders a plain heading for a column with nothing to do", () => {
     renderRuns({
-      columns: [
-        { key: "name", header: "Name", cell: (row: Run) => row.name, sortable: true },
-        ...runColumns.slice(1),
-      ],
+      columns: [{ key: "name", header: "Name", cell: (row) => row.name, kind: "text" }],
       defaultSort: { by: "name", dir: "asc" },
     });
-
     expect(screen.queryByRole("button", { name: "Name" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("columnheader")[0]!).not.toHaveAttribute("aria-sort");
   });
 });
 
 describe("DataTable server-side sorting", () => {
-  it("asks the caller instead of touching the rows, a new column starting descending", async () => {
+  const served: Column<Run>[] = runColumns.map(({ value: _value, ...column }) => ({
+    ...column,
+    sortable: true,
+  }));
+
+  it("asks the caller instead of touching the rows", async () => {
     const user = userEvent.setup();
     const onSort = vi.fn();
-    renderRuns({ onSort, sort: { by: "name", dir: "desc" } });
-
-    await user.click(screen.getAllByRole("button")[1]!);
-
+    renderRuns({ columns: served, onSort, sort: { by: "name", dir: "desc" } });
+    await sortFrom(user, "Took", "Longest first");
     expect(onSort).toHaveBeenCalledWith({ by: "seconds", dir: "desc" });
     expect(rowNames()).toEqual(["billing", "answers", "parked"]);
   });
 
-  it("hands back the flipped direction for the column already sorted", async () => {
+  it("does not ask again for the order already on screen", async () => {
     const user = userEvent.setup();
     const onSort = vi.fn();
-    renderRuns({ onSort, sort: { by: "name", dir: "desc" } });
+    renderRuns({ columns: served, onSort, sort: { by: "name", dir: "desc" } });
+    await sortFrom(user, "Name", "Z to A");
+    expect(onSort).not.toHaveBeenCalled();
+  });
 
-    await user.click(screen.getAllByRole("button")[0]!);
-
+  it("keeps a one-press heading where a column has no kind", async () => {
+    const user = userEvent.setup();
+    const onSort = vi.fn();
+    renderRuns({
+      columns: [{ key: "name", header: "Name", cell: (row) => row.name, sortable: true }],
+      onSort,
+      sort: { by: "name", dir: "desc" },
+    });
+    await user.click(screen.getByRole("button", { name: "Name" }));
     expect(onSort).toHaveBeenCalledWith({ by: "name", dir: "asc" });
   });
 });
@@ -544,8 +551,8 @@ describe("DataTable client pagination", () => {
           key: "name",
           header: "Name",
           cell: (row) => row.name,
-          sortable: true,
-          sortValue: (row) => row.name,
+          kind: "text",
+          value: (row) => row.name,
         },
       ],
     });
@@ -554,7 +561,7 @@ describe("DataTable client pagination", () => {
     await user.click(screen.getByRole("button", { name: messages.ui.nextPage }));
     expect(screen.getByText("Record 52")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: messages.ui.nextPage })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: /Name/ }));
+    await sortFrom(user, "Name", "Z to A");
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
     expect(screen.getByText("Record 52")).toBeInTheDocument();
     expect(screen.queryByText("Record 00")).not.toBeInTheDocument();
