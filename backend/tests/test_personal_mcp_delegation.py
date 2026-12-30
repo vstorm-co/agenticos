@@ -27,7 +27,7 @@ from app.services.api_key import ApiKeyService
 from app.services.authz import Principal
 from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import _delegated_source_check, build_toolsets_for_agent
-from app.services.personal_policy import delegates_personal_mcp_for
+from app.services.authz.personal_policy import delegates_personal_mcp_for
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

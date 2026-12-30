@@ -162,12 +162,12 @@ def reads_a_log(version: ArtifactVersion) -> bool:
 def as_themselves(ctx: Principal) -> bool:
     """Whether a person is acting in their own name: signed in, and nobody impersonating them.
 
-    Owned by :mod:`app.services.personal_policy` (M5). A key carries its issuer for
+    Owned by :mod:`app.services.authz.personal_policy` (M5). A key carries its issuer for
     access and audit, but cannot give a person's page-data consent. Impersonation is
     read here so callers (and tests) that patch this module's
     `current_impersonator` keep working.
     """
-    from app.services.personal_policy import session_as_themselves
+    from app.services.authz.personal_policy import session_as_themselves
 
     return session_as_themselves(
         user_id=ctx.user_id,

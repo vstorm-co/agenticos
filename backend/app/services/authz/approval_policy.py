@@ -8,9 +8,9 @@ operators with `approvals:decide` may still reject it.
 from uuid import UUID
 
 from app.core.permissions import Perm
+from app.services.authz.personal_policy import in_person_for
 from app.services.authz.principals import PrincipalService
 from app.services.authz.types import Principal
-from app.services.personal_policy import in_person_for
 
 
 def own_run(

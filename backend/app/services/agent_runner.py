@@ -431,7 +431,7 @@ from app.services.agent_registry import (
     models_a_run_reaches,
 )
 from app.services.api_key import ApiKeyService, mint_for_run
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     answers_for,
     described_for,
     may_approve,
@@ -523,7 +523,7 @@ from app.services.personal_model_policy import (
     personal_delegate_problem,
     require_personal_model_run,
 )
-from app.services.personal_policy import delegates_personal_mcp_for
+from app.services.authz.personal_policy import delegates_personal_mcp_for
 from app.services.plan_coordinator import PlanConsent, PlanCoordinator
 from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union

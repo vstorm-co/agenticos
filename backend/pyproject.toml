@@ -757,13 +757,7 @@ include = [
     "app/services/access.py",
     # Who acts: every named principal and its refusals (authz M1).
     "app/services/authz/**",
-    "app/services/api_key_policy.py",
-    "app/services/approval_policy.py",
-    "app/services/collection_policy.py",
     "app/services/member_directory.py",
-    "app/services/membership_policy.py",
-    "app/services/notification_content_policy.py",
-    "app/services/personal_policy.py",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is
@@ -2011,13 +2005,7 @@ include = [
     "app/services/access.py",
     # Who acts: every named principal and its refusals (authz M1).
     "app/services/authz/**",
-    "app/services/api_key_policy.py",
-    "app/services/approval_policy.py",
-    "app/services/collection_policy.py",
     "app/services/member_directory.py",
-    "app/services/membership_policy.py",
-    "app/services/notification_content_policy.py",
-    "app/services/personal_policy.py",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is

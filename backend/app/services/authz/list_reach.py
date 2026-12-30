@@ -331,6 +331,14 @@ async def tables_view_list_predicate(db: AsyncSession, principal: Principal) -> 
     )
 
 
+async def conversations_view_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
+    from app.services.authz.conversation_policy import (
+        conversations_view_list_predicate as conversation_reach,
+    )
+
+    return await conversation_reach(db, principal)
+
+
 ACTION_FOR_PERM: dict[tuple[str, Perm], Action] = {
     (COLLECTION.key, Perm.COLLECTIONS_VIEW): Action.COLLECTIONS_VIEW,
     (COLLECTION.key, Perm.COLLECTIONS_EDIT): Action.COLLECTIONS_EDIT,
@@ -429,4 +437,5 @@ LISTABLE: dict[Action, ListReachPredicate] = {
     Action.CONTEXT_VIEW: context_view_list_predicate,
     Action.EVENT_SOURCES_VIEW: event_sources_view_list_predicate,
     Action.TABLES_VIEW: tables_view_list_predicate,
+    Action.CONVERSATIONS_VIEW: conversations_view_list_predicate,
 }

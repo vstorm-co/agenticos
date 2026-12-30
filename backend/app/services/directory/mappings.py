@@ -28,9 +28,9 @@ from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.repositories import directory_mapping_repo, group_repo, organization_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.services.authz import PrincipalService
+from app.services.authz.personal_policy import as_themselves
 from app.services.authz.types import Principal
-from app.services.custom_role import ctx_role_perms, may_assign, resolve_choice
-from app.services.personal_policy import as_themselves
+from app.services.custom_role import may_hand_out, resolve_choice
 
 
 class DirectoryMappingService:
@@ -47,9 +47,7 @@ class DirectoryMappingService:
         if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
 
-    async def list_mappings(
-        self, ctx: Principal
-    ) -> list[tuple[DirectoryGroupMapping, str | None]]:
+    async def list_mappings(self, ctx: Principal) -> list[tuple[DirectoryGroupMapping, str | None]]:
         """Every mapping with the name of the group it places people in."""
         self._require_members_manage(ctx)
         mappings = await directory_mapping_repo.list_for_org(self.db, ctx.organization_id)
@@ -88,7 +86,7 @@ class DirectoryMappingService:
                 message="Custom roles are given by a signed-in person in their own name",
                 details={"authentication": "session_required"},
             )
-        if not may_assign(ctx_role_perms(ctx), choice):
+        if not may_hand_out(ctx, choice):
             raise AuthorizationError(
                 message="You cannot map a directory group to a role your own does not outrank",
                 details={"role": choice.label},
@@ -172,7 +170,7 @@ class DirectoryMappingService:
             role=mapping.role,
             custom_role_id=mapping.custom_role_id,
         )
-        if not may_assign(ctx_role_perms(ctx), handed_out):
+        if not may_hand_out(ctx, handed_out):
             raise AuthorizationError(
                 message="You cannot remove a mapping to a role your own does not outrank",
                 details={"role": handed_out.label},

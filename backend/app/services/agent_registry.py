@@ -4904,7 +4904,7 @@ class AgentRegistryService:
         """
         if not environment_ids:
             return
-        from app.services.personal_policy import consenting_for
+        from app.services.authz.personal_policy import consenting_for
 
         default = await agent_environment_repo.get_default_for_agent(self.db, agent_id=agent.id)
         in_person = consenting_for(ctx)

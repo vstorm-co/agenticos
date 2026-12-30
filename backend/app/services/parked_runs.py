@@ -299,7 +299,7 @@ class ParkedRunService:
         Raises:
             AuthorizationError: The caller is neither.
         """
-        from app.services.approval_policy import may_resume_parked
+        from app.services.authz.approval_policy import may_resume_parked
 
         run = await self.runner.get_run(ctx, run_id)
         if (run.was_in_room is True or run.source_room_ids) and await room_input_hidden(

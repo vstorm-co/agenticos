@@ -31,7 +31,7 @@ from app.core.permissions import (
 )
 from app.services.authz import Principal, PrincipalService
 from app.services.authz.types import Credential, Execution
-from app.services.personal_policy import in_person_for
+from app.services.authz.personal_policy import in_person_for
 
 pytestmark = pytest.mark.security
 

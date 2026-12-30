@@ -187,6 +187,18 @@ class TestForMember:
         with _rows(user=None, active=_member()):
             assert await _service().for_member(organization_id=_ORG, user_id=_USER) is None
 
+    async def test_org_act_refuse_maps_to_nobody(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(PrincipalService, "_admitted", lambda self, facts: False)
+        with _rows(user=_user(), active=_member()):
+            assert await _service().for_member(organization_id=_ORG, user_id=_USER) is None
+            assert await _service().for_deferred_member(organization_id=_ORG, user_id=_USER) is None
+            assert await _service().for_socket_member(organization_id=_ORG, user=_user()) is None
+            assert await _service().for_tool_member(organization_id=_ORG, user_id=_USER) is None
+            assert (
+                await _service().for_job(organization_id=_ORG, user_id=_USER, api_key_id=None)
+                is None
+            )
+
 
 class TestForDeferredMember:
     async def test_deferred_work_never_carries_the_app_admin_bypass(self) -> None:
@@ -852,3 +864,20 @@ def test_principal_subject_id_requires_a_person() -> None:
     )
     with pytest.raises(AuthorizationError):
         _ = principal.subject_id
+
+
+def test_permission_helpers_can_override_the_app_admin_fact() -> None:
+    principal = Principal(
+        user_id=_USER,
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.VIEWER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    assert PrincipalService.holds(principal, Perm.ORG_SETTINGS, account_is_app_admin=True)
+    visitor = Principal.anonymous(_ORG)
+    assert PrincipalService.app_admin_bypass_for(visitor) is False

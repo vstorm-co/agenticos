@@ -24,32 +24,29 @@ from app.repositories import (
 from app.repositories import coding_account as coding_account_repo
 from app.repositories import telephony as telephony_repo
 from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.membership_policy import outranks_role
+from app.services.authz.personal_policy import as_themselves
 from app.services.authz.principals import PrincipalService
-from app.services.authz.types import Credential, Execution, Principal, Reason
+from app.services.authz.types import Principal, Reason
 from app.services.custom_role import label_of, resolve_choice, role_snapshot
-from app.services.membership_policy import outranks_role
 from app.services.organization import OrganizationService
-from app.services.personal_policy import as_themselves
 from app.services.room import RoomService
 
 
 def _requester_principal(
-    requester_id: UUID, organization_id: UUID, requester: OrganizationMember | None
+    db: AsyncSession,
+    requester_id: UUID,
+    organization_id: UUID,
+    requester: OrganizationMember | None,
 ) -> Principal:
-    return Principal(
+    return PrincipalService(db).for_membership_role(
         user_id=requester_id,
         organization_id=organization_id,
-        active_member_role=requester.role if requester else None,
+        role=requester.role if requester else "",
         role_perms=requester.role_perms if requester and requester.role == CUSTOM_ROLE else None,
         custom_role_id=requester.custom_role_id
         if requester and requester.role == CUSTOM_ROLE
         else None,
-        account_is_app_admin=False,
-        execution=Execution.REQUEST,
-        credential=Credential.SESSION,
-        impersonator_id=None,
-        key_scopes=None,
-        deployment_admin_granted=False,
     )
 
 
@@ -418,7 +415,7 @@ class MemberService:
 
         total = await member_repo.count_for_org(self.db, organization_id)
         decision = AuthorizationService(self.db).decide(
-            _requester_principal(requester_id, organization_id, membership),
+            _requester_principal(self.db, requester_id, organization_id, membership),
             Action.MEMBER_LEAVE,
             MembershipTarget(organization_id=organization_id, member_count=total),
         )

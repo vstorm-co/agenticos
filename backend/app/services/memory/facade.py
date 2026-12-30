@@ -117,7 +117,7 @@ from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
 from app.services.memory_access import shared_memory_keys
 from app.services.memory_inbox_policy import queue_inbox_change
-from app.services.personal_policy import in_person_for
+from app.services.authz.personal_policy import in_person_for
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)

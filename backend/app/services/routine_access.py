@@ -379,7 +379,7 @@ class RoutineAccessService:
     @staticmethod
     def _human(ctx: Principal, trigger: AgentTrigger) -> None:
         """The creator in person: a session, or a key they issued for `personal:consent`."""
-        from app.services.personal_policy import is_person_for
+        from app.services.authz.personal_policy import is_person_for
 
         if ctx.organization_id != trigger.organization_id or not is_person_for(
             ctx, trigger.created_by_user_id

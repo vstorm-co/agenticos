@@ -16,7 +16,7 @@ from app.services.notification_center import (
     APPROVABLE_CALLS,
     NotificationCenterService,
 )
-from app.services.notification_content_policy import (
+from app.services.authz.notification_content_policy import (
     DegradePresentation,
     app_admin_visible,
     channels_manage_visible,

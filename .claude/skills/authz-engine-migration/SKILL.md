@@ -130,7 +130,9 @@ Full checklist: [references/checklist.md](references/checklist.md). Short form:
 | `Principal`, `Action`, targets | `backend/app/services/authz/types.py` |
 | List predicate helpers (internal) | `backend/app/services/authz/list_reach.py` — `shareable_list_reach`, `collections_view_reach` |
 | `ResourceType`, grant mins, misc | `backend/app/services/access.py` — **not** list/row resolution |
-| KB row + list | `collection_policy.py`, `collection_access.py` |
+| KB row + list | `authz/collection_policy.py`, `collection_access.py` |
+| Conversation open / change / list / batch | `authz/conversation_policy.py` |
+| Custom-role manage / define / assign | `authz/custom_role_policy.py` |
 
 M8 deleted `resolve_access`, `visible_resource_ids`, and the `access.accessible_ids` shim. M9 (2026-12-21) removed repo list reach kwargs from production.
 

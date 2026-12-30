@@ -72,14 +72,25 @@ class _Access:
             Action.PROJECTS_USE: Perm.PROJECTS_USE,
         }
 
-        async def authorize(_principal, action, _target):
-            return SimpleNamespace(allowed=_perm_for.get(action) in allows)
+        from app.services.authz.engine import AuthorizationService
 
-        self.resolve = AsyncMock(side_effect=authorize)
+        real_authorize = AuthorizationService.authorize
+
+        async def authorize(engine, principal, action, target):
+            if action in (Action.CONVERSATIONS_VIEW, Action.CONVERSATIONS_EDIT):
+                return await real_authorize(engine, principal, action, target)
+            decision = SimpleNamespace(allowed=_perm_for.get(action) in allows)
+            await self.resolve(principal, action, target)
+            return decision
+
+        self.resolve = AsyncMock()
         self.patches = [
-            patch(f"{MODULE}.conversation_share_repo.get_share", AsyncMock(return_value=None)),
             patch(
-                f"{MODULE}.channel_membership.confirms_participation",
+                "app.repositories.conversation_share_repo.get_share",
+                AsyncMock(return_value=None),
+            ),
+            patch(
+                "app.services.channels.membership.confirms_participation",
                 AsyncMock(return_value=False),
             ),
             patch(
@@ -99,10 +110,10 @@ class _Access:
                 ),
             ),
             patch(
-                f"{MODULE}.project_repo.get",
+                "app.repositories.project_repo.get",
                 AsyncMock(return_value=SimpleNamespace(id=uuid4()) if project else None),
             ),
-            patch(f"{MODULE}.AuthorizationService.authorize", self.resolve),
+            patch.object(AuthorizationService, "authorize", authorize),
         ]
 
     def __enter__(self) -> _Access:

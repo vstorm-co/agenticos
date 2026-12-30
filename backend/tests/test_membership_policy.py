@@ -1,7 +1,7 @@
 """Membership mutation policy: ceilings roles and grants alone express."""
 
 from app.core.permissions import OrgRoleName
-from app.services.membership_policy import (
+from app.services.authz.membership_policy import (
     may_assign_role,
     may_invite,
     may_leave,

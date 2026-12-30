@@ -88,7 +88,7 @@ async def test_personal_owner_read_survives_membership_loss_but_write_does_not()
     kb = _kb(scope=KBScope.PERSONAL, organization_id=org, owner_user_id=owner)
     engine = AuthorizationService(MagicMock())
     with patch(
-        "app.services.collection_policy.personal_owner_is_member",
+        "app.services.authz.collection_policy.personal_owner_is_member",
         new=AsyncMock(return_value=False),
     ):
         assert await engine.allows_kb(ctx, kb, edit=False)

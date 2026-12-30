@@ -123,7 +123,7 @@ from app.services.channels.whatsapp_graph import (
     WhatsAppTokenRefused,
 )
 from app.services.channels.whatsapp_templates import LateTemplate, to_stored, usable_templates
-from app.services.custom_role import choice_of, ctx_role_perms, may_assign
+from app.services.custom_role import choice_of, may_hand_out
 from app.services.speech_to_text import is_offered as stt_is_offered
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.transcription import TranscriptionService
@@ -1696,9 +1696,7 @@ class ChannelBotService:
                 mapping.role is not None
                 and (
                     not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
-                    or not may_assign(
-                        ctx_role_perms(ctx), choice_of(mapping.role, mapping.custom_role)
-                    )
+                    or not may_hand_out(ctx, choice_of(mapping.role, mapping.custom_role))
                 )
             ):
                 raise AuthorizationError(

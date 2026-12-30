@@ -34,7 +34,7 @@ from app.repositories import (
     customer_erasure_repo,
     whatsapp_customer_repo,
 )
-from app.services.authz.types import Credential, Execution, Principal
+from app.services.authz.types import Principal
 from app.services.channels.whatsapp_payload import platform_user_id_for
 from app.services.notifications import approval_occurrence_id
 from app.services.sandbox_workspace import SandboxWorkspaceService
@@ -248,17 +248,7 @@ class WhatsAppErasureService:
 
         await ConversationService(self.db).forget_stored_files(organization_id, ids)
         sandboxes = SandboxWorkspaceService(self.db)
-        ctx = Principal(
-            user_id=None,
-            organization_id=organization_id,
-            active_member_role=None,
-            account_is_app_admin=False,
-            execution=Execution.REQUEST,
-            credential=Credential.SESSION,
-            impersonator_id=None,
-            key_scopes=None,
-            deployment_admin_granted=False,
-        )
+        ctx = Principal.anonymous(organization_id)
         workspaces = 0
         for conversation_id in ids:
             workspaces += await sandboxes.purge_for_conversation(

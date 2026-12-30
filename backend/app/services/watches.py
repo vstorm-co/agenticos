@@ -203,7 +203,7 @@ class WatchService:
         The person may: signed in, through a key or MCP token they issued, or in
         their own private chat.
         """
-        from app.services.personal_policy import consenting_for
+        from app.services.authz.personal_policy import consenting_for
 
         if not consenting_for(ctx):
             raise AuthorizationError(

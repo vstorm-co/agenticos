@@ -197,7 +197,7 @@ async def test_accessible_ids_excludes_others_personal_kb_even_with_scope_all() 
     with (
         _grant_lookup([]) as lookup,
         patch(
-            "app.services.collection_policy.personal_owner_is_member",
+            "app.services.authz.collection_policy.personal_owner_is_member",
             new=AsyncMock(return_value=True),
         ),
         patch("app.repositories.resource_grant_repo.get_level", new=AsyncMock(return_value=None)),

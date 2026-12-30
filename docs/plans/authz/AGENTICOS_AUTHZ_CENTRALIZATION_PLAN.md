@@ -1,10 +1,13 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-24 (Q7-A / Q2-as-today
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-29 (Q7-A / Q2-as-today
 closed; **M7 F0–F5** landed; Q5 closed **engine-filter-query**; **M8** deleted the
 three legacy helpers; **[M9](#m9-retire-list-reach-kwargs)** landed 2026-12-21;
 **[M10](#m10-resolve-the-principal-once)** in progress (principal resolved once;
-`AuthContext` and `context_facts` retired; exit verification still open); former
+`AuthContext` and `context_facts` retired; exit verification still open);
+leftover conversation, custom-role, and admission rules now decide on the
+engine with the same allow/deny; remaining data paths are in
+[REMAINING_DATA_PATHS.md](REMAINING_DATA_PATHS.md); former
 `OPEN.md` / `FILTER_QUERY_PLAN.md` folded into this plan) · Target repo:
 `agenticos` (backend: `backend/app`)
 
@@ -1433,7 +1436,7 @@ pass. Do not treat the local unit run as milestone exit.
   `member_repo.get_active` again. Add or point at coverage that repeated
   `authorize` / `filter_query` / `accessible_ids` checks in one flow do not
   resolve identity again.
-- [ ] Update the `permissions-rbac` skill. It still describes `AuthContext`,
+- [x] Update the `permissions-rbac` skill. It still describes `AuthContext`,
   `PrincipalService.context_facts`, and `_context`.
 
 **Boundary:** M10 finishes the dual identity representation. Full tenant-door

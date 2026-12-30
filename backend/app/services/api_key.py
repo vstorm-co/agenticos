@@ -54,7 +54,7 @@ from app.services.authz import (
 )
 from app.services.authz.types import Principal, Reason
 from app.services.email_confirmation import require_confirmed_address
-from app.services.personal_policy import delegates_personal_mcp_for
+from app.services.authz.personal_policy import delegates_personal_mcp_for
 from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
@@ -166,7 +166,7 @@ class ApiKeyService:
             return
         match decision.reason:
             case Reason.SCOPE_NOT_HELD:
-                from app.services.api_key_policy import refused_scopes
+                from app.services.authz.api_key_policy import refused_scopes
 
                 refused = refused_scopes(
                     role=ctx.active_member_role or "",
@@ -198,7 +198,7 @@ class ApiKeyService:
     @staticmethod
     def _grantable(ctx: Principal) -> list[Perm]:
         """Scopes grantable on a key — member role only, never app-admin bypass (F-901)."""
-        from app.services.api_key_policy import grantable_scopes
+        from app.services.authz.api_key_policy import grantable_scopes
 
         return sorted(
             grantable_scopes(role=ctx.active_member_role or "", role_perms=ctx.role_perms, key_scopes=ctx.key_scopes)
@@ -401,7 +401,7 @@ class ApiKeyService:
 
     async def list_keys(self, ctx: Principal) -> ApiKeyList:
         """Every key in the organization for `api_keys:view`, otherwise the caller's own."""
-        from app.services.api_key_policy import may_list_all_org_keys
+        from app.services.authz.api_key_policy import may_list_all_org_keys
 
         mine_only = (
             None
@@ -425,7 +425,7 @@ class ApiKeyService:
                 caller without `api_keys:revoke` - the same answer, so an id cannot
                 be used to learn which keys exist.
         """
-        from app.services.api_key_policy import may_revoke_key
+        from app.services.authz.api_key_policy import may_revoke_key
 
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
         if key is None or not may_revoke_key(

@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.permissions import OrgRoleName, Perm
-from app.services.api_key_policy import grantable_scopes
+from app.services.authz.api_key_policy import grantable_scopes
 from app.services.authz import Action, ApiKeyIssuanceTarget, AuthorizationService
 from app.services.authz.types import Credential, Execution, Principal, Reason
 

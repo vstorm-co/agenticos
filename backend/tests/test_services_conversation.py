@@ -19,7 +19,8 @@ from app.db.models.conversation import ToolCall
 from app.repositories import conversation_repo, conversation_share_repo
 from app.repositories.conversation import RunOutcome
 from app.schemas.conversation import ConversationUpdate, HistoryCheckpointFrontier, ToolCallCreate
-from app.services.authz import Decision, Principal, Reason
+from app.services.authz import Action, Decision, Principal, Reason
+from app.services.authz.conversation_policy import may_read_conversation
 from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from app.services.message_history import REFUSED_TURN
@@ -27,6 +28,29 @@ from tests.history_fixtures import CHECKPOINT_PROVENANCE as _PROVENANCE
 from tests.history_fixtures import stored_checkpoint as _checkpoint
 
 TEST_ORG_ID = uuid4()
+
+
+def _allow_conversation_view(agent_decision: Decision):
+    """Keep the conversation policies real; stub only the nested agent check."""
+
+    async def authorize(principal, action, target):
+        if action is Action.CONVERSATIONS_VIEW:
+            return await may_read_conversation(
+                MagicMock(),
+                principal,
+                target,
+            )
+        if action is Action.CONVERSATIONS_EDIT:
+            from app.services.authz.conversation_policy import may_write_conversation
+
+            return await may_write_conversation(
+                MagicMock(),
+                principal,
+                target,
+            )
+        return agent_decision
+
+    return authorize
 
 
 @pytest.fixture(autouse=True)
@@ -256,12 +280,16 @@ class TestConversationServiceGetConversation:
         mock_conv = MockConversation(id=conv_id, user_id=owner_id)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=mock_conv)
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=False)
+            mock_get_share.return_value = None
+            mock_participation.return_value = False
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv_id, user_id=other_user_id, organization_id=TEST_ORG_ID
@@ -303,12 +331,16 @@ class TestConversationServiceGetConversation:
         mock_conv = MockConversation(id=conv_id, user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=mock_conv)
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=False)
+            mock_get_share.return_value = None
+            mock_participation.return_value = False
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv_id, user_id=uuid4(), organization_id=TEST_ORG_ID
@@ -324,13 +356,17 @@ class TestConversationServiceGetConversation:
         mock_conv = MockConversation(id=conv_id, user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=mock_conv)
             mock_repo.favourite_ids = AsyncMock(return_value=set())
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=True)
+            mock_get_share.return_value = None
+            mock_participation.return_value = True
             result = await service.get_conversation(
                 conv_id, user_id=uuid4(), organization_id=TEST_ORG_ID
             )
@@ -359,25 +395,31 @@ class TestATriggerRunLogReadsThroughItsAgent:
         ctx = MagicMock()
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
-            patch("app.services.conversation.agent_repo") as agents,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
+            patch("app.repositories.agent_repo.get", new_callable=AsyncMock) as agent_get,
             patch("app.services.conversation.AuthorizationService.authorize") as resolve,
             patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock(return_value=trigger)
-            agents.get = AsyncMock(return_value=MagicMock())
-            resolve.return_value = Decision(Reason.ALLOWED)
+            share_get.return_value = None
+            participation.return_value = False
+            trigger_get.return_value = trigger
+            agent_get.return_value = MagicMock()
+            resolve.side_effect = _allow_conversation_view(Decision(Reason.ALLOWED))
             result = await service.get_conversation(
                 conv_id, user_id=uuid4(), organization_id=TEST_ORG_ID, ctx=ctx
             )
             assert result.id == conv_id
-            agents.get.assert_awaited_once()
+            agent_get.assert_awaited_once()
 
     @pytest.mark.anyio
     async def test_that_viewer_may_also_star_it(self, service: ConversationService):
@@ -390,10 +432,16 @@ class TestATriggerRunLogReadsThroughItsAgent:
         ctx = MagicMock()
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
-            patch("app.services.conversation.agent_repo") as agents,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
+            patch("app.repositories.agent_repo.get", new_callable=AsyncMock) as agent_get,
             patch("app.services.conversation.AuthorizationService.authorize") as resolve,
             patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
@@ -404,11 +452,11 @@ class TestATriggerRunLogReadsThroughItsAgent:
             repo.coding_agents_in_conversations = AsyncMock(return_value={})
             repo.running_activity = AsyncMock(return_value={})
             repo.unread_ids = AsyncMock(return_value=set())
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock(return_value=MagicMock(agent_id=uuid4()))
-            agents.get = AsyncMock(return_value=MagicMock())
-            resolve.return_value = Decision(Reason.ALLOWED)
+            share_get.return_value = None
+            participation.return_value = False
+            trigger_get.return_value = MagicMock(agent_id=uuid4())
+            agent_get.return_value = MagicMock()
+            resolve.side_effect = _allow_conversation_view(Decision(Reason.ALLOWED))
             starred = await service.set_favourite(
                 conv.id, organization_id=TEST_ORG_ID, user_id=uuid4(), favourite=True, ctx=ctx
             )
@@ -426,39 +474,50 @@ class TestATriggerRunLogReadsThroughItsAgent:
         ctx = MagicMock()
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
             patch("app.services.conversation.PrincipalService.holds", return_value=False),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock()
+            share_get.return_value = None
+            participation.return_value = False
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv.id, user_id=uuid4(), organization_id=TEST_ORG_ID, ctx=ctx
                 )
-            triggers.get_by_conversation_id.assert_not_called()
+            trigger_get.assert_not_called()
 
     @pytest.mark.anyio
     async def test_a_caller_without_agent_access_is_refused(self, service: ConversationService):
         conv = MockConversation(user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
-            patch("app.services.conversation.agent_repo") as agents,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
+            patch("app.repositories.agent_repo.get", new_callable=AsyncMock) as agent_get,
             patch("app.services.conversation.AuthorizationService.authorize") as resolve,
             patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock(return_value=MagicMock(agent_id=uuid4()))
-            agents.get = AsyncMock(return_value=MagicMock())
-            resolve.return_value = Decision(Reason.NOT_ADMITTED)
+            share_get.return_value = None
+            participation.return_value = False
+            trigger_get.return_value = MagicMock(agent_id=uuid4())
+            agent_get.return_value = MagicMock()
+            resolve.side_effect = _allow_conversation_view(Decision(Reason.NOT_ADMITTED))
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv.id, user_id=uuid4(), organization_id=TEST_ORG_ID, ctx=MagicMock()
@@ -471,14 +530,20 @@ class TestATriggerRunLogReadsThroughItsAgent:
         conv = MockConversation(user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock(return_value=None)
+            share_get.return_value = None
+            participation.return_value = False
+            trigger_get.return_value = None
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv.id, user_id=uuid4(), organization_id=TEST_ORG_ID, ctx=MagicMock()
@@ -491,35 +556,46 @@ class TestATriggerRunLogReadsThroughItsAgent:
         conv = MockConversation(user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock()
+            share_get.return_value = None
+            participation.return_value = False
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv.id, user_id=uuid4(), organization_id=TEST_ORG_ID
                 )
-            triggers.get_by_conversation_id.assert_not_awaited()
+            trigger_get.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_a_run_log_whose_agent_has_gone_is_refused(self, service: ConversationService):
         conv = MockConversation(user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as repo,
-            patch("app.services.conversation.conversation_share_repo") as share,
-            patch("app.services.conversation.channel_membership") as membership,
-            patch("app.services.conversation.agent_trigger_repo") as triggers,
-            patch("app.services.conversation.agent_repo") as agents,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as share_get,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
+            patch(
+                "app.repositories.agent_trigger_repo.get_by_conversation_id", new_callable=AsyncMock
+            ) as trigger_get,
+            patch("app.repositories.agent_repo.get", new_callable=AsyncMock) as agent_get,
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
-            share.get_share = AsyncMock(return_value=None)
-            membership.confirms_participation = AsyncMock(return_value=False)
-            triggers.get_by_conversation_id = AsyncMock(return_value=MagicMock(agent_id=uuid4()))
-            agents.get = AsyncMock(return_value=None)
+            share_get.return_value = None
+            participation.return_value = False
+            trigger_get.return_value = MagicMock(agent_id=uuid4())
+            agent_get.return_value = None
             with pytest.raises(NotFoundError):
                 await service.get_conversation(
                     conv.id, user_id=uuid4(), organization_id=TEST_ORG_ID, ctx=MagicMock()
@@ -556,13 +632,17 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.favourite_ids = AsyncMock(return_value=set())
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=True)
+            mock_get_share.return_value = None
+            mock_participation.return_value = True
             opened = await service.get_conversation(
                 conversation.id, user_id=speaker, organization_id=TEST_ORG_ID
             )
@@ -580,13 +660,17 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.delete_conversation = AsyncMock()
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=True)
+            mock_get_share.return_value = None
+            mock_participation.return_value = True
             with pytest.raises(NotFoundError):
                 await service.delete_conversation(
                     conversation.id, user_id=speaker, organization_id=TEST_ORG_ID
@@ -601,13 +685,17 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.archive_conversation = AsyncMock()
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=True)
+            mock_get_share.return_value = None
+            mock_participation.return_value = True
             with pytest.raises(NotFoundError):
                 await service.archive_conversation(
                     conversation.id, user_id=speaker, organization_id=TEST_ORG_ID
@@ -624,13 +712,17 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.create_message = AsyncMock()
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=True)
+            mock_get_share.return_value = None
+            mock_participation.return_value = True
             with pytest.raises(NotFoundError):
                 await service.add_message(
                     conversation.id, MagicMock(), user_id=speaker, organization_id=TEST_ORG_ID
@@ -644,12 +736,14 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.favourite_ids = AsyncMock(return_value=set())
             mock_repo.archive_conversation = AsyncMock(return_value=conversation)
-            mock_share_repo.get_share = AsyncMock(return_value=MagicMock(permission="edit"))
+            mock_get_share.return_value = MagicMock(permission="edit")
             archived = await service.archive_conversation(
                 conversation.id, user_id=reader, organization_id=TEST_ORG_ID
             )
@@ -665,13 +759,17 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.archive_conversation = AsyncMock(return_value=conversation)
-            mock_share_repo.get_share = AsyncMock(return_value=MagicMock(permission="view"))
-            membership.confirms_participation = AsyncMock(return_value=False)
+            mock_get_share.return_value = MagicMock(permission="view")
+            participation.return_value = False
             with pytest.raises(NotFoundError):
                 await service.archive_conversation(
                     conversation.id, user_id=reader, organization_id=TEST_ORG_ID
@@ -686,7 +784,9 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = self._room(uuid4())
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.agents_in_conversations = AsyncMock(return_value={})
@@ -694,7 +794,7 @@ class TestParticipationDoesNotCarryTheWrite:
             mock_repo.running_activity = AsyncMock(return_value={})
             mock_repo.unread_ids = AsyncMock(return_value=set())
             mock_repo.favourite_ids = AsyncMock(return_value=set())
-            mock_share_repo.get_share = AsyncMock(return_value=MagicMock(permission="view"))
+            mock_get_share.return_value = MagicMock(permission="view")
             read = await service.get_conversation(
                 conversation.id, user_id=reader, organization_id=TEST_ORG_ID
             )
@@ -723,13 +823,17 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = MockConversation(id=uuid4(), user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.delete_conversation = AsyncMock()
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=False)
+            mock_get_share.return_value = None
+            mock_participation.return_value = False
             with pytest.raises(NotFoundError):
                 await service.delete_conversation(
                     conversation.id, user_id=uuid4(), organization_id=TEST_ORG_ID
@@ -745,8 +849,12 @@ class TestParticipationDoesNotCarryTheWrite:
         conversation = MockConversation(id=uuid4(), user_id=None)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
-            patch("app.services.conversation.channel_membership") as mock_membership,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
+            patch(
+                "app.services.channels.membership.confirms_participation", new_callable=AsyncMock
+            ) as mock_participation,
             patch("app.services.conversation.spawn_after_commit"),
             patch(
                 "app.services.conversation.personal_data_repo.attachment_paths_in",
@@ -760,8 +868,8 @@ class TestParticipationDoesNotCarryTheWrite:
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.favourite_ids = AsyncMock(return_value=set())
             mock_repo.delete_conversation = AsyncMock()
-            mock_share_repo.get_share = AsyncMock(return_value=None)
-            mock_membership.confirms_participation = AsyncMock(return_value=True)
+            mock_get_share.return_value = None
+            mock_participation.return_value = True
             assert await service.delete_conversation(
                 conversation.id, user_id=uuid4(), organization_id=TEST_ORG_ID
             )
@@ -989,6 +1097,46 @@ class TestConversationServiceListConversations:
             )
 
     @pytest.mark.anyio
+    async def test_a_matching_reader_asks_the_engine_for_the_list(
+        self, service: ConversationService
+    ):
+        reader = uuid4()
+        ctx = Principal(
+            user_id=reader,
+            organization_id=TEST_ORG_ID,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+        with (
+            patch("app.services.conversation.conversation_repo") as mock_repo,
+            patch(
+                "app.services.conversation.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda principal, action, query: query),
+            ) as filtered,
+        ):
+            mock_repo.get_conversations_by_user = AsyncMock(return_value=[])
+            mock_repo.count_conversations = AsyncMock(return_value=0)
+            mock_repo.agents_in_conversations = AsyncMock(return_value={})
+            mock_repo.coding_agents_in_conversations = AsyncMock(return_value={})
+            mock_repo.running_activity = AsyncMock(return_value={})
+            mock_repo.unread_ids = AsyncMock(return_value=set())
+            await service.list_conversations(
+                user_id=reader, organization_id=TEST_ORG_ID, reader=ctx, for_model=True
+            )
+            filtered.assert_awaited_once()
+            assert mock_repo.get_conversations_by_user.call_args.kwargs["reach"] is not None
+            assert mock_repo.count_conversations.call_args.kwargs["reach"] is not None
+            await service.list_conversations(
+                user_id=reader, organization_id=TEST_ORG_ID, reader=ctx
+            )
+            assert filtered.await_count == 2
+
+    @pytest.mark.anyio
     async def test_the_requests_context_spares_a_second_membership_read(
         self, service: ConversationService
     ):
@@ -1172,10 +1320,12 @@ class TestConversationServiceUpdate:
         mock_update.model_dump.return_value = {"title": "New Title"}
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=mock_conv)
-            mock_share_repo.get_share = AsyncMock(return_value=None)
+            mock_get_share.return_value = None
             with pytest.raises(NotFoundError):
                 await service.update_conversation(
                     conv_id, mock_update, user_id=other_id, organization_id=TEST_ORG_ID
@@ -1227,10 +1377,12 @@ class TestConversationServiceArchive:
         mock_conv = MockConversation(id=conv_id, user_id=owner_id)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=mock_conv)
-            mock_share_repo.get_share = AsyncMock(return_value=None)
+            mock_get_share.return_value = None
             with pytest.raises(NotFoundError):
                 await service.archive_conversation(
                     conv_id, user_id=other_id, organization_id=TEST_ORG_ID
@@ -1331,10 +1483,12 @@ class TestConversationServiceDelete:
         mock_conv = MockConversation(id=conv_id, user_id=owner_id)
         with (
             patch("app.services.conversation.conversation_repo") as mock_repo,
-            patch("app.services.conversation.conversation_share_repo") as mock_share_repo,
+            patch(
+                "app.repositories.conversation_share_repo.get_share", new_callable=AsyncMock
+            ) as mock_get_share,
         ):
             mock_repo.get_conversation_by_id = AsyncMock(return_value=mock_conv)
-            mock_share_repo.get_share = AsyncMock(return_value=None)
+            mock_get_share.return_value = None
             with pytest.raises(NotFoundError):
                 await service.delete_conversation(
                     conv_id, user_id=other_id, organization_id=TEST_ORG_ID
@@ -2020,7 +2174,7 @@ class TestSayingATurnWasStopped:
         with (
             patch("app.services.conversation.message_rating_repo") as ratings,
             patch(
-                "app.services.conversation.conversation_share_repo.get_share",
+                "app.repositories.conversation_share_repo.get_share",
                 AsyncMock(return_value=SimpleNamespace(permission="view")),
             ),
             patch("app.services.conversation.reactions_by_message", AsyncMock(return_value={})),

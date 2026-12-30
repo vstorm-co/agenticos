@@ -44,6 +44,7 @@ from app.repositories import (
 from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
 from app.services import rate_limit
 from app.services.authz import PrincipalService
+from app.services.authz.personal_policy import as_themselves
 from app.services.authz.types import Principal
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels.discord_protocol import Server
@@ -51,11 +52,9 @@ from app.services.channels.discord_roles import PLATFORM, discord_adapter
 from app.services.custom_role import (
     RoleChoice,
     choice_of,
-    ctx_role_perms,
-    may_assign,
+    may_hand_out,
     resolve_choice,
 )
-from app.services.personal_policy import as_themselves
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +94,7 @@ class DiscordRoleMappingService:
             return
         if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
-        if not may_assign(ctx_role_perms(ctx), choice):
+        if not may_hand_out(ctx, choice):
             raise AuthorizationError(
                 message=(
                     "You cannot remove a mapping to a role your own does not outrank"

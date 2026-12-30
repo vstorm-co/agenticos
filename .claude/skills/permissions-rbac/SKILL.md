@@ -92,9 +92,10 @@ origin: `for_member`, `for_agent_tool`, `for_job`, `for_trigger_fire`,
 `for_workflow_dispatch`, `for_public_surface`, `for_continuation`,
 `for_agent_identity` (requests and keys use `from_request` and `for_api_key` through
 `Auth`). Each reads current state - active account, active membership, current role -
-and refuses on its own terms. Do not read a membership and build `Principal(...)`
-yourself; a new origin is a new method there. See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`,
-§5 [A].
+and reports those facts. Admission is `org:act` on the engine; the service maps a
+refuse back to today's 404, `None`, or `PrincipalRevokedError`. Do not read a
+membership and build `Principal(...)` yourself; a new origin is a new method there.
+See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`, §5 [A].
 
 ## Adding a permission
 

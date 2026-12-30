@@ -535,17 +535,10 @@ def _reachable_by(
     on the projects as they stand - a predicate over them rather than a list of
     their chats, which grows with every chat a busy project holds.
     """
-    ways_in = [and_(Conversation.user_id == user_id, Conversation.project_id.is_(None))]
-    if participant_ids:
-        ways_in.append(Conversation.id.in_(participant_ids))
-    if project_ids:
-        ways_in.append(Conversation.project_id.in_(project_ids))
-    if routine_access is not None:
-        ways_in.append(_own_routine_log(user_id, routine_access))
-    return and_(
-        or_(*ways_in),
-        sources_visible(Conversation.source_room_ids, Conversation.organization_id, user_id),
-    )
+    from app.services.authz.conversation_policy import conversation_list_reach
+
+    routine_clause = None if routine_access is None else _own_routine_log(user_id, routine_access)
+    return conversation_list_reach(user_id, participant_ids, project_ids, routine_clause)
 
 
 async def waiting_chat_questions(
@@ -1077,6 +1070,7 @@ async def get_conversations_by_user(
     participant_conversation_ids: Collection[UUID] = frozenset(),
     visible_project_ids: Collection[UUID] = frozenset(),
     routine_access: RoutineLogAccess | None = None,
+    reach: ColumnElement[bool] | None = None,
     hide_api: bool = False,
     hide_channels: bool = False,
     project_id: UUID | None = None,
@@ -1109,7 +1103,9 @@ async def get_conversations_by_user(
         .options(load_only(*LISTED_COLUMNS, raiseload=True))
         .where(Conversation.organization_id == organization_id)
     )
-    if user_id:
+    if reach is not None:
+        query = query.where(reach)
+    elif user_id:
         query = query.where(
             _reachable_by(
                 user_id, participant_conversation_ids, visible_project_ids, routine_access
@@ -1203,6 +1199,7 @@ async def count_conversations(
     participant_conversation_ids: Collection[UUID] = frozenset(),
     visible_project_ids: Collection[UUID] = frozenset(),
     routine_access: RoutineLogAccess | None = None,
+    reach: ColumnElement[bool] | None = None,
     hide_api: bool = False,
     hide_channels: bool = False,
     project_id: UUID | None = None,
@@ -1220,7 +1217,9 @@ async def count_conversations(
     query = select(func.count(Conversation.id)).where(
         Conversation.organization_id == organization_id
     )
-    if user_id:
+    if reach is not None:
+        query = query.where(reach)
+    elif user_id:
         query = query.where(
             _reachable_by(
                 user_id, participant_conversation_ids, visible_project_ids, routine_access

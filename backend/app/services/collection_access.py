@@ -53,7 +53,7 @@ from app.repositories.sync_log import SyncLogScope
 from app.services.authz import Action, PrincipalService
 from app.services.authz.engine import AuthorizationService
 from app.services.authz.types import Principal
-from app.services.collection_policy import personal_owner_is_member as personal_owner_is_member
+from app.services.authz.collection_policy import personal_owner_is_member as personal_owner_is_member
 
 # How long a claim waits for its name, holding a pooled connection (#2747). An unfiled
 # write holds the name through its commit, about 2ms a chunk, so this outlasts a

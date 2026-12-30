@@ -10,6 +10,7 @@ from app.core.permissions import Perm, RoleGrants, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.context import ContextFile
+from app.db.models.conversation import Conversation
 from app.db.models.dataset import Dataset
 from app.db.models.event_source import EventSource
 from app.db.models.knowledge_base import KnowledgeBase
@@ -174,6 +175,11 @@ class Action(StrEnum):
     API_KEY_SCOPE_CATALOG = "api_key:scope_catalog"
     NOTIFICATION_ORG_ADMIN_CONTENT = "notifications:org_admin_content"
     ARTIFACT_CONFIRM_DATA = "artifacts:confirm_data"
+    ROLES_MANAGE = "roles:manage"
+    ROLES_DEFINE = "roles:define"
+    ROLES_ASSIGN = "roles:assign"
+    CONVERSATIONS_VIEW = "conversations:view"
+    CONVERSATIONS_EDIT = "conversations:edit"
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,6 +310,67 @@ class ArtifactConsentTarget:
     artifacts_edit_scope: Scope
 
 
+@dataclass(frozen=True, slots=True)
+class CustomRoleManageTarget:
+    """Facts for defining, changing or deleting a custom role.
+
+    `held` is the re-read membership's permissions, without app-admin bypass.
+    `impersonating` is today's `current_impersonator()` check, not a principal field.
+    """
+
+    organization_id: UUID
+    held: dict[Perm, Scope] | None
+    impersonating: bool
+
+
+@dataclass(frozen=True, slots=True)
+class CustomRoleDefinitionTarget:
+    """Facts for the permissions a custom role may hold.
+
+    `held` is the requester's membership permissions. `requested` is the set
+    being written; `existing` is the role as it stands, when a change or delete
+    must also stay below the requester.
+    """
+
+    organization_id: UUID
+    held: dict[Perm, Scope]
+    requested: dict[Perm, Scope] | None = None
+    existing: dict[Perm, Scope] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CustomRoleAssignTarget:
+    """Facts for handing out a built-in or custom role.
+
+    `custom_role_id` is set when the choice is a custom role. `perms` is what
+    that choice holds. The assigner's ceiling is the membership, without
+    app-admin bypass.
+    """
+
+    organization_id: UUID
+    custom_role_id: UUID | None
+    perms: dict[Perm, Scope]
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationTarget:
+    """Facts for opening or changing one conversation.
+
+    `reader_id` is the person being asked about, which is not always
+    `principal.user_id`: a batch asks each reader as themselves with no
+    request context. `ctx` is that request context when the caller has one;
+    a project chat with none builds a live membership, and a trigger log
+    with none stays closed. `turn` is the write that adds a message; other
+    writes leave it false.
+    """
+
+    conversation_id: UUID
+    row: Conversation | None
+    reader_id: UUID
+    ctx: Principal | None = None
+    turn: bool = False
+
+
 Target = (
     KnowledgeBaseTarget
     | AgentTarget
@@ -323,6 +390,10 @@ Target = (
     | ApiKeyIssuanceTarget
     | NotificationContentTarget
     | ArtifactConsentTarget
+    | CustomRoleManageTarget
+    | CustomRoleDefinitionTarget
+    | CustomRoleAssignTarget
+    | ConversationTarget
 )
 
 
@@ -344,6 +415,7 @@ class Reason(StrEnum):
     SCOPE_NOT_HELD = "scope_not_held"
     IMPERSONATION = "impersonation"
     NOT_IN_PERSON = "not_in_person"
+    NOT_IN_CUSTOM_ROLES = "not_in_custom_roles"
 
 
 @dataclass(frozen=True, slots=True)

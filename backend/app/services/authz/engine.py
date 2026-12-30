@@ -29,8 +29,16 @@ from app.services.access import (
     _scope_allows,
     platform_skill_write_allowed,
 )
-from app.services.api_key_policy import may_issue_scopes
-from app.services.approval_policy import answers_as_person, may_approve_call, may_decide_call
+from app.services.authz.api_key_policy import may_issue_scopes
+from app.services.authz.approval_policy import answers_as_person, may_approve_call, may_decide_call
+from app.services.authz.collection_policy import allows_kb as policy_allows_kb
+from app.services.authz.collection_policy import personal_owner_is_member
+from app.services.authz.conversation_policy import may_read_conversation, may_write_conversation
+from app.services.authz.custom_role_policy import (
+    may_assign_custom_role,
+    may_define_custom_role,
+    may_manage_custom_roles,
+)
 from app.services.authz.list_reach import (
     LISTABLE,
     Empty,
@@ -49,7 +57,11 @@ from app.services.authz.types import (
     ArtifactConsentTarget,
     ArtifactTarget,
     ContextTarget,
+    ConversationTarget,
     Credential,
+    CustomRoleAssignTarget,
+    CustomRoleDefinitionTarget,
+    CustomRoleManageTarget,
     DatasetTarget,
     Decision,
     EventSourceTarget,
@@ -69,8 +81,6 @@ from app.services.authz.types import (
     Target,
     WorkflowTarget,
 )
-from app.services.collection_policy import allows_kb as policy_allows_kb
-from app.services.collection_policy import personal_owner_is_member
 
 _SHAREABLE_TYPES: dict[str, ResourceType] = {
     COLLECTION.key: COLLECTION,
@@ -86,7 +96,7 @@ _SHAREABLE_TYPES: dict[str, ResourceType] = {
     PROJECT.key: PROJECT,
     MCP_CONNECTION.key: MCP_CONNECTION,
 }
-from app.services.membership_policy import (
+from app.services.authz.membership_policy import (
     may_assign_role,
     may_invite,
     may_leave,
@@ -96,8 +106,8 @@ from app.services.membership_policy import (
     may_transfer_ownership,
     outranks_role,
 )
-from app.services.notification_content_policy import org_admin_or_app_admin_visible
-from app.services.personal_policy import may_confirm_page_data, session_as_themselves
+from app.services.authz.notification_content_policy import org_admin_or_app_admin_visible
+from app.services.authz.personal_policy import may_confirm_page_data, session_as_themselves
 
 __all__ = ["AuthorizationService", "app_admin_bypass", "personal_owner_is_member"]
 
@@ -430,6 +440,10 @@ class AuthorizationService:
     ) -> set[UUID]:
         """Which of `resources` the principal may exercise `action` on (batch twin of row checks)."""
         assert self.db is not None
+        if action is Action.CONVERSATIONS_VIEW:
+            from app.services.authz.conversation_policy import accessible_conversation_ids
+
+            return await accessible_conversation_ids(self.db, principal, resources)
         mapped = perm_for_action(action)
         if mapped is None:
             raise ValueError(f"Action {action!s} has no shareable batch mapping")
@@ -545,8 +559,22 @@ class AuthorizationService:
                 if not isinstance(target, ArtifactConsentTarget):
                     return Decision(Reason.NOT_ADMITTED)
                 return _authorize_artifact_confirm(principal, target)
+            case Action.ROLES_MANAGE:
+                if not isinstance(target, CustomRoleManageTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return may_manage_custom_roles(principal, target)
+            case Action.ROLES_DEFINE:
+                if not isinstance(target, CustomRoleDefinitionTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return may_define_custom_role(principal, target)
+            case Action.ROLES_ASSIGN:
+                if not isinstance(target, CustomRoleAssignTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return may_assign_custom_role(principal, target)
             case (
-                Action.COLLECTIONS_VIEW
+                Action.CONVERSATIONS_VIEW
+                | Action.CONVERSATIONS_EDIT
+                | Action.COLLECTIONS_VIEW
                 | Action.COLLECTIONS_EDIT
                 | Action.AGENTS_VIEW
                 | Action.AGENTS_CONFIGURATION
@@ -585,6 +613,16 @@ class AuthorizationService:
 
     async def authorize(self, principal: Principal, action: Action, target: Target) -> Decision:
         match action:
+            case Action.CONVERSATIONS_VIEW:
+                if not isinstance(target, ConversationTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                assert self.db is not None
+                return await may_read_conversation(self.db, principal, target)
+            case Action.CONVERSATIONS_EDIT:
+                if not isinstance(target, ConversationTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                assert self.db is not None
+                return await may_write_conversation(self.db, principal, target)
             case Action.COLLECTIONS_VIEW | Action.COLLECTIONS_EDIT:
                 if not isinstance(target, KnowledgeBaseTarget):
                     return Decision(Reason.NOT_ADMITTED)

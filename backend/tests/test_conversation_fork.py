@@ -552,7 +552,6 @@ async def test_notification_visibility_batches_direct_shares_and_checks_only_rem
     service, monkeypatch
 ):
     from app.repositories import conversation_share_repo
-    from app.services import conversation as conversation_service
 
     owner, shared, revoked, workflow, project, channel, trigger = [
         _conversation(user_id=uuid4()) for _ in range(7)
@@ -571,13 +570,17 @@ async def test_notification_visibility_batches_direct_shares_and_checks_only_rem
     monkeypatch.setattr(
         conversation_repo, "channel_thread_ids", AsyncMock(return_value={channel.id})
     )
-    monkeypatch.setattr(service, "visible_project_ids", AsyncMock(return_value=[]))
-    membership = AsyncMock(return_value=True)
     monkeypatch.setattr(
-        conversation_service.channel_membership, "confirms_participation", membership
+        "app.services.authz.conversation_policy.visible_project_ids_for",
+        AsyncMock(return_value=[]),
     )
+    membership = AsyncMock(return_value=True)
+    monkeypatch.setattr("app.services.channels.membership.confirms_participation", membership)
     monkeypatch.setattr(conversation_repo, "trigger_log_ids", AsyncMock(return_value={trigger.id}))
-    monkeypatch.setattr(service, "_may_read_trigger_log", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        "app.services.authz.conversation_policy.may_read_trigger_log",
+        AsyncMock(return_value=True),
+    )
     ids = {row.id for row in rows}
     assert await service.visible_conversation_ids(_ctx(), ids) == {
         owner.id,
@@ -589,7 +592,8 @@ async def test_notification_visibility_batches_direct_shares_and_checks_only_rem
     shares.assert_awaited_once()
     membership.assert_awaited_once_with(service.db, conversation_id=channel.id, user_id=OWNER_ID)
     monkeypatch.setattr(
-        service, "visible_project_ids", AsyncMock(return_value=[project.project_id])
+        "app.services.authz.conversation_policy.visible_project_ids_for",
+        AsyncMock(return_value=[project.project_id]),
     )
     assert project.id in await service.visible_conversation_ids(_ctx(), ids)
 
@@ -636,7 +640,6 @@ async def test_notification_visibility_does_not_trust_a_former_channel_or_trigge
     service, monkeypatch
 ):
     from app.repositories import conversation_share_repo
-    from app.services import conversation as conversation_service
 
     channel = _conversation(user_id=None)
     channel.origin = None
@@ -646,12 +649,14 @@ async def test_notification_visibility_does_not_trust_a_former_channel_or_trigge
         conversation_repo, "channel_thread_ids", AsyncMock(return_value={channel.id})
     )
     monkeypatch.setattr(
-        conversation_service.channel_membership,
-        "confirms_participation",
+        "app.services.channels.membership.confirms_participation",
         AsyncMock(return_value=False),
     )
     monkeypatch.setattr(conversation_repo, "trigger_log_ids", AsyncMock(return_value={channel.id}))
-    monkeypatch.setattr(service, "_may_read_trigger_log", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        "app.services.authz.conversation_policy.may_read_trigger_log",
+        AsyncMock(return_value=False),
+    )
     assert await service.visible_conversation_ids(_ctx(), {channel.id}) == set()
     monkeypatch.setattr(conversation_repo, "read_candidates", AsyncMock(return_value=[]))
     assert await service.visible_conversation_ids(_ctx(), {uuid4()}) == set()

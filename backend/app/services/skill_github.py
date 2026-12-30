@@ -82,7 +82,7 @@ from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.authz.list_reach import action_and_target
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
-from app.services.personal_policy import as_themselves
+from app.services.authz.personal_policy import as_themselves
 from app.services.skill_library import MANIFEST
 from app.services.skill_package import SkillPackage, read_package_files
 from app.services.skill_versions import SkillVersionService

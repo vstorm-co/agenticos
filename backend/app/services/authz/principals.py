@@ -7,9 +7,9 @@ provisioning, notification visibility, channel prompt readers. Origins differ on
 purpose (which membership read, whether the app admin bypass is carried, what
 refuses), so each method states its own recipe. Callers pass the resolved `Principal`.
 
-The refusals here are today's rules, moved word for word from the constructors
-they replace; they leave for the decision engine in later milestones
-(`docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`, §5 [A]).
+Each origin still reports the facts it reads. Admission is `org:act` on the
+engine; this service maps a refuse back to today's 404, `None`, or
+`PrincipalRevokedError`.
 """
 
 from collections.abc import Iterable
@@ -58,6 +58,20 @@ class PrincipalService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    def _admitted(self, facts: Principal) -> bool:
+        """Whether `org:act` admits these facts. The engine owns the rule."""
+        from app.services.authz.engine import AuthorizationService
+
+        return (
+            AuthorizationService(self.db)
+            .decide(
+                facts,
+                Action.ORG_ACT,
+                OrganizationTarget(organization_id=facts.organization_id),
+            )
+            .allowed
+        )
+
     def from_request(
         self, *, user: User, membership: OrganizationMember | None, organization_id: UUID
     ) -> Principal:
@@ -73,12 +87,7 @@ class PrincipalService:
         """
         from app.core.audit import current_impersonator
 
-        if membership is None and not user.is_app_admin:
-            raise NotFoundError(
-                message="Organization not found or access denied",
-                details={"org_id": organization_id},
-            )
-        return Principal(
+        facts = Principal(
             user_id=user.id,
             organization_id=organization_id,
             active_member_role=membership.role if membership else None,
@@ -91,6 +100,12 @@ class PrincipalService:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        if not self._admitted(facts):
+            raise NotFoundError(
+                message="Organization not found or access denied",
+                details={"org_id": organization_id},
+            )
+        return facts
 
     def for_membership_role(
         self,
@@ -179,7 +194,7 @@ class PrincipalService:
         )
         if member is None or user is None or not user.is_active:
             return None
-        return Principal(
+        facts = Principal(
             user_id=user_id,
             organization_id=organization_id,
             active_member_role=member.role,
@@ -192,6 +207,7 @@ class PrincipalService:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        return facts if self._admitted(facts) else None
 
     async def for_agent_tool(
         self, organization_id: UUID | None, user_id: str | None
@@ -230,7 +246,7 @@ class PrincipalService:
         )
         if member is None or user is None or not user.is_active:
             return None
-        return Principal(
+        facts = Principal(
             user_id=user_id,
             organization_id=organization_id,
             active_member_role=member.role,
@@ -244,6 +260,7 @@ class PrincipalService:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        return facts if self._admitted(facts) else None
 
     async def for_socket_member(self, *, organization_id: UUID, user: User) -> Principal | None:
         """Live chat/socket membership: active member only, `execution=socket`.
@@ -261,7 +278,7 @@ class PrincipalService:
         account = await user_repo.get_by_id(self.db, user.id, refresh=True)
         if account is None or not account.is_active:
             return None
-        return Principal(
+        facts = Principal(
             user_id=user.id,
             organization_id=organization_id,
             active_member_role=member.role,
@@ -274,6 +291,7 @@ class PrincipalService:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        return facts if self._admitted(facts) else None
 
     async def for_tool_member(self, *, organization_id: UUID, user_id: UUID) -> Principal | None:
         """Member context for agent tools and non-keyboard reads (Q7-A).
@@ -288,7 +306,7 @@ class PrincipalService:
         )
         if member is None:
             return None
-        return Principal(
+        facts = Principal(
             user_id=user_id,
             organization_id=organization_id,
             active_member_role=member.role,
@@ -301,6 +319,7 @@ class PrincipalService:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        return facts if self._admitted(facts) else None
 
     async def for_deferred_agent_tool(
         self, organization_id: UUID | None, user_id: str | None
@@ -368,7 +387,7 @@ class PrincipalService:
         user = None if user_id is None else await user_repo.get_by_id(self.db, user_id)
         if user_id is None or membership is None or user is None:
             return None
-        return Principal(
+        facts = Principal(
             user_id=user_id,
             organization_id=organization_id,
             active_member_role=membership.role,
@@ -382,6 +401,7 @@ class PrincipalService:
             deployment_admin_granted=False,
             subject_is_publisher_fallback=True,
         )
+        return facts if self._admitted(facts) else None
 
     async def for_trigger_fire(self, trigger: AgentTrigger) -> Principal | None:
         """The creator's current principal, or None if they are gone.
@@ -568,9 +588,7 @@ class PrincipalService:
         membership = await member_repo.get(
             self.db, organization_id=organization_id, user_id=user_id
         )
-        if membership is None and not user.is_app_admin:
-            return None
-        return Principal(
+        facts = Principal(
             user_id=user_id,
             organization_id=organization_id,
             active_member_role=membership.role if membership else None,
@@ -583,6 +601,7 @@ class PrincipalService:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        return facts if self._admitted(facts) else None
 
     def for_provisioning_owner(
         self,

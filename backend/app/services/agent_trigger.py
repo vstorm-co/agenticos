@@ -378,11 +378,11 @@ def _refuse_past_end(ends_at: datetime | None) -> None:
 def _acts_as_themselves(ctx: Principal, person: UUID | None) -> bool:
     """Whether this caller is `person`, in person, and so may let a trigger act as them (#2027).
 
-    Owned by :mod:`app.services.personal_policy` (M5). A key or MCP token the person
+    Owned by :mod:`app.services.authz.personal_policy` (M5). A key or MCP token the person
     issued is them acting, as their session is. Not an administrator impersonating
     them, and not an agent's run credential outside their private chat.
     """
-    from app.services.personal_policy import is_person_for
+    from app.services.authz.personal_policy import is_person_for
 
     return is_person_for(ctx, person)
 

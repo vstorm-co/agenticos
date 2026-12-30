@@ -54,18 +54,18 @@ from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
 from app.schemas.conversation import ChatPerson
 from app.services import chat_room
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     answers_for,
     described_for,
     runs_as_its_person,
 )
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     may_approve as may_approve,
 )
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     may_decide as may_decide,
 )
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     own_run as _own_run_facts,
 )
 
@@ -83,7 +83,7 @@ from app.services.channels.handback import (
 from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
-from app.services.personal_policy import as_themselves
+from app.services.authz.personal_policy import as_themselves
 from app.services.room import RoomService, room_input_hidden
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
@@ -701,7 +701,7 @@ class ApprovalService:
 
     @staticmethod
     def can_remember_in_run(ctx: Principal, run: AgentRun | None) -> bool:
-        from app.services.approval_policy import can_remember_in_run as policy_can_remember
+        from app.services.authz.approval_policy import can_remember_in_run as policy_can_remember
 
         if run is None:
             return False

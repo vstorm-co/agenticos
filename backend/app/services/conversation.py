@@ -26,7 +26,7 @@ from pydantic_ai.messages import (
     ToolAvailabilityDeltaPart,
 )
 from pydantic_ai_harness.media import externalize_media, restore_media
-from sqlalchemy import inspect, select
+from sqlalchemy import and_, inspect, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,7 +49,6 @@ from app.core.exceptions import BadRequestError, ConcurrentChangeError, NotFound
 from app.core.field_errors import refused_field
 from app.core.permissions import Perm
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
-from app.db.models.agent import Agent
 from app.db.models.agent_run import RunStatus
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
@@ -60,7 +59,6 @@ from app.repositories import (
     agent_repo,
     agent_trigger_repo,
     chat_file_repo,
-    conversation_member_repo,
     conversation_repo,
     conversation_share_repo,
     message_rating_repo,
@@ -95,15 +93,17 @@ from app.schemas.conversation import (
 )
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room, live_turn
-from app.services.access import AGENT, PROJECT
 from app.services.authz import (
     Action,
-    AgentTarget,
     AuthorizationService,
+    ConversationTarget,
     Principal,
     PrincipalService,
-    ProjectTarget,
-    action_for,
+)
+from app.services.authz.conversation_policy import (
+    may_read_trigger_log,
+    project_allows,
+    project_permits,
 )
 from app.services.channels import membership as channel_membership
 from app.services.file_limits import check_chat_files
@@ -1294,55 +1294,9 @@ class ConversationService:
         rows = await conversation_repo.read_candidates(
             self.db, organization_id=ctx.organization_id, ids=ids
         )
-        shares = await conversation_share_repo.share_permissions(
-            self.db, user_id=ctx.user_id, conversation_ids=[row.id for row in rows]
+        return await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.CONVERSATIONS_VIEW, rows
         )
-        projects = (
-            set(await self.visible_project_ids(ctx.user_id, ctx.organization_id, reader=ctx))
-            if any(row.project_id is not None for row in rows)
-            else set()
-        )
-        rooms = await conversation_member_repo.roles_of(
-            self.db,
-            user_id=ctx.user_id,
-            conversation_ids=[row.id for row in rows if row.kind == "room"],
-        )
-        visible: set[UUID] = set()
-        remaining: list[Conversation] = []
-        for row in rows:
-            if row.kind == "room":
-                if row.id in rooms:
-                    visible.add(row.id)
-                continue
-            if row.origin == "workflow" or await conversation_member_repo.outside_quoted_rooms(
-                self.db, row, ctx.user_id
-            ):
-                continue
-            if row.project_id is not None:
-                if row.project_id in projects:
-                    visible.add(row.id)
-            elif row.user_id == ctx.user_id or row.id in shares:
-                visible.add(row.id)
-            else:
-                remaining.append(row)
-        channels = (
-            await conversation_repo.channel_thread_ids(self.db, [row.id for row in remaining])
-            if remaining
-            else set()
-        )
-        ownerless = [row.id for row in remaining if row.user_id is None]
-        triggers = (
-            await conversation_repo.trigger_log_ids(self.db, ownerless) if ownerless else set()
-        )
-        for row in remaining:
-            if (
-                row.id in channels
-                and await channel_membership.confirms_participation(
-                    self.db, conversation_id=row.id, user_id=ctx.user_id
-                )
-            ) or (row.id in triggers and await self._may_read_trigger_log(row, ctx)):
-                visible.add(row.id)
-        return visible
 
     async def _attach_share_permission(
         self, conversation: Conversation, *, user_id: UUID | None
@@ -1399,35 +1353,19 @@ class ConversationService:
         A chat holding a room's text - a task made from its message - is read by
         those of its readers still in that room, its owner included.
         """
-        if getattr(conversation, "kind", "chat") == "room":
-            return await self._in_room(conversation, user_id)
-        if await conversation_member_repo.outside_quoted_rooms(self.db, conversation, user_id):
-            return False
-        if conversation.origin == "workflow":
-            return False
-        if getattr(conversation, "project_id", None) is not None:
-            return await self._project_allows(conversation, user_id, ctx, Perm.PROJECTS_VIEW)
-        if conversation.origin == "routine":
-            return await self._may_read_trigger_log(conversation, ctx)
-        owner = getattr(conversation, "user_id", None)
-        if owner is not None and str(owner) == str(user_id):
-            return True
-        if await conversation_share_repo.get_share(self.db, conversation.id, user_id):
-            return True
-        if await channel_membership.confirms_participation(
-            self.db, conversation_id=conversation.id, user_id=user_id
-        ):
-            return True
-        return await self._may_read_trigger_log(conversation, ctx)
-
-    async def _in_room(self, conversation: Conversation, user_id: UUID) -> bool:
-        """Whether this person is a member of this room."""
-        return (
-            await conversation_member_repo.get(
-                self.db, conversation_id=conversation.id, user_id=user_id
-            )
-            is not None
+        organization_id = conversation.organization_id
+        actor = ctx if ctx is not None else Principal.anonymous(organization_id)
+        decision = await AuthorizationService(self.db).authorize(
+            actor,
+            Action.CONVERSATIONS_VIEW,
+            ConversationTarget(
+                conversation_id=conversation.id,
+                row=conversation,
+                reader_id=user_id,
+                ctx=ctx,
+            ),
         )
+        return decision.allowed
 
     async def _member_ctx(
         self, organization_id: UUID, user_id: UUID, *, live: bool = False
@@ -1510,12 +1448,7 @@ class ConversationService:
         it builds one - is given their membership's, as a project chat started
         from that socket is.
         """
-        project_id = getattr(conversation, "project_id", None)
-        if project_id is None or conversation.organization_id is None:
-            return False
-        return await self._project_permits(
-            project_id, conversation.organization_id, user_id, ctx, perm
-        )
+        return await project_allows(self.db, conversation, user_id, ctx, perm)
 
     async def _project_permits(
         self,
@@ -1525,22 +1458,7 @@ class ConversationService:
         ctx: Principal | None,
         perm: Perm,
     ) -> bool:
-        # The chat socket calls with no ctx; live surfaces carry is_app_admin.
-        ctx = ctx or await self._member_ctx(organization_id, user_id, live=True)
-        if ctx is None:
-            return False
-        project = await project_repo.get(self.db, project_id, organization_id=organization_id)
-        if project is None:
-            return False
-        action = action_for("project", perm)
-        assert action is not None
-        return (
-            await AuthorizationService(self.db).authorize(
-                ctx,
-                action,
-                ProjectTarget(project_id=project.id, row=project),
-            )
-        ).allowed
+        return await project_permits(self.db, project_id, organization_id, user_id, ctx, perm)
 
     async def _may_read_trigger_log(
         self, conversation: Conversation, ctx: Principal | None
@@ -1562,23 +1480,7 @@ class ConversationService:
         tenant-scoped to the conversation's own organization, so a run-log never
         resolves against an agent in another tenant.
         """
-        if ctx is None or not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
-            return False
-        trigger = await agent_trigger_repo.get_by_conversation_id(self.db, conversation.id)
-        if trigger is None:
-            return False
-        agent = await agent_repo.get(
-            self.db, trigger.agent_id, organization_id=conversation.organization_id
-        )
-        if agent is None:
-            return False
-        return (
-            await AuthorizationService(self.db).authorize(
-                ctx,
-                Action.AGENTS_VIEW,
-                AgentTarget(agent_id=agent.id, row=agent),
-            )
-        ).allowed
+        return await may_read_trigger_log(self.db, conversation, ctx)
 
     async def _owns_routine_log(self, conversation: Conversation, user_id: UUID) -> bool:
         if conversation.origin != "routine":
@@ -1631,49 +1533,26 @@ class ConversationService:
         theirs to see. An ownerless automation log can instead be managed by
         someone who may edit the project.
         """
-        if conversation.origin in ("workflow", "routine"):
-            return False
-        if getattr(conversation, "kind", "chat") == "room":
-            # A member asking an agent adds a turn, the one write a room's members
-            # share (#3902), while it is not archived. Everything else is nobody's
-            # through these routes: a room is renamed, archived and deleted through
-            # `RoomService`, which knows its owners and its name's uniqueness.
-            if not turn:
-                return False
+        if getattr(conversation, "kind", "chat") == "room" and turn:
             # A removal or archive may have committed since the initial read.
             # Hold the same lock as a plain post through prompt and agent reservation.
             await room_repo.lock(
                 self.db, conversation.id, organization_id=conversation.organization_id
             )
-            return (
-                not conversation.is_archived
-                and await conversation_member_repo.current(
-                    self.db, conversation_id=conversation.id, user_id=user_id
-                )
-                is not None
-            )
-        if await conversation_member_repo.outside_quoted_rooms(self.db, conversation, user_id):
-            return False
-
-        owner = getattr(conversation, "user_id", None)
-        if getattr(conversation, "project_id", None) is not None:
-            if turn:
-                return await self._project_allows(conversation, user_id, ctx, Perm.PROJECTS_USE)
-            if owner is None:
-                return await self._project_allows(conversation, user_id, ctx, Perm.PROJECTS_EDIT)
-            return str(owner) == str(user_id) and await self._project_allows(
-                conversation, user_id, ctx, Perm.PROJECTS_VIEW
-            )
-        if owner is not None and str(owner) == str(user_id):
-            return True
-        share = await conversation_share_repo.get_share(self.db, conversation.id, user_id)
-        if share is not None and share.permission == "edit":
-            return True
-        if owner is None:
-            return await channel_membership.confirms_participation(
-                self.db, conversation_id=conversation.id, user_id=user_id
-            )
-        return False
+        organization_id = conversation.organization_id
+        actor = ctx if ctx is not None else Principal.anonymous(organization_id)
+        decision = await AuthorizationService(self.db).authorize(
+            actor,
+            Action.CONVERSATIONS_EDIT,
+            ConversationTarget(
+                conversation_id=conversation.id,
+                row=conversation,
+                reader_id=user_id,
+                ctx=ctx,
+                turn=turn,
+            ),
+        )
+        return decision.allowed
 
     async def _attach_authors(self, messages: list[Message]) -> None:
         """Put a name on each turn that came from a chat account.
@@ -1983,34 +1862,38 @@ class ConversationService:
         `hide_channels` leaves every thread a bot answers in out of the list, so
         the participation set it would widen by is not asked of the platform.
         """
-        participant_ids: set[UUID] = (
-            await channel_membership.confirmed_participant_threads(
-                self.db, user_id=user_id, organization_id=organization_id
-            )
-            if user_id is not None and not hide_channels
-            else set()
-        )
-        project_ids = (
-            await self.visible_project_ids(user_id, organization_id, reader=reader)
-            if user_id is not None and project_scope != "exclude"
-            else []
-        )
+        reach = None
+        participant_ids: set[UUID] = set()
+        project_ids: list[UUID] | set[UUID] = []
         routine_access = None
-        if user_id is not None and reader is not None and not for_model:
-            ctx = reader
-            if (
-                ctx.user_id == user_id
-                and ctx.organization_id == organization_id
-                and PrincipalService.holds(ctx, Perm.RUNS_VIEW)
-            ):
-                principal = ctx
-                visible_agents = select(Agent.id).where(Agent.organization_id == organization_id)
-                visible_agents = await AuthorizationService(self.db).filter_query(
-                    principal, Action.AGENTS_VIEW, visible_agents
+        reader_matches = (
+            user_id is not None
+            and reader is not None
+            and reader.user_id == user_id
+            and reader.organization_id == organization_id
+        )
+        if reader_matches:
+            listed = select(Conversation.id).where(Conversation.organization_id == organization_id)
+            assert reader is not None
+            listed = await AuthorizationService(self.db).filter_query(
+                reader, Action.CONVERSATIONS_VIEW, listed
+            )
+            reach = Conversation.id.in_(listed)
+            if for_model:
+                reach = and_(reach, Conversation.origin.is_distinct_from("routine"))
+        else:
+            participant_ids = (
+                await channel_membership.confirmed_participant_threads(
+                    self.db, user_id=user_id, organization_id=organization_id
                 )
-                routine_access = conversation_repo.RoutineLogAccess(
-                    visible_agent_ids=visible_agents,
-                )
+                if user_id is not None and not hide_channels
+                else set()
+            )
+            project_ids = (
+                await self.visible_project_ids(user_id, organization_id, reader=reader)
+                if user_id is not None and project_scope != "exclude"
+                else []
+            )
         items = await conversation_repo.get_conversations_by_user(
             self.db,
             user_id=user_id,
@@ -2042,6 +1925,7 @@ class ConversationService:
             participant_conversation_ids=participant_ids,
             visible_project_ids=project_ids,
             routine_access=routine_access,
+            reach=reach,
             hide_api=hide_api,
             hide_channels=hide_channels,
             project_id=project_id,
@@ -2060,6 +1944,7 @@ class ConversationService:
             participant_conversation_ids=participant_ids,
             visible_project_ids=project_ids,
             routine_access=routine_access,
+            reach=reach,
             hide_api=hide_api,
             hide_channels=hide_channels,
             project_id=project_id,

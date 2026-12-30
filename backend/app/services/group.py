@@ -52,7 +52,7 @@ from app.services.access import (
 )
 from app.services.authz import AuthorizationService, PrincipalService, action_for
 from app.services.authz.types import Principal
-from app.services.custom_role import choice_of, ctx_role_perms, may_assign
+from app.services.custom_role import choice_of, may_hand_out
 from app.services.monetary import MonetaryService
 
 
@@ -253,7 +253,6 @@ class GroupService:
         group = await self._group(organization_id, group_id, for_update=True)
         # A key must authorize the removal. The membership determines which
         # mapped roles the caller outranks, just as on direct mapping deletion.
-        held = ctx_role_perms(ctx)
         manages_roles = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
         for mapping in await directory_mapping_repo.list_for_group(self.db, group_id=group.id):
             if not manages_roles:
@@ -261,7 +260,7 @@ class GroupService:
                     message="Removing a directory mapping requires role management permission",
                     details={"group_id": str(group_id)},
                 )
-            if not may_assign(held, choice_of(mapping.role, mapping.custom_role)):
+            if not may_hand_out(ctx, choice_of(mapping.role, mapping.custom_role)):
                 raise AuthorizationError(
                     message=(
                         "A directory mapping to a role your own does not outrank places people "
@@ -279,8 +278,8 @@ class GroupService:
                 )
             if discord_mapping.role is not None and (
                 not manages_roles
-                or not may_assign(
-                    held, choice_of(discord_mapping.role, discord_mapping.custom_role)
+                or not may_hand_out(
+                    ctx, choice_of(discord_mapping.role, discord_mapping.custom_role)
                 )
             ):
                 raise AuthorizationError(

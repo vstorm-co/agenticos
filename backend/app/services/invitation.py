@@ -30,7 +30,7 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
 from app.services.mfa import require_organization_session
-from app.services.personal_policy import as_themselves
+from app.services.authz.personal_policy import as_themselves
 from app.services.proactive import ProactiveService
 from app.services.room import RoomService
 from app.services.session import SessionService

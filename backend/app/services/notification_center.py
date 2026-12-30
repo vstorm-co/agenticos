@@ -62,7 +62,7 @@ from app.services.criterion_access import criterion_source_access, readable_crit
 from app.services.memory_access import can_read_shared_memory
 from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
-from app.services.notification_content_policy import (
+from app.services.authz.notification_content_policy import (
     app_admin_visible,
     channels_manage_visible,
     degrade_presentation_for,

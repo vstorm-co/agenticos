@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.permissions import OrgRoleName, Perm
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     can_remember_in_run,
     can_remember_run,
     described_for,

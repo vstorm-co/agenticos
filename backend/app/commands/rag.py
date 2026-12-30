@@ -24,22 +24,12 @@ import click
 from app.commands import command, error, info, success, warning
 from app.core.background import drain
 from app.core.exceptions import AppException
-from app.services.authz.types import Credential, Execution, Principal
+from app.services.authz.types import Principal
 
 
 def _anonymous_cli(organization_id: UUID) -> Principal:
     """A shell prompt has no person; keep the old anonymous request facts."""
-    return Principal(
-        user_id=None,
-        organization_id=organization_id,
-        active_member_role=None,
-        account_is_app_admin=False,
-        execution=Execution.REQUEST,
-        credential=Credential.SESSION,
-        impersonator_id=None,
-        key_scopes=None,
-        deployment_admin_granted=False,
-    )
+    return Principal.anonymous(organization_id)
 
 
 from app.db.models.knowledge_base import KBScope
