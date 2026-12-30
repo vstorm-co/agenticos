@@ -20,7 +20,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError as PydanticValidationError
 
 from app.agents.spec import AgentSpec, PersonalMcpServerRef
-from app.agents.watch_sources import WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
 from app.api.deps import get_auth_context, get_watch_service
 from app.core.exceptions import (
     AuthenticationError,
@@ -38,6 +38,7 @@ from app.schemas.watch_sources import WatchSources
 from app.services import mcp_catalog, watch_presets
 from app.services.proactive._watch import WatchLook
 from app.services.proactive.facade import ProactiveService
+from app.services.transcript import RecordedToolCall
 from app.services.watch_sources import approve_sources
 from app.services.watches import MAX_WATCHES, WatchService, stopped_by, watch_read
 from app.worker.jobs import LOOK_THROUGH_WATCH
@@ -494,7 +495,8 @@ class TestOneLook:
         partial_reason=None,
         findings=0,
         failed_requests=(),
-        failed_reports=(),
+        reports=(),
+        held_back_calls=0,
     ):
         async def execute(ctx, agent_id, prompt, **kwargs):
             if error is not None:
@@ -503,7 +505,11 @@ class TestOneLook:
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
             receipt.failed_requests = set(failed_requests)
-            receipt.failed_reports = set(failed_reports)
+            receipt.answered_reports = reports.count("answered")
+            kwargs["tool_calls"].extend(
+                RecordedToolCall(tool_call_id=str(index), tool_name=REPORTING_TOOL, args={})
+                for index, _ in enumerate(reports)
+            )
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
@@ -516,6 +522,7 @@ class TestOneLook:
                 routine_kind="watch",
                 routine_origin_id=watch.id,
                 partial_reason=partial_reason,
+                held_back_calls=held_back_calls,
             )
 
         run = AsyncMock(side_effect=execute)
@@ -695,7 +702,9 @@ class TestOneLook:
             pytest.param({}, {"partial_reason": "request_limit"}, False, id="part of an answer"),
             pytest.param({}, {"source_reads": 0}, False, id="source not read"),
             pytest.param({}, {"failed_requests": {"page 2"}}, False, id="source read in part"),
-            pytest.param({}, {"failed_reports": {"finding"}}, False, id="finding not saved"),
+            pytest.param({}, {"reports": ["answered"]}, True, id="a finding reported before"),
+            pytest.param({}, {"reports": ["answered", "refused"]}, False, id="a report refused"),
+            pytest.param({}, {"held_back_calls": 1}, False, id="a step left to the person"),
             pytest.param({}, {"status": RunStatus.FAILED}, False, id="failed"),
             pytest.param({}, {"status": RunStatus.CANCELLED}, False, id="stopped"),
             pytest.param(

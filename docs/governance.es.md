@@ -1,5 +1,5 @@
 ---
-source_sha: "1941dc4de3e6"
+source_sha: "bf7e50998b9f"
 ---
 
 # Governance { #governance }
@@ -1184,10 +1184,11 @@ personas:
   [vigilancia](#proactive-work) que no encontró nada.
 
 Una revisión no encontró nada cuando leyó su fuente, respondió por completo y no registró
-ningún hallazgo nuevo. Una revisión que falló, dio una respuesta parcial o no pudo entregar
-su informe sigue siendo trabajo del agent, igual que cada revisión de una vigilancia que
-informa todas las veces. Las revisiones anteriores a esta distinción no llevan marca, así
-que todas cuentan como trabajo del agent.
+ningún hallazgo nuevo. Una revisión que falló, dio una respuesta parcial, no pudo entregar
+su informe o dejó un paso a una persona sigue siendo trabajo del agent, igual que cada
+revisión de una vigilancia que informa todas las veces. Las revisiones anteriores a esta
+distinción no llevan marca. Cuentan como trabajo del agent, salvo las que se ejecutaron en
+las versiones 1.15 a 1.49, que cuentan como trabajo de la plataforma.
 
 Ambos cuestan dinero igualmente, así que `cost` nombra cada parte: `model_usd` por el
 trabajo de los agents, `eval_usd`, `authoring_usd`, `background_usd` por el trabajo de la
@@ -1195,10 +1196,12 @@ plataforma e `ingestion_usd`. Juntas suman `period_usd`. `previous_period_usd` e
 suma para la ventana anterior.
 
 **A un agent también se lo juzga por su propio trabajo.** El trabajo de la plataforma no
-cambia su estado en la barra lateral del chat ni cuándo estuvo activo por última vez. Si ese trabajo falla, el agent no necesita atención por ello, e
-[Improve](authoring.md#what-it-reads) no lee el fallo. Las estimaciones hechas con los
-runs recientes de un agent también lo dejan fuera. La única excepción es un run que
-espera la decisión de una persona: siempre se ve, sin importar qué lo inició.
+cambia su estado en la barra lateral del chat ni cuándo estuvo activo por última vez. La
+revisión de una vigilancia sí se ve allí mientras se ejecuta, porque solo al terminar se
+sabe si encontró algo. Si el trabajo de la plataforma falla, el agent no necesita atención
+por ello, e [Improve](authoring.md#what-it-reads) no lee el fallo. Las estimaciones hechas
+con los runs recientes de un agent también lo dejan fuera. La única excepción es un run
+que espera la decisión de una persona: siempre se ve, sin importar qué lo inició.
 
 **Una persona cuenta como activa cuando usó un agent ella misma**: con un chat, un
 mensaje en un canal, una llamada a la API o un workflow que inició. Una rutina, una
@@ -1407,9 +1410,11 @@ que podía alcanzar los runs detrás de él y tres tarjetas no llevaban enlace a
 no había nada honesto a lo que apuntarlas.
 
 Una tarjeta sobre una persona cede el paso con `person=<id>&source=person`, porque solo
-cuenta lo que esa persona inició ella misma. `status=attention` es la lista de **Recent
-failures**: los runs que fallaron o se detuvieron, y las respuestas parciales. Es una opción
-de la página, así que a la API pídeselo con `status` y `partial=true`.
+cuenta lo que esa persona inició ella misma. Una sobre un agent lo cede con `agent=<id>`.
+Eso abre todo el historial del agent, así que también aparecen los runs que otros agents
+le delegaron, aunque la tarjeta no los cuenta. `status=attention` es la lista de **Recent
+failures**: los runs que fallaron o se detuvieron, y las respuestas parciales. Es una
+opción de la página, así que a la API pídeselo con `status` y `partial=true`.
 
 **Incluida la pestaña que está abierta.** `?tab=approvals` y `?tab=spend` abren la
 cola y la pantalla de coste; el historial de runs es el valor por defecto y nunca se

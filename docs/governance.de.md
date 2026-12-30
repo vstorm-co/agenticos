@@ -1,5 +1,5 @@
 ---
-source_sha: "1941dc4de3e6"
+source_sha: "bf7e50998b9f"
 ---
 
 # Governance { #governance }
@@ -1245,10 +1245,11 @@ und Personen:
 
 Eine Prüfung hat nichts gefunden, wenn sie ihre Quelle gelesen, vollständig geantwortet
 und keinen neuen Fund festgehalten hat. Eine Prüfung, die fehlschlug, nur teilweise
-antwortete oder ihren Bericht nicht zustellen konnte, bleibt Arbeit des Agents. Das gilt
-auch für jede Prüfung einer Beobachtung, die jedes Mal berichtet. Prüfungen aus der Zeit
-vor dieser Unterscheidung sind nicht markiert und zählen deshalb alle als Arbeit des
-Agents.
+antwortete, ihren Bericht nicht zustellen konnte oder einen Schritt einem Menschen
+überließ, bleibt Arbeit des Agents. Das gilt auch für jede Prüfung einer Beobachtung, die
+jedes Mal berichtet. Prüfungen aus der Zeit vor dieser Unterscheidung sind nicht markiert.
+Sie zählen als Arbeit des Agents, außer denen, die auf den Versionen 1.15 bis 1.49 liefen:
+Diese zählen als Arbeit der Plattform.
 
 Beides kostet trotzdem Geld, deshalb nennt `cost` jeden Teil: `model_usd` für die
 Arbeit der Agents, `eval_usd`, `authoring_usd`, `background_usd` für die Arbeit der
@@ -1256,11 +1257,13 @@ Plattform und `ingestion_usd`. Zusammen ergeben sie `period_usd`. `previous_peri
 ist dieselbe Summe für das Fenster davor.
 
 **Auch ein Agent wird nach seiner eigenen Arbeit beurteilt.** Die Arbeit der Plattform
-ändert weder seinen Status in der Chat-Seitenleiste noch, wann er zuletzt aktiv war.
-Schlägt sie fehl, braucht der Agent deshalb keine Aufmerksamkeit, und
-[Verbessern](authoring.md#what-it-reads) liest den Fehler nicht. Auch Schätzungen aus den
-letzten Runs eines Agents lassen sie weg. Die einzige Ausnahme ist ein Run, der auf die
-Entscheidung eines Menschen wartet: Er ist immer sichtbar, egal, was ihn gestartet hat.
+ändert weder seinen Status in der Chat-Seitenleiste noch, wann er zuletzt aktiv war. Die
+Prüfung einer Beobachtung ist dort allerdings zu sehen, solange sie läuft, denn erst am
+Ende steht fest, ob sie etwas gefunden hat. Schlägt die Arbeit der Plattform fehl, braucht
+der Agent deshalb keine Aufmerksamkeit, und [Verbessern](authoring.md#what-it-reads) liest
+den Fehler nicht. Auch Schätzungen aus den letzten Runs eines Agents lassen sie weg. Die
+einzige Ausnahme ist ein Run, der auf die Entscheidung eines Menschen wartet: Er ist immer
+sichtbar, egal, was ihn gestartet hat.
 
 **Eine Person gilt als aktiv, wenn sie selbst einen Agent benutzt hat**: mit einem
 Chat, einer Kanalnachricht, einem API-Aufruf oder einem Workflow, den sie gestartet
@@ -1490,10 +1493,12 @@ war, die die Runs dahinter erreichen konnte, und drei Karten überhaupt keinen
 Link trugen — es gab nichts Ehrliches, worauf man sie hätte zeigen lassen können.
 
 Eine Karte zu einer Person übergibt mit `person=<id>&source=person`, weil sie nur zählt,
-was diese Person selbst gestartet hat. `status=attention` ist die Liste der Karte **Letzte
-Fehlschläge** (Recent failures): die Runs, die fehlschlugen oder gestoppt wurden, und die
-Teilantworten. Das ist eine Wahl der Seite, fragen Sie die API also mit `status` und
-`partial=true`.
+was diese Person selbst gestartet hat. Eine Karte zu einem Agent übergibt mit
+`agent=<id>`. Das öffnet die ganze Historie des Agents, deshalb stehen dort auch Runs, die
+andere Agents an ihn delegiert haben, obwohl die Karte sie nicht zählt. `status=attention`
+ist die Liste der Karte **Letzte Fehlschläge** (Recent failures): die Runs, die
+fehlschlugen oder gestoppt wurden, und die Teilantworten. Das ist eine Wahl der Seite,
+fragen Sie die API also mit `status` und `partial=true`.
 
 **Einschließlich dessen, welcher Tab offen ist.** `?tab=approvals` und
 `?tab=spend` öffnen die Queue und den Kostenbildschirm; die Run-Historie ist die

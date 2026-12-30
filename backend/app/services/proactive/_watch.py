@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.routine_authority import RoutineCheck
-from app.agents.watch_sources import WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -54,6 +54,7 @@ from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 from app.services.routine_health import RoutineHealthService
 from app.services.spend import month_start
+from app.services.transcript import RecordedToolCall
 from app.services.watches import stopped_by
 
 logger = logging.getLogger(__name__)
@@ -235,6 +236,7 @@ class WatchLook:
             routine_kind="watch",
         )
         receipt = WatchReadReceipt(activation_at=now)
+        calls: list[RecordedToolCall] = []
         try:
             answer, run = await self.runner.execute(
                 ctx,
@@ -246,6 +248,7 @@ class WatchLook:
                 acts_for_sender=True,
                 run_limit_usd=remaining,
                 watch_receipt=receipt,
+                tool_calls=calls,
                 reports_failure=True,
             )
             if (
@@ -308,11 +311,13 @@ class WatchLook:
             await watch_repo.update_fields(
                 self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
             )
+        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
         if not (
             recorded
-            or delivery_blocked
-            or watch.report_mode == "every_check"
+            or reports > receipt.answered_reports
+            or run.held_back_calls
             or run.partial_reason is not None
+            or watch.report_mode == "every_check"
         ):
             await agent_run_repo.mark_found_nothing(self.db, run=run)
         await RoutineHealthService(self.db).watch_result(

@@ -1,5 +1,5 @@
 ---
-source_sha: "3017be94f57d"
+source_sha: "e0d5749b6db6"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -429,7 +429,7 @@ listy i pozwala wyszukiwać po nazwie i opisie.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
 
-Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, które utworzyłeś, oraz praca, którą agent zlecił w twoim imieniu. [Praca platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedź kolejnego pytania albo sprawdzenie obserwacji, które nic nie znalazło, nie sprawia, że agent wygląda na zajętego, zatrzymanego lub ostatnio używanego. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, które utworzyłeś, oraz praca, którą agent zlecił w twoim imieniu. [Praca platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedź kolejnego pytania albo porządkowanie twojej pamięci, nie sprawia, że agent wygląda na zajętego, zatrzymanego lub ostatnio używanego. Sprawdzenie obserwacji jest widoczne, dopóki trwa, a takie, które nic nie znalazło, nie zostawia tu potem śladu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 

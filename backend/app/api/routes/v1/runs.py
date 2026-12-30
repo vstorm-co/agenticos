@@ -302,8 +302,8 @@ async def export_runs(
     include_background: bool = Query(
         True,
         description=(
-            "As on `GET /runs`: `false` leaves out what the platform does on its own, "
-            "and the file's name says so"
+            "As on `GET /runs`: `false` leaves out platform work, a watch's checks that "
+            "found nothing included, and the file's name says so"
         ),
     ),
     user_id: UUID | None = Query(None),

@@ -9,6 +9,7 @@ from sqlalchemy import case, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.db.models.organization import Organization
 from app.db.models.watch import Watch, WatchAttemptStatus
 
 
@@ -75,12 +76,15 @@ async def list_own(db: AsyncSession, *, organization_id: UUID, user_id: UUID) ->
 
 
 async def agents_watching(db: AsyncSession, *, organization_id: UUID, now: datetime) -> set[UUID]:
-    """The agents somebody's active watch runs on here."""
+    """The agents somebody's active watch runs on here: none where watches are switched off."""
     result = await db.execute(
-        select(Watch.agent_id).where(
+        select(Watch.agent_id)
+        .join(Organization, Organization.id == Watch.organization_id)
+        .where(
             Watch.organization_id == organization_id,
             Watch.is_active.is_(True),
             or_(Watch.ends_at.is_(None), Watch.ends_at > now),
+            Organization.proactive_watches_enabled.is_(True),
         )
     )
     return {agent_id for agent_id in result.scalars() if agent_id is not None}

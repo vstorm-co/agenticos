@@ -30,10 +30,11 @@ Two things are versioned separately from this file and worth knowing about:
   budgets of the organization and of each agent. See [what the dashboard
   counts](docs/governance.md#what-the-dashboards-aggregates-show) and
   [Activity](docs/console.md#activity). (#4382, #4514)
-- **Activity** has three new filter choices. Under **Source**, **Platform work**
-  lists only that work, and **Started by a person** only the runs people started
-  themselves. Under **Status**, **Problems and partial answers** lists both
-  together. (#4513, #4515)
+- **Activity** has new filter choices. Under **Source**, **Platform work** lists
+  only that work, and **Started by a person** only the runs people started
+  themselves. Under **Surface**, **Watch check** and **Channel reply** take the
+  place of **Proactive**. Under **Status**, **Problems and partial answers**
+  lists both together. (#4513, #4515)
 - `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
   `include_background=false`, which leaves platform work out. The two lists then
   say how many runs that was and what they cost. The name of the exported file
@@ -50,10 +51,11 @@ Two things are versioned separately from this file and worth knowing about:
   the apps. (#4384, #4385, #4386)
 - A watch's check that read its source and found nothing is platform work too,
   so it no longer counts as use or fills the list in **Activity**. A check that
-  found something, failed or gave a partial answer counts as before, and so does
-  every check of a watch set to report each time. An agent's **Background** tab
-  still lists every check, and one that found nothing says **Nothing new**. The
-  morning briefing no longer counts such checks under **Overnight**. (#4514)
+  found something, could not report it, failed, gave a partial answer or left a
+  step to a person counts as before, and so does every check of a watch set to
+  report each time. An agent's **Background** tab still lists every check, and
+  one that found nothing says **Nothing new**. The morning briefing no longer
+  counts such checks under **Overnight**. (#4514)
 - Runs are no longer called "Proactive". **Activity** and the dashboard say what
   a run was: a **Watch check**, a **Channel reply** or **Platform work**. On the
   card **Where runs come from**, Teams, SMS, email, Discord, Matrix, Feishu,
@@ -210,7 +212,8 @@ Two things are versioned separately from this file and worth knowing about:
   times can go up or down. The total cost does not change, so a usage report can
   name a cost beside 0 runs. (#4383, #4384)
 - Watch checks that find nothing stop counting only from the upgrade on. Older
-  ones are not marked, so they stay in the list and in the counts. (#4514)
+  ones are not marked, so they stay in the list and in the counts. Only those
+  that ran on versions 1.15 to 1.49 count as platform work. (#4514)
 - Estimates of evals can be higher than before, because cheap platform work on
   the same model no longer lowers an agent's average. An eval that no longer
   fits the budget is refused. A suite, which runs evals on its own, skips a run
@@ -256,9 +259,14 @@ Two things are versioned separately from this file and worth knowing about:
   `platform_work` beside it. `source` takes `person` and `platform_work`.
   (#4513, #4514, #4515)
 - The rows of `by_surface` in `GET /stats/usage` and of `ratings_by_surface` in
-  `GET /stats/ratings/summary` have the new key `surface_name`, and there is one
-  row for each name. A surface such as `proactive` can therefore stand in more
-  than one row: add them up for its total. (#4513)
+  `GET /ratings/summary` and `GET /admin/ratings/summary` have the new key
+  `surface_name`, and there is one row for each name. A surface such as
+  `proactive` can therefore stand in more than one row: add them up for its
+  total. (#4513)
+- `GET /stats/usage` with `scope=org` has the new `agents_on_duty`: the agents
+  that somebody's active watch runs on, and **AgenticOS**. An agent whose checks
+  all found nothing has no row in `by_agent`, so do not call these agents idle.
+  (#4514)
 - `GET /runs?source=conversation` and `GET /runs/export?source=conversation`
   return fewer runs, because they leave platform work out, even where it waits
   for a person. Cases of a workflow step tried from now on are under

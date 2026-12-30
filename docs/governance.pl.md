@@ -1,5 +1,5 @@
 ---
-source_sha: "1941dc4de3e6"
+source_sha: "bf7e50998b9f"
 ---
 
 # Governance { #governance }
@@ -1178,22 +1178,24 @@ wchodzą do liczby runów, opóźnień ani osób:
   nic nie znalazło.
 
 Sprawdzenie nic nie znalazło, gdy odczytało swoje źródło, odpowiedziało w całości i nie
-zapisało nowego znaleziska. Sprawdzenie, które się nie udało, odpowiedziało tylko w części
-albo nie mogło dostarczyć raportu, pozostaje pracą agenta. Tak samo każde sprawdzenie
-obserwacji, która raportuje za każdym razem. Sprawdzenia sprzed tego rozróżnienia nie mają
-oznaczenia, więc wszystkie liczą się jako praca agenta.
+zapisało nowego znaleziska. Sprawdzenie, które się nie udało, odpowiedziało tylko w
+części, nie mogło dostarczyć raportu albo zostawiło krok człowiekowi, pozostaje pracą
+agenta. Tak samo każde sprawdzenie obserwacji, która raportuje za każdym razem.
+Sprawdzenia sprzed tego rozróżnienia nie mają oznaczenia. Liczą się jako praca agenta,
+poza tymi, które działały na wersjach od 1.15 do 1.49: te liczą się jako praca platformy.
 
 Jedno i drugie nadal kosztuje, więc `cost` nazywa każdą część: `model_usd` to praca
 agentów, dalej `eval_usd`, `authoring_usd`, `background_usd` za pracę platformy i
 `ingestion_usd`. Razem dają `period_usd`. `previous_period_usd` to ta sama suma dla
 poprzedniego okna.
 
-**Agenta też ocenia się po jego własnej pracy.** Praca platformy nie zmienia ani
-jego statusu w pasku bocznym czatu, ani tego, kiedy był ostatnio aktywny. Błąd w tej
-pracy nie oznacza agenta jako wymagającego uwagi, a [Popraw](authoring.md#what-it-reads)
-go nie czyta. Pomijają ją też szacunki liczone z ostatnich runów agenta. Jedyny wyjątek
-to run, który czeka na decyzję człowieka: widać go zawsze, niezależnie od tego, co go
-uruchomiło.
+**Agenta też ocenia się po jego własnej pracy.** Praca platformy nie zmienia ani jego
+statusu w pasku bocznym czatu, ani tego, kiedy był ostatnio aktywny. Sprawdzenie
+obserwacji jest tam jednak widoczne, dopóki trwa, bo dopiero po jego zakończeniu wiadomo,
+czy coś znalazło. Błąd w pracy platformy nie oznacza agenta jako wymagającego uwagi, a
+[Popraw](authoring.md#what-it-reads) go nie czyta. Pomijają ją też szacunki liczone z
+ostatnich runów agenta. Jedyny wyjątek to run, który czeka na decyzję człowieka: widać go
+zawsze, niezależnie od tego, co go uruchomiło.
 
 **Osoba jest aktywna, gdy sama użyła agenta**: w czacie, wiadomością na kanale,
 wywołaniem API albo uruchamiając workflow. Rutyna, obserwacja, kolumna tabeli i
@@ -1405,9 +1407,11 @@ stojących za nią runów, a trzy karty nie niosły żadnego linku — nie było
 uczciwego, na co można by je skierować.
 
 Karta o jednej osobie odsyła z `person=<id>&source=person`, bo liczy tylko to, co ta osoba
-uruchomiła sama. `status=attention` to lista z karty **Ostatnie niepowodzenia** (Recent
-failures): runy, które się nie udały albo zostały zatrzymane, i odpowiedzi częściowe. To
-wybór strony, więc API pytaj przez `status` i `partial=true`.
+uruchomiła sama. Karta o agencie odsyła z `agent=<id>`. To otwiera całą historię agenta,
+więc na liście są też runy, które zlecili mu inni agenci, choć karta ich nie liczy.
+`status=attention` to lista z karty **Ostatnie niepowodzenia** (Recent failures): runy,
+które się nie udały albo zostały zatrzymane, i odpowiedzi częściowe. To wybór strony, więc
+API pytaj przez `status` i `partial=true`.
 
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i

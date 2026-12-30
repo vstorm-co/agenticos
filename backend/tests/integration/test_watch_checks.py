@@ -119,9 +119,9 @@ async def test_agents_somebody_watches_with_and_the_starter_are_on_duty(
     )
     db.add(elsewhere)
     await db.flush()
-    starter, until_tomorrow, ended, paused, _unwatched = [
+    starter, until_tomorrow, ended, paused, deleted, _unwatched = [
         await _agent(db, world.org, world, slug)
-        for slug in (STARTER_SLUG, "until-tomorrow", "ended", "paused", "unwatched")
+        for slug in (STARTER_SLUG, "until-tomorrow", "ended", "paused", "deleted", "unwatched")
     ]
     foreign = await _agent(db, elsewhere, world, STARTER_SLUG)
     watch, now = await make_watch(db, world), datetime.now(UTC)
@@ -130,26 +130,30 @@ async def test_agents_somebody_watches_with_and_the_starter_are_on_duty(
         (until_tomorrow, {"ends_at": now + timedelta(days=1)}),
         (ended, {"ends_at": now - timedelta(days=1)}),
         (paused, {"is_active": False}),
+        (deleted, {"agent_id": None}),
         (foreign, {}),
     ):
         db.add(
             Watch(
                 organization_id=agent.organization_id,
                 user_id=world.user.id,
-                agent_id=agent.id,
                 connection_id=watch.connection_id,
                 approved_sources=watch.approved_sources,
                 title="Reviews",
                 instructions="Look for reviews",
                 interval_minutes=60,
                 next_run_at=now,
-                **fields,
+                **{"agent_id": agent.id, **fields},
             )
         )
     await db.flush()
 
     everybody = await StatsService(db).usage(world.ctx)
     mine = await StatsService(db).usage(world.ctx, scope="own")
+    world.org.proactive_watches_enabled = False
+    await db.flush()
+    switched_off = await StatsService(db).usage(world.ctx)
 
     assert everybody.agents_on_duty == sorted([world.agent.id, starter.id, until_tomorrow.id])
     assert mine.agents_on_duty is None
+    assert switched_off.agents_on_duty == [starter.id]

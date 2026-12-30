@@ -2035,6 +2035,12 @@ class TestStatsScopeIsDecidedInTheService:
         monkeypatch.setattr(
             "app.services.stats.member_repo.count_for_org", AsyncMock(return_value=0)
         )
+        monkeypatch.setattr(
+            "app.services.stats.watch_repo.agents_watching", AsyncMock(return_value=set())
+        )
+        monkeypatch.setattr(
+            "app.services.stats.agent_repo.get_by_slug", AsyncMock(return_value=None)
+        )
         # The window's cost is runs plus ingestion, so the second ledger is
         # stubbed alongside the first - otherwise a 500 from an unmocked query
         # would read as the gate refusing.

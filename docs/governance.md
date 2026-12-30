@@ -1106,9 +1106,11 @@ the counts, the latency and the people:
   nothing is platform work too.
 
 A check found nothing when it read its source, answered in full and recorded no new
-finding. A check that failed, gave a partial answer or could not deliver its report stays
-the agent's work, and so does every check of a watch that reports each time. Checks from
-before this distinction was added were not marked, so they all count as the agent's work.
+finding. A check that failed, gave a partial answer, could not deliver its report or left
+a step to a person stays the agent's work, and so does every check of a watch that reports
+each time. Checks from before this distinction was added were not marked. They count as
+the agent's work, except those that ran on versions 1.15 to 1.49, which count as platform
+work.
 
 Both kinds still cost money, so `cost` names every part: `model_usd` for the agents'
 work, `eval_usd`, `authoring_usd`, `background_usd` for platform work, and
@@ -1116,11 +1118,12 @@ work, `eval_usd`, `authoring_usd`, `background_usd` for platform work, and
 for the window before.
 
 **An agent is judged by its own work too.** Platform work changes neither its status in
-the chat sidebar nor when it was last active. A failure in that
-work does not mark the agent as needing attention, and
-[Improve](authoring.md#what-it-reads) does not read it. Estimates made from an agent's
-recent runs leave it out. The one exception is a run that waits for a person's decision:
-it always shows, whatever started it.
+the chat sidebar nor when it was last active. A watch's check does show there while it
+runs, because only its end tells whether it found something. A failure in platform work
+does not mark the agent as needing attention, and [Improve](authoring.md#what-it-reads)
+does not read it. Estimates made from an agent's recent runs leave it out. The one
+exception is a run that waits for a person's decision: it always shows, whatever started
+it.
 
 **A person counts as active when they used an agent themselves**: a chat, a channel
 message, an API call or a workflow they started. A routine, a watch, a table column
@@ -1319,7 +1322,9 @@ the dashboard that could reach the runs behind it and three cards carried no lin
 at all — there was nothing honest to point them at.
 
 A card about one person hands over with `person=<id>&source=person`, because it counts
-only what they started themselves. `status=attention` is what **Recent failures** lists:
+only what they started themselves. One about an agent hands over with `agent=<id>`. That
+opens the agent's whole history, so the runs other agents delegated to it are listed too,
+though the card does not count them. `status=attention` is what **Recent failures** lists:
 the runs that failed or were stopped, and the partial answers. It is a choice of the page,
 so ask the API with `status` and `partial=true`.
 
