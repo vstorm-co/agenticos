@@ -2884,6 +2884,14 @@ async def sum_cost_window(
     return Decimal(result or 0)
 
 
+def _tested_a_draft() -> ColumnElement[bool]:
+    """Whether a run tested an unpublished draft, which it froze in `test_spec`.
+
+    Every other run holds a JSON `null` there or nothing at all.
+    """
+    return func.jsonb_typeof(AgentRun.test_spec).is_not_distinct_from("object")
+
+
 async def usage_by_version(
     db: AsyncSession,
     *,
@@ -2907,8 +2915,10 @@ async def usage_by_version(
     across versions. Asked of one person, it counts only the runs they started.
     Leaves eval runs out: an eval of a draft is attributed to no version and would
     read as "version deleted", and an eval of a version is a test of it, not the use
-    of it this strip reports. An agent's own message in a watched channel runs on
-    instructions written for that turn, attributed to no version either.
+    of it this strip reports. A test of a draft in the Builder is left out for the
+    first reason; a test of a published version stays, also once that version is
+    deleted. An agent's own message in a watched channel runs on instructions written
+    for that turn, attributed to no version either.
     `avg_cost_usd` is safe here because it averages one agent's rows rather than
     summing a parent together with its children - unless an agent delegates to
     itself, which nothing in the product does and which would show up as one
@@ -2941,6 +2951,7 @@ async def usage_by_version(
             *conditions,
             _counted(where),
             AgentRun.surface_name != ProactiveWork.CHANNEL_REPLY.value,
+            ~_tested_a_draft(),
             AgentRun.agent_id == agent_id,
         )
         .group_by(AgentRun.agent_version_id, AgentVersion.version)

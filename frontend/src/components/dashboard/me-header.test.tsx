@@ -70,6 +70,15 @@ describe("the Me view's header", () => {
     );
   });
 
+  it("marks the last period's count, and not what waits now, while the next one loads", () => {
+    const usage = { total_runs: 73, pending_approvals: 1 };
+    useUsageStatsMock.mockReturnValue({ usage, isStale: true });
+    mount();
+
+    expect(screen.getByText(/73 times/).closest("[aria-busy='true']")).not.toBeNull();
+    expect(screen.getByText("1 action to approve").closest("[aria-busy='true']")).toBeNull();
+  });
+
   it("greets without a name, and describes the page until the usage answers", () => {
     user = null;
     useUsageStatsMock.mockReturnValue({ usage: null });

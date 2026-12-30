@@ -162,6 +162,7 @@ export function VoiceCaptions({
                       agentId={agent.id}
                       slug={agent.slug}
                       hasAvatar={agent.has_avatar}
+                      colorSlot={agent.avatar_color}
                       size="md"
                       thinking={turn.live}
                       className="h-full w-full border-0"

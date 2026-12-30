@@ -43,13 +43,16 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   );
   // Only a full answer can have left somebody out, so only then is the headcount
   // of the same window asked for.
-  const { usage } = useUsageStats(
+  const listIsFull = byUser.length >= MOST_PEOPLE;
+  const { usage, isStale: countIsStale } = useUsageStats(
     { from, to },
-    { scope: "org", enabled: maySee && byUser.length >= MOST_PEOPLE },
+    { scope: "org", enabled: maySee && listIsFull },
   );
-  const unlisted = usage
-    ? Math.max((usage.active_users?.active ?? 0) + (withoutUse?.people ?? 0) - byUser.length, 0)
-    : 0;
+  // A question that is not asked keeps the last window's answer for good.
+  const unlisted =
+    listIsFull && usage
+      ? Math.max((usage.active_users?.active ?? 0) + (withoutUse?.people ?? 0) - byUser.length, 0)
+      : 0;
 
   if (!maySee) return null;
   if (isLoading) return <LoadingState variant="pending" className="m-5" />;
@@ -115,7 +118,7 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   ];
 
   return (
-    <div {...heldFigures(isStale, "space-y-2 pb-4")}>
+    <div {...heldFigures(isStale || (listIsFull && countIsStale), "space-y-2 pb-4")}>
       <DataTable<PersonUsageRow>
         columns={columns}
         rows={byUser}

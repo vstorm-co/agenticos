@@ -590,6 +590,41 @@ async def test_a_version_is_compared_on_its_own_runs(db: AsyncSession) -> None:
     assert [(row[0], row[2]) for row in rows] == [(version.id, 1)]
 
 
+async def test_a_test_of_a_draft_is_not_a_deleted_version(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    kept, deleted = [
+        AgentVersion(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            agent_id=agent.id,
+            version=number,
+            spec={"name": "A"},
+        )
+        for number in (1, 2)
+    ]
+    db.add_all([kept, deleted])
+    await db.flush()
+    await _run(db, agent, owner, is_test=True, test_spec={"name": "A"})
+    await _run(db, agent, owner, agent_version_id=kept.id)
+
+    async def versions() -> list[tuple[uuid.UUID | None, int]]:
+        rows = await agent_run_repo.usage_by_version(
+            db, organization_id=org.id, agent_id=agent.id, start=START, end=END
+        )
+        return [(row[0], row[2]) for row in rows]
+
+    assert await versions() == [(kept.id, 1)]
+
+    await _run(db, agent, owner, agent_version_id=deleted.id, test_spec=None)
+    await _run(db, agent, owner, agent_version_id=deleted.id, is_test=True)
+    await db.delete(deleted)
+    await db.flush()
+
+    assert await versions() == [(None, 2), (kept.id, 1)]
+
+
 async def test_trying_a_steps_cases_costs_what_an_eval_does_and_is_nobodys_use(
     db: AsyncSession,
 ) -> None:

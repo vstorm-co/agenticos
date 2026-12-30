@@ -49,6 +49,7 @@ function renderWidget(dense = false, counted: Partial<UsageStats> = {}) {
         name: "E2E Journey msq2wtqe",
         status: "published",
         has_avatar: false,
+        avatar_color: 4,
       },
     ],
   });
@@ -131,6 +132,14 @@ describe("the agent adoption widget", () => {
     const face = container.querySelector("svg.h-full")!;
 
     expect(face.parentElement?.parentElement).toHaveClass("h-5", "w-5", "text-[11px]");
+  });
+
+  it("draws an agent in the colour chosen for it", () => {
+    const { container } = renderWidget();
+
+    expect(container.querySelector('[data-agent-avatar="a-2"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
   });
 
   it("gives two agents two faces, where their labels both truncate", () => {
