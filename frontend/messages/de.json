@@ -13681,6 +13681,7 @@
         "not_completed": "Ihre Prüfung wurde nicht erfolgreich abgeschlossen; prüfen Sie die Aktivität.",
         "budget_paused": "Ihre Prüfung hat ein Run-Limit erreicht; prüfen Sie die Aktivität und ihr Budget.",
         "delivery_unavailable": "Ihr Quell-Chat ist nicht verfügbar. Prüfen Sie ihr Zustellziel.",
+        "finding_not_saved": "Sie hat etwas gefunden, konnte es aber nicht speichern. Prüfen Sie ihre Quelle selbst.",
         "watch_auto_stopped": "Nach {failures, plural, one {# erfolglosen Prüfung} other {# erfolglosen Prüfungen}} automatisch pausiert. Prüfen Sie die Aktivität und setzen Sie sie fort, wenn sie bereit ist."
       },
       "capabilityRequested": "{requester} hat {capability} für {agent} angefragt: {reason}",

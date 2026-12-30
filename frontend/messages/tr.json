@@ -774,6 +774,7 @@
         "not_completed": "Kontrolü başarıyla tamamlanmadı; Etkinlik'i inceleyin.",
         "budget_paused": "Kontrolü bir run sınırına ulaştı; Etkinlik'i ve budget'ını inceleyin.",
         "delivery_unavailable": "Kaynak sohbeti kullanılamıyor. Teslim hedefini inceleyin.",
+        "finding_not_saved": "Bir şey buldu ama kaydedilemedi. Kaynağını kendiniz kontrol edin.",
         "watch_auto_stopped": "{failures, plural, one {# başarısız kontrolden} other {# başarısız kontrolden}} sonra otomatik olarak duraklatıldı. Etkinlik'i inceleyin ve hazır olduğunda sürdürün."
       },
       "capabilityRequested": "{requester}, {agent} için {capability} istedi: {reason}",

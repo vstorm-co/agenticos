@@ -13959,6 +13959,7 @@
         "not_completed": "A verificação não foi concluída com sucesso; revise a Atividade.",
         "budget_paused": "A verificação atingiu um limite de execuções; revise a Atividade e o orçamento dela.",
         "delivery_unavailable": "O chat de origem está indisponível. Revise o destino de entrega dela.",
+        "finding_not_saved": "Ela encontrou algo, mas não foi possível salvar. Verifique você mesmo a fonte dela.",
         "watch_auto_stopped": "Pausado automaticamente após {failures, plural, one {# verificação sem sucesso} other {# verificações sem sucesso}}. Revise a Atividade e retome quando estiver pronto."
       },
       "capabilityRequested": "{requester} pediu {capability} em {agent}: {reason}",

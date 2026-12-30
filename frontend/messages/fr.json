@@ -13373,6 +13373,7 @@
         "not_completed": "Sa vérification ne s’est pas terminée avec succès ; consultez Activité.",
         "budget_paused": "Sa vérification a atteint une limite de run ; consultez Activité et son budget.",
         "delivery_unavailable": "Son chat source est indisponible. Examinez sa destination de livraison.",
+        "finding_not_saved": "Elle a trouvé quelque chose, mais n’a pas pu l’enregistrer. Vérifiez vous-même sa source.",
         "watch_auto_stopped": "Mise en pause automatique après {failures, plural, one {# vérification échouée} other {# vérifications échouées}}. Consultez Activité et reprenez quand vous êtes prêt."
       },
       "capabilityRequested": "{requester} a demandé {capability} dans {agent} : {reason}",

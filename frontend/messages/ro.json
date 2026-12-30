@@ -13843,6 +13843,7 @@
         "not_completed": "Verificarea sa nu s-a finalizat cu succes; verifică Activitatea.",
         "budget_paused": "Verificarea sa a atins o limită de run; verifică Activitatea și budget-ul.",
         "delivery_unavailable": "Conversația sa sursă este indisponibilă. Verifică destinația de livrare.",
+        "finding_not_saved": "A găsit ceva, dar nu s-a putut salva. Verifică personal sursa sa.",
         "watch_auto_stopped": "Pusă în pauză automat după {failures, plural, one {# verificare nereușită} few {# verificări nereușite} other {# de verificări nereușite}}. Verifică Activitatea și reia când ești pregătit."
       },
       "capabilityRequested": "{requester} a solicitat capability {capability} în {agent}: {reason}",

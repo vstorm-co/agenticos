@@ -21,6 +21,7 @@ const ROUTINE_DETAILS = [
   "not_completed",
   "budget_paused",
   "delivery_unavailable",
+  "finding_not_saved",
   "watch_auto_stopped",
 ];
 

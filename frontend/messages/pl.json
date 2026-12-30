@@ -14950,6 +14950,7 @@
         "not_completed": "Jej sprawdzenie nie zakończyło się powodzeniem; przejrzyj Aktywność.",
         "budget_paused": "Jej sprawdzenie osiągnęło limit runu; przejrzyj Aktywność i jej budget.",
         "delivery_unavailable": "Jej czat źródłowy jest niedostępny. Przejrzyj miejsce dostarczania.",
+        "finding_not_saved": "Znalazła coś, ale nie udało się tego zapisać. Sprawdź jej źródło samodzielnie.",
         "watch_auto_stopped": "Wstrzymano automatycznie po {failures, plural, one {# nieudanym sprawdzeniu} other {# nieudanych sprawdzeniach}}. Przejrzyj Aktywność i wznów, gdy będzie gotowa."
       },
       "capabilityRequested": "{requester} prosi o {capability} w agencie {agent}: {reason}",
