@@ -290,6 +290,12 @@ export function ChatComposerMenu({
           event.preventDefault();
           panel.current?.focus({ preventScroll: true });
         }}
+        onCloseAutoFocus={(event) => {
+          // A row may have moved focus on, into a call's bar for one: it stays there.
+          const focused = document.activeElement;
+          if (focused !== document.body && !panel.current?.contains(focused))
+            event.preventDefault();
+        }}
         data-chat-popover
         aria-label={input("addToMessage")}
         side="bottom"
@@ -313,7 +319,9 @@ export function ChatComposerMenu({
               action={action}
               panel={action.panel}
               open={beside === action.key}
-              onOpenChange={(next) => setBeside(next ? action.key : null)}
+              // A menu on its way out can pass under a resting pointer: a panel opened
+              // then would take the focus from what the chosen row just opened.
+              onOpenChange={(next) => setBeside(next && open ? action.key : null)}
               onDone={() => {
                 setBeside(null);
                 setOpen(false);

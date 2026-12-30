@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Paperclip, Mic } from "lucide-react";
@@ -190,4 +190,39 @@ it("opens a row's own choices beside the menu, and closes both when one is made"
   await userEvent.click(screen.getByRole("button", { name: "Launch" }));
   expect(run).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("leaves focus where a chosen row put it, and opens nothing on its way out", async () => {
+  // A closing animation, which keeps the menu on the page after it is closed.
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+    const style = computed(element, pseudo);
+    const state = element.getAttribute("data-state");
+    if (state) Object.defineProperty(style, "animationName", { value: `menu-${state}` });
+    return style;
+  });
+  const call = () => screen.getByRole("textbox", { name: "Call" }).focus();
+  render(
+    <>
+      <input aria-label="Call" />
+      <ChatComposerMenu
+        actions={[
+          { key: "project", icon: Paperclip, label: "Project", panel: () => <p>Launch</p> },
+          { key: "call", icon: Mic, label: "Call agent", run: call },
+        ]}
+      />
+    </>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+  const project = screen.getByRole("button", { name: "Project" });
+  const menu = screen.getByRole("dialog", { name: "Add to message" });
+  fireEvent.click(screen.getByRole("button", { name: "Call agent" }));
+  fireEvent.pointerEnter(project, { pointerType: "mouse" });
+  expect(screen.queryByText("Launch")).toBeNull();
+  const done = new Event("animationend", { bubbles: true });
+  Object.defineProperty(done, "animationName", { value: "menu-closed" });
+  fireEvent(menu, done);
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(screen.getByRole("textbox", { name: "Call" })).toHaveFocus();
 });

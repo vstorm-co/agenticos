@@ -1,5 +1,5 @@
 ---
-source_sha: "c79d501ef8c9"
+source_sha: "ce0258ff47f5"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -110,7 +110,7 @@ Text in seinem Prompt.
 | **Bilder** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Unverändert gespeichert. Als `BinaryContent` an das LLM zur Bildanalyse gesendet. |
 | **TIFF** | image/tiff | .tiff, .tif | Unverändert gespeichert; erst beim Anzeigen für das Modell in PNG-Seite(n) umgewandelt, begrenzt durch `CHAT_TIFF_MAX_INLINE_PAGES`. Im Browser nicht inline dargestellt — als Download ausgeliefert. |
 | **PDF** | application/pdf | .pdf | Text über den konfigurierten PDF-Parser extrahiert. Als Kontext an den Prompt angehängt. |
-| **DOCX** | …wordprocessingml.document | .docx | Absätze über `python-docx` extrahiert. Als Kontext an den Prompt angehängt. |
+| **DOCX** | …wordprocessingml.document | .docx | Absätze und Tabellen, in Dokumentreihenfolge, über `python-docx`; jede Tabelle wird zu einer Markdown-Tabelle. Als Kontext an den Prompt angehängt. |
 | **DOC** | application/msword | .doc | Über einen verwalteten LibreOffice-Subprozess (`soffice`) in Text umgewandelt. Benötigt LibreOffice im Image; fehlt es, wird der Text als nicht verfügbar gemeldet. |
 | **Tabelle** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Jedes Blatt gelesen, benannt, Zeilen tabulatorgetrennt — `openpyxl` für OOXML, `xlrd` für das alte `.xls`, `odfpy` für `.ods`. Als Kontext an den Prompt angehängt. |
 | **Präsentation** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Text aus Formen, Tabellenzellen und Foliennotizen über `python-pptx` (`.pptx`) oder `odfpy` (`.odp`). Als Kontext an den Prompt angehängt. |
@@ -270,8 +270,10 @@ Bytes erreichen und einen ohne Workspace als gar nichts.
 
 **Einschränkungen.** Ein gescanntes PDF oder TIFF liefert ein Bild, keinen
 OCR-Text — der Chat-Pfad hat keine OCR (die Wissensdatenbank schon, über
-LiteParse). Tabellen in Office- und DOCX-Dateien werden zu tabulator- oder
-zeilengetrenntem Text abgeflacht. DOC benötigt LibreOffice im Image; ohne wird der
+LiteParse). Tabellen in Office-Dateien werden zu tabulator- oder
+zeilengetrenntem Text abgeflacht; eine DOCX-Tabelle wird zu einer Markdown-Tabelle,
+in der der Text einer verbundenen Zelle einmal steht und eine verschachtelte Tabelle
+innerhalb ihrer Zelle. DOC benötigt LibreOffice im Image; ohne wird der
 Text als nicht verfügbar gemeldet. Eingebettete Anhänge einer `.msg` werden nur
 namentlich aufgelistet, nicht extrahiert. Ein mehrseitiges TIFF zeigt dem Modell
 bis zu `CHAT_TIFF_MAX_INLINE_PAGES` Seiten; ein Agent mit Workspace öffnet den Rest
@@ -284,9 +286,10 @@ Parsen.** Ein PDF wird Seite für Seite geladen und stoppt an der Seite, die die
 Grenze überschreitet, oder nach 2.000 Seiten. Eine `.xlsx` liest ihre Zeilen als
 Stream, stoppt an der Zeile und liest höchstens eine Million Zellen, sodass ein Blatt, das einen riesigen leeren Bereich deklariert, nichts zusätzlich
 kostet, und eine Mappe, die diese Zahl stoppt, endet mit einem Hinweis darauf. DOCX,
-PPTX, ODT und ODP hören am Absatz oder an der Folie auf, Text zu extrahieren, aber
+PPTX, ODT und ODP hören am Absatz, an der Tabellenzeile oder an der Folie auf, Text zu extrahieren, aber
 ihre Bibliotheken entpacken und parsen zuerst die ganze Datei, innerhalb der
-Größengrenzen für Archive. Klartext, `.msg` und `.doc` werden ganz gelesen. Text,
+Größengrenzen für Archive, und eine DOCX liest höchstens 100.000 Tabellenzellen, mit demselben
+Hinweis, wenn diese Zahl sie stoppt. Klartext, `.msg` und `.doc` werden ganz gelesen. Text,
 der die Grenze überschreitet, endet mit einer Markierung, die sagt, dass der Rest des
 Dokuments weggelassen wurde.
 

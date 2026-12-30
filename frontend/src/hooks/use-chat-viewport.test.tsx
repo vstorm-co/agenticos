@@ -1103,6 +1103,28 @@ it("carries a sent message to the top, and gives way to a reader on the way", ()
   }
 });
 
+it("moves with something above a sent message that changes size on the way", () => {
+  useMotionStore.setState({ motion: "system" });
+  vi.useFakeTimers();
+  try {
+    bodyHeight = 1300;
+    const view = render(<Harness pending={false} />);
+    const scroll = view.getByTestId("scroll");
+    view.rerender(<Harness pending={false} messages={[old, sent]} sentTurnId="sent" />);
+    act(() => vi.advanceTimersByTime(100));
+    const travelled = scroll.scrollTop;
+    bodyHeight = 1340;
+    const row = view.container.querySelector<HTMLElement>('[data-message-id="sent"]')!;
+    row.getBoundingClientRect = () => new DOMRect(0, 1240 - scroll.scrollTop, 600, 60);
+    act(() => resized?.());
+    expect(scroll.scrollTop).toBe(travelled + 40);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(scroll.scrollTop).toBe(1216);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("stands the first message of a chat in its place at once", () => {
   useMotionStore.setState({ motion: "system" });
   bodyHeight = 1300;

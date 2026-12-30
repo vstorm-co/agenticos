@@ -365,6 +365,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
+- A voice call started from the **+** menu keeps the keyboard's focus in its bar.
 - An unread chat on a project's Home no longer washes the whole page blue: the
   halo of its small dot spread over everything around it.
 - Changing the Overview's view slides the tab marker and keeps the header still.

@@ -848,7 +848,7 @@ for (const platform of ["ios", "android"] as const) {
         const filters = page.getByRole("button", { name: /^Filters/ });
         await filters.scrollIntoViewIfNeeded();
         await expectTouchTarget(filters);
-        const sort = page.getByRole("button", { name: "Recently updated", exact: true });
+        const sort = page.getByRole("combobox", { name: "Sort", exact: true });
         await expect(filters).toHaveAttribute("aria-expanded", "false");
         await expect(sort).toBeHidden();
         await filters.tap();
