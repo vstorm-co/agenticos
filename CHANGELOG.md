@@ -148,9 +148,10 @@ Two things are versioned separately from this file and worth knowing about:
 - A watch on a built-in account, such as Gmail, Outlook or Slack, puts what it
   finds in the **Inbox**. Before, its agent had no way to report a finding, so
   you heard only from a watch set to report each time. (#4514)
-- The card **By version** in **Activity** no longer shows platform work and
-  automatic channel replies as a **Deleted version**. Its text now says that it
-  covers the chosen period, not "The last 30 days". (#4384, #4386)
+- The card **By version** in **Activity** no longer shows platform work,
+  automatic channel replies and tests of a draft as a **Deleted version**. Its
+  text now says that it covers the chosen period, not "The last 30 days".
+  (#4384, #4386, #4493)
 - In an agent's **Background** tab, an automatic reply in a channel is called
   **Channel reply** instead of **Watch check**. (#4386)
 - On the card **Where runs come from**, the bar **Workflow** opens exactly the
@@ -172,13 +173,18 @@ Two things are versioned separately from this file and worth knowing about:
 - Closing a run in **Activity** keeps the filters chosen while it was open, on
   the list and in the address. (#4406)
 - When you choose another period, the old figures are dimmed until the new ones
-  arrive in **Activity → Spend**, in **By version** in **Activity** and on seven
-  more dashboard cards, such as **Who is using it** and **When the work
-  happens**. (#4409, #4437)
+  arrive in **Activity → Spend**, in **By version** in **Activity** and on more
+  of the dashboard: on cards such as **Who is using it** and **When the work
+  happens**, on your own cards under **Me** and in the greeting there. After a
+  change of group, the card of a group that ran nothing no longer shows what the
+  last group cost. (#4409, #4437, #4495)
 - The dates above the table in **Activity → Spend** are right in every time
   zone. Before, one of them could be a day off. (#4421)
-- In **Activity → Spend**, the tables **By agent** and **Prompt cache** show
-  each agent's own picture or chosen colour. (#4432)
+- More places show an agent's own picture or the colour chosen for it:
+  **Activity → Spend**, an open run, the dashboard, a group's page,
+  **Documents**, the pages of channels and chat accounts, and in a chat the bar
+  beside the messages, the captions of a call and the panel of an app. (#4432,
+  #4496)
 - The column **Share** in **Activity → Spend**, a row's part of the cost, was
   translated in eleven languages as if it were about sharing something. That is
   corrected, and so are four more labels in Ukrainian, a sentence in Traditional
