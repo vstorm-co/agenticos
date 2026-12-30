@@ -49,9 +49,10 @@ export function EvalRunCard({ run, agentName }: { run: EvalRun; agentName?: stri
         aria-label={t("card.open", { dataset: run.dataset_name, when })}
         className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
       />
-      <div className="pointer-events-none flex items-center gap-3">
+      {/* A phone gives the verdict its own line, so the names stay readable. */}
+      <div className="pointer-events-none flex items-center gap-3 max-sm:flex-wrap">
         <AgentFace agentId={run.agent_id} className="size-10" />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.25rem)]">
           <span className="text-foreground block truncate font-semibold">
             {agentName ?? run.dataset_name}
           </span>
