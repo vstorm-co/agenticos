@@ -214,9 +214,7 @@ export function useWorkflowRun(runId: string) {
     queryKey: qk.workflows.runNodes(runId),
     queryFn: () => listWorkflowRunNodes(runId),
     refetchInterval: (query) =>
-      live(run.data) || stillSettling(run.data, query.state.data?.items)
-        ? LIVE_POLL_MS
-        : false,
+      live(run.data) || stillSettling(run.data, query.state.data?.items) ? LIVE_POLL_MS : false,
   });
   const files = useQuery({
     enabled: runId !== "",
