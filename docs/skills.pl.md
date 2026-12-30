@@ -1,5 +1,5 @@
 ---
-source_sha: "f9d41a48f8ff"
+source_sha: "d1844566b0bb"
 ---
 
 # Skille { #skills }
@@ -58,7 +58,7 @@ Gdy dodajesz pliki w oknie **Nowy skill** (New skill), konsola wysyła instrukcj
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 
-W **Skills → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
+W **Skills → ⋯ → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
 
 Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 100 MiB na plik, 100 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
 
@@ -75,7 +75,7 @@ Forki i Check zachowują frontmatter. Catch-up łączy rozłączne zmiany metada
 
 ## Podążanie za publicznym repozytorium GitHuba { #following-github }
 
-**Skills → Importuj z GitHuba** przyjmuje adres publicznego repozytorium na github.com
+**Skills → ⋯ → Importuj z GitHuba** przyjmuje adres publicznego repozytorium na github.com
 i, jeśli ją podasz, gałąź; w przeciwnym razie czyta gałąź domyślną. Wypisuje znalezione
 skille z nazwą, opisem i plikami oraz commit, z którego je odczytano. Wybierz te, które
 chcesz: nic nie jest zaznaczone z góry, a skill dodany do repozytorium później nie

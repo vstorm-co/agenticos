@@ -275,8 +275,8 @@ beforeEach(() => {
 describe("importing from GitHub", () => {
   async function openImport() {
     render(<SkillsPage />, { wrapper });
-    const [button] = await screen.findAllByRole("button", { name: "Import from GitHub" });
-    await userEvent.click(button!);
+    await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import from GitHub" }));
     return screen.findByRole("dialog", { name: "Import from GitHub" });
   }
 
@@ -457,7 +457,7 @@ describe("importing from GitHub", () => {
     render(<SkillsPage />, { wrapper });
 
     await screen.findByText("You cannot see this organization's skills");
-    expect(screen.queryByRole("button", { name: "Import from GitHub" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
   });
 });
 

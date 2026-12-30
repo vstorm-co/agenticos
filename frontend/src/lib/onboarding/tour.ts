@@ -870,15 +870,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-import",
     page: ROUTES.SKILLS,
     target: "skills-import",
-    activate: "page-secondary-actions",
     permission: Perm.skillsCreate,
+    optional: true,
   },
   {
     id: "skills-github",
     page: ROUTES.SKILLS,
-    target: "skills-github",
-    activate: "page-secondary-actions",
+    target: "skills-import",
     permission: Perm.skillsCreate,
+    optional: true,
   },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.

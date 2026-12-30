@@ -273,6 +273,7 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
             .filter(Boolean)
             .join(" · ")}
         </p>
+        <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
       </div>
       {kb.description && (
         <ResourceCardDescription className="pointer-events-none mt-3 line-clamp-2">
@@ -285,7 +286,6 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
         ) : (
           <span className="flex-1" />
         )}
-        <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
         {/* Above the card's link: the next step after filling a base (#2075). */}
         {canAdd && (
           <AddToAgent

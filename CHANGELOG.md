@@ -99,6 +99,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- **Skills** keeps its two imports in the **⋯** menu, beside **Skill gallery** and
+  **New skill**. A knowledge base's card names the agents that use it in full width.
 - **Datasets** are quieter. A card shows its last result, or how many cases it holds,
   once. A dataset's page has one row of tabs - Cases, Test runs, Review answers, Key
   coverage and Settings - and its table leaves out the source and tags when every

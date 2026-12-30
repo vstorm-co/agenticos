@@ -52,7 +52,7 @@ When you attach files in **New skill**, the console sends the instructions and f
 
 ## Import a complete skill package { #importing-a-package }
 
-In **Skills → Import package**, choose a folder or a ZIP containing a root `SKILL.md`, optionally inside one enclosing folder. The preview shows the skill name, description, resource paths, binary/text formats and byte totals. **Import skill** creates a private skill and its complete immutable first version; an existing name is refused rather than overwritten. Preview creates no rows. Applying reparses the original bytes and verifies the preview fingerprint.
+In **Skills → ⋯ → Import package**, choose a folder or a ZIP containing a root `SKILL.md`, optionally inside one enclosing folder. The preview shows the skill name, description, resource paths, binary/text formats and byte totals. **Import skill** creates a private skill and its complete immutable first version; an existing name is refused rather than overwritten. Preview creates no rows. Applying reparses the original bytes and verifies the preview fingerprint.
 
 The package may contain scripts, reference documents, images and binary templates. Import only stores files: it never executes scripts or tests, downloads dependencies or installs packages. Limits are 100 MiB per file, 100 MiB per package and 1,024 members; ZIP limits apply before and after decompression. Traversal, absolute paths, links, special files, duplicates and unsupported/encrypted archives are refused.
 
@@ -70,7 +70,7 @@ Fork and Check snapshots retain frontmatter. Catch-up merges unchanged or disjoi
 
 ## Follow a public GitHub repository { #following-github }
 
-**Skills → Import from GitHub** takes the address of a public repository on
+**Skills → ⋯ → Import from GitHub** takes the address of a public repository on
 github.com and, if you name one, a branch; otherwise it reads the default branch. It
 lists the skills it finds with their name, description and files, and the commit it
 read them at. Choose the ones you want: nothing is chosen for you, and a skill added

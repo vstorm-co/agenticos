@@ -1,5 +1,5 @@
 ---
-source_sha: "f9d41a48f8ff"
+source_sha: "d1844566b0bb"
 ---
 
 # Skills { #skills }
@@ -59,7 +59,7 @@ Al adjuntar archivos en **New skill**, la consola envía las instrucciones y los
 
 ## Importar un paquete de habilidad completo { #importing-a-package }
 
-En **Skills → Importar paquete**, elige una carpeta o ZIP con un `SKILL.md` raíz, opcionalmente dentro de una carpeta envolvente. La vista previa muestra nombre, descripción, rutas, formatos binarios/de texto y bytes. Importar crea una habilidad privada con su primera versión inmutable completa. Un nombre existente se rechaza sin sobrescribir. La vista previa no crea filas; aplicar vuelve a validar los bytes originales y la huella revisada.
+En **Skills → ⋯ → Importar paquete**, elige una carpeta o ZIP con un `SKILL.md` raíz, opcionalmente dentro de una carpeta envolvente. La vista previa muestra nombre, descripción, rutas, formatos binarios/de texto y bytes. Importar crea una habilidad privada con su primera versión inmutable completa. Un nombre existente se rechaza sin sobrescribir. La vista previa no crea filas; aplicar vuelve a validar los bytes originales y la huella revisada.
 
 Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Importar nunca ejecuta scripts o pruebas ni descarga o instala dependencias. Límites: 100 MiB por archivo, 100 MiB por paquete y 1.024 entradas; ZIP también tras descomprimir. Se rechazan traversal, rutas absolutas, enlaces, archivos especiales, duplicados y archivos cifrados o no compatibles.
 
@@ -77,7 +77,7 @@ Forks y Checks conservan frontmatter. Catch-up combina cambios separados, pero r
 
 ## Seguir un repositorio público de GitHub { #following-github }
 
-**Skills → Import from GitHub** recibe la dirección de un repositorio público de
+**Skills → ⋯ → Import from GitHub** recibe la dirección de un repositorio público de
 github.com y, si la indicas, una rama; si no, lee la rama por defecto. Lista los skills
 que encuentra con su nombre, descripción y archivos, y el commit en el que los leyó.
 Elige los que quieras: nada viene elegido, y un skill añadido más tarde al repositorio no

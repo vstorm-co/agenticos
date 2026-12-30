@@ -5,12 +5,20 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { FILTER_CONTROL } from "@/components/ui/control-styles";
 
 import { useState } from "react";
-import { BookOpen, ChevronDown, Library, ListFilter, Lock, Plus } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  FolderGit2,
+  Library,
+  ListFilter,
+  Lock,
+  Plus,
+  Upload,
+} from "lucide-react";
 
 import { ListFilters } from "@/components/ui/list-filters";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProposedChanges } from "@/components/skills/proposed-changes";
-import { BrandIcon } from "@/components/icons/brand-icon";
 import { ImportGitHubDialog } from "@/components/skills/import-github-dialog";
 import { ImportSkillPackageDialog } from "@/components/skills/import-skill-package-dialog";
 import { CreateSkillDialog } from "@/components/skills/create-skill-dialog";
@@ -113,25 +121,27 @@ export default function SkillsPage() {
       description={t("skillKnowHowWritten")}
       secondaryActions={
         canCreate ? (
-          <>
-            <Button variant="outline" data-tour="skills-import" onClick={() => setImportOpen(true)}>
-              {tPackage("title")}
-            </Button>
-            <Button variant="outline" data-tour="skills-github" onClick={() => setGitHubOpen(true)}>
-              <BrandIcon name="github" mono className="h-4 w-4" />
-              {tGitHub("import")}
-            </Button>
-            <Button
-              variant="outline"
-              data-tour="skills-gallery"
-              onClick={() => setGalleryOpen(true)}
-            >
-              <Library className="h-4 w-4" />
-              {tGallery("browse")}
-            </Button>
-          </>
+          <Button variant="outline" data-tour="skills-gallery" onClick={() => setGalleryOpen(true)}>
+            <Library className="h-4 w-4" />
+            {tGallery("browse")}
+          </Button>
         ) : undefined
       }
+      menu={[
+        canCreate && {
+          kind: "item",
+          icon: Upload,
+          label: tPackage("title"),
+          onSelect: () => setImportOpen(true),
+        },
+        canCreate && {
+          kind: "item",
+          icon: FolderGit2,
+          label: tGitHub("import"),
+          onSelect: () => setGitHubOpen(true),
+        },
+      ]}
+      menuTour="skills-import"
       actions={
         canCreate ? (
           <Button data-phone-create data-tour="skills-new" onClick={() => setCreateOpen(true)}>
