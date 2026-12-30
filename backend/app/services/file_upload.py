@@ -284,10 +284,13 @@ class _DocxReader:
 
         Cells are taken as the file stores them: `row.cells` repeats a merged cell in
         every position it spans and builds a list as long as the span the file claims.
-        A row costs at least one cell of the budget, since a file can hold rows of none.
+        A table costs one cell of the budget and a row at least one, since a file can
+        hold tables of no rows and rows of no cells. A row in which the budget runs out
+        ends at the cell that spent it.
         """
         from docx.table import _Cell
 
+        self._cells_left -= 1
         for row in table.rows:
             cells = row._tr.tc_lst
             self._cells_left -= max(len(cells), 1)
@@ -298,6 +301,8 @@ class _DocxReader:
             texts = [""] * min(before, _DOCX_MAX_COLUMNS)
             for tc in cells:
                 texts.append("" if _docx_continues_merge(tc) else self._cell_text(_Cell(tc, table)))
+                if self.capped:
+                    break
                 span = _docx_number(tc, ("w:tcPr", "w:gridSpan"), 1)
                 texts += [""] * min(span - 1, _DOCX_MAX_COLUMNS - len(texts))
             texts += [""] * min(after, _DOCX_MAX_COLUMNS - len(texts))
@@ -324,6 +329,8 @@ class _DocxReader:
                         texts.pop()
                     rows.append(" / ".join(texts))
                 parts.append("; ".join(rows))
+                if self.capped:
+                    break
             else:
                 parts.append(" ".join(block.text.split()))
         return " ".join(filter(None, parts))

@@ -696,6 +696,37 @@ class TestDocxTables:
         assert text == "Before\n\n" + fu.DOCX_CELLS_CUT_MARKER.format(cells=20)
         assert len(reads) < 30
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("nested", [False, True])
+    async def test_tables_without_rows_spend_the_cell_budget(
+        self, monkeypatch: pytest.MonkeyPatch, nested: bool
+    ):
+        monkeypatch.setattr(fu, "_DOCX_MAX_CELLS", 20)
+        document = self._document()
+        document.add_paragraph("Before")
+        parent = self._table(document, [[""]]).cell(0, 0) if nested else document
+        for _ in range(30):
+            parent.add_table(0, 1)
+        document.add_paragraph("never read")
+
+        text = await fu.DocumentText().parse_content(self._bytes(document), "docx")
+
+        assert text == "Before\n\n" + fu.DOCX_CELLS_CUT_MARKER.format(cells=20)
+
+    @pytest.mark.security
+    async def test_nothing_after_a_nested_table_that_spent_the_budget_is_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(fu, "_DOCX_MAX_CELLS", 4)
+        document = self._document()
+        table = self._table(document, [["kept", "later cell"], ["later row", ""]])
+        self._table(table.cell(0, 0), [[""]] * 3)
+        table.cell(0, 0).add_paragraph("later paragraph")
+
+        text = await fu.DocumentText().parse_content(self._bytes(document), "docx")
+
+        assert text == "| kept |\n|---|\n\n" + fu.DOCX_CELLS_CUT_MARKER.format(cells=4)
+
     async def test_text_past_the_limit_is_not_blamed_on_the_cell_cap(
         self, monkeypatch: pytest.MonkeyPatch
     ):
