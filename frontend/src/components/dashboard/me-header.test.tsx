@@ -80,6 +80,7 @@ describe("the Me view's header", () => {
   it("marks the last period's count, and not what waits now, while the next one loads", () => {
     const usage = { total_runs: 73, pending_approvals: 1 };
     useUsageStatsMock.mockReturnValue({ usage, isStale: true });
+    others.value = { ...NOTHING, approvals: 1, decidesAll: true };
     mount();
 
     expect(screen.getByText(/73 times/).closest("[aria-busy='true']")).not.toBeNull();
@@ -148,7 +149,7 @@ describe("the Me view's header", () => {
     useUsageStatsMock.mockReturnValue({ usage: { total_runs: 3, pending_approvals: 1 } });
     mount();
 
-    expect(screen.getByText(/3 times/).parentElement).toHaveTextContent(
+    expect(screen.getByText(/3 times/).parentElement?.parentElement).toHaveTextContent(
       /in this period\. 1 of your runs is waiting on someone's decision\.$/,
     );
     expect(screen.queryByText(/to approve/)).toBeNull();
@@ -159,7 +160,7 @@ describe("the Me view's header", () => {
     others.value = { ...NOTHING, questions: 1 };
     mount();
 
-    expect(screen.getByText(/3 times/).parentElement).toHaveTextContent(
+    expect(screen.getByText(/3 times/).parentElement?.parentElement).toHaveTextContent(
       /You have 1 question to answer\. 2 of your runs are waiting on someone's decision\.$/,
     );
   });
