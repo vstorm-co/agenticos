@@ -952,18 +952,73 @@ class TestASchemaTooLongToRead:
         [{"anyOf": [{} for _ in range(5_000)]}, _holding_itself(), _holding_itself(default={})],
         ids=["shapes", "itself", "defaults"],
     )
-    def test_a_server_cannot_make_a_save_or_a_call_slow(self, schema: dict[str, Any]) -> None:
+    def test_the_largest_rule_does_not_read_a_schema_made_to_be_slow_whole(
+        self, schema: dict[str, Any]
+    ) -> None:
         paths = [".".join(["a"] * 9 + [f"x{number}"]) for number in range(100)]
         when = [_condition("matches", "x", on=paths[at : at + 10]) for at in range(0, 100, 10)]
-        rule = _rule(*when)
-        rules = [RuleInForce(rule)] * 200
-        started = time.perf_counter()
+        rule = RuleInForce(_rule(*when))
+        args = {"a": [{}] * 100}
 
-        argument_problems(rule.when, schema)
-        arguments_unchecked(rule.when, schema)
-        applying(rules, ToolSource("platform"), "send", {"a": [{}] * 100}, parameters=schema)
+        assert argument_problems(rule.rule.when, schema) == []
+        assert arguments_unchecked(rule.rule.when, schema)
+        assert applying([rule], ToolSource("platform"), "send", args, parameters=schema) == [rule]
 
-        assert time.perf_counter() - started < 5
+    @pytest.mark.parametrize("decision", ["ask", "deny"])
+    @pytest.mark.parametrize(
+        ("shape", "value", "condition"),
+        [
+            ({"type": "array", "default": [""] * 600}, None, _condition("matches", "x", on="a")),
+            ({"type": "array"}, [""] * 600, _condition("matches", "x", on="a")),
+            (
+                {
+                    "type": "array",
+                    "items": {"anyOf": [{"properties": {"b": {"default": {}}}} for _ in range(20)]},
+                },
+                [{}] * 40,
+                _condition("matches", "x", on="a.b.c"),
+            ),
+            ({"type": "string"}, "a" * 15_000, _condition("matches", "x", on="a")),
+            (
+                {"type": "string"},
+                "a" * 1_500,
+                _condition("matches", *(f"x{number}" for number in range(50)), on="a"),
+            ),
+            (
+                {"type": "string"},
+                "ann@acme.com, " * 500,
+                _condition("emails_outside", "acme.com", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "ann@acme.com, " * 250,
+                _condition("emails_outside", "acme.com", *(f"d{n}.com" for n in range(49)), on="a"),
+            ),
+        ],
+        ids=["default", "list", "defaults", "text", "patterns", "addresses", "domains"],
+    )
+    def test_what_is_read_and_compared_counts_every_time(
+        self,
+        shape: dict[str, Any],
+        value: object,
+        condition: dict[str, Any],
+        decision: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        schema = {"type": "object", "properties": {"a": shape}}
+
+        assert not _acts(condition, {"a": value}, schema=schema, decision=decision)
+
+        monkeypatch.setattr("app.agents.tool_rules.MAX_RULE_WORK", 500)
+        assert _acts(condition, {"a": value}, schema=schema, decision=decision)
+
+    def test_a_long_list_of_types_counts_for_every_argument(self) -> None:
+        schema = {"type": ["object"] + ["x"] * (MAX_RULE_WORK // 3), "additionalProperties": True}
+        once = _condition("matches", "x", on="a")
+        twice = _condition("matches", "x", on=["a", "b"])
+
+        assert not _acts(once, {"a": "y"}, schema=schema)
+        assert _acts(twice, {"a": "y", "b": "y"}, schema=schema)
 
 
 class TestTheShape:

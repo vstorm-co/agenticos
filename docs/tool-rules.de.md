@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "eaef22076553"
+source_sha: "b02818b0846f"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -83,7 +83,8 @@ In einem Muster ist nur `*` besonders und steht für beliebigen Text.
 
 Kann AgenticOS nicht feststellen, ob eine Bedingung zutrifft, greift die Regel. Das gilt
 auch für eine Nachricht ohne Empfänger bei `emails_outside`: Eine Antwort kann ihre
-Empfänger aus dem Thread übernehmen.
+Empfänger aus dem Thread übernehmen. Es gilt ebenso für einen Aufruf, bei dem zu viel zu
+vergleichen ist, etwa ein langer Text und viele Muster.
 
 !!! warning "Um Adressen zu begrenzen, nennen Sie die erlaubten"
 

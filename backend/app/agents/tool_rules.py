@@ -19,6 +19,7 @@ import re
 import unicodedata
 from collections import deque
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import cached_property, lru_cache
@@ -54,8 +55,8 @@ and characters of the list."""
 
 MAX_RULE_WORK = 20_000
 MAX_RULES_WORK = 1_000_000
-"""How much of a tool's schema is read to check one rule, and to check all of them together.
-Past that nothing about an argument can be told."""
+"""How much is read and compared to check one rule, and to check all of them together: parts
+of the tool's schema, values and their characters. Past that nothing can be told."""
 
 MAX_LISTED_VALUES = 2_000
 """How many characters the values of one argument may have together to be listed."""
@@ -427,16 +428,17 @@ def argument_problems(
     """The arguments a tool does not have or that hold no text, as `(field, message)`."""
     schema = _Schema(parameters, limit)
     problems: list[tuple[str, str]] = []
-    for at, condition in enumerate(when):
-        for index, argument in enumerate(condition.arguments):
-            shape = _Argument(argument, schema).shape
-            if shape == "missing":
-                message = f"The tool has no argument called {argument}."
-            elif shape == "not_text":
-                message = f"{argument} holds no text, so a rule cannot compare it."
-            else:
-                continue
-            problems.append((f"when.{at}.arguments.{index}", message))
+    with suppress(_SpentError):
+        for at, condition in enumerate(when):
+            for index, argument in enumerate(condition.arguments):
+                shape = _Argument(argument, schema).shape
+                if shape == "missing":
+                    message = f"The tool has no argument called {argument}."
+                elif shape == "not_text":
+                    message = f"{argument} holds no text, so a rule cannot compare it."
+                else:
+                    continue
+                problems.append((f"when.{at}.arguments.{index}", message))
     return problems
 
 
@@ -448,11 +450,14 @@ def arguments_unchecked(
     Nothing describes the argument, or the schema is too long to read.
     """
     schema = _Schema(parameters, limit)
-    return any(
-        _Argument(argument, schema).shape == "unchecked"
-        for condition in when
-        for argument in condition.arguments
-    )
+    try:
+        return any(
+            _Argument(argument, schema).shape == "unchecked"
+            for condition in when
+            for argument in condition.arguments
+        )
+    except _SpentError:
+        return True
 
 
 class ToolArgument(NamedTuple):
@@ -585,7 +590,10 @@ def _listed_values(schemas: Sequence[JsonSchema]) -> tuple[str, ...] | None:
 
 
 def _applies(rule: ToolRule, args: Mapping[str, object] | None, schema: _Schema) -> bool:
-    return all(_holds(condition, args, schema) is not False for condition in rule.when)
+    try:
+        return all(_holds(condition, args, schema) is not False for condition in rule.when)
+    except _SpentError:
+        return True
 
 
 def _holds(
@@ -606,6 +614,7 @@ def _holds(
         unread = unread or incomplete
         for value in values:
             found = True
+            schema.work.spend(_effort(condition, value))
             answer = _test(condition, value)
             if answer:
                 return True
@@ -613,6 +622,16 @@ def _holds(
     if unread or (not found and condition.test != "matches"):
         return None
     return False
+
+
+def _effort(condition: ToolRuleCondition, value: str) -> int:
+    """What `_test` takes, in about the time that one part of a schema takes to read.
+
+    A pattern reads the whole value again. A domain is compared with each address in it.
+    """
+    if condition.test == "emails_outside":
+        return (1 + len(value) // 20) * (1 + len(condition.values) // 25)
+    return len(condition.values) * (1 + len(value) // 100)
 
 
 def _test(condition: ToolRuleCondition, value: str) -> bool | None:
@@ -782,31 +801,26 @@ class _Argument:
         self._parts = path.split(".")
         ends = len(self._parts)
         self._known = bool(schema.root)
-        self._too_long = False
+        self._work = schema.work
         self._declared = [False] * ends
         self._described = [True] + [False] * ends
         self._open = [False] * ends
         self._defaults: dict[tuple[int, int], list[object]] = {}
         self._schemas: list[list[JsonSchema]] = [[] for _ in range(ends + 1)]
         if self._known:
-            try:
-                self._resolve(schema)
-            except _SpentError:
-                self._too_long = True
-
-    def _resolve(self, schema: _Schema) -> None:
-        self._schemas[0] = schema.outermost
-        for end in range(1, len(self._parts) + 1):
-            seen: set[int] = set()
-            for start in range(end):
-                schema.work.spend(len(self._schemas[start]))
-                self._schemas[end] += schema.variants(self._describe(start, end), seen)
+            self._schemas[0] = schema.outermost
+            for end in range(1, ends + 1):
+                seen: set[int] = set()
+                for start in range(end):
+                    self._schemas[end] += schema.variants(self._describe(start, end), seen)
 
     def _describe(self, start: int, end: int) -> list[object]:
         """Note what the schemas at `start` say about the key up to `end`; give its schemas."""
         key = self._key(start, end)
         reached: list[object] = []
         for schema in self._schemas[start]:
+            kinds = schema.get("type")
+            self._work.spend(1 + (len(kinds) if isinstance(kinds, list) else 0))
             properties = schema.get("properties")
             extra = schema.get("additionalProperties")
             if isinstance(properties, Mapping) and key in properties:
@@ -831,7 +845,7 @@ class _Argument:
     @property
     def shape(self) -> _Shape:
         """What the schema says the argument holds."""
-        if not self._known or self._too_long:
+        if not self._known:
             return "unchecked"
         reached = self._schemas[-1]
         if not reached:
@@ -842,8 +856,6 @@ class _Argument:
 
     def read(self, args: Mapping[str, object]) -> tuple[list[str], bool]:
         """The argument's texts in one call, and whether something in it could not be read."""
-        if self._too_long:
-            return [], True
         texts: list[str] = []
         unread = False
         seen = size = 0
@@ -856,12 +868,15 @@ class _Argument:
             if _blank(value):
                 continue
             if isinstance(value, list):
+                self._work.spend(len(value))
                 pending.extend((at, item) for item in value)
             elif at < len(self._parts):
                 inner = self._within(at, value)
                 unread = unread or inner is None
+                self._work.spend(len(inner or ()))
                 pending.extend(inner or ())
             elif isinstance(value, str) and len(value) <= MAX_VALUE_CHARS:
+                self._work.spend(len(value) // 20)
                 size += len(value)
                 if size > MAX_TEXT_CHARS:
                     return texts, True
