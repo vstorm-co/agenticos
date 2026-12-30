@@ -27,8 +27,7 @@ function runsOf(person: PersonUsageRow, from: string, to: string): string {
   const agentsWorked = person.runs > 0 || Number(person.cost_usd) > 0;
   return runsHref({
     period: customPeriod(from, to),
-    filters: { userId: person.user_id, ...(agentsWorked ? { source: "conversation" } : {}) },
-    ...(agentsWorked ? {} : { background: "show" }),
+    filters: { userId: person.user_id, source: agentsWorked ? "conversation" : "platform_work" },
   });
 }
 

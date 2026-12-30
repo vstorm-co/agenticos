@@ -140,7 +140,7 @@ describe("a person's name", () => {
     ["their own use", person("u1", "1.10", "0.30"), "person=u1&source=conversation"],
     ["work done in their name", person("u1", "1.10", "0", 0), "person=u1&source=conversation"],
     ["a run on a free model", person("u1", "0"), "person=u1&source=conversation"],
-    ["platform work alone", person("u1", "0", "0.30", 0), "person=u1&background=show"],
+    ["platform work alone", person("u1", "0", "0.30", 0), "person=u1&source=platform_work"],
   ])("opens the runs behind the row: %s", async (_what, row, asked) => {
     serve({ [JULY.from]: { people: [row], bill: {} } });
     render(table()(JULY));
