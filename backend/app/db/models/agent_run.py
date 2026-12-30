@@ -543,8 +543,9 @@ class AgentRun(Base, TimestampMixin):
     A channel reply names the member who turned that on only as a stand-in. The marker
     says so rather than `exposure_id`, which deleting the channel's binding clears; the
     check whether to answer at all carries the marker too, and a role. A run delegated
-    by a channel reply keeps the marker, and the platform's own work never delegates, so
-    any other delegated run here came from a watch.
+    by a channel reply keeps the marker. Neither the platform's work nor a watch ever
+    delegates, so any other delegated run here is an agent's own work and is not called
+    the platform's.
     """
     status: Mapped[str] = mapped_column(
         String(24), nullable=False, default=RunStatus.RUNNING.value, index=True
