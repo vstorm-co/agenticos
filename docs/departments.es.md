@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "450148545321"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -151,6 +151,11 @@ por miembro y agent. La tarjeta **Spend by department** del dashboard muestra el
 mes de cada departamento. Ambas requieren `runs:view`; el responsable de un
 departamento también puede descargar su CSV desde
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
+
+El número de runs, en la página y en el archivo, no incluye el
+[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). Su coste
+sí está en el importe, porque el budget lo cuenta. Las rutinas y los seguimientos no
+están ni en el número ni en el importe, porque el budget no los limita.
 
 ## Qué tan bien se responde a su gente { #how-well-its-people-are-answered }
 

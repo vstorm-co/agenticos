@@ -2,7 +2,7 @@
 
 import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -24,6 +24,7 @@ import {
   useRuns,
   useSpend,
   useUrlState,
+  useUrlValue,
   useWorkflowApprovalHistory,
   useWorkflowApprovals,
 } from "@/hooks";
@@ -109,33 +110,24 @@ export default function RunsPage() {
   // The page's one window, shared by the figures, all tabs and the
   // exports - the same `?period=` vocabulary the dashboard round-trips, so a
   // narrowed view survives a reload and travels in a pasted link.
-  const [period, setPeriod] = useState<Period>(() => parsePeriodParam(searchParams.get("period")));
-  const changePeriod = (next: Period) => {
-    setPeriod(next);
-    setUrlParam("period", formatPeriodParam(next));
-  };
+  const [periodParam, changePeriodParam] = useUrlState("period");
+  const period = useMemo(() => parsePeriodParam(periodParam), [periodParam]);
+  const changePeriod = (next: Period) => changePeriodParam(formatPeriodParam(next));
   // Every narrowing the run history offers, mirrored into the URL like the
   // window above it. It is the page's rather than the tab's for the reason
   // `agent` and `run` are: a component that reaches for the URL itself can only
   // be used on the page whose URL it knows. And it is in the URL at all so that
   // a card counting one slice can link to *those runs* - the dashboard says
   // Mattermost 31 and used to be able to offer only all 58 (#768).
-  const [filters, setFilters] = useState<RunFilters>(() =>
-    parseRunFilters(new URLSearchParams(searchParams.toString())),
-  );
-  const changeFilters = (next: RunFilters) => {
-    setFilters(next);
-    writeRunFilters(next);
-  };
+  // It follows the address too: a person's name in Spend opens their runs on this
+  // very page.
+  const [filters, changeFilters] = useUrlValue<RunFilters>(parseRunFilters, writeRunFilters);
   // Not one of the filters: those count on the phone's button and take the blame for an
   // empty list.
-  const [background, setBackground] = useState(() => searchParams.get("background"));
+  const [background, changeBackground] = useUrlState("background");
   const platformWorkShown = showsPlatformWork(background, filters.surface);
-  const showPlatformWork = (shown: boolean) => {
-    const next = platformWorkParam(shown, filters.surface);
-    setBackground(next);
-    setUrlParam("background", next);
-  };
+  const showPlatformWork = (shown: boolean) =>
+    changeBackground(platformWorkParam(shown, filters.surface));
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until

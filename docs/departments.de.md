@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "450148545321"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -153,6 +153,11 @@ CSV, eine Zeile pro Mitglied und Agent. Die Karte **Ausgaben nach Abteilung** im
 Dashboard listet den Monat jeder Abteilung. Beides erfordert `runs:view`; die
 Leitung einer Abteilung kann deren CSV auch über
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv` herunterladen.
+
+Die Zahl der Runs, auf der Seite und in der Datei, enthält keine
+[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Deren Kosten
+stehen im Betrag, weil das Budget sie zählt. Routinen und Beobachtungen stehen weder in
+der Zahl noch im Betrag, weil das Budget sie nicht begrenzt.
 
 ## Wie gut ihre Leute Antworten bekommen { #how-well-its-people-are-answered }
 

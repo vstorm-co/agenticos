@@ -1826,13 +1826,14 @@ async def spend_by_group(
     Returns (group_id, total_cost, run_count) rows, only for groups that ran
     something. A person in two groups counts in both, because each group is
     measured against its own cap; these rows are not a partition of the bill.
+    Platform work is in the cost, which the cap holds, and never in the count.
     Delegations are left out for the reason :func:`cost_breakdown` gives.
     """
     result = await db.execute(
         select(
             GroupMember.group_id,
             func.coalesce(func.sum(AgentRun.cost_usd), 0),
-            func.count(AgentRun.id),
+            func.count(AgentRun.id).filter(~platform_work()),
         )
         .join(GroupMember, GroupMember.user_id == AgentRun.user_id)
         .join(Group, Group.id == GroupMember.group_id)
@@ -1855,12 +1856,14 @@ async def group_spend_rows(
 
     Returns at most `limit` (email, agent name, run_count, total_cost) rows,
     costliest first, and how many there are in all - so an export over its cap
-    is refused without the whole match being read.
+    is refused without the whole match being read. Counts and costs what
+    :func:`spend_by_group` does, so a row can cost money and hold no run.
     """
     members = select(GroupMember.user_id).where(GroupMember.group_id == group_id)
     total = func.coalesce(func.sum(AgentRun.cost_usd), 0)
+    runs = func.count(AgentRun.id).filter(~platform_work())
     result = await db.execute(
-        select(User.email, Agent.name, func.count(AgentRun.id), total, func.count().over())
+        select(User.email, Agent.name, runs, total, func.count().over())
         .join(User, User.id == AgentRun.user_id)
         .join(Agent, Agent.id == AgentRun.agent_id)
         .where(

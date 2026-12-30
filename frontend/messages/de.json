@@ -9158,6 +9158,7 @@
       "organizationSpendIncludes": "Enthält die Arbeit der Plattform sowie Kosten für Indexierung und Workflows.",
       "retainedMonthlySpend": "Enthält {amount} für gelöschte Läufe aus ganzen Monaten. Der gewählte Zeitraum kann weniger kosten.",
       "spendWindow": "Ausgaben",
+      "spentOnNobodyListed": "{amount} der Ausgaben oben gehören zu niemandem in dieser Tabelle, zum Beispiel Evals, Verbesserungen, Indexierung und Runs von Personen ohne Konto.",
       "started": "Gestartet",
       "status": "Status",
       "statusFilter": "Nach Status filtern",
@@ -16128,6 +16129,7 @@
     "exportCsv": "CSV exportieren",
     "noCapSpent": "diesen Monat ausgegeben - kein monatliches Limit",
     "ofCap": "vom monatlichen Limit von {cap} - {left} übrig",
+    "spendLeavesOut": "Routinen und Beobachtungen sind in diesem Betrag nicht enthalten, weil das Monatsbudget sie nicht begrenzt.",
     "quality": {
       "title": "Antwortqualität",
       "ratingCount": "{count, plural, =0 {Keine Bewertungen} =1 {1 Bewertung} other {# Bewertungen}} · 30 Tage",

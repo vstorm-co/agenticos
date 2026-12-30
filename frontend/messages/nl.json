@@ -9876,6 +9876,7 @@
       "organizationSpendIncludes": "Inclusief werk van het platform en kosten voor indexering en workflows.",
       "retainedMonthlySpend": "Inclusief {amount} voor verwijderde runs over hele maanden. De gekozen periode kan minder kosten.",
       "spendWindow": "Uitgaven",
+      "spentOnNobodyListed": "{amount} van de uitgaven hierboven hoort bij niemand in deze tabel, bijvoorbeeld evals, verbeteringen, indexeren en runs van mensen zonder account.",
       "started": "Gestart",
       "status": "Status",
       "statusFilter": "Filteren op status",
@@ -16406,6 +16407,7 @@
     "exportCsv": "CSV exporteren",
     "noCapSpent": "uitgegeven deze maand - geen maandlimiet",
     "ofCap": "van de maandlimiet van {cap} - nog {left}",
+    "spendLeavesOut": "Routines en watches zitten niet in dit bedrag, omdat het maandbudget ze niet beperkt.",
     "quality": {
       "title": "Kwaliteit van antwoorden",
       "ratingCount": "{count, plural, =0 {Geen beoordelingen} =1 {1 beoordeling} other {# beoordelingen}} · 30 dagen",

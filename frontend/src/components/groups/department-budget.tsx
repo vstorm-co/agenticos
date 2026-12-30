@@ -72,6 +72,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
             }
           />
           {cap !== null && <HeadroomBar used={used} cap={cap} />}
+          <p className="text-muted-foreground text-xs">{t("spendLeavesOut")}</p>
         </div>
       )}
     </ListCard>

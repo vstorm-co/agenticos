@@ -9949,6 +9949,7 @@
       "organizationSpendIncludes": "Bao gồm công việc của nền tảng, chi phí lập chỉ mục và quy trình làm việc.",
       "retainedMonthlySpend": "Bao gồm {amount} cho các lượt chạy đã xóa tính theo tháng trọn vẹn. Chi phí trong khoảng đã chọn có thể thấp hơn.",
       "spendWindow": "Chi phí",
+      "spentOnNobodyListed": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá, cải tiến, lập chỉ mục và run của người không có tài khoản.",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
       "statusFilter": "Lọc theo trạng thái",
@@ -16483,6 +16484,7 @@
     "exportCsv": "Xuất CSV",
     "noCapSpent": "đã chi trong tháng này - không giới hạn hằng tháng",
     "ofCap": "trên giới hạn {cap} hằng tháng - còn {left}",
+    "spendLeavesOut": "Số tiền này không gồm tác vụ định kỳ và mục theo dõi, vì budget hằng tháng không giới hạn chúng.",
     "quality": {
       "title": "Chất lượng câu trả lời",
       "ratingCount": "{count, plural, =0 {Chưa có đánh giá} =1 {1 đánh giá} other {# đánh giá}} · 30 ngày",

@@ -6468,6 +6468,7 @@
       "organizationSpendIncludes": "Platform işleri, dizin oluşturma ve iş akışı ücretleri dahildir.",
       "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
+      "spentOnNobodyListed": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler, iyileştirmeler, dizinleme ve hesabı olmayan kişilerin run’ları.",
       "started": "Başlangıç",
       "status": "Durum",
       "statusFilter": "Duruma göre filtrele",
@@ -15442,6 +15443,7 @@
     "exportCsv": "CSV dışa aktar",
     "noCapSpent": "bu ay harcandı - aylık sınır yok",
     "ofCap": "aylık {cap} sınırından {left} kaldı",
+    "spendLeavesOut": "Bu tutar rutinleri ve izlemeleri içermez, çünkü aylık bütçe bunları sınırlamaz.",
     "quality": {
       "title": "Yanıt kalitesi",
       "ratingCount": "{count, plural, =0 {Değerlendirme yok} =1 {1 değerlendirme} other {# değerlendirme}} · 30 gün",

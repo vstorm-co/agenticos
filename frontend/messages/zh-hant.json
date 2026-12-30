@@ -9576,6 +9576,7 @@
       "organizationSpendIncludes": "包含平台工作、索引和工作流的費用。",
       "retainedMonthlySpend": "包含已刪除 run 在整月範圍內的 {amount}。所選時間段的實際費用可能更低。",
       "spendWindow": "支出",
+      "spentOnNobodyListed": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估、改進、索引和沒有帳戶的人發起的 run。",
       "started": "開始時間",
       "status": "狀態",
       "statusFilter": "按狀態篩選",
@@ -16106,6 +16107,7 @@
     "exportCsv": "匯出 CSV",
     "noCapSpent": "本月已支出，無月度上限",
     "ofCap": "月度上限 {cap}，剩餘 {left}",
+    "spendLeavesOut": "此金額不包含例行任務和監視，因為每月 budget 不限制它們。",
     "quality": {
       "title": "回答品質",
       "ratingCount": "{count, plural, =0 {沒有評分} =1 {1 個評分} other {# 個評分}} · 30 天",
