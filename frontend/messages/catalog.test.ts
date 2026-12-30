@@ -382,6 +382,11 @@ it("French covers the visual workspace, preview tool and onboarding messages", (
   expect(missing).toEqual([]);
 });
 
+it("French leaves the currency symbol to the formatted chat cost", () => {
+  expect(fr.chat.usage.threadTotal).toBe("{cost}");
+  expect(fr.chat.usage.threadTotalPartial).toBe("≥ {cost}");
+});
+
 it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
   const translated = new Map(entries(fr));
   const mismatches = entries(en).flatMap(([key, message]) => {

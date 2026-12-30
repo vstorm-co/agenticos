@@ -35,6 +35,15 @@
     "widget.name": "Atajos de AgenticOS",
     "widget.description": "Tus agentes, a un clic."
   },
+  "fr": {
+    "widget.ask": "Quick Ask",
+    "widget.chat": "Chat",
+    "widget.inbox": "Boîte de réception",
+    "widget.activity": "Activité",
+    "widget.subtitle": "Écrivez, dictez ou appelez votre agent.",
+    "widget.name": "Raccourcis AgenticOS",
+    "widget.description": "Vos agents, à portée de clic."
+  },
   "uk": {
     "widget.ask": "Швидке запитання",
     "widget.chat": "Чат",
