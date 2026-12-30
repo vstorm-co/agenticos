@@ -414,7 +414,7 @@ describe("run history controls", () => {
     const onFocusRun = vi.fn();
     renderTab({ onFocusRun });
 
-    expect(screen.getByRole("columnheader", { name: "Asked by" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Person" })).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Model" })).toBeVisible();
     expect(screen.getByText("gpt-5")).toBeVisible();
     await userEvent.click(screen.getByText("gpt-5"));

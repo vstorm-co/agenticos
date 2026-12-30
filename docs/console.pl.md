@@ -1,5 +1,5 @@
 ---
-source_sha: "df9552e39f77"
+source_sha: "541002bdb080"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -450,7 +450,7 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam tylko wtedy, gdy czeka na decyzję człowieka.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam pomijana, chyba że czeka na decyzję człowieka. Gdy nie działało nic innego, zakładka o tym mówi, a **Pokaż pracę platformy** (Show platform work) ją wyświetla.
 
 **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
 
@@ -1548,6 +1548,13 @@ jest ona zapisywana.
 **Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
 work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
 przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
+
+**Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
+osoby, a obok pracę platformy. Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo,
+więc zdanie pod tabelą mówi, jaką część wydatków powyżej tabela pomija. Nazwa osoby
+otwiera runy z jej wiersza. Kto może otworzyć **AI i usługi** (AI & services) w
+ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
+platformy.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.

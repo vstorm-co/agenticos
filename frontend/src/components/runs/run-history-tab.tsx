@@ -234,7 +234,7 @@ export function RunHistoryTab({
                   <DropdownMenuContent align="end">
                     {(
                       [
-                        ["user", "askedByColumn"],
+                        ["user", "personColumn"],
                         ["surface", "surface"],
                         ["model", "model"],
                         ["tokens", "tokens"],

@@ -1,5 +1,5 @@
 ---
-source_sha: "df9552e39f77"
+source_sha: "541002bdb080"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -466,7 +466,7 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) fehlt dort, außer wenn sie auf die Entscheidung eines Menschen wartet. Lief sonst nichts, sagt der Tab das, und **Arbeit der Plattform einblenden** (Show platform work) listet sie auf.
 
 **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
 
@@ -1642,6 +1642,13 @@ Plattform, denn dort wird sie erfasst.
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
 gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beides, weil das
 Budget beides zählt.
+
+**Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
+haben, und daneben die Arbeit der Plattform. Evals, Verbesserungen und Indexierung gehören
+zu niemandem, deshalb sagt ein Satz unter der Tabelle, wie viel der Ausgaben darüber sie
+auslässt. Der Name einer Person öffnet die Runs hinter der Zeile. Wer in den
+Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
+einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter

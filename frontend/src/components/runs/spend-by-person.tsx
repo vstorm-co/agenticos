@@ -5,6 +5,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
 import { LoadingState } from "@/components/states";
 import { Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
 import { usePeopleUsage, usePermissions, useSpend, useUsageStats } from "@/hooks";
@@ -173,7 +174,7 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
           })}
         </p>
       ) : null}
-      <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
+      <PlatformWorkHint />
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>
     </div>
   );

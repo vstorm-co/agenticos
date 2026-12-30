@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BackgroundWork, backgroundIssues, RECENT_BACKGROUND_RUNS } from "./background-work";
@@ -10,14 +11,32 @@ const triggers = vi.fn<() => Trigger[]>(() => []);
 const watches = vi.fn<() => Watch[]>(() => []);
 const runsBy = vi.fn<(options: { surface?: string; statuses?: string[] }) => AgentRun[]>(() => []);
 const runQueries = vi.fn();
+/** Platform work of the agent's, which a list leaves out unless it is asked not to. */
+const platformWork = vi.fn<() => AgentRun[]>(() => []);
 
 vi.mock("@/hooks/use-triggers", () => ({ useTriggers: () => ({ triggers: triggers() }) }));
 vi.mock("@/hooks/use-watches", () => ({ useWatches: () => ({ watches: watches() }) }));
 vi.mock("@/hooks/use-runs", () => ({
-  useRuns: (agentId: string, options: { surface?: string; statuses?: string[] }) => {
+  useRuns: (
+    agentId: string,
+    options: {
+      enabled?: boolean;
+      surface?: string;
+      statuses?: string[];
+      includeBackground?: boolean;
+    },
+  ) => {
     runQueries(agentId, options);
-    const runs = runsBy(options);
-    return { runs, total: runs.length, isLoading: false };
+    if (options.enabled === false) return { runs: [], total: 0, isLoading: false };
+    const platform = platformWork().filter((run) => run.surface === options.surface);
+    const leavesOut = options.includeBackground === false;
+    const runs = [...runsBy(options), ...(leavesOut ? [] : platform)];
+    return {
+      runs,
+      total: runs.length,
+      backgroundLeftOut: leavesOut ? { run_count: platform.length } : null,
+      isLoading: false,
+    };
   },
 }));
 
@@ -83,6 +102,7 @@ describe("BackgroundWork", () => {
     triggers.mockReset().mockReturnValue([]);
     watches.mockReset().mockReturnValue([]);
     runsBy.mockReset().mockReturnValue([]);
+    platformWork.mockReset().mockReturnValue([]);
     runQueries.mockReset();
   });
 
@@ -182,6 +202,42 @@ describe("BackgroundWork", () => {
 
     expect(runQueries).toHaveBeenCalledWith("a1", expect.objectContaining({ enabled: false }));
     expect(screen.queryByText("Recent background runs")).toBeNull();
+  });
+
+  it.each([
+    [
+      "nightly suggestions",
+      { surface: "proactive", system_role: "daily_briefing" },
+      "Daily briefing",
+    ],
+    ["memory upkeep", { surface: "proactive", system_role: "memory_maintenance" }, "Memory maint"],
+    ["follow-up questions", { surface: "follow_ups" }, "Follow-ups"],
+  ])("says when only platform work ran, and lists it on request: %s", async (_what, work, name) => {
+    platformWork.mockReturnValue([run("p1", work)]);
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(screen.getByText("Only platform work ran here")).toBeVisible();
+    expect(screen.queryByText("Nothing has run on its own yet")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Show platform work" }));
+
+    const row = document.querySelector('[data-background-run="p1"]');
+    expect(row).toHaveTextContent(name);
+    expect(document.body).not.toHaveFocus();
+    expect(document.activeElement).toContainElement(row as HTMLElement);
+  });
+
+  it("keeps to the agent's own runs when it has any", () => {
+    runsBy.mockImplementation(({ surface }) => (surface === "schedule" ? [run("r1")] : []));
+    platformWork.mockReturnValue([run("p1", { surface: "follow_ups" })]);
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(document.querySelectorAll("[data-background-run]")).toHaveLength(1);
+    expect(screen.queryByText("Only platform work ran here")).toBeNull();
+    expect(runQueries).toHaveBeenCalledWith(
+      "a1",
+      expect.objectContaining({ surface: "follow_ups", enabled: false }),
+    );
   });
 
   it("says nothing has run when nothing has", () => {

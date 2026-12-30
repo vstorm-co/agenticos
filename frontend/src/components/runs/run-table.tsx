@@ -16,6 +16,7 @@ import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
 import { RunSourceTag } from "@/components/runs/run-source";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
+import { systemRoleLabel } from "@/lib/runs/system-role";
 import { clock } from "@/lib/voice/clock";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { Badge, DataTable, EntityAvatar, type Column } from "@/components/ui";
@@ -145,18 +146,10 @@ export function RunTable({
 
   /** The agent's face and name, or nothing when the reader cannot resolve it. */
   const agentLabel = (run: AgentRun) => {
-    if (run.system_role === "channel_decision") {
-      return <span className="truncate italic">{t("systemRoleChannelDecision")}</span>;
-    }
     // Work a platform role did is named for the role, not for the starter agent it is
     // recorded under: that agent's instructions never ran (#2575).
-    if (run.system_role === "daily_briefing" || run.system_role === "memory_maintenance") {
-      return (
-        <span className="truncate italic">
-          {t(run.system_role === "daily_briefing" ? "systemRoleBriefing" : "systemRoleMaintenance")}
-        </span>
-      );
-    }
+    const role = systemRoleLabel(run.system_role, t);
+    if (role !== null) return <span className="truncate italic">{role}</span>;
     const agent = agentsById?.get(run.agent_id);
     if (agent === undefined) {
       // A platform agent - the judge, the assistant - is in no agent list.
@@ -282,7 +275,7 @@ export function RunTable({
           {
             key: "user",
             hideBelow: "sm",
-            header: t("askedByColumn"),
+            header: t("personColumn"),
             cell: personLabel,
           },
         ] as Column<AgentRun>[])

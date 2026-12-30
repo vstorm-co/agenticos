@@ -1,16 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, CalendarClock } from "lucide-react";
 
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { surfaceLabel } from "@/components/runs/surface-icon";
 import { ListCard, ListCardEmpty } from "@/components/ui";
 import { useRuns } from "@/hooks/use-runs";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
 import { ROUTES } from "@/lib/constants";
+import { systemRoleLabel } from "@/lib/runs/system-role";
 import { timeAgo } from "@/lib/utils";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
@@ -82,16 +84,19 @@ export function BackgroundWork({
   children?: ReactNode;
 }) {
   const t = useTranslations("agentBackground");
+  const tActivity = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { triggers } = useTriggers(agentId);
   const { watches } = useWatches();
   const since = weekAgo();
+  const [platformWorkShown, setPlatformWorkShown] = useState(false);
+  const latest = useRef<HTMLDivElement>(null);
   const scheduled = useRuns(agentId, { enabled: canViewRuns, surface: "schedule" });
   const proactive = useRuns(agentId, {
     enabled: canViewRuns,
     surface: "proactive",
-    includeBackground: false,
+    includeBackground: platformWorkShown ? undefined : false,
   });
   const failed = useRuns(agentId, {
     enabled: canViewRuns,
@@ -103,10 +108,23 @@ export function BackgroundWork({
   const mine = watches.filter((watch) => watch.agent_id === agentId);
   const issues = backgroundIssues(triggers, mine, canViewRuns ? failed.total : 0);
   const routineName = new Map(triggers.map((trigger) => [trigger.id, trigger.name]));
-  const runs: AgentRun[] = [...scheduled.runs, ...proactive.runs]
+  const answered = !scheduled.isLoading && !proactive.isLoading;
+  const nothingOfItsOwn = answered && scheduled.runs.length + proactive.runs.length === 0;
+  // This surface records nothing but platform work, so it is asked for only once the
+  // agent turns out to have no unattended runs of its own.
+  const followUps = useRuns(agentId, {
+    enabled: canViewRuns && (platformWorkShown || nothingOfItsOwn),
+    surface: "follow_ups",
+  });
+  const runs: AgentRun[] = [
+    ...scheduled.runs,
+    ...proactive.runs,
+    ...(platformWorkShown ? followUps.runs : []),
+  ]
     .sort((a, b) => Date.parse(b.started_at ?? "") - Date.parse(a.started_at ?? ""))
     .slice(0, RECENT_BACKGROUND_RUNS);
-  const loading = scheduled.isLoading || proactive.isLoading;
+  const loading = !answered || followUps.isLoading;
+  const onlyPlatformWork = (proactive.backgroundLeftOut?.run_count ?? 0) + followUps.total > 0;
 
   const issueText = (issue: BackgroundIssue): string => {
     switch (issue.kind) {
@@ -121,6 +139,9 @@ export function BackgroundWork({
   };
 
   const runName = (run: AgentRun): string => {
+    const role = systemRoleLabel(run.system_role, tActivity);
+    if (role !== null) return role;
+    if (run.surface === "follow_ups") return surfaceLabel(run.surface, tActivity);
     const routine = run.trigger_id && routineName.get(run.trigger_id);
     if (routine) return routine;
     if (run.surface !== "proactive") return t("routineRun");
@@ -159,16 +180,34 @@ export function BackgroundWork({
       {children}
       {canViewRuns && (
         <ListCard
+          ref={latest}
+          tabIndex={-1}
           title={t("recentTitle")}
           counted={loading ? null : undefined}
           empty={!loading && runs.length === 0}
         >
           {!loading && runs.length === 0 ? (
-            <ListCardEmpty
-              icon={CalendarClock}
-              title={t("recentEmpty")}
-              description={t("recentEmptyHint")}
-            />
+            onlyPlatformWork ? (
+              <ListCardEmpty
+                icon={CalendarClock}
+                title={tActivity("onlyPlatformWork")}
+                description={tActivity("onlyPlatformWorkHint")}
+                cta={{
+                  label: tActivity("showPlatformWork"),
+                  onClick: () => {
+                    setPlatformWorkShown(true);
+                    // The rows replace this button, so focus moves to the card that holds them.
+                    latest.current?.focus();
+                  },
+                }}
+              />
+            ) : (
+              <ListCardEmpty
+                icon={CalendarClock}
+                title={t("recentEmpty")}
+                description={t("recentEmptyHint")}
+              />
+            )
           ) : (
             <ul className="divide-y">
               {runs.map((run) => (
