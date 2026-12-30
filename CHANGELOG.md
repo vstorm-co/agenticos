@@ -19,19 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Added
-
-- The desktop app's first-run setup and the macOS widget speak **French**.
-  French system preferences select it, and the choice carries over to the
-  console.
-
 ### Fixed
 
-- The French console no longer falls back to English on recent screens: first
-  setup, public WhatsApp lines, connected accounts, subscription accounts,
-  external ACP agents, key coverage and invitations among them. French text
-  that still described earlier behaviour is brought up to date, and the chat's
-  cost counter no longer shows the currency symbol twice.
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
 
 ## [1.135.0] - 2026-12-29
 
