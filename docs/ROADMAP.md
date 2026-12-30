@@ -178,6 +178,7 @@ it reaches `frontend/src/types/runs.ts` and stops there.
 - [ ] Confirm submission of the AgenticOS application or apply through
   [Figma's developer waitlist](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/).
   Record the confirmation in [#4506](https://github.com/vstorm-co/agenticos/issues/4506).
+  Until submission is confirmed, use `Refs #4506` in the pull request to keep the issue open.
 
 ## Testing
 
