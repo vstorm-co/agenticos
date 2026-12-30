@@ -120,7 +120,7 @@ from app.core.exceptions import (
 )
 from app.core.memory_keys import person_owner_key
 from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
-from app.core.run_stop import RunStopped
+from app.core.run_stop import RunAbandoned, RunStopped
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.db.models.agent_exposure import AgentExposure
@@ -14110,6 +14110,40 @@ async def test_a_stopped_run_ends_cancelled_with_what_it_spent(
     assert recorded["error"] == str(stop)
     assert recorded["cost_usd"] == Decimal("2.00")
     assert recorded["cost_is_partial"] is abandoned
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("cancellation", "partial"), [(asyncio.CancelledError, False), (RunAbandoned, True)]
+)
+async def test_a_cancelled_run_that_left_its_agent_behind_has_a_partial_cost(
+    cancellation: type[asyncio.CancelledError], partial: bool
+) -> None:
+    ledger = SpendLedger()
+    ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+    prepared = _prepared(ledger)
+    service = AgentRunnerService(_db())
+    with (
+        patch.object(service, "_answer", new=AsyncMock(side_effect=cancellation)),
+        patch(
+            "app.services.agent_runner.agent_run_repo.finish_run",
+            new=AsyncMock(return_value=prepared.run),
+        ) as finish,
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await service._run(
+            prepared,
+            user_prompt="work",
+            said="",
+            attachments=(),
+            attachment_context=None,
+            message_history=[],
+            deferred_tool_results=None,
+        )
+    recorded = finish.call_args.kwargs
+    assert recorded["status"] == RunStatus.CANCELLED.value
+    assert recorded["cost_usd"] == Decimal("2.00")
+    assert recorded["cost_is_partial"] is partial
 
 
 @pytest.mark.anyio

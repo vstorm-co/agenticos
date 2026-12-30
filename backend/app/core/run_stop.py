@@ -14,6 +14,7 @@ copies its creator's context, and an unrelated run in the same process never
 sees it.
 """
 
+import asyncio
 import contextlib
 from collections.abc import Generator
 from contextvars import ContextVar
@@ -37,6 +38,14 @@ class RunStopped(Exception):
         super().__init__(STOPPED_OUTCOME_UNKNOWN if outcome_unknown else STOPPED)
         self.outcome_unknown = outcome_unknown
         self.abandoned = abandoned
+
+
+class RunAbandoned(asyncio.CancelledError):
+    """The run's caller was cancelled, and the run's own task did not end in time.
+
+    A cancellation to everyone it passes, so a time limit or a shutdown acts as for
+    any other. It has a type of its own because the task left behind may still spend.
+    """
 
 
 @dataclass(slots=True)

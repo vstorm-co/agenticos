@@ -357,7 +357,7 @@ from app.core.logfire_setup import tracing_person
 from app.core.memory_keys import room_owner_key
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
-from app.core.run_stop import RunStopped
+from app.core.run_stop import RunAbandoned, RunStopped
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
 from app.core.update_gate import require_admission
@@ -11831,11 +11831,13 @@ class AgentRunnerService:
                     # What the task left behind may still spend is never booked.
                     prepared.built.ledger.book(_unknown_spend(prepared.built.model_label))
                 finished_cleanly = True
-            except asyncio.CancelledError:
+            except asyncio.CancelledError as exc:
                 # The caller went away, or a delegation this run sits under was
                 # stopped. Cancelled is not failed, and the tokens spent up to here
                 # were still spent.
                 status = RunStatus.CANCELLED
+                if isinstance(exc, RunAbandoned):
+                    prepared.built.ledger.book(_unknown_spend(prepared.built.model_label))
                 logger.info("Run %s cancelled", prepared.run.id)
                 raise
             except BudgetExceeded as exc:

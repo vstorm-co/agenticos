@@ -18,13 +18,14 @@ reported unknown rather than guessed.
 """
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Callable, Coroutine
 from typing import Any
 from uuid import UUID
 
 from app.agents.model_context import checking_model_context
-from app.core.run_stop import RunStopped, StopGate, current_gate, gated
+from app.core.run_stop import RunAbandoned, RunStopped, StopGate, current_gate, gated
 from app.db.session import get_db_context
 from app.repositories import workflow_run as workflow_run_repo
 from app.services.workflow_execution import context
@@ -99,6 +100,7 @@ async def run_stoppable[T](run_id: UUID, work: Callable[[], Coroutine[Any, Any, 
 
     Raises:
         RunStopped: The run was stopped before it answered.
+        RunAbandoned: The caller was cancelled and the agent did not end in time.
     """
     dispatch = context.active()
     if dispatch is None or current_gate() is not None:
@@ -116,11 +118,15 @@ async def run_stoppable[T](run_id: UUID, work: Callable[[], Coroutine[Any, Any, 
             return working.result()
         logger.info("workflow_agent_stopping", extra={"run_id": str(run_id)})
         ended = await _wind_down(working, gate, run_id)
-    except asyncio.CancelledError:
+    except asyncio.CancelledError as cancelled:
         # The step's own time limit or the worker shutting down, not a stop: the
         # agent ends with its caller, and the caller sees the cancellation.
         if not gate.stopped and not working.done():
-            await _wind_down(working, gate, run_id)
+            # Cancelled again while waiting: it is raised below either way.
+            with contextlib.suppress(asyncio.CancelledError):
+                await _wind_down(working, gate, run_id)
+        if not working.done():
+            raise RunAbandoned from cancelled
         raise
     finally:
         watching.cancel()

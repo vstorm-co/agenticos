@@ -18,7 +18,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.agents.model_context import check_model_context
 from app.agents.stop_guard import StopGuard
-from app.core.run_stop import RunStopped, current_gate
+from app.core.run_stop import RunAbandoned, RunStopped, current_gate
 from app.services.workflow_execution import agent_stop, context
 
 pytestmark = pytest.mark.anyio
@@ -271,6 +271,49 @@ async def test_the_workers_own_cancellation_ends_the_agent_and_propagates(
     for left in list(agent_stop._abandoned):
         left.cancel()
         await asyncio.wait({left})
+
+
+@pytest.mark.parametrize("cancellations", [1, 2])
+async def test_a_time_limit_that_leaves_the_agent_behind_says_so_and_still_times_out(
+    signal: Signal, cancellations: int
+) -> None:
+    release, winding = asyncio.Event(), asyncio.Event()
+    raised: list[BaseException] = []
+
+    async def work() -> None:
+        while not release.is_set():
+            try:
+                await release.wait()
+            except asyncio.CancelledError:
+                winding.set()
+
+    async def step() -> None:
+        with context.dispatching_as(_dispatch()):
+            try:
+                async with asyncio.timeout(0.01):
+                    try:
+                        await agent_stop.run_stoppable(uuid.uuid4(), work)
+                    except asyncio.CancelledError as exc:
+                        raised.append(exc)
+                        raise
+            except TimeoutError as exc:
+                raised.append(exc)
+
+    grace = 0.01 if cancellations == 1 else 10
+    with patch.object(agent_stop, "STOP_GRACE_SECONDS", grace):
+        running = asyncio.create_task(step())
+        if cancellations == 2:
+            await winding.wait()
+            running.cancel()
+        await asyncio.wait({running}, timeout=5)
+
+    assert isinstance(raised[0], RunAbandoned)
+    # A second cancellation is the worker's own, and outranks the time limit.
+    assert running.cancelled() is (cancellations == 2)
+    assert (len(raised) == 2) is (cancellations == 1)
+    (left,) = agent_stop._abandoned
+    release.set()
+    await asyncio.wait({left})
 
 
 async def test_a_cancellation_that_crosses_with_the_answer_still_propagates(
