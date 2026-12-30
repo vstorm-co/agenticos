@@ -9802,7 +9802,8 @@
         "context_summary": "對話摘要",
         "accounting": "摘要的費用已計入 run 總額。破折號表示用量或價格未知。"
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",

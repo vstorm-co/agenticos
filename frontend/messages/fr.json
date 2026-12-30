@@ -9753,7 +9753,8 @@
         "context_summary": "Résumé de conversation",
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",

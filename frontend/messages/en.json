@@ -10217,7 +10217,8 @@
         "context_summary": "Conversation summary",
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",

@@ -9383,7 +9383,8 @@
         "context_summary": "Gesprächszusammenfassung",
         "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",

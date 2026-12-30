@@ -10101,7 +10101,8 @@
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",

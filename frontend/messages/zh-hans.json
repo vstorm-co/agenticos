@@ -9802,7 +9802,8 @@
         "context_summary": "对话摘要",
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",

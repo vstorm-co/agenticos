@@ -9986,7 +9986,8 @@
         "context_summary": "Rezumat conversație",
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",

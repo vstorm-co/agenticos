@@ -10101,7 +10101,8 @@
         "context_summary": "Gesprekssamenvatting",
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",

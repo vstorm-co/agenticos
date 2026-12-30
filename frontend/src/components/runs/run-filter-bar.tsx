@@ -38,6 +38,7 @@ export const SURFACES = [
   "teams",
   "sms",
   "email",
+  "imessage",
 
   "discord",
   "matrix",

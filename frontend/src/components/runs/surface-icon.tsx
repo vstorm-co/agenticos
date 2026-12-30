@@ -50,6 +50,7 @@ const MARKS = {
   teams: brandMark("microsoftteams"),
   sms: Smartphone,
   email: Mail,
+  imessage: MessageSquare,
 
   discord: brandMark("discord"),
   matrix: brandMark("matrix"),
@@ -89,6 +90,7 @@ const LABEL_KEYS = {
   teams: "surfaceTeams",
   sms: "surfaceSms",
   email: "surfaceEmail",
+  imessage: "surfaceImessage",
 
   discord: "surfaceDiscord",
   matrix: "surfaceMatrix",

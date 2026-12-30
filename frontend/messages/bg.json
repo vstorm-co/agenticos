@@ -10217,7 +10217,8 @@
         "context_summary": "Обобщение на разговора",
         "accounting": "Разходите за обобщения са включени в общите суми за run-овете. Тире означава, че потреблението или цената са неизвестни."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Нямате достъп до връзките със sandbox-ове",
