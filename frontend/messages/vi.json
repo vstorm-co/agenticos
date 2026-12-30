@@ -14039,6 +14039,7 @@
         "not_completed": "Lần kiểm tra của nó không hoàn tất thành công; hãy xem Hoạt động.",
         "budget_paused": "Lần kiểm tra của nó chạm giới hạn run; hãy xem Hoạt động và budget.",
         "delivery_unavailable": "Hội thoại nguồn của nó không khả dụng. Hãy xem lại đích gửi.",
+        "finding_not_saved": "Nó đã tìm thấy một điều nhưng không lưu được. Hãy tự kiểm tra nguồn của nó.",
         "watch_auto_stopped": "Đã tự động tạm dừng sau {failures, plural, other {# lần kiểm tra không thành công}}. Hãy xem Hoạt động và tiếp tục khi sẵn sàng."
       },
       "capabilityRequested": "{requester} đã yêu cầu {capability} trong {agent}: {reason}",

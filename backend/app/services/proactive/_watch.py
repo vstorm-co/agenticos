@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.routine_authority import RoutineCheck
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt, reported_item
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -50,6 +50,7 @@ from app.repositories import (
 from app.services.agent_runner import AgentRunnerService
 from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
+from app.services.integrations.watch import keep_for_another_read
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 from app.services.routine_health import RoutineHealthService
@@ -307,12 +308,18 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
-        lost_report = reports > receipt.answered_reports
-        # A finding that was not stored is read again at the next check.
-        if receipt.integration_cursor is not None and (recorded or not lost_report):
+        lost_report = receipt.lost(
+            {reported_item(call.args) for call in calls if call.tool_name == REPORTING_TOOL}
+        )
+        lost_for_good = lost_report
+        if receipt.integration_cursor is not None:
+            place = receipt.integration_cursor
+            # A finding that was not stored is read once more. A place kept for longer
+            # would hide everything after it behind a refusal that never passes.
+            if lost_for_good and (kept := keep_for_another_read(watch.integration_cursor)):
+                place, lost_for_good = kept, False
             await watch_repo.update_fields(
-                self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
+                self.db, watch=watch, changes={"integration_cursor": place}
             )
         if not (
             recorded
@@ -348,6 +355,8 @@ class WatchLook:
                 reason="delivery",
                 recovered_at=now,
             )
+        if lost_for_good:
+            await NotificationService(self.db).watch_finding_lost(watch, run=run, observed_at=now)
         return recorded
 
     async def _mark_attempt(

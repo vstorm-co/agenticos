@@ -3090,6 +3090,8 @@ Inbox findings are published only through the AgenticOS MCP tool `publish_inbox_
 
 The agent supplies stable item and revision IDs, useful context and any requested complete draft. An unchanged revision stays quiet; a new revision updates the same working conversation and reopens the case, while muted items remain muted. A run can publish up to eight findings. Final answers are retained in the log or explicitly selected chat destination; they are never parsed into Inbox cards. The legacy `result_mode` field remains readable, but no longer selects automatic structured delivery. For no-change checks, publish nothing unless an every-check monitor was requested.
 
+If you archive a finding's working conversation, its next revision opens a new one. When a finding cannot be saved, a monitor of a built-in account reads the same messages once more at its next check. If the finding is refused again, the monitor moves on, so that newer messages are not held back, and tells its owner to check the source. A monitor of an MCP connection keeps no place to return to and tells its owner at once.
+
 Published findings are committed at the MCP call. A later run failure does not erase an already reported finding; the failed attempt remains visible and retries deduplicate source revisions.
 
 New routines default to **one shared read-only history** (`chat_mode=shared`). Choose **a new private chat for each run** (`chat_mode=per_run`) to retain each full execution transcript, including tool calls, in its own editable chat. Follow-up messages do not edit the routine or become the next execution’s transcript; configured memory still applies. The chat appears in your chat sidebar.

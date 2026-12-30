@@ -13962,6 +13962,7 @@
         "not_completed": "De controle is niet geslaagd; bekijk Activiteit.",
         "budget_paused": "De controle bereikte een runlimiet; bekijk Activiteit en het budget.",
         "delivery_unavailable": "De bronchat is niet beschikbaar. Bekijk de bezorgbestemming.",
+        "finding_not_saved": "Er is iets gevonden, maar het kon niet worden opgeslagen. Bekijk de bron zelf.",
         "watch_auto_stopped": "Automatisch gepauzeerd na {failures, plural, one {# mislukte controle} other {# mislukte controles}}. Bekijk Activiteit en hervat wanneer je klaar bent."
       },
       "capabilityRequested": "{requester} vroeg om {capability} in {agent}: {reason}",

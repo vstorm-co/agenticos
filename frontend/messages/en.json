@@ -14078,6 +14078,7 @@
         "not_completed": "Its check did not complete successfully; review Activity.",
         "budget_paused": "Its check reached a run limit; review Activity and its budget.",
         "delivery_unavailable": "Its source chat is unavailable. Review its delivery destination.",
+        "finding_not_saved": "It found something but could not save it. Check its source yourself.",
         "watch_auto_stopped": "Paused automatically after {failures, plural, one {# unsuccessful check} other {# unsuccessful checks}}. Review Activity and resume when ready."
       },
       "capabilityRequested": "{requester} asked for {capability} in {agent}: {reason}",

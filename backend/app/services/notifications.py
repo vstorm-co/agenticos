@@ -230,6 +230,7 @@ RoutineDetail = Literal[
     "not_completed",
     "budget_paused",
     "delivery_unavailable",
+    "finding_not_saved",
     "watch_auto_stopped",
 ]
 """What a routine needing attention is told to do; the console words each in its language."""
@@ -267,6 +268,7 @@ _ROUTINE_DETAIL: dict[RoutineDetail, str] = {
     "not_completed": "Its check did not complete successfully; review Activity.",
     "budget_paused": "Its check reached a run limit; review Activity and its budget.",
     "delivery_unavailable": "Its source chat is unavailable. Review its delivery destination.",
+    "finding_not_saved": "It found something but could not save it. Check its source yourself.",
     "watch_auto_stopped": "Paused automatically after {failures} unsuccessful checks. Review "
     "Activity and resume when ready.",
 }
@@ -1200,7 +1202,7 @@ class NotificationService:
         owner_user_id: UUID | None,
         routine_id: UUID,
         routine_kind: Literal["trigger", "watch"],
-        reason: Literal["run", "check", "delivery"],
+        reason: Literal["run", "check", "delivery", "finding"],
         name: str | None,
         detail: RoutineDetail,
         observed_at: datetime,
@@ -1378,6 +1380,27 @@ class NotificationService:
             run=run,
             conversation_id=watch.source_conversation_id,
             auto_stopped_at=stopped,
+        )
+
+    async def watch_finding_lost(
+        self, watch: Watch, *, run: AgentRun, observed_at: datetime
+    ) -> None:
+        """A watch moved past something it reported and the platform did not store.
+
+        Its own case: a later check that reads well does not bring the finding back, so
+        only the owner, or the end of the watch, settles it.
+        """
+        await self.routine_blocked(
+            organization_id=watch.organization_id,
+            owner_user_id=watch.user_id,
+            routine_id=watch.id,
+            routine_kind="watch",
+            reason="finding",
+            name=watch.title,
+            detail="finding_not_saved",
+            observed_at=observed_at,
+            run=run,
+            conversation_id=watch.source_conversation_id,
         )
 
     async def routine_result(

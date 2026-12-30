@@ -13662,6 +13662,7 @@
         "not_completed": "检查未成功完成；请查看“活动”。",
         "budget_paused": "检查已达到 run 上限；请查看“活动”及其 budget。",
         "delivery_unavailable": "其来源聊天不可用。请检查其投递目标。",
+        "finding_not_saved": "它发现了内容，但未能保存。请自行查看其来源。",
         "watch_auto_stopped": "已因 {failures, plural, other {# 次检查未成功}}自动暂停。请查看“活动”，准备好后再恢复。"
       },
       "capabilityRequested": "{requester} 在 {agent} 中申请了 {capability}：{reason}",

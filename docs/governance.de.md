@@ -1,5 +1,5 @@
 ---
-source_sha: "091bef5cc2c1"
+source_sha: "32a5903e3af2"
 ---
 
 # Governance { #governance }
@@ -3448,6 +3448,8 @@ Verantwortung genügt eine Routine, statt Watch und Zeitplan für dasselbe Postf
 Inbox-Ergebnisse werden ausschließlich über das AgenticOS-MCP-Werkzeug `publish_inbox_finding` veröffentlicht. Jede Routine und jeder Monitor erhält es automatisch, auch ohne Plattformbindung. Ein impliziter Berichtsschlüssel hat keine allgemeinen Plattformrechte: Er ist an einen laufenden Run gebunden und veröffentlicht nur für die besitzende Person. Andere Empfänger, private Inbox-Lesezugriffe und Organisationsverwaltung sind damit nicht möglich. Jede Veröffentlichung prüft Mitgliedschaft, Quellenfreigabe, Pause und Ablauf erneut. Monitore müssen ihre Quelle zuerst erfolgreich lesen; ungelöste Lesefehler verhindern die Meldung. Dringlichkeit respektiert die Einstellung der besitzenden Person.
 
 Der Agent übergibt stabile Element- und Revisionskennungen, Kontext und angeforderte vollständige Entwürfe. Unveränderte Revisionen bleiben still; neue aktualisieren denselben Arbeitschat und öffnen den Fall erneut, stummgeschaltete Elemente bleiben stumm. Ein Run kann höchstens acht Ergebnisse veröffentlichen. Endantworten bleiben im Protokoll oder ausdrücklich gewählten Chat und werden nie in Inbox-Karten geparst. Das alte Feld `result_mode` bleibt lesbar, aktiviert aber keine automatische strukturierte Zustellung mehr. Ohne Änderungen wird nichts veröffentlicht, außer ein Monitor soll jede Prüfung melden.
+
+Wenn Sie den Arbeitschat eines Ergebnisses archivieren, öffnet seine nächste Revision einen neuen. Kann ein Ergebnis nicht gespeichert werden, liest ein Monitor eines integrierten Kontos dieselben Nachrichten bei der nächsten Prüfung noch einmal. Wird das Ergebnis erneut abgelehnt, geht der Monitor weiter, damit neuere Nachrichten nicht aufgehalten werden, und bittet die besitzende Person, die Quelle zu prüfen. Ein Monitor einer MCP-Verbindung merkt sich keine Stelle, zu der er zurückkehren könnte, und benachrichtigt die besitzende Person sofort.
 
 Veröffentlichte Ergebnisse werden beim MCP-Aufruf gespeichert. Ein späterer Run-Fehler löscht sie nicht; der fehlgeschlagene Versuch bleibt sichtbar und Wiederholungen deduplizieren Quellenrevisionen.
 

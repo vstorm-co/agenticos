@@ -13846,6 +13846,7 @@
         "not_completed": "Il controllo non è terminato correttamente: guarda Attività.",
         "budget_paused": "Il controllo ha raggiunto un limite del run: guarda Attività e il suo budget.",
         "delivery_unavailable": "La chat di origine non è disponibile. Controlla la destinazione della consegna.",
+        "finding_not_saved": "Ha trovato qualcosa, ma non è stato possibile salvarlo. Controlla tu la sua fonte.",
         "watch_auto_stopped": "In pausa automaticamente dopo {failures, plural, one {# controllo non riuscito} other {# controlli non riusciti}}. Controlla Attività e riprendi quando vuoi."
       },
       "capabilityRequested": "{requester} ha richiesto {capability} in {agent}: {reason}",
