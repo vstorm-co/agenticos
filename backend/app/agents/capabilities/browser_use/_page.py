@@ -22,6 +22,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import anyio
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, ValidationError
@@ -106,6 +107,10 @@ FRAME_QUALITY = 80
 60 smeared small text into blocks on a high-density panel, and the page is the
 whole point of the view; 80 keeps it legible for some more bytes a frame.
 """
+
+# On the document rather than on `window`, which a page opened by another page can
+# keep when its first real address loads.
+_DOCUMENT_JS = "document[Symbol.for('agenticos.document')] ??= %s"
 
 # A short DOM quiet window covers menus and hydration without sleeping after
 # every keystroke. Continuous mutations are bounded; readiness is not inferred
@@ -1002,7 +1007,13 @@ class CdpPage:
         await self._ready_after(document if result.get("loaderId") else None)
 
     async def _document(self) -> str:
-        value = (await self._evaluate("String(performance.timeOrigin)")).get("value")
+        """The mark on the page's current document, put there on the first call.
+
+        A new document has no mark, so its own differs. `performance.timeOrigin` cannot
+        stand in for one: WebKit works it out from two clocks at each read, so it can
+        differ on the same page.
+        """
+        value = (await self._evaluate(_DOCUMENT_JS % json.dumps(uuid4().hex))).get("value")
         if not isinstance(value, str):
             raise EndpointError("The browser did not identify its current document.")
         return value
