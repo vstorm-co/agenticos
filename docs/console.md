@@ -1032,7 +1032,10 @@ An answer is Markdown, and a few kinds of it are drawn rather than printed:
 
 - **Diagrams.** A fenced `mermaid` block becomes a diagram. On a narrow screen it
   keeps a readable size and scrolls sideways. The diagram renders in a sandbox with inline images only.
-  If the renderer refuses it, the source is available.
+  If the renderer refuses it, the source is available. Click a block to put a question
+  about it in the message field.
+- **Charts.** Switch a chart to its table or to one number, in place. Pointing at a bar
+  shows its exact amount.
 - **Math.** `$$ ... $$` is set as display math. A single `$` stays text, so prices
   read as prices.
 - **Changes.** A fenced `diff` block shows removed lines in red and added lines in
@@ -1041,6 +1044,9 @@ An answer is Markdown, and a few kinds of it are drawn rather than printed:
   the order the agent wrote.
 - **Citations.** Hovering a citation number previews its source; clicking it opens
   **Sources** at that passage. On a phone a tap opens **Sources** directly.
+- **Results.** What a turn did appears as cards: new rows inside their table, the old
+  value beside the new, tasks you can tick or drag between columns, an evaluation's
+  decision with the answer that got worse, and a square for each test that ran.
 
 In the main chat, tap a thumbnail to enlarge it. Open **Preview** on a
 closed `html` block for simple text markup such as `<details>` with a

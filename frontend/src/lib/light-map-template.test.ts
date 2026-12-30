@@ -30,7 +30,11 @@ it("renders the default itinerary with country outlines, pins and routes without
     expect(
       [...svg.querySelectorAll(".aow-pin")].map((pin) => pin.getAttribute("aria-label")),
     ).toEqual(["Warsaw", "Poznań", "Berlin"]);
-    expect(document.querySelectorAll("#stops button")).toHaveLength(3);
+    const stops = document.querySelectorAll("#stops button");
+    expect(stops).toHaveLength(3);
+    // The list and the map point at the same place.
+    stops[1]?.dispatchEvent(new Event("pointerenter"));
+    expect(svg.querySelectorAll(".aow-pin")[1]?.hasAttribute("data-on")).toBe(true);
   } finally {
     host.remove();
   }

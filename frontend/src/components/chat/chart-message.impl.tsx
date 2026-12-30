@@ -6,7 +6,9 @@ import {
   CHART_TOOLTIP_ITEM as TOOLTIP_ITEM,
 } from "@/lib/chart-styles";
 
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { ChartNoAxesColumn, Hash, Table2, type LucideIcon } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -19,6 +21,7 @@ import {
   LineChart,
   Pie,
   PieChart,
+  ReferenceDot,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -27,7 +30,10 @@ import {
   YAxis,
 } from "recharts";
 
+import { IconButton } from "@/components/ui/icon-button";
+import { cn } from "@/lib/utils";
 import type { ChartSpec } from "@/types";
+import { ChartFigure, ChartTable, keyPoint } from "./chart-readings";
 import { useChartSources } from "./chart-sources";
 
 // Neutral, brand-leaning defaults. The agent can override per-series colors
@@ -70,6 +76,13 @@ function compact(value: unknown): string {
   return String(value);
 }
 
+type Reading = "chart" | "table" | "figure";
+const READINGS: [Reading, LucideIcon][] = [
+  ["chart", ChartNoAxesColumn],
+  ["table", Table2],
+  ["figure", Hash],
+];
+
 /**
  * Memoized so it only re-renders when the chart `spec` actually changes. During
  * streaming, MessageItem re-renders on every text/thinking delta - without
@@ -81,7 +94,29 @@ function compact(value: unknown): string {
 export const ChartMessage = memo(ChartMessageInner);
 
 function ChartMessageInner({ spec }: { spec: ChartSpec }) {
+  const t = useTranslations("chat.tools.chartReading");
+  const locale = useLocale();
+  const [reading, setReading] = useState<Reading>("chart");
   const sources = useChartSources(spec);
+  // Two lines have two highest points, and a label on each is a chart nobody can read.
+  const key = spec.series.length === 1 ? keyPoint(spec, "peak") : null;
+  const peak = key && (
+    <ReferenceDot
+      x={key.x}
+      y={key.value}
+      r={4}
+      fill="var(--color-foreground)"
+      stroke="var(--color-card)"
+      strokeWidth={2}
+      label={{
+        value: new Intl.NumberFormat(locale).format(key.value),
+        position: "top",
+        fill: "var(--color-foreground)",
+        fontSize: 12,
+        fontWeight: 600,
+      }}
+    />
+  );
   const palette = useMemo(
     () =>
       spec.style?.palette && spec.style.palette.length > 0 ? spec.style.palette : DEFAULT_PALETTE,
@@ -97,7 +132,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   const xLabel = spec.style?.x_label ?? undefined;
   const yLabel = spec.style?.y_label ?? undefined;
 
-  const margin = { top: 12, right: 18, bottom: 6, left: yLabel ? 12 : 0 };
+  const margin = { top: 20, right: 18, bottom: 6, left: yLabel ? 12 : 0 };
 
   // The axis reserves the room for its own title, rather than the title being
   // nudged into the margin below it.
@@ -234,6 +269,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
                 stackId={stacked ? "stack" : undefined}
               />
             ))}
+            {peak}
           </AreaChart>
         );
       case "pie": {
@@ -409,6 +445,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
                 strokeWidth={2}
               />
             ))}
+            {peak}
           </LineChart>
         );
     }
@@ -416,11 +453,39 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
 
   return (
     <div className="bg-card step-card-in overflow-hidden rounded-xl border p-3 sm:p-4">
-      <p className="text-foreground mb-3 text-sm font-semibold">{spec.title}</p>
-      <div className="h-[300px] w-full" style={{ minWidth: 1, minHeight: 1 }}>
-        <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-          {renderChart()}
-        </ResponsiveContainer>
+      <div className="mb-3 flex items-center gap-3">
+        <p className="text-foreground min-w-0 flex-1 text-sm font-semibold">{spec.title}</p>
+        <div className="flex shrink-0 gap-0.5">
+          {READINGS.map(([name, Icon]) => (
+            <IconButton
+              key={name}
+              aria-label={t(name)}
+              title={t(name)}
+              aria-pressed={reading === name}
+              onClick={() => setReading(name)}
+              className={cn(reading === name && "bg-accent text-foreground")}
+            >
+              <Icon className="size-4" aria-hidden />
+            </IconButton>
+          ))}
+        </div>
+      </div>
+      {/* One height for all three, so choosing another never moves the answer. */}
+      <div
+        key={reading}
+        data-chart
+        className="h-[300px] w-full"
+        style={{ minWidth: 1, minHeight: 1 }}
+      >
+        {reading === "chart" ? (
+          <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+            {renderChart()}
+          </ResponsiveContainer>
+        ) : reading === "table" ? (
+          <ChartTable spec={spec} />
+        ) : (
+          <ChartFigure spec={spec} />
+        )}
       </div>
       {sources.panel}
     </div>

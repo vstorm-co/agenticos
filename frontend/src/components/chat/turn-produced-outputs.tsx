@@ -10,7 +10,11 @@ import { failedWorkspaceWrite } from "@/lib/produced-workspace-files";
 import { pathArg } from "@/lib/tool-steps";
 import { useOrgStore } from "@/stores/org-store";
 import { CodingAgentResult, parseCodingReport } from "./tool-results/coding-agent";
-import { GeneratedImageResult, parseGeneratedImage } from "./tool-results/generated-image";
+import {
+  GeneratedImageResult,
+  GeneratedImages,
+  parseGeneratedImage,
+} from "./tool-results/generated-image";
 import { GeneratedSpeechResult, parseGeneratedSpeech } from "./tool-results/generated-speech";
 import { GeneratedVideoResult, parseGeneratedVideo } from "./tool-results/generated-video";
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./tool-results/desktop-screenshot";
@@ -117,7 +121,12 @@ export function TurnProducedOutputs({
   live?: boolean;
 }) {
   const filePanel = useChatWorkspace()?.filePanel;
-  return producedCalls(calls).map((call) => {
+  const produced = producedCalls(calls);
+  const drawn = produced.filter((call) => toolLookupName(call) === "generate_image");
+  return produced.map((call) => {
+    // Pictures drawn together are versions to choose from, so they stand side by side.
+    if (drawn.length > 1 && drawn.includes(call))
+      return call === drawn[0] ? <ProducedImages key={call.id} calls={drawn} /> : null;
     if (WORKSPACE_WRITES.has(toolLookupName(call))) {
       return <ProducedFile key={call.id} path={pathArg(call.args)!} fileSource={fileSource} />;
     }
@@ -130,6 +139,16 @@ export function TurnProducedOutputs({
 }
 
 const ProducedFile = memo(WorkspaceFileCard);
+
+function ProducedImages({ calls }: { calls: ToolCall[] }) {
+  const surface = useMediaSurface();
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const images = calls.flatMap((call) => {
+    const data = parseGeneratedImage(resultText(call), surface, organizationId);
+    return data ? [{ ...data, id: call.id }] : [];
+  });
+  return images.length > 0 && <GeneratedImages images={images} />;
+}
 
 const ProducedOutput = memo(function ProducedOutput({
   call,

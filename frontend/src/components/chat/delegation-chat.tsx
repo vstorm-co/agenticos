@@ -66,6 +66,7 @@ export function DelegationChat({
         return (
           <div
             key={item.key}
+            data-handing-over={working || undefined}
             className="step-in space-y-2"
             style={{ marginLeft: Math.min(item.depth, 3) * 16 }}
           >
@@ -73,9 +74,12 @@ export function DelegationChat({
               <Face who={sender} className="h-6 w-6" />
               <div className="min-w-0">
                 <p className="text-muted-foreground text-xs">
-                  {t("askedBy", { from: sender.name, to: item.delegate.name })}
+                  {t("handsOver", { from: sender.name, to: item.delegate.name })}
                 </p>
-                <p className="bg-foreground/[0.05] text-foreground/85 line-clamp-2 max-w-xl min-w-0 rounded-[4px_14px_14px_14px] px-3 py-1.5 text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
+                <p
+                  data-handed
+                  className="bg-foreground/[0.05] text-foreground/85 line-clamp-2 max-w-xl min-w-0 rounded-[4px_14px_14px_14px] px-3 py-1.5 text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-wrap"
+                >
                   {item.brief}
                 </p>
               </div>
@@ -86,6 +90,7 @@ export function DelegationChat({
               className="group/reply flex max-w-full items-start gap-2 pl-6 text-left"
             >
               <span
+                data-receives
                 className={cn("relative shrink-0", working && "blob-hop")}
                 style={working ? { animationDelay: `${beat * 0.18}s` } : undefined}
               >
@@ -98,7 +103,9 @@ export function DelegationChat({
               </span>
               <span className="min-w-0">
                 <span className="text-muted-foreground block text-xs">
-                  {item.delegate.name} · {t(STATUS_KEY[item.status])}
+                  {working
+                    ? t("onIt", { name: item.delegate.name })
+                    : `${item.delegate.name} · ${t(STATUS_KEY[item.status])}`}
                   {item.steps.length > 0 && (
                     <> · {t("actionCount", { count: item.steps.length })}</>
                   )}

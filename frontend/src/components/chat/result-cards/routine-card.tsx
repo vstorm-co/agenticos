@@ -19,6 +19,7 @@ import { useAgent } from "@/hooks/use-agents";
 import { useTriggers } from "@/hooks/use-triggers";
 import { nextFires, type NextFire } from "@/lib/next-fires";
 import { stopsRunNow, type RoutineBlocker } from "@/lib/routine-readiness-api";
+import { scheduleSummary, WEEKDAYS } from "@/lib/trigger-format";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { Trigger } from "@/types/triggers";
@@ -58,7 +59,10 @@ export function RoutineCard({
   const mayResume = !trigger.runs_as_creator || isOwner;
   const runDisabled = !trigger.is_active || blockers.some(stopsRunNow) || runNow.isPending;
   const name = trigger.name ?? trigger.agent_name ?? t("routine.untitled");
-  const fires = trigger.is_active && !trigger.paused_for_budget ? nextFires(trigger) : [];
+  const fires = trigger.is_active && !trigger.paused_for_budget ? nextFires(trigger, 7) : [];
+  // Days of the week say it all only for a routine that repeats by them.
+  const kind = scheduleSummary(trigger).kind;
+  const week = fires.length > 0 && (kind === "cronDaily" || kind === "cronWeekly");
 
   function toggle(on: boolean) {
     if (on && trigger.setup_required) setReviewing("tools");
@@ -95,12 +99,19 @@ export function RoutineCard({
           )
         }
       />
-      {fires.length > 0 && (
-        <ol className="grid grid-cols-3 gap-2 px-4 pb-4">
-          {fires.map((fire, index) => (
-            <Fire key={index} fire={fire} next={index === 0} />
-          ))}
-        </ol>
+      {week ? (
+        <RoutineWeek fires={fires} />
+      ) : (
+        fires.length > 0 && (
+          <ol className="grid grid-cols-3 gap-2 px-4 pb-4">
+            {fires.slice(0, 3).map((fire, index) => (
+              <Fire key={index} fire={fire} next={index === 0} />
+            ))}
+          </ol>
+        )
+      )}
+      {trigger.prompt && (
+        <p className="text-muted-foreground line-clamp-2 px-4 pb-4 text-sm">{trigger.prompt}</p>
       )}
       {blockers.length > 0 && (
         <div className="px-4 pb-4">
@@ -202,6 +213,51 @@ export function RoutineCard({
         onOpenChange={setViewing}
       />
     </ResultCard>
+  );
+}
+
+/** The week as seven dots, the days it runs filled in, under when it runs next. */
+function RoutineWeek({ fires }: { fires: NextFire[] }) {
+  const t = useTranslations("chat.resultCards");
+  const locale = useLocale();
+  const format = useFormatter();
+  const days = fires.flatMap((fire) => (fire.kind === "day" ? [fire] : []));
+  const next = days[0];
+  if (!next) return null;
+  const on = new Set(days.map(({ day }) => day.getUTCDay()));
+  const now = new Date();
+  const ahead = Math.round(
+    (next.day.getTime() - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000,
+  );
+  const when =
+    ahead === 0 || ahead === 1
+      ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(ahead, "day")
+      : format.dateTime(next.day, { weekday: "long", timeZone: "UTC" });
+  // 4 January 1970 was a Sunday, cron's day 0.
+  const name = (value: number, weekday: "short" | "long") =>
+    format.dateTime(new Date(Date.UTC(1970, 0, 4 + value)), { weekday, timeZone: "UTC" });
+  return (
+    <div className="px-4 pb-4">
+      <p className="text-sm font-medium">{t("routine.nextWhen", { when, time: next.time })}</p>
+      <ol className="mt-3 flex max-w-sm justify-between gap-1">
+        {WEEKDAYS.map(({ value }) => (
+          <li
+            key={value}
+            data-week-dot
+            aria-label={on.has(value) ? name(value, "long") : undefined}
+            aria-hidden={!on.has(value) || undefined}
+            className={cn(
+              "grid size-10 place-items-center rounded-full text-xs",
+              on.has(value)
+                ? "bg-foreground text-background font-medium"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {name(value, "short")}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

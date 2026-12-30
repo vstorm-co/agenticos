@@ -4,25 +4,23 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Wallet } from "lucide-react";
 
-import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { AgentFace } from "@/components/dashboard/agent-face";
+import { formatShare } from "@/components/dashboard/format";
+import { SplitList } from "@/components/dashboard/primitives/split-list";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Badge, Button } from "@/components/ui";
 import { useAgents, useOrganizationList, useSpend } from "@/hooks";
+import { seedPastel } from "@/lib/avatar-blob";
 import { cn } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
+import type { Agent } from "@/types/agents";
 import type { CostSummary } from "@/types/runs";
-import {
-  ResultCard,
-  ResultFooter,
-  ResultHeader,
-  ResultMark,
-  ResultRow,
-  ResultRows,
-} from "./result-card";
+import { ResultCard, ResultFooter, ResultHeader, ResultMark } from "./result-card";
 import { ResultGate } from "./result-gate";
 
 const SHOWN = 3;
 const NEAR = 0.8;
+const HALF = 0.5;
 
 /** This calendar month in UTC, which is how the server counts a month of spend. */
 function thisMonth() {
@@ -68,6 +66,15 @@ function SpendCard({ spend }: { spend: CostSummary }) {
   const shown = rows.slice(0, SHOWN);
   const rest = total - shown.reduce((sum, row) => sum + row.month, 0);
   const amount = money.cost(total, locale);
+  // Whose own limit is worth a look: past half of it, the fullest first.
+  const filling = agents
+    .flatMap((agent) => {
+      const cap = agent.budget_monthly_usd;
+      const spent = rows.find((row) => row.agent_id === agent.id)?.month ?? 0;
+      return cap && spent / cap >= HALF ? [{ agent, share: spent / cap }] : [];
+    })
+    .sort((a, b) => b.share - a.share)
+    .slice(0, SHOWN);
   return (
     <ResultCard label={t("spend.title")}>
       <ResultHeader
@@ -101,31 +108,38 @@ function SpendCard({ spend }: { spend: CostSummary }) {
         </div>
       )}
       {shown.length > 0 && (
-        <ResultRows>
-          {shown.map((row) => {
-            const agent = agents.find(({ id }) => id === row.agent_id);
-            return (
-              <ResultRow key={row.agent_id}>
-                <AgentAvatar
-                  agentId={row.agent_id}
-                  slug={row.agent_slug}
-                  hasAvatar={agent?.has_avatar}
-                  colorSlot={agent?.avatar_color}
-                  size="sm"
-                />
-                <span className="min-w-0 flex-1 truncate">{row.agent_name ?? row.agent_slug}</span>
-                <span className="font-medium tabular-nums">{money.cost(row.month, locale)}</span>
-              </ResultRow>
-            );
-          })}
-          {/* Under half a cent is rounding between the ledger and its rows, not a cost. */}
-          {rest >= 0.005 && (
-            <ResultRow>
-              <span className="text-muted-foreground min-w-0 flex-1">{t("spend.rest")}</span>
-              <span className="tabular-nums">{money.cost(rest, locale)}</span>
-            </ResultRow>
-          )}
-        </ResultRows>
+        <SplitList
+          className="border-t px-4 py-3"
+          parts={[
+            ...shown.map((row) => ({
+              id: row.agent_id,
+              label: row.agent_name ?? row.agent_slug,
+              value: row.month,
+              color: seedPastel(row.agent_slug),
+              icon: <AgentFace agentId={row.agent_id} className="size-7" />,
+              display: money.cost(row.month, locale),
+            })),
+            // Under half a cent is rounding between the ledger and its rows, not a cost.
+            ...(rest >= 0.005
+              ? [
+                  {
+                    id: "rest",
+                    label: t("spend.rest"),
+                    value: rest,
+                    color: "var(--color-muted)",
+                    display: money.cost(rest, locale),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+      {filling.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2 border-t p-4">
+          {filling.map(({ agent, share: used }) => (
+            <LimitVessel key={agent.id} agent={agent} share={used} />
+          ))}
+        </ul>
       )}
       <ResultFooter>
         <Button asChild size="sm" variant="secondary">
@@ -133,5 +147,30 @@ function SpendCard({ spend }: { spend: CostSummary }) {
         </Button>
       </ResultFooter>
     </ResultCard>
+  );
+}
+
+/** An agent's monthly limit as a vessel: how full it is, in colour only when it gets tight. */
+function LimitVessel({ agent, share }: { agent: Agent; share: number }) {
+  const t = useTranslations("chat.resultCards");
+  const locale = useLocale();
+  return (
+    <li className="relative isolate flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-xl border px-2 py-4 text-center">
+      <span
+        aria-hidden
+        data-vessel
+        className={cn(
+          "absolute inset-x-0 bottom-0 -z-10 origin-bottom",
+          share >= 1 ? "bg-destructive/20" : share >= NEAR ? "bg-warning/20" : "bg-muted",
+        )}
+        style={{ height: `${Math.min(share, 1) * 100}%` }}
+      />
+      <AgentFace agentId={agent.id} className="size-9" />
+      <span className="text-lg font-semibold tabular-nums">{formatShare(share, locale)}</span>
+      <span className="max-w-full truncate text-xs" title={agent.name}>
+        {agent.name}
+      </span>
+      <span className="sr-only">{t("spend.ofLimit")}</span>
+    </li>
   );
 }

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { CollapsibleBlock } from "./collapsible-block";
 import { LinkFavicon } from "./link-favicon";
 
+import { ComposeContext } from "./compose-context";
 import { VisualFrame } from "./visual-frame";
 
 /** Give wide diagrams room to scroll without shrinking their labels. */
@@ -35,6 +36,7 @@ export function MermaidDiagram({ source }: { source: string }) {
   const [failed, setFailed] = useState(false);
   const [minimumWidth, setMinimumWidth] = useState(0);
   const [showSource, setShowSource] = useState(false);
+  const compose = useContext(ComposeContext);
 
   if (failed || showSource) {
     return (
@@ -63,6 +65,7 @@ export function MermaidDiagram({ source }: { source: string }) {
               onSvg={(svg) => setMinimumWidth(readableWidth(svg))}
               onError={() => setFailed(true)}
               onStall={() => setFailed(true)}
+              onFollowUp={compose && ((name) => compose(t("askAbout", { name })))}
             />
           </div>
         </div>

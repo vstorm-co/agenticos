@@ -132,6 +132,8 @@ html, body {{ margin: 0; }}
 body {{ font: 14px/1.5 system-ui, sans-serif; padding: 16px; box-sizing: border-box; }}
 .mermaid {{ margin: 0; display: flex; justify-content: center; }}
 .mermaid svg {{ max-width: 100%; height: auto; }}
+[data-agenticos-follow-up] .node {{ cursor: pointer; }}
+[data-agenticos-follow-up] .node:hover {{ opacity: .7; }}
 </style>
 <script src="{MERMAID_LIBRARY}"></script>
 </head><body>
@@ -143,6 +145,12 @@ mermaid.initialize({{
   theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default",
 }});
 mermaid.run({{ querySelector: ".mermaid" }});
+// A block asks about itself, where the console takes follow-ups. The console words
+// the question in the reader's language; the page knows only the block's name.
+document.addEventListener("click", function (event) {{
+  var block = event.target.closest && event.target.closest(".mermaid .node");
+  if (block && window.agenticos) agenticos.followUp(block.textContent.trim().replace(/\\s+/g, " "));
+}});
 </script>
 </body></html>
 """

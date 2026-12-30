@@ -1,5 +1,5 @@
 ---
-source_sha: "a142c50f98fa"
+source_sha: "365630d0ae6d"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1120,7 +1120,10 @@ ausgegeben:
 
 - **Diagramme.** Ein Codeblock `mermaid` wird zum Diagramm. Auf einem schmalen
   Bildschirm behält er eine lesbare Größe und scrollt seitlich. Die Sandbox erlaubt nur eingebettete Bilder.
-  Lehnt der Renderer ein Diagramm ab, bleibt sein Quelltext verfügbar.
+  Lehnt der Renderer ein Diagramm ab, bleibt sein Quelltext verfügbar. Ein Klick auf
+  einen Block setzt eine Frage dazu ins Nachrichtenfeld.
+- **Datendiagramme.** Schalte ein Diagramm an Ort und Stelle auf seine Tabelle oder eine
+  einzelne Zahl um. Beim Zeigen auf einen Balken erscheint der genaue Betrag.
 - **Formeln.** `$$ ... $$` wird als abgesetzte Formel gesetzt. Ein einzelnes `$` bleibt
   Text, damit Preise Preise bleiben.
 - **Änderungen.** Ein Block `diff` zeigt entfernte Zeilen rot und hinzugefügte grün,
@@ -1130,6 +1133,10 @@ ausgegeben:
 - **Quellenangaben.** Beim Überfahren einer Quellennummer erscheint eine Vorschau der
   Quelle; ein Klick öffnet **Quellen** an dieser Stelle. Auf dem Telefon öffnet ein
   Tippen **Quellen** direkt.
+- **Ergebnisse.** Was ein Zug getan hat, erscheint als Karten: neue Zeilen in ihrer
+  Tabelle, der alte Wert neben dem neuen, Aufgaben zum Abhaken oder Verschieben zwischen
+  Spalten, die Entscheidung einer Evaluation mit der schlechter gewordenen Antwort und ein
+  Quadrat für jeden ausgeführten Test.
 
 Tippe im Hauptchat auf ein Vorschaubild, um es zu vergrößern. Wähle bei
 einem abgeschlossenen `html`-Block **Vorschau** für einfache Textelemente

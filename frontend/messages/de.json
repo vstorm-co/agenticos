@@ -1759,7 +1759,9 @@
       "gap": {
         "not_connected": "Verbinden Sie Ihr eigenes {name}-Konto, und der Agent arbeitet damit weiter.",
         "unauthorized": "Ihre {name}-Verbindung muss erneut autorisiert werden. Autorisieren Sie sie und fahren Sie dann fort."
-      }
+      },
+      "connected": "{name} ist verbunden",
+      "carriesOn": "Der Agent macht hier weiter."
     },
     "controls": {
       "approvalMode": "Freigabemodus",
@@ -1961,8 +1963,9 @@
       "talkedWith": "Abgestimmt mit {names}",
       "exchangeCount": "{count, plural, =1 {1 Austausch} other {# Austausche}}",
       "openExchanges": "Den Austausch mit dem Team öffnen",
-      "askedBy": "{from} → {to}",
-      "actions": "Aktionen"
+      "actions": "Aktionen",
+      "handsOver": "{from} gibt das weiter an {to}",
+      "onIt": "{name} ist schon dabei"
     },
     "delete": "Löschen",
     "describeIssue": "Beschreiben Sie das Problem … (optional)",
@@ -2722,7 +2725,13 @@
       "openingRoomFile": "Öffnet eine Datei aus dem Raum",
       "openedRoomFile": "Datei aus dem Raum geöffnet",
       "recallingToolCall": "Früheren Schritt nachlesen",
-      "earlierStep": "Früherer Schritt"
+      "earlierStep": "Früherer Schritt",
+      "imageVersion": "Bild {version} von {count}",
+      "chartReading": {
+        "chart": "Diagramm",
+        "table": "Tabelle",
+        "figure": "Eine Zahl"
+      }
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -3657,7 +3666,9 @@
         "both": "{changed} geändert, {added} hinzugefügt",
         "new": "Neu",
         "emptied": "leer",
-        "undone": "{count, plural, one {# Eintrag wiederhergestellt} other {# Einträge wiederhergestellt}}"
+        "undone": "{count, plural, one {# Eintrag wiederhergestellt} other {# Einträge wiederhergestellt}}",
+        "show": "Zeilen zeigen",
+        "hide": "Zeilen ausblenden"
       },
       "task": {
         "title": "Aufgaben",
@@ -3704,7 +3715,8 @@
         "spent": "Kosten diesen Monat",
         "spentOf": "{spent} von {limit}",
         "change": "Ändern",
-        "runs": "Bisherige Läufe"
+        "runs": "Bisherige Läufe",
+        "nextWhen": "Als Nächstes: {when}, {time}"
       },
       "access": {
         "title": "Wer Zugriff auf {name} hat",
@@ -3723,7 +3735,17 @@
         "fixed": "Behoben",
         "broken": "Verschlechtert",
         "cost": "Kosten: {cost}",
-        "open": "Alle Antworten zeigen"
+        "open": "Alle Antworten zeigen",
+        "before": "Vorher",
+        "now": "Jetzt",
+        "moved": "{fixed} behoben, {broken} verschlechtert von {count} Fragen",
+        "say": {
+          "better": "Besser. Du kannst die neue Version behalten.",
+          "unclear": "Nicht eindeutig. Stelle mehr Fragen.",
+          "no_difference": "Kein Unterschied. Behalte, was dir lieber ist.",
+          "worse": "{count, plural, one {Schlechter. Behebe zuerst # Frage.} other {Schlechter. Behebe zuerst # Fragen.}}",
+          "mixed": "{count, plural, one {Insgesamt gemischt: # Frage ist schlechter.} other {Insgesamt gemischt: # Fragen sind schlechter.}}"
+        }
       },
       "spend": {
         "title": "Ausgaben diesen Monat",
@@ -3731,7 +3753,8 @@
         "near": "Nahe am Limit",
         "over": "Limit erreicht",
         "rest": "Übriges",
-        "open": "Kosten öffnen"
+        "open": "Kosten öffnen",
+        "ofLimit": "des Monatslimits"
       },
       "python": {
         "title": "In Python berechnet",
@@ -3759,6 +3782,11 @@
         "succeeded": "Letzter Lauf erfolgreich, {when}",
         "failed": "Letzter Lauf fehlgeschlagen, {when}",
         "raiseBudget": "Budget erhöhen"
+      },
+      "hidePeek": "{name} hat das erstellt. Ausblenden",
+      "tests": {
+        "title": "Tests",
+        "passed": "{passed} von {count} bestanden"
       }
     },
     "approvals": {
@@ -3833,7 +3861,10 @@
       "all": "Alle {count} Quellen"
     },
     "answerComing": "Antwortet",
-    "newAnswer": "Neue Antwort"
+    "newAnswer": "Neue Antwort",
+    "markdown": {
+      "askAbout": "Erzähl mir mehr über „{name}“ in diesem Diagramm."
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Bereits genehmigt: {action}",

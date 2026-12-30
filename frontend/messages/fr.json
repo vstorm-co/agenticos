@@ -1751,7 +1751,9 @@
       "gap": {
         "not_connected": "Connectez votre propre compte {name} et l’agent continue avec lui.",
         "unauthorized": "Votre connexion {name} doit être autorisée à nouveau. Autorisez-la, puis continuez."
-      }
+      },
+      "connected": "{name} est connecté",
+      "carriesOn": "L’agent poursuit."
     },
     "controls": {
       "approvalMode": "Mode d’approbation",
@@ -1927,8 +1929,9 @@
       "talkedWith": "Discuté avec {names}",
       "exchangeCount": "{count, plural, =1 {1 échange} other {# échanges}}",
       "openExchanges": "Ouvrir les échanges avec l’équipe",
-      "askedBy": "{from} → {to}",
-      "actions": "Actions"
+      "actions": "Actions",
+      "handsOver": "{from} passe le relais à {to}",
+      "onIt": "{name} s’en occupe déjà"
     },
     "delete": "Supprimer",
     "describeIssue": "Décrivez le problème... (facultatif)",
@@ -2674,7 +2677,13 @@
       "openingRoomFile": "Ouverture d’un fichier du salon",
       "openedRoomFile": "Fichier du salon ouvert",
       "recallingToolCall": "Relecture d’une étape précédente",
-      "earlierStep": "Étape précédente"
+      "earlierStep": "Étape précédente",
+      "imageVersion": "Image {version} sur {count}",
+      "chartReading": {
+        "chart": "Graphique",
+        "table": "Tableau",
+        "figure": "Un seul chiffre"
+      }
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -3605,7 +3614,9 @@
         "both": "Modifiés : {changed}, ajoutés : {added}",
         "new": "Nouveau",
         "emptied": "vide",
-        "undone": "{count, plural, one {# enregistrement rétabli} other {# enregistrements rétablis}}"
+        "undone": "{count, plural, one {# enregistrement rétabli} other {# enregistrements rétablis}}",
+        "show": "Afficher les lignes",
+        "hide": "Masquer les lignes"
       },
       "task": {
         "title": "Tâches",
@@ -3652,7 +3663,8 @@
         "spent": "Coût ce mois-ci",
         "spentOf": "{spent} sur {limit}",
         "change": "Modifier",
-        "runs": "Exécutions passées"
+        "runs": "Exécutions passées",
+        "nextWhen": "Prochaine : {when}, {time}"
       },
       "access": {
         "title": "Qui a accès à {name}",
@@ -3671,7 +3683,17 @@
         "fixed": "Corrigé",
         "broken": "Dégradé",
         "cost": "Coût : {cost}",
-        "open": "Voir toutes les réponses"
+        "open": "Voir toutes les réponses",
+        "before": "Avant",
+        "now": "Maintenant",
+        "moved": "{fixed} corrigées, {broken} dégradées sur {count} questions",
+        "say": {
+          "better": "Mieux. Tu peux garder la nouvelle version.",
+          "unclear": "Trop serré pour trancher. Pose plus de questions.",
+          "no_difference": "Aucune différence. Garde celle que tu préfères.",
+          "worse": "{count, plural, one {Moins bien. Corrige d’abord # question.} other {Moins bien. Corrige d’abord # questions.}}",
+          "mixed": "{count, plural, one {Mitigé : # question s’est dégradée.} other {Mitigé : # questions se sont dégradées.}}"
+        }
       },
       "spend": {
         "title": "Dépensé ce mois-ci",
@@ -3679,7 +3701,8 @@
         "near": "Proche de la limite",
         "over": "Limite atteinte",
         "rest": "Le reste",
-        "open": "Ouvrir les coûts"
+        "open": "Ouvrir les coûts",
+        "ofLimit": "de sa limite mensuelle"
       },
       "python": {
         "title": "Calculé en Python",
@@ -3707,6 +3730,11 @@
         "succeeded": "Dernière exécution réussie, {when}",
         "failed": "Dernière exécution en échec, {when}",
         "raiseBudget": "Augmenter le budget"
+      },
+      "hidePeek": "Créé par {name}. Masquer",
+      "tests": {
+        "title": "Tests",
+        "passed": "{passed} sur {count} réussis"
       }
     },
     "approvals": {
@@ -3781,7 +3809,10 @@
       "all": "Les {count} sources"
     },
     "answerComing": "Répond",
-    "newAnswer": "Nouvelle réponse"
+    "newAnswer": "Nouvelle réponse",
+    "markdown": {
+      "askAbout": "Dis-m’en plus sur « {name} » dans ce schéma."
+    }
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",

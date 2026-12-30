@@ -1763,7 +1763,9 @@
       "gap": {
         "not_connected": "Conectează-ți propriul cont {name} și agentul continuă cu el.",
         "unauthorized": "Conexiunea ta {name} trebuie autorizată din nou. Autorizeaz-o, apoi continuă."
-      }
+      },
+      "connected": "{name} este conectat",
+      "carriesOn": "Agentul continuă de aici."
     },
     "controls": {
       "approvalMode": "Mod de aprobare",
@@ -1965,8 +1967,9 @@
       "talkedWith": "A discutat în detaliu cu {names}",
       "exchangeCount": "{count, plural, =1 {1 schimb} few {# schimburi} other {# de schimburi}}",
       "openExchanges": "Deschide schimburile cu echipa",
-      "askedBy": "{from} → {to}",
-      "actions": "Acțiuni"
+      "actions": "Acțiuni",
+      "handsOver": "{from} predă sarcina: {to}",
+      "onIt": "{name} lucrează deja la asta"
     },
     "delete": "Șterge",
     "describeIssue": "Descrie problema... (opțional)",
@@ -2726,7 +2729,13 @@
       "openingRoomFile": "Se deschide un fișier din canal",
       "openedRoomFile": "A deschis un fișier din canal",
       "recallingToolCall": "Se citește un pas anterior",
-      "earlierStep": "Pas anterior"
+      "earlierStep": "Pas anterior",
+      "imageVersion": "Imaginea {version} din {count}",
+      "chartReading": {
+        "chart": "Grafic",
+        "table": "Tabel",
+        "figure": "Un singur număr"
+      }
     },
     "turnWasStopped": "oprit",
     "unfavourite": "Elimină de la favorite",
@@ -3533,7 +3542,8 @@
       "drawing": "Se desenează…",
       "diagram": "Diagramă",
       "showSource": "Arată sursa",
-      "openSource": "Deschide în surse"
+      "openSource": "Deschide în surse",
+      "askAbout": "Spune-mi mai multe despre „{name}” din această schemă."
     },
     "moderation": {
       "report": "Raportează",
@@ -3668,7 +3678,9 @@
         "both": "{changed} modificate, {added} adăugate",
         "new": "Nou",
         "emptied": "gol",
-        "undone": "{count, plural, one {# înregistrare a revenit la forma dinainte} few {# înregistrări au revenit la forma dinainte} other {# de înregistrări au revenit la forma dinainte}}"
+        "undone": "{count, plural, one {# înregistrare a revenit la forma dinainte} few {# înregistrări au revenit la forma dinainte} other {# de înregistrări au revenit la forma dinainte}}",
+        "show": "Arată rândurile",
+        "hide": "Ascunde rândurile"
       },
       "task": {
         "title": "Sarcini",
@@ -3715,7 +3727,8 @@
         "spent": "Cost luna aceasta",
         "spentOf": "{spent} din {limit}",
         "change": "Modifică",
-        "runs": "Run-uri anterioare"
+        "runs": "Run-uri anterioare",
+        "nextWhen": "Următoarea: {when}, {time}"
       },
       "access": {
         "title": "Cine are acces la {name}",
@@ -3734,7 +3747,17 @@
         "fixed": "Reparate",
         "broken": "Stricate",
         "cost": "Cost {cost}",
-        "open": "Arată toate răspunsurile"
+        "open": "Arată toate răspunsurile",
+        "before": "Înainte",
+        "now": "Acum",
+        "moved": "{fixed} reparate, {broken} stricate din {count} întrebări",
+        "say": {
+          "better": "Mai bine. Poți păstra versiunea nouă.",
+          "unclear": "Prea strâns pentru a decide. Pune mai multe întrebări.",
+          "no_difference": "Nicio diferență. Păstreaz-o pe cea preferată.",
+          "worse": "{count, plural, one {Mai slab. Repară întâi # întrebare.} other {Mai slab. Repară întâi # întrebări.}}",
+          "mixed": "{count, plural, one {Mixt: # întrebare s-a stricat.} other {Mixt: # întrebări s-au stricat.}}"
+        }
       },
       "spend": {
         "title": "Cheltuit luna aceasta",
@@ -3742,7 +3765,8 @@
         "near": "Aproape de limită",
         "over": "Limită atinsă",
         "rest": "Restul",
-        "open": "Deschide costurile"
+        "open": "Deschide costurile",
+        "ofLimit": "din limita lunară"
       },
       "python": {
         "title": "Calculat în Python",
@@ -3770,6 +3794,11 @@
         "succeeded": "Ultimul run a reușit, {when}",
         "failed": "Ultimul run a eșuat, {when}",
         "raiseBudget": "Mărește bugetul"
+      },
+      "hidePeek": "Creat de {name}. Ascunde",
+      "tests": {
+        "title": "Teste",
+        "passed": "{passed} din {count} trecute"
       }
     },
     "approvals": {

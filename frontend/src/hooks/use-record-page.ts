@@ -5,6 +5,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import {
   createRecordComment,
   deleteRecordComment,
   dismissRecordCommentAnswer,
+  getRecord,
   getRecordLinkedFrom,
   listRecordCommentAnswers,
   listRecordComments,
@@ -106,21 +108,46 @@ async function readRevisionSpan(
   return read.some((item) => item.revision === from) ? read : [];
 }
 
-/** The changes one turn made to a record, however many came after them. */
-export function useRevisionSpan(
+/** One record a turn wrote: as it is now, and the turn's own changes to it. */
+export interface ChangedRecord {
+  change: { id: string; from: number; to: number };
+  record: RecordRead | undefined;
+  revisions: RecordRevision[];
+}
+
+/** The records one turn wrote with its changes to each, however many came after them. */
+export function useChangedRecords(
   tableId: string,
-  recordId: string,
-  span: { from: number; to: number },
-  current: number | undefined,
-): RecordRevision[] {
-  const { data } = useQuery({
-    queryKey: [...qk.tables.revisions(tableId, recordId), span.from, span.to, current],
-    queryFn: () => readRevisionSpan(tableId, recordId, span, current ?? span.to),
-    // A record the span created is told by what it holds now.
-    enabled: current !== undefined && span.from > 1,
-    placeholderData: keepPreviousData,
+  changes: { id: string; from: number; to: number }[],
+  enabled = true,
+): { items: ChangedRecord[]; isLoading: boolean } {
+  const records = useQueries({
+    queries: changes.map(({ id }) => ({
+      queryKey: qk.tables.record(tableId, id),
+      queryFn: () => getRecord(tableId, id),
+      enabled,
+    })),
   });
-  return data ?? [];
+  const spans = useQueries({
+    queries: changes.map(({ id, from, to }, index) => {
+      const current = records[index]?.data?.revision;
+      return {
+        queryKey: [...qk.tables.revisions(tableId, id), from, to, current],
+        queryFn: () => readRevisionSpan(tableId, id, { from, to }, current ?? to),
+        // A record the span created is told by what it holds now.
+        enabled: enabled && current !== undefined && from > 1,
+        placeholderData: keepPreviousData,
+      };
+    }),
+  });
+  return {
+    items: changes.map((change, index) => ({
+      change,
+      record: records[index]?.data,
+      revisions: spans[index]?.data ?? [],
+    })),
+    isLoading: [...records, ...spans].some((query) => query.isLoading),
+  };
 }
 
 /**

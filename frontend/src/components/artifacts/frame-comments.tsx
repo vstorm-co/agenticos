@@ -17,12 +17,12 @@ const box = z.tuple([
   coordinate.positive(),
   coordinate.positive(),
 ]);
-const layout = z.object({ text: z.string().max(1000000), boxes: z.array(box).max(4096) });
-type Layout = z.infer<typeof layout>;
+export const layout = z.object({ text: z.string().max(1000000), boxes: z.array(box).max(4096) });
+export type Layout = z.infer<typeof layout>;
 const position = z.object({ x: coordinate, top: coordinate, bottom: coordinate });
 type Rect = { left: number; top: number; width: number; height: number };
 
-function locate({ text, boxes }: Layout, quote: string): Rect[] {
+export function locate({ text, boxes }: Layout, quote: string): Rect[] {
   const part = quote.trim().replace(/\s+/gu, " ");
   const first = text.indexOf(part);
   if (!part || first === -1 || text.lastIndexOf(part) !== first) return [];

@@ -1763,7 +1763,9 @@
       "gap": {
         "not_connected": "Koppel je eigen {name}-account en de agent gaat ermee verder.",
         "unauthorized": "Je {name}-koppeling moet opnieuw worden geautoriseerd. Autoriseer haar en ga dan verder."
-      }
+      },
+      "connected": "{name} is gekoppeld",
+      "carriesOn": "De agent gaat verder."
     },
     "controls": {
       "approvalMode": "Goedkeuringsmodus",
@@ -1965,8 +1967,9 @@
       "talkedWith": "Besproken met {names}",
       "exchangeCount": "{count, plural, =1 {1 uitwisseling} other {# uitwisselingen}}",
       "openExchanges": "De uitwisselingen met het team openen",
-      "askedBy": "{from} → {to}",
-      "actions": "Acties"
+      "actions": "Acties",
+      "handsOver": "{from} draagt dit over aan {to}",
+      "onIt": "{name} is er al mee bezig"
     },
     "delete": "Verwijderen",
     "describeIssue": "Beschrijf het probleem... (optioneel)",
@@ -2726,7 +2729,13 @@
       "openingRoomFile": "Opent een bestand uit de ruimte",
       "openedRoomFile": "Bestand uit de ruimte geopend",
       "recallingToolCall": "Eerdere stap teruglezen",
-      "earlierStep": "Eerdere stap"
+      "earlierStep": "Eerdere stap",
+      "imageVersion": "Afbeelding {version} van {count}",
+      "chartReading": {
+        "chart": "Grafiek",
+        "table": "Tabel",
+        "figure": "Eén getal"
+      }
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -3533,7 +3542,8 @@
       "drawing": "Tekenen…",
       "diagram": "Diagram",
       "showSource": "Bron tonen",
-      "openSource": "Openen in bronnen"
+      "openSource": "Openen in bronnen",
+      "askAbout": "Vertel me meer over ‘{name}’ in dit diagram."
     },
     "moderation": {
       "report": "Melden",
@@ -3668,7 +3678,9 @@
         "both": "{changed} gewijzigd, {added} toegevoegd",
         "new": "Nieuw",
         "emptied": "leeg",
-        "undone": "{count, plural, one {# record hersteld} other {# records hersteld}}"
+        "undone": "{count, plural, one {# record hersteld} other {# records hersteld}}",
+        "show": "Rijen tonen",
+        "hide": "Rijen verbergen"
       },
       "task": {
         "title": "Taken",
@@ -3715,7 +3727,8 @@
         "spent": "Kosten deze maand",
         "spentOf": "{spent} van {limit}",
         "change": "Wijzigen",
-        "runs": "Eerdere uitvoeringen"
+        "runs": "Eerdere uitvoeringen",
+        "nextWhen": "Volgende: {when}, {time}"
       },
       "access": {
         "title": "Wie toegang heeft tot {name}",
@@ -3734,7 +3747,17 @@
         "fixed": "Opgelost",
         "broken": "Verslechterd",
         "cost": "Kosten: {cost}",
-        "open": "Alle antwoorden tonen"
+        "open": "Alle antwoorden tonen",
+        "before": "Eerder",
+        "now": "Nu",
+        "moved": "{fixed} verbeterd, {broken} verslechterd van {count} vragen",
+        "say": {
+          "better": "Beter. Je kunt de nieuwe versie houden.",
+          "unclear": "Niet te zeggen. Stel meer vragen.",
+          "no_difference": "Geen verschil. Houd wat je het prettigst vindt.",
+          "worse": "{count, plural, one {Slechter. Herstel eerst # vraag.} other {Slechter. Herstel eerst # vragen.}}",
+          "mixed": "{count, plural, one {Gemengd: # vraag ging achteruit.} other {Gemengd: # vragen gingen achteruit.}}"
+        }
       },
       "spend": {
         "title": "Uitgegeven deze maand",
@@ -3742,7 +3765,8 @@
         "near": "Bijna op de limiet",
         "over": "Limiet bereikt",
         "rest": "Overig",
-        "open": "Kosten openen"
+        "open": "Kosten openen",
+        "ofLimit": "van de maandlimiet"
       },
       "python": {
         "title": "Berekend in Python",
@@ -3770,6 +3794,11 @@
         "succeeded": "Laatste run geslaagd, {when}",
         "failed": "Laatste run mislukt, {when}",
         "raiseBudget": "Budget verhogen"
+      },
+      "hidePeek": "Gemaakt door {name}. Verbergen",
+      "tests": {
+        "title": "Tests",
+        "passed": "{passed} van {count} geslaagd"
       }
     },
     "approvals": {

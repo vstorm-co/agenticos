@@ -4,6 +4,7 @@ import { ImageIcon } from "lucide-react";
 import { ZoomableImage } from "@/components/files/image-lightbox";
 import { useTranslations } from "next-intl";
 
+import { cn } from "@/lib/utils";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { generatedMediaUrl, SESSION_SURFACE, type MediaSurface } from "@/lib/generated-media";
 
@@ -62,6 +63,7 @@ export function GeneratedImageResult({ data }: { data: GeneratedImagePayload }) 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             key={data.url}
+            data-image-settles={settled === data.url || undefined}
             src={data.url}
             alt={data.prompt}
             className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
@@ -77,5 +79,52 @@ export function GeneratedImageResult({ data }: { data: GeneratedImagePayload }) 
         </figcaption>
       )}
     </figure>
+  );
+}
+
+/** Several pictures from one turn: a grid, and the chosen one large with the rest beneath. */
+export function GeneratedImages({
+  images,
+}: {
+  images: (GeneratedImagePayload & { id: string })[];
+}) {
+  const t = useTranslations("chat.tools");
+  const [chosenId, setChosen] = useState<string | null>(null);
+  const chosen = images.find((image) => image.id === chosenId);
+  return (
+    <div className="w-full max-w-xl space-y-2 py-1">
+      {chosen && (
+        <div key={chosen.id} data-image-chosen>
+          <GeneratedImageResult data={chosen} />
+        </div>
+      )}
+      <ul className={cn("grid gap-2", chosen ? "grid-cols-4" : "grid-cols-2")}>
+        {images.map((image, index) => (
+          <li key={image.id}>
+            {image.url === null ? (
+              <p className="bg-muted text-muted-foreground grid aspect-square place-items-center rounded-xl p-3 text-center text-xs">
+                {t("imageNotStored")}
+              </p>
+            ) : (
+              <button
+                type="button"
+                aria-pressed={image.id === chosenId}
+                aria-label={t("imageVersion", { version: index + 1, count: images.length })}
+                onClick={() => setChosen(image.id === chosenId ? null : image.id)}
+                className="aria-pressed:ring-foreground focus-visible:ring-ring block aspect-square w-full overflow-hidden rounded-xl border outline-none focus-visible:ring-2 aria-pressed:ring-2"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- an authenticated address, fetched by the browser */}
+                <img
+                  src={image.url}
+                  alt=""
+                  data-image-settles
+                  className="size-full object-cover transition-transform duration-300 ease-out hover:scale-[1.03] motion-reduce:transition-none"
+                />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

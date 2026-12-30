@@ -12178,7 +12178,9 @@
       "gap": {
         "not_connected": "Kendi {name} hesabınızı bağlayın; Agent onunla çalışmaya devam eder.",
         "unauthorized": "{name} bağlantınızın yeniden yetkilendirilmesi gerekiyor. Yetkilendirip devam edin."
-      }
+      },
+      "connected": "{name} bağlandı",
+      "carriesOn": "Agent buradan devam ediyor."
     },
     "controls": {
       "approvalMode": "Onay modu",
@@ -12380,8 +12382,9 @@
       "talkedWith": "{names} ile konuşup değerlendirdi",
       "exchangeCount": "{count, plural, =1 {1 alışveriş} other {# alışveriş}}",
       "openExchanges": "Ekiple yapılan konuşmaları aç",
-      "askedBy": "{from} → {to}",
-      "actions": "İşlemler"
+      "actions": "İşlemler",
+      "handsOver": "{from} işi devrediyor: {to}",
+      "onIt": "{name} üzerinde çalışıyor"
     },
     "delete": "Sil",
     "describeIssue": "Sorunu açıklayın... (isteğe bağlı)",
@@ -13107,7 +13110,13 @@
       "openingRoomFile": "Odadan bir dosya açılıyor",
       "openedRoomFile": "Odadan bir dosya açıldı",
       "recallingToolCall": "Önceki bir adım yeniden okunuyor",
-      "earlierStep": "Önceki adım"
+      "earlierStep": "Önceki adım",
+      "imageVersion": "Görsel {version}/{count}",
+      "chartReading": {
+        "chart": "Grafik",
+        "table": "Tablo",
+        "figure": "Tek sayı"
+      }
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -14039,7 +14048,9 @@
         "both": "{changed} değiştirildi, {added} eklendi",
         "new": "Yeni",
         "emptied": "boş",
-        "undone": "{count, plural, one {# kayıt eski haline döndü} other {# kayıt eski haline döndü}}"
+        "undone": "{count, plural, one {# kayıt eski haline döndü} other {# kayıt eski haline döndü}}",
+        "show": "Satırları göster",
+        "hide": "Satırları gizle"
       },
       "task": {
         "title": "Görevler",
@@ -14086,7 +14097,8 @@
         "spent": "Bu ayki maliyet",
         "spentOf": "{spent} / {limit}",
         "change": "Değiştir",
-        "runs": "Geçmiş çalıştırmalar"
+        "runs": "Geçmiş çalıştırmalar",
+        "nextWhen": "Sıradaki: {when}, {time}"
       },
       "access": {
         "title": "{name} erişimi olanlar",
@@ -14105,7 +14117,17 @@
         "fixed": "Düzeldi",
         "broken": "Bozuldu",
         "cost": "Maliyet: {cost}",
-        "open": "Tüm yanıtları göster"
+        "open": "Tüm yanıtları göster",
+        "before": "Önce",
+        "now": "Şimdi",
+        "moved": "{count} sorudan {fixed} düzeldi, {broken} bozuldu",
+        "say": {
+          "better": "Daha iyi. Yeni sürümü kullanabilirsin.",
+          "unclear": "Karar vermek zor. Daha fazla soru sor.",
+          "no_difference": "Fark yok. Hangisini istersen onu kullan.",
+          "worse": "{count, plural, other {Daha kötü. Önce # soruyu düzelt.}}",
+          "mixed": "{count, plural, other {Karışık: # soru bozuldu.}}"
+        }
       },
       "spend": {
         "title": "Bu ay harcanan",
@@ -14113,7 +14135,8 @@
         "near": "Sınıra yakın",
         "over": "Sınıra ulaşıldı",
         "rest": "Diğerleri",
-        "open": "Maliyetleri aç"
+        "open": "Maliyetleri aç",
+        "ofLimit": "aylık limitinin"
       },
       "python": {
         "title": "Python ile hesaplandı",
@@ -14141,6 +14164,11 @@
         "succeeded": "Son çalışma başarılı, {when}",
         "failed": "Son çalışma başarısız, {when}",
         "raiseBudget": "Bütçeyi artır"
+      },
+      "hidePeek": "{name} hazırladı. Gizle",
+      "tests": {
+        "title": "Testler",
+        "passed": "{count} testten {passed} tanesi geçti"
       }
     },
     "approvals": {
@@ -14209,7 +14237,10 @@
       "refused": "Reddedildi: {action}"
     },
     "answerComing": "Yanıtlıyor",
-    "newAnswer": "Yeni yanıt"
+    "newAnswer": "Yeni yanıt",
+    "markdown": {
+      "askAbout": "Bu şemadaki “{name}” hakkında daha fazla bilgi ver."
+    }
   },
   "admin": {
     "accountActions": "Hesap işlemleri",

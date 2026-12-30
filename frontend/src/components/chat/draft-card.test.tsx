@@ -471,6 +471,12 @@ describe("rewriting a part of the draft (#3959)", () => {
     );
   });
 
+  it("opens the words for correcting where they are clicked", async () => {
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+    await userEvent.click(screen.getAllByText(/Marta/).at(-1)!);
+    expect(screen.getByRole("textbox", { name: "Your version" })).toHaveFocus();
+  });
+
   it("holds the editor while the save is in flight, so nothing typed then is lost", async () => {
     // Codex on #3959: words typed after Save vanished when the editor closed.
     let finish: (value: { lesson_queued: boolean }) => void = () => undefined;

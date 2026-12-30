@@ -4,15 +4,13 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Table2 } from "lucide-react";
 
-import { useRecordText } from "@/components/chat/tool-results/table-call-data";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
-import { ColumnTypeIcon } from "@/components/tables/column-type-icon";
-import { selectChips } from "@/components/tables/option-chip";
 import { Button } from "@/components/ui";
 import { useTable } from "@/hooks";
 import { useTableRecords } from "@/hooks/use-table-records";
 import { ROUTES } from "@/lib/constants";
 import type { TableRead } from "@/types/tables";
+import { RecordsTable } from "./records-table";
 import { ResultCard, ResultFooter, ResultHeader, ResultMark } from "./result-card";
 import { ResultGate } from "./result-gate";
 
@@ -38,7 +36,6 @@ export function TableResult({ id, title }: { id: string; title: string | null })
 
 function TableCard({ table }: { table: TableRead }) {
   const t = useTranslations("chat.resultCards");
-  const text = useRecordText();
   const live = table.columns.filter((column) => !column.archived);
   const shown = live.slice(0, COLUMNS);
   const { records, hasMore, isLoading, error, refetch } = useTableRecords(table.id, {
@@ -60,36 +57,7 @@ function TableCard({ table }: { table: TableRead }) {
         }
       />
       <div className="overflow-x-auto border-t">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="bg-muted/40 border-b">
-              {shown.map((column) => (
-                <th key={column.id} scope="col" className="px-4 py-2 font-medium">
-                  <span className="text-muted-foreground flex items-center gap-2 whitespace-nowrap">
-                    <ColumnTypeIcon type={column.type} />
-                    {column.label}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-border/70 divide-y">
-            {records.map((record) => (
-              <tr key={record.id}>
-                {shown.map((column, index) => (
-                  <td
-                    key={column.id}
-                    className={index === 0 ? "px-4 py-3 font-medium" : "px-4 py-3"}
-                  >
-                    <span className="block max-w-52 truncate">
-                      {selectChips(column, record.values[column.id]) ?? text(column, record)}
-                    </span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <RecordsTable columns={shown} records={records} />
         {records.length === 0 &&
           (error ? (
             <div className="text-muted-foreground flex items-center gap-3 px-4 py-3 text-sm">

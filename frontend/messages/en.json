@@ -1763,7 +1763,9 @@
       "gap": {
         "not_connected": "Connect your own {name} account and the agent carries on with it.",
         "unauthorized": "Your {name} connection needs authorizing again. Authorize it, then continue."
-      }
+      },
+      "connected": "{name} is connected",
+      "carriesOn": "The agent carries on from here."
     },
     "controls": {
       "approvalMode": "Approval mode",
@@ -1965,8 +1967,9 @@
       "talkedWith": "Talked it through with {names}",
       "exchangeCount": "{count, plural, =1 {1 exchange} other {# exchanges}}",
       "openExchanges": "Open the exchanges with the team",
-      "askedBy": "{from} → {to}",
-      "actions": "Actions"
+      "actions": "Actions",
+      "handsOver": "{from} hands this to {to}",
+      "onIt": "{name} is already on it"
     },
     "delete": "Delete",
     "describeIssue": "Describe the issue... (optional)",
@@ -2726,7 +2729,13 @@
       "openingRoomFile": "Opening a file from the room",
       "openedRoomFile": "Opened a file from the room",
       "recallingToolCall": "Reading an earlier step",
-      "earlierStep": "Earlier step"
+      "earlierStep": "Earlier step",
+      "imageVersion": "Image {version} of {count}",
+      "chartReading": {
+        "chart": "Chart",
+        "table": "Table",
+        "figure": "One number"
+      }
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -3533,7 +3542,8 @@
       "drawing": "Drawing…",
       "diagram": "Diagram",
       "showSource": "Show source",
-      "openSource": "Open in sources"
+      "openSource": "Open in sources",
+      "askAbout": "Tell me more about “{name}” in this diagram."
     },
     "moderation": {
       "report": "Report",
@@ -3668,7 +3678,9 @@
         "both": "{changed} changed, {added} added",
         "new": "New",
         "emptied": "empty",
-        "undone": "{count, plural, one {# record is back as it was} other {# records are back as they were}}"
+        "undone": "{count, plural, one {# record is back as it was} other {# records are back as they were}}",
+        "show": "Show rows",
+        "hide": "Hide rows"
       },
       "task": {
         "title": "Tasks",
@@ -3715,7 +3727,8 @@
         "spent": "Cost this month",
         "spentOf": "{spent} of {limit}",
         "change": "Change",
-        "runs": "Past runs"
+        "runs": "Past runs",
+        "nextWhen": "Next: {when}, {time}"
       },
       "access": {
         "title": "Who has access to {name}",
@@ -3734,7 +3747,17 @@
         "fixed": "Fixed",
         "broken": "Broken",
         "cost": "Cost {cost}",
-        "open": "Show all answers"
+        "open": "Show all answers",
+        "before": "Before",
+        "now": "Now",
+        "moved": "{fixed} fixed, {broken} broken of {count} questions",
+        "say": {
+          "better": "Better. You can keep the new version.",
+          "unclear": "Too close to call. Ask more questions.",
+          "no_difference": "No difference. Keep whichever you prefer.",
+          "worse": "{count, plural, one {Worse. Fix # question first.} other {Worse. Fix # questions first.}}",
+          "mixed": "{count, plural, one {Mixed: # question broke.} other {Mixed: # questions broke.}}"
+        }
       },
       "spend": {
         "title": "Spent this month",
@@ -3742,7 +3765,8 @@
         "near": "Near the limit",
         "over": "Limit reached",
         "rest": "Everything else",
-        "open": "Open costs"
+        "open": "Open costs",
+        "ofLimit": "of its monthly limit"
       },
       "python": {
         "title": "Worked out in Python",
@@ -3770,6 +3794,11 @@
         "succeeded": "Last run went well, {when}",
         "failed": "Last run failed, {when}",
         "raiseBudget": "Raise the budget"
+      },
+      "hidePeek": "{name} made this. Hide",
+      "tests": {
+        "title": "Tests",
+        "passed": "{passed} of {count} passed"
       }
     },
     "approvals": {

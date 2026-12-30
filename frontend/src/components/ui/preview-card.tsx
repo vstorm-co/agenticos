@@ -7,6 +7,8 @@ interface PreviewCardProps {
   title: string;
   detail: string;
   icon: ReactNode;
+  /** A picture of the thing itself, in the icon's place. */
+  cover?: ReactNode;
   preview?: {
     label: string;
     expanded: boolean;
@@ -23,6 +25,7 @@ export function PreviewCard({
   title,
   detail,
   icon,
+  cover,
   preview,
   indicator,
   children,
@@ -30,9 +33,15 @@ export function PreviewCard({
 }: PreviewCardProps) {
   const caption = (
     <>
-      <span className="text-document-link flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
-        {icon}
-      </span>
+      {cover ? (
+        <span className="block aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-lg border">
+          {cover}
+        </span>
+      ) : (
+        <span className="text-document-link flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
+          {icon}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base leading-5 font-normal" title={title}>
           {title}

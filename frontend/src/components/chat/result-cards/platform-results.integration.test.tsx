@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlatformObjects } from "@/components/chat/tool-results/platform-objects";
@@ -91,11 +91,12 @@ const writes = [
 
 it("draws one card per table, with what each changed cell was and is", async () => {
   show(writes);
-  expect(await screen.findByRole("region", { name: "Suppliers" })).toBeVisible();
+  // Changes and new rows together are one line, opened on request.
+  fireEvent.click(await screen.findByRole("button", { name: "Show rows" }));
   expect(await screen.findByText("Lumena")).toBeVisible();
   expect((await screen.findByText("18,400")).tagName).toBe("DEL");
   expect(screen.getByText("17,900").tagName).toBe("INS");
-  expect(screen.getByText("1 changed, 1 added")).toBeVisible();
+  expect(screen.getByText(/1 changed, 1 added/)).toBeVisible();
 });
 
 it("undoes the changed record only, from the revision the turn left", async () => {
@@ -112,6 +113,7 @@ it("undoes the changed record only, from the revision the turn left", async () =
 it("finds the turn's change under everything written since", async () => {
   answers[`/tables/${TABLE}/records/${RECORD}`] = record(RECORD, "Lumena", 1, 80);
   show(writes);
+  fireEvent.click(await screen.findByRole("button", { name: "Show rows" }));
   expect((await screen.findByText("18,400")).tagName).toBe("DEL");
   const history = vi
     .mocked(apiClient.get)
@@ -189,6 +191,50 @@ it("shows a visitor without a session names only, and asks the server nothing", 
   expect(apiClient.get).not.toHaveBeenCalled();
 });
 
+const second = "10000000-0000-4000-8000-000000000005";
+const update = (id: string) => ({
+  ...call(
+    "agenticos_update_virtual_table_record",
+    { id, table_id: TABLE, revision: 2, values: {} },
+    { update: { expected_revision: 1, values: {} } },
+  ),
+  id,
+});
+
+it("shows cells the turn filled in as the piece of table they are in", async () => {
+  for (const [id, name, sum] of [
+    [RECORD, "Lumena", 17900],
+    [second, "Papirus", 9200],
+  ] as const) {
+    answers[`/tables/${TABLE}/records/${id}`] = record(id, name, sum, 2);
+    answers[`/tables/${TABLE}/records/${id}/revisions`] = {
+      items: [{ revision: 2, before: { sum: null }, after: { sum } }],
+      total: 1,
+    };
+  }
+  show([update(RECORD), update(second)]);
+  // A table, not a list of what was and is: these cells had nothing before.
+  expect(await screen.findByRole("columnheader", { name: "Amount" })).toBeVisible();
+  expect(screen.getByRole("cell", { name: "17,900" })).toBeVisible();
+  expect(screen.queryByText("New")).toBeNull();
+});
+
+it("puts a new row between the rows that were already there", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({
+    items: [
+      record(NEW, "Papirus", 9200, 1),
+      record("a", "Aster", 1, 1),
+      record("b", "Borel", 2, 1),
+    ],
+    total: 3,
+  } as never);
+  show(writes.slice(1));
+  await screen.findByText("Borel");
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(rows.map((row) => row.textContent?.slice(0, 5))).toEqual(["Aster", "Papir", "Borel"]);
+  expect(rows[1]).toHaveAttribute("data-row-added");
+});
+
 describe("the tasks of a turn", () => {
   const TASK = "40000000-0000-4000-8000-000000000004";
   const task = (over = {}) => ({
@@ -218,6 +264,34 @@ describe("the tasks of a turn", () => {
     expect(await screen.findByText("Blocked")).toBeVisible();
     expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).not.toContain(`/tasks/${TASK}`);
   });
+});
+
+it("lays tasks out by status, and dropping one moves it", async () => {
+  useOrgStore.setState({ activeOrgId: "org" });
+  const task = (id: string, status: string) => ({
+    id: `40000000-0000-4000-8000-00000000000${id}`,
+    table_id: TABLE,
+    board_id: "50000000-0000-4000-8000-000000000005",
+    title: `Task ${id}`,
+    description: "",
+    status,
+    revision: 1,
+  });
+  const tasks = [task("1", "planned"), task("2", "in_progress"), task("3", "done")];
+  answers["/tasks"] = { items: tasks, total: 3 };
+  answers["/tasks/boards"] = [{ table_id: TABLE, can_edit: true, scope_name: "Sales" }];
+  vi.mocked(apiClient.put).mockResolvedValue({ ...tasks[0], status: "done" } as never);
+  show(tasks.map((item) => ({ ...call("agenticos_create_task", item), id: item.id })));
+  const done = await screen.findByRole("group", { name: "Done" });
+  const card = within(screen.getByRole("group", { name: "Planned" })).getByRole("listitem");
+  await waitFor(() => expect(card).toHaveAttribute("draggable", "true"));
+  fireEvent.dragStart(card, { dataTransfer: {} });
+  fireEvent.dragOver(done);
+  expect(done).toHaveAttribute("data-over");
+  fireEvent.drop(done);
+  await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+  expect(JSON.stringify(vi.mocked(apiClient.put).mock.calls[0])).toContain('"status":"done"');
+  useOrgStore.setState({ activeOrgId: null });
 });
 
 describe("ResultGate", () => {

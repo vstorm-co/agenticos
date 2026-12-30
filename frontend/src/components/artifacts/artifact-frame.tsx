@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FrameChanges } from "./frame-changes";
 import { FrameComments, type FrameDiscussion } from "./frame-comments";
 import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
@@ -381,6 +382,8 @@ interface ArtifactFrameProps {
    */
   onBridge?: (bridge: DataBridge) => void;
   discussion?: FrameDiscussion;
+  /** Compare the page with the version last seen here, and flash what is new when asked to. */
+  changes?: { flash: boolean };
   /**
    * Ask, once the page has loaded, why a source is empty, for a page served with its
    * data: an editor's strip says why, and only the data route tells them. The records
@@ -433,6 +436,7 @@ export function ArtifactFrame({
   onPreviewSettled,
   onBridge,
   discussion,
+  changes,
   fetchReasons = false,
   theme,
   task = null,
@@ -597,6 +601,15 @@ export function ArtifactFrame({
       />
       {previewSkeleton && !onPreviewSettled && loadedNonce !== nonce && (
         <PreviewSkeleton className="rounded-none" />
+      )}
+      {changes && loadedNonce === nonce && (
+        <FrameChanges
+          key={nonce}
+          frame={frame}
+          artifactId={artifactId}
+          version={view.data.version.number}
+          flash={changes.flash}
+        />
       )}
       {discussion && (
         <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />

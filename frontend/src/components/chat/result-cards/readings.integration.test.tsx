@@ -156,9 +156,15 @@ describe("AnswerResults", () => {
 
   it("quotes the passage of a base the reader may open", async () => {
     answers["/kb"] = { items: [{ id: "kb", name: "Contracts", collection_name: "contracts" }] };
-    wrap(<AnswerResults calls={[]} sources={[source]} answer="Ten percent [1]" />);
+    wrap(<AnswerResults calls={[]} sources={[source]} answer="Ten percent" />);
     expect(await screen.findByText("Ten percent at most")).toBeVisible();
     expect(screen.getByRole("button", { name: "Show in document" })).toBeVisible();
+  });
+
+  it("leaves a passage the answer numbers to that number", async () => {
+    answers["/kb"] = { items: [{ id: "kb", name: "Contracts", collection_name: "contracts" }] };
+    wrap(<AnswerResults calls={[]} sources={[source]} answer="Ten percent [1]" />);
+    expect(screen.queryByText("Ten percent at most")).toBeNull();
   });
 
   it("does not read a base for a visitor without a session", () => {

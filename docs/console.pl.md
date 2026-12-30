@@ -1,5 +1,5 @@
 ---
-source_sha: "a142c50f98fa"
+source_sha: "365630d0ae6d"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1055,7 +1055,10 @@ Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywan
 
 - **Diagramy.** Blok kodu `mermaid` staje się diagramem. Na wąskim ekranie zachowuje
   czytelny rozmiar i przewija się w bok. Diagram renderuje się w izolowanej ramce, która dopuszcza tylko osadzone obrazy.
-  Gdy renderer odrzuci diagram, można przeczytać jego źródło.
+  Gdy renderer odrzuci diagram, można przeczytać jego źródło. Kliknięcie bloku wstawia
+  pytanie o niego do pola wiadomości.
+- **Wykresy.** Wykres można w miejscu przełączyć na tabelę albo jedną liczbę. Wskazanie
+  słupka pokazuje dokładną kwotę.
 - **Wzory.** `$$ ... $$` jest składane jako wzór. Pojedynczy `$` zostaje tekstem, więc
   ceny pozostają cenami.
 - **Zmiany.** Blok `diff` pokazuje usunięte wiersze na czerwono, a dodane na zielono,
@@ -1065,6 +1068,9 @@ Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywan
 - **Cytowania.** Najechanie na numer cytowania pokazuje podgląd źródła, a kliknięcie
   otwiera **Źródła** na tym fragmencie. Na telefonie dotknięcie od razu otwiera
   **Źródła**.
+- **Wyniki.** To, co zrobiła tura, widać na kartach: nowe wiersze w swojej tabeli, stara
+  wartość obok nowej, zadania do odhaczenia lub przeciągnięcia między kolumnami, decyzja
+  ewaluacji z odpowiedzią, która się pogorszyła, i kwadrat na każdy uruchomiony test.
 
 W głównym czacie dotknij miniatury, aby powiększyć obraz. W zamkniętym
 bloku `html` wybierz **Podgląd**, aby zobaczyć prosty tekst ze znacznikami,

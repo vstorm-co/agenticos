@@ -1,5 +1,5 @@
 ---
-source_sha: "a142c50f98fa"
+source_sha: "365630d0ae6d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1090,7 +1090,10 @@ imprimirse:
 
 - **Diagramas.** Un bloque de código `mermaid` se convierte en un diagrama. En una
   pantalla estrecha conserva un tamaño legible y se desplaza en horizontal. El entorno aislado solo permite imágenes incrustadas.
-  Si el renderizador rechaza el diagrama, se puede leer su código fuente.
+  Si el renderizador rechaza el diagrama, se puede leer su código fuente. Al hacer clic
+  en un bloque, se escribe una pregunta sobre él en el campo del mensaje.
+- **Gráficos.** Cambia un gráfico a su tabla o a un solo número sin salir de él. Al
+  señalar una barra se ve su importe exacto.
 - **Fórmulas.** `$$ ... $$` se compone como fórmula destacada. Un `$` suelto sigue
   siendo texto, de modo que los precios se leen como precios.
 - **Cambios.** Un bloque `diff` muestra las líneas eliminadas en rojo y las añadidas en
@@ -1100,6 +1103,10 @@ imprimirse:
 - **Citas.** Al pasar el puntero sobre un número de cita se ve una vista previa de la
   fuente; al hacer clic se abre **Fuentes** en ese fragmento. En un teléfono, tocarlo
   abre **Fuentes** directamente.
+- **Resultados.** Lo que hizo un turno aparece en tarjetas: las filas nuevas dentro de su
+  tabla, el valor anterior junto al nuevo, tareas que puedes marcar o arrastrar entre
+  columnas, la decisión de una evaluación con la respuesta que empeoró y un cuadrado por
+  cada prueba ejecutada.
 
 En el chat principal, toca una miniatura para ampliar la imagen. Elige
 **Vista previa** en un bloque `html` cerrado para ver elementos de texto

@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   createRecordComment: vi.fn(),
   deleteRecordComment: vi.fn(),
   dismissRecordCommentAnswer: vi.fn(),
+  getRecord: vi.fn(),
   getRecordLinkedFrom: vi.fn(),
   listRecordCommentAnswers: vi.fn(),
   listRecordComments: vi.fn(),
@@ -21,10 +22,10 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 import {
+  useChangedRecords,
   useRecordCommentAnswers,
   useRecordComments,
   useRecordRevisions,
-  useRevisionSpan,
   useUndoRecordChanges,
 } from "./use-record-page";
 
@@ -81,11 +82,13 @@ describe("the changes one turn made to a record", () => {
     api.listRecordRevisions
       .mockResolvedValueOnce({ items: [{ revision: 5 }, { revision: 4 }], has_more: true })
       .mockResolvedValueOnce({ items: [{ revision: 3 }, { revision: 2 }], has_more: true });
-    const { result } = renderHook(() => useRevisionSpan("t-1", "r-1", { from: 3, to: 5 }, 6), {
-      wrapper,
-    });
+    api.getRecord.mockResolvedValue({ id: "r-1", revision: 6 });
+    const changes = [{ id: "r-1", from: 3, to: 5 }];
+    const { result } = renderHook(() => useChangedRecords("t-1", changes), { wrapper });
 
-    await waitFor(() => expect(result.current.map((item) => item.revision)).toEqual([5, 4, 3]));
+    await waitFor(() =>
+      expect(result.current.items[0]?.revisions.map((item) => item.revision)).toEqual([5, 4, 3]),
+    );
     expect(api.listRecordRevisions.mock.calls.map((call) => call[2])).toEqual([1, 3]);
   });
 

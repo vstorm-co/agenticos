@@ -21,6 +21,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Result cards in chat show what happened: a new row slides into its table, filled
+  cells are written one by one, tasks can be dragged between columns, an evaluation
+  leads with its decision and compares the broken answer word by word, and tests are
+  a row of squares. A chart switches to its table or one number, a diagram's block
+  can be asked about, several images stand in a grid, and a new version of an app
+  flashes the part that changed. Cards move only when they have just been made.
 - A workflow run has a timeline: each step is a bar where it really ran, and a slider
   takes the diagram back to any moment of the run.
 - Chat: a run of tool calls closes into named stages, such as "Looked into it"

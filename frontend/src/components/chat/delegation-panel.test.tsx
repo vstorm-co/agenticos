@@ -348,7 +348,7 @@ describe("DelegationPanels - while the turn runs", () => {
       />,
     );
 
-    expect(screen.getByText("Chief of Staff → Researcher")).toBeInTheDocument();
+    expect(screen.getByText("Chief of Staff hands this to Researcher")).toBeInTheDocument();
     expect(screen.queryByRole("button", { expanded: false })).toBeNull();
   });
 });

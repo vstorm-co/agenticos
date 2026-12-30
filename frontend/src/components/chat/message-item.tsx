@@ -47,6 +47,7 @@ import { ASK_ALL_OWNER_LOST_CONFIGURATION } from "@/hooks/use-saved-chat-control
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
+import { FreshAnswer } from "./fresh-answer";
 import { landMessage } from "@/lib/message-flight";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -196,6 +197,10 @@ export const MessageItem = memo(function MessageItem({
   const tInput = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
   const mood = useAnswerMood(message);
+  // Seen being made, so its cards may arrive; an answer opened later is simply there.
+  const [fresh, setFresh] = useState(Boolean(message.isStreaming));
+  if (message.isStreaming && !fresh) setFresh(true);
+  const freshness = useMemo(() => ({ fresh, agent: agent ?? null }), [fresh, agent]);
   // Asked under the answer whether it helped: on the latest answer until it is
   // rated, and on any answer somebody chose "Rate this answer" for. Kept once
   // shown, so the rating's own dialogs are not unmounted by the rating.
@@ -444,6 +449,7 @@ export const MessageItem = memo(function MessageItem({
       data-room-row={flat || undefined}
       data-room-follow-up={followUp || undefined}
       data-live-answer={(!isUser && message.isStreaming) || undefined}
+      data-fresh={(!isUser && fresh) || undefined}
       data-own-message={own || undefined}
       data-names-me={namesMe || undefined}
       data-chat-message-key={message.clientMessageId ?? message.renderKey ?? message.id}
@@ -959,7 +965,8 @@ export const MessageItem = memo(function MessageItem({
     </div>
   );
   // A teammate the reader blocked: folded away until the reader asks to see it.
-  return teammate ? <BlockedFold authorId={teammate.user_id}>{row}</BlockedFold> : row;
+  const shown = <FreshAnswer value={freshness}>{row}</FreshAnswer>;
+  return teammate ? <BlockedFold authorId={teammate.user_id}>{shown}</BlockedFold> : shown;
 });
 
 /**

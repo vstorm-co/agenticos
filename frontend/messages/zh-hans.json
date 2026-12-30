@@ -1574,7 +1574,9 @@
       "gap": {
         "not_connected": "连接你自己的 {name} 账户，agent 就会用它继续。",
         "unauthorized": "你的 {name} 连接需要重新授权。请授权后继续。"
-      }
+      },
+      "connected": "{name} 已连接",
+      "carriesOn": "智能体将从这里继续。"
     },
     "controls": {
       "approvalMode": "审批模式",
@@ -1776,8 +1778,9 @@
       "talkedWith": "已与 {names} 讨论过",
       "exchangeCount": "{count, plural, =1 {1 次交流} other {# 次交流}}",
       "openExchanges": "打开与团队的交流",
-      "askedBy": "{from} → {to}",
-      "actions": "操作"
+      "actions": "操作",
+      "handsOver": "{from} 转交给 {to}",
+      "onIt": "{name} 已开始处理"
     },
     "delete": "删除",
     "describeIssue": "描述问题…（可选）",
@@ -2537,7 +2540,13 @@
       "readingDocument": "正在阅读文档",
       "documentText": "文档正文",
       "recallingToolCall": "正在回看较早的步骤",
-      "earlierStep": "较早的步骤"
+      "earlierStep": "较早的步骤",
+      "imageVersion": "第 {version} 张图片，共 {count} 张",
+      "chartReading": {
+        "chart": "图表",
+        "table": "表格",
+        "figure": "单个数字"
+      }
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -3330,7 +3339,8 @@
       "drawing": "正在绘制…",
       "diagram": "图表",
       "showSource": "显示源码",
-      "openSource": "在来源中打开"
+      "openSource": "在来源中打开",
+      "askAbout": "请详细说明此图中的“{name}”。"
     },
     "moderation": {
       "report": "举报",
@@ -3479,7 +3489,9 @@
         "both": "更改 {changed} 条，添加 {added} 条",
         "new": "新增",
         "emptied": "空",
-        "undone": "{count, plural, other {已恢复 # 条记录}}"
+        "undone": "{count, plural, other {已恢复 # 条记录}}",
+        "show": "显示行",
+        "hide": "隐藏行"
       },
       "task": {
         "title": "任务",
@@ -3526,7 +3538,8 @@
         "spent": "本月费用",
         "spentOf": "{spent} / {limit}",
         "change": "更改",
-        "runs": "历史运行"
+        "runs": "历史运行",
+        "nextWhen": "下次：{when} {time}"
       },
       "access": {
         "title": "谁可以访问 {name}",
@@ -3545,7 +3558,17 @@
         "fixed": "已修复",
         "broken": "变差",
         "cost": "费用 {cost}",
-        "open": "查看全部回答"
+        "open": "查看全部回答",
+        "before": "之前",
+        "now": "现在",
+        "moved": "{count} 个问题中修复 {fixed} 个，变差 {broken} 个",
+        "say": {
+          "better": "更好了，可以保留新版本。",
+          "unclear": "尚无定论，请增加问题。",
+          "no_difference": "没有差别，保留你更喜欢的版本即可。",
+          "worse": "{count, plural, other {变差了，请先修复 # 个问题。}}",
+          "mixed": "{count, plural, other {好坏参半：# 个问题变差。}}"
+        }
       },
       "spend": {
         "title": "本月支出",
@@ -3553,7 +3576,8 @@
         "near": "接近上限",
         "over": "已达上限",
         "rest": "其他",
-        "open": "打开费用"
+        "open": "打开费用",
+        "ofLimit": "占每月限额"
       },
       "python": {
         "title": "用 Python 计算",
@@ -3581,6 +3605,11 @@
         "succeeded": "上次运行成功，{when}",
         "failed": "上次运行失败，{when}",
         "raiseBudget": "提高预算"
+      },
+      "hidePeek": "由 {name} 创建。隐藏",
+      "tests": {
+        "title": "测试",
+        "passed": "{count} 项中通过 {passed} 项"
       }
     },
     "approvals": {

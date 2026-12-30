@@ -36,10 +36,12 @@ export function ChatAppPreview({
   content,
   format,
   cursor,
+  changes,
 }: Pick<ChatApp, "published"> & {
   content: string;
   format: string;
   cursor?: ReactNode;
+  changes?: { flash: boolean };
 }) {
   const t = useTranslations("chat.workspace");
   const theme = useResolvedTheme();
@@ -86,6 +88,7 @@ export function ChatAppPreview({
           {...ready}
           theme={theme}
           previewSkeleton
+          changes={changes}
           className="min-h-0 flex-1 rounded-none border-0"
         />
       )}

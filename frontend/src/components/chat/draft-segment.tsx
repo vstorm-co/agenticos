@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Code2, Eye, PencilLine } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +14,9 @@ import { CopyButton } from "./copy-button";
 import { MarkdownContent } from "./markdown-content";
 
 type View = "rendered" | "source";
+
+const EDITABLE =
+  "hover:bg-foreground/[0.04] -mx-2 -my-1 cursor-text rounded-lg px-2 py-1 transition-colors";
 
 /**
  * One part of a draft: its text, a copy icon, and - for markdown - a switch to
@@ -96,6 +99,15 @@ export function DraftSegment({
   const label = showName || !prose;
   const next: View = view === "rendered" ? "source" : "rendered";
   const switchLabel = t(next === "source" ? "source" : "preview");
+  // A click corrects the words where they stand; a drag over them only selects,
+  // and a link in them still opens. The keyboard has Edit.
+  const editHere =
+    onCorrect && prose
+      ? (event: MouseEvent<HTMLElement>) => {
+          const link = event.target instanceof Element && event.target.closest("a, button");
+          if (!link && window.getSelection()?.isCollapsed !== false) setEditing(field.text);
+        }
+      : undefined;
   return (
     <div
       data-draft-segment
@@ -146,13 +158,18 @@ export function DraftSegment({
         <CopyButton text={copyableText(field.text)} className="opacity-100" />
       </div>
       {rendered ? (
-        <div className={cn("min-w-0 text-sm break-words", !label && "pr-16")}>
+        <div
+          onClick={editHere}
+          className={cn("min-w-0 text-sm break-words", !label && "pr-16", editHere && EDITABLE)}
+        >
           <MarkdownContent content={field.text} inertImages bareCode />
         </div>
       ) : (
         <p
+          onClick={editHere}
           className={cn(
             "text-sm leading-relaxed break-words whitespace-pre-wrap",
+            editHere && EDITABLE,
             !prose && "font-mono text-xs",
             !label && "pr-16",
           )}

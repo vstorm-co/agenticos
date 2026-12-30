@@ -1763,7 +1763,9 @@
       "gap": {
         "not_connected": "Collega il tuo account {name} e l'agent prosegue da lì.",
         "unauthorized": "La tua connessione a {name} va autorizzata di nuovo. Autorizzala, poi continua."
-      }
+      },
+      "connected": "{name} è connesso",
+      "carriesOn": "L’agente prosegue da qui."
     },
     "controls": {
       "approvalMode": "Modalità di approvazione",
@@ -1965,8 +1967,9 @@
       "talkedWith": "Ne ha parlato con {names}",
       "exchangeCount": "{count, plural, =1 {1 scambio} other {# scambi}}",
       "openExchanges": "Apri i scambi con il team",
-      "askedBy": "{from} → {to}",
-      "actions": "Azioni"
+      "actions": "Azioni",
+      "handsOver": "{from} passa il compito a {to}",
+      "onIt": "{name} ci sta già lavorando"
     },
     "delete": "Elimina",
     "describeIssue": "Descrivi il problema... (opzionale)",
@@ -2726,7 +2729,13 @@
       "openingRoomFile": "Sto aprendo un file del canale",
       "openedRoomFile": "Ho aperto un file del canale",
       "recallingToolCall": "Sto rileggendo un passaggio precedente",
-      "earlierStep": "Passaggio precedente"
+      "earlierStep": "Passaggio precedente",
+      "imageVersion": "Immagine {version} di {count}",
+      "chartReading": {
+        "chart": "Grafico",
+        "table": "Tabella",
+        "figure": "Un solo numero"
+      }
     },
     "turnWasStopped": "interrotto",
     "unfavourite": "Togli dai preferiti",
@@ -3533,7 +3542,8 @@
       "drawing": "Sto disegnando…",
       "diagram": "Diagramma",
       "showSource": "Mostra il codice sorgente",
-      "openSource": "Apri nelle fonti"
+      "openSource": "Apri nelle fonti",
+      "askAbout": "Dimmi di più su “{name}” in questo schema."
     },
     "moderation": {
       "report": "Segnala",
@@ -3668,7 +3678,9 @@
         "both": "{changed} modificati, {added} aggiunti",
         "new": "Nuovo",
         "emptied": "vuoto",
-        "undone": "{count, plural, one {# record è tornato com'era} other {# record sono tornati com'erano}}"
+        "undone": "{count, plural, one {# record è tornato com'era} other {# record sono tornati com'erano}}",
+        "show": "Mostra righe",
+        "hide": "Nascondi righe"
       },
       "task": {
         "title": "Attività",
@@ -3715,7 +3727,8 @@
         "spent": "Costo di questo mese",
         "spentOf": "{spent} su {limit}",
         "change": "Modifica",
-        "runs": "Run precedenti"
+        "runs": "Run precedenti",
+        "nextWhen": "Prossima: {when}, {time}"
       },
       "access": {
         "title": "Chi ha accesso a {name}",
@@ -3734,7 +3747,17 @@
         "fixed": "Risolte",
         "broken": "Peggiorate",
         "cost": "Costo {cost}",
-        "open": "Mostra tutte le risposte"
+        "open": "Mostra tutte le risposte",
+        "before": "Prima",
+        "now": "Adesso",
+        "moved": "{fixed} corrette, {broken} peggiorate su {count} domande",
+        "say": {
+          "better": "Meglio. Puoi tenere la nuova versione.",
+          "unclear": "Troppo vicino per decidere. Fai altre domande.",
+          "no_difference": "Nessuna differenza. Tieni quella che preferisci.",
+          "worse": "{count, plural, one {Peggio. Correggi prima # domanda.} other {Peggio. Correggi prima # domande.}}",
+          "mixed": "{count, plural, one {Misto: # domanda è peggiorata.} other {Misto: # domande sono peggiorate.}}"
+        }
       },
       "spend": {
         "title": "Speso questo mese",
@@ -3742,7 +3765,8 @@
         "near": "Vicino al limite",
         "over": "Limite raggiunto",
         "rest": "Tutto il resto",
-        "open": "Apri i costi"
+        "open": "Apri i costi",
+        "ofLimit": "del limite mensile"
       },
       "python": {
         "title": "Calcolato in Python",
@@ -3770,6 +3794,11 @@
         "succeeded": "Ultimo run riuscito, {when}",
         "failed": "Ultimo run non riuscito, {when}",
         "raiseBudget": "Aumenta il budget"
+      },
+      "hidePeek": "Creato da {name}. Nascondi",
+      "tests": {
+        "title": "Test",
+        "passed": "{passed} su {count} superati"
       }
     },
     "approvals": {

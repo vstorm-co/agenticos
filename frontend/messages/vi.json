@@ -1763,7 +1763,9 @@
       "gap": {
         "not_connected": "Hãy kết nối tài khoản {name} của riêng bạn và agent sẽ tiếp tục với nó.",
         "unauthorized": "Kết nối {name} của bạn cần được cấp quyền lại. Hãy cấp quyền, rồi tiếp tục."
-      }
+      },
+      "connected": "Đã kết nối {name}",
+      "carriesOn": "Tác nhân tiếp tục từ đây."
     },
     "controls": {
       "approvalMode": "Chế độ phê duyệt",
@@ -1965,8 +1967,9 @@
       "talkedWith": "Đã trao đổi với {names}",
       "exchangeCount": "{count, plural, =1 {1 lượt trao đổi} other {# lượt trao đổi}}",
       "openExchanges": "Mở các lượt trao đổi với nhóm",
-      "askedBy": "{from} → {to}",
-      "actions": "Thao tác"
+      "actions": "Thao tác",
+      "handsOver": "{from} chuyển việc này cho {to}",
+      "onIt": "{name} đang xử lý"
     },
     "delete": "Xoá",
     "describeIssue": "Mô tả vấn đề... (không bắt buộc)",
@@ -2726,7 +2729,13 @@
       "openingRoomFile": "Đang mở tệp trong phòng",
       "openedRoomFile": "Đã mở tệp trong phòng",
       "recallingToolCall": "Đang xem lại một bước trước đó",
-      "earlierStep": "Bước trước đó"
+      "earlierStep": "Bước trước đó",
+      "imageVersion": "Ảnh {version} trên {count}",
+      "chartReading": {
+        "chart": "Biểu đồ",
+        "table": "Bảng",
+        "figure": "Một con số"
+      }
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -3533,7 +3542,8 @@
       "drawing": "Đang vẽ…",
       "diagram": "Sơ đồ",
       "showSource": "Hiện mã nguồn",
-      "openSource": "Mở trong nguồn"
+      "openSource": "Mở trong nguồn",
+      "askAbout": "Cho tôi biết thêm về “{name}” trong sơ đồ này."
     },
     "moderation": {
       "report": "Báo cáo",
@@ -3668,7 +3678,9 @@
         "both": "Đã sửa {changed}, đã thêm {added}",
         "new": "Mới",
         "emptied": "trống",
-        "undone": "{count, plural, other {Đã khôi phục # bản ghi}}"
+        "undone": "{count, plural, other {Đã khôi phục # bản ghi}}",
+        "show": "Hiện các hàng",
+        "hide": "Ẩn các hàng"
       },
       "task": {
         "title": "Nhiệm vụ",
@@ -3715,7 +3727,8 @@
         "spent": "Chi phí tháng này",
         "spentOf": "{spent} / {limit}",
         "change": "Thay đổi",
-        "runs": "Các lần chạy"
+        "runs": "Các lần chạy",
+        "nextWhen": "Tiếp theo: {when}, {time}"
       },
       "access": {
         "title": "Ai có quyền truy cập {name}",
@@ -3734,7 +3747,17 @@
         "fixed": "Đã sửa",
         "broken": "Kém đi",
         "cost": "Chi phí {cost}",
-        "open": "Xem mọi câu trả lời"
+        "open": "Xem mọi câu trả lời",
+        "before": "Trước",
+        "now": "Bây giờ",
+        "moved": "Sửa được {fixed}, hỏng {broken} trên {count} câu hỏi",
+        "say": {
+          "better": "Tốt hơn. Bạn có thể giữ phiên bản mới.",
+          "unclear": "Chưa thể kết luận. Hãy đặt thêm câu hỏi.",
+          "no_difference": "Không khác biệt. Hãy giữ phiên bản bạn thích.",
+          "worse": "{count, plural, other {Kém hơn. Hãy sửa # câu hỏi trước.}}",
+          "mixed": "{count, plural, other {Lẫn lộn: # câu hỏi kém đi.}}"
+        }
       },
       "spend": {
         "title": "Đã chi tháng này",
@@ -3742,7 +3765,8 @@
         "near": "Gần giới hạn",
         "over": "Đã đạt giới hạn",
         "rest": "Phần còn lại",
-        "open": "Mở chi phí"
+        "open": "Mở chi phí",
+        "ofLimit": "giới hạn hằng tháng"
       },
       "python": {
         "title": "Tính bằng Python",
@@ -3770,6 +3794,11 @@
         "succeeded": "Lần chạy gần nhất thành công, {when}",
         "failed": "Lần chạy gần nhất thất bại, {when}",
         "raiseBudget": "Tăng ngân sách"
+      },
+      "hidePeek": "{name} đã tạo. Ẩn",
+      "tests": {
+        "title": "Kiểm thử",
+        "passed": "Đạt {passed} trên {count}"
       }
     },
     "approvals": {

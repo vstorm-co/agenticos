@@ -673,7 +673,9 @@
       "gap": {
         "not_connected": "Połącz własne konto {name}, a agent będzie z niego dalej korzystał.",
         "unauthorized": "Twoje połączenie z {name} wymaga ponownej autoryzacji. Autoryzuj je i kontynuuj."
-      }
+      },
+      "connected": "{name} – połączono",
+      "carriesOn": "Agent pracuje dalej."
     },
     "controls": {
       "approvalMode": "Tryb zatwierdzania",
@@ -875,8 +877,9 @@
       "talkedWith": "Omówione z: {names}",
       "exchangeCount": "{count, plural, =1 {1 wymiana} few {# wymiany} many {# wymian} other {# wymiany}}",
       "openExchanges": "Otwórz rozmowy z zespołem",
-      "askedBy": "{from} → {to}",
-      "actions": "Akcje"
+      "actions": "Akcje",
+      "handsOver": "{from} przekazuje sprawę: {to}",
+      "onIt": "{name} już nad tym pracuje"
     },
     "delete": "Usuń",
     "describeIssue": "Opisz problem... (opcjonalnie)",
@@ -1635,7 +1638,13 @@
       "openingRoomFile": "Otwiera plik z pokoju",
       "openedRoomFile": "Otwarto plik z pokoju",
       "recallingToolCall": "Odczytywanie wcześniejszego kroku",
-      "earlierStep": "Wcześniejszy krok"
+      "earlierStep": "Wcześniejszy krok",
+      "imageVersion": "Obraz {version} z {count}",
+      "chartReading": {
+        "chart": "Wykres",
+        "table": "Tabela",
+        "figure": "Jedna liczba"
+      }
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -2442,7 +2451,8 @@
       "drawing": "Rysuję…",
       "diagram": "Diagram",
       "showSource": "Pokaż źródło",
-      "openSource": "Otwórz w źródłach"
+      "openSource": "Otwórz w źródłach",
+      "askAbout": "Opowiedz mi więcej o „{name}” z tego schematu."
     },
     "moderation": {
       "report": "Zgłoś",
@@ -2577,7 +2587,9 @@
         "both": "Zmienione: {changed}, dodane: {added}",
         "new": "Nowy",
         "emptied": "puste",
-        "undone": "{count, plural, one {Przywrócony # rekord} few {Przywrócone # rekordy} many {Przywrócone # rekordów} other {Przywrócone # rekordy}}"
+        "undone": "{count, plural, one {Przywrócony # rekord} few {Przywrócone # rekordy} many {Przywrócone # rekordów} other {Przywrócone # rekordy}}",
+        "show": "Pokaż wiersze",
+        "hide": "Ukryj wiersze"
       },
       "task": {
         "title": "Zadania",
@@ -2624,7 +2636,8 @@
         "spent": "Koszt w tym miesiącu",
         "spentOf": "{spent} z {limit}",
         "change": "Zmień",
-        "runs": "Uruchomienia"
+        "runs": "Uruchomienia",
+        "nextWhen": "Następnie: {when}, {time}"
       },
       "access": {
         "title": "Kto ma dostęp do: {name}",
@@ -2643,7 +2656,17 @@
         "fixed": "Naprawione",
         "broken": "Zepsute",
         "cost": "Koszt {cost}",
-        "open": "Pokaż wszystkie odpowiedzi"
+        "open": "Pokaż wszystkie odpowiedzi",
+        "before": "Wcześniej",
+        "now": "Teraz",
+        "moved": "{fixed} poprawione, {broken} zepsute z {count} pytań",
+        "say": {
+          "better": "Lepiej. Możesz zostawić nową wersję.",
+          "unclear": "Nie da się rozstrzygnąć. Zadaj więcej pytań.",
+          "no_difference": "Bez różnicy. Zostaw tę, którą wolisz.",
+          "worse": "{count, plural, one {Gorzej. Najpierw popraw # pytanie.} other {Gorzej. Najpierw popraw pytania: #.}}",
+          "mixed": "{count, plural, one {Różnie: zepsuło się # pytanie.} other {Różnie: zepsute pytania: #.}}"
+        }
       },
       "spend": {
         "title": "Wydane w tym miesiącu",
@@ -2651,7 +2674,8 @@
         "near": "Blisko limitu",
         "over": "Limit osiągnięty",
         "rest": "Pozostałe",
-        "open": "Otwórz koszty"
+        "open": "Otwórz koszty",
+        "ofLimit": "miesięcznego limitu"
       },
       "python": {
         "title": "Policzone w Pythonie",
@@ -2679,6 +2703,11 @@
         "succeeded": "Ostatnie uruchomienie udane, {when}",
         "failed": "Ostatnie uruchomienie nieudane, {when}",
         "raiseBudget": "Zwiększ budżet"
+      },
+      "hidePeek": "{name} to przygotował. Ukryj",
+      "tests": {
+        "title": "Testy",
+        "passed": "{passed} z {count} przeszło"
       }
     },
     "approvals": {

@@ -57,6 +57,7 @@ import { copySvgImage, svgPng, visualToastOptions } from "./visual-actions";
 import { VisualDownload } from "./visual-download";
 import { ViewportVisualFrame } from "./viewport-visual-frame";
 import { VisualSaveDialog } from "./visual-save-dialog";
+import { ComposeContext } from "./compose-context";
 import { VisualZoom } from "./visual-zoom";
 import { VisualWorkspace } from "./visual-workspace";
 import { ChatWorkspaceBoundary, useVisualWorkspace } from "./chat-workspace-context";
@@ -127,7 +128,9 @@ export function ConversationVisualsProvider({
   }, [conversationId]);
   return (
     <ConversationVisuals.Provider value={value}>
-      <ChatWorkspaceBoundary conversationId={conversationId}>{children}</ChatWorkspaceBoundary>
+      <ComposeContext value={onCompose}>
+        <ChatWorkspaceBoundary conversationId={conversationId}>{children}</ChatWorkspaceBoundary>
+      </ComposeContext>
     </ConversationVisuals.Provider>
   );
 }
@@ -348,6 +351,7 @@ function SaveToApps({ update, onSave }: { update: boolean; onSave: () => void })
 
 function VisualPanel({ call }: { call: ToolCall }) {
   const t = useTranslations("chat.visuals");
+  const tMarkdown = useTranslations("chat.markdown");
   const {
     known,
     conversationId,
@@ -570,7 +574,10 @@ function VisualPanel({ call }: { call: ToolCall }) {
                 offerFollowUp &&
                 ((text) => {
                   workspace.close();
-                  offerFollowUp(text);
+                  // A diagram knows only the name of the block that was clicked.
+                  offerFollowUp(
+                    shown.kind === "mermaid" ? tMarkdown("askAbout", { name: text }) : text,
+                  );
                 })
               }
             />

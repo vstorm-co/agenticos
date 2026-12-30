@@ -1763,7 +1763,9 @@
       "gap": {
         "not_connected": "Conecte sua própria conta {name} e o agente continua com ela.",
         "unauthorized": "Sua conexão com {name} precisa ser autorizada novamente. Autorize-a e depois continue."
-      }
+      },
+      "connected": "{name} está conectado",
+      "carriesOn": "O agente continua a partir daqui."
     },
     "controls": {
       "approvalMode": "Modo de aprovação",
@@ -1965,8 +1967,9 @@
       "talkedWith": "Discutiu com {names}",
       "exchangeCount": "{count, plural, =1 {1 troca} other {# trocas}}",
       "openExchanges": "Abrir as trocas com a equipe",
-      "askedBy": "{from} → {to}",
-      "actions": "Ações"
+      "actions": "Ações",
+      "handsOver": "{from} passa a tarefa para {to}",
+      "onIt": "{name} já está tratando disso"
     },
     "delete": "Excluir",
     "describeIssue": "Descreva o problema... (opcional)",
@@ -2726,7 +2729,13 @@
       "openingRoomFile": "Abrindo um arquivo da sala",
       "openedRoomFile": "Arquivo da sala aberto",
       "recallingToolCall": "A reler um passo anterior",
-      "earlierStep": "Passo anterior"
+      "earlierStep": "Passo anterior",
+      "imageVersion": "Imagem {version} de {count}",
+      "chartReading": {
+        "chart": "Gráfico",
+        "table": "Tabela",
+        "figure": "Um número"
+      }
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -3533,7 +3542,8 @@
       "drawing": "A desenhar…",
       "diagram": "Diagrama",
       "showSource": "Mostrar código",
-      "openSource": "Abrir nas fontes"
+      "openSource": "Abrir nas fontes",
+      "askAbout": "Conte mais sobre “{name}” neste diagrama."
     },
     "moderation": {
       "report": "Denunciar",
@@ -3668,7 +3678,9 @@
         "both": "Alterados: {changed}, adicionados: {added}",
         "new": "Novo",
         "emptied": "vazio",
-        "undone": "{count, plural, one {# registo reposto} other {# registos repostos}}"
+        "undone": "{count, plural, one {# registo reposto} other {# registos repostos}}",
+        "show": "Mostrar linhas",
+        "hide": "Ocultar linhas"
       },
       "task": {
         "title": "Tarefas",
@@ -3715,7 +3727,8 @@
         "spent": "Custo este mês",
         "spentOf": "{spent} de {limit}",
         "change": "Alterar",
-        "runs": "Execuções anteriores"
+        "runs": "Execuções anteriores",
+        "nextWhen": "Próxima: {when}, {time}"
       },
       "access": {
         "title": "Quem tem acesso a {name}",
@@ -3734,7 +3747,17 @@
         "fixed": "Corrigido",
         "broken": "Piorou",
         "cost": "Custo: {cost}",
-        "open": "Ver todas as respostas"
+        "open": "Ver todas as respostas",
+        "before": "Antes",
+        "now": "Agora",
+        "moved": "{fixed} corrigidas, {broken} pioradas de {count} perguntas",
+        "say": {
+          "better": "Melhor. Você pode manter a nova versão.",
+          "unclear": "Não dá para decidir. Faça mais perguntas.",
+          "no_difference": "Sem diferença. Fique com a que preferir.",
+          "worse": "{count, plural, one {Pior. Corrija # pergunta primeiro.} other {Pior. Corrija # perguntas primeiro.}}",
+          "mixed": "{count, plural, one {Misto: # pergunta piorou.} other {Misto: # perguntas pioraram.}}"
+        }
       },
       "spend": {
         "title": "Gasto este mês",
@@ -3742,7 +3765,8 @@
         "near": "Perto do limite",
         "over": "Limite atingido",
         "rest": "Restante",
-        "open": "Abrir custos"
+        "open": "Abrir custos",
+        "ofLimit": "do limite mensal"
       },
       "python": {
         "title": "Calculado em Python",
@@ -3770,6 +3794,11 @@
         "succeeded": "Última execução com êxito, {when}",
         "failed": "A última execução falhou, {when}",
         "raiseBudget": "Aumentar o orçamento"
+      },
+      "hidePeek": "Criado por {name}. Ocultar",
+      "tests": {
+        "title": "Testes",
+        "passed": "{passed} de {count} passaram"
       }
     },
     "approvals": {

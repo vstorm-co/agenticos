@@ -4,6 +4,7 @@ import type { SharedResource } from "@/lib/shared-resources";
 import type { TurnReadings } from "@/lib/turn-readings";
 import type { DurableTask } from "@/lib/tasks-api";
 import { AccessResult } from "./access-result";
+import { AgentPeek } from "./agent-peek";
 import { AgentResult } from "./agent-result";
 import { EvalResult } from "./eval-result";
 import { KnowledgeResult } from "./knowledge-result";
@@ -57,7 +58,8 @@ export function PlatformResults({
   if (![items, access, workflowRuns, evalRuns].some((list) => list.length > 0) && !spend)
     return null;
   return (
-    <div className="mt-1 flex w-full flex-col gap-3">
+    <div className="relative isolate mt-1 flex w-full flex-col gap-3 has-[[data-agent-peek]]:mt-6">
+      <AgentPeek />
       {items.map(({ kind, id, title }) => {
         switch (kind) {
           case "agent":
