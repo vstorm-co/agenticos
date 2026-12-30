@@ -8,10 +8,11 @@ import { QuietGroup } from "./quiet-group";
 
 const data = vi.hoisted(() => ({
   usage: null as { total_runs: number; cost?: { period_usd: string } } | null,
+  isStale: false,
 }));
 
 vi.mock("@/hooks", () => ({
-  useUsageStats: () => ({ usage: data.usage }),
+  useUsageStats: () => ({ usage: data.usage, isStale: data.isStale }),
 }));
 
 const GROUP: Group = {
@@ -28,6 +29,7 @@ const PERIOD = { preset: "30d" as const, from: "2026-09-15", to: "2026-10-14" };
 
 beforeEach(() => {
   data.usage = null;
+  data.isStale = false;
 });
 
 function renderQuiet(props: Partial<Parameters<typeof QuietGroup>[0]> = {}) {
@@ -77,6 +79,19 @@ describe("a group's dashboard", () => {
     expect(
       screen.getByText("Work for the group still cost $1.20 in this period."),
     ).toBeInTheDocument();
+  });
+
+  it("marks the last period's words, and not the buttons, while the next one loads", () => {
+    data.usage = { total_runs: 0 };
+    const { unmount } = renderQuiet({ onWiden: vi.fn() });
+    expect(screen.getByRole("heading").closest("[aria-busy='true']")).toBeNull();
+    unmount();
+
+    data.isStale = true;
+    renderQuiet({ onWiden: vi.fn() });
+    expect(screen.getByRole("heading").closest("[aria-busy='true']")).not.toBeNull();
+    const widen = screen.getByRole("button", { name: "Show the last 90 days" });
+    expect(widen.closest("[aria-busy='true']")).toBeNull();
   });
 
   it("offers no wider window when it already shows the widest", () => {

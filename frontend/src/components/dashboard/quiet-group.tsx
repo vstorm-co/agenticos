@@ -10,6 +10,7 @@ import { Button, Card, CardContent } from "@/components/ui";
 import { useUsageStats } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import type { Period } from "@/lib/dashboard/period";
+import { heldFigures } from "@/lib/query-freshness";
 import type { Group } from "@/types/groups";
 
 /**
@@ -40,7 +41,7 @@ export function QuietGroup({
   const t = useTranslations("dashboard.quietGroup");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
-  const { usage } = useUsageStats(
+  const { usage, isStale } = useUsageStats(
     { from: period.from, to: period.to },
     { filter: { groupId: group.id } },
   );
@@ -53,7 +54,7 @@ export function QuietGroup({
         <span className="bg-muted grid size-11 place-items-center rounded-full">
           <Users className="text-muted-foreground size-5" aria-hidden />
         </span>
-        <div className="max-w-md space-y-1">
+        <div {...heldFigures(isStale, "max-w-md space-y-1")}>
           <h2 className="text-base font-semibold">{t("title", { name: group.name })}</h2>
           <p className="text-muted-foreground text-sm">
             {t("body", { count: group.member_count })}
