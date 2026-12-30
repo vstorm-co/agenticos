@@ -1,5 +1,5 @@
 ---
-source_sha: "964d68ca1d59"
+source_sha: "185bb81e489c"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -337,7 +337,7 @@ an, die Sie öffnen dürfen. Alle starten in der Ansicht **Ich**:
 
 Das persönliche Briefing richtet Titel und Quelle an den Aktionen aus. Discover folgt direkt darunter. Letzte Visualisierungen zeigen ihre Bilder vollständig in zentrierten Vorschauen. Beantwortete Fragen warten nicht mehr, sobald der Server die zugelassene Fortsetzung startet. Ein Klick schließt schließbare Toasts mit kurzem Ausblenden; laufende Vorgänge bleiben sichtbar.
 
-Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
+Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen, was **Posteingang** (Inbox) für Sie enthält: die Freigaben, über die Sie entscheiden dürfen, unbeantwortete Fragen und offene Vorschläge. Wartet einer Ihrer eigenen Runs auf eine andere Person, sagt die Begrüßung das gesondert.
 
 Die Ansicht der Organisation zeigt die Karten, die mit Daten antworten, in
 Gruppen. Der Rest - Integrationen, Kanäle, Routinen, Wissens-Sync, Abteilungen,
@@ -444,7 +444,7 @@ an. Die Auswahl und die zuletzt verwendeten Einträge gelten für dieses Konto,
 diese Organisation und diesen Browser. Die Agent-Auswahl im Chat zeigt diese
 Agents zuerst und durchsucht Namen und Beschreibungen.
 
-Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig.
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann wartet auf jemand anderen, angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig.
 
 Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen und Beobachtungen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Durch die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show), etwa eine vorgeschlagene Folgefrage oder das Aufräumen Ihres Gedächtnisses, sieht kein Agent beschäftigt, angehalten oder kürzlich genutzt aus. Die Prüfung einer Beobachtung ist zu sehen, solange sie läuft. Hat sie nichts gefunden, bleibt hier danach keine Spur von ihr. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
@@ -1013,8 +1013,9 @@ hinaus, wenn der Run endet. Ziehen Sie eine Nachricht in der Warteschlange oder
 nutzen Sie ihre Pfeile, um die Reihenfolge zu ändern. **Jetzt senden** (Send now) gibt sie
 stattdessen in die laufende Aufgabe - der Agent liest sie beim nächsten Schritt und
 ändert den Kurs, ohne neu anzufangen, und sie erscheint im Gespräch dort, wo sie
-ankam. Eine Nachricht mit Dateien wartet immer auf die Antwort. Slack, Telegram und
-Mattermost behalten ihr eigenes Verhalten, beschrieben unter [Kanäle](channels.md).
+ankam, unter dem Namen der Person, die sie gesendet hat. Eine Nachricht mit Dateien
+wartet immer auf die Antwort. Slack, Telegram und Mattermost behalten ihr eigenes
+Verhalten, beschrieben unter [Kanäle](channels.md).
 
 **Gehen, während er antwortet.** Sie müssen nicht warten. Schließen Sie den Tab,
 beenden Sie die App oder öffnen Sie eine andere Unterhaltung, und der Agent
@@ -1694,10 +1695,10 @@ Die Quellenauswahl von Routinen und Workflows verlinkt ebenfalls auf die
 Ereignisquellen. Ausdrückliche Navigationseinstellungen für Organisationsrollen
 und persönliche Einstellungen gelten weiterhin.
 
-**Wissen** (Knowledge) ist standardmäßig geöffnet und enthält Knowledge bases, Tables,
+**Wissen** (Knowledge) ist standardmäßig eingeklappt und enthält Knowledge bases, Tables,
 Skills, Context und Documents. Die manuelle Wahl zwischen geöffnet und geschlossen
 wird gespeichert. **Überwachung** (Monitoring) enthält Activity und Background work und ist
-standardmäßig eingeklappt.
+ebenfalls standardmäßig eingeklappt.
 
 **Verbindungen** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) und
 **Organisation** (Organization: Organizations, Groups) bleiben einklappbar und speichern Ihre

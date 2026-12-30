@@ -6,6 +6,7 @@ predicate pieces the access layer resolved rather than re-deriving them here.
 """
 
 from collections.abc import Collection, Sequence
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -23,6 +24,7 @@ from sqlalchemy import (
     select,
     text,
 )
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import ARRAY, JSONPATH
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import DBAPIError
@@ -930,6 +932,23 @@ async def update(db: AsyncSession, *, agent: Agent, update_data: dict) -> Agent:
         setattr(agent, field, value)
     db.add(agent)
     await db.flush()
+    await db.refresh(agent)
+    return agent
+
+
+async def save_shipped_template(
+    db: AsyncSession, *, agent: Agent, shipped_template: dict[str, str], edited_at: datetime | None
+) -> Agent:
+    """Record what the platform delivered, and leave the agent last edited at `edited_at`.
+
+    A refresh is nobody's edit. The date is part of the statement because a write
+    that leaves `updated_at` out moves it.
+    """
+    await db.execute(
+        sql_update(Agent)
+        .where(Agent.id == agent.id)
+        .values(shipped_template=shipped_template, updated_at=edited_at)
+    )
     await db.refresh(agent)
     return agent
 

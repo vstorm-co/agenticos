@@ -1,6 +1,11 @@
 "use client";
 
-import { CHART_TOOLTIP_CONTENT, CHART_TOOLTIP_ITEM, CHART_TOOLTIP_LABEL } from "@/lib/chart-styles";
+import {
+  CHART_TOOLTIP_CONTENT,
+  CHART_TOOLTIP_ITEM,
+  CHART_TOOLTIP_LABEL,
+  labelMargins,
+} from "@/lib/chart-styles";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -25,9 +30,13 @@ export function StackedBarsImpl({
   series: StackedSeries[];
 }) {
   const last = series.length - 1;
+  const margins = labelMargins(
+    data.map((point) => point.label),
+    { fontSize: 12, left: 40 },
+  );
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+      <BarChart data={data} margin={{ top: 8, bottom: 0, ...margins }}>
         <CartesianGrid stroke="oklch(from var(--color-foreground) l c h / 0.06)" vertical={false} />
         <XAxis
           dataKey="label"

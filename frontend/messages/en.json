@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}",
       "approvalReviewer": "{state, select, on {Approves {count, plural, =0 {no tools yet} =1 {1 tool} other {# tools}}} other {Off}}"
     },
-    "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget; recorded audio cost is a lower bound.",
+    "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget. Only the audio cost is recorded, so the real cost may be higher.",
     "accentColour": "Accent colour",
     "actsOutsideWorld": "acts on the outside world",
     "actsWorld": "acts on the world",
@@ -2625,6 +2625,7 @@
       "approveUpdateRecord": "Change a record in {table}",
       "approveCorrectMemory": "Correct “{before}” to “{after}”",
       "approveShareMemory": "Share with {audience, select, organization {the whole organization} other {the project}}: “{claim}”",
+      "approveUploadFile": "Send {file} to {destination}",
       "approveUpsertRecord": "Create or update a record in {table}",
       "recordsChecking": "Checking for a record",
       "recordsCreating": "Adding a record",
@@ -2768,6 +2769,7 @@
       "jumpTo": "Jump to the message from {author}",
       "you": "You",
       "formerMember": "A former member",
+      "someone": "Someone in this chat",
       "agent": "Agent",
       "empty": "No text in this message"
     },
@@ -3443,6 +3445,7 @@
       "heading": "Agents",
       "thinking": "Thinking",
       "waitingApproval": "Needs your approval",
+      "waitingOthers": "Someone else has to approve",
       "waitingAnswer": "Has a question for you",
       "stopped": "Stopped",
       "done": "Answer ready",
@@ -3874,7 +3877,7 @@
           "description": "Run any agent - your own history shows here, and only to you.",
           "title": "No runs of yours yet"
         },
-        "pending": "{count} of your runs are waiting on someone's decision",
+        "pending": "{count, plural, one {# of your runs is} other {# of your runs are}} waiting on someone's decision",
         "title": "Your activity",
         "unit": "runs by you in this period",
         "description": "Your own runs, and what is waiting on a decision."
@@ -4736,6 +4739,7 @@
       "eveningNamed": "Good evening, {name}",
       "ran": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period.",
       "nothingWaiting": "Nothing is waiting on you.",
+      "runsWaiting": "{count, plural, one {# of your runs is} other {# of your runs are}} waiting on someone's decision.",
       "waitingOn": "You have <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# question to answer} other {# questions to answer}}",
@@ -9973,6 +9977,7 @@
       "resumeFailed": "The run could not be resumed.",
       "resumeRun": "Resume",
       "runCouldNotBeRead": "That run could not be read",
+      "runNeedsPermission": "Reading a run takes the runs:view permission, which this account does not hold. Ask an administrator of this organization.",
       "runCount": "{count, plural, =1 {1 run} other {# runs}}",
       "runDetail": "Run detail",
       "runHistory2": "Run history",
@@ -20119,7 +20124,7 @@
     "regroupStarted": "Grouping started. New topics appear in a minute or two.",
     "checkAnswers": "{count, plural, =1 {Check 1 answer} other {Check # answers}}",
     "checkAnswersHint": "A model reads recent answers, and the comments on thumbs-down ratings, for questions this knowledge base could not answer.",
-    "checkStarted": "Checking answers. New topics appear when it finishes. Its runs are in Activity, with evals included.",
+    "checkStarted": "Checking answers. New topics appear when it finishes. Its runs are in Activity. To find them, choose the source “System agents”.",
     "ungrouped": "{count, plural, =1 {1 question is} other {# questions are}} waiting to be grouped. Grouping runs every 15 minutes.",
     "questionCount": "{count, plural, =1 {Asked once} other {Asked # times}}",
     "lastAsked": "Last asked {ago}",

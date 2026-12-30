@@ -1,5 +1,5 @@
 ---
-source_sha: "bf7e50998b9f"
+source_sha: "3594d225cc66"
 ---
 
 # Governance { #governance }
@@ -1160,6 +1160,14 @@ solo en la exportación de valoraciones del app admin.
 El comentario que se muestra es el de una valoración **negativa**, nunca el de una
 positiva, y el más reciente cuando un turno recibió más de una objeción.
 
+**Cada pregunta dice quién la hizo**, con los mismos datos que **Asked by** en la
+lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verificó, o
+un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
+Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
+cualquiera puede escribir el nombre que quiera. Quien no tiene `members:view` no ve el
+nombre de otros miembros: sobre esa pregunta aparece «Prompt», y una reacción muestra
+cuántas personas la dejaron y solo nombra a quien lee.
+
 ### Qué muestran los agregados del dashboard { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` toma las mismas dos caras, y el mismo valor por defecto. La
@@ -2027,7 +2035,10 @@ Cinco propiedades que conviene conocer:
   aprobación que nunca se le estaba pidiendo a nadie.
 - **Una llamada aparcada puede nombrar lo que representan sus ids.** Una
   herramienta puede describir su propia llamada: las escrituras en tablas dan el
-  nombre de la tabla. Nunca
+  nombre de la tabla, y un envío con HTTP files da el nombre del archivo y la dirección a la
+  que lo mandan los ajustes del agent, como en "Send report.pdf to
+  https://files.example.com/upload". El mensaje en una app de chat y la notificación de la app
+  de escritorio dan lo mismo. Nunca
   se nombra un registro, porque la etiqueta de un registro es el texto de una de
   sus celdas, y la aprobación la conservaría. Los nombres se resuelven como la
   persona del run cuando la llamada se aparca, así que no se nombra nada que esa

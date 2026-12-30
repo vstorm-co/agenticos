@@ -11,7 +11,9 @@ import asyncio
 import hashlib
 import json
 import uuid
+from collections.abc import Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -23,12 +25,14 @@ from pydantic import ValidationError
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelHTTPError, ModelRetry
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
+from app.agents.member_assertion import MemberSource
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import RunStatus, RunSurface
@@ -37,6 +41,7 @@ from app.repositories.conversation import PersonRequest
 from app.repositories.member import SweepCandidate
 from app.schemas.user import WorkingHours
 from app.services.memory import extraction
+from app.services.model_member import RunModelMember
 from app.services.proactive import _role_pack, _thinker, _welcome
 from app.services.proactive._nightly import (
     NightlyLook,
@@ -87,6 +92,28 @@ def _organization(
         proactive_limit_usd=Decimal(limit),
         monthly_budget_usd=None if cap is None else Decimal(cap),
     )
+
+
+@dataclass
+class _Request:
+    """What the thinker reads of a resolved `ModelRequestSpec`, building `model_client`.
+
+    A dataclass, as the spec is, so the thinker can hand it the run's member;
+    `built_for` is shared by its copies and lists the member of each build.
+    """
+
+    model_client: Callable[[], Model]
+    label: str = "Sonnet"
+    provider: str = "anthropic"
+    model: str = "claude"
+    secret_id: uuid.UUID | None = None
+    params: dict[str, object] = field(default_factory=dict)
+    member: MemberSource | None = None
+    built_for: list[MemberSource | None] = field(default_factory=list)
+
+    def build(self) -> Model:
+        self.built_for.append(self.member)
+        return self.model_client()
 
 
 _LIMITS_MIDWAY = ProactiveThinker._limits
@@ -507,14 +534,7 @@ class TestThinking:
 
     @staticmethod
     def _patches(model, *, version=True, resolve_error=None):
-        request = SimpleNamespace(
-            build=lambda: model,
-            label="Sonnet",
-            provider="anthropic",
-            model="claude",
-            secret_id=None,
-            params={},
-        )
+        request = _Request(lambda: model)
         resolve = (
             AsyncMock(side_effect=resolve_error)
             if resolve_error
@@ -602,6 +622,27 @@ class TestThinking:
         responses = [message for message in payload["transcript"] if message["kind"] == "response"]
         assert responses[-1]["parts"][0]["tool_name"] == "final_result"
         assert payload["requests"][0]["input_tokens"] > 0
+
+    async def test_a_gateway_that_asks_is_told_the_person_the_run_is_for(self):
+        """A profile asserting its members names the run row's person, not nobody."""
+        get_slug, limits, version, profiles, create, finish = self._patches(TestModel())
+        with get_slug, limits, version, profiles as service, create as create_run, finish:
+            await ProactiveThinker(_session()).think(
+                _ctx(), feature="nightly", output_type=str, instructions="Read.", prompt="Read."
+            )
+
+        request = service.return_value.resolve.return_value
+        [member] = request.built_for
+        assert isinstance(member, RunModelMember)
+        assert (member.organization_id, member.run_id, member.agent_id, member.person_id) == (
+            ORG,
+            create_run.return_value.id,
+            create_run.await_args.kwargs["agent_id"],
+            USER,
+        )
+        assert not member.impersonated
+        # The resolved request is not changed for anyone else holding it.
+        assert request.member is None
 
     async def test_a_run_told_not_to_keep_its_messages_keeps_only_its_cost(self, recorded_manifest):
         """Material that must not outlive its job - a person's edited draft - leaves no

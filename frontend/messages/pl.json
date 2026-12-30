@@ -1546,6 +1546,7 @@
       "approveUpdateRecord": "Zmień rekord w tabeli {table}",
       "approveCorrectMemory": "Popraw „{before}” na „{after}”",
       "approveShareMemory": "Udostępnij {audience, select, organization {całej organizacji} other {projektowi}}: „{claim}”",
+      "approveUploadFile": "Wyślij {file} na adres {destination}",
       "approveUpsertRecord": "Utwórz albo zaktualizuj rekord w tabeli {table}",
       "recordsChecking": "Sprawdzam, czy rekord istnieje",
       "recordsCreating": "Dodaję rekord",
@@ -1689,6 +1690,7 @@
       "jumpTo": "Przejdź do wiadomości od {author}",
       "you": "Ty",
       "formerMember": "Były członek",
+      "someone": "Ktoś z tego czatu",
       "agent": "Agent",
       "empty": "Ta wiadomość nie ma tekstu"
     },
@@ -2364,6 +2366,7 @@
       "heading": "Agenci",
       "thinking": "Myśli",
       "waitingApproval": "Czeka na Twoją zgodę",
+      "waitingOthers": "Ktoś inny musi wyrazić zgodę",
       "waitingAnswer": "Ma do Ciebie pytanie",
       "stopped": "Zatrzymany",
       "done": "Odpowiedź gotowa",
@@ -3631,7 +3634,7 @@
       "draftDiscarded": "Przywrócono wersję roboczą do ostatniej opublikowanej wersji.",
       "discardVersionChanged": "Opublikowano nowszą wersję. Sprawdź ją, zanim odrzucisz wersję roboczą.",
       "reloadDraft": "Wczytaj najnowszą wersję roboczą",
-      "voiceUnreportedTokenUsage": "Ten provider nie raportuje kosztów tokenów. Rozmowy nie mogą startować z limitem wydatków; zapisany koszt audio jest dolną granicą.",
+      "voiceUnreportedTokenUsage": "Ten provider nie raportuje kosztów tokenów. Rozmowy nie mogą startować z limitem wydatków. Zapisywany jest tylko koszt audio, więc faktyczny koszt może być wyższy.",
       "agentAposSBehaviour": "Zachowanie agenta mieszka tutaj, a nie w kodzie. Bądź konkretny: co ma robić, czego odmawiać i jak cytować. Markdown, a model czyta strukturę - nagłówki i listy sprawiają, że długi prompt da się śledzić, dlatego podgląd pokazuje je wyrenderowane.",
       "agentAposSOwn": "Miesięczny limit wydatków tego agenta. Limit organizacji nadal obowiązuje.",
       "agentCannotBePublished": "Tego agenta nie można jeszcze opublikować",
@@ -4665,6 +4668,7 @@
       "resumeFailed": "Nie udało się wznowić runu.",
       "resumeRun": "Wznów",
       "runCouldNotBeRead": "Nie udało się odczytać tego runu",
+      "runNeedsPermission": "Czytanie runu wymaga uprawnienia runs:view, którego to konto nie ma. Poproś administratora tej organizacji.",
       "runCount": "{count, plural, one {1 run} few {# runy} many {# runów} other {# runu}}",
       "runDetail": "Szczegóły runu",
       "runHistory2": "Historia runów",
@@ -6900,7 +6904,7 @@
       "my-activity": {
         "title": "Twoja aktywność",
         "unit": "Twoich uruchomień w tym okresie",
-        "pending": "{count} Twoich uruchomień czeka na czyjąś decyzję",
+        "pending": "{count, plural, one {# Twoje uruchomienie czeka} few {# Twoje uruchomienia czekają} other {# Twoich uruchomień czeka}} na czyjąś decyzję",
         "empty": {
           "title": "Brak Twoich uruchomień",
           "description": "Uruchom dowolnego agenta - Twoja historia pokaże się tutaj, tylko Tobie."
@@ -7763,6 +7767,7 @@
       "eveningNamed": "Dobry wieczór, {name}",
       "ran": "Twoje agenty uruchomiono <b>{runs, plural, =0 {ani razu} =1 {raz} few {# razy} many {# razy} other {# razy}}</b> w tym okresie.",
       "nothingWaiting": "Nic nie czeka na Ciebie.",
+      "runsWaiting": "{count, plural, one {# Twoje uruchomienie czeka} few {# Twoje uruchomienia czekają} other {# Twoich uruchomień czeka}} na czyjąś decyzję.",
       "waitingOn": "Masz <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# pytanie do odpowiedzi} few {# pytania do odpowiedzi} other {# pytań do odpowiedzi}}",
@@ -19886,7 +19891,7 @@
     "regroupStarted": "Grupowanie rozpoczęte. Nowe tematy pojawią się za minutę lub dwie.",
     "checkAnswers": "{count, plural, one {Sprawdź 1 odpowiedź} few {Sprawdź # odpowiedzi} many {Sprawdź # odpowiedzi} other {Sprawdź # odpowiedzi}}",
     "checkAnswersHint": "Model czyta ostatnie odpowiedzi i komentarze do ocen negatywnych w poszukiwaniu pytań, na które ta baza wiedzy nie umiała odpowiedzieć.",
-    "checkStarted": "Sprawdzanie odpowiedzi rozpoczęte. Nowe tematy pojawią się, gdy się skończy. Jego runy są w Aktywności, z ewaluacjami włącznie.",
+    "checkStarted": "Sprawdzanie odpowiedzi rozpoczęte. Nowe tematy pojawią się, gdy się skończy. Jego runy są w Aktywności. Aby je znaleźć, wybierz pochodzenie „Agenci systemowi”.",
     "ungrouped": "{count, plural, one {1 pytanie czeka} few {# pytania czekają} many {# pytań czeka} other {# pytania czeka}} na pogrupowanie. Grupowanie działa co 15 minut.",
     "questionCount": "{count, plural, one {Zadane raz} few {Zadane # razy} many {Zadane # razy} other {Zadane # razy}}",
     "lastAsked": "Ostatnio {ago}",

@@ -27,9 +27,9 @@ const MIN_RUNS_FOR_TREND = 5;
  *
  * The organization's summary answers the same four questions for everybody;
  * this is the one a member opens their dashboard on. Read from the caller's own
- * usage (`scope=own`), which carries the waiting count the organization's does
- * not. What waits counts the same as the dashboard's greeting: tool calls,
- * parked questions and personal Inbox proposals. An empty period still draws
+ * usage (`scope=own`), and what waits from the lists Inbox shows. It counts the
+ * same as the dashboard's greeting: approvals the reader may decide, parked
+ * questions and personal Inbox proposals. An empty period still draws
  * the four figures at zero: a person with no runs yet is told so by numbers, not
  * by a card that says nothing. It counts what waits only once every list behind
  * that figure answered, and fails as a whole when one of them is refused.
@@ -46,7 +46,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
   );
 
   const labels = timelineOf(usage).map(bucketLabeller(usage, locale));
-  const waiting = waitingOn(usage?.pending_approvals ?? 0, others);
+  const waiting = waitingOn(others);
   const onlyWaitingKind = waiting.length === 1 ? waiting[0]?.[0] : undefined;
   // A line through two runs is a drop and a flat tail, which reads as a trend
   // that is not there; below a handful the figures stand alone.
@@ -109,21 +109,19 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
   );
 }
 
-/** What waits, as one list, its tool calls a link to the approvals that decide them. */
+/** What waits, as one list, each part a link to the Inbox that answers it. */
 function WaitingParts({ waiting }: { waiting: [WaitingKind, number][] }) {
   const t = useTranslations("dashboard.greeting.waiting");
   const locale = useLocale();
   const parts = new Intl.ListFormat(locale, { type: "conjunction" }).formatToParts(
     waiting.map(([kind, count]) => t(kind, { count })),
   );
-  let item = 0;
   return parts.map((part, index) => {
     if (part.type !== "element") return part.value;
-    const [kind] = waiting[item++]!;
     return (
       <Link
         key={index}
-        href={kind === "approvals" ? `${ROUTES.RUNS}?tab=approvals` : ROUTES.INBOX}
+        href={ROUTES.INBOX}
         className="hover:text-foreground underline underline-offset-2"
       >
         {part.value}

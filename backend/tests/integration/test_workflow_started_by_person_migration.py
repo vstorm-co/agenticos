@@ -1,4 +1,4 @@
-"""The 0522 revision on rows that were there before it: which steps' runs a person started.
+"""The 0523 revision on rows that were there before it: which steps' runs a person started.
 
 It owns a database of its own, created here and dropped when the module is done: the
 integration database is built from the models and already has the column.
@@ -19,8 +19,8 @@ pytestmark = pytest.mark.anyio
 
 MIGRATION_DATABASE = f"agenticos_started_by_mig_test_p{os.getpid()}"
 _MAINTENANCE_DATABASE = "postgres"
-_BASE_REVISION = "0521_zalo_channel"
-_TARGET_REVISION = "0522_workflow_started_by_person"
+_BASE_REVISION = "0522_model_member_assertion"
+_TARGET_REVISION = "0523_workflow_started_by_person"
 
 # `triggered_by`, `public_origin`, and the marker the step's run should get.
 STARTED = {

@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Отделен проект} other {Проект на инсталацията}} · {content, select, none {Без съдържание} other {Пълни следи}}",
       "approvalReviewer": "{state, select, on {Одобрява {count, plural, =0 {още няма инструменти} =1 {1 инструмент} one {# инструмент} other {# инструмента}}} other {Изключено}}"
     },
-    "voiceUnreportedTokenUsage": "Този provider не отчита разхода на token-и. Обажданията не могат да започнат при зададен budget за разходи. Отчетената цена за аудио е долна граница.",
+    "voiceUnreportedTokenUsage": "Този provider не отчита разхода на token-и. Обажданията не могат да започнат при зададен budget за разходи. Отчита се само разходът за аудио, затова реалният разход може да е по-висок.",
     "accentColour": "Акцентен цвят",
     "actsOutsideWorld": "действа върху външния свят",
     "actsWorld": "действа върху света",
@@ -2625,6 +2625,7 @@
       "approveUpdateRecord": "Промяна на запис в {table}",
       "approveCorrectMemory": "Поправяне на \"{before}\" на \"{after}\"",
       "approveShareMemory": "Споделяне с {audience, select, organization {цялата организация} other {проекта}}: \"{claim}\"",
+      "approveUploadFile": "Изпрати {file} до {destination}",
       "approveUpsertRecord": "Създаване или обновяване на запис в {table}",
       "recordsChecking": "Проверява за запис",
       "recordsCreating": "Добавя запис",
@@ -2768,6 +2769,7 @@
       "jumpTo": "Към съобщението от {author}",
       "you": "Вие",
       "formerMember": "Бивш член",
+      "someone": "Някой в този чат",
       "agent": "Agent",
       "empty": "В това съобщение няма текст"
     },
@@ -3443,6 +3445,7 @@
       "heading": "Agents",
       "thinking": "Обмисля",
       "waitingApproval": "Нужно е вашето одобрение",
+      "waitingOthers": "Някой друг трябва да одобри",
       "waitingAnswer": "Има въпрос към вас",
       "stopped": "Спряна",
       "done": "Отговорът е готов",
@@ -3874,7 +3877,7 @@
           "description": "Пуснете някой agent: историята ви ще се показва тук и я виждате само вие.",
           "title": "Още нямате run-ове"
         },
-        "pending": "Ваши run-ове, които чакат решение от някого: {count}",
+        "pending": "{count, plural, one {# от вашите run-ове чака} other {# от вашите run-ове чакат}} решение от някого",
         "title": "Вашата активност",
         "unit": "ваши run-ове в този период",
         "description": "Вашите run-ове и какво чака решение."
@@ -4736,6 +4739,7 @@
       "eveningNamed": "Добър вечер, {name}",
       "ran": "Run-ове на agent-ите ви в този период: <b>{runs, plural, =0 {няма} =1 {един} other {#}}</b>.",
       "nothingWaiting": "Нищо не ви чака.",
+      "runsWaiting": "{count, plural, one {# от вашите run-ове чака} other {# от вашите run-ове чакат}} решение от някого.",
       "waitingOn": "Имате <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# въпрос за отговор} other {# въпроса за отговор}}",
@@ -9825,7 +9829,7 @@
       "agentColumn": "Agent",
       "agentFilter": "Филтриране по agent",
       "agentsAreRunningWithout": "Заявките, които изискват вашето решение, ще се появят тук.",
-      "answered": "Отговориха",
+      "answered": "Потребителят отговори",
       "anyAgent": "Всички agent-и",
       "anyModel": "Всеки модел",
       "anyPerson": "Всеки човек",
@@ -9841,7 +9845,7 @@
       "argumentSchema": "Схема на аргументите",
       "askedBy": "Поискано от {name}",
       "askedUser": "Попита потребителя",
-      "askedUserBy": "Поискано от {name}",
+      "askedUserBy": "Въпрос от {name}",
       "attachedFiles": "{count, plural, =1 {1 прикачен файл} other {# прикачени файла}}",
       "byAgent": "По agent",
       "byKey": "По ключ",
@@ -9973,6 +9977,7 @@
       "resumeFailed": "Run-ът не можа да бъде възобновен.",
       "resumeRun": "Възобновяване",
       "runCouldNotBeRead": "Този run не можа да се прочете",
+      "runNeedsPermission": "За четене на run е нужно разрешението runs:view, което този акаунт няма. Помолете администратор на тази организация.",
       "runCount": "{count, plural, =1 {1 run} other {# run-а}}",
       "runDetail": "Подробности за run-а",
       "runHistory2": "История на run-овете",
@@ -10174,9 +10179,9 @@
       "inputSearchPolicy": "Най-много резултати на търсене: {count} · {strategy}",
       "inputAlwaysVisible": "Изключения, които винаги са видими",
       "inputNoExceptions": "Няма изключения, които винаги са видими.",
-      "inputPromptHint": "Изглед за четене на записаните блокове с инструкции и системни блокове. Отворете изгледа на източника, за да видите оригиналните им граници.",
+      "inputPromptHint": "Изглед за четене на записаните блокове с инструкции и системни блокове. Отворете изгледа \"Изходен код\", за да видите оригиналните им граници.",
       "inputRead": "Четене",
-      "inputSource": "Източник",
+      "inputSource": "Изходен код",
       "inputInstructions": "Инструкции",
       "inputSystemBlock": "Системен блок {index}",
       "inputLastRequest": "Последна заявка",
@@ -20119,7 +20124,7 @@
     "regroupStarted": "Групирането започна. Новите теми се появяват след минута-две.",
     "checkAnswers": "{count, plural, =1 {Проверка на 1 отговор} other {Проверка на # отговора}}",
     "checkAnswersHint": "Модел чете последните отговори и коментарите към отрицателните оценки, за да открие въпроси, на които тази база знания не е могла да отговори.",
-    "checkStarted": "Отговорите се проверяват. Новите теми се появяват, когато проверката приключи. Run-овете ѝ са в Активност, заедно с оценяванията.",
+    "checkStarted": "Отговорите се проверяват. Новите теми се появяват, когато проверката приключи. Run-овете ѝ са в Активност. За да ги намерите, изберете източника \"Системни agent-и\".",
     "ungrouped": "{count, plural, =1 {1 въпрос чака} other {# въпроса чакат}} групиране. Групирането се изпълнява на всеки 15 минути.",
     "questionCount": "{count, plural, =1 {Зададен веднъж} other {Зададен # пъти}}",
     "lastAsked": "Последно зададен {ago}",
@@ -23464,7 +23469,7 @@
       },
       "ai_rewrite": {
         "name": "Обобщаване или превод",
-        "description": "Моделът обобщава, превежда или преписва текст."
+        "description": "Моделът обобщава, превежда или пренаписва текст."
       },
       "code_javascript_sandbox": {
         "name": "JavaScript в sandbox",

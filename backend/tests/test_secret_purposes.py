@@ -114,6 +114,17 @@ class TestTheCatalog:
         assert entry is not None
         assert CONNECTOR_REGISTRY["dropbox"].SECRET_KIND is entry.kind
 
+    def test_a_member_assertion_key_is_stored_for_what_profiles_sign_with(self):
+        """A profile asks the vault for this purpose's key; renaming it here leaves
+        every member assertion unable to find one."""
+        from app.agents.member_assertion import MEMBER_ASSERTION_PURPOSE
+
+        entry = secret_purposes.get(MEMBER_ASSERTION_PURPOSE)
+        assert entry is not None
+        assert entry.kind is SecretKind.MEMBER_ASSERTION_KEY
+        with pytest.raises(BadRequestError, match="member_assertion_key"):
+            OrganizationSecretService._check_purpose(MEMBER_ASSERTION_PURPOSE, SecretKind.API_KEY)
+
     def test_custom_is_last_and_is_not_a_model_provider(self):
         purposes = secret_purposes.all_purposes()
         assert purposes[-1].id == "custom"

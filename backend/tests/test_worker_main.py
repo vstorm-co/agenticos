@@ -8,6 +8,7 @@ view and its browse plans on (#2099, #2128).
 """
 
 import asyncio
+import gc
 from collections.abc import AsyncGenerator, Coroutine
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -19,6 +20,7 @@ from starlette.types import ASGIApp
 from app.worker import __main__ as worker_main
 from app.worker.executors import ChildPool, InProcessExecutor
 from app.worker.jobs import Pool
+from tests.test_lifespan_drain import is_collectable
 
 pytestmark = pytest.mark.anyio
 
@@ -191,6 +193,7 @@ async def test_worker_keeps_its_platform_mcp_alive_until_agent_jobs_drain(
     from app.services import platform_mcp
 
     order: list[str] = []
+    created_last: list[object] = []
     marker = object()
     monkeypatch.setattr(app.state, "platform_mcp", None, raising=False)
 
@@ -198,6 +201,7 @@ async def test_worker_keeps_its_platform_mcp_alive_until_agent_jobs_drain(
     async def serving_mcp(application: ASGIApp, state: State) -> AsyncGenerator[None]:
         assert application is app and state is app.state
         order.append("mcp started")
+        created_last.append([])
         state.platform_mcp = marker
         try:
             yield
@@ -212,6 +216,8 @@ async def test_worker_keeps_its_platform_mcp_alive_until_agent_jobs_drain(
     async def run(_stop: asyncio.Event) -> None:
         assert app.state.platform_mcp is (None if pool is Pool.INGEST else marker)
         assert live_transport == ([] if pool is Pool.INGEST else ["opened"])
+        assert gc.get_freeze_count() > 0
+        assert not any(is_collectable(thing) for thing in created_last)
         order.append("jobs drained")
         if fails:
             raise RuntimeError("worker failed")
@@ -238,6 +244,7 @@ async def test_worker_keeps_its_platform_mcp_alive_until_agent_jobs_drain(
                 await worker_main.serve([pool])
         else:
             await worker_main.serve([pool])
+    assert gc.get_freeze_count() == 0
     assert app.state.platform_mcp is None
     assert live_transport == ([] if pool is Pool.INGEST else ["opened", "closed"])
     assert order == (

@@ -329,7 +329,7 @@
       "tracing": "{project, select, custom {Projeto personalizado} other {Projeto do deployment}} · {content, select, none {Conteúdo excluído} other {Traces completos}}",
       "approvalReviewer": "{state, select, on {Aprova {count, plural, =0 {nenhuma ferramenta ainda} =1 {1 ferramenta} one {# ferramenta} other {# ferramentas}}} other {Desativado}}"
     },
-    "voiceUnreportedTokenUsage": "Este provedor não informa cobranças de tokens. As chamadas não podem começar com um orçamento de gastos; o custo registrado do áudio é um valor mínimo.",
+    "voiceUnreportedTokenUsage": "Este provedor não informa cobranças de tokens. As chamadas não podem começar com um orçamento de gastos. Só o custo do áudio é registrado, então o custo real pode ser maior.",
     "accentColour": "Cor de destaque",
     "actsOutsideWorld": "atua no mundo externo",
     "actsWorld": "atua no mundo",
@@ -2623,6 +2623,7 @@
       "approveUpdateRecord": "Alterar um registro em {table}",
       "approveCorrectMemory": "Corrigir “{before}” para “{after}”",
       "approveShareMemory": "Compartilhar com {audience, select, organization {toda a organização} other {o projeto}}: “{claim}”",
+      "approveUploadFile": "Enviar {file} para {destination}",
       "approveUpsertRecord": "Criar ou atualizar um registro em {table}",
       "recordsChecking": "Verificando um registro",
       "recordsCreating": "Adicionando um registro",
@@ -2768,6 +2769,7 @@
       "jumpTo": "Ir para a mensagem de {author}",
       "you": "Você",
       "formerMember": "Um ex-membro",
+      "someone": "Alguém neste chat",
       "agent": "Agente",
       "empty": "Nenhum texto nesta mensagem"
     },
@@ -3443,6 +3445,7 @@
       "heading": "Agentes",
       "thinking": "Pensando",
       "waitingApproval": "Precisa da sua aprovação",
+      "waitingOthers": "Outra pessoa precisa aprovar",
       "waitingAnswer": "Tem uma pergunta para você",
       "stopped": "Parado",
       "done": "Resposta pronta",
@@ -3874,7 +3877,7 @@
           "description": "Execute qualquer agente - seu histórico aparece aqui, e só para você.",
           "title": "Nenhuma execução sua ainda"
         },
-        "pending": "{count} das suas execuções aguardam a decisão de alguém",
+        "pending": "{count, plural, one {# das suas execuções aguarda} other {# das suas execuções aguardam}} a decisão de alguém",
         "title": "Sua atividade",
         "unit": "execuções suas neste período",
         "description": "Suas próprias execuções e o que aguarda uma decisão."
@@ -4736,6 +4739,7 @@
       "eveningNamed": "Boa noite, {name}",
       "ran": "Seus agentes foram executados <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período.",
       "nothingWaiting": "Nada está esperando por você.",
+      "runsWaiting": "{count, plural, one {# das suas execuções aguarda} other {# das suas execuções aguardam}} a decisão de alguém.",
       "waitingOn": "Você tem <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# pergunta para responder} other {# perguntas para responder}}",
@@ -9858,6 +9862,7 @@
       "resumeFailed": "Não foi possível retomar a execução.",
       "resumeRun": "Retomar",
       "runCouldNotBeRead": "Não foi possível ler essa execução",
+      "runNeedsPermission": "Ler uma execução exige a permissão runs:view, que esta conta não possui. Peça a um administrador desta organização.",
       "runCount": "{count, plural, =1 {1 execução} other {# execuções}}",
       "runDetail": "Detalhe da execução",
       "runHistory2": "Histórico de execuções",
@@ -20003,7 +20008,7 @@
     "regroupStarted": "O agrupamento começou. Os novos tópicos aparecem em um ou dois minutos.",
     "checkAnswers": "{count, plural, =1 {Verificar 1 resposta} other {Verificar # respostas}}",
     "checkAnswersHint": "Um modelo lê respostas recentes e os comentários das avaliações negativas, em busca de perguntas que esta base de conhecimento não conseguiu responder.",
-    "checkStarted": "Verificando respostas. Os novos tópicos aparecem quando terminar. As execuções ficam em Atividade, incluindo as avaliações.",
+    "checkStarted": "Verificando respostas. Os novos tópicos aparecem quando terminar. As execuções ficam em Atividade. Para encontrá-las, escolha a origem “Agentes do sistema”.",
     "ungrouped": "{count, plural, =1 {1 pergunta está} other {# perguntas estão}} aguardando agrupamento. O agrupamento roda a cada 15 minutos.",
     "questionCount": "{count, plural, =1 {Perguntada uma vez} other {Perguntada # vezes}}",
     "lastAsked": "Última vez perguntada {ago}",

@@ -329,7 +329,7 @@
       "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}",
       "approvalReviewer": "{state, select, on {Keurt goed: {count, plural, =0 {nog geen tools} =1 {1 tool} other {# tools}}} other {Uit}}"
     },
-    "voiceUnreportedTokenUsage": "Deze provider rapporteert geen tokenkosten. Gesprekken kunnen niet starten met een uitgavenbudget; de geregistreerde audiokosten zijn een ondergrens.",
+    "voiceUnreportedTokenUsage": "Deze provider rapporteert geen tokenkosten. Gesprekken kunnen niet starten met een uitgavenbudget. Alleen de audiokosten worden geregistreerd, dus de werkelijke kosten kunnen hoger zijn.",
     "accentColour": "Accentkleur",
     "actsOutsideWorld": "handelt in de buitenwereld",
     "actsWorld": "handelt in de wereld",
@@ -2623,6 +2623,7 @@
       "approveUpdateRecord": "Een record wijzigen in {table}",
       "approveCorrectMemory": "“{before}” corrigeren naar “{after}”",
       "approveShareMemory": "Delen met {audience, select, organization {de hele organisatie} other {het project}}: “{claim}”",
+      "approveUploadFile": "{file} naar {destination} sturen",
       "approveUpsertRecord": "Een record aanmaken of bijwerken in {table}",
       "recordsChecking": "Controleren op een record",
       "recordsCreating": "Een record toevoegen",
@@ -2768,6 +2769,7 @@
       "jumpTo": "Naar het bericht van {author} springen",
       "you": "Jij",
       "formerMember": "Een voormalig lid",
+      "someone": "Iemand in deze chat",
       "agent": "Agent",
       "empty": "Geen tekst in dit bericht"
     },
@@ -3443,6 +3445,7 @@
       "heading": "Agents",
       "thinking": "Denkt na",
       "waitingApproval": "Wacht op je goedkeuring",
+      "waitingOthers": "Iemand anders moet goedkeuren",
       "waitingAnswer": "Heeft een vraag voor je",
       "stopped": "Gestopt",
       "done": "Antwoord klaar",
@@ -3874,7 +3877,7 @@
           "description": "Voer een agent uit - je eigen geschiedenis verschijnt hier, en alleen voor jou.",
           "title": "Nog geen runs van jou"
         },
-        "pending": "{count} van je runs wachten op een beslissing van iemand",
+        "pending": "{count, plural, one {# van je runs wacht} other {# van je runs wachten}} op een beslissing van iemand",
         "title": "Je activiteit",
         "unit": "runs van jou in deze periode",
         "description": "Je eigen runs, en wat op een beslissing wacht."
@@ -4736,6 +4739,7 @@
       "eveningNamed": "Goedenavond, {name}",
       "ran": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode.",
       "nothingWaiting": "Er wacht niets op jou.",
+      "runsWaiting": "{count, plural, one {# van je runs wacht} other {# van je runs wachten}} op een beslissing van iemand.",
       "waitingOn": "Je hebt <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# vraag om te beantwoorden} other {# vragen om te beantwoorden}}",
@@ -9858,6 +9862,7 @@
       "resumeFailed": "De run kon niet worden hervat.",
       "resumeRun": "Hervatten",
       "runCouldNotBeRead": "Die run kon niet worden gelezen",
+      "runNeedsPermission": "Een run lezen vereist het recht runs:view, en dat heeft dit account niet. Vraag het aan een beheerder van deze organisatie.",
       "runCount": "{count, plural, =1 {1 run} other {# runs}}",
       "runDetail": "Rundetails",
       "runHistory2": "Rungeschiedenis",
@@ -20003,7 +20008,7 @@
     "regroupStarted": "Groeperen gestart. Nieuwe onderwerpen verschijnen over een minuut of twee.",
     "checkAnswers": "{count, plural, =1 {1 antwoord controleren} other {# antwoorden controleren}}",
     "checkAnswersHint": "Een model leest recente antwoorden, en de opmerkingen bij negatieve beoordelingen, bij vragen die deze kennisbank niet kon beantwoorden.",
-    "checkStarted": "Antwoorden controleren. Nieuwe onderwerpen verschijnen zodra het klaar is. De runs ervan staan in Activiteit, met evals inbegrepen.",
+    "checkStarted": "Antwoorden controleren. Nieuwe onderwerpen verschijnen zodra het klaar is. De runs ervan staan in Activiteit. Kies de bron ‘Systeemagents’ om ze te vinden.",
     "ungrouped": "{count, plural, =1 {1 vraag wacht} other {# vragen wachten}} om te worden gegroepeerd. Groeperen gebeurt elke 15 minuten.",
     "questionCount": "{count, plural, =1 {Eén keer gevraagd} other {# keer gevraagd}}",
     "lastAsked": "Laatst gevraagd {ago}",

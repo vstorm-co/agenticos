@@ -1,5 +1,5 @@
 ---
-source_sha: "633f04ab94f4"
+source_sha: "d17afa178b73"
 title: "Luki w wiedzy"
 description: "Luki w wiedzy pokazują pytania, dla których agent nie znalazł w bazie wiedzy nic trafnego albo odpowiedział, że nie wie, pogrupowane w tematy, żeby było widać, jakiego dokumentu brakuje."
 ---
@@ -91,9 +91,9 @@ gdy sprawdza się tę drugą.
 
 Sprawdzenie czyta do 100 odpowiedzi, po 20 na run klasyfikatora. Każdy run jest
 sprawdzany względem budżetu klasyfikatora i organizacji, zanim zostanie
-wywołany model, i jest widoczny w Aktywności pod osobą, która poprosiła:
-wybierz **Każde źródło, z ewaluacjami**, żeby go zobaczyć. Każda
-przeczytana odpowiedź jest zapamiętywana, niezależnie od werdyktu, więc za żadną
+wywołany model, i jest widoczny w Aktywności pod osobą, która poprosiła. Widać go
+tam bez żadnego filtra, a pochodzenie **Agenci systemowi** zawęża listę do takich
+runów. Każda przeczytana odpowiedź jest zapamiętywana, niezależnie od werdyktu, więc za żadną
 nie płaci się dwa razy. Odpowiedź z werdyktem „brak luki” jest czytana ponownie
 dopiero po nowej ocenie łapką w dół z komentarzem. Sprawdzenie zatrzymuje się na
 runie, który kończy się bez odpowiedzi, na przykład odrzuconym przez

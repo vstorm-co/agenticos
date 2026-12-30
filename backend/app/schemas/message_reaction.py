@@ -27,7 +27,10 @@ class ReactionGroup(BaseSchema):
     mine: bool = Field(description="Whether the reader is one of those who put it there")
     people: list[str] = Field(
         default_factory=list,
-        description=f"The names of the first {PEOPLE_SHOWN} who reacted, the reader included",
+        description=(
+            f"The names of the first {PEOPLE_SHOWN} who reacted, the reader included. In a run's "
+            "transcript, a reader without `members:view` gets their own name alone"
+        ),
     )
 
 

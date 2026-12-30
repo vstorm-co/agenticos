@@ -4708,7 +4708,7 @@
         "draft": "Taslak",
         "published": "Yayımlanan"
       },
-      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz; kaydedilen ses maliyeti bir alt sınırdır.",
+      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz. Yalnızca ses maliyeti kaydedilir; bu nedenle gerçek maliyet daha yüksek olabilir.",
       "agentAposSBehaviour": "Agentın davranış talimatları kodda değil, burada bulunur. Ne yapması, neyi reddetmesi ve nasıl kaynak göstermesi gerektiğini açıkça belirtin. Markdown kullanın; model yapıyı okur. Uzun bir promptun izlenebilmesi için başlıklar ve listeler önemlidir; önizleme de bu yapıyı görüntüleyebilmenizi sağlar.",
       "agentAposSOwn": "Bu agent’ın aylık harcama sınırı. Kuruluşun sınırı da ayrıca geçerlidir.",
       "agentCannotBePublished": "Bu agent henüz yayımlanamaz",
@@ -6452,6 +6452,7 @@
       "resumeFailed": "Run sürdürülemedi.",
       "resumeRun": "Sürdür",
       "runCouldNotBeRead": "Bu run okunamadı",
+      "runNeedsPermission": "Bir run’ı görüntülemek için bu hesapta bulunmayan runs:view izni gerekir. Kuruluş yöneticisinden yardım isteyin.",
       "runCount": "{count, plural, =1 {1 run} other {# run}}",
       "runDetail": "Run ayrıntıları",
       "runHistory2": "Run geçmişi",
@@ -10048,6 +10049,7 @@
       "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
       "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
       "nothingWaiting": "Sizden yanıt bekleyen bir şey yok.",
+      "runsWaiting": "{count, plural, other {Runlarınızdan # tanesi}} birinin kararını bekliyor.",
       "waitingOn": "<b>{items}</b> var.",
       "help": "Gününüze tek bakışta: ajanlarınızın yaptıkları, sizi bekleyenler ve kurulması kalanlar. Sekmeler kendi işiniz, kuruluş ve dağıtım arasında geçiş yapar."
     },
@@ -10335,7 +10337,7 @@
           "description": "Herhangi bir agent çalıştırın; yalnızca sizin görebileceğiniz geçmiş burada görünür.",
           "title": "Henüz runınız yok"
         },
-        "pending": "Runlarınızdan {count} tanesi birinin kararını bekliyor",
+        "pending": "{count, plural, other {Runlarınızdan # tanesi}} birinin kararını bekliyor",
         "title": "Etkinliğiniz",
         "unit": "bu dönemde sizin çalıştırdığınız runlar",
         "description": "Kendi runlarınız ve karar bekleyenler."
@@ -13022,6 +13024,7 @@
       "approveUpdateRecord": "{table} tablosundaki kaydı değiştir",
       "approveCorrectMemory": "“{before}” ifadesini “{after}” olarak düzelt",
       "approveShareMemory": "{audience, select, organization {Tüm kuruluşla} other {Projeyle}} paylaş: “{claim}”",
+      "approveUploadFile": "{file} dosyasını {destination} adresine gönder",
       "approveUpsertRecord": "{table} tablosunda kayıt oluştur veya güncelle",
       "recordsChecking": "Kayıt aranıyor",
       "recordsCreating": "Kayıt ekleniyor",
@@ -13159,6 +13162,7 @@
       "jumpTo": "{author} tarafından gönderilen mesaja git",
       "you": "Siz",
       "formerMember": "Eski bir üye",
+      "someone": "Bu sohbetten biri",
       "agent": "Agent",
       "empty": "Bu mesajda metin yok"
     },
@@ -13812,6 +13816,7 @@
       "heading": "Ajanlar",
       "thinking": "Düşünüyor",
       "waitingApproval": "Onayını bekliyor",
+      "waitingOthers": "Başka biri onaylamalı",
       "waitingAnswer": "Sana bir sorusu var",
       "stopped": "Durdu",
       "done": "Yanıt hazır",

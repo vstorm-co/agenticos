@@ -1,5 +1,5 @@
 ---
-source_sha: "964d68ca1d59"
+source_sha: "185bb81e489c"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -346,7 +346,7 @@ puedes abrir. Todos empiezan en **Me**:
 
 El Briefing personal alinea cada título y origen con sus acciones. Discover aparece justo debajo. Las visualizaciones recientes encajan sus imágenes en vistas previas centradas. Las preguntas respondidas dejan de esperar cuando el servidor inicia la continuación admitida. Un clic cierra los avisos descartables con una salida breve; los avisos de operaciones en curso siguen visibles.
 
-Las tarjetas de calidad, como **Agents that need attention** e **Improvements waiting for you**, siguen disponibles en la vista de organización mediante **Customize**. Las decisiones, los permisos y los enlaces de mejora no cambian. El contador personal incluye aprobaciones propias de herramientas, preguntas pendientes del chat y propuestas abiertas de Inbox.
+Las tarjetas de calidad, como **Agents that need attention** e **Improvements waiting for you**, siguen disponibles en la vista de organización mediante **Customize**. Las decisiones, los permisos y los enlaces de mejora no cambian. El contador personal incluye lo que **Inbox** guarda para ti: las aprobaciones que puedes decidir, las preguntas sin responder y las propuestas abiertas. Si una de tus propias ejecuciones espera a otra persona, el saludo lo indica aparte.
 
 La vista de la organización muestra las tarjetas que responden con datos,
 agrupadas en bandas. El resto - integraciones, canales, rutinas, sincronización
@@ -450,7 +450,7 @@ actuales. Fija una tarjeta en la barra lateral. Los elementos fijados y los
 recientes se guardan por cuenta, organización y navegador. El selector del
 chat muestra esos agentes primero y busca por nombre y descripción.
 
-La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo.
+La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después esperando a otra persona, detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo.
 
 Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas y los seguimientos que creaste y el trabajo que un agent delegó por ti. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show), como sugerir una pregunta de seguimiento u ordenar tu memoria, no hace que un agent parezca ocupado, detenido o usado hace poco. La comprobación de un seguimiento se ve mientras se ejecuta, y la que no encontró nada no deja rastro aquí después. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
@@ -992,9 +992,9 @@ cualquier chat: queda en una cola encima del cuadro de texto y sale cuando termi
 el run. Arrastra un mensaje de la cola, o usa sus flechas, para cambiar el orden.
 **Send now** lo envía en cambio a la tarea en curso - el agent lo lee en su
 siguiente paso y corrige el rumbo sin empezar de nuevo, y aparece en la
-conversación donde llegó. Un mensaje con archivos siempre espera la respuesta.
-Slack, Telegram y Mattermost mantienen su propio comportamiento, descrito en
-[Canales](channels.md).
+conversación donde llegó, con el nombre de quien lo envió. Un mensaje con archivos
+siempre espera la respuesta. Slack, Telegram y Mattermost mantienen su propio
+comportamiento, descrito en [Canales](channels.md).
 
 **Irte mientras responde.** No tienes que esperar. Cierra la pestaña, sal de la
 app o abre otra conversación, y el agente termina la respuesta solo: llega a la
@@ -1654,9 +1654,9 @@ Los selectores de fuente de rutinas y workflows también enlazan a las fuentes d
 eventos. Se siguen aplicando las preferencias explícitas de navegación, tanto
 las del rol de la organización como las personales.
 
-**Knowledge** está abierto por defecto e incluye Knowledge bases, Tables, Skills,
+**Knowledge** comienza plegado e incluye Knowledge bases, Tables, Skills,
 Context y Documents. Se recuerda la elección manual de abrirlo o cerrarlo.
-**Monitoring** reúne Activity y Background work y comienza plegado.
+**Monitoring** reúne Activity y Background work y también comienza plegado.
 
 **Connections** (MCP servers, Channels, Remote agents, Vault, Sandboxes) y
 **Organization** (Organizations, Groups) siguen siendo plegables y recuerdan la

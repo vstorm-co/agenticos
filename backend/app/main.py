@@ -3,6 +3,7 @@
 
 import asyncio
 import contextlib
+import gc
 import logging
 from uuid import UUID
 from collections.abc import AsyncGenerator, Sequence
@@ -458,7 +459,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     background.spawn(_reap_voice_calls(), name="voice-call-reap-on-start")
     watchdog.start()
     async with platform_mcp.serve_platform_mcp(app, app.state):
-        yield state
+        # A full garbage collection stops the event loop while it walks everything
+        # alive, and the routes and schemas built by now live as long as the process.
+        gc.freeze()
+        try:
+            yield state
+        finally:
+            gc.unfreeze()
     # Decline new intake before anything else: a bot activated moments ago left a
     # deferred `open_inbound_stream` that `drain()` below awaits, and without this
     # its `start_polling` would reopen a stream after the stop loops - after intake

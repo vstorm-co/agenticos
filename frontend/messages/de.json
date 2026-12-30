@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}",
       "approvalReviewer": "{state, select, on {Gibt frei: {count, plural, =0 {noch kein Tool} =1 {1 Tool} other {# Tools}}} other {Aus}}"
     },
-    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten; die erfassten Audiokosten sind eine Untergrenze.",
+    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten. Nur die Audiokosten werden erfasst, die tatsächlichen Kosten können also höher sein.",
     "accentColour": "Akzentfarbe",
     "actsOutsideWorld": "wirkt auf die Außenwelt",
     "actsWorld": "wirkt auf die Welt",
@@ -2621,6 +2621,7 @@
       "approveUpdateRecord": "Einen Datensatz in {table} ändern",
       "approveCorrectMemory": "„{before}“ zu „{after}“ korrigieren",
       "approveShareMemory": "Mit {audience, select, organization {der ganzen Organisation} other {dem Projekt}} teilen: „{claim}“",
+      "approveUploadFile": "{file} an {destination} senden",
       "approveUpsertRecord": "Einen Datensatz in {table} anlegen oder aktualisieren",
       "recordsChecking": "Sucht nach einem Datensatz",
       "recordsCreating": "Fügt einen Datensatz hinzu",
@@ -2764,6 +2765,7 @@
       "jumpTo": "Zur Nachricht von {author} springen",
       "you": "Sie",
       "formerMember": "Ein ehemaliges Mitglied",
+      "someone": "Jemand in diesem Chat",
       "agent": "Agent",
       "empty": "Kein Text in dieser Nachricht"
     },
@@ -3429,6 +3431,7 @@
       "heading": "Agenten",
       "thinking": "Denkt nach",
       "waitingApproval": "Braucht deine Freigabe",
+      "waitingOthers": "Eine andere Person muss freigeben",
       "waitingAnswer": "Hat eine Frage an dich",
       "stopped": "Angehalten",
       "done": "Antwort bereit",
@@ -3854,7 +3857,7 @@
           "description": "Führen Sie irgendeinen Agent aus – Ihre eigene Historie erscheint hier, und nur für Sie.",
           "title": "Noch keine Runs von Ihnen"
         },
-        "pending": "{count} Ihrer Runs warten auf die Entscheidung von jemandem",
+        "pending": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem",
         "title": "Ihre Aktivität",
         "unit": "Runs von Ihnen in diesem Zeitraum",
         "description": "Ihre eigenen Runs und was auf eine Entscheidung wartet."
@@ -4716,6 +4719,7 @@
       "eveningNamed": "Guten Abend, {name}",
       "ran": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>.",
       "nothingWaiting": "Nichts wartet auf Sie.",
+      "runsWaiting": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem.",
       "waitingOn": "Sie haben <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# offene Frage} other {# offene Fragen}}",
@@ -9140,6 +9144,7 @@
       "resumeFailed": "Der Run konnte nicht fortgesetzt werden.",
       "resumeRun": "Fortsetzen",
       "runCouldNotBeRead": "Dieser Run konnte nicht gelesen werden",
+      "runNeedsPermission": "Einen Run zu lesen braucht die Berechtigung runs:view, die dieses Konto nicht hat. Fragen Sie einen Admin dieser Organisation.",
       "runCount": "{count, plural, =1 {1 Run} other {# Runs}}",
       "runDetail": "Run-Details",
       "runHistory2": "Run-Historie",
@@ -19713,7 +19718,7 @@
     "regroupStarted": "Gruppierung gestartet. Neue Themen erscheinen in ein bis zwei Minuten.",
     "checkAnswers": "{count, plural, =1 {1 Antwort prüfen} other {# Antworten prüfen}}",
     "checkAnswersHint": "Ein Modell liest die letzten Antworten und die Kommentare zu negativen Bewertungen auf Fragen, die diese Wissensbasis nicht beantworten konnte.",
-    "checkStarted": "Antworten werden geprüft. Neue Themen erscheinen, sobald es fertig ist. Die Runs stehen in der Aktivität, Evals eingeschlossen.",
+    "checkStarted": "Antworten werden geprüft. Neue Themen erscheinen, sobald es fertig ist. Die Runs stehen in der Aktivität. Um sie zu finden, wählen Sie die Herkunft „System-Agents“.",
     "ungrouped": "{count, plural, =1 {1 Frage wartet} other {# Fragen warten}} auf die Gruppierung. Sie läuft alle 15 Minuten.",
     "questionCount": "{count, plural, =1 {Einmal gefragt} other {# Mal gefragt}}",
     "lastAsked": "Zuletzt {ago}",

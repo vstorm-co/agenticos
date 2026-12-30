@@ -13,7 +13,6 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -48,6 +47,7 @@ from app.services.proactive._thinker import ProactiveThinker
 from app.services.spend import organization_spend_since
 from tests.history_fixtures import CHECKPOINT_PROVENANCE as _PROVENANCE
 from tests.history_fixtures import stored_checkpoint as _checkpoint
+from tests.test_proactive import _Request
 
 pytestmark = pytest.mark.anyio
 
@@ -1669,14 +1669,7 @@ async def test_proactive_heartbeat_and_cancelled_usage_survive_the_job_rollback(
         await asyncio.Event().wait()
         return "unreachable"
 
-    request = SimpleNamespace(
-        build=TestModel,
-        label="Test",
-        model="test",
-        provider="test",
-        secret_id=None,
-        params={},
-    )
+    request = _Request(TestModel, label="Test", model="test", provider="test")
     with (
         patch.object(ProactiveThinker, "allowance", AsyncMock(return_value=uuid.uuid4())),
         patch(
@@ -1772,14 +1765,7 @@ async def test_a_failed_proactive_run_is_not_an_unknown_use_of_its_agents_skills
     def broken(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         raise UnexpectedModelBehavior("The provider answered nonsense")
 
-    request = SimpleNamespace(
-        build=lambda: FunctionModel(broken),
-        params={},
-        label="Test",
-        model="test",
-        provider="test",
-        secret_id=None,
-    )
+    request = _Request(lambda: FunctionModel(broken), label="Test", model="test", provider="test")
     with (
         patch.object(ProactiveThinker, "allowance", AsyncMock(return_value=uuid.uuid4())),
         patch(

@@ -108,7 +108,13 @@ from app.services.channels.public_line import (
     bot_ceiling,
     parse_policy,
 )
-from app.services.channels.steering import InFlight, answering_aside, aside_question, steerable
+from app.services.channels.steering import (
+    InFlight,
+    answering_aside,
+    aside_question,
+    current_steering,
+    steerable,
+)
 from app.services.conversation import ConversationService
 from app.services.message_history import ModelHistory
 from app.services.mfa import organization_requires_mfa
@@ -548,7 +554,7 @@ class ChannelMessageRouter:
                     await self._route_inner(incoming, db)
                 return
             steer = (
-                running.inbox.add(incoming.text)
+                running.inbox.add(incoming.text, source_id=incoming.message_id)
                 if running is not None
                 and running.authorization_generation == incoming.authorization_generation
                 and running.sender == incoming.platform_user_id
@@ -571,7 +577,7 @@ class ChannelMessageRouter:
                     # Too late for that turn's last request; mark it taken so the
                     # unapplied list stays honest, and answer it as its own turn.
                     steer.applied = True
-                inbox = SteeringInbox()
+                inbox = SteeringInbox(transcript={})
                 from app.services.channels.steering import current_receipt
 
                 if (receipt := current_receipt()) is not None:
@@ -1261,6 +1267,13 @@ class ChannelMessageRouter:
             await conversation_repo.bind_channel_source(
                 db, run_id=answered.run_id, role="assistant", source_id=handle()
             )
+            # The answer's row carries what was added to the turn, so the thread's
+            # history must not bring the same posts in again.
+            steering = current_steering()
+            for source_id in steering.applied_sources() if steering is not None else ():
+                await conversation_repo.bind_channel_source(
+                    db, run_id=answered.run_id, role="assistant", source_id=source_id
+                )
         if receipt is not None:
             await receipt.render(answer, native_id=handle())
             if not await receipt.begin_submission():

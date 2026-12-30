@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Progetto personalizzato} other {Progetto dell'installazione}} · {content, select, none {Contenuto escluso} other {Tracce complete}}",
       "approvalReviewer": "{state, select, on {{count, plural, =0 {Non approva ancora nessuno strumento} =1 {Approva 1 strumento} other {Approva # strumenti}}} other {Disattivato}}"
     },
-    "voiceUnreportedTokenUsage": "Questo provider non comunica i costi dei token. Le chiamate non possono partire se c'è un budget di spesa; il costo registrato per l'audio è solo un minimo.",
+    "voiceUnreportedTokenUsage": "Questo provider non comunica i costi dei token. Le chiamate non possono partire se c'è un budget di spesa. Viene registrato solo il costo dell'audio, quindi il costo reale può essere più alto.",
     "accentColour": "Colore d'accento",
     "actsOutsideWorld": "agisce sul mondo esterno",
     "actsWorld": "agisce sul mondo esterno",
@@ -2625,6 +2625,7 @@
       "approveUpdateRecord": "Modifica un record in {table}",
       "approveCorrectMemory": "Correggi “{before}” in “{after}”",
       "approveShareMemory": "Condividi con {audience, select, organization {tutta l'organizzazione} other {il progetto}}: “{claim}”",
+      "approveUploadFile": "Invia {file} a {destination}",
       "approveUpsertRecord": "Crea o aggiorna un record in {table}",
       "recordsChecking": "Sto verificando se esiste un record",
       "recordsCreating": "Sto aggiungendo un record",
@@ -2768,6 +2769,7 @@
       "jumpTo": "Vai al messaggio di {author}",
       "you": "Tu",
       "formerMember": "Un ex membro",
+      "someone": "Qualcuno in questa chat",
       "agent": "Agent",
       "empty": "Nessun testo in questo messaggio"
     },
@@ -3443,6 +3445,7 @@
       "heading": "Agent",
       "thinking": "Sta pensando",
       "waitingApproval": "Aspetta la tua approvazione",
+      "waitingOthers": "Deve approvare qualcun altro",
       "waitingAnswer": "Ha una domanda per te",
       "stopped": "Interrotto",
       "done": "Risposta pronta",
@@ -3700,7 +3703,7 @@
         "title": "Questo periodo in sintesi",
         "description": "Run, come sono finiti, quanto sono costati e quante persone li hanno usati.",
         "runs": "Run",
-        "completed": "Completate",
+        "completed": "Completati",
         "spend": "Spesa",
         "people": "Persone attive",
         "ofMembers": "{total, plural, =1 {di 1 membro} other {di # membri}}",
@@ -3874,7 +3877,7 @@
           "description": "Esegui un agent qualsiasi: qui compare la tua cronologia, visibile solo a te.",
           "title": "Ancora nessun tuo run"
         },
-        "pending": "{count} dei tuoi run sono in attesa della decisione di qualcuno",
+        "pending": "{count, plural, one {# dei tuoi run è} other {# dei tuoi run sono}} in attesa della decisione di qualcuno",
         "title": "La tua attività",
         "unit": "run avviati da te in questo periodo",
         "description": "I tuoi run e ciò che aspetta una decisione."
@@ -3921,7 +3924,7 @@
       },
       "outcomes": {
         "attention": "Da controllare in questo periodo: {count} su {total, plural, =1 {1 run} other {# run}}",
-        "completed": "completate",
+        "completed": "completati",
         "empty": {
           "description": "La ripartizione degli esiti compare con il primo run.",
           "title": "Nessun run in questo periodo"
@@ -3932,7 +3935,7 @@
           "completed": "Completato",
           "partial": "Risposta parziale",
           "failed": "Non riuscito",
-          "other": "In corso o annullate"
+          "other": "In corso o annullati"
         },
         "title": "Esiti",
         "description": "Come sono finiti i run: completati, falliti, oltre il budget, in attesa."
@@ -4361,8 +4364,8 @@
         },
         "count": {
           "running": "{count} in corso",
-          "completed": "{count} completate",
-          "failed": "{count} non riuscite",
+          "completed": "{count} completati",
+          "failed": "{count} non riusciti",
           "budget_exceeded": "{count} oltre il budget"
         }
       },
@@ -4736,6 +4739,7 @@
       "eveningNamed": "Buonasera, {name}",
       "ran": "I tuoi agent hanno eseguito <b>{runs, plural, =0 {0 attività} =1 {1 attività} other {# attività}}</b> in questo periodo.",
       "nothingWaiting": "Non c'è nulla che ti aspetta.",
+      "runsWaiting": "{count, plural, one {# dei tuoi run è} other {# dei tuoi run sono}} in attesa della decisione di qualcuno.",
       "waitingOn": "Hai <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# domanda a cui rispondere} other {# domande a cui rispondere}}",
@@ -9610,7 +9614,7 @@
       "argumentSchema": "Schema degli argomenti",
       "askedBy": "Richiesto da {name}",
       "askedUser": "Chiesto all'utente",
-      "askedUserBy": "Richiesto da {name}",
+      "askedUserBy": "Chiesto da {name}",
       "attachedFiles": "{count, plural, =1 {1 file allegato} other {# file allegati}}",
       "byAgent": "Per agent",
       "byKey": "Per chiave",
@@ -9699,7 +9703,7 @@
       "overRunsInWindow": "Su {count, plural, =0 {nessun run} =1 {1 run} other {# run}} in questo intervallo, escluso il lavoro della piattaforma.",
       "perPersonDisclosure": "Anche chi crea agent e gli operatori vedono questo elenco, non solo proprietari e amministratori.",
       "perRun": "Costo per run",
-      "perVersionCompleted": "completate",
+      "perVersionCompleted": "completati",
       "perVersionCostPerRun": "per run",
       "perVersionLatency": "p95",
       "personColumn": "Persona",
@@ -9742,6 +9746,7 @@
       "resumeFailed": "Impossibile riprendere il run.",
       "resumeRun": "Riprendi",
       "runCouldNotBeRead": "Impossibile leggere questo run",
+      "runNeedsPermission": "Per leggere un run serve il permesso runs:view, che questo account non ha. Chiedi a un amministratore di questa organizzazione.",
       "runCount": "{count, plural, =1 {1 run} other {# run}}",
       "runDetail": "Dettaglio run",
       "runHistory2": "Cronologia dei run",
@@ -19887,7 +19892,7 @@
     "regroupStarted": "Raggruppamento avviato. I nuovi argomenti appariranno tra un paio di minuti.",
     "checkAnswers": "{count, plural, =1 {Verifica 1 risposta} other {Verifica # risposte}}",
     "checkAnswersHint": "Un modello legge le risposte recenti e i commenti alle valutazioni negative per le domande a cui questa base di conoscenza non ha saputo rispondere.",
-    "checkStarted": "Verifica delle risposte in corso. I nuovi argomenti appariranno al termine. I relativi run sono in Attività, valutazioni incluse.",
+    "checkStarted": "Verifica delle risposte in corso. I nuovi argomenti appariranno al termine. I relativi run sono in Attività. Per trovarli, scegli l'origine “Agent di sistema”.",
     "ungrouped": "{count, plural, =1 {1 domanda è} other {# domande sono}} in attesa di raggruppamento. Il raggruppamento viene eseguito ogni 15 minuti.",
     "questionCount": "{count, plural, =1 {Chiesta 1 volta} other {Chiesta # volte}}",
     "lastAsked": "Ultima richiesta {ago}",

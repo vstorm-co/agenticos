@@ -674,7 +674,8 @@ class Conversation:
                 raise
             if not interrupted:
                 return result
-            updates = [screen_steer(steering, item.text) for item in steering.take()]
+            steers = steering.take()
+            updates = [screen_steer(steering, steer.text) for steer in steers]
             self._collector.task_updates.extend(updates)
             self._collector.said.clear()
             text = (
@@ -682,8 +683,8 @@ class Conversation:
                 "applying these corrections:\n\n" + "\n\n".join(updates)
             )
             if steering.on_applied is not None:
-                for update in updates:
-                    await steering.on_applied(update)
+                for steer, update in zip(steers, updates, strict=True):
+                    await steering.on_applied(update, steer.by)
 
     async def cancel(self, session_id: str) -> None:
         await self._pipe.send(

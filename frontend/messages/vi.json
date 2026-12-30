@@ -296,7 +296,7 @@
       "tracing": "{project, select, custom {Dự án tuỳ chỉnh} other {Dự án triển khai}} · {content, select, none {Không gồm nội dung} other {Trace đầy đủ}}",
       "approvalReviewer": "{state, select, on {Phê duyệt {count, plural, =0 {chưa có công cụ nào} =1 {1 công cụ} other {# công cụ}}} other {Tắt}}"
     },
-    "voiceUnreportedTokenUsage": "Provider này không báo cáo chi phí token. Không thể bắt đầu cuộc gọi khi có budget chi tiêu; chi phí âm thanh được ghi nhận chỉ là mức tối thiểu.",
+    "voiceUnreportedTokenUsage": "Provider này không báo cáo chi phí token. Không thể bắt đầu cuộc gọi khi có budget chi tiêu. Chỉ chi phí âm thanh được ghi nhận, nên chi phí thực tế có thể cao hơn.",
     "accentColour": "Màu nhấn",
     "actsOutsideWorld": "tác động ra thế giới bên ngoài",
     "actsWorld": "tác động ra thế giới",
@@ -2596,6 +2596,7 @@
       "approveUpdateRecord": "Thay đổi bản ghi trong {table}",
       "approveCorrectMemory": "Sửa “{before}” thành “{after}”",
       "approveShareMemory": "Chia sẻ với {audience, select, organization {toàn bộ tổ chức} other {dự án}}: “{claim}”",
+      "approveUploadFile": "Gửi {file} đến {destination}",
       "approveUpsertRecord": "Tạo hoặc cập nhật bản ghi trong {table}",
       "recordsChecking": "Đang kiểm tra bản ghi",
       "recordsCreating": "Đang thêm bản ghi",
@@ -2741,6 +2742,7 @@
       "jumpTo": "Chuyển đến tin nhắn của {author}",
       "you": "Bạn",
       "formerMember": "Một thành viên cũ",
+      "someone": "Một người trong cuộc trò chuyện này",
       "agent": "Agent",
       "empty": "Tin nhắn này không có văn bản"
     },
@@ -3416,6 +3418,7 @@
       "heading": "Tác tử",
       "thinking": "Đang suy nghĩ",
       "waitingApproval": "Cần bạn phê duyệt",
+      "waitingOthers": "Người khác cần phê duyệt",
       "waitingAnswer": "Có câu hỏi cho bạn",
       "stopped": "Đã dừng",
       "done": "Đã có câu trả lời",
@@ -3835,7 +3838,7 @@
           "description": "Hãy chạy một agent bất kỳ - lịch sử của riêng bạn sẽ hiển thị ở đây, và chỉ mình bạn thấy.",
           "title": "Bạn chưa có run nào"
         },
-        "pending": "{count} run của bạn đang chờ quyết định của ai đó",
+        "pending": "{count, plural, other {# run của bạn}} đang chờ quyết định của ai đó",
         "title": "Hoạt động của bạn",
         "unit": "run do bạn thực hiện trong kỳ này",
         "description": "Các run của riêng bạn, và những gì đang chờ quyết định."
@@ -4697,6 +4700,7 @@
       "eveningNamed": "Chào buổi tối, {name}",
       "ran": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này.",
       "nothingWaiting": "Không có gì đang chờ bạn.",
+      "runsWaiting": "{count, plural, other {# run của bạn}} đang chờ quyết định của ai đó.",
       "waitingOn": "Đang chờ bạn: <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, other {# câu hỏi}}",
@@ -9931,6 +9935,7 @@
       "resumeFailed": "Không thể tiếp tục run.",
       "resumeRun": "Tiếp tục",
       "runCouldNotBeRead": "Không thể đọc run đó",
+      "runNeedsPermission": "Đọc một run cần quyền runs:view, mà tài khoản này không có. Hãy hỏi quản trị viên của tổ chức này.",
       "runCount": "{count, plural, =1 {1 run} other {# run}}",
       "runDetail": "Chi tiết run",
       "runHistory2": "Lịch sử run",
@@ -20080,7 +20085,7 @@
     "regroupStarted": "Đã bắt đầu nhóm. Các chủ đề mới sẽ xuất hiện sau một hai phút.",
     "checkAnswers": "{count, plural, =1 {Kiểm tra 1 câu trả lời} other {Kiểm tra # câu trả lời}}",
     "checkAnswersHint": "Một mô hình đọc các câu trả lời gần đây và bình luận của các đánh giá không hài lòng, cho những câu hỏi mà kho tri thức này không trả lời được.",
-    "checkStarted": "Đang kiểm tra các câu trả lời. Các chủ đề mới sẽ xuất hiện khi xong. Các run của nó nằm trong Hoạt động, gồm cả đánh giá.",
+    "checkStarted": "Đang kiểm tra các câu trả lời. Các chủ đề mới sẽ xuất hiện khi xong. Các run của nó nằm trong Hoạt động. Để tìm chúng, hãy chọn nguồn “Agent hệ thống”.",
     "ungrouped": "{count, plural, =1 {1 câu hỏi} other {# câu hỏi}} đang chờ được nhóm. Việc nhóm chạy mỗi 15 phút.",
     "questionCount": "{count, plural, =1 {Đã hỏi một lần} other {Đã hỏi # lần}}",
     "lastAsked": "Hỏi lần cuối {ago}",
