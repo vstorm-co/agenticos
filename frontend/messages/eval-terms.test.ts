@@ -204,8 +204,8 @@ function unnamedCases(english: Catalog, ukrainian: Catalog): string[] {
 }
 
 /**
- * Words that read as something else on a Ukrainian eval screen: "костюм" is a
- * costume, not a suite, and "пасив" is a liability, not a pass rate.
+ * Words that read as something else in Ukrainian: "костюм" is a costume, not a
+ * suite, "виделка" is a table fork and "годинник" is a clock.
  */
 const UK_WRONG: Mixed[] = [
   { pattern: /костюм|комплекс|комплект/i, use: "набір перевірок" },
@@ -218,26 +218,34 @@ const UK_WRONG: Mixed[] = [
   { pattern: /рефінанс/i, use: "повернення коштів" },
   { pattern: /(^|[^а-яіїєґ])чек(и|ів|а|ом|ами)?([^а-яіїєґ]|$)/i, use: "перевірка" },
   { pattern: /[ув]досконал|поліпш/i, use: "покращення" },
+  { pattern: /видел|вилк/i, use: "відгалуження" },
+  { pattern: /(^|[^а-яіїєґ])вільно([^а-яіїєґ]|$)/i, use: "відхилити або закрити" },
+  { pattern: /годинник/i, use: "спостереження" },
 ];
 
-/** The namespaces that hold nothing but eval screens. */
-const UK_EVAL_SCREENS = [
+/** The namespaces where none of those words has a right use. */
+const UK_SCREENS = [
+  "assistantSettings.",
   "authoring.",
   "datasets.",
   "evals.",
+  "hosted.",
   "improvement.",
-  "notifications.kind.evalReason.",
-  "notifications.kind.evalSuite",
-  "notifications.kind.verdict.",
+  "knowledgeGaps.",
+  "notifications.",
   "promotionGate.",
+  "setupHints.",
+  "skillImprovement.",
+  "skills.",
   "stepFailure.",
+  "watches.",
   "workflows.evals.",
 ];
 
-/** Keys on an eval screen whose Ukrainian names the thing with a word for something else. */
+/** Keys on those screens whose Ukrainian names the thing with a word for something else. */
 function misnamed(ukrainian: Catalog): string[] {
   return flatten(ukrainian)
-    .filter(([key]) => UK_EVAL_SCREENS.some((prefix) => key.startsWith(prefix)))
+    .filter(([key]) => UK_SCREENS.some((prefix) => key.startsWith(prefix)))
     .flatMap(([key, value]) =>
       UK_WRONG.filter(({ pattern }) => pattern.test(prose(value))).map(
         ({ pattern, use }) => `${key} matches ${pattern} - write "${use}"`,
@@ -245,7 +253,47 @@ function misnamed(ukrainian: Catalog): string[] {
     );
 }
 
-describe("the words for evals in Ukrainian", () => {
+/** Things the whole console calls by one Ukrainian word, found by the English one. */
+const UK_NAMED = [
+  { english: /\bfork(s|ed|ing)?\b/i, ukrainian: /відгалу/i, except: [] as string[] },
+  {
+    english: /\bwatches\b|\b(a|this|one) watch\b/i,
+    ukrainian: /спостереж/i,
+    except: ["onboarding.steps.routines-watches.title"],
+  },
+];
+
+/** Keys that speak of a fork or a watch in English and call it something else in Ukrainian. */
+function renamed(english: Catalog, ukrainian: Catalog): string[] {
+  const translated = new Map(flatten(ukrainian));
+  return flatten(english).flatMap(([key, value]) =>
+    UK_NAMED.filter(({ except }) => !except.includes(key))
+      .filter((name) => name.english.test(prose(value)))
+      .filter((name) => !name.ukrainian.test(prose(translated.get(key) ?? "")))
+      .map(() => key),
+  );
+}
+
+describe("a fork and a watch in Ukrainian", () => {
+  it.each([
+    ["skills.page.newFork.button", "New fork", "Нова виделка"],
+    ["chat.forking", "Forking conversation…", "Занимаюсь разговором..."],
+    ["chat.tools.stopMonitor", "Stop a watch", "Зупинити годинник"],
+    [
+      "watches.count",
+      "{count, plural, one {# watch} other {# watches}}",
+      "{count, plural, one {# годинник} other {# годинника}}",
+    ],
+  ])("refuses %s reading %j as %j", (key, english, ukrainian) => {
+    expect(renamed(single(key, english), single(key, ukrainian))).toEqual([key]);
+  });
+
+  it("have one name on every screen", () => {
+    expect(renamed(en, uk)).toEqual([]);
+  });
+});
+
+describe("the words that mean something else in Ukrainian", () => {
   it.each([
     ["evals.suites.title", "Костюми"],
     ["evals.table.passRate", "Пасив"],
@@ -253,6 +301,11 @@ describe("the words for evals in Ukrainian", () => {
     ["datasets.field.reference_answer", "Відповідь посилання"],
     ["promotionGate.openRun", "Відкрити чек"],
     ["improvement.noise.yesNoHint", "{count, plural, one {обмеження рефінансу} other {#}}"],
+    ["skills.check.startUnchecked", "Продовжуйте без чека"],
+    ["skills.howRefundsTheirExceptions", "Як розглядаються рефінансування"],
+    ["skillImprovement.merge.state.fork", "З виделки"],
+    ["knowledgeGaps.dismiss", "Вільно"],
+    ["notifications.kind.briefing", "Знайшли ваші годинники"],
   ])("refuses %s reading %j", (key, value) => {
     expect(misnamed(single(key, value))).not.toEqual([]);
   });
@@ -264,7 +317,7 @@ describe("the words for evals in Ukrainian", () => {
     expect(misnamed(single(key, value))).toEqual([]);
   });
 
-  it("are the same on every eval screen", () => {
+  it("are on none of those screens", () => {
     expect(misnamed(uk)).toEqual([]);
   });
 });
