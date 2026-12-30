@@ -86,29 +86,21 @@ describe("the surfaces widget", () => {
     expect(link.querySelector("svg")).not.toBeNull();
   });
 
-  it("leaves the checks that found nothing out of the watch checks it opens, as the bar does", () => {
-    renderWidget();
-
-    const opened = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
-    expect(opened("Watch check")).toContain("background=hide");
-    expect(opened("Channel reply")).not.toContain("background");
-  });
-
   it("calls a surface it has no word of its own for as the run list does", () => {
     renderWidget();
 
     expect(screen.getByRole("link", { name: "Microsoft Teams" })).toBeVisible();
   });
 
-  it("leaves a step tried on its cases out of the workflow runs it opens, as the bar does", () => {
-    renderWidget();
+  it.each(["Workflow", "Watch check", "Mattermost"])(
+    "leaves the evals and platform work on %s out of the runs it opens, as the bar does",
+    (name) => {
+      renderWidget();
 
-    const workflow = screen.getByRole("link", { name: "Workflow" });
-    expect(workflow.getAttribute("href")).toContain("source=conversation");
-    // No other surface records both.
-    const mattermost = screen.getByRole("link", { name: "Mattermost" });
-    expect(mattermost.getAttribute("href")).not.toContain("source");
-  });
+      const href = screen.getByRole("link", { name }).getAttribute("href");
+      expect(href).toContain("source=conversation");
+    },
+  );
 
   it("draws the surface's own mark beside its name", () => {
     const { container } = renderWidget();

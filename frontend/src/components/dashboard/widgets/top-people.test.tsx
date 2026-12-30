@@ -121,12 +121,12 @@ describe("the runs behind a number", () => {
     expect(opens("See all").search).toBe("?source=person&period=30d");
   });
 
-  it("are one member's at a time on a card for a group, which Activity has no filter for", () => {
+  it("are the group's on a card for a group", () => {
     serve([person("Ada", 4)], 1);
     renderWidget({ groupId: "group-1" });
 
-    expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
-    expect(opens(/Ada/).search).toBe("?person=Ada&source=person&period=30d");
+    expect(opens("See all").search).toBe("?source=person&group=group-1&period=30d");
+    expect(opens(/Ada/).search).toBe("?person=Ada&source=person&group=group-1&period=30d");
   });
 });
 
@@ -152,30 +152,28 @@ describe("what the platform did for people on its own", () => {
     );
   });
 
-  it.each([
-    ["under the list", [person("Ada", 4)]],
-    ["when nobody used an agent at all", []],
-  ])("counts the people it alone worked for %s, and opens them", (_where, byUser) => {
+  it.each<[string, PersonUsageRow[], string | undefined, string]>([
+    ["under the list", [person("Ada", 4)], undefined, "/runs?tab=spend&by=person&period=30d"],
+    ["when nobody used an agent at all", [], undefined, "/runs?tab=spend&by=person&period=30d"],
+    ["in one group", [], "g-1", "/runs?group=g-1&tab=spend&by=person&period=30d"],
+  ])("counts the people it alone worked for %s, and opens them", (_, byUser, groupId, href) => {
     serve(byUser, byUser.length, { people: 3, cost_usd: "0.42" });
-    renderWidget();
+    renderWidget({ groupId });
 
     expect(
       screen.getByRole("link", {
         name: "3 people did not use an agent, but work for them cost $0.42",
       }),
-    ).toHaveAttribute("href", "/runs?tab=spend&by=person&period=30d");
+    ).toHaveAttribute("href", href);
   });
 
-  it.each([["agentId"], ["groupId"]])(
-    "offers no page for them on a card narrowed by %s, which that page could not show",
-    (narrowing) => {
-      serve([], 0, { people: 1, cost_usd: "0.10" });
-      renderWidget({ [narrowing]: "x1" });
+  it("offers no page for them on a card about one agent, which that page could not show", () => {
+    serve([], 0, { people: 1, cost_usd: "0.10" });
+    renderWidget({ agentId: "agent-1" });
 
-      const line = screen.getByText("1 person did not use an agent, but work for them cost $0.1");
-      expect(line.closest("a")).toBeNull();
-    },
-  );
+    const line = screen.getByText("1 person did not use an agent, but work for them cost $0.1");
+    expect(line.closest("a")).toBeNull();
+  });
 
   it("says nothing when it worked for nobody else", () => {
     serve([person("Ada", 4)], 1, { people: 0, cost_usd: "0" });

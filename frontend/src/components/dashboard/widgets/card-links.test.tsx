@@ -4,20 +4,20 @@ import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
-import type { WidgetOptions } from "@/lib/dashboard/layouts";
+import { viewLayout, type WidgetOptions } from "@/lib/dashboard/layouts";
 import type { Period } from "@/lib/dashboard/period";
+import type { WidgetId } from "@/lib/dashboard/registry";
 import type { UsageStats } from "@/types/stats";
 
-import { ActiveUsersWidget } from "./active-users";
-import { ActivityRhythmWidget } from "./activity-rhythm";
-import { AgentsAdoptionWidget } from "./agents-adoption";
-import { LatencyWidget } from "./latency";
-import { ModelMixWidget } from "./model-mix";
-import { OutcomesWidget } from "./outcomes";
-import { RunsWidget } from "./runs";
-import { SummaryWidget } from "./summary";
-import { SurfacesWidget } from "./surfaces";
-import type { DashboardWidgetProps } from "./types";
+import { WIDGET_COMPONENTS } from "./index";
+
+/**
+ * Every card that links to Activity, and what each of its links asks for.
+ *
+ * A card and the page behind it show the same number only when the link carries all the
+ * card was counted by: its period, the kind of work, and the agent, person or group it is
+ * narrowed to.
+ */
 
 const PERIOD: Period = { preset: "7d", from: "2026-12-23", to: "2026-12-29" };
 
@@ -31,49 +31,85 @@ const USAGE = {
     { status: "failed", runs: 2 },
   ],
   by_surface: [
-    { surface: "web", surface_name: "web", runs: 6 },
+    { surface: "web", surface_name: "web", runs: 5 },
     { surface: "workflow", surface_name: "workflow", runs: 3 },
+    { surface: "proactive", surface_name: "watch_check", runs: 1 },
   ],
   latency_ms: { p50: 1000, p95: 2000 },
   active_users: { active: 1, total_members: 3 },
+  cost: {
+    period_usd: "4.20",
+    previous_period_usd: "0",
+    model_usd: "4.20",
+    eval_usd: "0",
+    background_usd: "0",
+    ingestion_usd: "0",
+    by_provider: [],
+  },
 } as Partial<UsageStats> as UsageStats;
 
-vi.mock("@/hooks", () => ({
-  useUsageStats: () => ({
-    usage: USAGE,
-    isLoading: false,
-    isStale: false,
-    error: null,
-    refetch: vi.fn(),
+const ADA = {
+  user_id: "user-9",
+  email: "ada@example.com",
+  full_name: "Ada",
+  runs: 4,
+  cost_usd: "0.50",
+  background_usd: "0",
+  last_run_at: "2026-12-28T09:30:00Z",
+};
+
+const ANSWERED = { isLoading: false, isStale: false, error: null, refetch: vi.fn() };
+
+vi.mock("@/hooks", async (original) => ({
+  ...(await original<typeof import("@/hooks")>()),
+  useUsageStats: () => ({ ...ANSWERED, usage: USAGE }),
+  useUsageByHour: () => ({ ...ANSWERED, byHour: [{ weekday: 1, hour: 9, runs: 9 }] }),
+  usePeopleUsage: () => ({
+    ...ANSWERED,
+    byUser: [ADA],
+    withoutUse: { people: 2, cost_usd: "0.40" },
   }),
-  useUsageByHour: () => ({
-    byHour: [{ weekday: 1, hour: 9, runs: 9 }],
-    isLoading: false,
-    isStale: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useRecentFailures: () => ({ ...ANSWERED, failures: [] }),
+  useSpend: () => ({ ...ANSWERED, spend: undefined }),
+  useProviderCatalog: () => ({ data: undefined }),
   usePermissions: () => ({ can: () => true }),
   useAgents: () => ({ agents: [] }),
   useMembers: () => ({ members: [] }),
 }));
+vi.mock("@/hooks/use-voice-usage", () => ({
+  useVoiceUsage: () => ({
+    ...ANSWERED,
+    usage: {
+      seconds: 60,
+      calls: 1,
+      by_agent: [{ agent_id: "agent-2", agent_name: "Refund desk", seconds: 60, calls: 1 }],
+    },
+  }),
+}));
 
-const CARDS = [
-  ["At a glance", SummaryWidget],
-  ["Runs", RunsWidget],
-  ["Outcomes", OutcomesWidget],
-  ["When the work happens", ActivityRhythmWidget],
-  ["Where runs come from", SurfacesWidget],
-  ["Latency", LatencyWidget],
-  ["Models", ModelMixWidget],
-  ["Agents", AgentsAdoptionWidget],
-] as const;
+/** Each card's links to the run list, by the kind of work the card counts. */
+const KIND: Partial<Record<WidgetId, "conversation" | "person" | null>> = {
+  summary: "conversation",
+  runs: "conversation",
+  outcomes: "conversation",
+  "activity-rhythm": "conversation",
+  surfaces: "conversation",
+  latency: "conversation",
+  "model-mix": "conversation",
+  agents: "conversation",
+  "active-users": "person",
+  "top-people": "person",
+  // These two list runs of every kind.
+  "recent-failures": null,
+  "voice-minutes": null,
+};
+const RUN_CARDS = Object.keys(KIND) as WidgetId[];
+/** Cards that name an agent in every link, whatever they are narrowed to. */
+const NAMES_AN_AGENT: WidgetId[] = ["agents"];
 
-/** What every link on the card asks Activity for. */
-function asked(
-  Widget: (props: DashboardWidgetProps) => React.ReactNode,
-  options?: WidgetOptions,
-): URLSearchParams[] {
+/** What every link from the card to Activity asks for. */
+function asked(widget: WidgetId, options?: WidgetOptions): URLSearchParams[] {
+  const Widget = WIDGET_COMPONENTS[widget];
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
@@ -83,54 +119,93 @@ function asked(
   );
   const links = screen.queryAllByRole("link").map((link) => link.getAttribute("href") ?? "");
   cleanup();
-  return links.map((href) => new URL(href, "http://console.test").searchParams);
+  const queries = links
+    .map((href) => new URL(href, "http://console.test"))
+    .filter((url) => url.pathname === "/runs")
+    .map((url) => url.searchParams);
+  expect(queries).not.toEqual([]);
+  return queries;
 }
 
+const runs = (queries: URLSearchParams[]) => queries.filter((query) => !query.has("tab"));
+const each = (queries: URLSearchParams[], name: string) =>
+  new Set(queries.map((query) => query.get(name)));
+
 describe("the runs a card opens", () => {
-  it.each(CARDS)("are the ones a person started, from %s about that person", (_, Widget) => {
-    const queries = asked(Widget, { userId: "user-1" });
+  it.each(RUN_CARDS)("are of the period %s draws", (widget) => {
+    expect(each(asked(widget), "period")).toEqual(new Set(["7d"]));
+  });
 
-    expect(queries).not.toEqual([]);
-    for (const query of queries) {
-      expect([query.get("person"), query.get("source")]).toEqual(["user-1", "person"]);
+  it.each(RUN_CARDS)("are of the kind %s counts", (widget) => {
+    expect(each(runs(asked(widget)), "source")).toEqual(new Set([KIND[widget]]));
+  });
+
+  it.each(RUN_CARDS)("are of the group %s is about", (widget) => {
+    expect(each(asked(widget, { groupId: "group-1" }), "group")).toEqual(new Set(["group-1"]));
+    expect(each(asked(widget), "group")).toEqual(new Set([null]));
+  });
+
+  it.each(RUN_CARDS)("stay with the agent %s is pinned to, unless a row names one", (widget) => {
+    const agents = each(runs(asked(widget, { agentId: "agent-1" })), "agent");
+
+    expect(agents).toContain(NAMES_AN_AGENT.includes(widget) ? "agent-2" : "agent-1");
+    expect(agents).not.toContain(null);
+  });
+
+  it.each(RUN_CARDS)("are the ones a person started, from %s pinned to that person", (widget) => {
+    for (const query of runs(asked(widget, { userId: "user-1" }))) {
+      expect(["user-1", "user-9"]).toContain(query.get("person"));
+      expect(query.get("source")).toBe("person");
     }
   });
 
-  it.each(CARDS)("are everybody's, from %s about everybody", (_, Widget) => {
-    const queries = asked(Widget);
+  it("are one person's own, from the row that names them", () => {
+    const queries = runs(asked("top-people", { groupId: "group-1", agentId: "agent-1" }));
 
-    expect(queries).not.toEqual([]);
-    for (const query of queries) {
-      expect(query.get("person")).toBeNull();
-      expect(query.get("source")).not.toBe("person");
-    }
+    expect(queries.map(String)).toContain(
+      "person=user-9&source=person&group=group-1&agent=agent-1&period=7d",
+    );
   });
 
-  it.each(CARDS)("are of the period %s draws", (_, Widget) => {
-    const periods = asked(Widget).map((query) => query.get("period"));
+  it("stay the same runs where a bar is a kind of work that has a filter of its own", () => {
+    const surfaces = runs(asked("surfaces")).filter((query) => query.has("surface"));
 
-    expect(new Set(periods)).toEqual(new Set(["7d"]));
+    expect(surfaces.map(String)).toEqual([
+      "surface=web&source=conversation&period=7d",
+      "surface=workflow&source=conversation&period=7d",
+      "surface=watch_check&source=conversation&period=7d",
+    ]);
+  });
+});
+
+describe("the spend a card opens", () => {
+  const spend = (widget: WidgetId, options?: WidgetOptions) =>
+    asked(widget, options)
+      .filter((query) => query.get("tab") === "spend")
+      .map(String);
+
+  it("is the bill the card shows, for everybody and for one group", () => {
+    expect(spend("spend")).toEqual(["tab=spend&period=7d"]);
+    expect(spend("spend", { groupId: "group-1" })).toEqual(["group=group-1&tab=spend&period=7d"]);
   });
 
-  it.each(CARDS)("stay with the agent %s is narrowed to, unless a row names one", (_, Widget) => {
-    const agents = asked(Widget, { agentId: "agent-1" }).map((query) => query.get("agent"));
-
-    const expected = Widget === AgentsAdoptionWidget ? "agent-2" : "agent-1";
-    expect(new Set(agents)).toEqual(new Set([expected]));
+  it("is the slice with a row for the agent or the person the card is pinned to", () => {
+    expect(spend("spend", { agentId: "agent-1" })).toEqual(["tab=spend&period=7d"]);
+    expect(spend("spend", { userId: "user-1" })).toEqual(["tab=spend&by=person&period=7d"]);
   });
 
-  it.each(CARDS)(
-    "cannot be opened from %s about a group, which Activity has no filter for",
-    (_, Widget) => {
-      expect(asked(Widget, { groupId: "group-1" })).toEqual([]);
-    },
+  it("names the people agents only worked for, in the group the card is about", () => {
+    expect(spend("top-people")).toEqual(["tab=spend&by=person&period=7d"]);
+    expect(spend("top-people", { groupId: "group-1" })).toEqual([
+      "group=group-1&tab=spend&by=person&period=7d",
+    ]);
+  });
+});
+
+it("goes through every card of a group's dashboard", () => {
+  const cards = viewLayout("group", "steward").flatMap((section) =>
+    section.entries.map((entry) => entry.widget),
   );
 
-  it("are the ones people started themselves, from the card that counts those people", () => {
-    const [everybody] = asked(ActiveUsersWidget);
-    const [one] = asked(ActiveUsersWidget, { agentId: "agent-1" });
-
-    expect(String(everybody)).toBe("source=person&period=7d");
-    expect(String(one)).toBe("source=person&agent=agent-1&period=7d");
-  });
+  expect([...RUN_CARDS, "spend"]).toEqual(expect.arrayContaining(cards));
 });

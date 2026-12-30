@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   activeFilterCount,
+  cardRunsHref,
   chosenGroup,
   DEFAULT_RUN_FILTERS,
   isNarrowed,
@@ -122,24 +123,51 @@ describe("a link to a slice", () => {
     expect(href).toContain("sort=duration");
   });
 
-  it("asks for the runs a person started where the card counts only those", () => {
-    const card = { userId: "user-1", agentId: "agent-1" };
+  it("is the plain runs page when nothing narrows it", () => {
+    expect(runsHref({})).toBe("/runs");
+  });
+});
 
-    expect(runsHref({ card, filters: { status: "failed" } })).toBe(
-      "/runs?status=failed&person=user-1&source=person&agent=agent-1",
+describe("a link from a dashboard card", () => {
+  const period = { preset: "7d", from: "2026-12-24", to: "2026-12-30" } as const;
+  const card = { userId: "user-1", agentId: "agent-1" };
+
+  it("opens the agents' work, which is what a card counts", () => {
+    expect(cardRunsHref({ period, card: undefined })).toBe("/runs?source=conversation&period=7d");
+    expect(cardRunsHref({ period, card: { agentId: "agent-1" } })).toBe(
+      "/runs?source=conversation&agent=agent-1&period=7d",
     );
-    // A card narrowed to an agent alone counts whatever that agent did for anybody.
-    expect(runsHref({ card: { agentId: "agent-1" } })).toBe("/runs?agent=agent-1");
+  });
+
+  it("opens what a person started themselves, where the card counts only that", () => {
+    expect(cardRunsHref({ period, card, filters: { status: "failed" } })).toBe(
+      "/runs?status=failed&person=user-1&source=person&agent=agent-1&period=7d",
+    );
+  });
+
+  it("opens another kind of work for the card that counts it", () => {
+    expect(cardRunsHref({ period, card: undefined, filters: { source: "all" } })).toBe(
+      "/runs?period=7d",
+    );
   });
 
   it("opens the agent a row names, whatever the card is narrowed to", () => {
-    expect(runsHref({ card: { userId: "user-1" }, agentId: "agent-2" })).toBe(
-      "/runs?person=user-1&source=person&agent=agent-2",
-    );
+    expect(cardRunsHref({ period, card, agentId: "agent-2" })).toContain("agent=agent-2");
   });
 
-  it("is the plain runs page when nothing narrows it", () => {
-    expect(runsHref({})).toBe("/runs");
+  it("stays in the group the card is about", () => {
+    const href = cardRunsHref({ period, card: { groupId: "group-1" }, sort: "duration" });
+
+    expect(href).toBe("/runs?source=conversation&group=group-1&sort=duration&period=7d");
+  });
+
+  it("opens Spend for the group alone, on the slice with a row for a card's person", () => {
+    const spend = (about: Parameters<typeof cardRunsHref>[0]["card"]) =>
+      cardRunsHref({ period, card: about, tab: "spend" });
+
+    expect(spend({ groupId: "group-1" })).toBe("/runs?group=group-1&tab=spend&period=7d");
+    expect(spend(card)).toBe("/runs?tab=spend&by=person&period=7d");
+    expect(spend({ agentId: "agent-1" })).toBe("/runs?tab=spend&period=7d");
   });
 });
 

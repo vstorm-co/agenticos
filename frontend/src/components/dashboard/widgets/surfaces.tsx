@@ -42,14 +42,7 @@ export function SurfacesWidget({ title, hint, period, options }: DashboardWidget
             // The runs behind this bar, over the window this bar counted -
             // the hand-off the p95 figure has had all along, now that
             // Activity's facets travel in the URL (#768).
-            href: cardRunsHref({
-              period,
-              card: options,
-              // A step tried on its cases runs on the same surface, and no card counts it.
-              filters: { surface: name, source: name === "workflow" ? "conversation" : "all" },
-              // Nor does one count a watch's check that found nothing.
-              background: name === "watch_check" ? "hide" : undefined,
-            }),
+            href: cardRunsHref({ period, card: options, filters: { surface: name } }),
           }));
           const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (

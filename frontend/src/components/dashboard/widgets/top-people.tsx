@@ -8,7 +8,7 @@ import { usePeopleUsage, useUsageStats } from "@/hooks";
 import Link from "next/link";
 
 import { MemberIdentity } from "@/components/orgs/member-identity";
-import { cardRunsHref, runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
 import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
 
@@ -34,7 +34,7 @@ interface OnlyWorkedForProps extends Pick<DashboardWidgetProps, "period" | "opti
  * How many people agents or the platform only worked for, and what that cost.
  *
  * It opens Spend by person, which names them - unless the card is narrowed to an
- * agent or a group, because that page answers for the whole organization.
+ * agent, because that page cannot be.
  */
 function OnlyWorkedFor({ withoutUse, period, options }: OnlyWorkedForProps) {
   const t = useTranslations("dashboard.widgets.top-people");
@@ -47,11 +47,11 @@ function OnlyWorkedFor({ withoutUse, period, options }: OnlyWorkedForProps) {
   });
   return (
     <p className="text-muted-foreground text-xs">
-      {options?.agentId || options?.groupId ? (
+      {options?.agentId ? (
         line
       ) : (
         <Link
-          href={runsHref({ period, tab: "spend", by: "person" })}
+          href={cardRunsHref({ period, card: options, tab: "spend", by: "person" })}
           className="hover:text-foreground underline underline-offset-2"
         >
           {line}
@@ -138,9 +138,9 @@ export function TopPeopleWidget({ title, hint, period, options }: DashboardWidge
                           page can reach its own slice now that Activity's
                           facets travel in the URL (#768). */}
                       <Link
-                        href={runsHref({
+                        href={cardRunsHref({
                           period,
-                          card: { agentId: options?.agentId, userId: person.user_id },
+                          card: { ...options, userId: person.user_id },
                         })}
                         className="rounded-sm hover:underline"
                       >
