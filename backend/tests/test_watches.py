@@ -1328,13 +1328,21 @@ async def test_a_changes_only_watch_delivers_its_finding_summary_without_a_compl
     notice.assert_not_awaited()
 
 
-@pytest.mark.parametrize("outcome", ["quiet", "record_failed", "revoked"])
+@pytest.mark.parametrize(
+    "outcome", ["quiet", "record_failed", "revoked", "report_refused", "one_report_stored"]
+)
 async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed_check(outcome):
     cursor = {"history_id": "consumed"}
     check = AsyncMock(
         side_effect=AuthorizationError(message="revoked") if outcome == "revoked" else None
     )
-    patches, _ = TestOneLook._patches(_watch(), integration_cursor=cursor, check=check)
+    stored = int(outcome == "one_report_stored")
+    patches, _ = TestOneLook._patches(
+        _watch(),
+        integration_cursor=cursor,
+        check=check,
+        reports=("refused",) if outcome in {"report_refused", "one_report_stored"} else (),
+    )
     update = AsyncMock()
     with ExitStack() as stack:
         for each in patches:
@@ -1344,7 +1352,7 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
             patch(
                 f"{LOOK}.outcome_repo.count_run_findings",
                 new=AsyncMock(
-                    return_value=0,
+                    return_value=stored,
                     side_effect=RuntimeError("write failed")
                     if outcome == "record_failed"
                     else None,
@@ -1355,8 +1363,8 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
             with pytest.raises(RuntimeError):
                 await WatchLook(MagicMock()).look(uuid.uuid4())
         else:
-            assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
-    if outcome == "quiet":
+            assert await WatchLook(MagicMock()).look(uuid.uuid4()) == stored
+    if outcome in {"quiet", "one_report_stored"}:
         assert update.await_args.kwargs["changes"] == {"integration_cursor": cursor}
     else:
         update.assert_not_awaited()
