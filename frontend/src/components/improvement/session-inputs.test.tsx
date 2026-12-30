@@ -389,7 +389,7 @@ it("groups examples by topic into problems and says how many each column holds",
     ...state.sources!.items.at(-1)!,
     run_id: "r7",
     question: null,
-    conversation_id: null,
+    conversation_id: "c7",
   });
   render(<Understand session={SESSION} />);
   expect(
@@ -404,7 +404,7 @@ it("groups examples by topic into problems and says how many each column holds",
     screen
       .getAllByRole("link", { name: "Open conversation" })
       .map((link) => link.getAttribute("href")),
-  ).toContain("/chat?id=c5");
+  ).toEqual(expect.arrayContaining(["/chat?id=c5", "/chat?id=c7"]));
 });
 
 it("keeps answers whose knowledge was added since apart from what is still missing", async () => {

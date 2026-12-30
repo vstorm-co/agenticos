@@ -313,6 +313,7 @@ describe("one group's page", () => {
     // The answer quality below loads too; only the month is left waiting.
     await waitFor(() => expect(screen.getAllByRole("status", { name: "Loading" })).toHaveLength(1));
     expect(document.body).not.toHaveTextContent("$");
+    expect(document.body).not.toHaveTextContent("0 runs");
 
     arrive();
     expect(await screen.findByText("$41.50")).toBeInTheDocument();

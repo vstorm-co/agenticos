@@ -12,6 +12,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock
 
+import anyio
 import pytest
 
 from app.core import run_progress
@@ -177,6 +178,36 @@ async def test_a_write_that_hangs_holds_the_end_of_a_run_only_briefly(
     async with asyncio.timeout(2):
         async with run_heartbeat(RUN):
             await slow_write.begun.wait()
+
+    assert slow_write.ended == "cancelled"
+
+
+async def _run_in_a_cancelled_scope(write: SlowWrite) -> None:
+    with anyio.CancelScope() as scope:
+        async with run_heartbeat(RUN):
+            await write.begun.wait()
+            scope.cancel()
+            await anyio.sleep_forever()
+
+
+async def test_a_cancelled_scope_lets_the_write_that_has_begun_finish(
+    slow_write: SlowWrite,
+) -> None:
+    asyncio.get_running_loop().call_later(0.1, slow_write.may_finish.set)
+
+    async with asyncio.timeout(2):
+        await _run_in_a_cancelled_scope(slow_write)
+
+    assert slow_write.ended == "written"
+
+
+async def test_a_cancelled_scope_still_cuts_off_a_write_that_hangs(
+    slow_write: SlowWrite, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(heartbeat_module, "_LAST_WRITE_SECONDS", 0.01)
+
+    async with asyncio.timeout(2):
+        await _run_in_a_cancelled_scope(slow_write)
 
     assert slow_write.ended == "cancelled"
 
