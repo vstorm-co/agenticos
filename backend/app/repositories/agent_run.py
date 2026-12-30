@@ -42,6 +42,7 @@ from app.db.models.agent_run import (
     ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
+    ProactiveWork,
     RunKind,
     RunOrder,
     RunRating,
@@ -652,7 +653,8 @@ class RunFilters:
         statuses: Any of these, not all - `failed` and `budget_exceeded`
             together is the "show me the problems" query, and they are separate
             statuses on purpose.
-        surface: Where the run came from.
+        surface: Where the run came from, or a `ProactiveWork` for one kind of
+            the work that shares the `proactive` surface.
         exclude_surface: Where it did not come from - the eval traffic,
             which outnumbers people by a hundred cases a run.
         include_background: `False` leaves out what the platform does on its own
@@ -700,8 +702,8 @@ class RunFilters:
             it would not add up to the bill.
         is_test: Only test runs - the Builder's panel, and a workflow step tried
             on its cases - or only real ones. Unset lists both.
-        source: Conversations, an agent answering evals, or a platform agent's
-            own work - see `RunSource`.
+        source: Conversations, an agent answering evals, a platform agent's own
+            work, or what the platform did on its own - see `RunSource`.
     """
 
     statuses: Sequence[str] | None = None
@@ -743,7 +745,8 @@ class RunFilters:
         if self.partial is False:
             clauses.append(~partial_answer)
         if self.surface is not None:
-            clauses.append(AgentRun.surface == self.surface)
+            column = AgentRun.surface_name if self.surface in ProactiveWork else AgentRun.surface
+            clauses.append(column == self.surface)
         if self.exclude_surface is not None:
             clauses.append(AgentRun.surface != self.exclude_surface)
         if not self.include_background:
@@ -786,16 +789,21 @@ class RunFilters:
             )
         if self.is_test is not None:
             clauses.append(AgentRun.is_test.is_(self.is_test))
-        if self.source is RunSource.CONVERSATION:
-            clauses.extend((~measurement(), ~platform_work()))
-        elif self.source is not None:
-            platform = AgentRun.agent_id.in_(
-                select(Agent.id).where(Agent.kind != AgentKind.AGENT.value)
-            )
-            clauses.append(
-                platform if self.source is RunSource.SYSTEM else and_(measurement(), ~platform)
-            )
+        if self.source is not None:
+            clauses.append(_from_source(self.source))
         return clauses
+
+
+def _from_source(source: RunSource) -> ColumnElement[bool]:
+    platform_agent = AgentRun.agent_id.in_(
+        select(Agent.id).where(Agent.kind != AgentKind.AGENT.value)
+    )
+    return {
+        RunSource.CONVERSATION: and_(~measurement(), ~platform_work()),
+        RunSource.EVALUATION: and_(measurement(), ~platform_agent),
+        RunSource.SYSTEM: platform_agent,
+        RunSource.PLATFORM_WORK: platform_work(),
+    }[source]
 
 
 def _was_rated(rated: RunRating) -> ColumnElement[bool]:
@@ -1359,20 +1367,6 @@ def _surfaces(kind: RunKind) -> list[str]:
     return [surface.value for surface, of in KIND_OF_SURFACE.items() if of is kind]
 
 
-def _channel_turn() -> ColumnElement[bool]:
-    """An agent's own message in a channel it watches, written without being asked.
-
-    It names the member who turned that on only as a stand-in. The marker says so
-    rather than `exposure_id`, which deleting the channel's binding clears; the
-    check whether to answer at all carries the marker too, and a role.
-    """
-    return and_(
-        AgentRun.surface == RunSurface.PROACTIVE.value,
-        AgentRun.system_role.is_(None),
-        AgentRun.initiated_by_publisher_fallback.is_(True),
-    )
-
-
 def platform_work() -> ColumnElement[bool]:
     """Runs the platform made on its own to look after people, which nobody uses.
 
@@ -1382,12 +1376,12 @@ def platform_work() -> ColumnElement[bool]:
     and a message in a watched channel are an agent's own work on the same surface.
     The platform's work never delegates, so a delegated run here is one of theirs.
     """
-    agents_own = or_(
-        AgentRun.routine_kind == "watch", AgentRun.parent_run_id.is_not(None), _channel_turn()
-    )
     return and_(
         AgentRun.surface.in_(_surfaces(RunKind.PLATFORM)),
-        or_(AgentRun.surface != RunSurface.PROACTIVE.value, ~agents_own),
+        or_(
+            AgentRun.surface != RunSurface.PROACTIVE.value,
+            AgentRun.surface_name == ProactiveWork.PLATFORM_WORK.value,
+        ),
     )
 
 
@@ -2622,7 +2616,8 @@ class WindowBreakdown:
     """
 
     by_day: list[tuple[date, int, int, Decimal, int]]
-    by_surface: list[tuple[str | None, int]]
+    by_surface: list[tuple[str, str, int]]
+    """The surface, what its runs are called (`AgentRun.surface_name`), and how many."""
     by_status: list[tuple[str | None, int]]
     by_model: list[tuple[str | None, str | None, int, int]]
     by_provider: list[tuple[str | None, Decimal]]
@@ -2682,12 +2677,13 @@ async def window_breakdown(
             cost,
             repaired,
             partial,
+            AgentRun.surface_name,
         )
         .where(*conditions)
         .group_by(
             func.grouping_sets(
                 tuple_(day),
-                tuple_(AgentRun.surface),
+                tuple_(AgentRun.surface, AgentRun.surface_name),
                 tuple_(AgentRun.status),
                 tuple_(AgentRun.model_label, AgentRun.provider),
                 tuple_(AgentRun.provider),
@@ -2695,7 +2691,7 @@ async def window_breakdown(
         )
     )
     by_day: list[tuple[date, int, int, Decimal, int]] = []
-    by_surface: list[tuple[str | None, int]] = []
+    by_surface: list[tuple[str, str, int]] = []
     by_status: list[tuple[str | None, int]] = []
     by_model: list[tuple[str | None, str | None, int, int]] = []
     by_provider: list[tuple[str | None, Decimal]] = []
@@ -2711,7 +2707,7 @@ async def window_breakdown(
         elif run_count == 0:
             continue
         elif g_surface == 0:
-            by_surface.append((surface, run_count))
+            by_surface.append((surface, row[15], run_count))
         elif g_status == 0:
             by_status.append((status, run_count))
             # Each run is in exactly one status row, so the rows sum to the window.
@@ -2723,7 +2719,7 @@ async def window_breakdown(
     # rows in whatever order the scan produced, which a byte-identical caller
     # cannot depend on.
     by_day.sort(key=lambda entry: entry[0])
-    by_surface.sort(key=lambda entry: (-entry[1], entry[0] or ""))
+    by_surface.sort(key=lambda entry: (-entry[2], entry[1]))
     by_status.sort(key=lambda entry: (-entry[1], entry[0] or ""))
     by_model.sort(key=lambda entry: (-entry[2], entry[0] or "", entry[1] or ""))
     by_provider.sort(key=lambda entry: (-entry[1], entry[0] or ""))
@@ -2926,7 +2922,12 @@ async def usage_by_version(
             func.avg(AgentRun.cost_usd),
         )
         .join(AgentVersion, AgentVersion.id == AgentRun.agent_version_id, isouter=True)
-        .where(*conditions, _counted(where), ~_channel_turn(), AgentRun.agent_id == agent_id)
+        .where(
+            *conditions,
+            _counted(where),
+            AgentRun.surface_name != ProactiveWork.CHANNEL_REPLY.value,
+            AgentRun.agent_id == agent_id,
+        )
         .group_by(AgentRun.agent_version_id, AgentVersion.version)
         .order_by(AgentVersion.version.asc().nullsfirst())
     )

@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentVersion
-from app.db.models.agent_run import AgentRun, RunSource, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, ProactiveWork, RunSource, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.group import Group, GroupMember
@@ -152,6 +152,24 @@ def _stand_in() -> dict[str, object]:
     return {"initiated_by_publisher_fallback": True}
 
 
+CALLED = {
+    "a personal look": ProactiveWork.PLATFORM_WORK,
+    "memory upkeep": ProactiveWork.PLATFORM_WORK,
+    "a run with no role and no marker": ProactiveWork.PLATFORM_WORK,
+    "whether a channel wants an answer": ProactiveWork.PLATFORM_WORK,
+    "a reply in a watched channel": ProactiveWork.CHANNEL_REPLY,
+    "a watch": ProactiveWork.WATCH_CHECK,
+}
+
+
+async def _one_of_each(db: AsyncSession, agent: Agent, owner: User) -> dict[uuid.UUID, str]:
+    """A run of every sort and what the console calls it, in one organization."""
+    return {
+        (await _run(db, agent, owner, "0.10", **marks)).id: CALLED.get(name, str(marks["surface"]))
+        for name, marks, _whose in _kinds()
+    }
+
+
 @pytest.mark.parametrize(
     ("marks", "whose"),
     [
@@ -189,6 +207,79 @@ async def test_a_watch_that_delegates_is_the_agents_work_all_the_way_down(
     platform = await db.scalars(select(AgentRun.id).where(agent_run_repo.platform_work()))
 
     assert list(platform) == []
+
+
+async def test_a_run_is_called_what_it_was_and_found_by_that_name(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    called = await _one_of_each(db, await _agent(db, org, owner), owner)
+
+    runs = await db.scalars(
+        select(AgentRun)
+        .where(AgentRun.organization_id == org.id)
+        .execution_options(populate_existing=True)
+    )
+    found = {
+        name: set(await _listed(db, org, RunFilters(surface=name)))
+        for name in (*RunSurface, *ProactiveWork)
+    }
+
+    assert {run.id: run.surface_name for run in runs} == called
+    proactive = found.pop(RunSurface.PROACTIVE)
+    assert found == {name: {run for run, call in called.items() if call == name} for name in found}
+    assert proactive == set().union(*(found[work] for work in ProactiveWork))
+
+
+@pytest.mark.parametrize(
+    ("marks", "name"),
+    [
+        pytest.param(_routine("watch"), ProactiveWork.WATCH_CHECK, id="a watch"),
+        pytest.param(_stand_in(), ProactiveWork.CHANNEL_REPLY, id="a channel reply"),
+    ],
+)
+async def test_a_delegate_is_called_what_the_run_it_worked_for_is(
+    db: AsyncSession, marks: dict[str, object], name: ProactiveWork
+) -> None:
+    """Its row keeps the surface and the stand-in, and not that a watch had started it."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    run = await _run(db, agent, owner, surface=RunSurface.PROACTIVE, **marks)
+    kept = {field: value for field, value in marks.items() if not field.startswith("routine_")}
+    delegate = await _run(
+        db, agent, owner, surface=RunSurface.PROACTIVE, parent_run_id=run.id, **kept
+    )
+
+    listed = await _listed(db, org, RunFilters(surface=name), include_delegations=True)
+
+    assert set(listed) == {run.id, delegate.id}
+
+
+async def test_each_place_runs_come_from_opens_the_runs_it_counted(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    called = await _one_of_each(db, await _agent(db, org, owner), owner)
+
+    usage = await _usage(db, owner, org)
+
+    assert usage.by_surface is not None
+    opened = {
+        place.surface_name: await _listed(
+            db,
+            org,
+            RunFilters(surface=place.surface_name, source=RunSource.CONVERSATION),
+        )
+        for place in usage.by_surface
+    }
+    assert {name: len(runs) for name, runs in opened.items()} == {
+        place.surface_name: place.runs for place in usage.by_surface
+    }
+    assert {called[run] for runs in opened.values() for run in runs} == set(opened)
+    assert {
+        place.surface_name: place.runs
+        for place in usage.by_surface
+        if place.surface == RunSurface.PROACTIVE
+    } == {ProactiveWork.WATCH_CHECK: 1, ProactiveWork.CHANNEL_REPLY: 1}
 
 
 async def _usage(db: AsyncSession, user: User, org: Organization, **asked: object) -> UsageStats:
@@ -437,7 +528,7 @@ async def test_one_persons_counts_are_their_own_and_their_costs_are_all_of_them(
         (0, Decimal("0.40")),
         (1, Decimal("1.00")),
     ]
-    assert breakdown.by_surface == [("web", 1)]
+    assert breakdown.by_surface == [("web", "web", 1)]
     assert breakdown.by_status == [("completed", 1)]
     assert [(label, runs) for label, _provider, runs, _repaired in breakdown.by_model] == [
         ("Default", 1)
@@ -762,6 +853,28 @@ async def test_conversations_hold_everything_but_evals_and_platform_work(
     }
     assert await _listed(db, org, quiet) == listed
     assert left_out == RunsLeftOut(0, Decimal(0), partial_run_count=0)
+
+
+async def test_platform_work_is_listed_alone_with_the_run_that_waits_for_a_person(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    sort_of = {(await _run(db, agent, owner, **marks)).id: name for name, marks, _whose in _kinds()}
+    waiting = await _run(
+        db, agent, owner, status=RunStatus.AWAITING_APPROVAL, surface=RunSurface.PROACTIVE
+    )
+
+    listed = await _listed(db, org, RunFilters(source=RunSource.PLATFORM_WORK))
+    kept = await _listed(db, org, RunFilters(include_background=False))
+
+    assert {sort_of.get(run, "waiting") for run in listed} == {
+        "waiting",
+        *(name for name, _marks, whose in _kinds() if whose == PLATFORM),
+    }
+    assert listed.keys() & kept.keys() == {waiting.id}
+    assert listed.keys() | kept.keys() == {waiting.id, *sort_of}
 
 
 async def test_the_next_run_of_a_conversation_is_the_next_answer(db: AsyncSession) -> None:

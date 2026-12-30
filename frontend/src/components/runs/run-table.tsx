@@ -236,8 +236,8 @@ export function RunTable({
                 </p>
               )}
               <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                <SurfaceIcon surface={run.surface} />
-                <span className="truncate">{surfaceLabel(run.surface, t)}</span>
+                <SurfaceIcon surface={run.surface_name} />
+                <span className="truncate">{surfaceLabel(run.surface_name, t)}</span>
                 <ModalityBadge modality={run.modality} />
               </span>
               {(agent || run.started_at !== null) && (
@@ -300,8 +300,8 @@ export function RunTable({
         return (
           <span className="text-muted-foreground block">
             <span className="flex items-center gap-1.5 whitespace-nowrap">
-              <SurfaceIcon surface={run.surface} />
-              {surfaceLabel(run.surface, t)}
+              <SurfaceIcon surface={run.surface_name} />
+              {surfaceLabel(run.surface_name, t)}
               <ModalityBadge modality={run.modality} />
             </span>
             <RunSourceTag run={run} />

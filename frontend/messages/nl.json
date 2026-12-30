@@ -4094,7 +4094,6 @@
           "telegram": "Telegram",
           "web": "Webchat",
           "workflow": "Workflow",
-          "proactive": "Proactief",
           "table": "Tabel",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -9982,7 +9981,8 @@
       "stepApprovalLength": "{count, number} van {max, number} tekens",
       "stepApprovalNotYours": "Alleen de personen die deze stap noemt, kunnen erover beslissen.",
       "stepApprovalEdited": "Bewerkt",
-      "surfaceProactive": "Proactief",
+      "surfaceWatchCheck": "Watchcontrole",
+      "surfaceChannelReply": "Antwoord in een kanaal",
       "surfaceTable": "Tabel",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
@@ -32966,8 +32966,6 @@
     "recentEmpty": "Er is nog niets vanzelf gedraaid",
     "recentEmptyHint": "Runs van de routines en watches van deze agent verschijnen hier.",
     "routineRun": "Routinerun",
-    "watchRun": "Watchcontrole",
-    "channelReply": "Antwoord in een kanaal",
     "issue": {
       "routineStopped": "{name} is na herhaalde fouten zelf gestopt",
       "routineSetup": "{name} moet worden ingesteld voordat hij kan draaien",

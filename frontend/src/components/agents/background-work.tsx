@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, CalendarClock } from "lucide-react";
 
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { surfaceLabel } from "@/components/runs/surface-icon";
 import { ListCard, ListCardEmpty } from "@/components/ui";
 import { useRuns } from "@/hooks/use-runs";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -82,6 +83,7 @@ export function BackgroundWork({
   children?: ReactNode;
 }) {
   const t = useTranslations("agentBackground");
+  const tSurfaces = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { triggers } = useTriggers(agentId);
@@ -123,8 +125,7 @@ export function BackgroundWork({
   const runName = (run: AgentRun): string => {
     const routine = run.trigger_id && routineName.get(run.trigger_id);
     if (routine) return routine;
-    if (run.surface !== "proactive") return t("routineRun");
-    return run.initiated_by_publisher_fallback ? t("channelReply") : t("watchRun");
+    return run.surface === "schedule" ? t("routineRun") : surfaceLabel(run.surface_name, tSurfaces);
   };
 
   return (

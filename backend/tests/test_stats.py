@@ -388,7 +388,7 @@ class TestTheComposedAnswer:
 
         def by_dimension(db, *, dimension, **kwargs):
             return {
-                "surface": [("web", 8), ("embed", 2)],
+                "surface": [("web", "web", 8), ("proactive", "watch_check", 2)],
                 "status": [("completed", 9), ("failed", 1)],
                 "model": [("claude-sonnet-5", "anthropic", 7, 0), (None, None, 3, 2)],
             }[dimension]
@@ -399,7 +399,12 @@ class TestTheComposedAnswer:
 
         result = await StatsService(MagicMock()).usage(_ctx())
 
-        assert result.by_surface is not None and result.by_surface[1].surface == "embed"
+        assert result.by_surface is not None
+        assert result.by_surface[1].model_dump() == {
+            "surface": "proactive",
+            "surface_name": "watch_check",
+            "runs": 2,
+        }
         assert result.by_status is not None and result.by_status[1].runs == 1
         assert result.by_model is not None and result.by_model[1].model_label is None
         assert result.by_model[0].provider == "anthropic"

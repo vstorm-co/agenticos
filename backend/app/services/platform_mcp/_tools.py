@@ -36,7 +36,7 @@ from app.core.platform_tool_policy import (
     UNGATED,
     WAIVABLE,
 )
-from app.db.models.agent_run import RunSurface
+from app.db.models.agent_run import ProactiveWork, RunSurface
 from app.schemas.agent import PlatformToolGroup, QuestionAnswers
 from app.schemas.console_experience import ConsoleExperienceRead, ConsoleExperienceUpdate
 from app.schemas.context import ContextFileCreate, ContextFileUpdate
@@ -1683,7 +1683,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         limit: DiscoveryLimit = 10,
         skip: DiscoverySkip = 0,
         status: str | None = None,
-        surface: RunSurface | None = None,
+        surface: RunSurface | ProactiveWork | None = None,
         started_from: AwareDatetime | None = None,
         started_to: AwareDatetime | None = None,
         agent_version_id: UUID | None = None,
@@ -1693,7 +1693,8 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
 
         Filter failures with status (comma-separated API statuses), channel with
         surface, frozen spec with agent_version_id, and dates with timezone-aware
-        started_from/started_to. Historical failures do not establish that the
+        started_from/started_to. A run's surface_name is what the console calls it, and
+        surface takes it too. Historical failures do not establish that the
         currently published version still fails. Use get_run for the recorded error.
         include_background=false leaves out what the platform does on its own (personal
         looks, memory upkeep, follow-ups, channel checks), and background_left_out

@@ -81,6 +81,13 @@ class SurfaceCount(BaseSchema):
     """
 
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls these runs, as a run's own `surface_name`. The "
+            "`proactive` surface has one row for each name, and `GET /runs?surface=` takes "
+            "the name to list the runs behind a row"
+        )
+    )
     runs: int
 
 

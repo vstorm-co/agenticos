@@ -602,13 +602,10 @@ class TestSurfacesAndCost:
                 db, organization=organization, agent=agent, started_at=START, surface=surface
             )
 
-        rows = dict(
-            (
-                await agent_run_repo.window_breakdown(
-                    db, organization_id=organization.id, start=START, end=END
-                )
-            ).by_surface
+        breakdown = await agent_run_repo.window_breakdown(
+            db, organization_id=organization.id, start=START, end=END
         )
+        rows = {name: runs for _surface, name, runs in breakdown.by_surface}
 
         assert rows == {"embed": 1, "mattermost": 1, "web": 1}
 
@@ -833,7 +830,10 @@ class TestTheGroupingSetsBreakdown:
 
         # The run with a NULL model label is a model row, not a surface row that
         # happens to be missing its surface: GROUPING tells the two apart.
-        assert dict(breakdown.by_surface) == {"web": 1, "embed": 1}
+        assert {name: runs for _surface, name, runs in breakdown.by_surface} == {
+            "web": 1,
+            "embed": 1,
+        }
         assert dict(breakdown.by_status) == {RunStatus.COMPLETED.value: 2}
         assert {
             (model, provider): (runs, repaired)
@@ -866,9 +866,9 @@ class TestTheGroupingSetsBreakdown:
         # All three tie at one run, so the count leaves the order undecided and
         # the label decides it: embed, mattermost, web.
         assert breakdown.by_surface == [
-            (RunSurface.EMBED.value, 1),
-            (RunSurface.MATTERMOST.value, 1),
-            (RunSurface.WEB.value, 1),
+            (RunSurface.EMBED.value, RunSurface.EMBED.value, 1),
+            (RunSurface.MATTERMOST.value, RunSurface.MATTERMOST.value, 1),
+            (RunSurface.WEB.value, RunSurface.WEB.value, 1),
         ]
 
     async def test_the_composed_response_reads_no_more_than_four_run_queries(
@@ -1392,7 +1392,7 @@ class TestDelegationsAndDoubleCounting:
                 db, organization_id=organization.id, start=START, end=END
             )
         ).by_surface
-        assert surfaces == [(RunSurface.WEB.value, 1)]
+        assert surfaces == [(RunSurface.WEB.value, RunSurface.WEB.value, 1)]
         people = await agent_run_repo.usage_by_user(
             db, organization_id=organization.id, start=START, end=END, limit=10
         )

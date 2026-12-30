@@ -4010,7 +4010,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactif",
           "table": "Table",
           "zalo": "Zalo"
         },
@@ -9640,7 +9639,8 @@
       "stepApprovalLength": "{count, number} sur {max, number} caractères",
       "stepApprovalNotYours": "Seules les personnes que cette étape désigne peuvent en décider.",
       "stepApprovalEdited": "Modifié",
-      "surfaceProactive": "Proactif",
+      "surfaceWatchCheck": "Vérification de veille",
+      "surfaceChannelReply": "Réponse dans un canal",
       "surfaceTable": "Table",
       "standaloneRequest": "Requête au modèle",
       "standaloneResponse": "Réponse du modèle",
@@ -31119,8 +31119,6 @@
     "recentEmpty": "Rien ne s'est encore exécuté seul",
     "recentEmptyHint": "Les exécutions des routines et des veilles de cet agent apparaissent ici.",
     "routineRun": "Exécution de routine",
-    "watchRun": "Vérification de veille",
-    "channelReply": "Réponse dans un canal",
     "issue": {
       "routineStopped": "{name} s'est arrêtée après des échecs répétés",
       "routineSetup": "{name} doit être configurée avant de pouvoir s'exécuter",

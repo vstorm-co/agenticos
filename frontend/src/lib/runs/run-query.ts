@@ -23,7 +23,7 @@ export interface RunListQuery {
   /** `true` adds the partial answers to the statuses, or lists them alone; `false` leaves them out. */
   partial?: boolean;
   surface?: string;
-  /** Conversations, an agent answering evals, or a platform agent's own work. */
+  /** Conversations, an agent answering evals, a platform agent's own work, or platform work. */
   source?: RunSource;
   /**
    * `false` leaves out what the platform does on its own to look after people,

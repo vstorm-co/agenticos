@@ -130,9 +130,9 @@ export default function RunsPage() {
   // Not one of the filters: those count on the phone's button and take the blame for an
   // empty list.
   const [background, setBackground] = useState(() => searchParams.get("background"));
-  const platformWorkShown = showsPlatformWork(background, filters.surface);
+  const platformWorkShown = showsPlatformWork(background, filters);
   const showPlatformWork = (shown: boolean) => {
-    const next = platformWorkParam(shown, filters.surface);
+    const next = platformWorkParam(shown, filters);
     setBackground(next);
     setUrlParam("background", next);
   };

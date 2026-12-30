@@ -53,6 +53,7 @@ function run(id: string, overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: null,
     user_id: null,
     surface: "web",
+    surface_name: "web",
     status: "completed",
     model_label: null,
     input_tokens: 0,
@@ -75,9 +76,17 @@ function run(id: string, overrides: Partial<AgentRun> = {}): AgentRun {
 }
 
 const CHAT = run("Chat", { status: "failed" });
-const WATCH = run("Watch", { surface: "proactive" });
-const LOOK = run("Nightly look", { surface: "proactive", cost_usd: "0.300000" });
-const FOLLOW_UP = run("Follow-up", { surface: "follow_ups", cost_usd: "0.120000" });
+const WATCH = run("Watch", { surface: "proactive", surface_name: "watch_check" });
+const LOOK = run("Nightly look", {
+  surface: "proactive",
+  surface_name: "platform_work",
+  cost_usd: "0.300000",
+});
+const FOLLOW_UP = run("Follow-up", {
+  surface: "follow_ups",
+  surface_name: "follow_ups",
+  cost_usd: "0.120000",
+});
 const PLATFORM_WORK = new Set([LOOK.id, FOLLOW_UP.id]);
 
 /** How many rows the server answers with where the page names no number of its own. */
@@ -88,9 +97,9 @@ function listed(rows: AgentRun[], asked: Record<string, string>) {
   const matching = rows.filter(
     (row) =>
       (!asked.agent_id || row.agent_id === asked.agent_id) &&
-      (!asked.surface || row.surface === asked.surface) &&
+      (!asked.surface || [row.surface, row.surface_name].includes(asked.surface)) &&
       (!asked.status || asked.status.split(",").includes(row.status)) &&
-      (!asked.source || !PLATFORM_WORK.has(row.id)),
+      (!asked.source || PLATFORM_WORK.has(row.id) === (asked.source === "platform_work")),
   );
   const leftOut =
     asked.include_background === "false" ? matching.filter((row) => PLATFORM_WORK.has(row.id)) : [];
@@ -216,8 +225,11 @@ describe("platform work on Activity", () => {
     ],
     ["surface=follow_ups", ["Follow-up"], null],
     ["surface=follow_ups&background=hide", ["Follow-up"], null],
+    ["source=platform_work", ["Nightly look", "Follow-up"], null],
+    ["source=platform_work&background=hide", ["Nightly look", "Follow-up"], null],
     // Where the list cannot hold any, there is nothing to say and nothing to choose.
     ["surface=web", ["Chat"], null],
+    ["surface=watch_check", ["Watch"], null],
     ["source=conversation", ["Chat", "Watch"], null],
     ["source=conversation&background=show", ["Chat", "Watch"], null],
     ["status=failed", ["Chat"], null],
@@ -278,14 +290,25 @@ describe("platform work on Activity", () => {
   it("follows a surface chosen in the filters until somebody chooses otherwise", async () => {
     await open();
 
-    await chooseSurface("Proactive");
-    await waitFor(() => expect(rowNames()).toEqual(["Watch", "Nightly look"]));
-    expect(line()).toBe("Platform work is included. Leave it out");
-    expect(address()).toEqual({ surface: "proactive" });
+    await chooseSurface("Follow-ups");
+    await waitFor(() => expect(rowNames()).toEqual(["Follow-up"]));
+    expect(line()).toBeNull();
+    expect(address()).toEqual({ surface: "follow_ups" });
 
     await chooseSurface("Any surface");
     await waitFor(() => expect(rowNames()).toEqual(["Chat", "Watch"]));
     expect(address()).toEqual({});
+  });
+
+  it("is listed alone when it is the source chosen", async () => {
+    await open();
+
+    await choose("Filter by source", "Platform work");
+
+    await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
+    expect(asked()).not.toHaveProperty("include_background");
+    expect(line()).toBeNull();
+    expect(address()).toEqual({ source: "platform_work" });
   });
 
   it("is left out again on a page whose link showed it", async () => {
@@ -328,12 +351,12 @@ describe("platform work on Activity", () => {
     expect(await screen.findByRole("complementary", { name: "Run detail" })).toBeVisible();
 
     await choose("Filter by agent", "Scout");
-    await chooseSurface("Proactive");
+    await chooseSurface("Watch check");
     await userEvent.click(screen.getByRole("button", { name: "Close the run detail" }));
 
-    await waitFor(() => expect(address()).toEqual({ agent: "agent-2", surface: "proactive" }));
+    await waitFor(() => expect(address()).toEqual({ agent: "agent-2", surface: "watch_check" }));
     await waitFor(() => expect(rowNames()).toEqual(["Watch"]));
-    expect(asked()).toMatchObject({ agent_id: "agent-2", surface: "proactive" });
+    expect(asked()).toMatchObject({ agent_id: "agent-2", surface: "watch_check" });
   });
 
   it("says nothing about a list it has no answer for yet", async () => {

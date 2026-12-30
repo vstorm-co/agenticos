@@ -44,6 +44,8 @@ export interface Timeline {
 
 export interface SurfaceCount {
   surface: string;
+  /** What the runs are called, as on a run. */
+  surface_name: string;
   runs: number;
 }
 
@@ -205,6 +207,8 @@ export interface RatingsSummary {
 
 export interface SurfaceRatings {
   surface: string;
+  /** What the rated runs are called, as on a run. */
+  surface_name: string;
   likes: number;
   dislikes: number;
 }

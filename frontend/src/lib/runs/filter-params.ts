@@ -28,7 +28,7 @@ export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceede
 export interface RunFilters {
   status: RunStatus | "all" | "problems" | "partial" | "whole";
   surface: string;
-  /** Conversations, an agent answering evals, or a platform agent at work. */
+  /** Conversations, an agent answering evals, a platform agent at work, or platform work. */
   source: RunSource | "all";
   rated: "all" | "up" | "down";
   userId: string;
@@ -76,7 +76,7 @@ const PARAM: Record<keyof RunFilters, string> = {
 const RATINGS = new Set(["up", "down"]);
 const MODALITIES = new Set(["text", "voice"]);
 const TESTS = new Set(["only", "hide"]);
-const SOURCES = new Set(["conversation", "evaluation", "system"]);
+const SOURCES = new Set(["conversation", "evaluation", "system", "platform_work"]);
 
 /** Activity's three tabs, in the order the strip draws them. */
 export const RUNS_TABS = ["runs", "approvals", "rag", "spend"] as const;
@@ -220,31 +220,38 @@ export function runStatusQuery(status: RunFilters["status"]): {
  * Whether the run list holds platform work: what the platform does on its own for
  * people, such as its personal looks, memory upkeep and follow-up suggestions.
  *
- * Left out until somebody asks for it with `?background=show`, or names a surface it is
- * recorded on. `proactive` records an agent's watches and channel replies too, so there
- * `hide` still takes the platform's part away. `follow_ups` records nothing else, and
- * hiding it there would only empty the list.
+ * Left out until somebody asks for it with `?background=show`, or with a filter that
+ * holds it. The `platform_work` source and the `follow_ups` surface hold nothing else, so
+ * hiding it there would only empty the list. `proactive`, which an older link may carry,
+ * holds an agent's watches and channel replies too, so there `hide` still takes the
+ * platform's part away.
  */
-export function showsPlatformWork(background: string | null, surface: string): boolean {
-  if (surface === "follow_ups") return true;
+export function showsPlatformWork(
+  background: string | null,
+  { surface, source }: Pick<RunFilters, "surface" | "source">,
+): boolean {
+  if (source === "platform_work" || surface === "follow_ups") return true;
   return surface === "proactive" ? background !== "hide" : background === "show";
 }
 
 /**
- * What `?background=` says for a choice made on this surface.
+ * What `?background=` says for a choice made under these filters.
  *
  * Showing it is written even where the surface shows it anyway, so that the choice still
  * holds once the surface is cleared. Leaving it out is what every other list does unasked.
  */
-export function platformWorkParam(shown: boolean, surface: string): "show" | "hide" | null {
+export function platformWorkParam(
+  shown: boolean,
+  filters: Pick<RunFilters, "surface" | "source">,
+): "show" | "hide" | null {
   if (shown) return "show";
-  return showsPlatformWork(null, surface) ? "hide" : null;
+  return showsPlatformWork(null, filters) ? "hide" : null;
 }
 
 /**
  * Whether showing platform work or leaving it out changes this list at all. Not on a
  * surface that never records it, nor on the one that records nothing else, nor under a
- * source: none of the three holds it.
+ * source: each holds all of it or none.
  */
 export function offersPlatformWork({ surface, source }: RunFilters): boolean {
   return source === "all" && (surface === "all" || surface === "proactive");

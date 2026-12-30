@@ -29,12 +29,14 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    and_,
+    case,
     event,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.core.exceptions import ValidationError
 from app.db.base import Base, TimestampMixin
@@ -204,6 +206,19 @@ KIND_OF_SURFACE: dict[RunSurface, RunKind] = {
 """Every surface has a kind: one without would leave its runs out of what people use."""
 
 
+class ProactiveWork(enum.StrEnum):
+    """What a run on the `proactive` surface was: three kinds of work share it.
+
+    `WATCH_CHECK` is an agent's look through somebody's watch, `CHANNEL_REPLY` its own
+    message in a channel it watches, and `PLATFORM_WORK` what the platform did on its
+    own to look after people. A run carries it as `AgentRun.surface_name`.
+    """
+
+    WATCH_CHECK = "watch_check"
+    CHANNEL_REPLY = "channel_reply"
+    PLATFORM_WORK = "platform_work"
+
+
 class RunOrder(enum.StrEnum):
     """What run history is sorted by.
 
@@ -249,11 +264,14 @@ class RunSource(enum.StrEnum):
     eval case - an eval run, Improve measuring a candidate, or a workflow step tried on
     its cases. `SYSTEM` is a platform agent (`AgentKind` other than `AGENT`) at work:
     the judge, the improver, the knowledge-gap classifier and drafter, the case generator.
+    `PLATFORM_WORK` is what the platform did on its own to look after people, a run of it
+    that waits for a person's decision included.
     """
 
     CONVERSATION = "conversation"
     EVALUATION = "evaluation"
     SYSTEM = "system"
+    PLATFORM_WORK = "platform_work"
 
 
 class PartialReason(enum.StrEnum):
@@ -495,6 +513,27 @@ class AgentRun(Base, TimestampMixin):
     a cost and a trace, but it is not the starter's work: this says whose it was,
     so Activity can name `memory_maintenance` rather than an agent that never ran,
     and a role's spend is counted apart from a person's own proactivity limit.
+    """
+    surface_name: Mapped[str] = column_property(
+        case(
+            (surface != RunSurface.PROACTIVE.value, surface),
+            (routine_kind == "watch", ProactiveWork.WATCH_CHECK.value),
+            (
+                and_(system_role.is_(None), initiated_by_publisher_fallback.is_(True)),
+                ProactiveWork.CHANNEL_REPLY.value,
+            ),
+            (parent_run_id.is_not(None), ProactiveWork.WATCH_CHECK.value),
+            else_=ProactiveWork.PLATFORM_WORK.value,
+        )
+    )
+    """What the console calls the run where it shows its surface: the surface itself, or
+    on `proactive` which `ProactiveWork` it was.
+
+    A channel reply names the member who turned that on only as a stand-in. The marker
+    says so rather than `exposure_id`, which deleting the channel's binding clears; the
+    check whether to answer at all carries the marker too, and a role. A run delegated
+    by a channel reply keeps the marker, and the platform's own work never delegates, so
+    any other delegated run here came from a watch.
     """
     status: Mapped[str] = mapped_column(
         String(24), nullable=False, default=RunStatus.RUNNING.value, index=True

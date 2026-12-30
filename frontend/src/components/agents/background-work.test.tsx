@@ -37,6 +37,7 @@ const run = (id: string, overrides: Partial<AgentRun> = {}) =>
     id,
     agent_id: "a1",
     surface: "schedule",
+    surface_name: "schedule",
     status: "completed",
     started_at: new Date(Date.now() - 60_000).toISOString(),
     preview: null,
@@ -95,7 +96,7 @@ describe("BackgroundWork", () => {
         ? [run("f1", { status: "failed" })]
         : surface === "schedule"
           ? [run("r1", { trigger_id: "t1", preview: "Summarise the inbox" })]
-          : [run("r2", { surface: "proactive" })],
+          : [run("r2", { surface: "proactive", surface_name: "watch_check" })],
     );
 
     render(
@@ -132,12 +133,13 @@ describe("BackgroundWork", () => {
     );
   });
 
-  it("names each run by what started it, not by the surface it was recorded on", () => {
+  it("names each run as the run list does, and a routine's run as what it is", () => {
     runsBy.mockImplementation(({ surface }) =>
       surface === "proactive"
         ? [
-            run("watch", { surface: "proactive" }),
-            run("reply", { surface: "proactive", initiated_by_publisher_fallback: true }),
+            run("watch", { surface: "proactive", surface_name: "watch_check" }),
+            run("reply", { surface: "proactive", surface_name: "channel_reply" }),
+            run("waiting", { surface: "proactive", surface_name: "platform_work" }),
           ]
         : [run("deleted-routine", { surface: "schedule", trigger_id: null })],
     );
@@ -147,6 +149,7 @@ describe("BackgroundWork", () => {
     const row = (id: string) => document.querySelector(`[data-background-run="${id}"]`);
     expect(row("watch")).toHaveTextContent("Watch check");
     expect(row("reply")).toHaveTextContent("Channel reply");
+    expect(row("waiting")).toHaveTextContent("Platform work");
     expect(row("deleted-routine")).toHaveTextContent("Routine run");
   });
 

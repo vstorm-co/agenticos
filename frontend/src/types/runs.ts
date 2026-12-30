@@ -43,7 +43,7 @@ export interface VoiceChain {
 }
 
 /** Whose work a run was, as Activity's Source filter asks. */
-export type RunSource = "conversation" | "evaluation" | "system";
+export type RunSource = "conversation" | "evaluation" | "system" | "platform_work";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
@@ -80,6 +80,11 @@ export interface AgentRun {
     handle?: string | null;
   } | null;
   surface: string;
+  /**
+   * What the run is called on screen. Its surface, except for work on the `proactive`
+   * one: `watch_check`, `channel_reply` or `platform_work`.
+   */
+  surface_name: string;
   /** The platform role that did this run when no agent's instructions ran (#2575). */
   system_role?: string | null;
   status: RunStatus;

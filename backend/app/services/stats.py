@@ -294,7 +294,8 @@ class StatsService:
         timeline = await self._timeline(org, window, where, current.first_started_at)
 
         by_surface = [
-            SurfaceCount(surface=value or "", runs=runs) for value, runs in breakdown.by_surface
+            SurfaceCount(surface=surface, surface_name=name, runs=runs)
+            for surface, name, runs in breakdown.by_surface
         ]
         by_status = [
             StatusCount(status=value or "", runs=runs) for value, runs in breakdown.by_status

@@ -206,11 +206,25 @@ describe("platform work in the list", () => {
     ["show", "proactive", true],
     ["hide", "proactive", false],
     ["sideways", "proactive", true],
+    [null, "watch_check", false],
+    [null, "channel_reply", false],
     [null, "follow_ups", true],
     ["hide", "follow_ups", true],
   ])("reads background=%s on the surface %s as shown: %s", (background, surface, shown) => {
-    expect(showsPlatformWork(background, surface)).toBe(shown);
+    expect(showsPlatformWork(background, { surface, source: "all" })).toBe(shown);
   });
+
+  it.each([
+    ["platform_work", null, true],
+    // Hidden there, it would leave an empty list.
+    ["platform_work", "hide", true],
+    ["conversation", null, false],
+  ] as const)(
+    "reads the source %s with background=%s as shown: %s",
+    (source, background, shown) => {
+      expect(showsPlatformWork(background, { surface: "all", source })).toBe(shown);
+    },
+  );
 
   it.each([
     [true, "all", "show"],
@@ -218,10 +232,11 @@ describe("platform work in the list", () => {
     [true, "proactive", "show"],
     [false, "proactive", "hide"],
   ])("writes shown=%s on the surface %s as %s", (shown, surface, written) => {
-    expect(platformWorkParam(shown, surface)).toBe(written);
-    expect(showsPlatformWork(written, surface)).toBe(shown);
+    const filters = { surface, source: "all" } as const;
+    expect(platformWorkParam(shown, filters)).toBe(written);
+    expect(showsPlatformWork(written, filters)).toBe(shown);
     // The choice outlives the surface it was made on.
-    expect(showsPlatformWork(written, "all")).toBe(shown);
+    expect(showsPlatformWork(written, DEFAULT_RUN_FILTERS)).toBe(shown);
   });
 
   it.each([
@@ -231,6 +246,9 @@ describe("platform work in the list", () => {
     [{ status: "failed", userId: "user-1", rated: "down" }, true],
     [{ surface: "follow_ups" }, false],
     [{ surface: "slack" }, false],
+    [{ surface: "watch_check" }, false],
+    [{ surface: "channel_reply" }, false],
+    [{ source: "platform_work" }, false],
     [{ source: "conversation" }, false],
     [{ source: "evaluation", surface: "proactive" }, false],
     [{ source: "system" }, false],

@@ -4788,7 +4788,8 @@
       "stepApprovalLength": "{count, number} z {max, number} znaków",
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
-      "surfaceProactive": "Proaktywność",
+      "surfaceWatchCheck": "Sprawdzenie obserwacji",
+      "surfaceChannelReply": "Odpowiedź na kanale",
       "surfaceTable": "Tabela",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
@@ -7113,7 +7114,6 @@
           "schedule": "Harmonogram",
           "workflow": "Workflow",
           "follow_ups": "Następne kroki",
-          "proactive": "Proaktywność",
           "table": "Tabela",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -32849,8 +32849,6 @@
     "recentEmpty": "Nic jeszcze nie uruchomiło się samo",
     "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
     "routineRun": "Uruchomienie rutyny",
-    "watchRun": "Sprawdzenie obserwacji",
-    "channelReply": "Odpowiedź na kanale",
     "issue": {
       "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
       "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",

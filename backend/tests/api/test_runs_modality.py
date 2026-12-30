@@ -37,6 +37,7 @@ def _run(modality: str) -> AgentRun:
         agent_id=uuid4(),
         organization_id=uuid4(),
         surface="web",
+        surface_name="web",
         status="completed",
         modality=modality,
         input_tokens=0,

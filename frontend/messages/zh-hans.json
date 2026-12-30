@@ -3893,7 +3893,6 @@
           "telegram": "Telegram",
           "web": "网页聊天",
           "workflow": "工作流",
-          "proactive": "主动触达",
           "table": "表",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -9682,7 +9681,8 @@
       "stepApprovalLength": "{count, number} / {max, number} 个字符",
       "stepApprovalNotYours": "只有此步骤指定的人可以决定。",
       "stepApprovalEdited": "已编辑",
-      "surfaceProactive": "主动",
+      "surfaceWatchCheck": "监视检查",
+      "surfaceChannelReply": "渠道回复",
       "surfaceTable": "表",
       "standaloneRequest": "模型请求",
       "standaloneResponse": "模型响应",
@@ -32666,8 +32666,6 @@
     "recentEmpty": "尚无自动运行的内容",
     "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
     "routineRun": "例行任务 run",
-    "watchRun": "监视检查",
-    "channelReply": "渠道回复",
     "issue": {
       "routineStopped": "{name} 因反复失败而自行停止",
       "routineSetup": "{name} 需要先设置才能运行",

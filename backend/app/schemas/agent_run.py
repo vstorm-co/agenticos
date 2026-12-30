@@ -88,6 +88,14 @@ class AgentRunRead(BaseSchema):
         description="The unverified channel account that asked when the run used publisher authority",
     )
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls the run where it shows its surface: the surface itself, "
+            "or on `proactive` what the run was. `watch_check` is a look through somebody's "
+            "watch, `channel_reply` the agent's own message in a channel it watches, and "
+            "`platform_work` what the platform did on its own to look after people"
+        )
+    )
     system_role: str | None = Field(
         default=None,
         description=(

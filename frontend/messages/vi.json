@@ -4055,7 +4055,6 @@
           "telegram": "Telegram",
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
-          "proactive": "Chủ động",
           "table": "Bảng",
           "whatsapp": "Áp dụng những gì",
           "zalo": "Zalo"
@@ -10051,7 +10050,8 @@
       "stepApprovalLength": "{count, number} trên {max, number} ký tự",
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
-      "surfaceProactive": "Chủ động",
+      "surfaceWatchCheck": "Lượt kiểm tra theo dõi",
+      "surfaceChannelReply": "Trả lời trong kênh",
       "surfaceTable": "Bảng",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
@@ -33082,8 +33082,6 @@
     "recentEmpty": "Chưa có gì tự chạy",
     "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
     "routineRun": "Lượt chạy quy trình",
-    "watchRun": "Lượt kiểm tra theo dõi",
-    "channelReply": "Trả lời trong kênh",
     "issue": {
       "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
       "routineSetup": "{name} cần được thiết lập trước khi chạy",

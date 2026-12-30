@@ -107,6 +107,7 @@ _RUNS_HEADER = [
     "ended_at",
     "error",
     "partial_reason",
+    "surface_name",
 ]
 
 _APPROVALS_HEADER = [
@@ -354,6 +355,7 @@ def _run_row(run: AgentRun) -> list[object]:
         run.ended_at,
         recorded_failure(run.status, run.error),
         run.partial_reason,
+        run.surface_name,
     ]
 
 

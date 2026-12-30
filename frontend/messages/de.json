@@ -4074,7 +4074,6 @@
           "telegram": "Telegram",
           "web": "Web-Chat",
           "workflow": "Workflow",
-          "proactive": "Proaktiv",
           "table": "Tabelle",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -9264,7 +9263,8 @@
       "stepApprovalLength": "{count, number} von {max, number} Zeichen",
       "stepApprovalNotYours": "Nur die in diesem Schritt genannten Personen können darüber entscheiden.",
       "stepApprovalEdited": "Bearbeitet",
-      "surfaceProactive": "Proaktiv",
+      "surfaceWatchCheck": "Beobachtungsprüfung",
+      "surfaceChannelReply": "Antwort im Kanal",
       "surfaceTable": "Tabelle",
       "standaloneRequest": "Modellanfrage",
       "standaloneResponse": "Modellantwort",
@@ -32396,8 +32396,6 @@
     "recentEmpty": "Noch nichts ist von selbst gelaufen",
     "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
     "routineRun": "Routinelauf",
-    "watchRun": "Beobachtungsprüfung",
-    "channelReply": "Antwort im Kanal",
     "issue": {
       "routineStopped": "{name} hat sich nach wiederholten Fehlern selbst angehalten",
       "routineSetup": "{name} muss eingerichtet werden, bevor sie laufen kann",

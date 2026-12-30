@@ -6574,7 +6574,8 @@
       "stepApprovalLength": "{count, number} / {max, number} karakter",
       "stepApprovalNotYours": "Yalnızca bu adımda adı belirtilen kişiler karar verebilir.",
       "stepApprovalEdited": "Düzenlendi",
-      "surfaceProactive": "Proaktif",
+      "surfaceWatchCheck": "İzleme kontrolü",
+      "surfaceChannelReply": "Kanal yanıtı",
       "surfaceTable": "Tablo",
       "standaloneRequest": "Model isteği",
       "standaloneResponse": "Model yanıtı",
@@ -10549,7 +10550,6 @@
           "web": "Web sohbeti",
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
-          "proactive": "Proaktif",
           "table": "Tablo",
           "zalo": "Zalo"
         },
@@ -29861,8 +29861,6 @@
     "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı",
     "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
     "routineRun": "Rutin çalıştırması",
-    "watchRun": "İzleme kontrolü",
-    "channelReply": "Kanal yanıtı",
     "issue": {
       "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
       "routineSetup": "{name} çalışmadan önce kurulmalı",

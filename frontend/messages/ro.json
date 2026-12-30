@@ -4094,7 +4094,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactiv",
           "table": "Tabel",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -9866,7 +9865,8 @@
       "stepApprovalLength": "{count, number} din {max, number} de caractere",
       "stepApprovalNotYours": "Doar persoanele menționate în acest pas pot lua o decizie.",
       "stepApprovalEdited": "Editat",
-      "surfaceProactive": "Proactiv",
+      "surfaceWatchCheck": "Verificare de monitorizare",
+      "surfaceChannelReply": "Răspuns pe canal",
       "surfaceTable": "Tabel",
       "standaloneRequest": "Solicitare către model",
       "standaloneResponse": "Răspuns de la model",
@@ -32850,8 +32850,6 @@
     "recentEmpty": "Nimic nu a rulat automat încă",
     "recentEmptyHint": "Run-urile din rutinele și monitorizările acestui agent apar aici.",
     "routineRun": "Run al rutinei",
-    "watchRun": "Verificare de monitorizare",
-    "channelReply": "Răspuns pe canal",
     "issue": {
       "routineStopped": "{name} s-a oprit după eșecuri repetate",
       "routineSetup": "{name} necesită configurare înainte de a putea rula",

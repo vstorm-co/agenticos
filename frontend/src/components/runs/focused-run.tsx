@@ -313,8 +313,8 @@ export function FocusedRun({
           )}
         >
           <span className="flex items-center gap-1.5">
-            <SurfaceIcon surface={run.surface} />
-            {surfaceLabel(run.surface, t)}
+            <SurfaceIcon surface={run.surface_name} />
+            {surfaceLabel(run.surface_name, t)}
             <ModalityBadge modality={run.modality} />
           </span>
           <span className="flex items-center gap-1.5">

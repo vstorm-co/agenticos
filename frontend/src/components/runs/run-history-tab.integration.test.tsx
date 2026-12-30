@@ -138,6 +138,7 @@ function aRun(id: string, modelLabel: string): AgentRun {
     agent_version_id: "version-1",
     user_id: "user-1",
     surface: "web",
+    surface_name: "web",
     status: "completed",
     model_label: modelLabel,
     input_tokens: 1000,

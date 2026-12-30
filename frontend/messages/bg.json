@@ -4094,7 +4094,6 @@
           "telegram": "Telegram",
           "web": "Уеб чат",
           "workflow": "Работен процес",
-          "proactive": "Проактивно",
           "table": "Таблица",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -10097,7 +10096,8 @@
       "stepApprovalLength": "{count, number} от {max, number} знака",
       "stepApprovalNotYours": "Само хората, посочени в тази стъпка, могат да вземат решение.",
       "stepApprovalEdited": "Редактирано",
-      "surfaceProactive": "Проактивно",
+      "surfaceWatchCheck": "Проверка на наблюдение",
+      "surfaceChannelReply": "Отговор в канал",
       "surfaceTable": "Таблица",
       "standaloneRequest": "Заявка към модела",
       "standaloneResponse": "Отговор на модела",
@@ -33082,8 +33082,6 @@
     "recentEmpty": "Все още нищо не се е изпълнявало само",
     "recentEmptyHint": "Тук се показват run-овете от рутините и наблюденията на този agent.",
     "routineRun": "Run на рутина",
-    "watchRun": "Проверка на наблюдение",
-    "channelReply": "Отговор в канал",
     "issue": {
       "routineStopped": "{name} спря сама след повтарящи се провали",
       "routineSetup": "{name} трябва да се настрои, преди да може да се изпълнява",

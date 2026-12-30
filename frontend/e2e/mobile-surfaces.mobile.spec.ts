@@ -882,6 +882,7 @@ for (const platform of ["ios", "android"] as const) {
         agent_version_id: null,
         user_id: null,
         surface: "slack",
+        surface_name: "slack",
         status: "completed",
         model_label: null,
         provider: null,

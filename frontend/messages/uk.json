@@ -4067,7 +4067,6 @@
           "telegram": "Telegram",
           "web": "Вебчат",
           "workflow": "Робочий процес",
-          "proactive": "Проактивний",
           "table": "Таблиця",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -9840,7 +9839,8 @@
       "stepApprovalLength": "{count, number} з {max, number} символи",
       "stepApprovalNotYours": "Лише люди, які мають такі імена, можуть вирішити це питання.",
       "stepApprovalEdited": "Змінено",
-      "surfaceProactive": "Проактивний",
+      "surfaceWatchCheck": "Перевірка спостереження",
+      "surfaceChannelReply": "Відповідь у каналі",
       "surfaceTable": "Таблиця",
       "standaloneRequest": "Запит моделі",
       "standaloneResponse": "Моделювання відповіді",
@@ -32851,8 +32851,6 @@
     "recentEmpty": "Ще нічого не запускалося саме",
     "recentEmptyHint": "Тут з'являються запуски з рутин і спостережень цього агента.",
     "routineRun": "Запуск рутини",
-    "watchRun": "Перевірка спостереження",
-    "channelReply": "Відповідь у каналі",
     "issue": {
       "routineStopped": "{name} зупинилася після повторних збоїв",
       "routineSetup": "{name} потребує налаштування перед запуском",
