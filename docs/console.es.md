@@ -1,5 +1,5 @@
 ---
-source_sha: "e0d5749b6db6"
+source_sha: "e8789746958a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -370,6 +370,14 @@ junto a las demás partes de la factura.
 El trabajo de la plataforma que falla no aparece entre los fallos recientes y no hace que
 un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los
 runs son los que iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
+
+**Un enlace de una tarjeta abre los runs que la tarjeta contó**, y también su **See
+all**: el mismo periodo, el mismo tipo de trabajo y, en la vista **Group**, el mismo
+grupo. Una tarjeta limitada a una persona abre lo que esa persona inició. Una limitada a
+un agent abre todo su trabajo, así que la lista incluye también lo que hizo para otros
+agents. **Recent failures** muestra también evals y los agents propios de la plataforma,
+igual que la página que abre. **Spend** abre **Activity → Spend**, donde se puede elegir
+un grupo, pero no un solo agent ni una sola persona.
 
 **Who is using it** muestra las personas que usaron un agent ellas mismas y cuándo lo
 hicieron por última vez. Un nombre abre los runs que contó la tarjeta, es decir, los que
@@ -1615,6 +1623,15 @@ Un run que espera la decisión de una persona siempre aparece en la lista. La co
 **Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
 encontró nada lleva la marca **Nothing new**. La superficie **Follow-ups** contiene solo
 trabajo de la plataforma.
+
+El filtro de **grupo** limita **Runs** y **Spend** a las personas que están hoy en un
+[grupo](departments.md), y se mantiene al cambiar de pestaña. Quien está en dos grupos
+cuenta en los dos, y quien salió de un grupo ya no cuenta en él. La lista, la línea sobre
+el trabajo de la plataforma, **Export CSV** y cada tabla de **Spend** contienen entonces
+solo los runs de ese grupo. No se muestra lo que pertenece a toda la organización: el mes
+en curso, el mes de un agent frente a su budget, el coste de la indexación ni la
+comparación de las versiones de un agent. Una organización sin grupos no tiene este
+filtro.
 
 **Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
 que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,

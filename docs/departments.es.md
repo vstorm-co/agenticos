@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "e86584e57c64"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -151,6 +151,11 @@ por miembro y agent. La tarjeta **Spend by department** del dashboard muestra el
 mes de cada departamento. Ambas requieren `runs:view`; el responsable de un
 departamento también puede descargar su CSV desde
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
+
+Para ver lo que gastó su gente en otro periodo, por agent, proveedor, clave, persona o
+día, elige el departamento en el filtro de grupo de
+[**Activity → Spend**](console.md#activity). El mismo filtro en **Runs** muestra lo que
+ejecutaron esas personas.
 
 ## Qué tan bien se responde a su gente { #how-well-its-people-are-answered }
 

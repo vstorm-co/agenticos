@@ -1,5 +1,5 @@
 ---
-source_sha: "e0d5749b6db6"
+source_sha: "e8789746958a"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -352,6 +352,15 @@ Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta 
 wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku
 **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
 imieniu.
+
+**Link na karcie otwiera runy, które karta policzyła**, tak samo jak jej **Zobacz
+wszystko** (See all): ten sam okres, ten sam rodzaj pracy, a w widoku **Grupa** ta sama
+grupa. Karta zawężona do osoby otwiera to, co ta osoba uruchomiła sama. Karta zawężona
+do agenta otwiera całą jego pracę, więc na liście jest też to, co zrobił dla innych
+agentów. **Ostatnie niepowodzenia** (Recent failures) pokazują też ewaluacje i własnych
+agentów platformy, tak samo jak strona, którą otwierają. **Wydatki** (Spend) otwierają
+**Aktywność → Wydatki**, gdzie można wybrać grupę, ale nie jednego agenta ani jedną
+osobę.
 
 **Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
 kiedy zrobiły to ostatnio. Nazwisko otwiera runy, które karta policzyła, czyli te, które
@@ -1559,6 +1568,14 @@ nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź na kanale** 
 platformy**. Wybór powierzchni **Sprawdzenie obserwacji** pokazuje każde sprawdzenie, a
 to, które nic nie znalazło, ma oznaczenie **Nic nowego**. Powierzchnia **Następne kroki**
 zawiera samą pracę platformy.
+
+Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
+[grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w
+dwóch grupach liczy się w obu, a kto odszedł z grupy, już się w niej nie liczy. Lista,
+wiersz o pracy platformy, **Eksportuj CSV** i każda tabela w **Wydatkach** obejmują
+wtedy tylko runy tej grupy. Nie widać tego, co dotyczy całej organizacji: kwoty od
+początku miesiąca, miesiąca agenta na tle budżetu, kosztu indeksowania ani porównania
+wersji agenta. Organizacja bez grup nie ma tego filtra.
 
 **Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
 work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc

@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "e86584e57c64"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -153,6 +153,11 @@ CSV, eine Zeile pro Mitglied und Agent. Die Karte **Ausgaben nach Abteilung** im
 Dashboard listet den Monat jeder Abteilung. Beides erfordert `runs:view`; die
 Leitung einer Abteilung kann deren CSV auch über
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv` herunterladen.
+
+Was ihre Personen in einem anderen Zeitraum ausgegeben haben, nach Agent, Anbieter,
+Schlüssel, Person oder Tag, zeigt der Filter **Gruppe** unter
+[**Aktivität → Ausgaben**](console.md#activity). Derselbe Filter unter **Runs** listet,
+was sie ausgeführt haben.
 
 ## Wie gut ihre Leute Antworten bekommen { #how-well-its-people-are-answered }
 

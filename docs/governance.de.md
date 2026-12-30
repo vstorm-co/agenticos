@@ -1,5 +1,5 @@
 ---
-source_sha: "bf7e50998b9f"
+source_sha: "97a4d4a54a4e"
 ---
 
 # Governance { #governance }
@@ -1343,6 +1343,14 @@ gemessene Cap je Agent. Eine monatliche Obergrenze, verglichen mit rollenden
 sieben Tagen, liest sich an dem Tag, an dem das Cap tatsächlich erreicht wurde,
 als zu 20 % ausgeschöpft.
 
+**`group_id` grenzt alles auf eine [Gruppe](departments.md) ein**: auf die Runs der
+Personen, die ihr heute angehören. `window_cost_usd` ist dann, was diese Runs gekostet
+haben, dieselbe Zahl wie `cost.period_usd` in `GET /stats/usage` für diese Gruppe, und
+`by_agent`, `by_provider`, `by_key` und `by_day` ergeben jeweils diese Summe. Was zur
+ganzen Organisation gehört, fehlt. Der Betrag seit Monatsbeginn sowie Monat und Cap
+jedes Agents sind null, und die Summe enthält keine Indexierung, keine direkten
+Workflow-Kosten und keine gespeicherten Kosten gelöschter Runs.
+
 Jede Zeile je Agent trägt **drei Kostenzahlen unter drei verschiedenen Namen**,
 und das ist die Regel dieser Seite durchgehend:
 
@@ -1456,6 +1464,7 @@ anonym.
 | `surface` | Woher der Run kam. Die Oberfläche `proactive` erfasst drei Arten von Arbeit, und jede lässt sich einzeln abfragen: `watch_check`, `channel_reply` oder `platform_work`. `surface_name` sagt, welche davon ein Run ist, und nennt bei jedem anderen Run seine Oberfläche |
 | `source` | `conversation`: worum Agents gebeten wurden, auch Routinen, Workflows und Tabellen, aber weder Evals noch die [Arbeit der Plattform](#what-the-dashboards-aggregates-show). `person`: nur der Teil, den Personen selbst gestartet haben, also ohne Routinen, Beobachtungen, delegierte Runs und Besucher eines Widgets. `evaluation`: die Agents der Organisation, die Evals beantworten, und ein Workflow-Schritt, der [an seinen Fällen ausprobiert wird](workflows.md#evals-for-a-model-step). `system`: die eigenen Agents der Plattform, etwa der Bewerter. `platform_work`: was `include_background=false` auslässt, und auch solche Arbeit, die auf die Entscheidung eines Menschen wartet |
 | `user_id` | Als wer der Run lief, was nicht immer der ist, der gefragt hat — die Runs eines Widgets tragen die Identität des Widget-Besitzers, weil der Besucher anonym ist |
+| `group_id` | Runs der Personen, die **heute** in einer [Gruppe](departments.md) sind, also zählt nicht mehr, wer sie verlassen hat. Die Ansicht **Gruppe** des Dashboards zählt dieselben Runs. Eine Gruppe einer anderen Organisation wird nicht gefunden |
 | `model_label` | Das Modell **so, wie der Run es festgehalten hat**, exakt verglichen. Nicht über den Modellkatalog aufgelöst: Die Spalte ist das, was geantwortet hat, und ein Profil, aus dem es kam, kann seither umbenannt oder gelöscht worden sein. Die Modellkarte des Dashboards zählt dieselben Zeichenketten, sodass „die Runs hinter diesem Balken" auf beiden Bildschirmen eine Menge ist |
 | `started_from`, `started_to` | An beiden Enden einschließlich, denn ein Bereichswähler übergibt ganze Tage |
 | `environment_id` | Runs auf der Version, die dieses Environment festpinnt. **Nie ein delegierter Run:** Die Version eines Delegates kommt von einem Pin, also wird die Spalte auf einem solchen bewusst nie geschrieben, und auf `production` einzuengen lässt jede Delegation fallen. Eine Oberfläche, die Delegationen einschließt, muss das sagen |
@@ -1623,7 +1632,7 @@ und außerhalb davon nicht, schickt Menschen in die Datenbank.
 | --- | --- |
 | `GET /runs/export` | Die Run-Historie, dieselben Filter wie `GET /runs` (auch `partial`) und dieselbe Voreinstellung nur oberste Ebene. `runs:view` |
 | `GET /approvals/export` | Der Freigabe-Datensatz, dieselben Filter wie `GET /approvals`. `approvals:decide` |
-| `GET /spend/export` | Die Ausgaben-Aufschlüsselung je Agent, dasselbe Fenster wie `GET /spend`. `runs:view` |
+| `GET /spend/export` | Die Ausgaben-Aufschlüsselung je Agent, dasselbe Fenster und `group_id` wie `GET /spend`. `runs:view` |
 | `GET /audit/export` | Die Audit-Spur über ein Fenster, CSV oder JSONL (`?fmt=`). `audit:read` |
 
 Der Audit-Export ist der einzige, der auch **JSONL** anbietet (`?fmt=jsonl`),

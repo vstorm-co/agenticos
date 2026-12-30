@@ -1191,6 +1191,14 @@ runs. That is the same defect #198 names one panel further up.
 measured against it. A monthly ceiling compared with a rolling seven days reads as
 20% used on the day the cap was actually reached.
 
+**`group_id` narrows all of it to one [group](departments.md)**: to the runs of the
+people who are in it today. `window_cost_usd` is then what those runs cost, the same
+figure as `cost.period_usd` in `GET /stats/usage` for that group, and `by_agent`,
+`by_provider`, `by_key` and `by_day` each add up to it. What belongs to the whole
+organization is left out. The month to date and each agent's month and cap are null, and
+the total holds no indexing, no direct workflow charges and no costs retained after run
+deletion.
+
 Each per-agent row carries **three cost figures under three different names**, which
 is this page's rule throughout:
 
@@ -1289,6 +1297,7 @@ being deleted and a widget's visitor is anonymous to begin with.
 | `surface`                    | Where the run came from. The `proactive` surface records three kinds of work, and each can be asked for on its own: `watch_check`, `channel_reply` or `platform_work`. A run's `surface_name` says which one it is, and for every other run it is the surface |
 | `source` | `conversation`: what agents were asked for, including routines, workflows and tables, but neither evals nor [platform work](#what-the-dashboards-aggregates-show). `person`: only the part that people started themselves, so no routines, watches, delegated runs or visitors of a widget. `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `platform_work`: what `include_background=false` leaves out, and any of it that waits for a person's decision |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
+| `group_id` | Runs of the people who are in one [group](departments.md) **today**, so somebody who left it no longer counts. The dashboard's **Group** view counts the same runs. A group of another organization is not found |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
 | `started_from`, `started_to` | Inclusive both ends, because a range picker hands over whole days                                                                                                                                                                                                                                             |
 | `environment_id`             | Runs on the version that environment pins. **Never a delegated run:** a delegate's version comes from a pin, so the column is deliberately never written on one, and narrowing to `production` drops every delegation. A surface that includes delegations has to say so                                      |
@@ -1436,7 +1445,7 @@ the database.
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | `GET /runs/export`      | Run history, the same filters as `GET /runs` (including `partial`) and the same top-level-only default. `runs:view` |
 | `GET /approvals/export` | The approvals record, the same filters as `GET /approvals`. `approvals:decide`                |
-| `GET /spend/export`     | The per-agent spend breakdown, the same window as `GET /spend`. `runs:view`                   |
+| `GET /spend/export`     | The per-agent spend breakdown, the same window and `group_id` as `GET /spend`. `runs:view`    |
 | `GET /audit/export`     | The audit trail over a window, CSV or JSONL (`?fmt=`). `audit:read`                           |
 
 The audit export is the one that also offers **JSONL** (`?fmt=jsonl`), one JSON

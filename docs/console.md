@@ -334,6 +334,14 @@ Failed platform work is not under recent failures, and it does not mark an agent
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.
 
+**A link on a card opens the runs the card counted**, and so does its **See all**: the
+same period, the same kind of work and, on the **Group** view, the same group. A card
+narrowed to one person opens what that person started. One narrowed to an agent opens
+all of that agent's work, so the list also holds what it did for other agents. **Recent
+failures** also lists evals and the platform's own agents, and so does the page it
+opens. **Spend** opens **Activity → Spend**, which can be narrowed to a group but not to
+one agent or person.
+
 **Who is using it** lists the people who used an agent themselves, and when each of them
 last did. A name opens the runs it counts: the ones that person started. Under a person's
 cost it shows what platform work cost for them. A line below
@@ -1523,6 +1531,14 @@ A run that waits for a person's decision is always listed. The **Surface** colum
 run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**. Choosing
 the surface **Watch check** shows every check, and one that found nothing says **Nothing
 new**. The surface **Follow-ups** holds platform work alone.
+
+The **group** filter narrows **Runs** and **Spend** to the people who are in one
+[group](departments.md) today, and it stays when you move between the two tabs. Somebody
+in two groups counts in both, and somebody who left a group no longer counts in it. The
+list, the line about platform work, **Export CSV** and every table in **Spend** then
+hold only that group's runs. What belongs to the whole organization is not shown: the
+month to date, an agent's month against its budget, the cost of indexing and the
+comparison of an agent's versions. An organization without groups has no such filter.
 
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because

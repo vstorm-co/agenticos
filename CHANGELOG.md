@@ -35,6 +35,17 @@ Two things are versioned separately from this file and worth knowing about:
   themselves. Under **Surface**, **Watch check** and **Channel reply** take the
   place of **Proactive**. Under **Status**, **Problems and partial answers**
   lists both together. (#4513, #4515)
+- **Activity** can be narrowed to one group, on **Runs** and on **Spend**. The
+  choice stays when you move between the two tabs, and the address keeps it. A
+  group's runs are the runs of the people who are in it today, as on the group's
+  dashboard, and its spend is what those runs cost. **Export CSV** follows the
+  filter. Figures of the whole organization, such as the month to date and the
+  cost of indexing, are not shown then. See
+  [Activity](docs/console.md#activity). (#4521)
+- `GET /runs`, `GET /runs/export`, `GET /spend` and `GET /spend/export` take
+  `group_id`: only the runs of people who are in that group today. The month to
+  date and each agent's month and cap in `GET /spend` are then null. A group of
+  another organization is not found. (#4521)
 - `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
   `include_background=false`, which leaves platform work out. The two lists then
   say how many runs that was and what they cost. The name of the exported file
@@ -59,7 +70,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Runs are no longer called "Proactive". **Activity** and the dashboard say what
   a run was: a **Watch check**, a **Channel reply** or **Platform work**. On the
   card **Where runs come from**, Teams, SMS, email, Discord, Matrix, Feishu,
-  Google Chat and A2A have their names too. (#4513)
+  Google Chat and A2A have their names too. iMessage has its name there and in
+  **Activity**, where the **Surface** filter now offers it. (#4513)
 - **Improve** and the comparison of an agent's versions leave platform work out.
   So do the estimates shown before an eval, an improvement, a change of model or
   a table column starts, so an estimate can be higher than before. (#4384,
@@ -140,11 +152,12 @@ Two things are versioned separately from this file and worth knowing about:
   same period, as the card lists them, and on the **Spend** card it opens
   **Activity → Spend** for that period. Before, all of these opened **Activity**
   without a filter. (#4429, #4515)
-- On a dashboard card about runs, **See all** and the other links open
-  **Activity** for the period of the card. On a card narrowed to one person or
-  one agent, they open the runs of that person or agent. On a group's dashboard,
-  only the names under **Who is using it** open **Activity**, because it cannot
-  be narrowed to a group. (#4515)
+- The links on a dashboard card open the runs that the card counted, so both
+  show the same number: the same period, the same kind of work, and the group,
+  the agent or the person the card is about. Before, **See all** lost the
+  period, the list also held evals and the platform's own agents, and on a
+  group's dashboard the links opened the runs and the bill of the whole
+  organization. (#4513, #4515, #4522)
 - A watch on a built-in account, such as Gmail, Outlook or Slack, puts what it
   finds in the **Inbox**. Before, its agent had no way to report a finding, so
   you heard only from a watch set to report each time. (#4514)
@@ -154,8 +167,6 @@ Two things are versioned separately from this file and worth knowing about:
   (#4384, #4386, #4493)
 - In an agent's **Background** tab, an automatic reply in a channel is called
   **Channel reply** instead of **Watch check**. (#4386)
-- On the card **Where runs come from**, the bar **Workflow** opens exactly the
-  runs it counts, without steps tried on their cases. (#4513)
 - Files exported from **Activity** and from datasets keep the name the server
   gives them, with the time in it. (#4386)
 - The audit entry of an exported list of runs names every filter that was set.

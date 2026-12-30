@@ -139,6 +139,11 @@ per member and agent. The dashboard's **Spend by department** card lists every
 department's month. Both need `runs:view`; a department's lead can also download
 its CSV from `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 
+To see what its people spent in another period, by agent, provider, key, person or day,
+choose the department in the group filter of
+[**Activity → Spend**](console.md#activity). The same filter on **Runs** lists what they
+ran.
+
 ## How well its people are answered
 
 Beside the budget, the group's page shows how the department's people rated

@@ -1,5 +1,5 @@
 ---
-source_sha: "bf7e50998b9f"
+source_sha: "97a4d4a54a4e"
 ---
 
 # Governance { #governance }
@@ -1273,6 +1273,14 @@ mismo defecto que la #198 nombra un panel más arriba.
 agent medido contra él. Un techo mensual comparado con siete días móviles se lee como
 un 20% usado el día en que el tope se alcanzó de verdad.
 
+**`group_id` lo limita todo a un [grupo](departments.md)**: a los runs de las personas
+que están hoy en él. `window_cost_usd` es entonces lo que costaron esos runs, la misma
+cifra que `cost.period_usd` en `GET /stats/usage` para ese grupo, y `by_agent`,
+`by_provider`, `by_key` y `by_day` suman cada uno ese total. Lo que pertenece a toda la
+organización queda fuera. El mes en curso y el mes y el tope de cada agent son nulos, y
+el total no incluye la indexación, los costes directos de los workflows ni los costes
+conservados tras eliminar runs.
+
 Cada fila por agent lleva **tres cifras de coste bajo tres nombres distintos**, que es
 la regla de esta página de principio a fin:
 
@@ -1375,6 +1383,7 @@ anónimo de entrada.
 | `surface` | De dónde vino el run. La superficie `proactive` registra tres tipos de trabajo, y cada uno se puede pedir por separado: `watch_check`, `channel_reply` o `platform_work`. `surface_name` dice cuál de ellos es un run, y en cualquier otro run es su superficie |
 | `source` | `conversation`: lo que se pidió a los agents, también rutinas, workflows y tablas, pero ni evals ni [trabajo de la plataforma](#what-the-dashboards-aggregates-show). `person`: solo la parte que las personas iniciaron ellas mismas, es decir, sin rutinas, vigilancias, runs delegados ni visitas de un widget. `evaluation`: los agents de la organización que responden evals, y un paso de workflow [probado con sus casos](workflows.md#evals-for-a-model-step). `system`: los agents propios de la plataforma, como el juez. `platform_work`: lo que `include_background=false` deja fuera, y también el que espera la decisión de una persona |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
+| `group_id` | Runs de las personas que están **hoy** en un [grupo](departments.md), así que quien salió de él ya no cuenta. La vista **Group** del dashboard cuenta los mismos runs. Un grupo de otra organización no se encuentra |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
 | `started_from`, `started_to` | Inclusive por ambos extremos, porque un selector de rango entrega días enteros |
 | `environment_id` | Runs sobre la versión que fija ese entorno. **Nunca un run delegado:** la versión de un delegado viene de un pin, así que la columna deliberadamente no se escribe nunca en uno, y acotar a `production` descarta cada delegación. Una superficie que incluya delegaciones tiene que decirlo |
@@ -1526,7 +1535,7 @@ fuera de ella manda a la gente a la base de datos.
 | --- | --- |
 | `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` (también `partial`) y el mismo valor por defecto de solo nivel superior. `runs:view` |
 | `GET /approvals/export` | El registro de aprobaciones, los mismos filtros que `GET /approvals`. `approvals:decide` |
-| `GET /spend/export` | El desglose de gasto por agent, la misma ventana que `GET /spend`. `runs:view` |
+| `GET /spend/export` | El desglose de gasto por agent, la misma ventana y `group_id` que `GET /spend`. `runs:view` |
 | `GET /audit/export` | El rastro de auditoría sobre una ventana, CSV o JSONL (`?fmt=`). `audit:read` |
 
 La exportación de auditoría es la única que ofrece además **JSONL**

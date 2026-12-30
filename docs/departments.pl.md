@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "e86584e57c64"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -142,6 +142,10 @@ Strona grupy pokazuje miesiąc na tle limitu i eksportuje go do CSV, wiersz na
 członka i agenta. Karta **Wydatki działów** na dashboardzie pokazuje miesiąc
 każdego działu. Obie wymagają `runs:view`; lider działu może też pobrać jego CSV
 z `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
+
+Ile osoby z działu wydały w innym okresie, według agenta, dostawcy, klucza, osoby albo
+dnia, pokazuje filtr grupy w [**Aktywność → Wydatki**](console.md#activity). Ten sam
+filtr w zakładce **Runy** pokazuje, co te osoby uruchomiły.
 
 ## Jak dział jest obsługiwany { #how-well-its-people-are-answered }
 

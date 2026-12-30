@@ -1,5 +1,5 @@
 ---
-source_sha: "bf7e50998b9f"
+source_sha: "97a4d4a54a4e"
 ---
 
 # Governance { #governance }
@@ -1267,6 +1267,14 @@ limit per agent mierzony względem niej. Miesięczny pułap porównany z kroczą
 siedmioma dniami czyta się jako wykorzystany w 20% w dniu, w którym limit został
 faktycznie osiągnięty.
 
+**`group_id` zawęża to wszystko do jednej [grupy](departments.md)**: do runów osób,
+które są w niej dzisiaj. `window_cost_usd` to wtedy koszt tych runów, ta sama liczba co
+`cost.period_usd` w `GET /stats/usage` dla tej grupy, a `by_agent`, `by_provider`,
+`by_key` i `by_day` sumują się do niej. To, co należy do całej organizacji, jest
+pominięte. Kwota od początku miesiąca oraz miesiąc i limit każdego agenta są równe null,
+a suma nie zawiera indeksowania, bezpośrednich kosztów workflow ani kosztów zachowanych
+po usunięciu runów.
+
 Każdy wiersz per agent niesie **trzy liczby kosztu pod trzema różnymi nazwami**,
 co jest regułą tej strony na całej jej długości:
 
@@ -1372,6 +1380,7 @@ początku.
 | `surface` | Skąd przyszedł run. Powierzchnia `proactive` zapisuje trzy rodzaje pracy i o każdy można zapytać osobno: `watch_check`, `channel_reply` albo `platform_work`. Pole `surface_name` mówi, którym z nich jest run, a w każdym innym runie jest to jego powierzchnia |
 | `source` | `conversation`: to, o co proszono agentów, także rutyny, workflow i tabele, ale bez ewaluacji i bez [pracy platformy](#what-the-dashboards-aggregates-show). `person`: tylko ta część, którą ludzie uruchomili sami, więc bez rutyn, obserwacji, runów zdelegowanych i gości widgetu. `evaluation`: agenci organizacji odpowiadający w ewaluacjach oraz krok workflow [uruchomiony na swoich przypadkach](workflows.md#evals-for-a-model-step). `system`: własni agenci platformy, na przykład sędzia. `platform_work`: to, co pomija `include_background=false`, oraz taka praca, która czeka na decyzję człowieka |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
+| `group_id` | Runy osób, które są w danej [grupie](departments.md) **dzisiaj**, więc kto z niej odszedł, już się nie liczy. Widok **Grupa** na dashboardzie liczy te same runy. Grupa innej organizacji nie zostaje znaleziona |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
 | `started_from`, `started_to` | Włącznie z obiema granicami, bo wybierak zakresu podaje całe dni |
 | `environment_id` | Runy na wersji, którą przypina to środowisko. **Nigdy zdelegowany run:** wersja delegata pochodzi z przypięcia, więc kolumna celowo nigdy nie jest na nim zapisywana, a zawężenie do `production` odrzuca każdą delegację. Powierzchnia, która włącza delegacje, musi to powiedzieć |
@@ -1530,7 +1539,7 @@ nim, odsyła ludzi do bazy danych.
 | --- | --- |
 | `GET /runs/export` | Historia runów, te same filtry co `GET /runs` (także `partial`) i to samo domyślne ograniczenie do najwyższego poziomu. `runs:view` |
 | `GET /approvals/export` | Zapis zatwierdzeń, te same filtry co `GET /approvals`. `approvals:decide` |
-| `GET /spend/export` | Rozbicie wydatków per agent, to samo okno co `GET /spend`. `runs:view` |
+| `GET /spend/export` | Rozbicie wydatków per agent, to samo okno i `group_id` co `GET /spend`. `runs:view` |
 | `GET /audit/export` | Ślad audytowy w oknie czasu, CSV albo JSONL (`?fmt=`). `audit:read` |
 
 Eksport audytu jako jedyny oferuje też **JSONL** (`?fmt=jsonl`), po jednym

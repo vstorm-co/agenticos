@@ -1,5 +1,5 @@
 ---
-source_sha: "e0d5749b6db6"
+source_sha: "e8789746958a"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -361,6 +361,15 @@ Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen
 sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
+
+**Ein Link auf einer Karte öffnet die Runs, die die Karte gezählt hat**, ebenso ihr
+**Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
+Ansicht **Gruppe** dieselbe Gruppe. Eine auf eine Person eingegrenzte Karte öffnet, was
+diese Person selbst gestartet hat. Eine auf einen Agent eingegrenzte öffnet dessen
+ganze Arbeit, also auch, was er für andere Agents getan hat. **Letzte Fehlschläge**
+(Recent failures) zeigt auch Evals und die eigenen Agents der Plattform, ebenso die
+Seite, die sich öffnet. **Ausgaben** (Spend) öffnet **Aktivität → Ausgaben**. Dort lässt
+sich eine Gruppe wählen, aber kein einzelner Agent und keine einzelne Person.
 
 **Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
 haben, und wann sie es zuletzt taten. Ein Name öffnet die Runs, die die Karte gezählt
@@ -1653,6 +1662,15 @@ eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die Oberfläche
 **Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat, trägt den
 Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit der
 Plattform.
+
+Der Filter **Gruppe** grenzt **Runs** und **Ausgaben** auf die Personen ein, die heute
+in einer [Gruppe](departments.md) sind, und bleibt beim Wechsel zwischen den beiden Tabs
+erhalten. Wer in zwei Gruppen ist, zählt in beiden, und wer eine Gruppe verlassen hat,
+zählt in ihr nicht mehr. Die Liste, die Zeile zur Arbeit der Plattform, **CSV
+exportieren** und jede Tabelle unter **Ausgaben** enthalten dann nur die Runs dieser
+Gruppe. Was zur ganzen Organisation gehört, fehlt: der Betrag seit Monatsbeginn, der
+Monat eines Agents gegenüber seinem Budget, die Kosten der Indexierung und der Vergleich
+der Versionen eines Agents. Eine Organisation ohne Gruppen hat diesen Filter nicht.
 
 **Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
