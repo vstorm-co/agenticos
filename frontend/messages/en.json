@@ -4094,7 +4094,6 @@
           "telegram": "Telegram",
           "web": "Web chat",
           "workflow": "Workflow",
-          "proactive": "Proactive",
           "table": "Table",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -6305,7 +6304,7 @@
       },
       "activity-runs": {
         "title": "Run history",
-        "body": "Who ran which agent, what it cost and how it ended. What the platform does for people on its own is left out until you show it. Filter the list, or open a run to see the whole conversation and the tools it called."
+        "body": "Who ran which agent, what it cost and how it ended. What the platform does for people on its own is left out until you show it, and so are watch checks that found nothing. Filter the list, or open a run to see the whole conversation and the tools it called."
       },
       "activity-spend": {
         "title": "Where the money went",
@@ -9917,15 +9916,16 @@
       "openTheRunItCame": "Open the run it came from",
       "openTheTraceInLogfire": "Open the trace in Logfire",
       "peopleNotListed": "{count, plural, =1 {1 more person is not listed} other {# more people are not listed}}",
+      "nothingNew": "Nothing new",
       "platformWork": "Platform work",
-      "platformWorkHint": "Platform work is counted apart from the cost. It is what the platform does for people on its own, such as preparing nightly suggestions, tidying their memory and proposing follow-up questions.",
+      "platformWorkHint": "Platform work is counted apart from the cost. It is what the platform does for people on its own, such as preparing nightly suggestions, tidying their memory and proposing follow-up questions. Watch checks that found nothing count as platform work too.",
       "platformWorkInMonth": "The month under an agent's name includes platform work, because its monthly budget counts that too.",
       "platformWorkLimits": "You can limit it in <link>{tab}</link>.",
-      "platformWorkLeftOutCount": "Platform work is left out: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Show it</toggle>",
-      "platformWorkLeftOut": "Platform work is left out. <toggle>Show it</toggle>",
-      "platformWorkIncluded": "Platform work is included. <toggle>Leave it out</toggle>",
+      "platformWorkLeftOutCount": "Platform work and watch checks that found nothing are left out: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Show them</toggle>",
+      "platformWorkLeftOut": "Platform work and watch checks that found nothing are left out. <toggle>Show them</toggle>",
+      "platformWorkIncluded": "Platform work and watch checks that found nothing are included. <toggle>Leave them out</toggle>",
       "onlyPlatformWork": "Only platform work ran here",
-      "onlyPlatformWorkHint": "This list leaves out what the platform does for people on its own, and nothing else matches.",
+      "onlyPlatformWorkHint": "This list leaves out what the platform does for people on its own and watch checks that found nothing. Nothing else matches.",
       "showPlatformWork": "Show platform work",
       "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window, without platform work.",
       "perPersonDisclosure": "Builders and operators see this list too, not only owners and admins.",
@@ -9938,6 +9938,7 @@
       "personFilter": "Filter by person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
+      "problemsAndPartial": "Problems and partial answers",
       "partialOnly": "Partial answers",
       "wholeOnly": "Completed in full",
       "providerColumn": "Provider",
@@ -10098,7 +10099,8 @@
       "stepApprovalLength": "{count, number} of {max, number} characters",
       "stepApprovalNotYours": "Only the people this step names can decide it.",
       "stepApprovalEdited": "Edited",
-      "surfaceProactive": "Proactive",
+      "surfaceWatchCheck": "Watch check",
+      "surfaceChannelReply": "Channel reply",
       "surfaceTable": "Table",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
@@ -10115,6 +10117,7 @@
       "sourceFilter": "Filter by source",
       "anySource": "Any source",
       "sourceConversations": "Agent work",
+      "sourcePerson": "Started by a person",
       "sourceEvaluation": "Improve and evals",
       "sourceSystem": "System agents",
       "source": {
@@ -33084,8 +33087,6 @@
     "recentEmpty": "Nothing has run on its own yet",
     "recentEmptyHint": "Runs from this agent's routines and watches show here.",
     "routineRun": "Routine run",
-    "watchRun": "Watch check",
-    "channelReply": "Channel reply",
     "issue": {
       "routineStopped": "{name} stopped itself after repeated failures",
       "routineSetup": "{name} needs setting up before it can run",

@@ -31,6 +31,7 @@ from app.api.routes.v1._run_results import run_result
 from app.core.permissions import Perm
 from app.db.models.agent_run import (
     ApprovalStatus,
+    ProactiveWork,
     RunOrder,
     RunRating,
     RunSource,
@@ -90,18 +91,26 @@ async def list_runs(
     include_delegations: bool = Query(
         False, description="Include delegated runs - what one agent itself did"
     ),
-    surface: RunSurface | None = Query(None, description="Where the run came from"),
+    surface: RunSurface | ProactiveWork | None = Query(
+        None,
+        description=(
+            "Where the run came from. `proactive` holds three kinds of work, and "
+            "`watch_check`, `channel_reply` or `platform_work` asks for one of them, as a "
+            "run's `surface_name` says it"
+        ),
+    ),
     exclude_surface: RunSurface | None = Query(
         None, description="Leave out runs from this surface - the eval traffic, say"
     ),
     include_background: bool = Query(
         True,
         description=(
-            "`false` leaves out what the platform does on its own to look after people: "
-            "preparing nightly suggestions, tidying their memory, proposing follow-up "
-            "questions and deciding whether to answer in a watched channel. "
-            "`background_left_out` then says how many runs that was and what they cost. A run "
-            "waiting for somebody's decision is listed either way"
+            "`false` leaves out platform work: what the platform does on its own to look "
+            "after people, which is preparing nightly suggestions, tidying their memory, "
+            "proposing follow-up questions and deciding whether to answer in a watched "
+            "channel, and a watch's checks that found nothing. `background_left_out` then "
+            "says how many runs that was and what they cost. A run waiting for somebody's "
+            "decision is listed either way"
         ),
     ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),
@@ -135,10 +144,14 @@ async def list_runs(
     source: RunSource | None = Query(
         None,
         description=(
-            "`conversation` leaves out evals and what the platform does on its own to look "
-            "after people. `evaluation` is the organization's agents answering evals, "
-            "`system` the platform's own agents at work - the judge, the assistant, the "
-            "knowledge-gap and case helpers"
+            "`conversation` leaves out evals and platform work. `person` is the part of it "
+            "that the person each run names started themselves: a chat, a channel message, an "
+            "API call or a workflow, and never a routine, a watch, a delegated run or a "
+            "widget visitor's, which names its publisher. `evaluation` is the "
+            "organization's agents answering evals, `system` the platform's own agents at "
+            "work - the judge, the assistant, the knowledge-gap and case helpers. "
+            "`platform_work` is what `include_background=false` leaves out, with a run of it "
+            "that waits for somebody's decision"
         ),
     ),
     order_by: RunOrder = Query(
@@ -284,13 +297,13 @@ async def export_runs(
     ),
     parent_run_id: UUID | None = Query(None),
     include_delegations: bool = Query(False),
-    surface: RunSurface | None = Query(None),
+    surface: RunSurface | ProactiveWork | None = Query(None),
     exclude_surface: RunSurface | None = Query(None),
     include_background: bool = Query(
         True,
         description=(
-            "As on `GET /runs`: `false` leaves out what the platform does on its own, "
-            "and the file's name says so"
+            "As on `GET /runs`: `false` leaves out platform work, a watch's checks that "
+            "found nothing included, and the file's name says so"
         ),
     ),
     user_id: UUID | None = Query(None),

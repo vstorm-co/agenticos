@@ -125,9 +125,8 @@ export default function RunsPage() {
   // Not one of the filters: those count on the phone's button and take the blame for an
   // empty list.
   const [background, changeBackground] = useUrlState("background");
-  const platformWorkShown = showsPlatformWork(background, filters.surface);
-  const showPlatformWork = (shown: boolean) =>
-    changeBackground(platformWorkParam(shown, filters.surface));
+  const platformWorkShown = showsPlatformWork(background, filters);
+  const showPlatformWork = (shown: boolean) => changeBackground(platformWorkParam(shown, filters));
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until

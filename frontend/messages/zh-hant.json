@@ -3893,7 +3893,6 @@
           "telegram": "Telegram",
           "web": "網頁聊天",
           "workflow": "工作流",
-          "proactive": "主動觸達",
           "table": "表",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -5890,7 +5889,7 @@
       },
       "activity-runs": {
         "title": "Run 歷史",
-        "body": "誰執行了哪個 agent、花了多少成本、如何結束。平台主動為人們做的事預設隱藏，需要時可以顯示。可以篩選清單，也可以開啟某個 run 檢視完整對話及其呼叫的工具。"
+        "body": "誰執行了哪個 agent、花了多少成本、如何結束。平台主動為人們做的事和沒有新發現的監視檢查預設隱藏，需要時可以顯示。可以篩選清單，也可以開啟某個 run 檢視完整對話及其呼叫的工具。"
       },
       "activity-spend": {
         "title": "錢花在了哪裡",
@@ -9502,15 +9501,16 @@
       "openTheRunItCame": "開啟其來源的 run",
       "openTheTraceInLogfire": "在 Logfire 中開啟追蹤",
       "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "nothingNew": "沒有新發現",
       "platformWork": "平台工作",
-      "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如準備夜間建議、整理他們的記憶和推薦後續問題。",
+      "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如準備夜間建議、整理他們的記憶和推薦後續問題。沒有新發現的監視檢查也算作平台工作。",
       "platformWorkInMonth": "agent 名稱下方的本月金額包含平台工作，因為它的每月 budget 也計入這部分。",
       "platformWorkLimits": "可在 <link>{tab}</link> 中限制它。",
-      "platformWorkLeftOutCount": "已隱藏平台工作：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
-      "platformWorkLeftOut": "已隱藏平台工作。<toggle>顯示</toggle>",
-      "platformWorkIncluded": "已顯示平台工作。<toggle>隱藏</toggle>",
+      "platformWorkLeftOutCount": "已隱藏平台工作和沒有新發現的監視檢查：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
+      "platformWorkLeftOut": "已隱藏平台工作和沒有新發現的監視檢查。<toggle>顯示</toggle>",
+      "platformWorkIncluded": "已顯示平台工作和沒有新發現的監視檢查。<toggle>隱藏</toggle>",
       "onlyPlatformWork": "這裡只有平台工作",
-      "onlyPlatformWorkHint": "此清單不顯示平台主動為人們做的事，也沒有其他符合條件的 run。",
+      "onlyPlatformWorkHint": "此清單不顯示平台主動為人們做的事，也不顯示沒有新發現的監視檢查。沒有其他符合條件的 run。",
       "showPlatformWork": "顯示平台工作",
       "overRunsInWindow": "此時間視窗內共 {count, plural, =0 {沒有 run} =1 {1 個 run} other {# 個 run}}，不含平台工作。",
       "perPersonDisclosure": "除擁有者和管理員外，建置者和維運人員也能看到此列表。",
@@ -9523,6 +9523,7 @@
       "personFilter": "按人員篩選",
       "previousRun": "上一個 run",
       "problemsOnly": "有問題",
+      "problemsAndPartial": "有問題或部分回答",
       "partialOnly": "部分回答",
       "wholeOnly": "完整完成",
       "providerColumn": "Provider",
@@ -9683,7 +9684,8 @@
       "stepApprovalLength": "{count, number} / {max, number} 個字元",
       "stepApprovalNotYours": "只有此步驟指定的人可以決定。",
       "stepApprovalEdited": "已編輯",
-      "surfaceProactive": "主動",
+      "surfaceWatchCheck": "監視檢查",
+      "surfaceChannelReply": "頻道回覆",
       "surfaceTable": "表",
       "standaloneRequest": "模型請求",
       "standaloneResponse": "模型回應",
@@ -9700,6 +9702,7 @@
       "sourceFilter": "按來源篩選",
       "anySource": "任意來源",
       "sourceConversations": "Agent 工作",
+      "sourcePerson": "由人啟動",
       "sourceEvaluation": "改進與評估",
       "sourceSystem": "系統 agent",
       "source": {
@@ -32668,8 +32671,6 @@
     "recentEmpty": "尚無自動執行的內容",
     "recentEmptyHint": "此 agent 的例行任務和監視產生的 run 會顯示在這裡。",
     "routineRun": "例行任務 run",
-    "watchRun": "監視檢查",
-    "channelReply": "頻道回覆",
     "issue": {
       "routineStopped": "{name} 因反覆失敗而自行停止",
       "routineSetup": "{name} 需要先設定才能執行",

@@ -67,6 +67,7 @@ const RUN = {
   agent_version_id: null,
   user_id: null,
   surface: "web",
+  surface_name: "web",
   status: "completed",
   model_label: "claude-sonnet-4-5",
   provider: "anthropic",

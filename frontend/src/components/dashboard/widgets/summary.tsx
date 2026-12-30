@@ -8,6 +8,7 @@ import { AnimatedAmount, AnimatedTally, DeltaChip, Figure } from "@/components/u
 
 import { completedSeries } from "@/lib/run-outcomes";
 import { timelineOf } from "@/lib/dashboard/timeline";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { deltaPercent } from "../format";
 import { FinishedFigure } from "../finished-figure";
 import { WidgetFrame } from "../widget-frame";
@@ -31,13 +32,18 @@ import { UsageBody } from "./usage-body";
  * Outcomes donut two rows down can never print different percentages of the
  * same window.
  */
-export function SummaryWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function SummaryWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.summary");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={cardRunsHref({ period, card: options })}
+      options={options}
+    >
       <UsageBody period={period} emptyKey="summary" loadingVariant="metrics" options={options}>
         {(usage) => {
           const runs = usage.total_runs ?? 0;
@@ -75,6 +81,7 @@ export function SummaryWidget({ title, hint, period, seeAll, options }: Dashboar
                 byStatus={usage.by_status ?? []}
                 partialRuns={usage.partial_runs}
                 period={period}
+                card={options}
                 spark={completedSeries(days)}
               />
               <Figure

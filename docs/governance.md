@@ -624,8 +624,8 @@ starter does not run and does not choose the model: every such run carries the
 [system role](#system-agents) that did the work. Choose the separate proactivity
 model and limits on **Organizations → Members → Proactivity**.
 
-Activity leaves these runs out until you choose **Show it** above its list, or the
-**Proactive** surface. Each one shows its model requests and their costs, and the
+Activity leaves these runs out until you choose **Show them** above its list, or
+**Platform work** under **Source**. Each one shows its model requests and their costs, and the
 recorded exchange including tool results and the final structured answer. Failed
 checks retain the exchange available before the failure. These records require
 `runs:view`, like other Activity records, and do not create conversations in Chat.
@@ -648,9 +648,9 @@ messages their empty chat offers ([Console](console.md#chat)).
 
 Each is one model
 call, on the model the organization chose when it turned this on (there is no
-default: `proactive_model_profile_id` is required), recorded in run history as a
-run from the **proactive** surface and counted against the organization's budget
-like any other. A person can leave themselves out under **Settings → Assistant**.
+default: `proactive_model_profile_id` is required), recorded in run history as
+**Platform work** and counted against the organization's budget like any other run.
+A person can leave themselves out under **Settings → Assistant**.
 
 Every model request such a run makes - the first and any retry - is checked
 against the person's proactivity spending limit, the attributed agent's monthly
@@ -724,8 +724,13 @@ Later publications can remove this access but cannot add accounts, tools or
 attached sources. **Approve current sources again** explicitly refreshes that
 approval. A newly selected primary account does not replace the approved account.
 
-Each look is an ordinary **proactive** run attributed to the actual selected
-agent and version. Its source tools must carry `readOnlyHint`, and a read the
+Each look is an ordinary run attributed to the actual selected agent and version,
+and run history calls it a **Watch check**. A check that found nothing says
+**Nothing new** there and is [platform work](#what-the-dashboards-aggregates-show):
+it does not count as use, but it costs money and counts toward the same budgets and
+limits.
+
+The source tools of a look must carry `readOnlyHint`, and a read the
 agent's MCP binding asks before is left out of the check. The watch preset
 permits only its approved account, knowledge/context, guardrails, planning and
 system reminders; web access, sandbox, executable skills, memory writes and
@@ -1036,7 +1041,7 @@ work included:
 | `GET /runs`                                        | Runs somebody started. `parent_run_id IS NULL`                                                                                                                  |
 | `GET /runs?agent_id=<id>&include_delegations=true` | One agent's own history, delegated runs included, because a delegate's rows are the only record of what it itself did. Activity's `?agent=` asks this, with `include_background=false` until platform work is shown |
 | `GET /runs?parent_run_id=<id>`                     | What that run delegated — the query `agent_runs_parent_run_id_idx` exists for. Takes precedence over `include_delegations`                                      |
-| `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). A run waiting for a person's decision is always listed. `background_left_out` gives the number of runs left out, their cost, and how many of them could not be fully priced. Without the parameter the list includes them, and the field is null |
+| `GET /runs?include_background=false`               | The same list without [platform work](#what-the-dashboards-aggregates-show). A run waiting for a person's decision is always listed. `background_left_out` gives the number of runs left out, their cost, and how many of them could not be fully priced. Without the parameter the list includes them, and the field is null |
 | `GET /runs/<id>`                                   | One run, delegated or not. Where a link from a transcript lands                                                                                                 |
 | `GET /runs/<id>/transcript`                        | That run's turns, in order - what a run detail view renders as steps. Authorized, not owned (below)                                                             |
 
@@ -1092,30 +1097,42 @@ somebody used once.
 **A run counts when an agent worked, whoever set it off.** That is a chat, an API
 call or a channel message, and also a routine, a watch, a table column, a workflow
 step or an agent's automatic reply in a channel. Two kinds of run are left out of
-the counts, the latency and the people. Evals measure an agent, and trying a workflow
-step on its cases measures that step. The platform's background work looks after people
-without being asked: it prepares nightly suggestions, tidies their memory, proposes
-follow-up questions and decides whether a channel wants an answer.
+the counts, the latency and the people:
 
-Both still cost money, so `cost` names every part: `model_usd` for the agents' work,
-`eval_usd`, `authoring_usd`, `background_usd` for the platform's background work, and
+- **Evals** measure an agent, and trying a workflow step on its cases measures that step.
+- **Platform work** is what the platform does for people without being asked: it prepares
+  nightly suggestions, tidies their memory, proposes follow-up questions and decides
+  whether a channel wants an answer. A [watch's](#proactive-work) check that found
+  nothing is platform work too.
+
+A check found nothing when it read its source, answered in full and recorded no new
+finding. A check that failed, gave a partial answer, could not deliver its report or left
+a step to a person stays the agent's work, and so does every check of a watch that reports
+each time. Checks from before this distinction was added were not marked. They count as
+the agent's work, except those that ran on versions 1.15 to 1.49, which count as platform
+work.
+
+Both kinds still cost money, so `cost` names every part: `model_usd` for the agents'
+work, `eval_usd`, `authoring_usd`, `background_usd` for platform work, and
 `ingestion_usd`. They add up to `period_usd`. `previous_period_usd` is the same sum
 for the window before.
 
-**An agent is judged by its own work too.** The platform's background work changes
-neither its status in the chat sidebar nor when it was last active. A failure in that
-work does not mark the agent as needing attention, and
-[Improve](authoring.md#what-it-reads) does not read it. Estimates made from an agent's
-recent runs leave it out. The one exception is a run that waits for a person's decision:
-it always shows, whatever started it.
+**An agent is judged by its own work too.** Platform work changes neither its status in
+the chat sidebar nor when it was last active. A watch's check does show there while it
+runs, because only its end tells whether it found something. A failure in platform work
+does not mark the agent as needing attention, and [Improve](authoring.md#what-it-reads)
+does not read it. Estimates made from an agent's recent runs leave it out. The one
+exception is a run that waits for a person's decision: it always shows, whatever started
+it.
 
 **A person counts as active when they used an agent themselves**: a chat, a channel
 message, an API call or a workflow they started. A routine, a watch, a table column
 or a triggered workflow runs in its owner's name while they are away. It adds to
 their `cost_usd`, but not to `active_users`, their `runs` or their `last_run_at`. A
 workflow that another workflow called does not count as started by a person. Neither
-does an older workflow run whose history was already deleted when this distinction
-was added.
+does a run that one agent delegated to another, nor an older workflow run whose history
+was already deleted when this distinction was added. `GET /runs?source=person` lists
+exactly the runs that count, so a card about one person opens the runs it counted.
 
 `?group_by=user` also gives each person's `background_usd`, which here comes on top of
 their `cost_usd`. Somebody who cost money without using an agent comes last, with
@@ -1128,8 +1145,11 @@ Two aggregates take the other side, and both are asked about one agent:
 
 | Ask                                            | Child rows                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names every published agent without one as forgotten and offers to archive it. Its bars can therefore exceed the run total beside them; nothing sums them |
+| `by_agent` — the adoption card                 | **included**, except on a card about one person, who did not start them. Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names a published agent without one as idle. Its bars can therefore exceed the run total beside them; nothing sums them |
 | `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions                                                                                                                                                  |
+
+That card never names an agent in `agents_on_duty` as idle: somebody's active watch runs
+on it, or it is **AgenticOS**, which the platform records its own work under.
 
 The invariant that survives either way: the outcomes donut's segments still sum
 to `total_runs`, and its `awaiting_approval` segment still counts the same
@@ -1266,8 +1286,8 @@ being deleted and a widget's visitor is anonymous to begin with.
 | Parameter                    |                                                                                                                                                                                                                                                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `status`                     | Comma-separated. `?status=failed,budget_exceeded` is the show-me-the-problems query, and the two are separate statuses precisely so that asking for one is not asking for the other                                                                                                                            |
-| `surface`                    | Where the run came from                                                                                                                                                                                                                                                                                       |
-| `source` | `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `conversation`: the rest, including routines, workflows and tables, but without [the platform's background work](#what-the-dashboards-aggregates-show), even where it waits for a person's decision. No value lists that work: leave `source` out to see it |
+| `surface`                    | Where the run came from. The `proactive` surface records three kinds of work, and each can be asked for on its own: `watch_check`, `channel_reply` or `platform_work`. A run's `surface_name` says which one it is, and for every other run it is the surface |
+| `source` | `conversation`: what agents were asked for, including routines, workflows and tables, but neither evals nor [platform work](#what-the-dashboards-aggregates-show). `person`: only the part that people started themselves, so no routines, watches, delegated runs or visitors of a widget. `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `platform_work`: what `include_background=false` leaves out, and any of it that waits for a person's decision |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
 | `started_from`, `started_to` | Inclusive both ends, because a range picker hands over whole days                                                                                                                                                                                                                                             |
@@ -1301,6 +1321,13 @@ it. They were local state until #768, so the p95 figure was the only number on
 the dashboard that could reach the runs behind it and three cards carried no link
 at all — there was nothing honest to point them at.
 
+A card about one person hands over with `person=<id>&source=person`, because it counts
+only what they started themselves. One about an agent hands over with `agent=<id>`. That
+opens the agent's whole history, so the runs other agents delegated to it are listed too,
+though the card does not count them. `status=attention` is what **Recent failures** lists:
+the runs that failed or were stopped, and the partial answers. It is a choice of the page,
+so ask the API with `status` and `partial=true`.
+
 **Including which tab is open.** `?tab=approvals` and `?tab=spend` open the queue
 and the cost screen; the run history is the default and is never written. Beside
 `?tab=spend`, `?by=provider`, `?by=key` or `?by=person` says how the cost is split. By
@@ -1322,8 +1349,9 @@ was hidden.
 
 **And whether platform work is shown.** On the run history, `?background=show` adds
 [platform work](#what-the-dashboards-aggregates-show) to the list and `?background=hide`
-leaves it out. Without the parameter it is left out, except with `?surface=proactive` or
-`?surface=follow_ups`: those are the surfaces it is recorded under.
+leaves it out. Without the parameter it is left out, unless a filter asks for it:
+`?source=platform_work`, `?surface=follow_ups`, or `?surface=watch_check`, which lists every
+check of a watch.
 
 **Duration is computed in SQL, over the whole narrowed set.**
 
@@ -1459,18 +1487,19 @@ do not have to:
 - **Partial answers.** The runs filters take `partial`, on `GET /runs` and
   `GET /runs/export` alike. `partial=true` adds the completed runs whose answer is
   only partial - or, with no `status`, returns only those. `partial=false` leaves
-  them out. The export has a `partial_reason` column, the last one, blank for a
-  run whose answer is whole.
+  them out. The export has a `partial_reason` column, blank for a run whose answer
+  is whole.
 - **Delegated runs.** The runs export defaults to top-level rows only, exactly as
   the list does, so summing `cost_usd` gives the bill and not double it. The stance
   is in the file, not only here: every row carries a `parent_run_id` column, blank
   for a run somebody started and set for a delegation, so a reader who opts into
   `include_delegations` can see which rows would double-count if summed whole.
 - **Platform work.** With `include_background=false` the file leaves out
-  [the platform's background work](#what-the-dashboards-aggregates-show), so its
+  [platform work](#what-the-dashboards-aggregates-show), so its
   costs add up to less than the bill. Its name says so:
   `runs_without_platform_work_export_<time>.csv`. **Export CSV** in Activity gives this
-  file while the list leaves platform work out.
+  file while the list leaves platform work out. The last two columns, `surface_name` and
+  `found_nothing`, say what each run was and which checks of a watch found nothing.
 - **PII.** Each export ships exactly the identity its tab already shows. The runs
   table shows a `user_id` and no name, so the runs export ships the id alone - a
   CSV of who-ran-what with names resolved is the per-person table decision 3 of the
@@ -2632,8 +2661,8 @@ The figure in that report is the organization's spend over the window - the same
 arithmetic the cap is enforced with, ingestion included and delegated runs counted
 once. A report whose total disagrees with the limit the platform enforces is worse
 than no report, because both numbers look authoritative. The runs and agents it counts
-are the ones the dashboard counts, so eval runs, delegated runs and the platform's
-background work are in the figure but not in the number of runs.
+are the ones the dashboard counts, so eval runs, delegated runs and platform work
+are in the figure but not in the number of runs.
 
 Sending never blocks and never raises into the caller: a run that has already
 ended must not fail again because SMTP was down.
@@ -3079,9 +3108,11 @@ The day's part of the briefing, when Daily briefing & suggestions is on, is
 counted in the database without a model call either: runs by how they ended,
 pending approvals and questions, runs that recorded calls they left for a
 person (`agent_runs.held_back_calls`), and current claims an agent recorded in
-the person's own memory. Such a run went on without the step, so it is told with
+the person's own memory. A watch's check that found nothing is not counted.
+
+A run that left a call for a person went on without the step, so it is told with
 the night as a step skipped, not under what waits for the person: nothing is
-left to approve. It looks at most once in 20 hours, from the time in
+left to approve. The briefing looks at most once in 20 hours, from the time in
 `organization_members.briefed_at`.
 
 

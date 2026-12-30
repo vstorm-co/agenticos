@@ -93,6 +93,43 @@ describe("the people who are using it", () => {
   });
 });
 
+describe("the runs behind a number", () => {
+  const opens = (name: string | RegExp) =>
+    new URL(screen.getByRole("link", { name }).getAttribute("href") ?? "", "http://console.test");
+
+  it.each([[undefined], ["agent-1"]])(
+    "are the ones the person started, on a card for the agent %s",
+    (agentId) => {
+      serve([person("Ada", 4)], 1);
+      renderWidget({ agentId });
+
+      const link = opens(/Ada/);
+      expect(link.pathname).toBe("/runs");
+      expect(Object.fromEntries(link.searchParams)).toEqual({
+        person: "Ada",
+        source: "person",
+        period: "30d",
+        ...(agentId ? { agent: agentId } : {}),
+      });
+    },
+  );
+
+  it("are everybody's own under See all", () => {
+    serve([person("Ada", 4)], 1);
+    renderWidget();
+
+    expect(opens("See all").search).toBe("?source=person&period=30d");
+  });
+
+  it("are one member's at a time on a card for a group, which Activity has no filter for", () => {
+    serve([person("Ada", 4)], 1);
+    renderWidget({ groupId: "group-1" });
+
+    expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
+    expect(opens(/Ada/).search).toBe("?person=Ada&source=person&period=30d");
+  });
+});
+
 describe("what the platform did for people on its own", () => {
   it("stands beside the cost of those it worked for, and nobody else", () => {
     serve([person("Ada", 4, "0.20"), person("Grace", 2)], 2);
@@ -135,10 +172,8 @@ describe("what the platform did for people on its own", () => {
       serve([], 0, { people: 1, cost_usd: "0.10" });
       renderWidget({ [narrowing]: "x1" });
 
-      expect(
-        screen.getByText("1 person did not use an agent, but work for them cost $0.1"),
-      ).toBeInTheDocument();
-      expect(screen.queryByRole("link")).toBeNull();
+      const line = screen.getByText("1 person did not use an agent, but work for them cost $0.1");
+      expect(line.closest("a")).toBeNull();
     },
   );
 

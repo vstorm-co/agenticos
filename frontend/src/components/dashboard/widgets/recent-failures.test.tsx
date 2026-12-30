@@ -114,12 +114,12 @@ describe("the recent failures widget", () => {
     expect(screen.getByRole("link", { name: "Open run" })).toHaveAttribute("href", "/runs?run=r-2");
   });
 
-  it("opens the failed runs of the same period", () => {
+  it("opens the failures and the partial answers of the same period, which it lists", () => {
     renderWidget({ failures: [failure("r-1")] });
 
     expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
       "href",
-      "/runs?status=problems&period=30d",
+      "/runs?status=attention&period=30d",
     );
   });
 

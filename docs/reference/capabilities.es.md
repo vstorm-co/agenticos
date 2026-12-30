@@ -1,5 +1,5 @@
 ---
-source_sha: "eee488dde8c1"
+source_sha: "04e78bc617bb"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3984,7 +3984,7 @@ nunca sustituyen la respuesta por un error.
 
 El run auxiliar es
 [trabajo de la plataforma](../governance.md#what-the-dashboards-aggregates-show):
-Activity lo deja fuera hasta que eliges **Show it** sobre su lista, o la superficie
+Activity lo deja fuera hasta que eliges **Show them** sobre su lista, o la superficie
 **Follow-ups**. Conserva los permisos de lectura de la conversación original y cuenta en
 su coste total, sin marcarla como ocupada ni sustituir su último run principal.
 

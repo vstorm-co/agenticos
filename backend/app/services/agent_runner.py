@@ -6388,6 +6388,7 @@ class AgentRunnerService:
 
             assert watch_receipt is not None
             spec_toolsets = [
+                *spec_toolsets,
                 build_watch_toolset(
                     watch_sources,
                     watch_receipt,
@@ -6395,7 +6396,7 @@ class AgentRunnerService:
                     person_id=ctx.subject_id,
                     watch_id=ctx.routine_id,
                     agent_id=agent.id,
-                )
+                ),
             ]
 
         if personal_mcp is not None:

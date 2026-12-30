@@ -36,7 +36,7 @@ from app.core.platform_tool_policy import (
     UNGATED,
     WAIVABLE,
 )
-from app.db.models.agent_run import RunSurface
+from app.db.models.agent_run import ProactiveWork, RunSurface
 from app.schemas.agent import PlatformToolGroup, QuestionAnswers
 from app.schemas.console_experience import ConsoleExperienceRead, ConsoleExperienceUpdate
 from app.schemas.context import ContextFileCreate, ContextFileUpdate
@@ -1648,11 +1648,12 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         midnight they start at.
 
         Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
-        was the platform's own work rather than the agent's, background_run_count the
-        part of run_count, and background_partial_run_count the part of
-        partial_run_count, the runs with no full price. Subtract them to say what the
-        agent's own runs cost and whether that is a lower bound. A figure missing from
-        a row is zero, and a missing monthly_cap_usd means no cap.
+        was platform work: what the platform did on its own under the agent's name, and
+        checks of a watch that found nothing. background_run_count is the part of
+        run_count, and background_partial_run_count the part of partial_run_count, the
+        runs with no full price. Subtract them to say what the agent's own runs cost and
+        whether that is a lower bound. A figure missing from a row is zero, and a missing
+        monthly_cap_usd means no cap.
         """
         # A long answer is read in parts. Each part asks again and is refused if the answer
         # changed, so the window starts at a moment that every read of the same day shares.
@@ -1683,7 +1684,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         limit: DiscoveryLimit = 10,
         skip: DiscoverySkip = 0,
         status: str | None = None,
-        surface: RunSurface | None = None,
+        surface: RunSurface | ProactiveWork | None = None,
         started_from: AwareDatetime | None = None,
         started_to: AwareDatetime | None = None,
         agent_version_id: UUID | None = None,
@@ -1693,11 +1694,12 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
 
         Filter failures with status (comma-separated API statuses), channel with
         surface, frozen spec with agent_version_id, and dates with timezone-aware
-        started_from/started_to. Historical failures do not establish that the
+        started_from/started_to. A run's surface_name is what the console calls it, and
+        surface takes it too. Historical failures do not establish that the
         currently published version still fails. Use get_run for the recorded error.
-        include_background=false leaves out what the platform does on its own (personal
-        looks, memory upkeep, follow-ups, channel checks), and background_left_out
-        then says how many runs that was and what they cost.
+        include_background=false leaves out platform work (personal looks, memory
+        upkeep, follow-ups, channel checks, and a watch's checks that found nothing),
+        and background_left_out then says how many runs that was and what they cost.
         """
         params: dict[str, str | int] = {"limit": limit, "skip": skip}
         if agent_id is not None:

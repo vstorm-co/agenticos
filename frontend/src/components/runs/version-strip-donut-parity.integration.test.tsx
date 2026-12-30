@@ -55,6 +55,7 @@ const USAGE = {
   timeline: null,
   by_surface: null,
   by_agent: null,
+  agents_on_duty: null,
   by_status: BY_STATUS,
   by_model: null,
   latency_ms: null,

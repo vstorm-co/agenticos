@@ -51,7 +51,7 @@ export function SpendWidget({ title, hint, period, options }: DashboardWidgetPro
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={runsHref({ tab: "spend", period })}
+      seeAll={options?.groupId ? undefined : runsHref({ tab: "spend", period })}
       options={options}
     >
       <UsageBody period={period} emptyKey="spend" isEmpty={costNothing} options={options}>

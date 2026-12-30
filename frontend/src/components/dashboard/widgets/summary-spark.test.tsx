@@ -15,6 +15,7 @@ vi.mock("@/components/ui", async (importOriginal) => ({
   },
 }));
 vi.mock("@/hooks", () => ({
+  usePermissions: () => ({ can: () => true }),
   useUsageStats: () => ({
     usage: {
       total_runs: 40,

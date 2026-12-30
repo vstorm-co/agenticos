@@ -35,6 +35,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, TimestampMixin
 from app.db.models.resource_grant import Visibility
 
+STARTER_SLUG = "agenticos"
+"""The handle of the agent an organization starts with. The platform finds that agent by it
+and records its own work under it, never to select a model."""
+
 
 class AgentStatus(enum.StrEnum):
     """Whether an agent is runnable.

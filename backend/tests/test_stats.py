@@ -55,6 +55,11 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
         monkeypatch.setattr(f"app.services.stats.agent_run_repo.{name}", mock)
         mocks[name] = mock
 
+    mocks["agents_watching"] = AsyncMock(return_value=set())
+    monkeypatch.setattr("app.services.stats.watch_repo.agents_watching", mocks["agents_watching"])
+    mocks["get_by_slug"] = AsyncMock(return_value=None)
+    monkeypatch.setattr("app.services.stats.agent_repo.get_by_slug", mocks["get_by_slug"])
+
     # The per-slice doubles the `window_breakdown` wrapper below composes from.
     # They are the interface a test still sets - a day list, a dimension
     # side-effect, a provider list - now that one query returns all five slices,
@@ -371,6 +376,28 @@ class TestTheComposedAnswer:
         assert result.pending_approvals is None
         repos["count_pending_approval_runs"].assert_not_called()
 
+    async def test_an_agent_in_use_is_named_whatever_ran_in_the_window(self, repos) -> None:
+        watching, starter = sorted([uuid4(), uuid4()])
+        repos["agents_watching"].return_value = {watching}
+        ctx, service = _ctx(), StatsService(MagicMock())
+
+        without = await service.usage(ctx, scope="org")
+        repos["get_by_slug"].return_value = MagicMock(id=starter)
+        everybody = await service.usage(ctx, scope="org", agent_id=uuid4())
+        mine = await service.usage(ctx, scope="own")
+
+        assert without.agents_on_duty == [watching]
+        assert everybody.agents_on_duty == [watching, starter]
+        assert mine.agents_on_duty is None
+        assert repos["agents_watching"].await_count == 2
+        assert all(
+            call.kwargs["organization_id"] == ctx.organization_id
+            for call in (
+                *repos["agents_watching"].await_args_list,
+                *repos["get_by_slug"].await_args_list,
+            )
+        )
+
     async def test_own_scope_carries_the_approvals_count_and_no_member_table(self, repos) -> None:
         repos["count_pending_approval_runs"].return_value = 2
 
@@ -388,7 +415,7 @@ class TestTheComposedAnswer:
 
         def by_dimension(db, *, dimension, **kwargs):
             return {
-                "surface": [("web", 8), ("embed", 2)],
+                "surface": [("web", "web", 8), ("proactive", "watch_check", 2)],
                 "status": [("completed", 9), ("failed", 1)],
                 "model": [("claude-sonnet-5", "anthropic", 7, 0), (None, None, 3, 2)],
             }[dimension]
@@ -399,7 +426,12 @@ class TestTheComposedAnswer:
 
         result = await StatsService(MagicMock()).usage(_ctx())
 
-        assert result.by_surface is not None and result.by_surface[1].surface == "embed"
+        assert result.by_surface is not None
+        assert result.by_surface[1].model_dump() == {
+            "surface": "proactive",
+            "surface_name": "watch_check",
+            "runs": 2,
+        }
         assert result.by_status is not None and result.by_status[1].runs == 1
         assert result.by_model is not None and result.by_model[1].model_label is None
         assert result.by_model[0].provider == "anthropic"

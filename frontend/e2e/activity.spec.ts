@@ -110,6 +110,7 @@ test.describe("Activity", () => {
         agent_version_id: null,
         user_id: null,
         surface: "web",
+        surface_name: "web",
         status: "completed",
         model_label: null,
         provider: null,
@@ -141,14 +142,14 @@ test.describe("Activity", () => {
       await expect(detail).toBeVisible();
       await expect(page).toHaveURL(`/runs?run=${run.id}`);
 
-      await page.getByRole("button", { name: "Show it", exact: true }).click();
+      await page.getByRole("button", { name: "Show them", exact: true }).click();
       await expect(page).toHaveURL(`/runs?run=${run.id}&background=show`);
       if (way === "Back") await page.goBack();
       else await page.getByRole("button", { name: "Close the run detail" }).click();
 
       await expect(detail).toHaveCount(0);
       await expect(page).toHaveURL("/runs?background=show");
-      await expect(page.getByRole("button", { name: "Leave it out", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Leave them out", exact: true })).toBeVisible();
     });
   }
 });

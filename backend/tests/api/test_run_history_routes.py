@@ -25,7 +25,7 @@ from httpx import ASGITransport, AsyncClient
 from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.api import deps
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent_run import AgentRun
+from app.db.models.agent_run import AgentRun, ProactiveWork, RunSource, RunSurface
 from app.main import app
 from app.repositories.agent_run import RunsLeftOut
 from app.schemas.agent_run import RunOriginRead, RunSkillUseRead
@@ -172,10 +172,16 @@ class TestTheFiltersReachTheService:
 
         assert filters.exclude_surface == "eval"
 
-    async def test_the_source_reaches_the_filters_and_an_unknown_one_is_refused(self):
-        filters = await _filters_for("?source=system")
+    @pytest.mark.parametrize("name", [*RunSurface, *ProactiveWork])
+    async def test_a_run_is_found_by_its_surface_and_by_what_it_is_called(self, name: str):
+        """What a run answers as `surface_name` is asked for in the same words."""
+        assert (await _filters_for(f"?surface={name}")).surface == name
 
-        assert filters.source == "system"
+    @pytest.mark.parametrize("source", list(RunSource))
+    async def test_the_source_reaches_the_filters(self, source: RunSource):
+        assert (await _filters_for(f"?source={source}")).source is source
+
+    async def test_an_unknown_source_is_refused(self):
         async with _client(_service()) as client:
             assert (await client.get("/api/v1/runs?source=judges")).status_code == 422
 
@@ -272,6 +278,8 @@ class TestTheDownRatedMarkerReachesTheRow:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="web",
+            surface_name="web",
+            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -314,6 +322,8 @@ class TestTheDownRatedMarkerReachesTheRow:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="eval",
+            surface_name="eval",
+            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -330,6 +340,8 @@ class TestTheDownRatedMarkerReachesTheRow:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="web",
+            surface_name="web",
+            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -400,6 +412,8 @@ class TestTheDetailReadCarriesItsNeighbours:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="web",
+            surface_name="web",
+            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -433,6 +447,8 @@ class TestTheDetailReadCarriesItsNeighbours:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="eval",
+            surface_name="eval",
+            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -480,6 +496,8 @@ class TestARunSaysWhereItsContinuationGoes:
                 organization_id=_ORGANIZATION_ID,
                 agent_id=uuid4(),
                 surface=surface,
+                surface_name=surface,
+                found_nothing=False,
                 status="awaiting_approval",
                 paused_state={"channel_destination": destination},
                 input_tokens=0,

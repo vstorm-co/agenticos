@@ -90,6 +90,12 @@ class SurfaceRatings(BaseSchema):
     """One surface's thumbs: the web chat, Slack, Telegram and the rest (#2084)."""
 
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls the runs these answers came from, as a run's own "
+            "`surface_name`. The `proactive` surface has one row for each name"
+        )
+    )
     likes: int
     dislikes: int
 

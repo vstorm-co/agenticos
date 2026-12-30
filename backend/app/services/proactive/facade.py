@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.agent import STARTER_SLUG
 from app.repositories import member_repo, suggestion_repo
 from app.repositories.member import SweepCandidate
 from app.schemas.user import WorkingHours
@@ -26,10 +27,6 @@ from app.worker.jobs import (
     ThinkForPerson,
     WelcomeMember,
 )
-
-# The starter agent's handle - `_thinker.STARTER_SLUG`, repeated here so queueing
-# stays light (below).
-_STARTER_SLUG = "agenticos"
 
 # From the hour the organization chose, three hours wide: the sweep is hourly,
 # and one that misses a tick still lands. `NightlyLook.due` keeps it to once.
@@ -90,7 +87,7 @@ class ProactiveService:
 
         nightly = NightlyLook(self.db)
         queued = 0
-        for candidate in await member_repo.sweep_candidates(self.db, agent_slug=_STARTER_SLUG):
+        for candidate in await member_repo.sweep_candidates(self.db, agent_slug=STARTER_SLUG):
             if not _its_time(candidate, now):
                 continue
             if not await nightly.due(candidate.organization_id, candidate.user_id, now=now):

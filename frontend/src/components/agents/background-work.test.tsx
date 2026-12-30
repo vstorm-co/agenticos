@@ -13,6 +13,7 @@ const runsBy = vi.fn<(options: { surface?: string; statuses?: string[] }) => Age
 const runQueries = vi.fn();
 /** Platform work of the agent's, which a list leaves out unless it is asked not to. */
 const platformWork = vi.fn<() => AgentRun[]>(() => []);
+const stillLoading = vi.fn<(options: { surface?: string }) => boolean>(() => false);
 
 vi.mock("@/hooks/use-triggers", () => ({ useTriggers: () => ({ triggers: triggers() }) }));
 vi.mock("@/hooks/use-watches", () => ({ useWatches: () => ({ watches: watches() }) }));
@@ -35,7 +36,7 @@ vi.mock("@/hooks/use-runs", () => ({
       runs,
       total: runs.length,
       backgroundLeftOut: leavesOut ? { run_count: platform.length } : null,
-      isLoading: false,
+      isLoading: stillLoading(options),
     };
   },
 }));
@@ -56,6 +57,7 @@ const run = (id: string, overrides: Partial<AgentRun> = {}) =>
     id,
     agent_id: "a1",
     surface: "schedule",
+    surface_name: "schedule",
     status: "completed",
     started_at: new Date(Date.now() - 60_000).toISOString(),
     preview: null,
@@ -104,6 +106,7 @@ describe("BackgroundWork", () => {
     runsBy.mockReset().mockReturnValue([]);
     platformWork.mockReset().mockReturnValue([]);
     runQueries.mockReset();
+    stillLoading.mockReset().mockReturnValue(false);
   });
 
   it("puts what needs attention above the routines and the latest runs below", () => {
@@ -115,7 +118,7 @@ describe("BackgroundWork", () => {
         ? [run("f1", { status: "failed" })]
         : surface === "schedule"
           ? [run("r1", { trigger_id: "t1", preview: "Summarise the inbox" })]
-          : [run("r2", { surface: "proactive" })],
+          : [run("r2", { surface: "proactive", surface_name: "watch_check" })],
     );
 
     render(
@@ -152,14 +155,15 @@ describe("BackgroundWork", () => {
     );
   });
 
-  it("names each run by what started it, not by the surface it was recorded on", () => {
+  it("names each run as the run list does, and a routine's run as what it is", () => {
     runsBy.mockImplementation(({ surface }) =>
-      surface === "proactive"
-        ? [
-            run("watch", { surface: "proactive" }),
-            run("reply", { surface: "proactive", initiated_by_publisher_fallback: true }),
-          ]
-        : [run("deleted-routine", { surface: "schedule", trigger_id: null })],
+      surface === "schedule"
+        ? [run("deleted-routine", { surface: "schedule", trigger_id: null })]
+        : [
+            run("watch", { surface: "proactive", surface_name: "watch_check" }),
+            run("reply", { surface: "proactive", surface_name: "channel_reply" }),
+            run("waiting", { surface: "proactive", surface_name: "platform_work" }),
+          ],
     );
 
     render(<BackgroundWork agentId="a1" canViewRuns />);
@@ -167,7 +171,31 @@ describe("BackgroundWork", () => {
     const row = (id: string) => document.querySelector(`[data-background-run="${id}"]`);
     expect(row("watch")).toHaveTextContent("Watch check");
     expect(row("reply")).toHaveTextContent("Channel reply");
+    expect(row("waiting")).toHaveTextContent("Platform work");
     expect(row("deleted-routine")).toHaveTextContent("Routine run");
+  });
+
+  it("lists every check of a watch once, and says which found nothing", () => {
+    const check = (id: string, overrides: Partial<AgentRun> = {}) =>
+      run(id, { surface: "proactive", surface_name: "watch_check", ...overrides });
+    const found = check("found", { preview: "Two reviews wait for you" });
+    runsBy.mockImplementation(({ surface }) => {
+      if (surface === "proactive") return [found];
+      if (surface === "watch_check") return [check("empty", { found_nothing: true }), found];
+      return [];
+    });
+
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-background-run]")];
+    expect(rows.map((row) => row.dataset.backgroundRun).sort()).toEqual(["empty", "found"]);
+    expect(rows.find((row) => row.dataset.backgroundRun === "empty")).toHaveTextContent(
+      "Nothing new",
+    );
+    expect(rows.find((row) => row.dataset.backgroundRun === "found")).toHaveTextContent(
+      "Two reviews wait for you",
+    );
+    expect(runQueries).toHaveBeenCalledWith("a1", { enabled: true, surface: "watch_check" });
   });
 
   it("lists only the latest few runs", () => {
@@ -200,18 +228,23 @@ describe("BackgroundWork", () => {
   it("asks for no runs and shows none to a reader without runs:view", () => {
     render(<BackgroundWork agentId="a1" canViewRuns={false} />);
 
-    expect(runQueries).toHaveBeenCalledWith("a1", expect.objectContaining({ enabled: false }));
+    const asked = runQueries.mock.calls.map(([, options]) => options.enabled);
+    expect(new Set(asked)).toEqual(new Set([false]));
     expect(screen.queryByText("Recent background runs")).toBeNull();
   });
 
   it.each([
     [
       "nightly suggestions",
-      { surface: "proactive", system_role: "daily_briefing" },
+      { surface: "proactive", surface_name: "platform_work", system_role: "daily_briefing" },
       "Daily briefing",
     ],
-    ["memory upkeep", { surface: "proactive", system_role: "memory_maintenance" }, "Memory maint"],
-    ["follow-up questions", { surface: "follow_ups" }, "Follow-ups"],
+    [
+      "memory upkeep",
+      { surface: "proactive", surface_name: "platform_work", system_role: "memory_maintenance" },
+      "Memory maint",
+    ],
+    ["follow-up questions", { surface: "follow_ups", surface_name: "follow_ups" }, "Follow-ups"],
   ])("says when only platform work ran, and lists it on request: %s", async (_what, work, name) => {
     platformWork.mockReturnValue([run("p1", work)]);
     render(<BackgroundWork agentId="a1" canViewRuns />);
@@ -227,22 +260,30 @@ describe("BackgroundWork", () => {
     expect(document.activeElement).toContainElement(row as HTMLElement);
   });
 
-  it("keeps to the agent's own runs when it has any", () => {
-    runsBy.mockImplementation(({ surface }) => (surface === "schedule" ? [run("r1")] : []));
+  it.each([
+    ["a routine's run", "schedule", {}],
+    ["a watch's check that found nothing", "watch_check", { found_nothing: true }],
+  ])("keeps to the agent's own runs when it has any: %s", (_what, asked, work) => {
+    runsBy.mockImplementation(({ surface }) => (surface === asked ? [run("r1", work)] : []));
     platformWork.mockReturnValue([run("p1", { surface: "follow_ups" })]);
     render(<BackgroundWork agentId="a1" canViewRuns />);
 
     expect(document.querySelectorAll("[data-background-run]")).toHaveLength(1);
     expect(screen.queryByText("Only platform work ran here")).toBeNull();
-    expect(runQueries).toHaveBeenCalledWith(
-      "a1",
-      expect.objectContaining({ surface: "follow_ups", enabled: false }),
-    );
+    const followUps = runQueries.mock.calls.filter(([, query]) => query.surface === "follow_ups");
+    expect(followUps.map(([, query]) => query.enabled)).not.toContain(true);
   });
 
   it("says nothing has run when nothing has", () => {
     render(<BackgroundWork agentId="a1" canViewRuns />);
     expect(screen.getByText("Nothing has run on its own yet")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
+  });
+
+  it("does not say so while the watches' checks are still on their way", () => {
+    stillLoading.mockImplementation(({ surface }) => surface === "watch_check");
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(screen.queryByText("Nothing has run on its own yet")).toBeNull();
   });
 });

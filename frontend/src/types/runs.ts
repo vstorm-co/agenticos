@@ -43,7 +43,7 @@ export interface VoiceChain {
 }
 
 /** Whose work a run was, as Activity's Source filter asks. */
-export type RunSource = "conversation" | "evaluation" | "system";
+export type RunSource = "conversation" | "person" | "evaluation" | "system" | "platform_work";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
@@ -80,6 +80,11 @@ export interface AgentRun {
     handle?: string | null;
   } | null;
   surface: string;
+  /**
+   * What the run is called on screen. Its surface, except for work on the `proactive`
+   * one: `watch_check`, `channel_reply` or `platform_work`.
+   */
+  surface_name: string;
   /** The platform role that did this run when no agent's instructions ran (#2575). */
   system_role?: string | null;
   status: RunStatus;
@@ -103,6 +108,8 @@ export interface AgentRun {
   cost_is_partial: boolean;
   /** Set on a completed run whose answer is only part of what was asked. */
   partial_reason?: PartialReason | null;
+  /** A watch's check that read its source, answered in full and had nothing for anybody. */
+  found_nothing?: boolean;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
   /**

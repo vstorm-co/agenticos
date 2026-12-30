@@ -29,12 +29,14 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    and_,
+    case,
     event,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.core.exceptions import ValidationError
 from app.db.base import Base, TimestampMixin
@@ -177,9 +179,9 @@ class RunKind(enum.StrEnum):
     working because somebody set it up to: a routine, a table column, a workflow.
     `PLATFORM` is what the platform does on its own to look after people, and
     `MEASUREMENT` an eval. The marks on the run refine it - a watch works in the
-    background on the platform's surface and is still an agent's own work - so
-    ask `platform_work` and `own_use` in `app.repositories.agent_run` rather than
-    this mapping.
+    background on the platform's surface, and a check of it that found something is
+    an agent's own work - so ask `platform_work` and `own_use` in
+    `app.repositories.agent_run` rather than this mapping.
     """
 
     USE = "use"
@@ -202,6 +204,19 @@ KIND_OF_SURFACE: dict[RunSurface, RunKind] = {
     RunSurface.EVAL: RunKind.MEASUREMENT,
 }
 """Every surface has a kind: one without would leave its runs out of what people use."""
+
+
+class ProactiveWork(enum.StrEnum):
+    """What a run on the `proactive` surface was: three kinds of work share it.
+
+    `WATCH_CHECK` is an agent's look through somebody's watch, `CHANNEL_REPLY` its own
+    message in a channel it watches, and `PLATFORM_WORK` what the platform did on its
+    own to look after people. A run carries it as `AgentRun.surface_name`.
+    """
+
+    WATCH_CHECK = "watch_check"
+    CHANNEL_REPLY = "channel_reply"
+    PLATFORM_WORK = "platform_work"
 
 
 class RunOrder(enum.StrEnum):
@@ -244,16 +259,21 @@ class RunSource(enum.StrEnum):
     """Whose work a run was, as Activity's Source filter asks.
 
     `CONVERSATION` is what a person, a client, a schedule, a workflow or a table asked
-    an agent for: every run but an eval's and what the platform does on its own to look
-    after people. `EVALUATION` is one of the organization's agents answering an
-    eval case - an eval run, Improve measuring a candidate, or a workflow step tried on
-    its cases. `SYSTEM` is a platform agent (`AgentKind` other than `AGENT`) at work:
-    the judge, the improver, the knowledge-gap classifier and drafter, the case generator.
+    an agent for: every run but an eval's and platform work. `PERSON` is the part of it
+    that the person a run names started themselves, which is what the dashboard counts as
+    their use. `EVALUATION` is one of the organization's agents answering an eval case -
+    an eval run, Improve measuring a candidate, or a workflow step tried on its cases.
+    `SYSTEM` is a platform agent (`AgentKind` other than `AGENT`) at work: the judge, the
+    improver, the knowledge-gap classifier and drafter, the case generator.
+    `PLATFORM_WORK` is what the platform did on its own to look after people and a watch's
+    checks that found nothing, a run that waits for a person's decision included.
     """
 
     CONVERSATION = "conversation"
+    PERSON = "person"
     EVALUATION = "evaluation"
     SYSTEM = "system"
+    PLATFORM_WORK = "platform_work"
 
 
 class PartialReason(enum.StrEnum):
@@ -364,6 +384,15 @@ class AgentRun(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     routine_policy: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    found_nothing: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    """A watch's check that read its source, answered in full and had nothing for anybody.
+
+    Written when the check ends and never worked out later: a finding moves to the
+    newer run that updates it, and would leave the check that made it looking empty.
+    False on every other run, and on a check from before this was kept.
+    """
     # All agents in a handover answer the same prompt. Its own run_id stays
     # attached to the first agent, even when a later one is retried.
     room_prompt_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -495,6 +524,27 @@ class AgentRun(Base, TimestampMixin):
     a cost and a trace, but it is not the starter's work: this says whose it was,
     so Activity can name `memory_maintenance` rather than an agent that never ran,
     and a role's spend is counted apart from a person's own proactivity limit.
+    """
+    surface_name: Mapped[str] = column_property(
+        case(
+            (surface != RunSurface.PROACTIVE.value, surface),
+            (routine_kind == "watch", ProactiveWork.WATCH_CHECK.value),
+            (
+                and_(system_role.is_(None), initiated_by_publisher_fallback.is_(True)),
+                ProactiveWork.CHANNEL_REPLY.value,
+            ),
+            (parent_run_id.is_not(None), ProactiveWork.WATCH_CHECK.value),
+            else_=ProactiveWork.PLATFORM_WORK.value,
+        )
+    )
+    """What the console calls the run where it shows its surface: the surface itself, or
+    on `proactive` which `ProactiveWork` it was.
+
+    A channel reply names the member who turned that on only as a stand-in. The marker
+    says so rather than `exposure_id`, which deleting the channel's binding clears; the
+    check whether to answer at all carries the marker too, and a role. A run delegated
+    by a channel reply keeps the marker, and the platform's own work never delegates, so
+    any other delegated run here came from a watch.
     """
     status: Mapped[str] = mapped_column(
         String(24), nullable=False, default=RunStatus.RUNNING.value, index=True

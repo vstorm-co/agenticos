@@ -138,7 +138,7 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={runsHref({ period, filters: { status: "problems" } })}
+      seeAll={runsHref({ period, filters: { status: "attention" } })}
       options={options}
     >
       {isLoading ? (

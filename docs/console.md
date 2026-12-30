@@ -325,19 +325,26 @@ members, sandboxes - wait in the catalog, one click away under **Customize**:
 
 **Runs on these cards are the work agents did**: chats and API calls, and also
 routines, watches, table columns and workflow steps. Evals are not counted. Neither is
-**platform work**, which the platform does for people on its own, such as preparing
-nightly suggestions, tidying their memory and proposing follow-up questions. Both still
-cost money, so **Spend** names them beside the other parts of the bill. Failed platform
-work is not under recent failures, and it does not mark an agent as needing attention:
-to see it, choose **Show it** in **Activity**. On **Me**, the runs are the ones you
-started yourself, and the cost is everything done in your name.
+**platform work**: what the platform does for people on its own, such as preparing
+nightly suggestions, tidying their memory and proposing follow-up questions, and a
+watch's checks that found nothing. Both still cost money, so **Spend** names them beside
+the other parts of the bill.
+
+Failed platform work is not under recent failures, and it does not mark an agent as
+needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
+are the ones you started yourself, and the cost is everything done in your name.
 
 **Who is using it** lists the people who used an agent themselves, and when each of them
-last did. Under a person's cost it shows what platform work cost for them. A line below
+last did. A name opens the runs it counts: the ones that person started. Under a person's
+cost it shows what platform work cost for them. A line below
 the list counts the people who used no agent but had work done for them, and what that
 work cost. It opens **Activity → Spend → By person**, which names them. The API gives the
 same figures: see
 [what the dashboard's aggregates show](governance.md#what-the-dashboards-aggregates-show).
+
+**Agents: adopted and forgotten** names the published agents that did no work in the
+period. It leaves out an agent that somebody's active watch runs on, and **AgenticOS**,
+which nightly suggestions are recorded under.
 
 **Approval outcomes** waits in the catalog, for whoever may view workflows. It shows how
 people decided the [approval steps](workflows.md#running-a-workflow) the period's
@@ -402,7 +409,7 @@ and recent agents first and searches names and descriptions.
 
 The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle.
 
-Only your own runs count: chats you started, routines and watches you created, and work an agent delegated for you. [Platform work](governance.md#what-the-dashboards-aggregates-show), such as suggesting a follow-up question or tidying your memory, does not make an agent look busy, stopped or recently used. Another person's run of a shared agent shows on the agent's own page, not here.
+Only your own runs count: chats you started, routines and watches you created, and work an agent delegated for you. [Platform work](governance.md#what-the-dashboards-aggregates-show), such as suggesting a follow-up question or tidying your memory, does not make an agent look busy, stopped or recently used. A watch's check shows while it runs, and one that found nothing leaves no trace here afterwards. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
@@ -430,7 +437,7 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. [Platform work](governance.md#what-the-dashboards-aggregates-show) is left out unless it waits for a person's decision. When nothing else ran, the tab says so and **Show platform work** lists it.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is left out unless it waits for a person's decision. When nothing else ran, the tab says so and **Show platform work** lists it.
 
 **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
 
@@ -518,7 +525,8 @@ With **Daily briefing & suggestions** on, the same briefing comes once a day
 even without findings, when there is something to say since the last one:
 
 - **Overnight** - how many of your routines, watches, triggers and schedules
-  finished, failed, or were stopped by a budget.
+  finished, failed, or were stopped by a budget. A watch's check that found nothing
+  is not counted.
 - **Waiting for you** - approvals, questions from agents, and runs that left a
   gated step in their answer for you to finish because nobody could approve it.
 - **New in your memory** - how many things your agents newly remembered about
@@ -1494,22 +1502,27 @@ for the case generator. An agent answering an eval case is labelled **Eval**.
 Beside the label is a link to where that work is read: the Improve session, the
 eval run, the knowledge-gap topic or the dataset.
 
-The **Source** filter narrows the list to **Agent work**, **Improve and
-evals** or **System agents**. It starts on every source, so a link from a draft
-or a session to its run lands on a row the list shows. **Agent work** holds the
-rest, including routines, workflows and tables, but not
-[platform work](governance.md#what-the-dashboards-aggregates-show). No option lists
-platform work: it shows only when no source is chosen.
+The **Source** filter narrows the list to one kind of work. It starts on every source,
+so a link from a draft or a session to its run lands on a row the list shows:
 
-Activity opens without platform work, such as preparing nightly suggestions or proposing
-follow-up questions. If that leaves runs out, a line above the list says how many and
-what they cost: **Show it** adds them, and **Leave it out** hides them again. A `+`
-after the cost means at least that much: some of those runs could not be fully priced.
-The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing the
-filters or changing the period does not change it.
+- **Agent work** - what agents were asked for, including routines, workflows and tables.
+- **Started by a person** - the part of agent work that people started themselves. Choose
+  a person too, and the list holds what the dashboard counts as their use.
+- **Improve and evals** and **System agents** - the evals, and the platform's own agents.
+- **Platform work** - what the platform does for people on its own, and a watch's checks
+  that found nothing. See
+  [what counts as platform work](governance.md#what-the-dashboards-aggregates-show).
 
-A run that waits for a person's decision is always listed. Choosing the **Proactive** or
-**Follow-ups** surface shows platform work too, because that is where it is recorded.
+Activity opens without platform work. If that leaves runs out, a line above the list says
+how many and what they cost: **Show them** adds them, and **Leave them out** hides them
+again. A `+` after the cost means at least that much: some of those runs could not be fully
+priced. The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing
+the filters or changing the period does not change it.
+
+A run that waits for a person's decision is always listed. The **Surface** column calls a
+run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**. Choosing
+the surface **Watch check** shows every check, and one that found nothing says **Nothing
+new**. The surface **Follow-ups** holds platform work alone.
 
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because
@@ -1533,6 +1546,10 @@ chat answer. Hover it for the reason (see
 [run statuses](concepts.md#run)). On the dashboard, **Outcomes** has a
 Partial row for these; the completed shares in the Summary and Activity cards
 count clean completions only.
+
+The **Status** filter lists them alone under **Partial answers**, or beside the runs that
+failed under **Problems and partial answers**. The second is what **Recent failures** on
+the dashboard shows, and what its **See all** opens.
 
 ## What each area is for
 

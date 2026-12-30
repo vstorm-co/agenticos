@@ -1572,7 +1572,15 @@ class TestTheMorningBriefing:
         ran(RunStatus.FAILED)
         ran(RunStatus.LOOP_STOPPED)
         ran(RunStatus.BUDGET_EXCEEDED)
-        # Not the night's: a chat, before the last briefing, a test, someone else's.
+        watch = {
+            "surface": RunSurface.PROACTIVE.value,
+            "routine_kind": "watch",
+            "routine_policy": {},
+        }
+        ran(RunStatus.COMPLETED, routine_origin_id=uuid.uuid4(), **watch)
+        # Not the night's: a watch with nothing new, a chat, before the last briefing, a
+        # test, someone else's.
+        ran(RunStatus.COMPLETED, routine_origin_id=uuid.uuid4(), found_nothing=True, **watch)
         ran(RunStatus.FAILED, surface=RunSurface.WEB.value)
         ran(RunStatus.FAILED, ended_at=since - timedelta(minutes=1))
         ran(RunStatus.FAILED, is_test=True)
@@ -1585,7 +1593,7 @@ class TestTheMorningBriefing:
             db, organization_id=org.id, user_id=person.id, since=since
         )
         assert night == agent_run_repo.Overnight(
-            finished=3, failed=2, budget_stopped=1, held_back=1
+            finished=4, failed=2, budget_stopped=1, held_back=1
         )
         assert (
             await agent_run_repo.count_unanswered_runs(

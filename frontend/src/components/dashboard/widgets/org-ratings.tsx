@@ -58,9 +58,9 @@ function SurfaceSplit({ surfaces }: { surfaces: SurfaceRatings[] }) {
   return (
     <ul className="text-muted-foreground mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
       {surfaces.map((entry) => (
-        <li key={entry.surface}>
+        <li key={entry.surface_name}>
           {t("bySurface", {
-            surface: surfaceLabel(entry.surface, tSurfaces),
+            surface: surfaceLabel(entry.surface_name, tSurfaces),
             percent: Math.round((entry.likes / (entry.likes + entry.dislikes)) * 100),
           })}
         </li>

@@ -34,10 +34,7 @@ describe("the line about platform work", () => {
     rerender(line({ loading: false, leftOut: SOME }));
 
     expect(container.firstElementChild).toBe(place);
-    expect(screen.getByText(/^Platform work is left out: 2 runs/)).toHaveAttribute(
-      "aria-live",
-      "polite",
-    );
+    expect(screen.getByText(/are left out: 2 runs/)).toHaveAttribute("aria-live", "polite");
   });
 
   it("is not there when a list could not be read", () => {

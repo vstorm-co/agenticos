@@ -17,6 +17,7 @@ import type { UsageStats } from "@/types/stats";
 const useUsageStatsMock = vi.fn();
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
+  usePermissions: () => ({ can: () => true }),
 }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-07-07", to: "2026-08-05" };

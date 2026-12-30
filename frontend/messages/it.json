@@ -4094,7 +4094,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proattivo",
           "table": "Tabella",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -6074,7 +6073,7 @@
       },
       "activity-runs": {
         "title": "Cronologia dei run",
-        "body": "Chi ha avviato quale agent, quanto è costato e come si è concluso. Ciò che la piattaforma fa di propria iniziativa per le persone resta escluso finché non scegli di mostrarlo. Filtra l'elenco o apri un run per vedere l'intera conversazione e gli strumenti richiamati."
+        "body": "Chi ha avviato quale agent, quanto è costato e come si è concluso. Ciò che la piattaforma fa di propria iniziativa per le persone resta escluso finché non scegli di mostrarlo, e così anche i controlli del monitoraggio senza novità. Filtra l'elenco o apri un run per vedere l'intera conversazione e gli strumenti richiamati."
       },
       "activity-spend": {
         "title": "Dove sono andati i soldi",
@@ -9686,15 +9685,16 @@
       "openTheRunItCame": "Apri il run di origine",
       "openTheTraceInLogfire": "Apri la traccia in Logfire",
       "peopleNotListed": "{count, plural, =1 {1 altra persona non è elencata} other {Altre # persone non sono elencate}}",
+      "nothingNew": "Nessuna novità",
       "platformWork": "Lavoro della piattaforma",
-      "platformWorkHint": "Il lavoro della piattaforma è conteggiato separatamente dal costo. È ciò che la piattaforma fa di propria iniziativa per le persone: ad esempio prepara suggerimenti notturni, riordina la loro memoria e propone domande di approfondimento.",
+      "platformWorkHint": "Il lavoro della piattaforma è conteggiato separatamente dal costo. È ciò che la piattaforma fa di propria iniziativa per le persone: ad esempio prepara suggerimenti notturni, riordina la loro memoria e propone domande di approfondimento. Ne fanno parte anche i controlli del monitoraggio senza novità.",
       "platformWorkInMonth": "L'importo del mese sotto il nome di un agent include il lavoro della piattaforma, perché anche questo viene conteggiato nel budget mensile dell'agent.",
       "platformWorkLimits": "Puoi limitarlo in <link>{tab}</link>.",
-      "platformWorkLeftOutCount": "Il lavoro della piattaforma è escluso: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Mostralo</toggle>",
-      "platformWorkLeftOut": "Il lavoro della piattaforma è escluso. <toggle>Mostralo</toggle>",
-      "platformWorkIncluded": "Il lavoro della piattaforma è incluso. <toggle>Escludilo</toggle>",
+      "platformWorkLeftOutCount": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono esclusi: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Mostrali</toggle>",
+      "platformWorkLeftOut": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono esclusi. <toggle>Mostrali</toggle>",
+      "platformWorkIncluded": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono inclusi. <toggle>Escludili</toggle>",
       "onlyPlatformWork": "Qui c'è solo il lavoro della piattaforma",
-      "onlyPlatformWorkHint": "Questo elenco esclude ciò che la piattaforma fa di propria iniziativa per le persone, e nessun altro run corrisponde ai filtri.",
+      "onlyPlatformWorkHint": "Questo elenco esclude i controlli del monitoraggio senza novità e ciò che la piattaforma fa di propria iniziativa per le persone. Nessun altro run corrisponde ai filtri.",
       "showPlatformWork": "Mostra il lavoro della piattaforma",
       "overRunsInWindow": "Su {count, plural, =0 {nessun run} =1 {1 run} other {# run}} in questo intervallo, escluso il lavoro della piattaforma.",
       "perPersonDisclosure": "Anche chi crea agent e gli operatori vedono questo elenco, non solo proprietari e amministratori.",
@@ -9707,6 +9707,7 @@
       "personFilter": "Filtra per persona",
       "previousRun": "Run precedente",
       "problemsOnly": "Problemi",
+      "problemsAndPartial": "Problemi e risposte parziali",
       "partialOnly": "Risposte parziali",
       "wholeOnly": "Completate del tutto",
       "providerColumn": "Provider",
@@ -9867,7 +9868,8 @@
       "stepApprovalLength": "{count, number} di {max, number} caratteri",
       "stepApprovalNotYours": "Solo le persone indicate in questo passaggio possono decidere.",
       "stepApprovalEdited": "Modificata",
-      "surfaceProactive": "Proattivo",
+      "surfaceWatchCheck": "Controllo del monitoraggio",
+      "surfaceChannelReply": "Risposta nel canale",
       "surfaceTable": "Tabella",
       "standaloneRequest": "Richiesta al modello",
       "standaloneResponse": "Risposta del modello",
@@ -9884,6 +9886,7 @@
       "sourceFilter": "Filtra per origine",
       "anySource": "Qualsiasi origine",
       "sourceConversations": "Lavoro degli agent",
+      "sourcePerson": "Avviati da una persona",
       "sourceEvaluation": "Miglioramento e valutazioni",
       "sourceSystem": "Agent di sistema",
       "source": {
@@ -32852,8 +32855,6 @@
     "recentEmpty": "Ancora nessuna esecuzione autonoma",
     "recentEmptyHint": "Qui compaiono i run delle routine e dei monitoraggi di questo agent.",
     "routineRun": "Run della routine",
-    "watchRun": "Controllo del monitoraggio",
-    "channelReply": "Risposta nel canale",
     "issue": {
       "routineStopped": "{name} si è interrotta da sola dopo ripetuti errori",
       "routineSetup": "{name} va configurata prima di poter essere eseguita",

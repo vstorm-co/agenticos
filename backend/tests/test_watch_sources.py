@@ -527,12 +527,13 @@ async def test_monitor_reporter_is_not_a_source_write_but_requires_a_successful_
             == "published"
         )
         assert published == [True] and receipt.completed_calls == 1
+        assert receipt.answered_reports == 1
     else:
         with pytest.raises(BadRequestError, match="successfully"):
             await bounded.call_tool(
                 "agenticos_publish_inbox_finding", {}, ctx, tools["agenticos_publish_inbox_finding"]
             )
-        assert not published
+        assert not published and not receipt.answered_reports
 
 
 async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_recover() -> None:
@@ -559,5 +560,7 @@ async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_
     with pytest.raises(RuntimeError, match="delivery failed"):
         await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert receipt.failed_reports and not receipt.failed_requests
+    assert not receipt.answered_reports
     await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert not receipt.failed_reports and receipt.completed_calls == 1
+    assert receipt.answered_reports == 1

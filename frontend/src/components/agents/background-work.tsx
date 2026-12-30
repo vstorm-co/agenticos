@@ -98,6 +98,7 @@ export function BackgroundWork({
     surface: "proactive",
     includeBackground: platformWorkShown ? undefined : false,
   });
+  const checks = useRuns(agentId, { enabled: canViewRuns, surface: "watch_check" });
   const failed = useRuns(agentId, {
     enabled: canViewRuns,
     surface: "schedule",
@@ -108,19 +109,16 @@ export function BackgroundWork({
   const mine = watches.filter((watch) => watch.agent_id === agentId);
   const issues = backgroundIssues(triggers, mine, canViewRuns ? failed.total : 0);
   const routineName = new Map(triggers.map((trigger) => [trigger.id, trigger.name]));
-  const answered = !scheduled.isLoading && !proactive.isLoading;
-  const nothingOfItsOwn = answered && scheduled.runs.length + proactive.runs.length === 0;
+  const answered = !scheduled.isLoading && !proactive.isLoading && !checks.isLoading;
+  const unattended = [...scheduled.runs, ...proactive.runs, ...checks.runs];
   // This surface records nothing but platform work, so it is asked for only once the
   // agent turns out to have no unattended runs of its own.
   const followUps = useRuns(agentId, {
-    enabled: canViewRuns && (platformWorkShown || nothingOfItsOwn),
+    enabled: canViewRuns && (platformWorkShown || (answered && unattended.length === 0)),
     surface: "follow_ups",
   });
-  const runs: AgentRun[] = [
-    ...scheduled.runs,
-    ...proactive.runs,
-    ...(platformWorkShown ? followUps.runs : []),
-  ]
+  if (platformWorkShown) unattended.push(...followUps.runs);
+  const runs: AgentRun[] = [...new Map(unattended.map((run) => [run.id, run])).values()]
     .sort((a, b) => Date.parse(b.started_at ?? "") - Date.parse(a.started_at ?? ""))
     .slice(0, RECENT_BACKGROUND_RUNS);
   const loading = !answered || followUps.isLoading;
@@ -141,11 +139,9 @@ export function BackgroundWork({
   const runName = (run: AgentRun): string => {
     const role = systemRoleLabel(run.system_role, tActivity);
     if (role !== null) return role;
-    if (run.surface === "follow_ups") return surfaceLabel(run.surface, tActivity);
     const routine = run.trigger_id && routineName.get(run.trigger_id);
     if (routine) return routine;
-    if (run.surface !== "proactive") return t("routineRun");
-    return run.initiated_by_publisher_fallback ? t("channelReply") : t("watchRun");
+    return run.surface === "schedule" ? t("routineRun") : surfaceLabel(run.surface_name, tActivity);
   };
 
   return (
@@ -191,7 +187,7 @@ export function BackgroundWork({
               <ListCardEmpty
                 icon={CalendarClock}
                 title={tActivity("onlyPlatformWork")}
-                description={tActivity("onlyPlatformWorkHint")}
+                description={t("recentEmptyHint")}
                 cta={{
                   label: tActivity("showPlatformWork"),
                   onClick: () => {
@@ -219,9 +215,9 @@ export function BackgroundWork({
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{runName(run)}</span>
-                      {run.preview && (
+                      {(run.found_nothing || run.preview) && (
                         <span className="text-muted-foreground block truncate text-xs">
-                          {run.preview}
+                          {run.found_nothing ? tActivity("nothingNew") : run.preview}
                         </span>
                       )}
                     </span>

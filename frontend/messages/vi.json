@@ -4055,7 +4055,6 @@
           "telegram": "Telegram",
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
-          "proactive": "Chủ động",
           "table": "Bảng",
           "whatsapp": "Áp dụng những gì",
           "zalo": "Zalo"
@@ -6266,7 +6265,7 @@
       },
       "activity-runs": {
         "title": "Lịch sử run",
-        "body": "Ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Những việc nền tảng tự làm cho mọi người được ẩn cho đến khi bạn chọn hiện. Hãy lọc danh sách, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
+        "body": "Ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Những việc nền tảng tự làm cho mọi người và các lượt kiểm tra theo dõi không có gì mới được ẩn cho đến khi bạn chọn hiện. Hãy lọc danh sách, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
       },
       "activity-spend": {
         "title": "Tiền đã đi đâu",
@@ -9876,15 +9875,16 @@
       "openTheRunItCame": "Mở run mà nó bắt nguồn",
       "openTheTraceInLogfire": "Mở trace trong Logfire",
       "peopleNotListed": "{count, plural, =1 {Còn 1 người nữa không có trong danh sách} other {Còn # người nữa không có trong danh sách}}",
+      "nothingNew": "Không có gì mới",
       "platformWork": "Công việc của nền tảng",
-      "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo.",
+      "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo. Các lượt kiểm tra theo dõi không có gì mới cũng thuộc loại này.",
       "platformWorkInMonth": "Số tiền trong tháng dưới tên agent bao gồm cả công việc của nền tảng, vì budget hằng tháng của agent cũng tính phần này.",
       "platformWorkLimits": "Bạn có thể giới hạn phần này trong <link>{tab}</link>.",
-      "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
-      "platformWorkLeftOut": "Đã ẩn công việc của nền tảng. <toggle>Hiện</toggle>",
-      "platformWorkIncluded": "Đang hiện công việc của nền tảng. <toggle>Ẩn</toggle>",
+      "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
+      "platformWorkLeftOut": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Hiện</toggle>",
+      "platformWorkIncluded": "Đang hiện công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Ẩn</toggle>",
       "onlyPlatformWork": "Ở đây chỉ có công việc của nền tảng",
-      "onlyPlatformWorkHint": "Danh sách này ẩn những việc nền tảng tự làm cho mọi người và không còn run nào khác phù hợp.",
+      "onlyPlatformWorkHint": "Danh sách này ẩn các lượt kiểm tra theo dõi không có gì mới và những việc nền tảng tự làm cho mọi người. Không còn run nào khác phù hợp.",
       "showPlatformWork": "Hiện công việc của nền tảng",
       "overRunsInWindow": "Trên {count, plural, =0 {0 run} =1 {1 run} other {# run}} trong khoảng này, không tính công việc của nền tảng.",
       "perPersonDisclosure": "Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên.",
@@ -9897,6 +9897,7 @@
       "personFilter": "Lọc theo người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
+      "problemsAndPartial": "Có vấn đề hoặc trả lời một phần",
       "partialOnly": "Câu trả lời một phần",
       "wholeOnly": "Hoàn tất đầy đủ",
       "providerColumn": "Provider",
@@ -10052,7 +10053,8 @@
       "stepApprovalLength": "{count, number} trên {max, number} ký tự",
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
-      "surfaceProactive": "Chủ động",
+      "surfaceWatchCheck": "Lượt kiểm tra theo dõi",
+      "surfaceChannelReply": "Trả lời trong kênh",
       "surfaceTable": "Bảng",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
@@ -10069,6 +10071,7 @@
       "sourceFilter": "Lọc theo nguồn",
       "anySource": "Mọi nguồn",
       "sourceConversations": "Công việc của agent",
+      "sourcePerson": "Do một người bắt đầu",
       "sourceEvaluation": "Cải thiện và đánh giá",
       "sourceSystem": "Agent hệ thống",
       "source": {
@@ -33084,8 +33087,6 @@
     "recentEmpty": "Chưa có gì tự chạy",
     "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
     "routineRun": "Lượt chạy quy trình",
-    "watchRun": "Lượt kiểm tra theo dõi",
-    "channelReply": "Trả lời trong kênh",
     "issue": {
       "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
       "routineSetup": "{name} cần được thiết lập trước khi chạy",
