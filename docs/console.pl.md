@@ -1,5 +1,5 @@
 ---
-source_sha: "e0d5749b6db6"
+source_sha: "7358482ba646"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -329,7 +329,7 @@ możesz otworzyć. Każdy zaczyna od widoku **Ja**:
 
 Briefing wyrównuje tytuły i źródła z akcjami. Discover znajduje się bezpośrednio pod nim. Ostatnie wizualizacje mieszczą obrazy w wyśrodkowanych podglądach. Pytanie przestaje oczekiwać na odpowiedź, gdy serwer rozpoczyna przyjętą kontynuację. Kliknięcie zamykanego toastu usuwa go z krótkim wygaszeniem; komunikaty trwających operacji pozostają widoczne.
 
-Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Dostosuj** (Customize). Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje zgody na narzędzia użytkownika, pytania czekające na odpowiedź w czacie i otwarte propozycje Inbox.
+Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Dostosuj** (Customize). Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje to, co **Inbox** ma dla użytkownika: zgody, o których może zdecydować, pytania bez odpowiedzi i otwarte propozycje. Gdy jego własne uruchomienie czeka na kogoś innego, powitanie mówi o tym osobno.
 
 Widok organizacji pokazuje karty, które odpowiadają danymi, pogrupowane w pasy.
 Reszta - integracje, kanały, rutyny, synchronizacja wiedzy, działy, członkowie,
@@ -427,7 +427,7 @@ Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego kon
 organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
 listy i pozwala wyszukiwać po nazwie i opisie.
 
-Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
 
 Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, które utworzyłeś, oraz praca, którą agent zlecił w twoim imieniu. [Praca platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedź kolejnego pytania albo porządkowanie twojej pamięci, nie sprawia, że agent wygląda na zajętego, zatrzymanego lub ostatnio używanego. Sprawdzenie obserwacji jest widoczne, dopóki trwa, a takie, które nic nie znalazło, nie zostawia tu potem śladu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
@@ -955,8 +955,9 @@ czacie: stoi w kolejce nad kompozytorem i wychodzi, gdy run się skończy.
 Przeciągnij wiadomość w kolejce albo użyj jej strzałek, żeby zmienić kolejność.
 **Wyślij teraz** (Send now) wysyła ją zamiast tego do trwającego zadania - agent czyta ją w
 następnym kroku i zmienia kurs bez zaczynania od nowa, a w rozmowie pojawia się
-tam, gdzie dotarła. Wiadomość z plikami zawsze czeka na odpowiedź. Slack, Telegram
-i Mattermost działają po swojemu, jak opisuje [Kanały](channels.md).
+tam, gdzie dotarła, podpisana nazwą osoby, która ją wysłała. Wiadomość z plikami
+zawsze czeka na odpowiedź. Slack, Telegram i Mattermost działają po swojemu, jak
+opisuje [Kanały](channels.md).
 
 **Wychodzenie w trakcie odpowiedzi.** Nie musisz czekać. Zamknij kartę, wyjdź z
 aplikacji albo otwórz inną rozmowę, a agent dokończy odpowiedź sam: trafi ona do
@@ -1590,9 +1591,9 @@ wszystko** (See all).
 Do źródeł zdarzeń prowadzą też selektory źródeł w rutynach i workflow. Nadal
 obowiązują jawne ustawienia nawigacji dla roli w organizacji oraz ustawienia osobiste.
 
-**Wiedza** (Knowledge) jest domyślnie rozwinięte i zawiera Knowledge bases, Tables, Skills,
+**Wiedza** (Knowledge) jest domyślnie zwinięte i zawiera Knowledge bases, Tables, Skills,
 Context i Documents. Ręczny wybór rozwinięcia lub zwinięcia jest zapamiętywany.
-**Monitorowanie** (Monitoring) grupuje Activity i Background work i jest domyślnie zwinięte.
+**Monitorowanie** (Monitoring) grupuje Activity i Background work i też jest domyślnie zwinięte.
 
 **Połączenia** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) i
 **Organizacja** (Organization: Organizations, Groups) pozostają zwijane i zapamiętują wybór.

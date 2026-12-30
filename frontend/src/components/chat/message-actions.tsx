@@ -277,6 +277,7 @@ export function useMessageActions({
           role: message.role,
           excerpt: replyExcerpt(message.content),
           sender: isUser ? message.sender : undefined,
+          account: isUser ? message.account : undefined,
           agentId: isUser ? undefined : (agent?.id ?? message.agentId),
           agentName: isUser ? undefined : agent?.name,
         });

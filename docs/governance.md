@@ -1083,6 +1083,14 @@ export.
 The comment shown is a **down** rating's, never an up rating's, and the most recent
 when a turn drew more than one objection.
 
+**Each question names who asked it**, from the same data as **Asked by** in the run
+list: the member, the channel account with the note that nobody verified it, or an
+anonymous participant. "You" stands only above the reader's own questions. A read
+with `for_model=true` leaves these names out, because anybody can type any name into
+a channel account. A reader without `members:view` sees no other member's name: that
+question says "Prompt", and a reaction shows how many people left it and names only
+the reader.
+
 ### What the dashboard's aggregates show
 
 `GET /stats/usage` takes the same two sides, and the same default. The composed
@@ -1909,7 +1917,10 @@ Five properties worth knowing:
   saying what to change. What stops is an agent whose operator asked for an
   approval nobody was ever being asked for.
 - **A parked call can name what its ids stand for.** A tool may describe its own
-  call: the table writes give the table's name. A record is never named, because a record's label is the text of
+  call: the table writes give the table's name, and an HTTP files upload gives the name of the file
+  and the address that the agent's settings send it to, as in "Send report.pdf to
+  https://files.example.com/upload". A chat app's message and the desktop app's notification
+  give the same two. A record is never named, because a record's label is the text of
   one of its cells, and the approval keeps it. The names are resolved as the run's
   person when the call parks, so nothing that person may not see is named, and
   are stored on the approval as `context`. The chat card and the Approvals page

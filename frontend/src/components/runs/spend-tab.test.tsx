@@ -252,7 +252,11 @@ describe("the unpriced-runs caveat over the whole window", () => {
 
     render(<Tab />, { wrapper });
 
-    expect(await screen.findByText(/3 runs in this window could not be priced/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        /3 runs in this window could not be priced, so the real amounts may be higher/,
+      ),
+    ).toBeVisible();
   });
 
   it("says nothing when every run in the window was priced", async () => {

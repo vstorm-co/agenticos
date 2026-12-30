@@ -4,9 +4,13 @@ The timeline exists so a reloaded conversation is the one somebody watched. Ever
 test here is a way the two could drift apart again.
 """
 
+from uuid import uuid4
+
 import pytest
 
 from app.services.chat_timeline import TurnTimeline
+
+_NORA = uuid4()
 
 
 class TestAccumulatingOneTurn:
@@ -186,8 +190,8 @@ class TestWhatThePersonAdded:
     def test_it_sits_between_what_came_before_and_after_and_is_not_text(self):
         timeline = TurnTimeline()
         timeline.add_text("Looking at the US numbers. ")
-        timeline.add_steer("use the EU numbers")
-        timeline.add_steer("and round them")
+        timeline.add_steer("use the EU numbers", author=_NORA)
+        timeline.add_steer("and round them", author=_NORA)
         timeline.add_text("Switching to the EU numbers.")
 
         assert [part.type for part in timeline.parts] == ["text", "steer", "steer", "text"]
@@ -195,9 +199,10 @@ class TestWhatThePersonAdded:
 
     def test_a_lone_one_is_still_stored(self):
         timeline = TurnTimeline()
-        timeline.add_steer("stop")
+        timeline.add_steer("stop", author=_NORA)
 
         assert timeline.stored() == timeline.parts
+        assert timeline.parts[0].author_user_id == _NORA
 
 
 def test_file_origin_is_kept_even_for_a_single_part_and_survives_serialization() -> None:
@@ -296,7 +301,7 @@ class TestRewindingAReplacedResponse:
         timeline.next_response()
         mark = timeline.mark()
         timeline.add_text("A draft.")
-        timeline.add_steer("Use metric units.")
+        timeline.add_steer("Use metric units.", author=_NORA)
         timeline.add_text(" More draft.")
 
         timeline.rewind(mark)

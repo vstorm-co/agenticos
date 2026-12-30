@@ -358,7 +358,9 @@ class TestAddingToATurnSomebodyElseAsked:
         note = await self._add(session)
         assert note.await_args is not None
         _, token, owner, text = note.await_args.args
-        assert (token, text) == (self.TOKEN, "Ada Lovelace\nUse euros")
+        added = agent_session._RoomNote.model_validate_json(text)
+        assert (token, added.text) == (self.TOKEN, "Use euros")
+        assert (added.sender.user_id, added.sender.name) == (session.user.id, "Ada\nLovelace")
         assert owner.user_id is None
 
     async def test_outside_the_room_it_goes_nowhere(self) -> None:

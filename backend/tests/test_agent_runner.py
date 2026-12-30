@@ -119,7 +119,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.db.models.agent_exposure import AgentExposure
@@ -129,6 +129,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
+from app.repositories.message_reaction import ReactionRow
 from app.schemas.conversation import HistoryProvenance
 from app.schemas.message_reaction import ReactionGroup
 from app.services.agent_registry import UnpublishedCandidate
@@ -655,8 +656,6 @@ class TestPrepare:
     async def test_web_model_override_requires_model_management(
         self, permission: Perm, overrides: bool
     ) -> None:
-        from app.core.permissions import CUSTOM_ROLE, Scope
-
         ctx = replace(
             _ctx(),
             role=CUSTOM_ROLE,
@@ -8915,6 +8914,42 @@ class TestTranscriptRatings:
         assert user_ratings.await_args.kwargs["user_id"] == ctx.user_id
         # Reactions are marked as the reader's own the way the chat marks them.
         assert reactions.await_args.args[2] == ctx.user_id
+        assert reactions.await_args.kwargs == {"names_others": True}
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_reader_who_may_not_see_members_gets_no_names_of_reactors(self):
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
+        )
+        message_id = uuid.uuid4()
+        rows = [
+            ReactionRow(message_id, user_id, emoji, name, datetime.now(UTC))
+            for user_id, emoji, name in [
+                (uuid.uuid4(), "👍", "Nora Lind"),
+                (ctx.user_id, "👍", "Olive Owner"),
+                (uuid.uuid4(), "🎉", "Nora Lind"),
+            ]
+        ]
+        nothing = AsyncMock(return_value={})
+        _, *ratings = self._patches(nothing, nothing, nothing)
+        with (
+            ratings[0],
+            ratings[1],
+            ratings[2],
+            patch(
+                "app.services.reaction_groups.reaction_repo.rows_for", AsyncMock(return_value=rows)
+            ),
+        ):
+            result = await AgentRunnerService(_db()).transcript_ratings(ctx, [message_id])
+
+        assert result[message_id]["reactions"] == [
+            ReactionGroup(emoji="👍", count=2, mine=True, people=["Olive Owner"]),
+            ReactionGroup(emoji="🎉", count=1, mine=False, people=[]),
+        ]
 
     @pytest.mark.anyio
     async def test_an_empty_page_asks_the_database_nothing(self):

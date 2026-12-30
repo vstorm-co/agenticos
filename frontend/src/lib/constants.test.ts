@@ -1,6 +1,19 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { ROUTES } from "./constants";
+
+/** Every address that a page answers, without the page that says "Page not found". */
+const PAGES = readdirSync("src/app/[locale]", { recursive: true, encoding: "utf8" })
+  .filter((file) => /(^|\/)page\.tsx$/.test(file) && !file.includes("[...missing]"))
+  .map((file) => {
+    const segments = file
+      .split("/")
+      .slice(0, -1)
+      .filter((segment) => !segment.startsWith("("))
+      .map((segment) => (segment.startsWith("[...") ? ".+" : segment.replace(/^\[.+\]$/, "[^/]+")));
+    return new RegExp(`^/${segments.join("/")}$`);
+  });
 
 /**
  * The app's own URLs.
@@ -16,7 +29,7 @@ describe("ROUTES", () => {
     expect(ROUTES.RAG_DETAIL("kb1")).toBe("/rag/kb1");
     expect(ROUTES.ORG_MEMBERS("o1")).toBe("/orgs/o1/members");
     expect(ROUTES.ORG_ROLES("o1")).toBe("/orgs/o1/roles");
-    expect(ROUTES.ORG_SETTINGS("o1")).toBe("/orgs/o1/settings");
+    expect(ROUTES.ORG_SETTINGS("o1")).toBe("/orgs/o1/members?tab=governance");
     expect(ROUTES.WORKFLOW_DETAIL("wf-1")).toBe("/workflows/wf-1");
     expect(ROUTES.WORKFLOW_RUNS("wf-1")).toBe("/workflows/wf-1/runs");
     expect(ROUTES.WORKFLOW_RUN_DETAIL("wf-1", "run-9")).toBe("/workflows/wf-1/runs/run-9");
@@ -37,6 +50,19 @@ describe("ROUTES", () => {
     expect(
       ROUTES.SKILL_IMPROVE_FROM_RUN("s1", "r").startsWith(`${ROUTES.SKILL_DETAIL("s1")}/`),
     ).toBe(true);
+  });
+
+  it("names only addresses that a page answers", () => {
+    const build = (route: string | ((...ids: string[]) => string)) =>
+      typeof route === "string" ? route : route("one", "two");
+
+    const lost = Object.entries(ROUTES).filter(([, route]) => {
+      const [path] = build(route).split("?");
+      return !PAGES.some((page) => page.test(path!));
+    });
+
+    expect(PAGES.length).toBeGreaterThan(50);
+    expect(lost.map(([name]) => name)).toEqual([]);
   });
 
   it("gives every static route an absolute path", () => {

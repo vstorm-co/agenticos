@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useUsageStats } from "@/hooks";
 import { useLocalClock } from "@/hooks/use-local-clock";
-import { useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
+import { runsWaitingOnOthers, useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
 import { useAuthStore } from "@/stores";
 import type { Period } from "@/lib/dashboard/period";
 import { heldFigures } from "@/lib/query-freshness";
@@ -89,9 +89,8 @@ export function MeHeader({
   );
   const runs = usage?.total_runs ?? 0;
   const others = useWaitingOnMe();
-  const waiting = waitingOn(usage?.pending_approvals ?? 0, others).map(([kind, count]) =>
-    t(`waiting.${kind}`, { count }),
-  );
+  const waiting = waitingOn(others).map(([kind, count]) => t(`waiting.${kind}`, { count }));
+  const elsewhere = others.settled ? runsWaitingOnOthers(usage?.pending_approvals ?? 0, others) : 0;
   const bold = (chunks: ReactNode) => <span className="text-foreground font-medium">{chunks}</span>;
   return (
     <DashboardHeader
@@ -104,7 +103,8 @@ export function MeHeader({
                   items: new Intl.ListFormat(locale, { type: "conjunction" }).format(waiting),
                   b: bold,
                 })
-              : others.settled && t("nothingWaiting")}
+              : others.settled && elsewhere === 0 && t("nothingWaiting")}{" "}
+            {elsewhere > 0 && t("runsWaiting", { count: elsewhere })}
           </>
         ) : (
           tPage("views.me.description")
