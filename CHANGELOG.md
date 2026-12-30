@@ -140,6 +140,9 @@ Two things are versioned separately from this file and worth knowing about:
   without a filter. (#4429, #4515)
 - A dashboard card narrowed to one person or one agent opens **Activity**
   narrowed the same way. (#4515)
+- A watch on a built-in account, such as Gmail, Outlook or Slack, puts what it
+  finds in the **Inbox**. Before, its agent had no way to report a finding, so
+  you heard only from a watch set to report each time. (#4514)
 - The card **By version** in **Activity** no longer shows platform work and
   automatic channel replies as a **Deleted version**. Its text now says that it
   covers the chosen period, not "The last 30 days". (#4384, #4386)
