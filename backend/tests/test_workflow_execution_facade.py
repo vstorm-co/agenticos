@@ -1483,9 +1483,7 @@ class TestStopStepAgent:
                     new=AsyncMock(return_value=_workflow(id=run.workflow_id)),
                 ),
                 patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
-                patch(
-                    f"{FACADE_PATH}.can_read_workflow_task", new=AsyncMock(return_value=True)
-                ),
+                patch(f"{FACADE_PATH}.can_read_workflow_task", new=AsyncMock(return_value=True)),
                 patch.object(
                     WorkflowExecutionService, "_may_cancel", AsyncMock(return_value=may_cancel)
                 ),
@@ -1518,9 +1516,7 @@ class TestStopStepAgent:
     )
     async def test_a_step_running_no_agent_has_nothing_to_stop(self, latest):
         with pytest.raises(WorkflowStepNotStoppableError):
-            await self._call(
-                _run_row(), latest=None if latest is None else self._attempt(**latest)
-            )
+            await self._call(_run_row(), latest=None if latest is None else self._attempt(**latest))
         self.written.assert_not_awaited()
 
     @pytest.mark.security

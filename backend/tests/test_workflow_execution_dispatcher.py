@@ -2853,9 +2853,7 @@ class TestAnAgentStopped:
         self, repo, event_log, test_node
     ):
         child = uuid.uuid4()
-        with patch(
-            f"{DISPATCHER_PATH}.cleanup.withdraw_late_wait", new=AsyncMock()
-        ) as withdrawn:
+        with patch(f"{DISPATCHER_PATH}.cleanup.withdraw_late_wait", new=AsyncMock()) as withdrawn:
             _, node_run, attempt = await self._settled(
                 repo, test_node, Waiting(reason="approval", resume_token="t"), waiting=child
             )

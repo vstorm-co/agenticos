@@ -1,6 +1,7 @@
 """A workflow stop reaches the agent its worker is running, and nothing else on that worker."""
 
 import asyncio
+import contextlib
 import uuid
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import asynccontextmanager
@@ -168,10 +169,8 @@ async def test_an_agent_that_swallows_its_cancellation_can_ask_no_model_again(
 
     async def work() -> None:
         signal.stopped.add(dispatch.node_run_id)
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await asyncio.Event().wait()
-        except asyncio.CancelledError:
-            pass
         await check_model_context()
         requests.append("sent")
 
