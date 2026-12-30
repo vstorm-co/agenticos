@@ -1,5 +1,5 @@
 ---
-source_sha: "026d74426bfe"
+source_sha: "091bef5cc2c1"
 ---
 
 # Governance { #governance }
@@ -1426,12 +1426,14 @@ estado local hasta la #768, así que la cifra p95 era el único número del dash
 que podía alcanzar los runs detrás de él y tres tarjetas no llevaban enlace alguno —
 no había nada honesto a lo que apuntarlas.
 
-Una tarjeta sobre una persona cede el paso con `person=<id>&source=person`, porque solo
-cuenta lo que esa persona inició ella misma. Una sobre un agent lo cede con `agent=<id>`.
-Eso abre todo el historial del agent, así que también aparecen los runs que otros agents
-le delegaron, aunque la tarjeta no los cuenta. `status=attention` es la lista de **Recent
-failures**: los runs que fallaron o se detuvieron, y las respuestas parciales. Es una
-opción de la página, así que a la API pídeselo con `status` y `partial=true`.
+Una tarjeta sobre personas cede el paso con `source=person`, porque solo cuenta lo que
+ellas mismas iniciaron, y una sobre una sola persona añade `person=<id>`. Cualquier otra
+tarjeta limitada a un agent lo cede con `agent=<id>&source=conversation`. Eso abre todo
+el trabajo del agent, así que también aparecen los runs que otros agents le delegaron,
+aunque la tarjeta no los cuenta. En la vista **Group** estos enlaces añaden
+`group=<id>`. `status=attention` es la lista de **Recent failures**: los runs que
+fallaron o se detuvieron, y las respuestas parciales. Es una opción de la página, así
+que a la API pídeselo con `status` y `partial=true`.
 
 **Incluida la pestaña que está abierta.** `?tab=approvals` y `?tab=spend` abren la
 cola y la pantalla de coste; el historial de runs es el valor por defecto y nunca se
@@ -1521,9 +1523,9 @@ de ventana que `GET /stats/usage` (mira [Permisos](permissions.md)). Solo recuen
 los comentarios se quedan detrás del detalle del run de arriba.
 
 El número de la pestaña **Runs** de Activity cuenta lo que contiene la lista, con los
-mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un agent,
-eso incluye lo que este hizo como delegado. Los números de **Approvals** y **Spend**
-siguen siendo los de la organización.
+mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un
+agent, eso incluye lo que este hizo como delegado. El número de **Spend** sigue solo el
+periodo y el grupo. El de **Approvals** sigue siendo el de la organización.
 
 **Una delegación huérfana se informa sin su manejador.** `parent_run_id` es
 `ON DELETE SET NULL`, así que borrar al padre deja una fila que correctamente empieza

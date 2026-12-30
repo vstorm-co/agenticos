@@ -104,9 +104,9 @@ Two things are versioned separately from this file and worth knowing about:
 - **Agents its people use most** on a group's page counts only runs that people
   started themselves. (#4384)
 - The number of runs on a group's page and in its exported file leaves out
-  platform work. The cost and the budget are the same as before, because the
-  budget counts that work. The page now says that routines and watches are not
-  in its figures. (#4523)
+  platform work. The cost and the budget are the same as before: of that work,
+  they hold only the cost of proposing follow-up questions. The page now says
+  that routines, watches and most platform work are not in its figures. (#4523)
 - **Last run** in **Who is using it** is now **Last used**: when the person last
   used an agent themselves. **Runs** counts only those runs too, and a name
   opens exactly these runs in **Activity**. A line below the list says how many
@@ -175,12 +175,15 @@ Two things are versioned separately from this file and worth knowing about:
   same period, as the card lists them, and on the **Spend** card it opens
   **Activity → Spend** for that period. Before, all of these opened **Activity**
   without a filter. (#4429, #4515)
-- The links on a dashboard card open the runs that the card counted, so both
-  show the same number: the same period, the same kind of work, and the group,
-  the agent or the person the card is about. Before, **See all** lost the
-  period, the list also held evals and the platform's own agents, and on a
-  group's dashboard the links opened the runs and the bill of the whole
-  organization. (#4513, #4515, #4522)
+- The links on a dashboard card open the runs that the card counted: the same
+  period, the same kind of work, and the same group or person. A card narrowed
+  to one agent opens all of that agent's work, so the list also holds what the
+  agent did for other agents. Before, **See all** lost the period, the list also
+  held evals and the platform's own agents, and on a group's dashboard the links
+  opened the runs of the whole organization. (#4513, #4515, #4522)
+- On the dashboard card **Models behind the runs**, two rows of one model name
+  say which provider each of them ran through. They no longer open **Activity**,
+  because the link listed the runs of both. (#4522)
 - A watch on a built-in account, such as Gmail, Outlook or Slack, puts what it
   finds in the **Inbox**. Before, its agent had no way to report a finding, so
   you heard only from a watch set to report each time. (#4514)
@@ -218,6 +221,10 @@ Two things are versioned separately from this file and worth knowing about:
   happens**, on your own cards under **Me** and in the greeting there. After a
   change of group, the card of a group that ran nothing no longer shows what the
   last group cost. (#4409, #4437, #4495)
+- After a change of a filter on **Runs**, an empty list no longer says that no
+  runs match while the new ones are on their way, and the count of the last list
+  is dimmed. A page of the list that no longer exists gives way to the last one.
+  (#4521)
 - The dates above the table in **Activity → Spend** are right in every time
   zone. Before, one of them could be a day off. (#4421)
 - More places show an agent's own picture or the colour chosen for it:
@@ -234,14 +241,15 @@ Two things are versioned separately from this file and worth knowing about:
 - In **Activity**, the **+** beside the cost of a run or an agent explains
   itself on a tap, with the keyboard and to a screen reader, not only under a
   mouse. It means that part of the cost could not be priced. (#4412)
-- The AgenticOS plugin for Claude Code has a new version, 0.4.0. It had stayed
-  at 0.3.0 since November, and Claude Code replaces an installed plugin only
-  when its version changes, so people who had installed it never got the changes
-  made to it since. To get them, run
-  `claude plugin marketplace update agenticos`, then
-  `claude plugin update agenticos@agenticos`, and restart Claude Code. The
+- The AgenticOS plugin for Claude Code updates again. Its version number had
+  stood at 0.3.0 since November, and Claude Code replaces an installed plugin
+  only when that number changes, so people who had installed it never got the
+  later changes. The plugin no longer has a version number, and every change to
+  it is an update. To get it, run `claude plugin marketplace update agenticos`,
+  then `claude plugin update agenticos@agenticos`, and restart Claude Code. The
   `operating-agenticos` skill now leaves platform work out when it looks for a
-  failed run or compares what agents cost. (#4386, #4494)
+  failed run or compares what agents cost. See
+  [Operate with AI](docs/howto/operate-with-ai.md). (#4386, #4494)
 - The first and the last date under a chart are readable in full on the
   dashboard, in background jobs and in the pass rate of evals. A label with an
   hour lost its first digit, so `12/22` read as `2/22`. (#4417)
@@ -313,9 +321,6 @@ Two things are versioned separately from this file and worth knowing about:
   words. (#4525)
 - An update of AgenticOS no longer changes the edit date of the AgenticOS agent.
   Dates that an earlier update moved stay as they are. (#4471)
-- The AgenticOS plugin for Claude Code updates again. Its version number had not
-  changed since 0.3.0, so nobody received the later changes. See
-  [Operate with AI](docs/howto/operate-with-ai.md). (#4494)
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
@@ -368,8 +373,9 @@ Two things are versioned separately from this file and worth knowing about:
   automatic replies in channels. Before, follow-up suggestions counted for the
   version whose answer they followed, and the rest stood in the row without a
   version. (#4384)
-- `run_count` in `GET /orgs/{org_id}/groups/spend` leaves out platform work, whose
-  cost is still in `spent_usd`. (#4523)
+- `run_count` in `GET /orgs/{org_id}/groups/spend` leaves out platform work.
+  `spent_usd` is the same as before: of that work, it holds only the cost of
+  proposing follow-up questions. (#4523)
 - Each agent in `GET /spend` has the new fields `background_usd`,
   `background_run_count` and `background_partial_run_count`. They are the last
   three columns of its CSV file too. Unlike in `GET /stats/usage`, they are

@@ -1,5 +1,5 @@
 ---
-source_sha: "026d74426bfe"
+source_sha: "091bef5cc2c1"
 ---
 
 # Governance { #governance }
@@ -1510,10 +1510,12 @@ waren sie lokaler State, sodass die p95-Zahl die einzige Zahl auf dem Dashboard
 war, die die Runs dahinter erreichen konnte, und drei Karten überhaupt keinen
 Link trugen — es gab nichts Ehrliches, worauf man sie hätte zeigen lassen können.
 
-Eine Karte zu einer Person übergibt mit `person=<id>&source=person`, weil sie nur zählt,
-was diese Person selbst gestartet hat. Eine Karte zu einem Agent übergibt mit
-`agent=<id>`. Das öffnet die ganze Historie des Agents, deshalb stehen dort auch Runs, die
-andere Agents an ihn delegiert haben, obwohl die Karte sie nicht zählt. `status=attention`
+Eine Karte zu Personen übergibt mit `source=person`, weil sie nur zählt, was diese
+selbst gestartet haben, und eine Karte zu einer einzelnen Person ergänzt `person=<id>`.
+Jede andere Karte, die auf einen Agent eingegrenzt ist, übergibt mit
+`agent=<id>&source=conversation`. Das öffnet die ganze Arbeit des Agents, deshalb stehen
+dort auch Runs, die andere Agents an ihn delegiert haben, obwohl die Karte sie nicht
+zählt. In der Ansicht **Gruppe** ergänzen diese Links `group=<id>`. `status=attention`
 ist die Liste der Karte **Letzte Fehlschläge** (Recent failures): die Runs, die
 fehlschlugen oder gestoppt wurden, und die Teilantworten. Das ist eine Wahl der Seite,
 fragen Sie die API also mit `status` und `partial=true`.
@@ -1619,8 +1621,8 @@ dem Run-Detail oben.
 
 Die Zahl am Tab **Runs** in **Aktivität** zählt, was die Liste enthält: mit denselben
 Filtern und derselben Wahl zur Arbeit der Plattform. Auf einen Agent eingeengt, gehört
-dazu auch, was er als Delegate getan hat. Die Zahlen an **Freigaben** und **Ausgaben**
-bleiben die der Organisation.
+dazu auch, was er als Delegate getan hat. Die Zahl an **Ausgaben** folgt nur dem
+Zeitraum und der Gruppe. Die an **Freigaben** bleibt die der Organisation.
 
 **Eine verwaiste Delegation wird ohne ihr Handle gemeldet.** `parent_run_id` ist
 `ON DELETE SET NULL`, sodass das Löschen des Parents eine Zeile hinterlässt, die

@@ -1,5 +1,5 @@
 ---
-source_sha: "38f4119e590d"
+source_sha: "e29d8af33358"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -362,14 +362,18 @@ sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Akti
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
-**Ein Link auf einer Karte öffnet die Runs, die die Karte gezählt hat**, ebenso ihr
-**Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
+**Ein Link von einer Karte zu Aktivität öffnet die Runs, die die Karte gezählt hat**,
+auch **Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
 Ansicht **Gruppe** dieselbe Gruppe. Eine auf eine Person eingegrenzte Karte öffnet, was
-diese Person selbst gestartet hat. Eine auf einen Agent eingegrenzte öffnet dessen
-ganze Arbeit, also auch, was er für andere Agents getan hat. **Letzte Fehlschläge**
-(Recent failures) zeigt auch Evals und die eigenen Agents der Plattform, ebenso die
-Seite, die sich öffnet. **Ausgaben** (Spend) öffnet **Aktivität → Ausgaben**. Dort lässt
-sich eine Gruppe wählen, aber kein einzelner Agent und keine einzelne Person.
+diese Person selbst gestartet hat. Eine auf einen Agent eingegrenzte öffnet dessen ganze
+Arbeit, also auch, was er für andere Agents getan hat. **Aktive Personen** (Active
+people) und **Wer es nutzt** (Who is using it) öffnen nur, was Personen selbst gestartet
+haben, auch wenn sie auf einen Agent eingegrenzt sind.
+
+**Letzte Fehlschläge** (Recent failures) zeigt auch Evals und die eigenen Agents der
+Plattform, ebenso die Seite, die sich öffnet. **Ausgaben** (Spend) öffnet **Aktivität →
+Ausgaben**. Dort lässt sich eine Gruppe wählen, aber kein einzelner Agent und keine
+einzelne Person.
 
 **Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
 haben, und wann sie es zuletzt taten. Ein Name öffnet die Runs, die die Karte gezählt

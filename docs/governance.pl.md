@@ -1,5 +1,5 @@
 ---
-source_sha: "026d74426bfe"
+source_sha: "091bef5cc2c1"
 ---
 
 # Governance { #governance }
@@ -1278,7 +1278,7 @@ faktycznie osiągnięty.
 **`group_id` zawęża to wszystko do jednej [grupy](departments.md)**: do runów osób,
 które są w niej dzisiaj. `window_cost_usd` to wtedy koszt tych runów, ta sama liczba co
 `cost.period_usd` w `GET /stats/usage` dla tej grupy, a `by_agent`, `by_provider`,
-`by_key` i `by_day` sumują się do niej. To, co należy do całej organizacji, jest
+`by_key` i `by_day`, każde z osobna, sumują się do niej. To, co należy do całej organizacji, jest
 pominięte. Kwota od początku miesiąca oraz miesiąc i limit każdego agenta są równe null,
 a suma nie zawiera indeksowania, bezpośrednich kosztów workflow ani kosztów zachowanych
 po usunięciu runów.
@@ -1423,12 +1423,13 @@ więc liczba p95 była jedyną liczbą na dashboardzie, która potrafiła dosię
 stojących za nią runów, a trzy karty nie niosły żadnego linku — nie było niczego
 uczciwego, na co można by je skierować.
 
-Karta o jednej osobie odsyła z `person=<id>&source=person`, bo liczy tylko to, co ta osoba
-uruchomiła sama. Karta o agencie odsyła z `agent=<id>`. To otwiera całą historię agenta,
-więc na liście są też runy, które zlecili mu inni agenci, choć karta ich nie liczy.
-`status=attention` to lista z karty **Ostatnie niepowodzenia** (Recent failures): runy,
-które się nie udały albo zostały zatrzymane, i odpowiedzi częściowe. To wybór strony, więc
-API pytaj przez `status` i `partial=true`.
+Karta o ludziach odsyła z `source=person`, bo liczy tylko to, co uruchomili sami, a
+karta o jednej osobie dodaje `person=<id>`. Każda inna karta zawężona do agenta odsyła z
+`agent=<id>&source=conversation`. To otwiera całą pracę agenta, więc na liście są też
+runy, które zlecili mu inni agenci, choć karta ich nie liczy. W widoku **Grupa** te
+linki dodają `group=<id>`. `status=attention` to lista z karty **Ostatnie
+niepowodzenia** (Recent failures): runy, które się nie udały albo zostały zatrzymane, i
+odpowiedzi częściowe. To wybór strony, więc API pytaj przez `status` i `partial=true`.
 
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i
@@ -1525,8 +1526,8 @@ komentarze zostają za szczegółami runa, powyżej.
 
 Liczba na zakładce **Runy** w Aktywności mówi, ile runów jest na liście, z tymi samymi
 filtrami i tym samym wyborem dotyczącym pracy platformy. Po zawężeniu do jednego agenta
-obejmuje też to, co zrobił jako delegat. Liczby na zakładkach **Zatwierdzenia** i
-**Wydatki** pozostają liczbami organizacji.
+obejmuje też to, co zrobił jako delegat. Liczba na zakładce **Wydatki** zależy tylko od
+okresu i grupy. Liczba na zakładce **Zatwierdzenia** pozostaje liczbą całej organizacji.
 
 **Osierocona delegacja jest raportowana bez swojego uchwytu.** `parent_run_id` ma
 `ON DELETE SET NULL`, więc usunięcie rodzica zostawia wiersz, który poprawnie

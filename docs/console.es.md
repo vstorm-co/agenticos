@@ -1,5 +1,5 @@
 ---
-source_sha: "38f4119e590d"
+source_sha: "e29d8af33358"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -371,13 +371,16 @@ El trabajo de la plataforma que falla no aparece entre los fallos recientes y no
 un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los
 runs son los que iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
 
-**Un enlace de una tarjeta abre los runs que la tarjeta contó**, y también su **See
-all**: el mismo periodo, el mismo tipo de trabajo y, en la vista **Group**, el mismo
-grupo. Una tarjeta limitada a una persona abre lo que esa persona inició. Una limitada a
-un agent abre todo su trabajo, así que la lista incluye también lo que hizo para otros
-agents. **Recent failures** muestra también evals y los agents propios de la plataforma,
-igual que la página que abre. **Spend** abre **Activity → Spend**, donde se puede elegir
-un grupo, pero no un solo agent ni una sola persona.
+**Un enlace de una tarjeta a Activity abre los runs que la tarjeta contó**, incluido
+**See all**: el mismo periodo, el mismo tipo de trabajo y, en la vista **Group**, el
+mismo grupo. Una tarjeta limitada a una persona abre lo que esa persona inició. Una
+limitada a un agent abre todo su trabajo, así que la lista incluye también lo que hizo
+para otros agents. **Active people** y **Who is using it** abren solo lo que las
+personas iniciaron ellas mismas, también cuando están limitadas a un agent.
+
+**Recent failures** muestra también evals y los agents propios de la plataforma, igual
+que la página que abre. **Spend** abre **Activity → Spend**, donde se puede elegir un
+grupo, pero no un solo agent ni una sola persona.
 
 **Who is using it** muestra las personas que usaron un agent ellas mismas y cuándo lo
 hicieron por última vez. Un nombre abre los runs que contó la tarjeta, es decir, los que

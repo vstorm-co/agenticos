@@ -1338,12 +1338,14 @@ it. They were local state until #768, so the p95 figure was the only number on
 the dashboard that could reach the runs behind it and three cards carried no link
 at all — there was nothing honest to point them at.
 
-A card about one person hands over with `person=<id>&source=person`, because it counts
-only what they started themselves. One about an agent hands over with `agent=<id>`. That
-opens the agent's whole history, so the runs other agents delegated to it are listed too,
-though the card does not count them. `status=attention` is what **Recent failures** lists:
-the runs that failed or were stopped, and the partial answers. It is a choice of the page,
-so ask the API with `status` and `partial=true`.
+A card about people hands over with `source=person`, because it counts only what they
+started themselves, and a card about one person adds `person=<id>`. Any other card
+narrowed to an agent hands over with `agent=<id>&source=conversation`. That opens all of
+the agent's work, so the runs other agents delegated to it are listed too, though the
+card does not count them. On the **Group** view these links add `group=<id>`.
+`status=attention` is what **Recent failures** lists: the runs that failed or were
+stopped, and the partial answers. It is a choice of the page, so ask the API with
+`status` and `partial=true`.
 
 **Including which tab is open.** `?tab=approvals` and `?tab=spend` open the queue
 and the cost screen; the run history is the default and is never written. Beside
@@ -1432,8 +1434,8 @@ run detail above.
 
 The number on Activity's **Runs** tab counts what the list holds, with the same filters
 and the same choice about platform work. Narrowed to one agent, that includes what the
-agent did as a delegate. The numbers on **Approvals** and **Spend** stay the
-organization's.
+agent did as a delegate. The number on **Spend** follows only the period and the group.
+The one on **Approvals** stays the organization's.
 
 **An orphaned delegation is reported without its handle.** `parent_run_id` is
 `ON DELETE SET NULL`, so deleting the parent leaves a row that correctly starts

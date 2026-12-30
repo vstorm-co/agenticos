@@ -1,5 +1,5 @@
 ---
-source_sha: "38f4119e590d"
+source_sha: "e29d8af33358"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -353,12 +353,15 @@ wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**.
 **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
 imieniu.
 
-**Link na karcie otwiera runy, które karta policzyła**, tak samo jak jej **Zobacz
+**Link z karty do Aktywności otwiera runy, które karta policzyła**, także **Zobacz
 wszystko** (See all): ten sam okres, ten sam rodzaj pracy, a w widoku **Grupa** ta sama
 grupa. Karta zawężona do osoby otwiera to, co ta osoba uruchomiła sama. Karta zawężona
 do agenta otwiera całą jego pracę, więc na liście jest też to, co zrobił dla innych
-agentów. **Ostatnie niepowodzenia** (Recent failures) pokazują też ewaluacje i własnych
-agentów platformy, tak samo jak strona, którą otwierają. **Wydatki** (Spend) otwierają
+agentów. **Aktywne osoby** (Active people) i **Kto z tego korzysta** (Who is using it)
+otwierają tylko to, co ludzie uruchomili sami, także po zawężeniu do agenta.
+
+**Ostatnie niepowodzenia** (Recent failures) pokazują też ewaluacje i własnych agentów
+platformy, tak samo jak strona, którą otwierają. **Wydatki** (Spend) otwierają
 **Aktywność → Wydatki**, gdzie można wybrać grupę, ale nie jednego agenta ani jedną
 osobę.
 
