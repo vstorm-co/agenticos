@@ -90,12 +90,12 @@ other one is checked.
 
 A check reads up to 100 answers, 20 to a run of the classifier. Each run is
 checked against the classifier's budget and the organization's before the model
-is called, and is listed in Activity under the person who asked: choose
-**Every surface, evals included** to see it. Every answer read is remembered,
-whatever the verdict, so none is paid for twice. One read as no gap is read
-again only after a new thumbs-down with a comment. A check stops at a run that
-ends without an answer, such as one a spent budget refuses, and keeps what it
-read.
+is called, and is listed in Activity under the person who asked. It shows there
+without a filter, and the source **System agents** narrows the list to runs like it.
+Every answer read is remembered, whatever the verdict, so none is paid for twice.
+One read as no gap is read again only after a new thumbs-down with a comment. A
+check stops at a run that ends without an answer, such as one a spent budget
+refuses, and keeps what it read.
 
 One check of a knowledge base runs at a time, as a background job on Admin ->
 System -> Background jobs: a worker that stops under it leaves the job ended there, never

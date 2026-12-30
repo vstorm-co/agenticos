@@ -129,8 +129,9 @@ class AgentPresence(BaseSchema):
         description="The most demanding state among `runs`; `idle` when none."
     )
     runs: list[PresenceRun] = Field(
-        description="Most demanding first, then newest, one per conversation: several runs "
-        "of one chat are that chat once. At most a handful."
+        description="Most demanding first, then newest: a run waiting on the person comes "
+        "before one waiting on somebody else. One per conversation: several runs of one chat "
+        "are that chat once. At most a handful."
     )
 
 

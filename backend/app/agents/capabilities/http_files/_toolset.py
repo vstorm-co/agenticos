@@ -12,10 +12,13 @@ import httpx2
 from pydantic import Field
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.workspaces import WorkspaceError
-from pydantic_ai_backends.permissions import PermissionChecker
 
-from app.agents.capabilities.http_files._capability import Download, HttpFilesConfig, ProjectFiles
-from app.agents.capabilities.sandbox._permissions import workspace_ruleset
+from app.agents.capabilities.http_files._capability import (
+    Download,
+    HttpFilesConfig,
+    ProjectFiles,
+    allowed_name,
+)
 from app.core.exceptions import AppException
 from app.core.pinned_http import PinnedAsyncClient
 from app.core.sanitize import UrlRefusedError, allowlist_for
@@ -38,18 +41,6 @@ FAILURES = (
     httpx2.HTTPError,
     httpx2.InvalidURL,
 )
-
-
-def _allowed_name(name: str) -> bool:
-    return (
-        bool(name)
-        and name == name.rstrip()
-        and len(name.encode()) <= 200
-        and not name.startswith(".")
-        and not any(c in name for c in "/\\%?#")
-        and name.isprintable()
-        and PermissionChecker(workspace_ruleset()).check_sync("read", "/" + name) == "allow"
-    )
 
 
 async def _receive(
@@ -133,7 +124,7 @@ def build_tools(
             not config.download_folder
             or port is None
             or project_id != port.project_id
-            or not _allowed_name(item.filename)
+            or not allowed_name(item.filename)
         ):
             return "Check the download folder, selected project and filename."
         url = config.download_folder + quote(item.filename, safe="")
@@ -234,7 +225,7 @@ def build_tools(
             not config.upload_url
             or port is None
             or project_id != port.project_id
-            or not _allowed_name(filename)
+            or not allowed_name(filename)
         ):
             return "Check the upload endpoint, selected project and output filename."
         try:

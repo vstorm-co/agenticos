@@ -133,6 +133,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
 - An agent's automatic replies in a channel no longer use up the monthly **Limit
   per person** of the member who turned them on. Before, they could stop that
   member's watches and nightly suggestions. (#4383)

@@ -246,11 +246,7 @@ async def list_runs(
         questions={run_id: link.case_input for run_id, link in links.items()},
     )
     chains = await service.voice_chains(ctx, [run.id for run in items if run.modality == "voice"])
-    channel_runs = [
-        run.id
-        for run in items
-        if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
-    ]
+    channel_runs = [run.id for run in items if run.channel_identity_id is not None]
     askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
     left_out = None
     if not include_background:
@@ -444,9 +440,7 @@ async def get_run(
     down_rated = await service.down_rated_run_ids(ctx, [run.id])
     prev_run_id, next_run_id = await service.neighbor_run_ids(ctx, run)
     askers = (
-        await service.run_chat_askers(ctx, [run.id])
-        if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
-        else {}
+        await service.run_chat_askers(ctx, [run.id]) if run.channel_identity_id is not None else {}
     )
     return AgentRunRead.model_validate(run).model_copy(
         update={
@@ -551,12 +545,18 @@ async def get_run_transcript(
         for_model=for_model,
     )
     ratings = await service.transcript_ratings(ctx, [m.id for m in messages])
+    # A chat account's name is what its owner typed, so a model is not handed one.
+    askers = {} if for_model else await service.transcript_askers(ctx, run, messages)
     return RunTranscript(
         run_id=run.id,
         conversation_id=run.conversation_id,
         items=[
             RunTranscriptMessage.model_validate(m).model_copy(
-                update={**ratings[m.id], **({"reply_to": None} if for_model else {})}
+                update={
+                    **ratings[m.id],
+                    **askers.get(m.id, {}),
+                    **({"reply_to": None} if for_model else {}),
+                }
             )
             for m in messages
         ],

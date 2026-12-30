@@ -90,7 +90,9 @@ and content. YAML and JSON carry small configurations; ZIP moves Context text
 and Skill files into verified archive assets. **Import agent** on the catalog
 reviews the dependencies before creating a new draft. Choose **Create a copy**,
 **Use an existing resource**, or **Skip** for each dependency. Existing resources
-are never overwritten. Skipping a dependency removes its bindings from the draft.
+are never overwritten. Skipping a dependency removes its bindings from the draft,
+except the signing key of a model profile's
+[member assertion](https://vstorm-co.github.io/agenticos/models/#member-assertions): skipping that refuses the import.
 
 Copies currently include Context, exact Skill snapshots and forks, model profiles
 and private disabled MCP configurations. Knowledge bases, sandbox connections and

@@ -12,7 +12,12 @@ import {
   YAxis,
 } from "recharts";
 
-import { CHART_TOOLTIP_CONTENT, CHART_TOOLTIP_ITEM, CHART_TOOLTIP_LABEL } from "@/lib/chart-styles";
+import {
+  CHART_TOOLTIP_CONTENT,
+  CHART_TOOLTIP_ITEM,
+  CHART_TOOLTIP_LABEL,
+  labelMargins,
+} from "@/lib/chart-styles";
 
 import { AREA_FILL_OPACITY, LINE_WIDTH } from "@/lib/dashboard/system";
 
@@ -114,6 +119,11 @@ export function PassRateLinesImpl({ lines }: { lines: PassRateLine[] }) {
   const filled = lines.length === 1 ? lines[0] : undefined;
   const data = rows(lines);
   const axis = axisTicks(data);
+  const margins = labelMargins([...axis.label.values()], {
+    fontSize: 11,
+    left: 36 + 12,
+    right: 12,
+  });
   const dot = (
     props: { cx?: number; cy?: number; payload?: Row },
     line: PassRateLine,
@@ -139,7 +149,7 @@ export function PassRateLinesImpl({ lines }: { lines: PassRateLine[] }) {
   };
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+      <AreaChart data={data} margin={{ top: 8, bottom: 0, ...margins }}>
         <CartesianGrid stroke="oklch(from var(--color-foreground) l c h / 0.06)" vertical={false} />
         <XAxis
           dataKey="index"

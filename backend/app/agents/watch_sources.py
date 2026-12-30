@@ -74,7 +74,8 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
                 self.receipt.failed_reports.add(request)
                 raise
             self.receipt.failed_reports.discard(request)
-            self.receipt.answered_reports += 1
+            if not _refused(result):
+                self.receipt.answered_reports += 1
             return result
         if needs_approval(tool.tool_def, "writes"):
             raise AuthorizationError(message="A watch cannot mutate its source.")
@@ -90,6 +91,11 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
         self.receipt.failed_requests.discard(request)
         self.receipt.completed_calls += 1
         return result
+
+
+def _refused(result: object) -> bool:
+    """Whether the platform answered a report with its readable refusal, storing nothing."""
+    return isinstance(result, dict) and isinstance(result.get("error"), dict)
 
 
 def _reporter(tool: ToolDefinition) -> bool:

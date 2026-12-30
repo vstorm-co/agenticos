@@ -1,5 +1,5 @@
 ---
-source_sha: "177844a9919d"
+source_sha: "655d733180e5"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2761,7 +2761,7 @@ angielsku.
 
     Polecenia slash i polecenia kontekstowe Discorda również korzystają z trwałej kolejki. Dane odroczonej odpowiedzi są szyfrowane sejfem organizacji, rotowane razem z uchwytami załączników i odtwarzane tylko na czas routingu. Zamówione pliki odpowiedzi są zapisywane z limitem i retencją plików generowanych organizacji przed zatwierdzeniem końcowej migawki, więc odzyskanie nie powtarza narzędzi. Pusta odpowiedź końcowa używa komunikatu statusu zamiast wewnętrznego błędu. Żądanie zatrzymania jest zatwierdzane przed potwierdzeniem i wybiera trwające zadanie główne nadawcy przed nowszym zakończonym pytaniem pobocznym. Import wątku pomija pytania `/btw`.
 
-- **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
+- **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Czat i run w sekcji **Aktywność** pokazują dopisek tam, gdzie agent go przeczytał, z nazwą członka organizacji albo konta w komunikatorze, z którego przyszedł. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
 
 - **Przycisk, który wznawia run, czeka na swoją kolej.** Naciśnięcie Approve, Reject lub odpowiedzi jest potwierdzane od razu, a run wznawia się w tej samej kolejce co wiadomości wątku: po turze, która już tam trwa, i przed wiadomościami wysłanymi w trakcie wznowienia, które czekają, zamiast dostać odmowę z powodu zajętego obszaru roboczego rozmowy. Zaznaczenie opcji w pytaniu wielokrotnego wyboru niczego nie wznawia i jest przyjmowane natychmiast. Run odrzucony w trakcie przygotowania jest od razu zapisywany jako nieudany, więc nie blokuje następnej tury wątku.
 
@@ -2990,6 +2990,12 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     więc pokój czyta się jak pokój, a nie jak jedna osoba mówiąca do siebie. To
     powiązanie założone potem stawia wcześniejszy wątek komuś przed oczami, bez
     uzupełniania wstecz: tura wskazuje konto czatowe, a konto zyskuje osobę.
+
+    **Czat podpisuje każdą wiadomość jej autorem.** Członka nazywa tam, gdzie
+    zapisał go run, a przy wpisie, na który nie odpowiedział żaden run, gdy konto
+    jest powiązane z aktywnym członkiem organizacji. Każde inne konto zachowuje
+    nazwę wpisaną przez jego właściciela, z dopiskiem **Niezweryfikowany**. „Ty”
+    stoi tylko nad twoimi własnymi wiadomościami.
 
     **Lista `/chat` domyślnie pomija wątki z kanałów.** `GET /conversations` przyjmuje `hide_channels`, domyślnie prawdę, więc pasek boczny nie zapełnia się wątkami, w których odpowiada bot; nadal otwierają się z linku, a `hide_channels=false` znów je wylistuje.
 

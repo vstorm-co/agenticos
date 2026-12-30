@@ -17,14 +17,21 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_pin import AgentPin
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import (
+    AgentRun,
+    ApprovalStatus,
+    RunStatus,
+    RunSurface,
+    ToolApproval,
+)
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
-from app.repositories import agent_presence_repo, agent_run_repo
+from app.repositories import agent_presence_repo, agent_run_repo, organization_repo
+from app.repositories.agent_presence import PendingCallKind
 from app.services.agent_presence import AgentPresenceService
 from app.services.authz import PrincipalService
 
@@ -172,6 +179,50 @@ async def test_room_departure_hides_active_views_and_conversation_links(db: Asyn
     assert await visible() == []
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("closed_by", ["leaving the room", "switching rooms off"])
+async def test_a_chat_that_quotes_a_room_leaves_every_list_with_the_room(
+    db: AsyncSession, closed_by: str
+) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent = await _agent(db, org)
+    room, chat = await _chat(db, org, person), await _chat(db, org, person)
+    room.kind, room.visibility = "room", "private"
+    seat = ConversationMember(organization_id=org.id, conversation_id=room.id, user_id=person.id)
+    db.add(seat)
+    run = await _run(db, org, agent, person, status=RunStatus.RUNNING, chat=chat)
+    run.source_room_ids = [room.id]
+    await db.flush()
+
+    async def listed() -> tuple[list[uuid.UUID], list[uuid.UUID], dict, dict]:
+        whose = {"organization_id": org.id, "user_id": person.id}
+        since = datetime.now(UTC) - timedelta(days=14)
+        rows = await agent_presence_repo.presence_runs(
+            db, **whose, active=ACTIVE, ended=ENDED, ended_since=since, limit=5
+        )
+        return (
+            [row.run.id for row in rows],
+            await agent_presence_repo.recent_agent_ids(db, **whose, since=since, limit=5),
+            await agent_presence_repo.last_conversations(db, **whose, agent_ids=[agent.id]),
+            await agent_presence_repo.last_active(db, **whose, agent_ids=[agent.id]),
+        )
+
+    assert await listed() == (
+        [run.id],
+        [agent.id],
+        {agent.id: chat.id},
+        {agent.id: run.created_at},
+    )
+    if closed_by == "leaving the room":
+        await db.delete(seat)
+        await db.flush()
+    else:
+        await organization_repo.set_rooms_enabled(db, org, enabled=False)
+
+    assert await listed() == ([], [], {}, {})
+
+
 async def test_only_the_persons_own_runs_worth_showing_come_back(db: AsyncSession) -> None:
     person = await _person(db)
     other = await _person(db)
@@ -262,6 +313,49 @@ async def test_a_waiting_run_outlasts_newer_runs_that_have_ended(db: AsyncSessio
 
     assert rows[0].run.id == parked.id
     assert len(rows) == 2
+
+
+async def test_only_calls_still_undecided_say_who_a_run_waits_for(db: AsyncSession) -> None:
+    person = await _person(db)
+    org, elsewhere = await _org(db, person), await _org(db, person)
+    agent = await _agent(db, org)
+    runs = [
+        await _run(db, org, agent, person, status=RunStatus.AWAITING_APPROVAL) for _ in range(3)
+    ]
+
+    def call(run: AgentRun, status: ApprovalStatus, *, own: bool) -> ToolApproval:
+        return ToolApproval(
+            organization_id=org.id,
+            run_id=run.id,
+            agent_id=agent.id,
+            tool_id="send_email",
+            tool_args={},
+            status=status.value,
+            always_asks=own,
+            platform_call=own,
+        )
+
+    db.add_all(
+        [
+            call(runs[0], ApprovalStatus.PENDING, own=False),
+            call(runs[0], ApprovalStatus.PENDING, own=False),
+            call(runs[0], ApprovalStatus.APPROVED, own=True),
+            call(runs[1], ApprovalStatus.PENDING, own=True),
+            call(runs[2], ApprovalStatus.PENDING, own=True),
+        ]
+    )
+    await db.flush()
+    asked = [runs[0].id, runs[1].id]
+
+    kinds = await agent_presence_repo.pending_call_kinds(db, organization_id=org.id, run_ids=asked)
+
+    assert sorted(kinds, key=lambda kind: kind.always_asks) == [
+        PendingCallKind(run_id=runs[0].id, always_asks=False, platform_call=False),
+        PendingCallKind(run_id=runs[1].id, always_asks=True, platform_call=True),
+    ]
+    assert not await agent_presence_repo.pending_call_kinds(
+        db, organization_id=elsewhere.id, run_ids=asked
+    )
 
 
 async def test_a_run_in_a_project_chat_names_the_project(db: AsyncSession) -> None:

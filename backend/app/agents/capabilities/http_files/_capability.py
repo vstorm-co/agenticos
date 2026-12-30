@@ -1,12 +1,15 @@
 """Author-selected endpoints and the file operations supplied by the current run."""
 
-from collections.abc import Mapping
+import unicodedata
+from collections.abc import Iterable, Mapping
 from typing import BinaryIO, Literal, Protocol, runtime_checkable
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic_ai_backends.permissions import PermissionChecker
 
+from app.agents.capabilities.sandbox._permissions import workspace_ruleset
 from app.services.workspace_upload import WorkspaceChunk
 
 
@@ -55,13 +58,57 @@ class HttpFilesConfig(BaseModel):
         return value
 
 
+_NAME_COLUMNS = 20
+"""How much of a file name the approval sentence quotes: with more, a phone's two lines
+end before the address that follows the name."""
+
+
+def allowed_name(name: str) -> bool:
+    """Whether the tools take `name`: one plain file the workspace lets an agent read."""
+    return (
+        bool(name)
+        and name == name.rstrip()
+        and len(name.encode()) <= 200
+        and not name.startswith(".")
+        and not any(c in name for c in "/\\%?#")
+        and name.isprintable()
+        and PermissionChecker(workspace_ruleset()).check_sync("read", "/" + name) == "allow"
+    )
+
+
+def _leading(chars: Iterable[str], columns: int) -> str:
+    """The first of `chars` that fit in `columns`. An East Asian wide one takes two."""
+    kept = ""
+    for char in chars:
+        columns -= 2 if unicodedata.east_asian_width(char) in "WF" else 1
+        if columns < 0:
+            break
+        kept += char
+    return kept
+
+
+def _short_name(name: str) -> str:
+    """`name`, or its start and its end where it is long: the end says what kind of file it is."""
+    if _leading(name, _NAME_COLUMNS) == name:
+        return name
+    half = _NAME_COLUMNS // 2
+    return f"{_leading(name, half)}…{_leading(reversed(name), half)[::-1]}"
+
+
 async def describe_upload(
-    _deps: object, _args: Mapping[str, object], config: BaseModel | None
+    _deps: object, args: Mapping[str, object], config: BaseModel | None
 ) -> dict[str, str] | None:
-    """Show the configured endpoint on the approval card without query parameters."""
-    if isinstance(config, HttpFilesConfig) and config.upload_url:
-        return {"destination": config.upload_url.partition("?")[0]}
-    return None
+    """Which file goes to which address, for the approval: the address without its query.
+
+    A name the tool refuses is left out, so no sentence is built around it.
+    """
+    if not isinstance(config, HttpFilesConfig) or not config.upload_url:
+        return None
+    described = {"destination": config.upload_url.partition("?")[0]}
+    name = args.get("filename")
+    if isinstance(name, str) and allowed_name(name):
+        described["file"] = _short_name(name)
+    return described
 
 
 @runtime_checkable

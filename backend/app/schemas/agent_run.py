@@ -85,7 +85,10 @@ class AgentRunRead(BaseSchema):
     )
     asked_in_chat: ChatAskerRead | None = Field(
         default=None,
-        description="The unverified channel account that asked when the run used publisher authority",
+        description=(
+            "The unverified channel account that asked, when the run used publisher "
+            "authority or ran as its agent"
+        ),
     )
     surface: str
     surface_name: str = Field(
@@ -399,11 +402,19 @@ class RunTranscriptMessage(MessageRead):
             or null when nobody has. The same shape the rating repository counts in.
         rating_comment: The most recent down rating's comment, or null. An up
             rating's note is not it - the panel shows what people said was wrong.
+        sender: The member who asked. A reader without `members:view` gets it on
+            their own questions only, and null on everybody else's.
+        asked_in_chat: The unverified channel account that asked, as the run list
+            names it. Null when a member asked.
+        asked_by_visitor: Whether somebody who is not signed in asked, on a surface
+            that ran as its publisher and knows no account for them.
     """
 
     user_rating: int | None = None
     rating_count: dict[str, int] | None = None
     rating_comment: str | None = None
+    asked_in_chat: ChatAskerRead | None = None
+    asked_by_visitor: bool = False
 
 
 class RunTranscript(BaseSchema):
@@ -529,9 +540,9 @@ class ApprovalRead(BaseSchema):
         default=None,
         description=(
             "The chat account that asked, when the run is a chat message from an "
-            "unlinked person and so ran as the binding's publisher. Then "
-            "`triggered_by_user_id` and `triggered_by_email` are null: the publisher "
-            "did not trigger it. The account is unverified"
+            "unlinked person and so ran as the binding's publisher or as the agent "
+            "itself. Then `triggered_by_user_id` and `triggered_by_email` are null: no "
+            "member triggered it. The account is unverified"
         ),
     )
     decided_by_email: str | None = Field(

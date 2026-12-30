@@ -21,6 +21,7 @@ vi.mock("@/hooks", () => ({
 const others = vi.hoisted(() => ({
   review: 0,
   suites: 0,
+  approvals: 0,
   suggestions: 0,
   questions: 0,
   settled: true,
@@ -141,6 +142,7 @@ describe("a person's own period", () => {
 
   it("draws the four measures, and counts what waits as the greeting does", () => {
     others.review = 2;
+    others.approvals = 1;
     others.suggestions = 1;
     renderWidget({ usage: usage() });
 
@@ -150,13 +152,22 @@ describe("a person's own period", () => {
     expect(screen.getByRole("link", { name: "10 failed" })).toBeVisible();
     expect(screen.getByRole("link", { name: "1 action to approve" })).toHaveAttribute(
       "href",
-      "/runs?tab=approvals",
+      "/inbox",
     );
     expect(screen.getByText(/1 suggestion/)).toBeVisible();
     expect(screen.queryByText(/answers to review/)).toBeNull();
     expect(screen.getByText("Spent")).toBeVisible();
     others.review = 0;
+    others.approvals = 0;
     others.suggestions = 0;
+  });
+
+  it("leaves out the reader's runs that somebody else has to release", () => {
+    renderWidget({ usage: usage({ pending_approvals: 1, by_status: [] }) });
+
+    expect(screen.getByText("Needs your review")).toBeVisible();
+    expect(screen.queryByText(/to approve/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("names agent suggestions and links them directly to Inbox", () => {

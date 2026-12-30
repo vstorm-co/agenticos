@@ -2680,7 +2680,7 @@ Teams app package are set once per bot and stay in English.
 
     Discord slash commands and message-context commands also use durable admission. Deferred reply credentials are organization-vault encrypted, rotated with attachment handles and restored only during routing. Requested reply files are stored under the organization's generated-file quota and retention before the final snapshot commits, so recovery can deliver them without replaying tools. Empty terminal replies use the run's status notice rather than internal error text. A stop request commits before its confirmation and prefers the sender's running root task over a newer completed side question. Native thread imports exclude `/btw` questions.
 
-- **The sender can add context while a run works.** Before its next model request, the worker consumes up to eight queued text additions from the same sender in the same thread. Access and input guardrails are checked again. Another person's message, a file, an unrelated command or a late addition stays queued for its own turn. Only messages addressed to the bot are consumed. This also works across workers. `/status` and `/stop` (or plain `status` and `stop`) refer only to the sender's own latest root run in that thread. Stop takes effect before the next model request; an already running action may finish. `/btw` uses an independent queue entry and always runs without tools, including when another worker owns the main turn.
+- **The sender can add context while a run works.** Before its next model request, the worker consumes up to eight queued text additions from the same sender in the same thread. Access and input guardrails are checked again. The chat and the run in **Activity** show the addition where the agent read it, with the name of the member or the chat account that sent it. Another person's message, a file, an unrelated command or a late addition stays queued for its own turn. Only messages addressed to the bot are consumed. This also works across workers. `/status` and `/stop` (or plain `status` and `stop`) refer only to the sender's own latest root run in that thread. Stop takes effect before the next model request; an already running action may finish. `/btw` uses an independent queue entry and always runs without tools, including when another worker owns the main turn.
 
 - **A button that continues a run waits its turn.** A press on Approve, Reject or an answer is acknowledged at once, and the run then continues in the same queue as the thread's messages: after a turn already running there, and before messages sent while it continues, which wait instead of being refused because the conversation's workspace is busy. A pick on a multi-select question continues nothing and is taken immediately. A run that is refused while it is being prepared is recorded as failed at once, so it never blocks the thread's next turn.
 
@@ -2898,6 +2898,11 @@ Personal-service diagnostics include both MCP bindings and native products such 
     themselves. Linking afterwards is what puts the earlier thread in front of
     somebody, with no backfill: the turn points at the chat account and the
     account gains a person.
+
+    **The chat names who wrote each message.** A member is named where the run
+    recorded them, or, for a post no run answered, where the account is linked to
+    an active member of the organization. Any other account keeps the name its owner
+    typed, with the note **Unverified**. "You" stands only above your own messages.
 
     **The `/chat` list leaves channel threads out by default.** `GET /conversations` takes `hide_channels`, true by default, so the sidebar does not fill with threads a bot answers in; they still open from their link, and `hide_channels=false` lists them again.
 

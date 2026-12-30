@@ -7,11 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { Figure } from "@/components/ui";
 
-import { useAgents, useOrganizationList, useSpend } from "@/hooks";
+import { useAgents, useOrganizationList, usePermissions, useSpend } from "@/hooks";
 import { useOrgStore } from "@/stores";
 import { ROUTES } from "@/lib/constants";
 import { MARK_CLASS, QUIET_SURFACE } from "@/lib/dashboard/system";
 import { cn } from "@/lib/utils";
+import { Perm } from "@/types/permissions";
 
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
@@ -39,6 +40,9 @@ export function BudgetHeadroomWidget({ title, hint, options }: DashboardWidgetPr
   const organizations = useOrganizationList();
   const { spend, isLoading, error, refetch } = useSpend();
   const { agents } = useAgents();
+  const { can } = usePermissions();
+  // Whoever opens the tab with the cap. The link takes anybody else to Members.
+  const opensCap = can(Perm.budgetsManage) || can(Perm.approvalsDecide) || can(Perm.orgSettings);
 
   const organization =
     organizations.data?.find((candidate) => candidate.id === activeOrgId) ??
@@ -64,7 +68,7 @@ export function BudgetHeadroomWidget({ title, hint, options }: DashboardWidgetPr
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={organization ? ROUTES.ORG_SETTINGS(organization.id) : undefined}
+      seeAll={organization && opensCap ? ROUTES.ORG_SETTINGS(organization.id) : undefined}
       options={options}
     >
       {isLoading || organizations.isLoading ? (

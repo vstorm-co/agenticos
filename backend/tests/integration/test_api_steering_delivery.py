@@ -114,6 +114,7 @@ async def test_webhook_correction_is_used_once(
         )
         assert parts and [part["type"] for part in parts] == ["tool", "steer", "text"]
         assert parts[1]["text"] == correction.prompt
+        assert parts[1]["author_user_id"] == str(webhook_ctx.user_id)
     else:
         assert receipt.status == "queued"
         assert await run_next_job(sessions, pool="agent")

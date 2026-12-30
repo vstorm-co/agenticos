@@ -47,6 +47,7 @@ def installed(monkeypatch: pytest.MonkeyPatch):
         current_version_id=uuid4(),
         draft_spec=spec.model_dump(mode="json"),
         shipped_template=baseline(STARTER, spec),
+        updated_at=None,
     )
     service = ShippedAgentService(MagicMock())
     service.registry.get = AsyncMock(return_value=agent)
@@ -407,7 +408,9 @@ async def test_remote_default_sandbox_keeps_shipped_personal_coding_enabled(
     service.ensure_skills = AsyncMock()
     service.registry.template_skills = AsyncMock(return_value=[])
     service.registry.save_draft = AsyncMock()
-    monkeypatch.setattr(shipped_agents.agent_repo, "update", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        shipped_agents.agent_repo, "save_shipped_template", AsyncMock(return_value=agent)
+    )
     template = agent_templates.get(STARTER)
     assert template is not None
     old = AgentSpec(
@@ -515,7 +518,9 @@ async def test_verified_historical_starter_upgrades_without_overwriting_independ
         "get_version",
         AsyncMock(return_value=SimpleNamespace(spec=live.model_dump(mode="json"))),
     )
-    monkeypatch.setattr(shipped_agents.agent_repo, "update", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        shipped_agents.agent_repo, "save_shipped_template", AsyncMock(return_value=agent)
+    )
     await service.refresh(ctx, agent, STARTER)
     if custom_draft_prompt:
         assert AgentSpec.model_validate(agent.draft_spec) == draft
