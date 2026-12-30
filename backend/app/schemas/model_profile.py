@@ -106,82 +106,41 @@ class ProviderCatalog(BaseSchema):
 
 
 class MemberAssertion(BaseSchema):
-    """How a profile tells the organization's own gateway which member each request is for.
+    """Tells the organization's own gateway, in a signed JWT, which member a request is for.
 
-    Each request carries, in `header`, a compact HS256 JWT signed with the vault
-    key `secret_id` names: `iss`, `sub`, `org`, `iat` and `exp`, with `aud` where
-    an `audience` is set, `email` where `include_email` is set and the member's
-    address is verified, `run` where the request belongs to one and, for an
-    `oidc_subject`, `idp`: the OIDC issuer that subject belongs to.
-    Only for a profile on an `openai_compatible` endpoint, with a key of purpose
-    `model_member_assertion` stored for that endpoint. The key is never returned.
+    Only for `openai_compatible` profiles. See docs/models.md#member-assertions.
     """
 
     secret_id: UUID = Field(
-        description=(
-            "The vault key the assertions are signed with: purpose `model_member_assertion`, "
-            "stored for this profile's endpoint and visible to whoever sets it"
-        )
+        description="Vault key of purpose `model_member_assertion`, stored for this endpoint"
     )
     header: str = Field(
         default=MEMBER_ASSERTION_HEADER,
         min_length=1,
         max_length=64,
-        description=(
-            "The request header that carries the assertion. Not `Authorization`, a cookie, "
-            "a hop-by-hop header, one that frames the request or one the profile's own "
-            "`extra_headers` already send"
-        ),
+        description="Not `Authorization`, a cookie or a header in `extra_headers`",
     )
-    issuer: str = Field(
-        default=DEFAULT_ISSUER,
-        min_length=1,
-        max_length=255,
-        description="The `iss` claim, which the gateway checks",
-    )
+    issuer: str = Field(default=DEFAULT_ISSUER, min_length=1, max_length=255, description="`iss`")
     audience: str | None = Field(
         default=None,
         min_length=1,
         max_length=255,
-        description=(
-            "The `aud` claim, naming the gateway the assertions are for, which it then "
-            "checks. Unset, the token carries no `aud`, and a gateway sharing the key "
-            "with another one would accept that one's tokens too"
-        ),
+        description="`aud`; set it when gateways share a key",
     )
     subject: MemberSubject = Field(
         default="user_id",
-        description=(
-            "What `sub` names: `user_id`, the member's id on this platform, or `oidc_subject`, "
-            "the subject the deployment's OIDC issuer (`OIDC_ISSUER`) gave them, sent with "
-            "that issuer as `idp`. A member who did not sign in through that issuer is then "
-            "asserted by no request"
-        ),
+        description="`sub`: the platform id or the OIDC one; without it nobody is asserted",
     )
     include_email: bool = Field(
         default=False,
-        description=(
-            "Whether each assertion also carries the member's address as `email`, where it "
-            "is verified. Off, the gateway is told `sub` alone, which is enough to count and "
-            "limit: a token is signed, not encrypted, and gateways often log request headers"
-        ),
+        description="Also send the verified email; the token is signed, not encrypted",
     )
     lifetime_seconds: int = Field(
-        default=DEFAULT_LIFETIME_SECONDS,
-        ge=MIN_LIFETIME_SECONDS,
-        le=MAX_LIFETIME_SECONDS,
-        description="How long each token is valid, from the moment its request is sent",
+        default=DEFAULT_LIFETIME_SECONDS, ge=MIN_LIFETIME_SECONDS, le=MAX_LIFETIME_SECONDS
     )
     when_no_member: WhenNoMember = Field(
         default="omit",
-        description=(
-            "What a request of a run for nobody - an unlinked chat account, a public "
-            "trigger, a widget's visitor - carries: `omit` sends no assertion and leaves "
-            "the gateway to decide, `agent_owner` asserts the owner of the run's agent. "
-            "A run in a room asserts the member who asked, and one started with an API "
-            "key the key's issuer. A run started while an administrator impersonates "
-            "somebody asserts nobody"
-        ),
+        description="For a run for nobody: send no assertion, or assert the agent's owner",
     )
 
     @field_validator("header")
