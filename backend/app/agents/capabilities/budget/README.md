@@ -50,7 +50,7 @@ checks the selected model, including fallbacks and auxiliary calls, against the
 reviewed snapshot before sending a request. An unknown price, or earlier unpriced
 usage the cap counts, refuses the call. A remote A2A call and a coding agent on the
 person's own computer are booked unpriced and do not count: they are billed to
-another account. Uncapped runs retain partial accounting.
+another account. A local agent on a vault key does count. Uncapped runs retain partial accounting.
 The runner binds the budget context around the complete run, before streaming
 tasks are created.
 

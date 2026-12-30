@@ -1019,6 +1019,43 @@ async def test_a_local_task_does_not_block_the_agents_next_capped_request(
     assert not ledger.has_unpriced_cap_usage
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("vault_key", [True, False])
+async def test_a_local_task_on_a_vault_key_counts_toward_the_cap(
+    monkeypatch: pytest.MonkeyPatch, vault_key: bool
+) -> None:
+    """The organization pays for its own key, at a price nobody reported."""
+    from app.agents.capabilities.budget import SpendLedger, metered_by
+    from app.agents.capabilities.coding_agent._toolset import run_local_task
+    from app.agents.pi_keys import NativeRuntimeKey
+
+    computer = Computer(ScriptedAgent())
+
+    async def call(device_id: Any, op: str, args: dict[str, Any], **kwargs: Any) -> Any:
+        answer = await computer.call(device_id, op, args, **kwargs)
+        return {**answer, "gemini_key": "gemini_key" in args} if op == "agent.open" else answer
+
+    monkeypatch.setattr(workspace_module._hub, "call", call)
+    monkeypatch.setattr("app.agents.capabilities.coding_agent._acp.POLL_WAIT_MS", 0)
+    key = NativeRuntimeKey(provider="gemini", api_key="AIza-private-key", revision="c" * 64)
+    ledger = SpendLedger()
+    with metered_by(ledger):
+        await run_local_task(
+            _ctx(_local_workspace(), []),
+            "Fix it",
+            "main",
+            False,
+            "custom",
+            "",
+            access="edit",
+            timeout_seconds=60,
+            custom_agent_id="gemini",
+            pi_key=key if vault_key else None,
+        )
+    assert ledger.has_unpriced_models
+    assert ledger.has_unpriced_cap_usage is vault_key
+
+
 @pytest.mark.parametrize("kind", ["denied", "io", "not_found"])
 async def test_translated_native_refusals_end_the_task_as_failed(
     monkeypatch: pytest.MonkeyPatch, kind: str

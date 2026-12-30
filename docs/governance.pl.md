@@ -1,5 +1,5 @@
 ---
-source_sha: "340d7721a1f6"
+source_sha: "4f2707f4a934"
 ---
 
 # Governance { #governance }
@@ -259,7 +259,9 @@ Zdalny agent A2A i agent programistyczny na własnym komputerze osoby płacą z
 własnych kont, nie z runu: księgują wpis bez ceny, który oznacza koszt runu jako
 dolną granicę, i nie wydają niczego, co liczy limit. Taki wpis nie
 blokuje następnego wycenionego żądania agenta: to żądanie nadal można sprawdzić
-względem wydatków, które limit liczy.
+względem wydatków, które limit liczy. Lokalny agent działający na kluczu z vaulta
+organizacji już się liczy: nikt nie wie, ile kosztował, więc następne żądanie pod
+limitem w dolarach zostaje odrzucone.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.
