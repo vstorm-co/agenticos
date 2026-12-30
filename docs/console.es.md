@@ -1,5 +1,5 @@
 ---
-source_sha: "fd6e69a061f6"
+source_sha: "2950598a623c"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -426,7 +426,7 @@ actuales. Fija una tarjeta en la barra lateral. Los elementos fijados y los
 recientes se guardan por cuenta, organización y navegador. El selector del
 chat muestra esos agentes primero y busca por nombre y descripción.
 
-La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
+La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después esperando a otra persona, detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
 Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. En **Filter and sort → Layout** puedes moverla debajo de los chats, ocultarla o mostrarla sobre una lista simple. Esa pestaña también oculta **Shared with you** y desactiva los encabezados por día. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
