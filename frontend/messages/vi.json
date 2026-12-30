@@ -2741,6 +2741,7 @@
       "jumpTo": "Chuyển đến tin nhắn của {author}",
       "you": "Bạn",
       "formerMember": "Một thành viên cũ",
+      "someone": "Một người trong cuộc trò chuyện này",
       "agent": "Agent",
       "empty": "Tin nhắn này không có văn bản"
     },

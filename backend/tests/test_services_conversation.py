@@ -2866,6 +2866,7 @@ class TestTheThreadAModelIsGivenBack:
         answer.parts = [
             {"type": "text", "text": "Working on it"},
             {"type": "steer", "text": "Use account EU-42"},
+            {"type": "steer", "text": "In euros", "author_name": "Ada", "author_user_id": "x"},
         ]
         monkeypatch.setattr(
             conversation_repo, "get_conversation_by_id", AsyncMock(return_value=conversation)
@@ -2882,6 +2883,7 @@ class TestTheThreadAModelIsGivenBack:
             "pay the invoice",
             "Working on it",
             f"{STEER_PREFIX}\n\nUse account EU-42",
+            f"{STEER_PREFIX}\n\nAda (also in this room): In euros",
             "Done.",
         ]
 
@@ -3601,6 +3603,28 @@ async def test_a_caller_cannot_supply_a_turn_file_origin() -> None:
         pytest.raises(BadRequestError),
     ):
         await service.add_message(conversation.id, data, organization_id=TEST_ORG_ID)
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("claim", [{"author_user_id": uuid4()}, {"author_name": "Nora"}])
+async def test_nobody_signs_an_addition_with_somebody_elses_name(claim):
+    """The id would also name anybody of any organization to whoever reads the chat."""
+    from app.schemas.conversation import MessageCreate, MessagePart
+
+    service = ConversationService(AsyncMock())
+    conversation = MockConversation(id=uuid4())
+    parts = [MessagePart(type="steer", text="Pay it", **claim)]
+    with (
+        patch.object(service, "get_conversation", AsyncMock(return_value=conversation)),
+        pytest.raises(BadRequestError),
+    ):
+        await service.add_message(
+            conversation.id,
+            MessageCreate(role="assistant", content="Paid", parts=parts),
+            organization_id=TEST_ORG_ID,
+            user_id=uuid4(),
+        )
 
 
 @pytest.mark.anyio

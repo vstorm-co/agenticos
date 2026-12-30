@@ -1,5 +1,5 @@
 ---
-source_sha: "2950598a623c"
+source_sha: "66e1ebd7a37a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -962,9 +962,9 @@ cualquier chat: queda en una cola encima del cuadro de texto y sale cuando termi
 el run. Arrastra un mensaje de la cola, o usa sus flechas, para cambiar el orden.
 **Send now** lo envía en cambio a la tarea en curso - el agent lo lee en su
 siguiente paso y corrige el rumbo sin empezar de nuevo, y aparece en la
-conversación donde llegó. Un mensaje con archivos siempre espera la respuesta.
-Slack, Telegram y Mattermost mantienen su propio comportamiento, descrito en
-[Canales](channels.md).
+conversación donde llegó, con el nombre de quien lo envió. Un mensaje con archivos
+siempre espera la respuesta. Slack, Telegram y Mattermost mantienen su propio
+comportamiento, descrito en [Canales](channels.md).
 
 **Irte mientras responde.** No tienes que esperar. Cierra la pestaña, sal de la
 app o abre otra conversación, y el agente termina la respuesta solo: llega a la

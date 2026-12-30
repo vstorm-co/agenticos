@@ -5,7 +5,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { toolLookupName } from "@/lib/tool-identity";
 
 import { memo, useMemo, useState } from "react";
-import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
+import { ChartNoAxesColumn, Lightbulb, UserRound } from "lucide-react";
 import { BubbleVoiceProvider, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
@@ -28,7 +28,8 @@ import { cn } from "@/lib/utils";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import type { DelegateRef } from "@/lib/delegations";
 import { toolStep, type McpServerRef } from "@/lib/tool-steps";
-import type { MessagePart, MessageReply, ToolCall } from "@/types";
+import { useAuthStore } from "@/stores/auth-store";
+import type { MessagePart, MessageReply, SteerSender, ToolCall } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { AgentSteps } from "./agent-step";
 import { AnswerPart } from "./answer-context";
@@ -47,6 +48,7 @@ import { ModelSetupCard } from "./model-setup-card";
 import { WorkflowRunCard } from "./workflow-run-card";
 import { TurnVisuals } from "./visual-panel";
 import { ChartMessage, parseChartResult } from "./chart-message";
+import { PersonFace } from "./person-face";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
 import { reasoningHeadline, useTurnElapsed, WorkFold } from "./work-fold";
@@ -217,7 +219,7 @@ export function TurnParts({
         interactive={allowSetupActions}
       />
     ) : run.part.type === "steer" ? (
-      <SteerBlock key={run.part.id} text={run.content} />
+      <SteerBlock key={run.part.id} text={run.content} by={run.part.steeredBy} />
     ) : run.part.type === "phone_call" && run.part.phoneCallId ? (
       <PhoneCallCard key={run.part.id} callId={run.part.phoneCallId} />
     ) : run.part.type === "workflow_run" && run.part.workflowRun ? (
@@ -445,15 +447,18 @@ function PartialText({
 }
 
 /**
- * What the person sent into the running task (#2087), drawn as their every other
- * message is - their face, "You", a filled bubble on the right - at the point in
+ * What a person sent into the running task (#2087), drawn as their every other
+ * message is - their face, their name, a filled bubble on the right - at the point in
  * the turn where it reached the model; the text after it is the agent acting on
  * it. An aside saying "You added:" made the person's own words read as a note
  * the agent had taken.
  */
-export function SteerBlock({ text }: { text: string }) {
+export function SteerBlock({ text, by }: { text: string; by?: SteerSender }) {
   const t = useTranslations("chat");
   const compact = useInChatScope();
+  const me = useAuthStore((state) => state.user?.id);
+  const sender = by?.sender ?? null;
+  const own = sender !== null && sender.user_id === me;
   return (
     <div className="flex flex-col items-end gap-2 py-2">
       <div className="flex flex-row-reverse items-center gap-2">
@@ -463,7 +468,15 @@ export function SteerBlock({ text }: { text: string }) {
             compact ? "h-6 w-6" : "h-7 w-7",
           )}
         >
-          <YouFace />
+          {own ? (
+            <YouFace />
+          ) : sender ? (
+            <PersonFace person={sender} className="h-full w-full text-[10px]" />
+          ) : (
+            <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
+              <UserRound className="h-3.5 w-3.5" aria-hidden />
+            </span>
+          )}
         </span>
         <span
           className={cn(
@@ -471,11 +484,13 @@ export function SteerBlock({ text }: { text: string }) {
             compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
           )}
         >
-          {t("rail.you")}
+          {own
+            ? t("rail.you")
+            : (sender?.name ?? t(by?.sender_gone ? "rail.formerMember" : "rail.someone"))}
         </span>
       </div>
       <div className="max-w-[85%]">
-        <BubbleVoiceProvider value={{ kind: "self" }}>
+        <BubbleVoiceProvider value={{ kind: own ? "self" : "person" }}>
           <TextBubble text={text} showCursor={false} isUser />
         </BubbleVoiceProvider>
       </div>

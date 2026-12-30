@@ -111,6 +111,7 @@ class MessagePart(BaseSchema):
 
     A `steer` entry is what the person added while the agent was working, stored
     where it reached the model (#2087): the transcript says when the course changed.
+    `author_user_id` says who that was.
 
     A `mention` entry is on a *user* turn: something the person pointed the agent at
     with `@` (#2189), stored by kind, id and name so the transcript draws the chip
@@ -208,6 +209,24 @@ class MessagePart(BaseSchema):
     mention_id: str | None = Field(
         default=None, description="Which one, for a `mention` entry; its name is in `text`."
     )
+    author_user_id: UUID | None = Field(
+        default=None,
+        description="Who added a `steer`; the server records it, and refuses one sent by a client.",
+    )
+    author_name: str | None = Field(
+        default=None,
+        description=(
+            "What the agent was told to call that person, where somebody else in the room "
+            "added the `steer`; the server records it too."
+        ),
+    )
+
+
+class MessagePartRead(MessagePart):
+    """An entry as a reader gets it: who added a `steer` is in the message's `steered_by`."""
+
+    author_user_id: UUID | None = Field(default=None, exclude=True)
+    author_name: str | None = Field(default=None, exclude=True)
 
 
 class ToolCallBase(BaseSchema):
@@ -420,6 +439,13 @@ class ChatPerson(BaseSchema):
         )
 
 
+class SteerSender(BaseSchema):
+    """Who added a `steer`. With neither field set, nobody knows whose words they are."""
+
+    sender: ChatPerson | None = None
+    sender_gone: bool = Field(default=False, description="Their account no longer exists")
+
+
 class MessageReplyRef(BaseSchema):
     """The message a turn answers, as much of it as a quote above the turn needs."""
 
@@ -481,7 +507,7 @@ class MessageRead(MessageBase, TimestampSchema):
         ),
     )
     model_name: str | None = None
-    parts: list[MessagePart] | None = Field(
+    parts: list[MessagePartRead] | None = Field(
         default=None,
         description=(
             "The turn's timeline, in the order it happened - reasoning, the text the "
@@ -490,6 +516,10 @@ class MessageRead(MessageBase, TimestampSchema):
             "which is a client's signal to fall back to reconstructing an order from "
             "`content`, `thinking` and `tool_calls` rather than to render nothing."
         ),
+    )
+    steered_by: list[SteerSender] | None = Field(
+        default=None,
+        description="Who added each `steer` entry of `parts`, in their order; null without one",
     )
     tokens_used: int | None = None
     input_tokens: int | None = Field(

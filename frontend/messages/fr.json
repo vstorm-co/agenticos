@@ -2716,6 +2716,7 @@
       "jumpTo": "Aller au message de {author}",
       "you": "Vous",
       "formerMember": "Un ancien membre",
+      "someone": "Quelqu’un dans ce chat",
       "agent": "Agent",
       "empty": "Aucun texte dans ce message"
     },

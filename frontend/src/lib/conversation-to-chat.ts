@@ -10,6 +10,7 @@ import type {
   MessagePart,
   MessageReply,
   ReactionGroup,
+  SteerSender,
   ToolCall,
   ToolUIVisibilityStamp,
   TurnFileSource,
@@ -103,6 +104,8 @@ export interface RawMessage {
    * `buildAssistantParts` is still here for.
    */
   parts?: RawMessagePart[] | null;
+  /** Who wrote each `steer` entry of `parts`, in their order. */
+  steered_by?: SteerSender[] | null;
   user_rating?: number | null;
   rating_count?: { likes: number; dislikes: number } | null;
   reactions?: ReactionGroup[] | null;
@@ -138,8 +141,10 @@ export function replayStoredParts(
   stored: RawMessagePart[],
   toolCalls: ToolCall[],
   msgId: string,
+  steeredBy: SteerSender[] = [],
 ): MessagePart[] {
   const byId = new Map(toolCalls.map((tc) => [tc.id, tc]));
+  const steers = stored.filter((entry) => entry.type === "steer");
   const parts: MessagePart[] = [];
   stored.forEach((entry, index) => {
     if (entry.type === "tool") {
@@ -194,7 +199,12 @@ export function replayStoredParts(
     // Indexed, because a turn has more than one block of each kind - that is the
     // whole point of storing the order - and `${msgId}-text` twice is one React
     // key for two rows.
-    parts.push({ id: `${msgId}-${entry.type}-${index}`, type: entry.type, content: entry.text });
+    parts.push({
+      id: `${msgId}-${entry.type}-${index}`,
+      type: entry.type,
+      content: entry.text,
+      ...(entry.type === "steer" && { steeredBy: steeredBy[steers.indexOf(entry)] }),
+    });
   });
   return parts;
 }
@@ -276,7 +286,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     msg.role !== "assistant"
       ? undefined
       : msg.parts && msg.parts.length > 0
-        ? replayStoredParts(msg.parts, toolCalls ?? [], msg.id)
+        ? replayStoredParts(msg.parts, toolCalls ?? [], msg.id, msg.steered_by ?? [])
         : buildAssistantParts(toolCalls ?? [], msg.content, msg.id, msg.thinking);
 
   const files = Array.isArray(msg.files) ? msg.files : undefined;

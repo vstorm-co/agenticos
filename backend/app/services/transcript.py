@@ -415,19 +415,23 @@ def _steered_parts(
     steers: Mapping[str | None, list[str]],
     calls: Sequence[RecordedToolCall],
     answer: str,
+    author: UUID | None,
 ) -> list[dict[str, object]]:
     """Keep corrections in their model-step order alongside visible tool calls."""
     call_ids = {call.tool_call_id for call in calls}
+    steer: dict[str, object] = {"type": "steer"}
+    if author is not None:
+        steer["author_user_id"] = str(author)
     # An anchor in an earlier turn is before all the calls in this segment.
     parts: list[dict[str, object]] = [
-        {"type": "steer", "text": text}
+        {**steer, "text": text}
         for after, texts in steers.items()
         if after not in call_ids
         for text in texts
     ]
     for call in calls:
         parts.append({"type": "tool", "tool_call_id": call.tool_call_id})
-        parts.extend({"type": "steer", "text": text} for text in steers.get(call.tool_call_id, []))
+        parts.extend({**steer, "text": text} for text in steers.get(call.tool_call_id, []))
     if answer:
         parts.append({"type": "text", "text": answer})
     return parts
@@ -539,6 +543,13 @@ class TranscriptService:
         """
         if run.conversation_id is None:
             return None
+        # Whoever started the run typed it - unless it ran as a surface's
+        # publisher for a visitor, or a chat account says who instead.
+        author = (
+            None
+            if run.initiated_by_publisher_fallback or run.channel_identity_id is not None
+            else run.user_id
+        )
         try:
             async with self.db.begin_nested():
                 if prompt or attachments:
@@ -554,15 +565,7 @@ class TranscriptService:
                         # records which chat account asked, and a second route to
                         # the same fact is a second route to getting it wrong.
                         channel_identity_id=run.channel_identity_id,
-                        # Whoever started the run typed it - unless it ran as a
-                        # surface's publisher for a visitor, or a chat account
-                        # says who instead.
-                        author_user_id=(
-                            None
-                            if run.initiated_by_publisher_fallback
-                            or run.channel_identity_id is not None
-                            else run.user_id
-                        ),
+                        author_user_id=author,
                     )
                     await self._attach(asked.id, attachments, briefing=attachment_context)
                 written = {call.tool_call_id for call in tool_calls}
@@ -583,7 +586,9 @@ class TranscriptService:
                         run,
                         answer=answer,
                         tool_calls=tool_calls,
-                        parts=_steered_parts(steers, tool_calls, answer) if steers else None,
+                        parts=_steered_parts(steers, tool_calls, answer, author)
+                        if steers
+                        else None,
                         parked=parked,
                         question_tool_call_ids=question_tool_call_ids,
                         model_label=model_label,

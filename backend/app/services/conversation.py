@@ -41,7 +41,7 @@ from app.agents.capabilities.media._store import (
 from app.agents.ephemeral_media import dump_messages
 from app.agents.failures import REAPED_ERROR, still_waiting_reason, stored_failure_summary
 from app.agents.model_context import ModelContextCheck
-from app.agents.steering import STEER_PREFIX
+from app.agents.steering import STEER_PREFIX, from_the_room
 from app.agents.untrusted_text import as_data
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -89,6 +89,7 @@ from app.schemas.conversation import (
     MessageCreate,
     MessageRead,
     MessageReplyRef,
+    SteerSender,
     ToolCallComplete,
     ToolCallCreate,
     ToolCallRead,
@@ -306,6 +307,12 @@ def _tool_history_note(
     )
 
 
+def _steer_said(part: Mapping[str, object], text: str) -> str:
+    """What a person added mid-turn, as the model read it when it arrived."""
+    name = part.get("author_name")
+    return f"{STEER_PREFIX}\n\n{from_the_room(name, text) if isinstance(name, str) else text}"
+
+
 def _human_inputs(row: Message) -> list[str]:
     """What the person said inside an assistant turn - steers and answers - in order."""
     if row.guardrail_refused:
@@ -315,7 +322,7 @@ def _human_inputs(row: Message) -> list[str]:
     for part in row.parts or []:
         kind = part.get("type")
         if kind == "steer" and isinstance(text := part.get("text"), str):
-            said.append(f"{STEER_PREFIX}\n\n{text}")
+            said.append(_steer_said(part, text))
         elif (
             kind == "ask_user"
             and isinstance(question := part.get("question"), str)
@@ -383,7 +390,7 @@ def _as_history(
                     texts.append(text)
                     ordered.append({"role": "assistant", "content": text})
                 elif kind == "steer" and isinstance(text := part.get("text"), str):
-                    ordered.append({"role": "user", "content": f"{STEER_PREFIX}\n\n{text}"})
+                    ordered.append({"role": "user", "content": _steer_said(part, text)})
                 elif (
                     row.role == "assistant"
                     and kind == "ask_user"
@@ -1794,6 +1801,7 @@ class ConversationService:
             getattr(conversation, "project_id", None) is not None
             or getattr(conversation, "kind", "chat") == "room"
         )
+        await self._attach_steer_senders(messages, conversation, several_people=several_people)
         authored = []
         for msg in messages:
             author_id = getattr(msg, "author_user_id", None)
@@ -1810,6 +1818,57 @@ class ConversationService:
                 msg.sender_gone = True  # ty: ignore[missing-attribute]
             else:
                 msg.sender = ChatPerson.of(author)  # ty: ignore[missing-attribute]
+
+    async def _attach_steer_senders(
+        self, messages: Sequence[Message], conversation: Conversation, *, several_people: bool
+    ) -> None:
+        """Put on each answer who wrote every addition it took, in the order of its `steer` parts.
+
+        One stored without its writer was the asker's: only they could add to a turn
+        outside a room. A chat several people share, or one forked from a room, does
+        not say whose it was, so there it stays unnamed.
+        """
+        answers = [
+            (msg, stored)
+            for msg in messages
+            if (
+                stored := [
+                    part.get("author_user_id")
+                    for part in getattr(msg, "parts", None) or []
+                    if part.get("type") == "steer"
+                ]
+            )
+        ]
+        if not answers:
+            return
+        askers: dict[UUID, agent_run_repo.RunStarter] = {}
+        if not several_people and not getattr(conversation, "source_room_ids", None):
+            askers = await agent_run_repo.run_starters(
+                self.db,
+                organization_id=conversation.organization_id,
+                run_ids={msg.run_id for msg, stored in answers if msg.run_id and None in stored},
+            )
+
+        def writer(msg: Message, stored: object) -> UUID | None:
+            if stored is not None:
+                return UUID(str(stored))
+            asker = askers.get(msg.run_id) if msg.run_id else None
+            return None if asker is None or asker.for_a_visitor else asker.user_id
+
+        written = [(msg, [(writer(msg, one), one) for one in stored]) for msg, stored in answers]
+        people = await conversation_repo.users_by_id(
+            self.db, {who for _, entries in written for who, _ in entries if who is not None}
+        )
+        for msg, entries in written:
+            named = []
+            for who, stored in entries:
+                person = None if who is None else people.get(who)
+                named.append(
+                    SteerSender(sender_gone=stored is not None)
+                    if person is None
+                    else SteerSender(sender=ChatPerson.of(person))
+                )
+            msg.steered_by = named  # ty: ignore[missing-attribute]
 
     async def name_senders(self, messages: Sequence[Message], conversation_id: UUID) -> None:
         """Put the person on each turn, for a caller that has authorized the read itself."""
@@ -3115,6 +3174,11 @@ class ConversationService:
             and any(part.file_source is not None for part in data.parts)
         ):
             raise refused_field("parts.file_source", "File origins are recorded by the runner")
+        if user_id is not None and any(
+            part.author_user_id is not None or part.author_name is not None
+            for part in data.parts or []
+        ):
+            raise refused_field("parts.author_user_id", "The server records who wrote an addition")
         quoted: UUID | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)

@@ -439,10 +439,12 @@ describe("a turn in the narrow chat beside a page (the Architect, the test panel
   }
 
   it("draws what the person sent into the task as their own message, at the narrow size", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const sender = { user_id: "u-1", name: "Kacper", has_avatar: false, avatar_color: null };
     compact({
       parts: [
         { id: "p-1", type: "text", content: "Pulling the numbers." },
-        { id: "p-2", type: "steer", content: "use the EU numbers" },
+        { id: "p-2", type: "steer", content: "use the EU numbers", steeredBy: { sender } },
       ],
     });
 
@@ -633,11 +635,13 @@ describe("the ordered timeline", () => {
   it.each([true, false])(
     "styles a mid-run addition as my message (streaming %s)",
     (isStreaming) => {
+      useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+      const sender = { user_id: "u-1", name: "Kacper", has_avatar: false, avatar_color: null };
       const { getByText } = item({
         isStreaming,
         parts: [
           { id: "p-1", type: "text", content: "Pulling the US numbers." },
-          { id: "p-2", type: "steer", content: "use the EU numbers" },
+          { id: "p-2", type: "steer", content: "use the EU numbers", steeredBy: { sender } },
           { id: "p-3", type: "text", content: "Switching to the EU numbers." },
         ],
       });
@@ -651,6 +655,20 @@ describe("the ordered timeline", () => {
       expect(getByText("Switching to the EU numbers.").closest(".chat-bubble")).toBeNull();
     },
   );
+
+  it.each([
+    ["Anna", { sender: { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null } }],
+    ["A former member", { sender: null, sender_gone: true }],
+    ["Someone in this chat", { sender: null }],
+    ["Someone in this chat", undefined],
+  ])("puts %s, and never You, above an addition the reader did not write", (name, steeredBy) => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    item({ parts: [{ id: "p-1", type: "steer", content: "use the EU numbers", steeredBy }] });
+
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(screen.queryByText("You")).toBeNull();
+    expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).toBeNull();
+  });
 
   it("names the delegate that asked, where one did (#1042)", () => {
     // "the deployer asked" and "the agent asked" are different things to read on

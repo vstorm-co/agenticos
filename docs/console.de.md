@@ -1,5 +1,5 @@
 ---
-source_sha: "2950598a623c"
+source_sha: "66e1ebd7a37a"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -981,8 +981,9 @@ hinaus, wenn der Run endet. Ziehen Sie eine Nachricht in der Warteschlange oder
 nutzen Sie ihre Pfeile, um die Reihenfolge zu ändern. **Jetzt senden** (Send now) gibt sie
 stattdessen in die laufende Aufgabe - der Agent liest sie beim nächsten Schritt und
 ändert den Kurs, ohne neu anzufangen, und sie erscheint im Gespräch dort, wo sie
-ankam. Eine Nachricht mit Dateien wartet immer auf die Antwort. Slack, Telegram und
-Mattermost behalten ihr eigenes Verhalten, beschrieben unter [Kanäle](channels.md).
+ankam, unter dem Namen der Person, die sie gesendet hat. Eine Nachricht mit Dateien
+wartet immer auf die Antwort. Slack, Telegram und Mattermost behalten ihr eigenes
+Verhalten, beschrieben unter [Kanäle](channels.md).
 
 **Gehen, während er antwortet.** Sie müssen nicht warten. Schließen Sie den Tab,
 beenden Sie die App oder öffnen Sie eine andere Unterhaltung, und der Agent

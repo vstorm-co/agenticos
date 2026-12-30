@@ -316,6 +316,14 @@ export interface MessagePart {
   /** The run, for a "workflow_run" part. */
   workflowRun?: WorkflowRunPart;
   phoneCallId?: string;
+  /** Who wrote a "steer" part; absent where the server did not say. */
+  steeredBy?: SteerSender;
+}
+
+/** Who added a message to a running turn. With neither set, nobody knows who. */
+export interface SteerSender {
+  sender?: ChatPerson | null;
+  sender_gone?: boolean;
 }
 
 export type ChartType = "line" | "bar" | "pie" | "area" | "scatter";

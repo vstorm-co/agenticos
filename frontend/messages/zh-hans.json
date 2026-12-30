@@ -2584,6 +2584,7 @@
       "jumpTo": "跳转到 {author} 的消息",
       "you": "你",
       "formerMember": "前成员",
+      "someone": "此聊天中的某人",
       "agent": "Agent",
       "empty": "此消息没有文本"
     },

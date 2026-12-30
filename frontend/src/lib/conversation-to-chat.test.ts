@@ -323,6 +323,28 @@ describe("a replayed turn that stopped to ask the person a question", () => {
   });
 });
 
+it("gives each addition of a replayed turn the person who wrote it", () => {
+  const nora = { user_id: "u-2", name: "Nora", has_avatar: false, avatar_color: null };
+  const { parts } = conversationMessageToChatMessage(
+    raw({
+      role: "assistant",
+      parts: [
+        { type: "steer", text: "" },
+        { type: "text", text: "Looking." },
+        { type: "steer", text: "In euros" },
+        { type: "steer", text: "And round them" },
+      ],
+      steered_by: [{ sender: null }, { sender: nora }, { sender: null, sender_gone: true }],
+    }),
+  );
+
+  expect(parts?.map((part) => [part.content, part.steeredBy])).toEqual([
+    ["Looking.", undefined],
+    ["In euros", { sender: nora }],
+    ["And round them", { sender: null, sender_gone: true }],
+  ]);
+});
+
 describe("conversationMessagesToChatMessages", () => {
   it("converts a whole history in order", () => {
     const messages = conversationMessagesToChatMessages([
