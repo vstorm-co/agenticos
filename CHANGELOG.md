@@ -52,8 +52,6 @@ Two things are versioned separately from this file and worth knowing about:
   line to see on which day agents would have stopped, and for how long.
 - Integrations opens with what is already connected and who uses it; the rest of
   the catalog is a compact shelf of logos.
-- The first visit of a day to your own dashboard starts with one thing that waits
-  for you. Settle it there or go straight on.
 - On a phone, an answer still being written shows as a pill at the top of every
   other page, with the way back to its chat.
 - A voice call shows the agent's face, which leans in while you speak. A new chat
@@ -154,8 +152,16 @@ Two things are versioned separately from this file and worth knowing about:
 - A thread and what a room keeps share one place beside the messages. The panel
   covers the thread and leads back to it, slides in, and only its content changes
   between tabs. A thread no longer opens over the whole window.
-- Every message you send lifts out of the composer and lands in the conversation,
-  in chats and in rooms, with or without a mention.
+- Sending a message is one calm movement, in chats and in rooms: the conversation
+  glides up, the message settles into its place, and the composer of a new chat
+  slides down to where it stays.
+- Errors look the same everywhere: a small red mark, what went wrong and what you
+  can do, without a red box. Under an answer they have no frame at all.
+- An answer in a chat reads more calmly: a narrower column, headings the size of the
+  text, and links that are only a colour and the site's mark, named in full on hover.
+  While it is written, words fade in at an even pace instead of in bursts.
+- **Work in a project** in the **+** menu opens the projects beside it, with a search
+  and **New project**, instead of a window over the chat.
 - What waits over the message box of a new chat turns to the next item by itself,
   until you turn it.
 - After an answer in **Inbox**, **Approved** and **Undo** stand where the buttons
@@ -189,8 +195,7 @@ Two things are versioned separately from this file and worth knowing about:
   in the row, with the page being read.
 - **Publish** fills while the version is published and ends with "Version 13 is
   live" on the button itself, with no separate message.
-- A sent message flies from the composer to its place, and the send button becomes
-  Stop with a running ring, then a tick. In the list of chats the ring closes into a
+- The send button becomes Stop with a running ring, then a tick. In the list of chats the ring closes into a
   tick, and the finished chat glides to the top.
 - Pulling a page down on a phone brings the agent out from behind its edge; it reads
   while the page is refreshed.

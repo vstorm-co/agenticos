@@ -733,7 +733,7 @@ describe("the ordered timeline", () => {
     reduced.mockRestore();
   });
 
-  it("shows a cursor on the part being written, and on no other", () => {
+  it("marks the part being written, and no other", () => {
     const { container } = item({
       isStreaming: true,
       parts: [
@@ -742,7 +742,7 @@ describe("the ordered timeline", () => {
       ],
     });
 
-    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-opens-answer]")).toHaveLength(1);
   });
 
   it("gives the answer a little air after the thinking, and none after a plain line", () => {

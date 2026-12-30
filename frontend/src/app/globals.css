@@ -2873,21 +2873,20 @@ body .tour-spotlight {
     filter: none;
   }
 }
-.stream-in > :not(.stream-cursor) {
+.stream-in > * {
   animation: stream-block-in 220ms var(--ease-out) both;
 }
 
-/* Each word of a streaming answer coming into focus as it arrives, spans from
+/* Each word of a streaming answer fading in as it arrives, spans from
    `rehypeStreamWords`. `backwards`, not `both`: once a word has arrived it
    keeps no animation state, so long answers do not retain compositing layers. */
 @keyframes stream-word-in {
   from {
     opacity: 0;
-    filter: blur(5px);
   }
 }
 .stream-word {
-  animation: stream-word-in 320ms var(--ease-out) backwards;
+  animation: stream-word-in 420ms var(--ease-out) backwards;
 }
 :root[data-motion="reduce"] .stream-word {
   animation: none;

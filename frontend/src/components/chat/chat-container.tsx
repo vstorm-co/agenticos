@@ -73,7 +73,12 @@ import {
 } from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
-import { ChatProjectPicker, useChatProject } from "./chat-project";
+import {
+  ChatProjectPanel,
+  ChatProjectPicker,
+  useChatProject,
+  type ProjectDialog,
+} from "./chat-project";
 import { contextWindowDenominator } from "./context-window";
 import {
   UsageMeter,
@@ -85,6 +90,7 @@ import {
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot } from "./phone-chat-bar";
+import { glideComposer } from "@/lib/send-motion";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { conversationApps } from "./chat-apps";
 import { ChatAppPanel } from "./chat-app-panel";
@@ -1698,7 +1704,7 @@ function ChatUIContent({
   // their own (#2301).
   const [drafting, setDrafting] = useState(false);
   const nextSteps = drafting ? [] : nextStepsOf(messages, isProcessing);
-  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
+  const [projectDialog, setProjectDialog] = useState<ProjectDialog | null>(null);
   const chatProject = useChatProject(conversationId, !agentFixed);
   // Offered by `@` only while the chat can still choose its project, as the `+` is.
   const projectMentions = useProjectMentions(!agentFixed && conversationId === null);
@@ -2207,6 +2213,10 @@ function ChatUIContent({
     messages.length === 0 &&
     voice.call.phase === "idle" &&
     !isLoadingConversation;
+  useLayoutEffect(() => {
+    const box = dockRef.current?.querySelector<HTMLElement>(".composer-box");
+    if (!showWorkspaceHome && box) glideComposer(box);
+  }, [dockRef, showWorkspaceHome]);
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
   const contentRail = cn(
@@ -2745,8 +2755,8 @@ function ChatUIContent({
                           <div ref={setAttachmentSlot} />
                           {!agentFixed && (
                             <ChatProjectPicker
-                              open={projectPickerOpen}
-                              onOpenChange={setProjectPickerOpen}
+                              open={projectDialog}
+                              onOpenChange={setProjectDialog}
                             />
                           )}
                           <div
@@ -2882,8 +2892,14 @@ function ChatUIContent({
                                 onProject={
                                   agentFixed || conversationId
                                     ? undefined
-                                    : () => setProjectPickerOpen(true)
+                                    : () => setProjectDialog("pick")
                                 }
+                                projectPanel={(close) => (
+                                  <ChatProjectPanel
+                                    onClose={close}
+                                    onCreate={() => setProjectDialog("create")}
+                                  />
+                                )}
                                 project={
                                   chatProject && {
                                     name: chatProject.name,

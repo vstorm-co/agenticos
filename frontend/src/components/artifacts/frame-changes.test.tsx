@@ -26,6 +26,9 @@ it("lights up the words the next version brought, where they stand", () => {
   );
   const { container, rerender } = render(shown(1));
   window.dispatchEvent(new MessageEvent("message", { data: "somebody else" }));
+  const garbled = new MessageEvent("message", { data: { type: "agenticos:layout" } });
+  Object.defineProperty(garbled, "source", { value: contentWindow });
+  act(() => void window.dispatchEvent(garbled));
   say("Net 4608 today");
   expect(container.querySelectorAll("[data-app-changed]")).toHaveLength(0);
   rerender(shown(2));

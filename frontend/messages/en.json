@@ -5011,11 +5011,6 @@
         "noRuns": "No runs yet",
         "noAgents": "No agents shared with this group"
       }
-    },
-    "opener": {
-      "title": "One thing first",
-      "go": "Go to dashboard",
-      "more": "{count, plural, one {# more} other {# more}} in your Inbox"
     }
   },
   "errors": {

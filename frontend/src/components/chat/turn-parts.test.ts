@@ -234,7 +234,6 @@ it("renders each update to a streaming code fence immediately in the main chat",
   expect(screen.getByText("run").tagName).toBe("CODE");
   view.rerender(response("first\nsecond"));
   expect(view.container.querySelector("pre")).toHaveTextContent("first second");
-  expect(view.container.querySelector(".stream-cursor")).toBeInTheDocument();
 });
 
 it("groups tool calls between progress messages in the live turn", () => {

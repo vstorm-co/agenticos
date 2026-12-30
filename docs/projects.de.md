@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "52199ea9dbdf"
+source_sha: "878180cab699"
 ---
 
 # Projekte { #projects }
@@ -77,7 +77,9 @@ Zwei Wege hinein:
   seinem Standard-Agent bereits gewählt.
 - Das **+**-Menü des Eingabefelds bietet vor der ersten Nachricht **In einem
   Projekt arbeiten** an, und `@` ebenso: Ein dort gewähltes Projekt beginnt den
-  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Ist es gewählt,
+  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Am Computer
+  öffnen sich die Projekte neben dem Menü: Dort lassen sie sich durchsuchen, und
+  ein neues lässt sich anlegen. Ist es gewählt,
   trägt das **+** einen Punkt und sein Menü nennt das Projekt; ein erneuter
   Klick wechselt das Projekt oder beginnt den Chat außerhalb.
 

@@ -596,9 +596,6 @@ export function TextBubble({
         onCiteClick={onCiteClick}
         streaming={showCursor}
       />
-      {showCursor && (
-        <span className="stream-cursor ml-1 inline-block h-4 w-1.5 animate-pulse rounded-full bg-current" />
-      )}
     </div>
   );
 }

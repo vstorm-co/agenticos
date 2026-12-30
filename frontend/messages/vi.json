@@ -5011,11 +5011,6 @@
         "noRuns": "Chưa có run nào",
         "noAgents": "Chưa có agent nào được chia sẻ với nhóm này"
       }
-    },
-    "opener": {
-      "title": "Trước tiên, một việc",
-      "go": "Đến trang tổng quan",
-      "more": "{count, plural, other {Còn # việc trong hộp thư}}"
     }
   },
   "errors": {

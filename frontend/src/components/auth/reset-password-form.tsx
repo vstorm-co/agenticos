@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -150,14 +151,7 @@ export function ResetPasswordForm({ token }: Props) {
           )}
         </div>
 
-        {error && (
-          <p
-            role="alert"
-            className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm"
-          >
-            {error}
-          </p>
-        )}
+        {error && <ErrorNotice>{error}</ErrorNotice>}
 
         <Button type="submit" disabled={submitting} className="mt-1 w-full md:h-9">
           {submitting ? t("submitting") : t("submit")}

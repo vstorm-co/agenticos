@@ -71,7 +71,8 @@ Two ways in:
   default agent already chosen.
 - The composer's **+** menu offers **Work in a project** before the first
   message, and so does `@`: picking a project there starts the chat in it
-  instead of writing its name into the message. Once chosen, the **+** carries a
+  instead of writing its name into the message. On a computer the projects open
+  beside the menu, where you can search them or create one. Once chosen, the **+** carries a
   dot and its menu names the project; picking it again changes the project or
   starts the chat outside it.
 

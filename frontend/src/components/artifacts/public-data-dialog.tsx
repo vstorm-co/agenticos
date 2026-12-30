@@ -1,14 +1,12 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ConsentQueries } from "@/components/artifacts/consent-disclosure";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
-  Alert,
-  AlertDescription,
   Button,
   Dialog,
   DialogContent,
@@ -132,12 +130,7 @@ export function PublicDataDialog({
             <PublicAudience shown={shown} />
           </div>
         )}
-        {reason !== null && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>{reason}</AlertDescription>
-          </Alert>
-        )}
+        {reason !== null && <ErrorNotice>{reason}</ErrorNotice>}
         <DialogFooter>
           <Button variant="outline" onClick={close}>
             {t("cancel")}

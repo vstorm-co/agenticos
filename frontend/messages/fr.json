@@ -4912,11 +4912,6 @@
         "noRuns": "Aucun run pour l’instant",
         "noAgents": "Aucun agent partagé avec ce groupe"
       }
-    },
-    "opener": {
-      "title": "Une chose d’abord",
-      "go": "Aller au tableau de bord",
-      "more": "{count, plural, one {Encore #} other {Encore #}} dans votre boîte"
     }
   },
   "errors": {

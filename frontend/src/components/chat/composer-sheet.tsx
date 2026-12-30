@@ -35,6 +35,8 @@ interface ComposerSheetProps {
   onVoice?: () => void;
   /** Picks the project a new chat starts in; absent once the chat exists. */
   onProject?: () => void;
+  /** That choice as a list beside the menu at a desk, instead of the dialog. */
+  projectPanel?: (close: () => void) => ReactNode;
   /** The project the chat is in or will start in: named on its row, marked on the `+`. */
   project?: ComposerProject | null;
   /** A voice call with the agent, as one more row; absent where none is offered. */
@@ -74,6 +76,8 @@ export interface ComposerAction {
   description?: string;
   muted?: boolean;
   disabled?: boolean;
+  /** Opens beside the row at a desk, in place of `run`. */
+  panel?: (close: () => void) => ReactNode;
   run: () => void;
 }
 
@@ -90,6 +94,7 @@ export function ComposerSheet({
   onAttach,
   onVoice,
   onProject,
+  projectPanel,
   project,
   call,
   extra = [],
@@ -136,6 +141,7 @@ export function ComposerSheet({
               : onProject
                 ? t("projectChangeHint")
                 : t("projectOpenHint"),
+            panel: onProject ? projectPanel : undefined,
             run: openProject,
           },
         ]

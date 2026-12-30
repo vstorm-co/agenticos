@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
 import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
-import * as flight from "@/lib/message-flight";
+import * as flight from "@/lib/send-motion";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
@@ -1757,13 +1757,18 @@ describe("draft recovery", () => {
   );
 });
 
-it("lifts the words out of the composer whether sent by Enter or by the button", async () => {
+it("says where the composer stood whether sent by Enter or by the button", async () => {
   const launch = vi.spyOn(flight, "launchMessage");
-  render(<ChatInput onSend={vi.fn()} />);
+  const { container } = render(
+    <div className="composer-box">
+      <ChatInput onSend={vi.fn()} />
+    </div>,
+  );
+  const composer = container.firstElementChild;
   const box = screen.getByRole("textbox");
   await userEvent.type(box, "No mention here{Enter}");
-  expect(launch).toHaveBeenLastCalledWith("No mention here", box);
+  expect(launch).toHaveBeenLastCalledWith("No mention here", composer);
   await userEvent.type(box, "Nor here");
   await userEvent.click(screen.getByRole("button", { name: /^Send/ }));
-  expect(launch).toHaveBeenLastCalledWith("Nor here", box);
+  expect(launch).toHaveBeenLastCalledWith("Nor here", composer);
 });

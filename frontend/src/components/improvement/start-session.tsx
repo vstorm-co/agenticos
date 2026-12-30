@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
 import { useMoney } from "@/components/providers/currency-provider";
@@ -280,26 +281,26 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
           />
         )}
         {refused !== null && (
-          <div
-            role="alert"
-            className="bg-destructive/5 border-destructive/20 space-y-3 rounded-lg border p-4 text-sm"
+          <ErrorNotice
+            title={refused}
+            action={
+              refusal?.problems && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/agents/${agentId}?tab=build`} onClick={onClose}>
+                    {t("openAgent")}
+                  </Link>
+                </Button>
+              )
+            }
           >
-            <p className="text-destructive-ink font-medium">{refused}</p>
             {refusal?.problems && (
-              <ul className="text-muted-foreground list-disc space-y-1 pl-6 break-words">
+              <ul className="list-disc space-y-1 ps-4">
                 {refusal.problems.map((problem) => (
                   <li key={problem}>{problem}</li>
                 ))}
               </ul>
             )}
-            {refusal?.problems && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/agents/${agentId}?tab=build`} onClick={onClose}>
-                  {t("openAgent")}
-                </Link>
-              </Button>
-            )}
-          </div>
+          </ErrorNotice>
         )}
         {target && !quote && refused === null && (
           <p role="status" className="text-muted-foreground text-sm">

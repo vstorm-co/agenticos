@@ -47,6 +47,21 @@ describe("useSmoothText", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("spreads one large burst over a few paints and ends whole", () => {
+    const { result, rerender } = renderHook(({ text }) => useSmoothText(text, true), {
+      initialProps: { text: "" },
+    });
+    const burst = "word ".repeat(60).trim();
+    rerender({ text: burst });
+    act(() => vi.advanceTimersByTime(40));
+    expect(result.current.length).toBeGreaterThan(0);
+    expect(result.current.length).toBeLessThan(burst.length / 2);
+    expect(burst.startsWith(result.current)).toBe(true);
+    act(() => vi.advanceTimersByTime(700));
+    expect(result.current).toBe(burst);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("leaves no invisible final word while the next event is pending", () => {
     const { result, rerender } = renderHook(({ text, live }) => useSmoothText(text, live), {
       initialProps: { text: "", live: true },

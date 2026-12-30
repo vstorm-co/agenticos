@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -19,7 +20,6 @@ import { useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { visibilityAccess } from "@/components/sharing/audience-chip";
@@ -318,14 +318,15 @@ export default function WorkflowEditorPage({ params }: PageProps) {
     // in a fixed-height box scrolls the page instead of the graph.
     <div key={workflow.id} className={WORKFLOW_EDITOR_LAYOUT}>
       {readError && (
-        <Alert variant="destructive">
-          <AlertDescription className="flex items-center justify-between gap-3">
-            <span>{getErrorMessage(readError, tErrors)}</span>
+        <ErrorNotice
+          action={
             <Button variant="outline" size="sm" onClick={retryRead}>
               {tc("retry")}
             </Button>
-          </AlertDescription>
-        </Alert>
+          }
+        >
+          {getErrorMessage(readError, tErrors)}
+        </ErrorNotice>
       )}
       {phone ? (
         <PageHeader

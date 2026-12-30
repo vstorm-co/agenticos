@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMemo, useState } from "react";
 import { placeholderText } from "@/lib/workflows/template-text";
 import { FlaskConical, GripVertical, Pencil, Pin, PinOff, Unplug } from "lucide-react";
@@ -453,9 +454,7 @@ export function OutputPane({
             </p>
           )}
           {pinned === null && failed != null && (
-            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-3 py-1.5 text-xs">
-              {failed.code}: {failed.message}
-            </div>
+            <ErrorNotice title={failed.code}>{failed.message}</ErrorNotice>
           )}
           {!readOnly && problems.length > 0 && (
             <Button

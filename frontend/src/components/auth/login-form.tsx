@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -222,15 +223,7 @@ export function LoginForm() {
             />
           </div>
 
-          {error && (
-            <p
-              id={errorId}
-              role="alert"
-              className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm"
-            >
-              {error}
-            </p>
-          )}
+          {error && <ErrorNotice id={errorId}>{error}</ErrorNotice>}
 
           <Button type="submit" disabled={isLoading} className="mt-1 w-full md:h-9">
             {isLoading ? t("loggingIn") : t("login")}

@@ -7999,11 +7999,6 @@
         "noRuns": "Nie ma jeszcze uruchomień",
         "noAgents": "Tej grupie nie udostępniono żadnych agentów"
       }
-    },
-    "opener": {
-      "title": "Najpierw jedna rzecz",
-      "go": "Przejdź do pulpitu",
-      "more": "{count, plural, one {Jeszcze # sprawa} few {Jeszcze # sprawy} other {Jeszcze # spraw}} w skrzynce"
     }
   },
   "ui": {

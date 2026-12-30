@@ -25,6 +25,8 @@ interface ViewportOptions {
 }
 /** Room left over a line the reader starts from, clear of a phone's floating bar. */
 const READ_FROM_INSET = 88;
+/** How long the conversation takes to carry a message from the composer to the top. */
+const SENT_MS = 560;
 type Anchor = { element: HTMLElement; offset: number };
 type Mode = "following" | "reading" | "sent";
 
@@ -164,28 +166,32 @@ export function useChatViewport(options: ViewportOptions) {
     let started = 0;
     let origin = 0;
     let duration = 0;
+    // Set by a send, until its first measure starts the conversation moving.
+    let launching = false;
     const stopTravel = () => {
       if (travel !== null) cancelAnimationFrame(travel);
       travel = null;
     };
     const advance = () => {
       travel = null;
-      if (mode !== "following" || pointerActive || nativeControlScroll) return;
+      if (mode === "reading" || pointerActive || nativeControlScroll) return;
       const progress = Math.min(1, Math.max(0, (performance.now() - started) / duration));
-      const next = destination - (destination - origin) * (1 - progress) ** 3;
+      const next = destination - (destination - origin) * (1 - progress) ** 4;
       write(next);
       if (progress < 1 && destination - next > 1) travel = requestAnimationFrame(advance);
       else {
         write(destination);
+        // The answer may have filled the room under the message by now.
+        if (mode === "sent") resize();
         report();
       }
     };
     const phone = () => current.current.mainChat && window.matchMedia?.(PHONE_QUERY).matches;
-    const follow = (target: number, jump: boolean) => {
-      if (travel !== null && target === destination && !jump) return;
+    const follow = (target: number, jump: boolean, time = jump ? 205 : 145) => {
+      if (travel !== null && Math.abs(target - destination) < 1 && !jump) return;
       stopTravel();
       destination = target;
-      duration = jump ? 205 : 145;
+      duration = time;
       origin = scrolling.scrollTop;
       started = performance.now();
       travel = requestAnimationFrame(advance);
@@ -248,10 +254,33 @@ export function useChatViewport(options: ViewportOptions) {
             row.getBoundingClientRect().top -
             space.offsetHeight;
           reserve = Math.max(0, Math.round(scrolling.clientHeight - height - contentBelow - inset));
-          if (reserve === 0) sentKey = null;
           if (mode === "sent") {
             space.style.height = `${reserve}px`;
-            write(scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset);
+            const top =
+              scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset;
+            if (
+              (launching || travel !== null) &&
+              top > scrolling.scrollTop + 1 &&
+              !prefersReducedMotion()
+            ) {
+              // Sent from far above the end: only the last screen of the way is shown.
+              if (launching) write(Math.max(scrolling.scrollTop, top - scrolling.clientHeight));
+              launching = false;
+              if (travel === null) follow(top, false, SENT_MS);
+              else {
+                // Something above the message changed size on the way: move with it,
+                // so the message itself keeps the pace it had.
+                const shift = top - destination;
+                origin += shift;
+                destination = top;
+                if (Math.abs(shift) >= 1) write(scrolling.scrollTop + shift);
+              }
+              return;
+            }
+            launching = false;
+            stopTravel();
+            write(top);
+            if (reserve === 0) sentKey = null;
             if (reserve === 0) {
               mode =
                 pausedForQuestion || !useChatReadingStore.getState().followAnswers
@@ -261,6 +290,7 @@ export function useChatViewport(options: ViewportOptions) {
             }
             return;
           }
+          if (reserve === 0) sentKey = null;
         } else {
           sentKey = null;
           mode = "reading";
@@ -280,8 +310,7 @@ export function useChatViewport(options: ViewportOptions) {
           const bottom = extent - scrolling.clientHeight;
           const live = current.current.messages.at(-1)?.isStreaming;
           if (
-            phone() &&
-            (jump || (live && !dockChanged && !questionPending) || travel !== null) &&
+            (jump || travel !== null || (phone() && live && !dockChanged && !questionPending)) &&
             bottom > scrolling.scrollTop + 1 &&
             !prefersReducedMotion()
           ) {
@@ -513,13 +542,8 @@ export function useChatViewport(options: ViewportOptions) {
         nativeControlScroll = false;
         preserveAnchor = false;
         sentKey = id;
-        if (current.current.mainChat) {
-          const sent = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
-            (row) => row.dataset.chatMessageKey === id || row.dataset.messageId === id,
-          );
-          if (sent) sent.dataset.justSent = "";
-        }
         pausedForQuestion = false;
+        launching = true;
         mode = "sent";
         resize();
       },

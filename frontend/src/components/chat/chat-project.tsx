@@ -7,11 +7,14 @@ import { useProjectFolder } from "@/hooks/use-project-folder";
 import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { useWorkOnStore } from "@/stores/work-on-store";
+import { CreateProjectDialog } from "@/components/projects/create-project-dialog";
 import { ProjectPickerDialog } from "@/components/projects/project-picker-dialog";
 import { useProjectOfConversation } from "@/hooks/use-projects";
 import { getProject } from "@/lib/projects-api";
 import { qk } from "@/lib/query-keys";
 import { useAgentSelectionStore, useConversationStore } from "@/stores";
+import type { Project } from "@/types/projects";
+import { ProjectPanel } from "./project-panel";
 
 /** The project a chat is in, as the composer's `+` names it. */
 export interface ChatProject {
@@ -70,25 +73,69 @@ export function useChatProject(
     : null;
 }
 
-/** The picker the `+` opens for a new chat; picking a project hands it to its default agent. */
+/** Which project a new chat starts in; picking one hands the chat to its default agent. */
+function usePendingProject() {
+  const pending = useConversationStore((state) => state.pendingProjectId);
+  const setPending = useConversationStore((state) => state.setPendingProjectId);
+  const selectAgent = useAgentSelectionStore((state) => state.select);
+  const pick = (picked: Project | null) => {
+    setPending(picked?.id ?? null);
+    if (picked?.default_agent_id) selectAgent(picked.default_agent_id);
+  };
+  return { pending, pick };
+}
+
+/** Which of a new chat's project dialogs is open: choosing one, or making one. */
+export type ProjectDialog = "pick" | "create";
+
+/** The dialogs the `+` opens for a new chat's project: a phone's picker, and a new one. */
 export function ChatProjectPicker({
   open,
   onOpenChange,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open: ProjectDialog | null;
+  onOpenChange: (open: ProjectDialog | null) => void;
 }) {
-  const pending = useConversationStore((state) => state.pendingProjectId);
-  const setPending = useConversationStore((state) => state.setPendingProjectId);
-  const selectAgent = useAgentSelectionStore((state) => state.select);
+  const { pending, pick } = usePendingProject();
   return (
-    <ProjectPickerDialog
-      open={open}
-      onOpenChange={onOpenChange}
+    <>
+      <ProjectPickerDialog
+        open={open === "pick"}
+        onOpenChange={(next) => onOpenChange(next ? "pick" : null)}
+        selectedId={pending}
+        onPick={pick}
+      />
+      <CreateProjectDialog
+        open={open === "create"}
+        onOpenChange={(next) => onOpenChange(next ? "create" : null)}
+        onCreated={(project) => {
+          pick(project);
+          onOpenChange(null);
+        }}
+      />
+    </>
+  );
+}
+
+/** The same choice beside the `+` menu at a desk, with nothing covering the chat. */
+export function ChatProjectPanel({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void;
+  onCreate: () => void;
+}) {
+  const { pending, pick } = usePendingProject();
+  return (
+    <ProjectPanel
       selectedId={pending}
-      onPick={(picked) => {
-        setPending(picked?.id ?? null);
-        if (picked?.default_agent_id) selectAgent(picked.default_agent_id);
+      onPick={(project) => {
+        pick(project);
+        onClose();
+      }}
+      onCreate={() => {
+        onClose();
+        onCreate();
       }}
     />
   );

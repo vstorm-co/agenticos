@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useRemovalStore } from "@/stores/removal-store";
 import { RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
@@ -9,17 +10,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  ConfirmDialog,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui";
+import { Button, ConfirmDialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { SyncSourceWizard } from "@/components/rag/sync-source-wizard";
 import { ErrorState } from "@/components/states";
 import { KBDetailSkeleton } from "@/components/rag/kb-detail-skeleton";
@@ -320,21 +311,18 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
       {/* Reached only with a `kb` in hand, so this is a refresh that failed, with
           the sections below still showing the last good answer. */}
       {error && (
-        <Alert
-          variant="destructive"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3"
+        <ErrorNotice
+          className="mb-6"
+          title={t("refreshFailedTitle")}
+          action={
+            <Button variant="outline" size="sm" onClick={() => refresh()} disabled={isLoading}>
+              {t("retry")}
+            </Button>
+          }
         >
-          <div>
-            <AlertTitle>{t("refreshFailedTitle")}</AlertTitle>
-            <AlertDescription className="text-destructive/80">
-              {t("refreshFailedDescription")}
-              <p className="mt-1 text-xs opacity-75">{error}</p>
-            </AlertDescription>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => refresh()} disabled={isLoading}>
-            {t("retry")}
-          </Button>
-        </Alert>
+          <p>{t("refreshFailedDescription")}</p>
+          <p className="text-xs">{error}</p>
+        </ErrorNotice>
       )}
 
       {/*

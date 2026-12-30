@@ -4827,11 +4827,6 @@
         "noRuns": "還沒有 run",
         "noAgents": "沒有與此群組分享的 agent"
       }
-    },
-    "opener": {
-      "title": "先處理一件事",
-      "go": "前往儀表板",
-      "more": "{count, plural, other {收件匣中還有 # 項}}"
     }
   },
   "errors": {

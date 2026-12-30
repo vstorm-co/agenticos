@@ -10963,11 +10963,6 @@
         "noRuns": "Henüz run yok",
         "noAgents": "Bu grupla paylaşılan agent yok"
       }
-    },
-    "opener": {
-      "title": "Önce bir şey",
-      "go": "Panele git",
-      "more": "{count, plural, other {Gelen kutunda # tane daha}}"
     }
   },
   "onboarding": {

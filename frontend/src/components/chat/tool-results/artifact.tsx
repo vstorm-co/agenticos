@@ -63,8 +63,7 @@ export function ChatAppCard({
   const inline = live && (data !== null || !expanded);
   const cover = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
-  const open = (from: HTMLElement) => {
-    if (!host) return;
+  const open = (host: NonNullable<ReturnType<typeof useChatWorkspace>>, from: HTMLElement) => {
     const start = reduced ? undefined : cover.current?.getBoundingClientRect();
     host.showApp(app.id, from);
     if (start) requestAnimationFrame(() => growFrom(start, `${host.id}-panel-apps`));
@@ -96,7 +95,7 @@ export function ChatAppCard({
               label: `${t("answerMedia.preview")} · ${label} · ${version}`,
               expanded,
               controls: `${host.id}-panel-apps`,
-              onClick: (event) => (expanded ? host.close() : open(event.currentTarget)),
+              onClick: (event) => (expanded ? host.close() : open(host, event.currentTarget)),
             }
           : undefined
       }

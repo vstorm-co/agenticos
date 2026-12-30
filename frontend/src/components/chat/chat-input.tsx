@@ -34,7 +34,7 @@ import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
 import { RunRing } from "@/components/ui/run-ring";
 import { useAnswerTick } from "@/hooks/use-answer-tick";
-import { launchMessage } from "@/lib/message-flight";
+import { launchMessage } from "@/lib/send-motion";
 import {
   ComposerSheet,
   type AttachSource,
@@ -242,6 +242,8 @@ interface ChatInputProps {
   controlsSlot?: ReactNode;
   /** Opens the project picker from the `+`; absent where a chat cannot change project. */
   onProject?: () => void;
+  /** The same choice as a list beside the `+` menu, where there is room for one. */
+  projectPanel?: (close: () => void) => ReactNode;
   /** The project the chat is in, or will start in, which the `+` names. */
   project?: ComposerProject | null;
   /**
@@ -378,6 +380,7 @@ export function ChatInput({
   mic,
   controlsSlot,
   onProject,
+  projectPanel,
   project,
   actionsSlot,
   phoneRows,
@@ -849,11 +852,10 @@ export function ChatInput({
     // A long paste becomes a file, but it is what the person wrote: sent on its
     // own it is the request, not a document to analyse.
     const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
-    // Enter submits from inside the editor and the button from its form.
-    const words = e.currentTarget.closest("form")?.querySelector("[contenteditable]");
+    const box = e.currentTarget.closest(".composer-box");
     const send = (sent: Mentionable[]) => {
       const text = roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles");
-      launchMessage(text, words);
+      launchMessage(text, box);
       onSend(
         text,
         files?.map((f) => f.id),
@@ -1561,6 +1563,7 @@ export function ChatInput({
             // Offer dictation in the menu only while its button is absent.
             onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
             onProject={onProject}
+            projectPanel={projectPanel}
             project={project}
             call={call}
             extra={tools.actions}

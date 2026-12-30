@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useRemovalStore } from "@/stores/removal-store";
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useId, useState } from "react";
@@ -264,12 +265,15 @@ export function SlashCommandsManager() {
   return (
     <div className="@container/commands flex min-h-0 flex-1 flex-col gap-4">
       {error && (
-        <div className="border-destructive/35 bg-destructive/[0.07] text-foreground flex items-center justify-between rounded-xl border px-4 py-3 text-sm">
-          <span>{error}</span>
-          <Button size="sm" variant="ghost" onClick={() => refresh()}>
-            {t("retry")}
-          </Button>
-        </div>
+        <ErrorNotice
+          action={
+            <Button size="sm" variant="outline" onClick={() => refresh()}>
+              {t("retry")}
+            </Button>
+          }
+        >
+          {error}
+        </ErrorNotice>
       )}
 
       <ListCard

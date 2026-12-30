@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { Search } from "lucide-react";
@@ -64,16 +65,19 @@ export function GroupingProblem({
   const t = useTranslations("editions");
   const tc = useTranslations("common");
   if (!error && !outdated) return null;
-  return (
-    <Alert variant={error ? "destructive" : "default"}>
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-        {error ?? t("outdated")}
-        {error && (
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-            {tc("retry")}
-          </Button>
-        )}
-      </AlertDescription>
+  return error ? (
+    <ErrorNotice
+      action={
+        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          {tc("retry")}
+        </Button>
+      }
+    >
+      {error}
+    </ErrorNotice>
+  ) : (
+    <Alert>
+      <AlertDescription>{t("outdated")}</AlertDescription>
     </Alert>
   );
 }

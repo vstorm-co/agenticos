@@ -1,11 +1,12 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMoney } from "@/components/providers/currency-provider";
 
-import { CircleAlert, History, Sparkles } from "lucide-react";
+import { History, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Badge, Button, Spinner } from "@/components/ui";
+import { Badge, Button, Spinner } from "@/components/ui";
 import { useDraftKnowledgeGap, useKnowledgeGapDraftEstimate } from "@/hooks/use-knowledge-gaps";
 import type { KnowledgeGapTopic } from "@/types/knowledge-gaps";
 
@@ -53,11 +54,9 @@ export function KnowledgeGapDraftStatus({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {failed && (
-        <Alert variant="destructive" className="py-2">
-          <CircleAlert className="h-4 w-4" aria-hidden />
-          <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
-            {t("draftFailed")}
-            {editable && (
+        <ErrorNotice
+          action={
+            editable && (
               <Button
                 size="sm"
                 variant="outline"
@@ -66,9 +65,11 @@ export function KnowledgeGapDraftStatus({
               >
                 {t("retry")}
               </Button>
-            )}
-          </AlertDescription>
-        </Alert>
+            )
+          }
+        >
+          {t("draftFailed")}
+        </ErrorNotice>
       )}
       {stale && (
         <Badge variant="outline" className="h-auto whitespace-normal">

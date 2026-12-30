@@ -1,12 +1,11 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MarkdownCellEditor } from "@/components/tables/markdown-cell-editor";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import {
-  Alert,
-  AlertDescription,
   Button,
   Dialog,
   DialogContent,
@@ -140,11 +139,7 @@ export function CreateTaskDialog({
             </FormField>
           </div>
           <p className="text-muted-foreground text-xs">{t("localTime")}</p>
-          {create.error && (
-            <Alert variant="destructive">
-              <AlertDescription>{getErrorMessage(create.error, errors)}</AlertDescription>
-            </Alert>
-          )}
+          {create.error && <ErrorNotice>{getErrorMessage(create.error, errors)}</ErrorNotice>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("cancel")}

@@ -31,12 +31,6 @@ export function ModelSetupReply({
         )}
       >
         <MarkdownContent content={reduced ? text : visible} streaming={typing ? "replay" : false} />
-        {typing && (
-          <span
-            aria-hidden
-            className="stream-cursor ml-1 inline-block h-4 w-1.5 animate-pulse rounded-full bg-current"
-          />
-        )}
       </div>
       {!typing && <ModelSetupCard agentId={agentId} messageId={messageId} />}
     </>

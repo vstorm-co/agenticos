@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { compareUsd, sumUsd } from "@/lib/money";
 import { useMoney } from "@/components/providers/currency-provider";
 
@@ -182,12 +183,7 @@ export function VerdictHeader({
                       <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
                         {t("executionFailure.body")}
                       </p>
-                      <div
-                        role="alert"
-                        className="bg-destructive/5 text-destructive-ink border-destructive/15 max-w-4xl rounded-lg border px-4 py-3 text-sm leading-relaxed break-words"
-                      >
-                        {candidate.failed_alike}
-                      </div>
+                      <ErrorNotice className="max-w-4xl">{candidate.failed_alike}</ErrorNotice>
                     </div>
                   </div>
                 )}

@@ -440,7 +440,8 @@ export const MarkdownContent = memo(function MarkdownContent({
         const PageIcon = !app && href ? consolePageIcon(href, window.location.origin) : null;
         const domain = rich && offsite ? hostOf(offsite) : null;
         const title = textOf(children);
-        const showSource = domain && title && !title.includes(domain) && title !== written;
+        // Where a named link goes, on hover: its words alone do not say.
+        const source = domain && title && !title.includes(domain) && title !== written;
         const label =
           app && title === written ? t("openApp") : domain && title === written ? domain : children;
         const destination =
@@ -459,43 +460,39 @@ export const MarkdownContent = memo(function MarkdownContent({
               rel={isExternal ? "noopener noreferrer" : undefined}
               data-console-link={consoleLink ? "" : undefined}
               className={cn(
-                "text-foreground hover:text-brand-hover decoration-brand hover:decoration-brand inline-flex items-baseline gap-1 font-medium underline decoration-2 underline-offset-[3px] transition-colors",
-                rich && "max-w-full flex-wrap break-words",
+                "text-foreground hover:text-brand-hover decoration-brand hover:decoration-brand font-medium underline decoration-2 underline-offset-[3px] transition-colors",
+                rich && "break-words",
               )}
+              title={source ? domain : undefined}
               {...props}
             >
               {app && (
                 <PanelsTopLeft
                   aria-hidden
-                  className="text-foreground/70 inline h-[0.95em] w-[0.95em] shrink-0 translate-y-[0.1em]"
+                  className="text-foreground/70 mr-1 inline h-[0.95em] w-[0.95em] align-[-0.1em]"
                 />
               )}
               {PageIcon && (
                 <PageIcon
                   aria-hidden
-                  className="text-foreground/70 inline h-[0.95em] w-[0.95em] shrink-0 translate-y-[0.1em]"
+                  className="text-foreground/70 mr-1 inline h-[0.95em] w-[0.95em] align-[-0.1em]"
                 />
               )}
               {brand && (
                 <BrandIcon
                   name={brand}
-                  className="inline h-[0.95em] w-[0.95em] shrink-0 translate-y-[0.1em]"
+                  className="mr-1 inline h-[0.95em] w-[0.95em] align-[-0.1em]"
                 />
               )}
               {external && !brand && !inertImages && (
                 <LinkFavicon
                   url={external}
-                  className="inline h-[0.95em] w-[0.95em] translate-y-[0.1em]"
+                  className="mr-1 inline h-[0.95em] w-[0.95em] align-[-0.1em]"
                 />
               )}
               <InsideLink value>{label}</InsideLink>
-              {showSource && (
-                <span className="bg-foreground/5 text-muted-foreground inline-block max-w-36 truncate rounded-full px-2 py-0.5 text-xs font-medium">
-                  {domain}
-                </span>
-              )}
               {isExternal && !brand && inertImages && (
-                <ExternalLink className="text-foreground/60 inline h-[0.8em] w-[0.8em] shrink-0 -translate-y-[1px]" />
+                <ExternalLink className="text-foreground/60 ml-1 inline h-[0.8em] w-[0.8em] shrink-0 -translate-y-[1px]" />
               )}
             </a>
           </TurnFileLink>
@@ -511,10 +508,7 @@ export const MarkdownContent = memo(function MarkdownContent({
       // Padding, not margin - see `orderedIndent`.
       ul({ children, node: _node, ...props }) {
         return (
-          <ul
-            className="marker:text-muted-foreground mb-3 list-disc space-y-1 pl-6 last:mb-0"
-            {...props}
-          >
+          <ul className="marker:text-foreground mb-3 list-disc space-y-1 pl-6 last:mb-0" {...props}>
             {children}
           </ul>
         );

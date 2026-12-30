@@ -1,6 +1,8 @@
 /* Main chat composition, using the account's light/dark theme. */
 .chat-layout {
-  --chat-content-width: 60rem;
+  /* About eighty characters: a line the eye finds the start of again. The new
+     chat has the same width, so its composer only moves down on the first send. */
+  --chat-content-width: 52rem;
   -webkit-font-smoothing: antialiased;
   color: var(--color-foreground);
   background: var(--color-background);
@@ -44,7 +46,7 @@
   font-family: var(--chat-answer-font, var(--font-body));
 }
 .chat-layout .chat-answer-copy {
-  font-size: calc(clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem) * var(--chat-text-scale, 1));
+  font-size: calc(1rem * var(--chat-text-scale, 1));
   font-weight: 400;
   line-height: 1.5;
 }
@@ -53,56 +55,32 @@
   text-wrap: wrap;
 }
 .chat-layout .chat-answer-copy :is(h1, h2, h3) {
-  font-size: 1.1em;
-  line-height: 1.35;
+  font-size: 1em;
+  line-height: inherit;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: normal;
+  margin-block: 1.25em 0.625em;
   text-wrap: balance;
+}
+.chat-layout .chat-answer-copy h1 {
+  font-size: 1.125em;
+}
+.chat-layout .chat-answer-copy :is(h1, h2, h3):first-child {
+  margin-block-start: 0;
 }
 .chat-layout .chat-answer-copy strong {
   font-weight: 600;
 }
-.chat-layout .chat-answer-copy a[href]:not([data-console-link]) {
+/* A link is its colour and its site's mark; the rule under it comes with the pointer. */
+.chat-layout [data-transcript] [data-message-text] a[href] {
   color: var(--color-document-link);
-  font-weight: 400;
-  text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
-}
-.chat-layout .chat-answer-copy a[href]:not([data-console-link]):hover {
-  text-decoration-color: currentColor;
-}
-.chat-layout [data-transcript] [data-console-link] {
-  --chat-link-ink: var(--palette-link, var(--color-violet-800));
-  --chat-link-tint: var(--palette-fill, var(--color-violet-600));
-  display: inline;
-  border-radius: 0.3em;
-  padding: 0.07em 0.3em;
-  background: color-mix(in oklab, var(--chat-link-tint) 13%, transparent);
-  color: var(--chat-link-ink);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  font-weight: inherit;
   overflow-wrap: anywhere;
   text-decoration-thickness: 1px;
   text-decoration-color: transparent;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .chat-layout [data-transcript] [data-console-link] {
-    --chat-link-ink: var(--palette-link, var(--color-violet-200));
-    --chat-link-tint: var(--palette-fill, var(--color-violet-400));
-  }
-}
-:root.dark .chat-layout [data-transcript] [data-console-link] {
-  --chat-link-ink: var(--palette-link, var(--color-violet-200));
-  --chat-link-tint: var(--palette-fill, var(--color-violet-400));
-}
-.chat-layout [data-transcript] [data-console-link]:hover,
-.chat-layout [data-transcript] [data-console-link]:focus-visible {
-  background: color-mix(in oklab, var(--chat-link-tint) 20%, transparent);
+.chat-layout [data-transcript] [data-message-text] a[href]:is(:hover, :focus-visible) {
   text-decoration-color: currentColor;
-}
-.chat-layout [data-transcript] [data-console-link]:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
 }
 .chat-layout [data-transcript] code:not(pre code) {
   border-radius: 0.3em;
@@ -112,7 +90,7 @@
   overflow-wrap: anywhere;
 }
 @media (forced-colors: active) {
-  .chat-layout [data-transcript] [data-console-link] {
+  .chat-layout [data-transcript] [data-message-text] a[href] {
     text-decoration-color: LinkText;
   }
 }
@@ -477,7 +455,7 @@
 }
 /* A column narrowed by a side panel brings the transcript to its right edge, under
    the floating files button: keep the button's width clear there. */
-@container chat (max-width: 60rem) {
+@container chat (max-width: 58rem) {
   .chat-layout .chat-floating-controls:not([data-in-bar]) ~ [data-chat-scroller] [data-transcript] {
     padding-inline-end: 3rem;
   }
@@ -598,10 +576,7 @@
   scrollbar-width: none;
 }
 
-/* Wide enough for the greeting to sit on one line beside the face and for the
-   starters to run in one row on a laptop; the transcript keeps its own width. */
 .chat-layout .chat-home-timeline {
-  --chat-content-width: 52rem;
   --chat-welcome-mark-width: 3rem;
   --chat-welcome-gap: 1rem;
   padding-block: 1rem 1.5rem;

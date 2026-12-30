@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
@@ -128,11 +129,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
 
       {/* A dead link and a page that failed to load are the same pixels
           otherwise, and only one of them is worth trying again. */}
-      {error !== null && (
-        <Card className="border-destructive/40">
-          <CardContent className="text-destructive p-6 text-sm">{error}</CardContent>
-        </Card>
-      )}
+      {error !== null && <ErrorNotice>{error}</ErrorNotice>}
 
       {error === null && request === null && !linked && (
         <Card>

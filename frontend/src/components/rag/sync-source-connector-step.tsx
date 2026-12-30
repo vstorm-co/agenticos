@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -41,9 +42,7 @@ export function ConnectorStep({
         {connectorsFailed ? (
           // "No connectors enabled" is a statement about the deployment; a failed
           // request has not made it.
-          <p className="border-destructive/30 text-destructive rounded-xl border px-4 py-3 text-sm">
-            {t("connectorLoadFailed")}
-          </p>
+          <ErrorNotice>{t("connectorLoadFailed")}</ErrorNotice>
         ) : connectors.length === 0 ? (
           <p className="border-foreground/10 bg-foreground/[0.03] text-foreground/65 rounded-xl border px-4 py-3 text-sm">
             {t("noConnectorsEnabled")}

@@ -1,9 +1,9 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardContent } from "@/components/ui";
+import { Button } from "@/components/ui";
 import type { SpecFix } from "@/lib/spec-fixes";
 
 const FIX_LABEL: Record<SpecFix, string> = {
@@ -38,13 +38,9 @@ export function PublishRefusal({
   const offered = canEdit ? fixes : [];
 
   return (
-    <Card className="border-destructive/40 bg-destructive/5">
-      <CardContent className="space-y-2 p-4">
-        <p className="flex items-center gap-2 text-sm font-medium">
-          <CircleAlert className="h-4 w-4" />
-          {t("agentCannotBePublished")}
-        </p>
-        <ul className="text-muted-foreground list-inside list-disc space-y-1 text-sm">
+    <ErrorNotice title={t("agentCannotBePublished")}>
+      <div className="space-y-2">
+        <ul className="list-disc space-y-1 ps-4">
           {problems.map((problem) => (
             <li key={problem}>
               {problem}
@@ -74,7 +70,7 @@ export function PublishRefusal({
             <p className="text-muted-foreground text-xs">{t("fixSavesTheDraft")}</p>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </ErrorNotice>
   );
 }

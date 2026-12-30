@@ -1,9 +1,10 @@
 "use client";
 
-import { CircleAlert, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
@@ -31,20 +32,15 @@ export function RunFailedNotice({ error, answered, runId, onRetry }: RunFailedNo
   const { can } = usePermissions();
   const showRun = runId !== undefined && can(Perm.runsView);
   return (
-    <div
-      role="alert"
-      className="border-destructive/25 bg-destructive/5 flex max-w-2xl gap-3 rounded-xl border px-4 py-3 text-sm"
-    >
-      <CircleAlert aria-hidden className="text-destructive mt-0.5 size-4 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-medium">{t("runFailedTitle")}</p>
-        <p className="text-muted-foreground break-words">
-          {error || (answered ? t("runFailedHint") : t("runFailedNoAnswer"))}
-        </p>
-        {(onRetry || showRun) && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+    <ErrorNotice
+      frameless
+      className="max-w-2xl"
+      title={t("runFailedTitle")}
+      action={
+        (onRetry || showRun) && (
+          <>
             {onRetry && (
-              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
                 <RotateCcw aria-hidden className="size-3.5" />
                 {tc("retry")}
               </Button>
@@ -54,9 +50,11 @@ export function RunFailedNotice({ error, answered, runId, onRetry }: RunFailedNo
                 <Link href={`/runs?run=${encodeURIComponent(runId)}`}>{t("viewRun")}</Link>
               </Button>
             )}
-          </div>
-        )}
-      </div>
-    </div>
+          </>
+        )
+      }
+    >
+      {error || (answered ? t("runFailedHint") : t("runFailedNoAnswer"))}
+    </ErrorNotice>
   );
 }

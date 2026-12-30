@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { useMotionStore } from "@/stores/motion-store";
 import { readingAnchor, useChatViewport } from "./use-chat-viewport";
 import { useChatReadingStore } from "@/stores/chat-reading-store";
 import type { ChatMessage } from "@/types";
@@ -164,6 +166,8 @@ it("keeps the dock on the transcript rail when the scrollbar takes up space", ()
 });
 
 beforeEach(() => {
+  // Where the conversation ends up; how it travels there has tests of its own.
+  useMotionStore.setState({ motion: "reduce" });
   observe.mockClear();
   bodyHeight = 1200;
   dockSize = 144;
@@ -221,6 +225,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  useMotionStore.setState({ motion: "system" });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -943,6 +948,7 @@ it("keeps a reader's spacer when it would shrink by one rounded pixel, and shrin
 
 it("keeps a single animation for repeated phone resizes and stops on first touch", () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion") }));
+  useMotionStore.setState({ motion: "system" });
   vi.useFakeTimers();
   try {
     const view = render(
@@ -967,6 +973,7 @@ it("keeps a single animation for repeated phone resizes and stops on first touch
 
 it("stops a pending animation when a scrollbar gesture moves the reader into history", () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion") }));
+  useMotionStore.setState({ motion: "system" });
   vi.useFakeTimers();
   try {
     const view = render(
@@ -988,6 +995,7 @@ it("stops a pending animation when a scrollbar gesture moves the reader into his
 
 it("follows a growing phone answer until the reader scrolls away, then jumps back", () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion") }));
+  useMotionStore.setState({ motion: "system" });
   vi.useFakeTimers();
   try {
     bodyHeight = 1300;
@@ -997,7 +1005,7 @@ it("follows a growing phone answer until the reader scrolls away, then jumps bac
       <Harness mainChat pending={false} messages={[old, sent, live]} sentTurnId="sent" />,
     );
     const scroll = view.getByTestId("scroll");
-    expect(view.container.querySelectorAll("[data-just-sent]")).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(600));
     bodyHeight = 2000;
     act(() => resized?.());
     bodyHeight = 2300;
@@ -1025,8 +1033,6 @@ it("keeps a reader's position on the phone after a deliberate scroll", () => {
     bodyHeight = 1300;
     const view = render(<Harness mainChat />);
     view.rerender(<Harness mainChat messages={[old, sent]} sentTurnId="sent" />);
-    expect(view.getByText("New question")).toHaveAttribute("data-just-sent");
-    expect(view.container.querySelectorAll("[data-just-sent]")).toHaveLength(1);
     const scroll = view.getByTestId("scroll");
     expect(scroll.scrollTop).toBe(1176);
     bodyHeight = 2000;
@@ -1073,4 +1079,48 @@ it("finds the visible part of a long turn without measuring every older bubble",
   expect(readingAnchor(history, 420, 820)).toEqual({ element: step, offset: -40 });
   expect(readingAnchor(history, 720, 820)).toEqual({ element: answer, offset: -720 });
   expect(readingAnchor(history, 990, 1200)).toBeNull();
+});
+
+it("carries a sent message to the top, and gives way to a reader on the way", () => {
+  useMotionStore.setState({ motion: "system" });
+  vi.useFakeTimers();
+  try {
+    bodyHeight = 1300;
+    const view = render(<Harness pending={false} />);
+    const scroll = view.getByTestId("scroll");
+    const before = scroll.scrollTop;
+    view.rerender(<Harness pending={false} messages={[old, sent]} sentTurnId="sent" />);
+    expect(scroll.scrollTop).toBe(before);
+    act(() => vi.advanceTimersByTime(100));
+    // The answer arriving meanwhile neither restarts the way nor jumps to its end.
+    act(() => resized?.());
+    expect(scroll.scrollTop).toBeGreaterThan(before);
+    expect(scroll.scrollTop).toBeLessThan(1176);
+    act(() => vi.advanceTimersByTime(600));
+    expect(scroll.scrollTop).toBe(1176);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("shows only the last screen of the way to a message sent from far above", () => {
+  useMotionStore.setState({ motion: "system" });
+  vi.useFakeTimers();
+  try {
+    bodyHeight = 1300;
+    const view = render(<Harness pending={false} />);
+    const scroll = view.getByTestId("scroll");
+    fireEvent.wheel(scroll, { deltaY: -10 });
+    scroll.scrollTop = 0;
+    fireEvent.scroll(scroll);
+    view.rerender(<Harness pending={false} messages={[old, sent]} sentTurnId="sent" />);
+    expect(scroll.scrollTop).toBe(576);
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.wheel(scroll, { deltaY: -10 });
+    const held = scroll.scrollTop;
+    act(() => vi.advanceTimersByTime(600));
+    expect(scroll.scrollTop).toBe(held);
+  } finally {
+    vi.useRealTimers();
+  }
 });

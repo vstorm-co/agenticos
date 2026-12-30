@@ -140,6 +140,10 @@ it("recognizes a platform refusal even when the transport completed", () => {
   ).toBeNull();
 });
 
+it("draws no card for a task that does not name its table", () => {
+  expect(platformObjects([call("agenticos_create_task", { id, title: "Adrift" })])).toEqual([]);
+});
+
 it("ignores malformed provider JSON instead of presenting it as a platform object", () => {
   expect(
     platformObjects([{ ...call("agenticos_create_project", null), result: "{invalid" }]),

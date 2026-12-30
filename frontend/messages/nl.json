@@ -5011,11 +5011,6 @@
         "noRuns": "Nog geen runs",
         "noAgents": "Geen agents gedeeld met deze groep"
       }
-    },
-    "opener": {
-      "title": "Eerst één ding",
-      "go": "Naar het dashboard",
-      "more": "{count, plural, one {Nog #} other {Nog #}} in je inbox"
     }
   },
   "errors": {

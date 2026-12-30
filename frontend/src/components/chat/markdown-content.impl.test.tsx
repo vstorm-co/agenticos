@@ -452,6 +452,20 @@ describe("rendering an answer", () => {
     expect(link).not.toHaveAttribute("data-console-link");
   });
 
+  it("names the site behind a link's words on hover, not beside them", () => {
+    render(
+      <MarkdownContent
+        conversationAnswer
+        content="See [the notes](https://docs.example/notes) and [docs.example](https://docs.example/)."
+      />,
+    );
+    expect(screen.getByRole("link", { name: "the notes" })).toHaveAttribute(
+      "title",
+      "docs.example",
+    );
+    expect(screen.getByRole("link", { name: "docs.example" })).not.toHaveAttribute("title");
+  });
+
   it.each([
     ["a protocol-relative address", "//evil.example/login"],
     ["another scheme with no slashes", "https:evil.example/login"],

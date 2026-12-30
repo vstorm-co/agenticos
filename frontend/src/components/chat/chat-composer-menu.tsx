@@ -1,9 +1,16 @@
 "use client";
 
 import { IconTooltip } from "@/components/ui/tooltip";
-import { useEffect, useRef, type ReactNode, type RefObject, type TouchEventHandler } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+  type TouchEventHandler,
+} from "react";
 import { haptic } from "@/lib/mobile/haptics";
-import { Plus, type LucideIcon } from "lucide-react";
+import { ChevronRight, Plus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   ActionSheetButton,
@@ -25,7 +32,63 @@ interface ComposerAction {
   description?: string;
   muted?: boolean;
   disabled?: boolean;
+  /** Opens beside the row at a desk, in place of `run`. */
+  panel?: (close: () => void) => ReactNode;
   run: () => void;
+}
+
+const ROW = cn(
+  MENU_ITEM_FOCUS,
+  MENU_BUTTON_HOVER,
+  MENU_ROW,
+  "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50",
+);
+
+/** A row whose choices open beside it, the menu and the chat both staying in view. */
+function PanelRow({
+  action,
+  panel,
+  open,
+  onOpenChange,
+  onDone,
+}: {
+  action: ComposerAction;
+  panel: (close: () => void) => ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDone: () => void;
+}) {
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-composer-action
+          disabled={action.disabled}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") onOpenChange(true);
+          }}
+          className={cn(ROW, "data-[state=open]:bg-foreground/[0.09]")}
+        >
+          <action.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{action.label}</span>
+          <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        data-chat-popover
+        aria-label={action.label}
+        side="right"
+        align="start"
+        sideOffset={12}
+        alignOffset={-6}
+        collisionPadding={12}
+        className="w-80 overflow-hidden p-0"
+      >
+        {panel(onDone)}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /** Keep a tap on + as the standard sheet. A sustained press can continue
@@ -117,6 +180,7 @@ export function ChatComposerMenu({
 }) {
   const input = useTranslations("chat.input");
   const [open, setOpen] = useComposerOverlay();
+  const [beside, setBeside] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const phone = usePhoneLayout();
   const slide = usePressAndSlide(panel, () => setOpen(true), phone && !disabled);
@@ -192,7 +256,13 @@ export function ChatComposerMenu({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setBeside(null);
+        setOpen(next);
+      }}
+    >
       <IconTooltip label={input("addToMessage")}>
         <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       </IconTooltip>
@@ -219,35 +289,44 @@ export function ChatComposerMenu({
             event.preventDefault();
         }}
       >
-        {actions.map((action) => (
-          <button
-            type="button"
-            data-composer-action
-            key={action.key}
-            disabled={action.disabled}
-            className={cn(
-              MENU_ITEM_FOCUS,
-              MENU_BUTTON_HOVER,
-              MENU_ROW,
-              "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50",
-              action.muted && "text-muted-foreground py-2",
-            )}
-            onClick={() => {
-              setOpen(false);
-              action.run();
-            }}
-          >
-            <action.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-            {action.muted && action.description ? (
-              <span className="min-w-0">
-                <span className="block">{action.label}</span>
-                <span className="block text-xs">{action.description}</span>
-              </span>
-            ) : (
-              action.label
-            )}
-          </button>
-        ))}
+        {actions.map((action) =>
+          action.panel ? (
+            <PanelRow
+              key={action.key}
+              action={action}
+              panel={action.panel}
+              open={beside === action.key}
+              onOpenChange={(next) => setBeside(next ? action.key : null)}
+              onDone={() => {
+                setBeside(null);
+                setOpen(false);
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              data-composer-action
+              key={action.key}
+              disabled={action.disabled}
+              className={cn(ROW, action.muted && "text-muted-foreground py-2")}
+              onPointerEnter={() => setBeside(null)}
+              onClick={() => {
+                setOpen(false);
+                action.run();
+              }}
+            >
+              <action.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+              {action.muted && action.description ? (
+                <span className="min-w-0">
+                  <span className="block">{action.label}</span>
+                  <span className="block text-xs">{action.description}</span>
+                </span>
+              ) : (
+                action.label
+              )}
+            </button>
+          ),
+        )}
         {children && <div className="border-border mt-1 border-t pt-1">{children}</div>}
       </PopoverContent>
     </Popover>

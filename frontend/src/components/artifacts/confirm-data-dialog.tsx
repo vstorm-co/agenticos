@@ -1,14 +1,12 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ConsentDisclosure } from "@/components/artifacts/consent-disclosure";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
-  Alert,
-  AlertDescription,
   Button,
   Dialog,
   DialogContent,
@@ -111,12 +109,7 @@ export function ConfirmDataDialog({
         ) : (
           <ConsentDisclosure disclosure={shown} />
         )}
-        {problem !== null && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>{problem}</AlertDescription>
-          </Alert>
-        )}
+        {problem !== null && <ErrorNotice>{problem}</ErrorNotice>}
         <DialogFooter>
           <Button variant="outline" onClick={close}>
             {t("cancel")}

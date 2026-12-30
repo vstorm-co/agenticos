@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useListSize } from "@/hooks/use-list-size";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ProjectFilter } from "@/components/projects/project-filter";
@@ -27,8 +28,6 @@ import { ErrorState } from "@/components/states";
 import { getErrorMessage } from "@/lib/api-error";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
-  Alert,
-  AlertDescription,
   Button,
   ConfirmDialog,
   ListCard,
@@ -286,14 +285,15 @@ export default function AgentsPage() {
       ) : null}
 
       {error && agents.length > 0 && (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{getErrorMessage(error, tErrors)}</span>
+        <ErrorNotice
+          action={
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
               {tc("retry")}
             </Button>
-          </AlertDescription>
-        </Alert>
+          }
+        >
+          {getErrorMessage(error, tErrors)}
+        </ErrorNotice>
       )}
 
       {/* The header and the controls are static, so they stay put while the

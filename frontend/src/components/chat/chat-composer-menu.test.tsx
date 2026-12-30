@@ -163,3 +163,31 @@ it("cancels a hold if the finger moves first or the system interrupts", () => {
   act(() => vi.advanceTimersByTime(500));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("opens a row's own choices beside the menu, and closes both when one is made", async () => {
+  const run = vi.fn();
+  render(
+    <ChatComposerMenu
+      actions={[
+        { key: "attach", icon: Paperclip, label: "Files", run: vi.fn() },
+        {
+          key: "project",
+          icon: Paperclip,
+          label: "Project",
+          run,
+          panel: (close) => (
+            <button type="button" onClick={close}>
+              Launch
+            </button>
+          ),
+        },
+      ]}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+  await userEvent.hover(screen.getByRole("button", { name: "Project" }));
+  expect(screen.getByRole("dialog", { name: "Project" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Launch" }));
+  expect(run).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

@@ -5002,11 +5002,6 @@
         "noRuns": "Noch keine Runs",
         "noAgents": "Keine Agents mit dieser Gruppe geteilt"
       }
-    },
-    "opener": {
-      "title": "Zuerst eine Sache",
-      "go": "Zum Dashboard",
-      "more": "{count, plural, one {Noch #} other {Noch #}} im Posteingang"
     }
   },
   "errors": {

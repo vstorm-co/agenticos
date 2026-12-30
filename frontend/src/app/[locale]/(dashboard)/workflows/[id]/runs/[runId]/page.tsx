@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import {
@@ -12,7 +13,6 @@ import { use, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
-  AlertTriangle,
   Bug,
   CircleDollarSign,
   Clock,
@@ -482,13 +482,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
         ))}
       </dl>
 
-      {problem && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>{problem.code}</AlertTitle>
-          <AlertDescription>{problem.message}</AlertDescription>
-        </Alert>
-      )}
+      {problem && <ErrorNotice title={problem.code}>{problem.message}</ErrorNotice>}
 
       {(unresolvedSteps.size > 0 || cancelledSandbox) && (
         <Alert role="status">

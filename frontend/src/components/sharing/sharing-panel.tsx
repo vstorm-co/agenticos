@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { Building2, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -110,12 +111,15 @@ export function SharingPanel({
   );
 
   const readFailure = error ? (
-    <div role="alert" className="border-destructive/25 space-y-2 rounded-xl border p-3 text-sm">
-      <p>{getErrorMessage(error, tErrors, t("failedLoadShares"))}</p>
-      <Button type="button" variant="outline" onClick={() => void refetch()}>
-        {tc("retry")}
-      </Button>
-    </div>
+    <ErrorNotice
+      action={
+        <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
+          {tc("retry")}
+        </Button>
+      }
+    >
+      {getErrorMessage(error, tErrors, t("failedLoadShares"))}
+    </ErrorNotice>
   ) : null;
   const accessRefused = error instanceof ApiError && [401, 403, 404].includes(error.status);
   if (error && (!sharing || accessRefused)) return readFailure;

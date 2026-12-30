@@ -5011,11 +5011,6 @@
         "noRuns": "Încă nu există run-uri",
         "noAgents": "Niciun agent distribuit acestui grup"
       }
-    },
-    "opener": {
-      "title": "Mai întâi un lucru",
-      "go": "Mergi la panou",
-      "more": "{count, plural, one {Încă #} other {Încă #}} în inbox"
     }
   },
   "errors": {

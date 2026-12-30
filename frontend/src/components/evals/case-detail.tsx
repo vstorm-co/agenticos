@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { CostCriterionName, CostCriterionReason } from "@/components/money/cost-criterion";
 
 import { useMoney } from "@/components/providers/currency-provider";
@@ -97,15 +98,7 @@ function Attempt({ attempt }: { attempt: EvalAttempt }) {
             <MarkdownContent content={attempt.answer} inertImages />
           </div>
         )}
-        {attempt.error && (
-          <div
-            role="alert"
-            className="bg-destructive/5 text-destructive-ink border-destructive/15 flex items-start gap-2 rounded-lg border p-3 text-sm leading-relaxed"
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <p>{attempt.error}</p>
-          </div>
-        )}
+        {attempt.error && <ErrorNotice>{attempt.error}</ErrorNotice>}
         {attempt.calls.length > 0 && (
           <ul className="space-y-1">
             {scripted(attempt.calls).map(({ call, inner }, index) => (

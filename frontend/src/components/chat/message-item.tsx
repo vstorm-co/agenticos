@@ -48,7 +48,7 @@ import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
 import { FreshAnswer } from "./fresh-answer";
-import { landMessage } from "@/lib/message-flight";
+import { landMessage } from "@/lib/send-motion";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
@@ -355,8 +355,9 @@ export const MessageItem = memo(function MessageItem({
   const rowRef = useRef<HTMLDivElement>(null);
   const sentText = isUser ? message.content : null;
   useLayoutEffect(() => {
-    const body = rowRef.current?.querySelector<HTMLElement>(".chat-gesture-body");
-    return sentText !== null && body ? landMessage(sentText, body) : undefined;
+    const row = rowRef.current;
+    const body = row?.querySelector<HTMLElement>(".chat-gesture-body");
+    return sentText !== null && row && body ? landMessage(sentText, row, body) : undefined;
   }, [sentText]);
   const asking =
     canShowActions &&

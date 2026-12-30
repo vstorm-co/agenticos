@@ -7,7 +7,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CardContext } from "@/components/dashboard/card-context";
-import { DayOpener, useDayOpener } from "@/components/dashboard/day-opener";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardLoading } from "@/components/dashboard/dashboard-loading";
 import { DashboardStage, type StageHandle } from "@/components/dashboard/dashboard-stage";
@@ -166,11 +165,7 @@ export default function DashboardPage() {
   const nothingYet =
     !arranged && ever.usage !== null && !ever.usage.first_run_at && ever.usage.total_runs === 0;
 
-  // The day's first look at one's own page starts with the one thing that waits for it.
   const reading = isLoading || layoutLoading || presentation.pending;
-  const opener = useDayOpener(
-    !reading && !undecided && !nothingYet && view === "me" && viewParam === null,
-  );
 
   // can() answers false while permissions load; filtering the cards by
   // that would flash a viewer-shaped page at a steward. Wait for the saved
@@ -451,14 +446,9 @@ export default function DashboardPage() {
           {tabs}
         </div>
       ) : null}
-      <DashboardStage
-        ref={stage}
-        id={waiting ? `${panelKey}:loading` : opener.opening ? `${panelKey}:opener` : panelKey}
-      >
+      <DashboardStage ref={stage} id={waiting ? `${panelKey}:loading` : panelKey}>
         {waiting ? (
           <DashboardLoading sections={settling ? DEFAULT_LAYOUTS[view] : visible} />
-        ) : opener.opening ? (
-          <DayOpener fallback={<DashboardLoading sections={visible} />} onClose={opener.close} />
         ) : (
           <CardContext value={widen}>
             <div className="flex flex-1 flex-col gap-4" data-dashboard-view={view}>

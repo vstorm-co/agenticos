@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "52199ea9dbdf"
+source_sha: "878180cab699"
 ---
 
 # Proyectos { #projects }
@@ -76,7 +76,8 @@ Dos formas de entrar:
   predeterminado ya elegidos.
 - El menú **+** del campo de mensaje ofrece **Trabajar en un proyecto** antes del
   primer mensaje, y también `@`: un proyecto elegido ahí empieza el chat en él en
-  lugar de escribir su nombre en el mensaje. Una vez elegido, el **+** lleva un
+  lugar de escribir su nombre en el mensaje. En un ordenador, los proyectos se
+  abren junto al menú: ahí se pueden buscar o crear uno nuevo. Una vez elegido, el **+** lleva un
   punto y su menú nombra el proyecto; elegirlo de nuevo cambia el proyecto o
   empieza el chat fuera de él.
 

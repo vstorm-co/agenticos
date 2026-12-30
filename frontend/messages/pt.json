@@ -5011,11 +5011,6 @@
         "noRuns": "Nenhuma execução ainda",
         "noAgents": "Nenhum agente compartilhado com este grupo"
       }
-    },
-    "opener": {
-      "title": "Primeiro, uma coisa",
-      "go": "Ir para o painel",
-      "more": "{count, plural, one {Mais #} other {Mais #}} na sua caixa de entrada"
     }
   },
   "errors": {

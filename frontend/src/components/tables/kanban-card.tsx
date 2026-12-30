@@ -396,9 +396,9 @@ export function KanbanCard({
         <KanbanFields record={record} properties={heading.rest} boolLabel={boolLabel} />
         <AgentsAtWork record={record} agentColumns={agentColumns} presence={presence} />
         {conflict && (
-          <div className="bg-destructive/10 text-destructive relative z-10 space-y-2 rounded-md p-2 text-xs">
+          <div className="border-border relative z-10 space-y-2 border-t pt-2 text-xs">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <AlertTriangle aria-hidden className="text-destructive h-3.5 w-3.5 shrink-0" />
               <span>{t("conflict")}</span>
             </div>
             <div className="flex gap-2">

@@ -5011,11 +5011,6 @@
         "noRuns": "Nessun run",
         "noAgents": "Nessun agent condiviso con questo gruppo"
       }
-    },
-    "opener": {
-      "title": "Prima una cosa",
-      "go": "Vai alla dashboard",
-      "more": "{count, plural, one {Un altro elemento} other {Altri #}} nella posta in arrivo"
     }
   },
   "errors": {

@@ -8,7 +8,7 @@ import { getProject } from "@/lib/projects-api";
 import { useAgentSelectionStore, useConversationStore } from "@/stores";
 import { act } from "@testing-library/react";
 import { useWorkOnStore, type LocalTarget } from "@/stores/work-on-store";
-import { ChatProjectPicker, useChatProject } from "./chat-project";
+import { ChatProjectPanel, ChatProjectPicker, useChatProject } from "./chat-project";
 
 const desktop = vi.hoisted(() => ({ enabled: false, folder: null as LocalTarget | null }));
 vi.mock("@/hooks/use-shell", () => ({
@@ -29,6 +29,37 @@ vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("@/lib/projects-api", async (original) => ({
   ...(await original<typeof import("@/lib/projects-api")>()),
   getProject: vi.fn(),
+}));
+vi.mock("@/components/projects/create-project-dialog", () => ({
+  CreateProjectDialog: ({
+    open,
+    onOpenChange,
+    onCreated,
+  }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCreated: (project: { id: string; default_agent_id: string | null }) => void;
+  }) =>
+    open ? (
+      <div>
+        <button onClick={() => onCreated({ id: "p-new", default_agent_id: null })}>made</button>
+        <button onClick={() => onOpenChange(false)}>dismiss</button>
+      </div>
+    ) : null,
+}));
+vi.mock("./project-panel", () => ({
+  ProjectPanel: ({
+    onPick,
+    onCreate,
+  }: {
+    onPick: (project: { id: string; default_agent_id: string | null }) => void;
+    onCreate: () => void;
+  }) => (
+    <div>
+      <button onClick={() => onPick({ id: "p-2", default_agent_id: null })}>choose</button>
+      <button onClick={onCreate}>new</button>
+    </div>
+  ),
 }));
 vi.mock("@/components/projects/project-picker-dialog", () => ({
   ProjectPickerDialog: ({
@@ -60,7 +91,7 @@ function Harness({
   return (
     <>
       {project && <a href={`/projects/${project.id}`}>{project.name}</a>}
-      <ChatProjectPicker open={pickerOpen} onOpenChange={vi.fn()} />
+      <ChatProjectPicker open={pickerOpen ? "pick" : null} onOpenChange={vi.fn()} />
     </>
   );
 }
@@ -182,4 +213,26 @@ it("clears the inherited folder when a desktop draft has no project", async () =
   chip(null);
   await waitFor(() => expect(useWorkOnStore.getState().draftProjectKey).toBeNull());
   expect(useWorkOnStore.getState().targetFor(null)).toBeNull();
+});
+
+it("starts the chat in a project made from the composer", async () => {
+  const onOpenChange = vi.fn();
+  render(<ChatProjectPicker open="create" onOpenChange={onOpenChange} />);
+  await userEvent.click(screen.getByRole("button", { name: "dismiss" }));
+  expect(useConversationStore.getState().pendingProjectId).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "made" }));
+  expect(useConversationStore.getState().pendingProjectId).toBe("p-new");
+  expect(onOpenChange).toHaveBeenLastCalledWith(null);
+});
+
+it("closes the list beside the menu once a project is picked or a new one asked for", async () => {
+  const onClose = vi.fn();
+  const onCreate = vi.fn();
+  render(<ChatProjectPanel onClose={onClose} onCreate={onCreate} />);
+  await userEvent.click(screen.getByRole("button", { name: "choose" }));
+  expect(useConversationStore.getState().pendingProjectId).toBe("p-2");
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole("button", { name: "new" }));
+  expect(onClose).toHaveBeenCalledTimes(2);
+  expect(onCreate).toHaveBeenCalledOnce();
 });
