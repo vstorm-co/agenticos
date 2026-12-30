@@ -796,7 +796,8 @@ form, a visitor to a widget. `when_no_member` decides what their requests carry.
 A run an administrator starts while impersonating somebody asserts nobody,
 whatever `when_no_member` says: neither the person, who did not ask, nor the
 owner. A person who is no longer an active member of the organization is not
-asserted either. The member is read once, on the run's first request.
+asserted either. The member is read once, on the run's first request. The
+suggested next steps made after an answer follow the same terms as its run.
 
 **Personal model keys.** A run on a person's own model key (personal model
 credentials) carries the assertion as any other run does: the key pays, the
@@ -805,7 +806,9 @@ the run rather than send it unsigned.
 
 **Background work.** Nightly suggestions, watches and memory maintenance each
 make a run of their own, recorded for one member: their requests name that
-member, under the same rules.
+member, under the same rules. An eval run and a table column fill are recorded
+for the member they were started as, so one started while impersonating
+somebody names that person.
 
 **Copying the profile.** A profile copied with an
 [exported agent](concepts.md#export-and-import) keeps its assertion settings.

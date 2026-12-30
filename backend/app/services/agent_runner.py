@@ -11896,6 +11896,11 @@ class AgentRunnerService:
                             model_label=prepared.built.model_label,
                             mcp_origins=prepared.mcp_origins,
                             draft_tools=draft_tool_names(prepared.spec),
+                            impersonated=prepared.built.deps.impersonated,
+                            # A visitor's run is known by its publisher fallback; one
+                            # with nobody behind it otherwise had an outsider's input.
+                            public_origin=prepared.built.deps.run_person is None
+                            and not prepared.run.initiated_by_publisher_fallback,
                             # The last request's own size, for the anchor a replayed history
                             # is measured against - see `build_message_history`.
                             context_used_tokens=prepared.built.context.latest,

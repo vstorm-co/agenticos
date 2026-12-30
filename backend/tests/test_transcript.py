@@ -509,9 +509,13 @@ class TestWritingTheTranscript:
             MagicMock(id=prompt_id),
             MagicMock(id=answer_id),
         ]
-        saved_id = await TranscriptService(db).record(run, prompt="Question", answer="Answer")
+        saved_id = await TranscriptService(db).record(
+            run, prompt="Question", answer="Answer", impersonated=True, public_origin=True
+        )
         assert saved_id == answer_id
-        steps.assert_called_once_with(db, answer_id, run.organization_id)
+        steps.assert_called_once_with(
+            db, answer_id, run.organization_id, impersonated=True, public_origin=True
+        )
 
     @pytest.fixture
     def conversations(self):

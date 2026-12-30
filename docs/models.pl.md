@@ -1,5 +1,5 @@
 ---
-source_sha: "b0ad02d93457"
+source_sha: "79281d852596"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -820,7 +820,8 @@ Run, który administrator uruchamia, podszywając się pod kogoś, nie poświadc
 nikogo, cokolwiek mówi `when_no_member`: ani osoby, która o nic nie prosiła, ani
 właściciela. Osoba, która nie jest już aktywnym członkiem organizacji, również
 nie jest poświadczana. Członek jest odczytywany raz, przy pierwszym żądaniu
-runa.
+runa. Następne kroki proponowane po odpowiedzi podlegają tym samym zasadom co jej
+run.
 
 **Osobiste klucze modeli.** Run na własnym kluczu modelu osoby (osobiste dane
 uwierzytelniające modelu) niesie poświadczenie jak każdy inny run: klucz płaci,
@@ -829,7 +830,9 @@ zniknął, odmawia runu zamiast wysłać go bez podpisu.
 
 **Praca w tle.** Nocne sugestie, obserwacje i utrzymanie pamięci tworzą każde
 własny run, zapisany dla jednego członka: ich żądania wskazują tego członka, na
-tych samych zasadach.
+tych samych zasadach. Run ewaluacji i wypełnianie kolumny tabeli są zapisywane
+dla członka, jako który je uruchomiono: uruchomione podczas podszywania się pod
+kogoś wskazują tę osobę.
 
 **Kopiowanie profilu.** Profil skopiowany razem z
 [wyeksportowanym agentem](concepts.md#export-and-import) zachowuje ustawienia

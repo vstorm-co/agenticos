@@ -1,5 +1,5 @@
 ---
-source_sha: "b0ad02d93457"
+source_sha: "79281d852596"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -839,6 +839,7 @@ Un run que un administrador inicia mientras suplanta a alguien no acredita a
 nadie, diga lo que diga `when_no_member`: ni a la persona, que no lo pidió, ni al
 propietario. Una persona que ya no es miembro activo de la organización tampoco
 queda acreditada. El miembro se lee una vez, en la primera petición del run.
+Los próximos pasos que se sugieren tras una respuesta siguen las mismas reglas que su run.
 
 **Claves de modelo personales.** Un run con la clave de modelo propia de una
 persona (credenciales de modelo personales) lleva la aserción como cualquier
@@ -847,7 +848,10 @@ de firma ya no existe rechaza el run en lugar de enviarlo sin firmar.
 
 **Trabajo en segundo plano.** Las sugerencias nocturnas, los seguimientos y el
 mantenimiento de la memoria crean cada uno un run propio, registrado para un
-miembro: sus peticiones nombran a ese miembro, con las mismas reglas.
+miembro: sus peticiones nombran a ese miembro, con las mismas reglas. Un run de
+evaluación y el relleno de una columna de tabla se registran para el miembro como
+el que se iniciaron: si se inician mientras se suplanta a alguien, nombran a esa
+persona.
 
 **Copiar el perfil.** Un perfil copiado con un
 [agente exportado](concepts.md#export-and-import) conserva la configuración de

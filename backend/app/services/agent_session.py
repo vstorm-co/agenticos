@@ -2115,6 +2115,7 @@ class AgentSession:
                     question_tool_call_ids=turn.questions,
                     mcp_origins=turn.mcp_origins,
                     draft_tools=turn.draft_tools,
+                    impersonated=turn.impersonated,
                     reply_to_message_id=thread,
                 )
                 # The save was attempted, so `finally` must not retry an uncertain
@@ -2408,6 +2409,7 @@ class AgentSession:
             run_id=run.run_id,
             mcp_origins=run.mcp_origins,
             draft_tools=run.draft_tools,
+            impersonated=run.impersonated,
             reply_to_message_id=thread,
         )
         if assistant_msg_id is None:

@@ -4671,6 +4671,31 @@ class TestWhatANonStreamingRunRecords:
         assert written["parked"] == frozenset()
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("person", "visitor", "outsider"),
+        [(uuid.uuid4(), False, False), (None, True, False), (None, False, True)],
+    )
+    async def test_the_transcript_is_told_who_was_behind_the_run(self, person, visitor, outsider):
+        """The run row names a member whoever asked, so suggestions need the run's terms."""
+        service = AgentRunnerService(_db())
+        prepared = _prepared(conversation_id=uuid.uuid4())
+        prepared.run.initiated_by_publisher_fallback = visitor
+        prepared.built.deps.run_person = person
+        prepared.built.deps.impersonated = True
+        prepared.built.agent.run = AsyncMock(return_value=self._answered("done"))
+
+        with (
+            patch.object(service, "prepare", new=AsyncMock(return_value=prepared)),
+            patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
+            patch.object(service.transcript, "record", new=AsyncMock()) as record,
+        ):
+            await service.execute(_ctx(), uuid.uuid4(), "hello")
+
+        written = record.await_args.kwargs
+        assert (written["impersonated"], written["public_origin"]) == (True, outsider)
+
+    @pytest.mark.anyio
     async def test_a_run_that_broke_still_records_what_was_asked(self):
         """The run that failed is the one somebody opens. Without the question
         there is nothing on the page to interpret the failure against."""

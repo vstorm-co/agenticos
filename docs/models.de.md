@@ -1,5 +1,5 @@
 ---
-source_sha: "b0ad02d93457"
+source_sha: "79281d852596"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -866,7 +866,8 @@ Ein Run, den ein Administrator startet, während er jemanden impersoniert,
 bestätigt niemanden, egal was `when_no_member` sagt: weder die Person, die nicht
 gefragt hat, noch den Eigentümer. Eine Person, die kein aktives Mitglied der
 Organisation mehr ist, wird ebenfalls nicht bestätigt. Das Mitglied wird einmal
-gelesen, bei der ersten Anfrage des Runs.
+gelesen, bei der ersten Anfrage des Runs. Die nächsten Schritte, die nach einer
+Antwort vorgeschlagen werden, folgen denselben Regeln wie ihr Run.
 
 **Persönliche Modellschlüssel.** Ein Run auf dem eigenen Modellschlüssel einer
 Person (persönliche Modell-Zugangsdaten) trägt die Bestätigung wie jeder andere
@@ -875,7 +876,10 @@ dessen Signaturschlüssel fehlt, verweigert den Run, statt ihn unsigniert zu sen
 
 **Hintergrundarbeit.** Nächtliche Vorschläge, Beobachtungen und die
 Gedächtnispflege legen jeweils einen eigenen Run an, der für ein Mitglied
-erfasst wird: Ihre Anfragen nennen dieses Mitglied, nach denselben Regeln.
+erfasst wird: Ihre Anfragen nennen dieses Mitglied, nach denselben Regeln. Ein
+Eval-Run und das Ausfüllen einer Tabellenspalte werden für das Mitglied erfasst,
+als das sie gestartet wurden: Während einer Impersonierung gestartet, nennen sie
+diese Person.
 
 **Das Profil kopieren.** Ein Profil, das mit einem
 [exportierten Agenten](concepts.md#export-and-import) kopiert wird, behält seine
