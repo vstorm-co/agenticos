@@ -339,6 +339,7 @@ from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME, settings
+from app.core.currency import sum_usd
 from app.core.exceptions import (
     AppException,
     ApprovedOutsideTheQueueError,
@@ -12513,9 +12514,21 @@ class AgentRunnerService:
         )
 
     async def window_spend(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None,
+        group_id: UUID | None = None,
     ) -> OrganizationSpend:
-        """Use UTC month boundaries for charges retained after run deletion."""
+        """Use UTC month boundaries for charges retained after run deletion.
+
+        One group's spend is what its people's runs cost and nothing more: indexing,
+        direct workflow charges and deleted runs name nobody.
+        """
+        if group_id is not None:
+            agents = await self.spend_by_agent(ctx, since=since, until=until, group_id=group_id)
+            return OrganizationSpend(sum_usd(row.cost_usd for row in agents), retained=Decimal(0))
         return await organization_spend_breakdown(
             self.db,
             ctx.organization_id,
@@ -12556,7 +12569,12 @@ class AgentRunnerService:
         return await organization_monthly_spend(self.db, ctx.organization_id)
 
     async def spend_by_provider(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[str | None, Decimal, int]]:
         """What each model provider was paid over a window.
 
@@ -12571,19 +12589,37 @@ class AgentRunnerService:
         further down.
         """
         return await agent_run_repo.spend_by_provider(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def cache_collapses(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[UUID, str, str, str | None, int, int, int, int, bool, int | None]]:
         """Prompt-cache busts and expiries per agent and model, over the Spend tab's window."""
         return await agent_run_repo.cache_collapses(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def spend_by_day(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[date, Decimal, int]]:
         """What the organization spent each day of a window, own spend per run.
 
@@ -12591,11 +12627,20 @@ class AgentRunnerService:
         breakdowns describe the same runs.
         """
         return await agent_run_repo.spend_by_day(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def spend_by_key(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[UUID | None, str | None, Decimal, int]]:
         """What each stored key was spent through over a window.
 
@@ -12603,11 +12648,20 @@ class AgentRunnerService:
         different stored key is the same question about the same money.
         """
         return await agent_run_repo.spend_by_key(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def spend_by_agent(
-        self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[AgentSpendRow]:
         """One row per agent for the Spend tab - the window, the month, the cap.
 
@@ -12622,6 +12676,7 @@ class AgentRunnerService:
             since=since,
             until=until,
             month_since=month_start(),
+            group_id=group_id,
         )
 
 

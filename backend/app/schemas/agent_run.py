@@ -729,14 +729,16 @@ class CostByAgent(BaseSchema):
             "This agent's own calendar month, delegated runs and platform work "
             "**included** - that is the spend its cap is a cap on, and a "
             "delegate's rows are the only record of what it itself did. It does "
-            "not sum to the organization's month and must not be drawn as if it did"
+            "not sum to the organization's month and must not be drawn as if it did. "
+            "Null when the answer is about one group"
         ),
     )
     monthly_cap_usd: Decimal | None = Field(
         default=None,
         description=(
             "The cap in the published spec, or null for an agent that sets "
-            "none. Always the calendar month, whatever window the tab is "
+            "none and when the answer is about one group, whose part of the "
+            "month it does not hold. Always the calendar month, whatever window the tab is "
             "showing: a rolling seven days measured against a monthly ceiling "
             "reads as 20% used on the day the cap was actually reached"
         ),
@@ -824,13 +826,16 @@ class CostSummary(BaseSchema):
     )
     to_date: datetime | None = Field(default=None, description="End of it, or null for 'up to now'")
     window_cost_usd: Decimal = Field(
-        description="Organization spend in the selected window, including ingestion, direct workflow charges and retained costs from deleted runs."
+        description="Organization spend in the selected window, including ingestion, direct workflow charges and retained costs from deleted runs. "
+        "With `group_id`, what the runs of that group's people cost, which is what `by_agent` adds up to."
     )
     window_retained_usd: Decimal = Field(
         description="Part of window_cost_usd retained by month after run deletion. "
         "A partial month includes all retained charges for that month and can overstate the total."
     )
-    month_to_date_usd: Decimal
+    month_to_date_usd: Decimal | None = Field(
+        description="The organization's calendar month, whatever the window. Null with `group_id`"
+    )
     partial_run_count: int = Field(
         default=0,
         description=(

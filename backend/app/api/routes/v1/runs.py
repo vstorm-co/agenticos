@@ -21,6 +21,7 @@ from app.api.deps import (
     ParkedRunSvc,
     RunExportSvc,
     RunOutcomeSvc,
+    RunsOfGroup,
     SkillSvc,
     require,
 )
@@ -73,6 +74,7 @@ async def list_runs(
     service: AgentRunnerSvc,
     evals: EvalRunSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     agent_id: UUID | None = Query(None),
     status: str | None = Query(
         None, description="Comma-separated run statuses, e.g. failed,budget_exceeded"
@@ -205,6 +207,7 @@ async def list_runs(
         exclude_surface=None if exclude_surface is None else exclude_surface.value,
         include_background=include_background,
         user_id=user_id,
+        group_id=group_id,
         conversation_id=conversation_id,
         trigger_id=trigger_id,
         model_label=model_label,
@@ -287,6 +290,7 @@ async def list_runs(
 async def export_runs(
     service: RunExportSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     started_from: datetime | None = Query(None, description="Window start, inclusive. Required"),
     started_to: datetime | None = Query(None, description="Window end, inclusive. Required"),
     agent_id: UUID | None = Query(None),
@@ -339,6 +343,7 @@ async def export_runs(
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
             include_background=include_background,
             user_id=user_id,
+            group_id=group_id,
             model_label=model_label,
             started_from=started_from,
             started_to=started_to,
@@ -928,6 +933,7 @@ async def decide_approval(
 async def get_spend(
     service: AgentRunnerSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     days: int = Query(30, ge=1, le=365, description="A rolling window. Ignored if `from` is given"),
     from_date: datetime | None = Query(
         None, alias="from", description="Start of an explicit window, instead of `days`"
@@ -948,10 +954,14 @@ async def get_spend(
 
     Month-to-date is also calendar-aligned rather than rolling, so the number can
     be reconciled against an invoice.
+
+    `group_id` narrows the window's total and every breakdown to one group's people.
+    Month-to-date and the caps are then null: they measure the whole organization's
+    runs, or an agent's.
     """
     since = from_date if from_date is not None else datetime.now(UTC) - timedelta(days=days)
-    agents = await service.spend_by_agent(ctx, since=since, until=to_date)
-    window = await service.window_spend(ctx, since=since, until=to_date)
+    agents = await service.spend_by_agent(ctx, since=since, until=to_date, group_id=group_id)
+    window = await service.window_spend(ctx, since=since, until=to_date, group_id=group_id)
     return CostSummary(
         # Null once a range is explicit: "30 days" beside a `from`/`to` that says
         # otherwise is a second answer to a question already answered.
@@ -960,7 +970,7 @@ async def get_spend(
         to_date=to_date,
         window_cost_usd=window.total,
         window_retained_usd=window.retained,
-        month_to_date_usd=await service.monthly_spend(ctx),
+        month_to_date_usd=None if group_id is not None else await service.monthly_spend(ctx),
         # How much of everything below is a fact. Summed from the per-agent rows
         # rather than queried again, so this figure and `by_agent` cannot
         # disagree about which runs could not be priced - they count the same
@@ -990,18 +1000,20 @@ async def get_spend(
         by_provider=[
             CostByProvider(provider=provider, cost_usd=cost, run_count=runs)
             for provider, cost, runs in await service.spend_by_provider(
-                ctx, since=since, until=to_date
+                ctx, since=since, until=to_date, group_id=group_id
             )
         ],
         by_key=[
             CostByKey(secret_id=secret_id, label=label, cost_usd=cost, run_count=runs)
             for secret_id, label, cost, runs in await service.spend_by_key(
-                ctx, since=since, until=to_date
+                ctx, since=since, until=to_date, group_id=group_id
             )
         ],
         by_day=[
             CostByDay(day=day, cost_usd=cost, run_count=runs)
-            for day, cost, runs in await service.spend_by_day(ctx, since=since, until=to_date)
+            for day, cost, runs in await service.spend_by_day(
+                ctx, since=since, until=to_date, group_id=group_id
+            )
         ],
         # Where a cost investigation looks for full-price tokens the provider
         # could have served from cache (#2109).
@@ -1019,7 +1031,7 @@ async def get_spend(
                 agent_avatar_color=color,
             )
             for agent_id, name, slug, model, busts, expiries, missed, runs, has_avatar, color in (
-                await service.cache_collapses(ctx, since=since, until=to_date)
+                await service.cache_collapses(ctx, since=since, until=to_date, group_id=group_id)
             )
         ],
     )
@@ -1033,6 +1045,7 @@ async def get_spend(
 async def export_spend(
     service: RunExportSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     from_date: datetime | None = Query(None, alias="from", description="Window start. Required"),
     to_date: datetime | None = Query(None, alias="to", description="Window end. Required"),
 ) -> Any:
@@ -1044,10 +1057,10 @@ async def export_spend(
     month-to-date and cap columns are left off, so every dollar column in the file
     shares one time base. The date range is **mandatory**, unlike `GET /spend`
     where `days` stands in for it, because an export has no default window to fall
-    back to. The `Scope.OWN` floor pins the sums to the caller's own runs when it
-    binds.
+    back to. `group_id` narrows it as it does `GET /spend`. The `Scope.OWN` floor
+    pins the sums to the caller's own runs when it binds.
     """
-    result = await service.export_spend(ctx, since=from_date, until=to_date)
+    result = await service.export_spend(ctx, since=from_date, until=to_date, group_id=group_id)
     return csv_response(result)
 
 

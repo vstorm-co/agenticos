@@ -13,6 +13,7 @@ from sqlalchemy import (
     Text,
     and_,
     case,
+    false,
     func,
     literal,
     literal_column,
@@ -667,6 +668,7 @@ class RunFilters:
             to look after people (`background_work`).
         user_id: Who it ran as, which is not always who asked - a widget's runs
             carry the widget owner's id, because the visitor is anonymous.
+        group_id: Any of the people who are in this group today, by the same rule.
         started_from: Inclusive lower bound on `started_at`.
         started_to: Inclusive upper bound on `started_at`.
         environment_id: Which named environment resolved the version. A
@@ -718,6 +720,7 @@ class RunFilters:
     exclude_surface: str | None = None
     include_background: bool = True
     user_id: UUID | None = None
+    group_id: UUID | None = None
     conversation_id: UUID | None = None
     trigger_id: UUID | None = None
     model_label: str | None = None
@@ -760,6 +763,8 @@ class RunFilters:
             clauses.append(~background_work())
         if self.user_id is not None:
             clauses.append(AgentRun.user_id == self.user_id)
+        if self.group_id is not None:
+            clauses.append(_of_group(self.group_id))
         if self.conversation_id is not None:
             clauses.append(AgentRun.conversation_id == self.conversation_id)
         if self.trigger_id is not None:
@@ -799,6 +804,15 @@ class RunFilters:
         if self.source is not None:
             clauses.append(_from_source(self.source))
         return clauses
+
+
+def _of_group(group_id: UUID) -> ColumnElement[bool]:
+    """Whether a run names somebody who is in the group today.
+
+    Today and not when it ran: a person who joins brings their earlier runs, and one
+    who leaves takes theirs away.
+    """
+    return AgentRun.user_id.in_(select(GroupMember.user_id).where(GroupMember.group_id == group_id))
 
 
 def _from_source(source: RunSource) -> ColumnElement[bool]:
@@ -1683,8 +1697,7 @@ async def sum_cost_since(
     if exclude_run_id is not None:
         query = query.where(AgentRun.id != exclude_run_id)
     if group_id is not None:
-        members = select(GroupMember.user_id).where(GroupMember.group_id == group_id)
-        query = query.where(AgentRun.user_id.in_(members), *_counts_for_a_department())
+        query = query.where(_of_group(group_id), *_counts_for_a_department())
     result = await db.scalar(query)
     return Decimal(result or 0)
 
@@ -1901,7 +1914,6 @@ async def group_top_agents(
     as a table column. Top-level runs only, like that spend: a delegation is the
     agent's own business.
     """
-    members = select(GroupMember.user_id).where(GroupMember.group_id == group_id)
     runs = func.count(AgentRun.id)
     result = await db.execute(
         select(Agent.id, Agent.name, runs)
@@ -1911,7 +1923,7 @@ async def group_top_agents(
             AgentRun.started_at >= start,
             AgentRun.started_at < end,
             AgentRun.parent_run_id.is_(None),
-            AgentRun.user_id.in_(members),
+            _of_group(group_id),
             own_use(),
         )
         .group_by(Agent.id, Agent.name)
@@ -2001,9 +2013,11 @@ class AgentSpendRow:
         month_to_date_usd: This agent's **own** month, delegated rows and platform
             work included - because that is the spend its cap is a cap on, and a
             delegate's rows are the only record of what it itself did. It does not
-            sum to the organization's month and is not drawn as if it did.
+            sum to the organization's month and is not drawn as if it did. Null in
+            the rows of one group: the cap holds everybody's runs, so the group's
+            part of the month is measured against nothing.
         monthly_cap_usd: The cap in the published spec, or null for an agent
-            that sets none.
+            that sets none and in the rows of one group.
     """
 
     agent_id: UUID
@@ -2019,7 +2033,7 @@ class AgentSpendRow:
     background_usd: Decimal
     background_run_count: int
     background_partial_run_count: int
-    month_to_date_usd: Decimal
+    month_to_date_usd: Decimal | None
     monthly_cap_usd: Decimal | None
 
 
@@ -2031,6 +2045,7 @@ async def spend_by_agent(
     until: datetime | None = None,
     month_since: datetime,
     user_id: UUID | None = None,
+    group_id: UUID | None = None,
 ) -> list[AgentSpendRow]:
     """One row per agent for the Spend tab: the window, the month and the cap.
 
@@ -2054,6 +2069,9 @@ async def spend_by_agent(
     than a filter applied after the sums - so both windows and the counts describe
     the same person's rows.
 
+    `group_id` narrows the window to one group's people. The rows then have no month and
+    no cap, and an agent that did nothing for these people in the window has no row.
+
     The unpriced count reaches one set of rows the top-level filter cannot: an
     unpriced delegation whose parent started before the window. The delegate's
     own spend is inside `spend_by_provider` and `spend_by_key` - their per-row
@@ -2066,6 +2084,7 @@ async def spend_by_agent(
     window = [AgentRun.started_at >= since]
     if until is not None:
         window.append(AgentRun.started_at <= until)
+    in_month = false() if group_id is not None else AgentRun.started_at >= month_since
     top_level = and_(*window, AgentRun.parent_run_id.is_(None))
     platform = and_(top_level, platform_work())
     parent = aliased(AgentRun)
@@ -2091,9 +2110,7 @@ async def spend_by_agent(
             func.coalesce(func.sum(AgentRun.cost_usd).filter(platform), 0),
             func.count(AgentRun.id).filter(platform),
             func.count(AgentRun.id).filter(platform, AgentRun.cost_is_partial),
-            func.coalesce(
-                func.sum(AgentRun.cost_usd).filter(AgentRun.started_at >= month_since), 0
-            ),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(in_month), 0),
             cap.as_float(),
         )
         .join(AgentRun, AgentRun.agent_id == Agent.id)
@@ -2101,6 +2118,7 @@ async def spend_by_agent(
         .where(
             Agent.organization_id == organization_id,
             *([] if user_id is None else [AgentRun.user_id == user_id]),
+            *([] if group_id is None else [_of_group(group_id)]),
             # The union of the two windows, so one pass serves both filters. A
             # row outside both contributes to neither aggregate and only costs
             # the scan it would have cost twice otherwise. `and_(*window)` before
@@ -2109,7 +2127,7 @@ async def spend_by_agent(
             # terms into the `or_` reads as `since_lo OR until_hi OR month`. The
             # `until_hi` disjunct then admits nearly every historical row, so an
             # agent whose only runs predate the window leaks in as a $0.00 line.
-            or_(and_(*window), AgentRun.started_at >= month_since),
+            or_(and_(*window), in_month),
         )
         .group_by(Agent.id, cap.as_float())
         .order_by(func.coalesce(func.sum(AgentRun.cost_usd).filter(top_level), 0).desc())
@@ -2127,8 +2145,10 @@ async def spend_by_agent(
             background_usd=Decimal(background),
             background_run_count=background_runs,
             background_partial_run_count=background_unpriced,
-            month_to_date_usd=Decimal(month),
-            monthly_cap_usd=None if monthly_cap is None else Decimal(str(monthly_cap)),
+            month_to_date_usd=None if group_id is not None else Decimal(month),
+            monthly_cap_usd=(
+                None if group_id is not None or monthly_cap is None else Decimal(str(monthly_cap))
+            ),
         )
         for (
             agent_id,
@@ -2148,12 +2168,25 @@ async def spend_by_agent(
     ]
 
 
+def _spent_in(
+    organization_id: UUID, since: datetime, until: datetime | None, group_id: UUID | None
+) -> list[ColumnElement[bool]]:
+    """The runs every split of the bill covers: a window's, everybody's or one group's."""
+    return [
+        AgentRun.organization_id == organization_id,
+        AgentRun.started_at >= since,
+        *([] if until is None else [AgentRun.started_at <= until]),
+        *([] if group_id is None else [_of_group(group_id)]),
+    ]
+
+
 async def cache_collapses(
     db: AsyncSession,
     *,
     organization_id: UUID,
     since: datetime,
     until: datetime | None = None,
+    group_id: UUID | None = None,
 ) -> list[tuple[UUID, str, str, str | None, int, int, int, int, bool, int | None]]:
     """Prompt-cache busts and expiries per agent and model over a window (#2109).
 
@@ -2178,12 +2211,7 @@ async def cache_collapses(
             Agent.avatar_color,
         )
         .join(Agent, Agent.id == AgentRun.agent_id)
-        .where(
-            AgentRun.organization_id == organization_id,
-            AgentRun.started_at >= since,
-            *([] if until is None else [AgentRun.started_at <= until]),
-            collapsed,
-        )
+        .where(*_spent_in(organization_id, since, until, group_id), collapsed)
         .group_by(Agent.id, AgentRun.model_label)
         .order_by(busts.desc(), Agent.name)
     )
@@ -2232,6 +2260,7 @@ async def spend_by_provider(
     organization_id: UUID,
     since: datetime,
     until: datetime | None = None,
+    group_id: UUID | None = None,
 ) -> list[tuple[str | None, Decimal, int]]:
     """Spend grouped by model provider - "what did we spend at OpenAI".
 
@@ -2254,11 +2283,7 @@ async def spend_by_provider(
             func.coalesce(func.sum(_own_cost()), 0),
             func.count(AgentRun.id),
         )
-        .where(
-            AgentRun.organization_id == organization_id,
-            AgentRun.started_at >= since,
-            *([] if until is None else [AgentRun.started_at <= until]),
-        )
+        .where(*_spent_in(organization_id, since, until, group_id))
         .group_by(AgentRun.provider)
         .order_by(func.coalesce(func.sum(_own_cost()), 0).desc())
     )
@@ -2271,6 +2296,7 @@ async def spend_by_day(
     organization_id: UUID,
     since: datetime,
     until: datetime | None = None,
+    group_id: UUID | None = None,
 ) -> list[tuple[date, Decimal, int]]:
     """Spend per calendar day (UTC) over a window - the bill's shape over time.
 
@@ -2281,11 +2307,7 @@ async def spend_by_day(
     day = func.date(func.timezone("UTC", AgentRun.started_at))
     result = await db.execute(
         select(day, func.coalesce(func.sum(_own_cost()), 0), func.count(AgentRun.id))
-        .where(
-            AgentRun.organization_id == organization_id,
-            AgentRun.started_at >= since,
-            *([] if until is None else [AgentRun.started_at <= until]),
-        )
+        .where(*_spent_in(organization_id, since, until, group_id))
         .group_by(day)
         .order_by(day)
     )
@@ -2298,6 +2320,7 @@ async def spend_by_key(
     organization_id: UUID,
     since: datetime,
     until: datetime | None = None,
+    group_id: UUID | None = None,
 ) -> list[tuple[UUID | None, str | None, Decimal, int]]:
     """Spend grouped by the stored key that paid for it.
 
@@ -2317,11 +2340,7 @@ async def spend_by_key(
             func.count(AgentRun.id),
         )
         .join(OrganizationSecret, OrganizationSecret.id == AgentRun.secret_id, isouter=True)
-        .where(
-            AgentRun.organization_id == organization_id,
-            AgentRun.started_at >= since,
-            *([] if until is None else [AgentRun.started_at <= until]),
-        )
+        .where(*_spent_in(organization_id, since, until, group_id))
         .group_by(AgentRun.secret_id, OrganizationSecret.name)
         .order_by(func.coalesce(func.sum(_own_cost()), 0).desc())
     )
@@ -2395,11 +2414,7 @@ def _window_conditions(
     if filters.agent_id is not None:
         conditions.append(AgentRun.agent_id == filters.agent_id)
     if filters.group_id is not None:
-        conditions.append(
-            AgentRun.user_id.in_(
-                select(GroupMember.user_id).where(GroupMember.group_id == filters.group_id)
-            )
-        )
+        conditions.append(_of_group(filters.group_id))
     if not include_delegations:
         conditions.append(AgentRun.parent_run_id.is_(None))
     if not whole_bill:
