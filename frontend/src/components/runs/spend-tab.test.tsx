@@ -524,11 +524,11 @@ describe("platform work on the agent facet", () => {
     const unpriced = (label: string) =>
       [...row(label).querySelectorAll("button")].map((mark) => mark.getAttribute("aria-label"));
     expect(unpriced("Billing clerk")).toEqual([
-      "1 run behind this amount could not be priced, so it is a floor.",
+      "1 run behind this amount could not be priced, so the real amount may be higher.",
     ]);
     expect(unpriced("Both")).toEqual([
-      "4 runs behind this amount could not be priced, so it is a floor.",
-      "3 runs behind this amount could not be priced, so it is a floor.",
+      "4 runs behind this amount could not be priced, so the real amount may be higher.",
+      "3 runs behind this amount could not be priced, so the real amount may be higher.",
     ]);
   });
 
