@@ -124,6 +124,27 @@ describe("Activity, arriving from a group's dashboard", () => {
     expect(new Set(groupsAskedFor("/spend"))).toEqual(new Set([undefined]));
   });
 
+  it("dims the organization's count on the tab until the group's arrives", async () => {
+    params.delete("group");
+    let groupAnswered = (_: unknown) => {};
+    vi.mocked(apiClient.get).mockImplementation((path: string, options) => {
+      if (path === "/spend") return Promise.resolve(SPEND);
+      if (path !== "/runs") return Promise.resolve({ items: [], total: 0 });
+      if (!(options?.params as Record<string, string>).group_id)
+        return Promise.resolve({ items: [], total: 41 });
+      return new Promise((resolve) => (groupAnswered = resolve));
+    });
+    const page = render(<RunsPage />, { wrapper });
+    expect(await screen.findByText("41")).not.toHaveAttribute("aria-busy");
+
+    params.set("group", "group-1");
+    page.rerender(<RunsPage />);
+    await waitFor(() => expect(screen.getByText("41")).toHaveAttribute("aria-busy", "true"));
+
+    groupAnswered({ items: [], total: 7 });
+    expect(await screen.findByText("7")).not.toHaveAttribute("aria-busy");
+  });
+
   it("keeps the other filters when a group is chosen on Spend", async () => {
     params.delete("group");
     params.set("status", "failed");
