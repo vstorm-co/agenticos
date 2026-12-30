@@ -269,6 +269,7 @@ export default defineConfig({
         "src/components/chat/browser-window.tsx",
         "src/components/chat/conversation-environments.tsx",
         "src/components/chat/conversation-environment-view.tsx",
+        "src/components/chat/local-desktop-view.tsx",
         "src/components/chat/browser-navigation.tsx",
         "src/components/chat/native-browser.tsx",
         "src/components/chat/live-viewport.tsx",

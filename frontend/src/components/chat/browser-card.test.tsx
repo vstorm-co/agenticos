@@ -491,6 +491,23 @@ it("switches browser cards without closing a different selected page", async () 
   expect(useBrowserPanelStore.getState().openCallId).toBeNull();
 });
 
+it("opens a local desktop beside the chat instead of an inline preview", async () => {
+  const desktop = browse({
+    navigable: false,
+    title: "This computer",
+  });
+  render(
+    <ChatWorkspaceProvider shared environmentPanels={["desktop"]}>
+      <DesktopRouting />
+      <BrowserCards browses={[desktop]} calls={[{ ...call(), name: "computer_screenshot" }]} />
+    </ChatWorkspaceProvider>,
+  );
+  expect(live.calls).toEqual([]);
+  expect(screen.queryByRole("application")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Used a computer" }));
+  expect(screen.getByLabelText("Desktop routing")).toHaveTextContent("desktop:desktop");
+});
+
 it("opens an owned desktop beside the chat without a second live socket inside the message", async () => {
   const desktop = browse({
     environmentId: "22222222-2222-4222-8222-222222222222",

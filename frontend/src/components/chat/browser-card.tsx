@@ -53,7 +53,7 @@ export function TurnBrowses({ calls }: { calls: ToolCall[] }) {
       browse &&
       !browse.navigable &&
       !browse.nativeId &&
-      !(browse.environmentId && workspace?.environmentPanels.includes("desktop")),
+      !workspace?.environmentPanels.includes("desktop"),
   );
   return (
     <div
@@ -67,7 +67,6 @@ export function TurnBrowses({ calls }: { calls: ToolCall[] }) {
     >
       {visits.map(({ id, call, browse }) =>
         browse ? (
-          browse.environmentId &&
           !browse.navigable &&
           !browse.nativeId &&
           workspace?.environmentPanels.includes("desktop") ? (

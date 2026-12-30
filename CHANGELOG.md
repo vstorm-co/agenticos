@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Keep a local computer desktop visible in the chat workspace sidebar, with pin,
+  resize, collapse, Take over and Give back, and a clear starting, disconnected
+  or unavailable state. (#4488)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added

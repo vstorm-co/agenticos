@@ -1,0 +1,103 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import type { Browse } from "@/lib/browse";
+import { LocalDesktopView } from "./local-desktop-view";
+
+const live = vi.hoisted(() => ({
+  value: {
+    browse: null as Browse | null,
+    task: "",
+    canControl: false,
+    canRemember: false,
+    status: "connecting" as string,
+    send: vi.fn(),
+  },
+}));
+
+vi.mock("@/hooks/use-live-browse", () => ({
+  useLiveBrowse: () => live.value,
+}));
+
+function desktop(overrides: Partial<Browse> = {}): Browse {
+  return {
+    callId: "screen",
+    runId: "run-1",
+    goal: "Computer use",
+    maxSteps: 20,
+    url: null,
+    title: "This computer",
+    steps: [],
+    image: "data:image/jpeg;base64,AA==",
+    imageStep: 1,
+    outcome: null,
+    detail: null,
+    navigable: false,
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  live.value = {
+    browse: desktop(),
+    task: "Computer use",
+    canControl: true,
+    canRemember: false,
+    status: "live",
+    send: vi.fn(),
+  };
+});
+
+it("shows the local desktop beside the chat and keeps Take over available", async () => {
+  render(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.getByRole("heading", { name: "This computer" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Take over" }));
+  expect(live.value.send).toHaveBeenCalledWith({ type: "take_over" });
+});
+
+it("says when the local desktop is starting, disconnected or unavailable", () => {
+  const view = render(<LocalDesktopView browse={null} visible />);
+  expect(screen.getByText("Environment not started")).toBeInTheDocument();
+
+  live.value = { ...live.value, browse: desktop({ image: null }) };
+  view.rerender(<LocalDesktopView browse={desktop({ image: null })} visible />);
+  expect(screen.getByText("Preparing environment")).toBeInTheDocument();
+
+  live.value = { ...live.value, status: "unavailable", browse: null };
+  view.rerender(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.getByText("Live view disconnected")).toBeInTheDocument();
+
+  live.value = { ...live.value, status: "gone", browse: null };
+  view.rerender(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.getByText("Environment unavailable")).toBeInTheDocument();
+});
+
+it("hides Take over when this person may only watch", () => {
+  live.value = { ...live.value, canControl: false };
+  render(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+});
+
+it("says when this person cannot watch the local desktop", () => {
+  live.value = { ...live.value, status: "forbidden", browse: null };
+  render(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.getByText("Access unavailable")).toBeInTheDocument();
+});
+
+it("renders nothing while the desktop pane is hidden", () => {
+  const { container } = render(<LocalDesktopView browse={desktop()} visible={false} />);
+  expect(container).toBeEmptyDOMElement();
+});
+
+it("keeps the last local screen after the run ends", () => {
+  live.value = { ...live.value, status: "connecting", canControl: false };
+  render(
+    <LocalDesktopView
+      browse={desktop({ outcome: "done", image: "data:image/jpeg;base64,AA==" })}
+      visible
+    />,
+  );
+  expect(screen.getByRole("heading", { name: "This computer" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+});

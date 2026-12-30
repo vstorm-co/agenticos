@@ -11,11 +11,12 @@ import { workspaceActivityScope, type WorkspaceActivity } from "@/lib/workspace-
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
-import { isRunning, type Browse } from "@/lib/browse";
+import { isRunning, latestLocalDesktop, type Browse } from "@/lib/browse";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useRequiredChatWorkspace, type WorkspaceEnvironment } from "./chat-workspace-context";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ConversationEnvironmentView } from "./conversation-environment-view";
+import { LocalDesktopView } from "./local-desktop-view";
 
 interface Props {
   conversationId: string | null;
@@ -26,6 +27,7 @@ interface Props {
   activity?: WorkspaceActivity | null;
   target: EnvironmentExecutionTarget;
   buttonSlot: HTMLElement | null;
+  localDesktop?: boolean;
 }
 
 /** One click restores the last available workspace pane; viewing never provisions a provider. */
@@ -38,6 +40,7 @@ export function ConversationEnvironments({
   activity,
   target,
   buttonSlot,
+  localDesktop = false,
 }: Props) {
   const t = useTranslations("chat.workspace");
   const status = useTranslations("chat.environmentView");
@@ -127,6 +130,7 @@ export function ConversationEnvironments({
     refresh,
   ]);
 
+  const localBrowse = latestLocalDesktop(browses);
   const desktopActivity = browses.findLast(
     (browse) => browse.environmentId && !browse.navigable && !browse.nativeId && isRunning(browse),
   );
@@ -173,6 +177,35 @@ export function ConversationEnvironments({
     desktopCallId,
     refresh,
   ]);
+  const openedLocal = useRef<string | null>(null);
+  const localDismissed = useRef(false);
+  const showLocalDesktop = useEffectEvent(() => {
+    if (useSourcesPanelStore.getState().isOpen) return;
+    if (workspace.activePanel !== null && workspace.activePanel !== "desktop") return;
+    if (localDismissed.current) return;
+    workspace.openEnvironment("desktop");
+  });
+  useEffect(() => {
+    if (!localDesktop && localBrowse === null) return;
+    if (!panels.includes("desktop") || conversationId === null) return;
+    if (localBrowse === null || !isRunning(localBrowse)) return;
+    if (openedLocal.current === localBrowse.callId) return;
+    const reopenPinned = workspace.desktopPinned && localDismissed.current;
+    openedLocal.current = localBrowse.callId;
+    if (reopenPinned) localDismissed.current = false;
+    showLocalDesktop();
+  }, [
+    localDesktop,
+    localBrowse,
+    panels,
+    conversationId,
+    workspace.desktopPinned,
+    workspace.activePanel,
+  ]);
+  useEffect(() => {
+    if (workspace.activePanel === null) localDismissed.current = openedLocal.current !== null;
+    else if (workspace.activePanel === "desktop") localDismissed.current = false;
+  }, [workspace.activePanel]);
 
   async function openWorkspace() {
     if (workspace.activePanel !== null) {
@@ -192,6 +225,10 @@ export function ConversationEnvironments({
     }
     if (workspace.browserId !== null) {
       workspace.openPanel("browser", trigger.current);
+      return;
+    }
+    if (panels.includes("desktop") && (localDesktop || latestLocalDesktop(browses) !== null)) {
+      workspace.openEnvironment("desktop", trigger.current);
       return;
     }
     setOpening(true);
@@ -250,9 +287,14 @@ export function ConversationEnvironments({
       {panels.map((kind) => {
         const environment = environments.items?.find((item) => item.kind === kind);
         const active = visible && selected === kind;
+        const localPane =
+          kind === "desktop" &&
+          (localDesktop || environment?.refusal?.code === "local_device_required");
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
-            {failed || environments.error ? (
+            {localPane ? (
+              <LocalDesktopView browse={localBrowse} visible={active} />
+            ) : failed || environments.error ? (
               <div role="alert" className="space-y-3 p-4 text-sm">
                 <p>{status("loadFailed")}</p>
                 <Button

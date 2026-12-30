@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   recordedBrowserPage,
+  retainedChatBrowses,
   turnBrowseVisits,
   applyBrowserFrame,
   browseById,
@@ -501,4 +502,38 @@ it("preserves a real pointer action at the origin", () => {
     frame({ kind: "browser_pointer", step: 1, x: 0, y: 0 }),
   );
   expect(browse?.pointer).toEqual({ x: 0, y: 0, step: 1 });
+});
+
+it("keeps the last local desktop preview across a follow-up turn", () => {
+  const tab = fold(
+    frame({ kind: "browser_opened", call_id: "tab", step: 0, navigable: true, tab_id: "main" }),
+  )[0]!;
+  const desktop = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "screen",
+      step: 0,
+      title: "This computer",
+    }),
+    frame({
+      kind: "browser_frame",
+      call_id: "screen",
+      step: 1,
+      image: "data:image/jpeg;base64,AA==",
+    }),
+  )[0]!;
+  const owned = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "owned",
+      step: 0,
+      environment_id: "22222222-2222-4222-8222-222222222222",
+    }),
+  )[0]!;
+
+  expect(retainedChatBrowses([tab, desktop, owned]).map((entry) => entry.callId)).toEqual([
+    "tab",
+    "screen",
+  ]);
+  expect(retainedChatBrowses([tab]).map((entry) => entry.callId)).toEqual(["tab"]);
 });

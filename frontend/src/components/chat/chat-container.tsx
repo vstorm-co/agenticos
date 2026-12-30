@@ -347,7 +347,7 @@ export function ChatContainer({
   const environmentPanels = useMemo<readonly WorkspaceEnvironment[]>(
     () => [
       ...(agentCapabilities?.includes("browser_use") && !localBrowser ? ["browser" as const] : []),
-      ...(agentCapabilities?.includes("computer_use") && !localDesktop ? ["desktop" as const] : []),
+      ...(localDesktop || agentCapabilities?.includes("computer_use") ? ["desktop" as const] : []),
     ],
     [agentCapabilities, localBrowser, localDesktop],
   );
@@ -1158,6 +1158,7 @@ export function ChatContainer({
                 agentId: selectedAgent.id,
                 panels: environmentPanels,
                 target: executionTarget,
+                localDesktop,
               }
             : undefined
         }
@@ -1267,6 +1268,7 @@ interface EnvironmentControls {
   agentId: string;
   panels: readonly WorkspaceEnvironment[];
   target: EnvironmentExecutionTarget;
+  localDesktop: boolean;
 }
 
 interface ChatUIProps {
@@ -3004,6 +3006,7 @@ function ChatUIContent({
             browses={browses}
             activity={workspaceActivity}
             target={environmentControls.target}
+            localDesktop={environmentControls.localDesktop}
             buttonSlot={filesSlot}
           />
         )}

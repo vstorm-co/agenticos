@@ -89,7 +89,7 @@ import {
   resolveAwaitingOnResume,
   resumeFailureStatus,
 } from "@/lib/delegations";
-import { latestBrowserTabs, applyBrowserFrame, type Browse } from "@/lib/browse";
+import { retainedChatBrowses, applyBrowserFrame, type Browse } from "@/lib/browse";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { settleText } from "@/lib/turn-timeline";
 import {
@@ -2970,8 +2970,8 @@ export function useChat(options: UseChatOptions = {}) {
       // late frame from a background delegation of the turn before is dropped by
       // `applyDelegationFrame` rather than opening a nameless panel.
       setDelegations([]);
-      // Keep the last browser previews available across follow-up turns.
-      setBrowses(latestBrowserTabs);
+      // Keep the last browser previews and local desktop available across follow-up turns.
+      setBrowses(retainedChatBrowses);
       setPersonalGaps([]);
       // Asking something new is the reader deciding not to wait for the turn
       // whose socket went away. Their call to make, and it is the only other

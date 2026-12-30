@@ -240,6 +240,32 @@ export function latestBrowserTabs(browses: Browse[]): Browse[] {
   return Array.from(tabs.values()).slice(-8);
 }
 
+/** A paired-device screen, not a managed conversation desktop or a browser tab. */
+export function isLocalDesktopBrowse(browse: Browse): boolean {
+  return !browse.navigable && !browse.nativeId && !browse.environmentId;
+}
+
+/** The newest local desktop preview in this chat, if the agent has shown one. */
+export function latestLocalDesktop(browses: readonly Browse[]): Browse | null {
+  for (let index = browses.length - 1; index >= 0; index -= 1) {
+    const browse = browses[index];
+    if (browse && isLocalDesktopBrowse(browse)) return browse;
+  }
+  return null;
+}
+
+/**
+ * Previews that should survive a follow-up message.
+ *
+ * Browser tabs already stayed. A local desktop is run-scoped, so dropping it
+ * hid the screen the person was watching until the next screenshot arrived.
+ */
+export function retainedChatBrowses(browses: Browse[]): Browse[] {
+  const tabs = latestBrowserTabs(browses);
+  const desktop = latestLocalDesktop(browses);
+  return desktop ? [...tabs, desktop] : tabs;
+}
+
 /** Read page identity from the direct tools' stored report, accepting only web links. */
 export function recordedBrowserPage(call: Pick<ToolCall, "args" | "result">): {
   url: string | null;

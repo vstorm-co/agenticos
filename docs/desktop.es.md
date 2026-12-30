@@ -1,5 +1,5 @@
 ---
-source_sha: "1bf391713855"
+source_sha: "5206987a344c"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -515,7 +515,11 @@ por defecto - es esta pantalla; `local` no pide otra cosa.
 Cada escritorio en el que trabaja un run, este incluido, se muestra en vivo en el
 chat y en la vista en vivo del run, donde **Tomar el control** te lo pasa entre los
 pasos del agent y **Devolver** se lo devuelve. La vista en vivo de la pantalla de
-este ordenador es solo tuya, quien sea que pueda ver runs.
+este ordenador es solo tuya, quien sea que pueda ver runs. En el chat, esa pantalla
+local puede permanecer en el panel Desktop junto a la conversación. Fijar mantiene
+el panel abierto; cambia su tamaño o contráelo cuando necesites el espacio. El
+panel conserva la última pantalla entre mensajes e indica si el entorno está
+arrancando, desconectado o no disponible.
 
 ## Iniciar sesión { #signing-in }
 
