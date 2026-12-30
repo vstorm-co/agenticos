@@ -507,14 +507,15 @@ class TestOneLook:
             receipt.completed_calls = source_reads
             receipt.failed_requests = set(failed_requests)
             for index, report in enumerate(reports):
-                item = {"key": str(index), "revision": "1"}
-                kwargs["tool_calls"].append(
+                arguments = {"finding": {"key": str(index), "revision": "1"}}
+                kwargs["tool_calls"].extend(
                     RecordedToolCall(
-                        tool_call_id=str(index), tool_name=REPORTING_TOOL, args={"finding": item}
+                        tool_call_id=f"{index}-{attempt}", tool_name=REPORTING_TOOL, args=arguments
                     )
+                    for attempt in range(2 if report == "put right" else 1)
                 )
-                if report == "answered":
-                    receipt.answered_reports.add(reported_item({"finding": item}))
+                if report != "refused":
+                    receipt.answered_reports.add(reported_item(arguments))
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
@@ -1394,6 +1395,30 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
             else cursor
         }
     assert lost.await_count == int(outcome in before)
+
+
+@pytest.mark.parametrize("place", [None, {"history_id": "stored"}])
+async def test_a_known_finding_refused_and_then_put_right_is_nothing_lost(place):
+    """The second try of one item is answered as unchanged, so nothing new is recorded."""
+    cursor = {"history_id": "consumed"} if place else None
+    patches, _ = TestOneLook._patches(
+        _watch(integration_cursor=place),
+        integration_cursor=cursor,
+        reports=("put right",),
+    )
+    update = AsyncMock()
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        stack.enter_context(patch(f"{LOOK}.watch_repo.update_fields", new=update))
+        lost = stack.enter_context(
+            patch(f"{LOOK}.NotificationService.watch_finding_lost", new=AsyncMock())
+        )
+        assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
+    lost.assert_not_awaited()
+    assert [call.kwargs["changes"] for call in update.await_args_list] == (
+        [{"integration_cursor": cursor}] if place else []
+    )
 
 
 async def test_a_watch_with_no_place_to_return_to_tells_of_a_refused_finding_at_once():
