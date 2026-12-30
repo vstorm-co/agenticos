@@ -21,7 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.config import settings
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.group import Group, GroupMember
 from app.db.models.ingestion_spend import IngestionSpend
@@ -158,6 +159,9 @@ async def test_every_figure_of_a_dashboard_opens_the_runs_it_counted(
     db: AsyncSession, office: Office, http: AsyncClient, which: str | None
 ) -> None:
     """On the view of a group and, with none, on the organization's."""
+    for person in (office.ana, office.bo, office.dee):
+        await _run(db, office.desk, person, status=RunStatus.FAILED)
+        await _run(db, office.desk, person, partial_reason=PartialReason.UNVERIFIED.value)
     group: Group | None = getattr(office, which) if which else None
     usage = await _dashboard(db, office, group)
     people = await StatsService(db).usage_by_user(
@@ -182,6 +186,9 @@ async def test_every_figure_of_a_dashboard_opens_the_runs_it_counted(
     assert [await listed(status=row.status) for row in usage.by_status] == [
         row.runs for row in usage.by_status
     ]
+    completed = next(row.runs for row in usage.by_status if row.status == "completed")
+    assert await listed(partial=True) == usage.partial_runs > 0
+    assert await listed(status="completed", partial=False) == completed - usage.partial_runs
     assert [await listed(model_label=row.model_label) for row in usage.by_model] == [
         row.runs for row in usage.by_model
     ]
@@ -222,6 +229,17 @@ async def test_a_groups_spend_has_no_figure_of_the_whole_organization(
     """The month, a cap and a deleted run's cost hold people the group does not."""
     later = await _agent(db, office.org, office.dee)
     await _run(db, later, office.ana, "2.00", at=datetime.now(UTC))
+    capped = AgentVersion(
+        id=uuid.uuid4(),
+        organization_id=office.org.id,
+        agent_id=office.desk.id,
+        version=1,
+        spec={"budget": {"monthly_usd": 50}},
+    )
+    db.add(capped)
+    await db.flush()
+    office.desk.current_version_id = capped.id
+    await db.flush()
 
     everybody = await _get(http, "/spend", **SPEND)
     group = await _get(http, "/spend", group_id=office.sales.id, **SPEND)
@@ -229,7 +247,9 @@ async def test_a_groups_spend_has_no_figure_of_the_whole_organization(
     assert Decimal(everybody["month_to_date_usd"]) >= 2
     assert Decimal(everybody["window_retained_usd"]) == 9
     at_work = [str(office.desk.id), str(office.helper.id)]
-    assert {row["agent_id"] for row in everybody["by_agent"]} == {*at_work, str(later.id)}
+    caps = {row["agent_id"]: row["monthly_cap_usd"] for row in everybody["by_agent"]}
+    assert caps.keys() == {*at_work, str(later.id)}
+    assert Decimal(caps[at_work[0]]) == 50
     assert group["month_to_date_usd"] is None
     assert Decimal(group["window_retained_usd"]) == 0
     assert [
