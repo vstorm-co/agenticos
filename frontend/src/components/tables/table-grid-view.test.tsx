@@ -790,6 +790,15 @@ describe("TableGridView", () => {
       expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
     });
 
+    it("selects a run of cells down a column with Shift and the arrow keys", async () => {
+      const user = userEvent.setup();
+      renderEditable({ records: [records[0] as RecordRead, second] });
+      const cells = screen.getAllByRole("button", { name: /^Edit / });
+      cells[0]!.focus();
+      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+      expect(cells[cells.length / 2]).toHaveFocus();
+    });
+
     it("moves between cells with the arrow keys, and stays put at an edge", async () => {
       const user = userEvent.setup();
       renderEditable({ records: [records[0] as RecordRead, second] });

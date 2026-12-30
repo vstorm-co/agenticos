@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PersonFace } from "@/components/chat/person-face";
 import { ErrorState, LoadingState } from "@/components/states";
-import { ContextHelp } from "@/components/ui/context-help";
 import {
   Badge,
   Button,
@@ -37,24 +36,23 @@ export function ContentReportsSection() {
   return (
     <ListCard
       fill
+      namedByPage
+      compactControls
       headerTour="org-reports"
       title={t("reportsTitle")}
       controls={
-        <div className="flex items-center gap-2">
-          <ContextHelp>{t("reportsDescription")}</ContextHelp>
-          <Select value={status} onValueChange={(next) => setStatus(next as ReportStatus)}>
-            <SelectTrigger className="w-36" aria-label={t("statusLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUSES.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`status.${value}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <Select value={status} onValueChange={(next) => setStatus(next as ReportStatus)}>
+          <SelectTrigger className="w-36" aria-label={t("statusLabel")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUSES.map((value) => (
+              <SelectItem key={value} value={value}>
+                {t(`status.${value}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       }
       contentClassName="p-0"
     >
@@ -150,7 +148,7 @@ function ReportRow({ report }: { report: ContentReport }) {
   };
 
   return (
-    <li className="flex flex-col gap-3 px-(--card-pad) py-3 sm:flex-row sm:items-start">
+    <li className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
           <Author report={report} />

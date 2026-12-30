@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NodeInstance } from "@/lib/workflows/types";
 
-import { AgentTile, InlineAgentTile, ResourceLine, resourcePin } from "./node-resource";
+import { AgentName, AgentTile, InlineAgentTile, ResourceLine, resourcePin } from "./node-resource";
 
 const profilesEnabled = vi.fn();
 let mayListModels = true;
@@ -131,4 +131,11 @@ describe("AgentTile", () => {
     rerender(<AgentTile agentId="gone" fallback={<span>icon</span>} />);
     expect(screen.getByText("icon")).toBeInTheDocument();
   });
+});
+
+it("names the agent a step runs, or the fallback for one the caller cannot see", () => {
+  const { rerender } = render(<AgentName agentId="a1" fallback="An agent" />);
+  expect(screen.getByText("Lead scorer")).toBeVisible();
+  rerender(<AgentName agentId="gone" fallback="An agent" />);
+  expect(screen.getByText("An agent")).toBeVisible();
 });

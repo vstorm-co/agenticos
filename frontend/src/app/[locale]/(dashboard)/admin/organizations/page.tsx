@@ -248,7 +248,7 @@ export default function AdminOrganizationsPage() {
             </ListFilters>
           </div>
         }
-        contentClassName="p-0 max-md:pt-3"
+        contentClassName="p-0"
       >
         <DataTable<AdminOrganization>
           phoneRow={(org) => (

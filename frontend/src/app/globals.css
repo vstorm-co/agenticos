@@ -4808,7 +4808,7 @@ button[data-press-feedback="surface"]:active {
     border: 0;
   }
   /* The table's own button keeps its place at the end of that line. */
-  [data-list-toolbar]:has([data-phone-search]):has([data-table-sheet]) {
+  [data-list-toolbar]:has([data-phone-search]):has([data-table-sheet], [data-phone-create]) {
     flex-wrap: nowrap;
     gap: 0.5rem;
   }
@@ -4892,7 +4892,13 @@ button[data-press-feedback="surface"]:active {
     border-color: color-mix(in oklab, var(--color-foreground) 7%, transparent);
   }
   [data-settings-layout]
-    :is([data-slot="settings-card"], [data-slot="settings-fold"], [data-ui-card])
+    :is(
+      [data-slot="settings-card"],
+      [data-slot="settings-fold"],
+      [data-slot="service-card"],
+      [data-ui-card],
+      .bg-card.rounded-xl
+    )
     button[data-variant]:not(
       [aria-haspopup="listbox"],
       [role="combobox"],

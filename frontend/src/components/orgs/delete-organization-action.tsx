@@ -34,6 +34,7 @@ export function DeleteOrganizationAction({
   return (
     <>
       <ServiceCard
+        responsiveAction
         title={t("deleteOrganization")}
         description={t("deleteOrganizationDescription")}
         action={

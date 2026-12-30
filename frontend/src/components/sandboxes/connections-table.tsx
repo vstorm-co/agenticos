@@ -40,9 +40,9 @@ function kindLabel(kind: string, t: (key: string) => string): string {
  * Daytona has no address of ours to show, and printing an empty cell reads as a
  * misconfiguration rather than as the answer.
  */
-function addressLabel(connection: SandboxConnectionRecord): string {
+function addressLabel(connection: SandboxConnectionRecord, t: (key: string) => string): string {
   if (connection.kind === "daytona" || connection.kind === "e2b" || connection.kind === "boxd")
-    return "their API";
+    return t("theirApi");
   return connection.base_url ?? "—";
 }
 
@@ -107,15 +107,15 @@ export function ConnectionsTable({
       {
         key: "address",
         kind: "text",
-        value: addressLabel,
+        value: (connection) => addressLabel(connection, t),
         className: "w-[26%] @max-md/table:w-full",
         header: t("address"),
         cell: (connection) => (
           <span
-            title={addressLabel(connection)}
+            title={addressLabel(connection, t)}
             className="text-muted-foreground block truncate font-mono text-xs"
           >
-            {addressLabel(connection)}
+            {addressLabel(connection, t)}
           </span>
         ),
       },
@@ -153,7 +153,7 @@ export function ConnectionsTable({
               {connection.default_runtime}
             </span>
           ) : (
-            <span className="text-muted-foreground text-xs whitespace-nowrap">
+            <span className="text-muted-foreground inline-block text-xs whitespace-nowrap first-letter:uppercase">
               {t("serviceSOwn")}
             </span>
           ),

@@ -21,7 +21,7 @@ export function SetupIndicator({
   const reducedMotion = useReducedMotion();
   if (!hints.length) return null;
   const marker = (
-    <span aria-hidden className="relative inline-flex size-2">
+    <span data-setup-dot aria-hidden className="relative inline-flex size-2">
       <span
         className={cn(
           "absolute inset-0 rounded-full bg-amber-400/45",

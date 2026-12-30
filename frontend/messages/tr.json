@@ -7070,7 +7070,8 @@
       "serviceSOwn": "service'in kendi",
       "whatAllows": "Neler yapabilir",
       "e2bCloud": "E2B cloud",
-      "boxdCloud": "boxd cloud"
+      "boxdCloud": "boxd cloud",
+      "theirApi": "Hizmetin API'si"
     },
     "turningOffRefusesNew": "Kapatmak burada yeni sandbox'ları engeller; Agent'ların orada yaptıklarının kaydını silmez.",
     "whatAgentAuthorsWill": "Agent yazarlarının host seçerken göreceği açıklama.",
@@ -14439,7 +14440,6 @@
     "createOneSendLong": "Uzun bir promptu birkaç tuşla göndermek için komut oluşturun.",
     "delete": "Sil",
     "delete2": "Sil",
-    "disableAnyYouDon": "Palet içinde görmek istemediğiniz komutları devre dışı bırakın.",
     "edit": "Düzenle",
     "enabled": "Etkin",
     "failedDelete3": "Silinemedi",
@@ -14475,7 +14475,6 @@
   "apiKeys": {
     "personalMcpWhy": "Kişisel MCP yetkilendirmesi hiçbir hazır izin kümesine dahil değildir. Bu anahtarın veya uygulamanın dış agent çalıştırmalarında kendi MCP bağlantılarınızı kullanabilmesi için Custom altında mcp:personal:use ve agents:run seçin. Kimlik bilgisine sahip herkes bu bağlantıları sizin adınıza kullanabilir. Kişisel bellek, sohbet geçmişi ve oturum açılmış tarayıcı oturumları erişime açılmaz.",
     "title": "API anahtarları",
-    "why": "Anahtarlar, betiklerin ve MCP istemcilerinin bu kuruluşun API’sini sizin adınıza çağırmasını sağlar.",
     "createTitle": "Anahtar oluştur",
     "createWhy": "Hangi uygulamanın kullanacağını belirten bir ad verin; böylece hangisini iptal edeceğinizi bilirsiniz.",
     "createdTitle": "Anahtarınızı kopyalayın",
@@ -30132,7 +30131,6 @@
     "title": "Son güvenlik etkinliği",
     "description": "Hesabınızdaki oturum açmalar, parola değişiklikleri ve iptal edilenler. Buradaki bir şey siz değilseniz, yukarıdan her şeyi iptal edin ve parolanızı değiştirin.",
     "membersTitle": "Üyelerin hesap etkinliği",
-    "membersDescription": "Bu kuruluşun üyelerinin hesaplarındaki oturum açmalar, parola değişiklikleri ve iptaller. Bunu yalnızca sahipler görür.",
     "none": "Henüz bir şey yok.",
     "failedLoad": "Etkinlik yüklenemedi.",
     "byAdministrator": "bir yönetici tarafından",
@@ -30223,7 +30221,6 @@
   },
   "moderation": {
     "reportsTitle": "Bildirilen mesajlar",
-    "reportsDescription": "Üyelerin uygunsuz olarak bildirdiği mesajlar. Herkes için silmek üzere mesajı kaldırın ya da bildirimi reddedin.",
     "statusLabel": "Durum",
     "status": {
       "open": "Açık",

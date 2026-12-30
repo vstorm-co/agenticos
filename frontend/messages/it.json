@@ -11449,7 +11449,8 @@
       "serviceSOwn": "quello del servizio",
       "whatAllows": "Cosa consente",
       "e2bCloud": "E2B cloud",
-      "boxdCloud": "boxd cloud"
+      "boxdCloud": "boxd cloud",
+      "theirApi": "API del servizio"
     },
     "turningOffRefusesNew": "Se la disattivi, qui non verranno più avviate nuove sandbox. Lo storico delle attività svolte dagli agent resta.",
     "whatAgentAuthorsWill": "Cosa vedranno gli autori degli agent quando scelgono un host.",
@@ -11511,7 +11512,6 @@
     "createOneSendLong": "Creane uno per inviare un prompt lungo con pochi tasti.",
     "delete": "Elimina",
     "delete2": "Elimina",
-    "disableAnyYouDon": "Disattiva quelli che non vuoi vedere nella tavolozza dei comandi.",
     "edit": "Modifica",
     "enabled": "Abilitato",
     "failedDelete3": "Eliminazione non riuscita",
@@ -16561,7 +16561,6 @@
   "apiKeys": {
     "personalMcpWhy": "La delega MCP personale è esclusa da tutti i preset. Seleziona mcp:personal:use e agents:run in Personalizzato per consentire a questa chiave o app di usare le tue connessioni MCP nelle esecuzioni di agent esterni. Chiunque possieda queste credenziali può usare le connessioni al posto tuo. Non dà accesso alla memoria personale, alla cronologia delle chat o alle sessioni del browser con accesso effettuato.",
     "title": "Chiavi API",
-    "why": "Le chiavi consentono a script e client MCP di chiamare l'API di questa organizzazione a tuo nome.",
     "createTitle": "Crea chiave",
     "createWhy": "Assegna il nome dello strumento che la userà, così saprai quale revocare.",
     "createdTitle": "Copia la tua chiave",
@@ -33034,7 +33033,6 @@
     "title": "Attività di sicurezza recenti",
     "description": "Accessi, cambi password e revoche sul tuo account. Se noti qualcosa che non hai fatto tu, revoca tutto qui sopra e cambia la password.",
     "membersTitle": "Attività degli account dei membri",
-    "membersDescription": "Accessi, cambi password e revoche sugli account dei membri di questa organizzazione. Visibile solo ai proprietari.",
     "none": "Ancora nulla.",
     "failedLoad": "Impossibile caricare l'attività.",
     "byAdministrator": "da un amministratore",
@@ -33121,7 +33119,6 @@
   },
   "moderation": {
     "reportsTitle": "Messaggi segnalati",
-    "reportsDescription": "Messaggi segnalati dai membri come inappropriati. Rimuovi un messaggio per eliminarlo per tutti oppure ignora la segnalazione.",
     "statusLabel": "Stato",
     "status": {
       "open": "Aperta",

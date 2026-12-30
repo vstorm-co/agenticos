@@ -11158,7 +11158,8 @@
       "serviceSOwn": "celui du service",
       "whatAllows": "Ce qu’il autorise",
       "e2bCloud": "E2B cloud",
-      "boxdCloud": "boxd cloud"
+      "boxdCloud": "boxd cloud",
+      "theirApi": "API du service"
     },
     "turningOffRefusesNew": "La désactiver refuse les nouvelles sandboxes ici sans supprimer l’historique de ce que les agents y ont fait.",
     "whatAgentAuthorsWill": "Ce que verront les auteurs d’agents lorsqu’ils choisiront un hôte.",
@@ -11211,7 +11212,6 @@
     "createOneSendLong": "Créez-en une pour envoyer un long prompt en quelques frappes.",
     "delete": "Supprimer",
     "delete2": "Supprimer",
-    "disableAnyYouDon": "Désactivez celles que vous ne voulez pas voir dans la palette.",
     "edit": "Modifier",
     "enabled": "Activé",
     "failedDelete3": "Échec de la suppression",
@@ -16132,7 +16132,6 @@
   "apiKeys": {
     "personalMcpWhy": "La délégation MCP personnelle est exclue de chaque préréglage. Sélectionnez mcp:personal:use et agents:run sous Personnalisé pour permettre à cette clé ou à cette app d’utiliser vos propres connexions MCP dans des runs d’agents externes. Toute personne détenant l’identifiant peut utiliser ces connexions comme vous. Cela n’ouvre ni la mémoire personnelle, ni l’historique de chat, ni les sessions de navigateur connectées.",
     "title": "Clés API",
-    "why": "Les clés permettent aux scripts et clients MCP d’appeler l’API de cette organisation en votre nom.",
     "createTitle": "Créer une clé",
     "createWhy": "Nommez-la d’après ce qui l’utilisera, pour savoir laquelle révoquer.",
     "createdTitle": "Copiez votre clé",
@@ -31372,7 +31371,6 @@
     "title": "Activité de sécurité récente",
     "description": "Connexions, changements de mot de passe et ce qui a été révoqué sur votre compte. Si quelque chose ici ne vient pas de vous, révoquez tout ci-dessus et changez votre mot de passe.",
     "membersTitle": "Activité des comptes des membres",
-    "membersDescription": "Connexions, changements de mot de passe et révocations sur les comptes des membres de cette organisation. Seuls les propriétaires voient ceci.",
     "none": "Rien pour l’instant.",
     "failedLoad": "Impossible de charger l’activité.",
     "byAdministrator": "par un administrateur",
@@ -31459,7 +31457,6 @@
   },
   "moderation": {
     "reportsTitle": "Messages signalés",
-    "reportsDescription": "Messages que des membres ont signalés comme choquants. Supprimez un message pour l'effacer pour tous, ou rejetez le signalement.",
     "statusLabel": "Statut",
     "status": {
       "open": "Ouverts",

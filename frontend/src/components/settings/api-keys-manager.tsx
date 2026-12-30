@@ -9,11 +9,12 @@ import { useAuthStore } from "@/stores";
 
 import { ApiKeyCard, STATUS_TONE } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
-import { EmptyState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import {
   Button,
   ConfirmDialog,
   DataTable,
+  ListCard,
   ListCardEmpty,
   SearchInput,
   type Column,
@@ -22,7 +23,6 @@ import { useApiKeys, usePermissions } from "@/hooks";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey } from "@/types/api-keys";
 import { Perm } from "@/types/permissions";
-import { SectionCard } from "@/components/settings/settings-section";
 
 const apiKeyRowId = (key: ApiKey): string => key.id;
 
@@ -152,18 +152,30 @@ export function ApiKeysManager() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-tour="api-keys">
-      <SectionCard
-        framed
-        className="flex min-h-0 flex-1 flex-col"
-        contentClassName="flex min-h-0 flex-1 flex-col gap-4"
+      <ListCard
+        fill
+        namedByPage
+        contentClassName="p-0"
         title={t("title")}
-        description={t("why")}
+        controls={
+          (isLoading || keys.length > 0) &&
+          !error && (
+            <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:contents">
+              <SearchInput
+                className="min-w-0 max-md:flex-1"
+                value={query}
+                onChange={setQuery}
+                placeholder={t("search")}
+              />
+            </div>
+          )
+        }
         action={
           canCreate &&
           catalog && (
-            <Button onClick={() => setCreating(true)}>
+            <Button data-phone-create onClick={() => setCreating(true)}>
               <Plus aria-hidden />
-              {t("createTitle")}
+              <span className="max-md:sr-only">{t("createTitle")}</span>
             </Button>
           )
         }
@@ -175,22 +187,9 @@ export function ApiKeysManager() {
           />
         )}
         {!isLoading && !error && keys.length === 0 ? (
-          <EmptyState
-            icon={KeyRound}
-            title={t("emptyTitle")}
-            description={t("emptyWhy")}
-            className="flex-1 border-0 bg-transparent"
-          />
+          <ListCardEmpty icon={KeyRound} title={t("emptyTitle")} description={t("emptyWhy")} />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-4">
-            {(isLoading || keys.length > 0) && !error && (
-              <SearchInput
-                value={query}
-                onChange={setQuery}
-                placeholder={t("search")}
-                className="w-full sm:max-w-sm"
-              />
-            )}
+          <>
             {error ? (
               <ErrorState
                 title={t("couldNotLoad")}
@@ -225,7 +224,7 @@ export function ApiKeysManager() {
                 }
               />
             )}
-          </div>
+          </>
         )}
         {catalog && (
           <CreateApiKeyDialog
@@ -251,7 +250,7 @@ export function ApiKeysManager() {
             onConfirm={() => revoke.mutate(revoking.id, { onSuccess: () => setRevoking(null) })}
           />
         )}
-      </SectionCard>
+      </ListCard>
     </div>
   );
 }

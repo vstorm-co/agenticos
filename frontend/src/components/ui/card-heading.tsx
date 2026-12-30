@@ -32,7 +32,8 @@ export function CardHeading({
 }) {
   return (
     <div className={cn("min-w-0 flex-1", className)}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      {/* A badge may take the next line; a setup dot stays beside the title. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 has-[[data-setup-dot]]:flex-nowrap">
         <h2
           id={titleId}
           className={cn(

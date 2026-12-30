@@ -11265,7 +11265,8 @@
       "serviceSOwn": "服務內建的",
       "whatAllows": "它允許的內容",
       "e2bCloud": "E2B 雲",
-      "boxdCloud": "boxd 雲"
+      "boxdCloud": "boxd 雲",
+      "theirApi": "服務自帶的 API"
     },
     "turningOffRefusesNew": "關閉後將拒絕在此建立新 sandbox，但不會刪除 agent 在其上操作的記錄。",
     "whatAgentAuthorsWill": "agent 作者選擇主機時會看到的內容。",
@@ -11327,7 +11328,6 @@
     "createOneSendLong": "建立一個，即可用幾次按鍵傳送很長的 prompt。",
     "delete": "刪除",
     "delete2": "刪除",
-    "disableAnyYouDon": "停用你不想在面板中看到的命令。",
     "edit": "編輯",
     "enabled": "已啟用",
     "failedDelete3": "刪除失敗",
@@ -16364,7 +16364,6 @@
   "apiKeys": {
     "personalMcpWhy": "個人 MCP 委託不包含在任何預設中。若要讓此金鑰或應用在外部 agent run 中使用你自己的 MCP 連線，請在“自訂”下選擇 mcp:personal:use 和 agents:run。持有該憑證的任何人都能以你的身分使用這些連線。它不會開放個人記憶、聊天曆史或已登入的瀏覽器會話。",
     "title": "API 金鑰",
-    "why": "金鑰讓指令碼和 MCP 客戶端能以你的身分呼叫此組織的 API。",
     "createTitle": "建立金鑰",
     "createWhy": "按用途為其命名，以便知道該撤銷哪一個。",
     "createdTitle": "複製你的金鑰",
@@ -32837,7 +32836,6 @@
     "title": "近期安全活動",
     "description": "登入、密碼更改以及你帳戶上被撤銷的內容。如果其中有不是你本人的操作，請撤銷上方的全部內容並更改密碼。",
     "membersTitle": "成員的帳戶活動",
-    "membersDescription": "此組織成員帳戶上的登入、密碼更改和撤銷操作。僅擁有者可見。",
     "none": "暫無記錄。",
     "failedLoad": "無法載入活動。",
     "byAdministrator": "由管理員操作",
@@ -32924,7 +32922,6 @@
   },
   "moderation": {
     "reportsTitle": "被舉報的訊息",
-    "reportsDescription": "成員舉報為不當內容的訊息。移除訊息會對所有人刪除它，也可以駁回舉報。",
     "statusLabel": "狀態",
     "status": {
       "open": "待處理",

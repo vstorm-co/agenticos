@@ -514,3 +514,26 @@ it.each(["answer", "approval"] as const)(
     );
   },
 );
+
+it("folds a long finished turn into the stages it went through", () => {
+  render(
+    createElement(TurnParts, {
+      parts: [
+        tool("a", "read_file"),
+        tool("b", "read_file"),
+        tool("c", "write_file"),
+        tool("d", "write_file"),
+        { id: "answer", type: "text", content: "Done" },
+      ],
+      isStreaming: false,
+      isUser: false,
+      mcpServers: [],
+    }),
+  );
+  fireEvent.click(screen.getAllByRole("button")[0]!);
+  const work = screen.getByRole("region");
+  const stages = within(work).getAllByRole("button", { expanded: false });
+  expect(stages).toHaveLength(2);
+  fireEvent.click(stages[0]!);
+  expect(within(work).getAllByText("read_file")).toHaveLength(2);
+});

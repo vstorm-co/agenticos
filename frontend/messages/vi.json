@@ -11680,7 +11680,8 @@
       "serviceSOwn": "mặc định của chính dịch vụ",
       "whatAllows": "Những gì nó cho phép",
       "e2bCloud": "Đám mây E2B",
-      "boxdCloud": "Đám mây boxd"
+      "boxdCloud": "Đám mây boxd",
+      "theirApi": "API của dịch vụ"
     },
     "turningOffRefusesNew": "Tắt nó sẽ từ chối sandbox mới ở đây mà không xoá bản ghi về những gì agent đã làm trên đó.",
     "whatAgentAuthorsWill": "Những gì tác giả agent sẽ thấy khi chọn máy chủ.",
@@ -11742,7 +11743,6 @@
     "createOneSendLong": "Hãy tạo một lệnh để gửi prompt dài chỉ với vài phím bấm.",
     "delete": "Xoá",
     "delete2": "Xoá",
-    "disableAnyYouDon": "Tắt bất kỳ lệnh nào bạn không muốn thấy trong bảng lệnh.",
     "edit": "Chỉnh sửa",
     "enabled": "Đã bật",
     "failedDelete3": "Xoá thất bại",
@@ -16792,7 +16792,6 @@
   "apiKeys": {
     "personalMcpWhy": "Uỷ quyền MCP cá nhân không nằm trong bất kỳ preset nào. Hãy chọn mcp:personal:use và agents:run trong Tuỳ chỉnh để cho phép key hoặc ứng dụng này dùng các kết nối MCP của chính bạn trong các run agent bên ngoài. Bất kỳ ai giữ thông tin xác thực này đều có thể dùng các kết nối đó như bạn. Nó không mở quyền vào bộ nhớ cá nhân, lịch sử hội thoại hay phiên trình duyệt đã đăng nhập.",
     "title": "API key",
-    "why": "Khóa cho phép script và client MCP gọi API của tổ chức này với tư cách của bạn.",
     "createTitle": "Tạo key",
     "createWhy": "Đặt tên theo thứ sẽ dùng nó, để bạn biết nên thu hồi key nào.",
     "createdTitle": "Sao chép key của bạn",
@@ -33265,7 +33264,6 @@
     "title": "Hoạt động bảo mật gần đây",
     "description": "Các lần đăng nhập, đổi mật khẩu và những gì đã bị thu hồi trên tài khoản của bạn. Nếu có điều gì ở đây không phải do bạn, hãy thu hồi mọi thứ ở trên và đổi mật khẩu.",
     "membersTitle": "Hoạt động tài khoản của thành viên",
-    "membersDescription": "Các lần đăng nhập, đổi mật khẩu và thu hồi trên tài khoản của các thành viên trong tổ chức này. Chỉ Chủ sở hữu thấy mục này.",
     "none": "Chưa có gì.",
     "failedLoad": "Không thể tải hoạt động.",
     "byAdministrator": "bởi một quản trị viên",
@@ -33352,7 +33350,6 @@
   },
   "moderation": {
     "reportsTitle": "Tin nhắn bị báo cáo",
-    "reportsDescription": "Tin nhắn mà thành viên báo cáo là không phù hợp. Gỡ tin nhắn để xóa với mọi người, hoặc bỏ qua báo cáo.",
     "statusLabel": "Trạng thái",
     "status": {
       "open": "Đang mở",

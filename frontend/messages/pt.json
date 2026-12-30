@@ -11564,7 +11564,8 @@
       "serviceSOwn": "o próprio do serviço",
       "whatAllows": "O que permite",
       "e2bCloud": "Nuvem E2B",
-      "boxdCloud": "Nuvem boxd"
+      "boxdCloud": "Nuvem boxd",
+      "theirApi": "API do serviço"
     },
     "turningOffRefusesNew": "Desligar recusa novos sandboxes aqui, sem apagar o registro do que os agentes fizeram nele.",
     "whatAgentAuthorsWill": "O que os autores de agentes verão ao escolher um host.",
@@ -11626,7 +11627,6 @@
     "createOneSendLong": "Crie um para enviar um prompt longo com poucos toques de tecla.",
     "delete": "Excluir",
     "delete2": "Excluir",
-    "disableAnyYouDon": "Desative os que você não quer ver na paleta.",
     "edit": "Editar",
     "enabled": "Ativado",
     "failedDelete3": "Falha ao excluir",
@@ -16677,7 +16677,6 @@
   "apiKeys": {
     "personalMcpWhy": "A delegação de MCP pessoal fica fora de todos os predefinidos. Selecione mcp:personal:use e agents:run em Personalizado para permitir que esta chave ou aplicativo use suas próprias conexões MCP em execuções de agentes externos. Quem tiver a credencial poderá usar essas conexões como você. Não abre memória pessoal, histórico de chat nem sessões de navegador autenticadas.",
     "title": "Chaves de API",
-    "why": "As chaves permitem que scripts e clientes MCP chamem a API desta organização como você.",
     "createTitle": "Criar chave",
     "createWhy": "Dê um nome que indique quem vai usá-la, para saber qual revogar.",
     "createdTitle": "Copie sua chave",
@@ -33150,7 +33149,6 @@
     "title": "Atividade de segurança recente",
     "description": "Inícios de sessão, alterações de palavra-passe e o que foi revogado na sua conta. Se algo aqui não foi você, revogue tudo acima e altere a sua palavra-passe.",
     "membersTitle": "Atividade das contas dos membros",
-    "membersDescription": "Inícios de sessão, alterações de palavra-passe e revogações nas contas dos membros desta organização. Só os proprietários veem isto.",
     "none": "Ainda nada.",
     "failedLoad": "Não foi possível carregar a atividade.",
     "byAdministrator": "por um administrador",
@@ -33237,7 +33235,6 @@
   },
   "moderation": {
     "reportsTitle": "Mensagens denunciadas",
-    "reportsDescription": "Mensagens que membros denunciaram como impróprias. Remova uma mensagem para a apagar para todos, ou rejeite a denúncia.",
     "statusLabel": "Estado",
     "status": {
       "open": "Abertas",

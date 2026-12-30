@@ -34,7 +34,7 @@ export function MyClaims({
       fill
       title={view("memories")}
       namedByPage
-      contentClassName="p-0 max-md:pt-2"
+      contentClassName="p-0"
       headerTour="my-claims"
       controls={
         <SearchInput

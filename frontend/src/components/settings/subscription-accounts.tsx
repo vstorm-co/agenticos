@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, CreditCard, ExternalLink } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -15,9 +15,10 @@ import {
   FormField,
   IconButton,
   Input,
+  ListCardEmpty,
   Skeleton,
 } from "@/components/ui";
-import { EmptyState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { SubscriptionCard } from "./subscription-card";
 import { ContextHelp } from "@/components/ui/context-help";
 import {
@@ -80,10 +81,11 @@ export function SubscriptionAccounts() {
           </h2>
           <ContextHelp>{t("risk")}</ContextHelp>
         </div>
-        <p className="text-muted-foreground mt-1 text-sm">{t("description")}</p>
+        {!disabled && <p className="text-muted-foreground mt-1 text-sm">{t("description")}</p>}
       </div>
       {disabled ? (
-        <EmptyState
+        <ListCardEmpty
+          icon={CreditCard}
           title={t("disabledTitle")}
           description={t("disabledDescription")}
           cta={{ label: t("retry"), onClick: () => void actions.accounts.refetch() }}

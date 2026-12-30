@@ -11509,7 +11509,8 @@
       "serviceSOwn": "der Standard des Dienstes",
       "whatAllows": "Was sie erlaubt",
       "e2bCloud": "E2B-Cloud",
-      "boxdCloud": "boxd-Cloud"
+      "boxdCloud": "boxd-Cloud",
+      "theirApi": "API des Dienstes"
     },
     "turningOffRefusesNew": "Sie auszuschalten verweigert hier neue Sandboxes, ohne die Aufzeichnung dessen zu löschen, was Agents darauf getan haben.",
     "whatAgentAuthorsWill": "Was Agent-Autoren sehen, wenn sie einen Host wählen.",
@@ -11562,7 +11563,6 @@
     "createOneSendLong": "Legen Sie einen an, um einen langen Prompt mit wenigen Tastenanschlägen zu senden.",
     "delete": "Löschen",
     "delete2": "Löschen",
-    "disableAnyYouDon": "Deaktivieren Sie alles, was Sie in der Palette nicht sehen möchten.",
     "edit": "Bearbeiten",
     "enabled": "Aktiviert",
     "failedDelete3": "Löschen fehlgeschlagen",
@@ -16425,7 +16425,6 @@
   "apiKeys": {
     "personalMcpWhy": "Die Delegierung persönlicher MCP-Verbindungen ist in keiner Voreinstellung enthalten. Wähle unter Custom mcp:personal:use und agents:run, damit dieser Schlüssel oder diese App deine MCP-Verbindungen in externen Agent-Runs nutzen kann. Wer die Zugangsdaten besitzt, kann diese Verbindungen in deinem Namen nutzen. Persönliche Erinnerungen, Chatverläufe und angemeldete Browsersitzungen bleiben unzugänglich.",
     "title": "API-Schlüssel",
-    "why": "Mit Schlüsseln rufen Skripte und MCP-Clients die API dieser Organisation in Ihrem Namen auf.",
     "createTitle": "Schlüssel erstellen",
     "createWhy": "Benennen Sie ihn nach dem, was ihn nutzt, damit Sie wissen, welchen Sie widerrufen.",
     "createdTitle": "Schlüssel kopieren",
@@ -32618,7 +32617,6 @@
     "title": "Letzte Sicherheitsaktivität",
     "description": "Anmeldungen, Passwortänderungen und was in Ihrem Konto widerrufen wurde. Wenn etwas davon nicht Sie waren, widerrufen Sie oben alles und ändern Sie Ihr Passwort.",
     "membersTitle": "Kontoaktivität der Mitglieder",
-    "membersDescription": "Anmeldungen, Passwortänderungen und Widerrufe in den Konten der Mitglieder dieser Organisation. Nur Owner sehen das.",
     "none": "Noch nichts.",
     "failedLoad": "Die Aktivität konnte nicht geladen werden.",
     "byAdministrator": "durch einen Administrator",
@@ -32705,7 +32703,6 @@
   },
   "moderation": {
     "reportsTitle": "Gemeldete Nachrichten",
-    "reportsDescription": "Nachrichten, die Mitglieder als anstößig gemeldet haben. Entferne eine Nachricht, um sie für alle zu löschen, oder weise die Meldung ab.",
     "statusLabel": "Status",
     "status": {
       "open": "Offen",

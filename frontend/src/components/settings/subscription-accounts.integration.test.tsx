@@ -87,9 +87,7 @@ it("lists each sign-in with the accounts filed under it, and the risk", async ()
 it("explains a deployment without a gateway instead of rendering a blank page", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({ enabled: false, items: [] });
   mount();
-  expect(
-    await screen.findByRole("heading", { name: "Subscriptions are not enabled here" }),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Subscriptions are not enabled here")).toBeInTheDocument();
   expect(screen.getByText(/no subscription gateway configured/)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Subscription accounts" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();

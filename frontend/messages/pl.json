@@ -8668,7 +8668,8 @@
       "serviceSOwn": "własny usługi",
       "whatAllows": "Na co pozwala",
       "e2bCloud": "Chmura E2B",
-      "boxdCloud": "Chmura boxd"
+      "boxdCloud": "Chmura boxd",
+      "theirApi": "API usługi"
     },
     "turningOffRefusesNew": "Wyłączenie odrzuca tu nowe sandboxy, nie usuwając zapisu tego, co na nim robili agenci.",
     "whatAgentAuthorsWill": "Co zobaczą autorzy agentów przy wyborze hosta.",
@@ -11209,7 +11210,6 @@
     "createOneSendLong": "Utwórz jedno, żeby wysyłać długi prompt kilkoma naciśnięciami klawiszy.",
     "delete": "Usuń",
     "delete2": "Usuń",
-    "disableAnyYouDon": "Wyłącz te, których nie chcesz widzieć w palecie.",
     "edit": "Edytuj",
     "enabled": "Włączone",
     "failedDelete3": "Nie udało się usunąć",
@@ -17688,7 +17688,6 @@
   "apiKeys": {
     "personalMcpWhy": "Delegowanie osobistych połączeń MCP jest wyłączone ze wszystkich zestawów uprawnień. Wybierz mcp:personal:use i agents:run w Custom, aby ten klucz lub aplikacja mogły korzystać z Twoich połączeń MCP w zewnętrznych runach agentów. Każdy posiadacz danych dostępowych może korzystać z tych połączeń jako Ty. Nie otwiera to osobistej pamięci, historii czatów ani zalogowanych sesji przeglądarki.",
     "title": "Klucze API",
-    "why": "Klucze pozwalają skryptom i klientom MCP wywoływać API tej organizacji w Twoim imieniu.",
     "createTitle": "Utwórz klucz",
     "createWhy": "Nazwij go od tego, co będzie go używać, żeby wiedzieć, który unieważnić.",
     "createdTitle": "Skopiuj klucz",
@@ -33033,7 +33032,6 @@
     "title": "Ostatnia aktywność bezpieczeństwa",
     "description": "Logowania, zmiany hasła i to, co zostało odwołane na Twoim koncie. Jeśli coś tutaj nie było Tobą, odwołaj wszystko powyżej i zmień hasło.",
     "membersTitle": "Aktywność kont członków",
-    "membersDescription": "Logowania, zmiany hasła i odwołania na kontach członków tej organizacji. Widzą to tylko Właściciele.",
     "none": "Na razie nic.",
     "failedLoad": "Nie udało się wczytać aktywności.",
     "byAdministrator": "przez administratora",
@@ -33120,7 +33118,6 @@
   },
   "moderation": {
     "reportsTitle": "Zgłoszone wiadomości",
-    "reportsDescription": "Wiadomości zgłoszone przez członków jako niestosowne. Usuń wiadomość, żeby zniknęła u wszystkich, albo odrzuć zgłoszenie.",
     "statusLabel": "Status",
     "status": {
       "open": "Otwarte",

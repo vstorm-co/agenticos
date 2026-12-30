@@ -11265,7 +11265,8 @@
       "serviceSOwn": "服务自带的",
       "whatAllows": "它允许的内容",
       "e2bCloud": "E2B 云",
-      "boxdCloud": "boxd 云"
+      "boxdCloud": "boxd 云",
+      "theirApi": "服务自带的 API"
     },
     "turningOffRefusesNew": "关闭后将拒绝在此创建新 sandbox，但不会删除 agent 在其上操作的记录。",
     "whatAgentAuthorsWill": "agent 作者选择主机时会看到的内容。",
@@ -11327,7 +11328,6 @@
     "createOneSendLong": "创建一个，即可用几次按键发送很长的 prompt。",
     "delete": "删除",
     "delete2": "删除",
-    "disableAnyYouDon": "停用你不想在面板中看到的命令。",
     "edit": "编辑",
     "enabled": "已启用",
     "failedDelete3": "删除失败",
@@ -16364,7 +16364,6 @@
   "apiKeys": {
     "personalMcpWhy": "个人 MCP 委托不包含在任何预设中。若要让此密钥或应用在外部 agent run 中使用你自己的 MCP 连接，请在“自定义”下选择 mcp:personal:use 和 agents:run。持有该凭据的任何人都能以你的身份使用这些连接。它不会开放个人记忆、聊天历史或已登录的浏览器会话。",
     "title": "API 密钥",
-    "why": "密钥让脚本和 MCP 客户端能以你的身份调用此组织的 API。",
     "createTitle": "创建密钥",
     "createWhy": "按用途为其命名，以便知道该撤销哪一个。",
     "createdTitle": "复制你的密钥",
@@ -32837,7 +32836,6 @@
     "title": "近期安全活动",
     "description": "登录、密码更改以及你账户上被撤销的内容。如果其中有不是你本人的操作，请撤销上方的全部内容并更改密码。",
     "membersTitle": "成员的账户活动",
-    "membersDescription": "此组织成员账户上的登录、密码更改和撤销操作。仅所有者可见。",
     "none": "暂无记录。",
     "failedLoad": "无法加载活动。",
     "byAdministrator": "由管理员操作",
@@ -32924,7 +32922,6 @@
   },
   "moderation": {
     "reportsTitle": "被举报的消息",
-    "reportsDescription": "成员举报为不当内容的消息。移除消息会对所有人删除它，也可以驳回举报。",
     "statusLabel": "状态",
     "status": {
       "open": "待处理",

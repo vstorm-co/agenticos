@@ -136,6 +136,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Settings pages that are one list - reports, account activity, slash commands,
+  API keys and browser sign-ins - lie on the page like every other list, without a second frame
+  and title. An organization's search and invitations show on its Members tab alone.
 - **Skills** keeps its two imports in the **⋯** menu, beside **Skill gallery** and
   **New skill**. A knowledge base's card names the agents that use it in full width.
 - **Datasets** are quieter. The list is one line a dataset with its last result, and

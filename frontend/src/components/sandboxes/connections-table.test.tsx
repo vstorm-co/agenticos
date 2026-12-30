@@ -113,7 +113,7 @@ describe("ConnectionsTable", () => {
     mount([connection({ kind: "daytona", base_url: null })]);
 
     expect(screen.getByText("Daytona cloud")).toBeVisible();
-    expect(screen.getByText("their API")).toBeVisible();
+    expect(screen.getByText("The service's own API")).toBeVisible();
   });
 
   it("shows a container connection with no address as unset", () => {
@@ -171,13 +171,13 @@ describe("ConnectionsTable", () => {
 it("identifies E2B as a cloud connection without showing a fake address", () => {
   mount([connection({ kind: "e2b", base_url: null })]);
   expect(screen.getByText("E2B cloud")).toBeVisible();
-  expect(screen.getByText("their API")).toBeVisible();
+  expect(screen.getByText("The service's own API")).toBeVisible();
 });
 
 it("identifies boxd as a cloud connection without showing a fake address", () => {
   mount([connection({ kind: "boxd", base_url: null, default_runtime: "data-tools" })]);
   expect(screen.getByText("boxd cloud")).toBeVisible();
-  expect(screen.getByText("their API")).toBeVisible();
+  expect(screen.getByText("The service's own API")).toBeVisible();
   expect(screen.getByText("data-tools")).toBeVisible();
 });
 

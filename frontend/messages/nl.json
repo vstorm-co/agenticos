@@ -11564,7 +11564,8 @@
       "serviceSOwn": "die van de service zelf",
       "whatAllows": "Wat hij toestaat",
       "e2bCloud": "E2B-cloud",
-      "boxdCloud": "boxd-cloud"
+      "boxdCloud": "boxd-cloud",
+      "theirApi": "API van de dienst"
     },
     "turningOffRefusesNew": "Als je dit uitschakelt, worden hier geen nieuwe sandboxes meer gestart, zonder het verslag te verwijderen van wat agents erop deden.",
     "whatAgentAuthorsWill": "Wat auteurs van agents zien wanneer ze een host kiezen.",
@@ -11626,7 +11627,6 @@
     "createOneSendLong": "Maak er een aan om een lange prompt met een paar toetsaanslagen te versturen.",
     "delete": "Verwijderen",
     "delete2": "Verwijderen",
-    "disableAnyYouDon": "Schakel uit wat je niet in het palet wilt zien.",
     "edit": "Bewerken",
     "enabled": "Ingeschakeld",
     "failedDelete3": "Verwijderen mislukt",
@@ -16677,7 +16677,6 @@
   "apiKeys": {
     "personalMcpWhy": "Persoonlijke MCP-delegatie is uitgesloten van elke voorinstelling. Kies mcp:personal:use en agents:run onder Aangepast om deze sleutel of app je eigen MCP-koppelingen te laten gebruiken in externe agentruns. Iedereen met deze inloggegevens kan die koppelingen namens jou gebruiken. Het geeft geen toegang tot persoonlijk geheugen, chatgeschiedenis of ingelogde browsersessies.",
     "title": "API-sleutels",
-    "why": "Met sleutels roepen scripts en MCP-clients de API van deze organisatie aan als jou.",
     "createTitle": "Sleutel aanmaken",
     "createWhy": "Geef hem een naam naar wat hem gaat gebruiken, zodat je weet welke je moet intrekken.",
     "createdTitle": "Kopieer je sleutel",
@@ -33150,7 +33149,6 @@
     "title": "Recente beveiligingsactiviteit",
     "description": "Aanmeldingen, wachtwoordwijzigingen en wat er op je account is ingetrokken. Als iets hiervan niet jij was, trek dan hierboven alles in en wijzig je wachtwoord.",
     "membersTitle": "Accountactiviteit van leden",
-    "membersDescription": "Aanmeldingen, wachtwoordwijzigingen en intrekkingen op de accounts van de leden van deze organisatie. Alleen eigenaren zien dit.",
     "none": "Nog niets.",
     "failedLoad": "De activiteit kon niet worden geladen.",
     "byAdministrator": "door een beheerder",
@@ -33237,7 +33235,6 @@
   },
   "moderation": {
     "reportsTitle": "Gemelde berichten",
-    "reportsDescription": "Berichten die leden als aanstootgevend hebben gemeld. Verwijder een bericht om het voor iedereen te wissen, of wijs de melding af.",
     "statusLabel": "Status",
     "status": {
       "open": "Open",

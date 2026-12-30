@@ -77,6 +77,7 @@ export function UserDetailDrawer({
   const tErrors = useTranslations("errors");
   const t = useTranslations("admin");
   const nav = useTranslations("nav");
+  const roles = useTranslations("dashboard.widgets.members.roles");
   const locale = useLocale();
   const currentUserId = useAuthStore((state) => state.user?.id);
   // Server data through the query layer, which is where `.claude/rules/frontend.md`
@@ -240,7 +241,7 @@ export function UserDetailDrawer({
                       </Badge>
                     )}
                     <span className="text-muted-foreground shrink-0 text-xs">
-                      {membership.role}
+                      {roles(membership.role)}
                     </span>
                   </li>
                 ))}

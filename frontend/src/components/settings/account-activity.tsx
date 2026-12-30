@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ShieldCheck } from "lucide-react";
 import { Badge, Button, DetailSection, ListCard } from "@/components/ui";
-import { ContextHelp } from "@/components/ui/context-help";
 import { LoadingState } from "@/components/states";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useMemberAccountActivity, useSecurityActivity } from "@/hooks/use-account-activity";
@@ -151,12 +150,7 @@ export function MemberAccountActivitySection({
     );
   }
   return (
-    <ListCard
-      fill
-      title={t("membersTitle")}
-      controls={<ContextHelp>{t("membersDescription")}</ContextHelp>}
-      contentClassName="px-(--card-pad) py-4"
-    >
+    <ListCard fill namedByPage title={t("membersTitle")}>
       {body}
     </ListCard>
   );

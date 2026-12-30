@@ -11680,7 +11680,8 @@
       "serviceSOwn": "the service's own",
       "whatAllows": "What it allows",
       "e2bCloud": "E2B cloud",
-      "boxdCloud": "boxd cloud"
+      "boxdCloud": "boxd cloud",
+      "theirApi": "The service's own API"
     },
     "turningOffRefusesNew": "Turning it off refuses new sandboxes here without deleting the record of what agents did on it.",
     "whatAgentAuthorsWill": "What agent authors will see when they pick a host.",
@@ -11742,7 +11743,6 @@
     "createOneSendLong": "Create one to send a long prompt with a few keystrokes.",
     "delete": "Delete",
     "delete2": "Delete",
-    "disableAnyYouDon": "Disable any you don't want to see in the palette.",
     "edit": "Edit",
     "enabled": "Enabled",
     "failedDelete3": "Failed to delete",
@@ -16793,7 +16793,6 @@
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",
     "title": "API keys",
-    "why": "Keys let scripts and MCP clients call this organization's API as you.",
     "createTitle": "Create key",
     "createWhy": "Name it after what will use it, so you know which one to revoke.",
     "createdTitle": "Copy your key",
@@ -33266,7 +33265,6 @@
     "title": "Recent security activity",
     "description": "Sign-ins, password changes and what was revoked on your account. If something here was not you, revoke everything above and change your password.",
     "membersTitle": "Members' account activity",
-    "membersDescription": "Sign-ins, password changes and revocations on the accounts of this organization's members. Only Owners see this.",
     "none": "Nothing yet.",
     "failedLoad": "Could not load the activity.",
     "byAdministrator": "by an administrator",
@@ -33353,7 +33351,6 @@
   },
   "moderation": {
     "reportsTitle": "Reported messages",
-    "reportsDescription": "Messages members reported as objectionable. Remove a message to delete it for everyone, or dismiss the report.",
     "statusLabel": "Status",
     "status": {
       "open": "Open",

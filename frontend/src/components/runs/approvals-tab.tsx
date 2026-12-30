@@ -152,7 +152,7 @@ export function ApprovalsTab({
           range={range}
         />
       }
-      contentClassName="p-0 max-md:pt-3"
+      contentClassName="p-0"
     >
       {error ? (
         <ErrorState

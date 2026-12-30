@@ -11449,7 +11449,8 @@
       "serviceSOwn": "al serviciului",
       "whatAllows": "Ce permite",
       "e2bCloud": "E2B cloud",
-      "boxdCloud": "boxd cloud"
+      "boxdCloud": "boxd cloud",
+      "theirApi": "API-ul serviciului"
     },
     "turningOffRefusesNew": "Dezactivarea refuză sandbox-urile noi aici fără a șterge istoricul a ceea ce au făcut agenții pe el.",
     "whatAgentAuthorsWill": "Ce vor vedea autorii de agenți când aleg o gazdă.",
@@ -11511,7 +11512,6 @@
     "createOneSendLong": "Creează una pentru a trimite un prompt lung cu câteva apăsări de taste.",
     "delete": "Șterge",
     "delete2": "Șterge",
-    "disableAnyYouDon": "Dezactivează-le pe cele pe care nu vrei să le vezi în paletă.",
     "edit": "Editează",
     "enabled": "Activat",
     "failedDelete3": "Ștergerea a eșuat",
@@ -16561,7 +16561,6 @@
   "apiKeys": {
     "personalMcpWhy": "Delegarea MCP personală este exclusă din toate presetările. Selectează mcp:personal:use și agents:run sub Personalizat pentru a permite acestei chei sau aplicații să folosească propriile tale conexiuni MCP în run-uri externe ale agenților. Oricine deține acreditările poate folosi acele conexiuni ca tine. Nu oferă acces la memoria personală, istoricul conversațiilor sau sesiunile active din browser.",
     "title": "Chei API",
-    "why": "Cheile permit scripturilor și clienților MCP să apeleze API-ul acestei organizații în numele tău.",
     "createTitle": "Creează cheie",
     "createWhy": "Numește-o după aplicația sau scriptul care o va folosi, ca să știi pe care să o revoci.",
     "createdTitle": "Copiază cheia",
@@ -33034,7 +33033,6 @@
     "title": "Activitate de securitate recentă",
     "description": "Conectări, schimbări de parolă și ce a fost revocat pe contul tău. Dacă ceva de aici nu ai fost tu, revocă totul mai sus și schimbă-ți parola.",
     "membersTitle": "Activitatea conturilor membrilor",
-    "membersDescription": "Conectări, schimbări de parolă și revocări pe conturile membrilor acestei organizații. Doar Proprietarii văd acest lucru.",
     "none": "Nimic încă.",
     "failedLoad": "Activitatea nu a putut fi încărcată.",
     "byAdministrator": "de către un administrator",
@@ -33121,7 +33119,6 @@
   },
   "moderation": {
     "reportsTitle": "Mesaje raportate",
-    "reportsDescription": "Mesaje pe care membrii le-au raportat ca fiind inadecvate. Elimină un mesaj pentru a-l șterge pentru toată lumea sau respinge raportarea.",
     "statusLabel": "Stare",
     "status": {
       "open": "Deschisă",

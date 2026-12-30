@@ -220,6 +220,8 @@ function PageList({
               : framed
                 ? contentPadding(contentClassName)
                 : cn("px-0 py-3", contentClassName),
+            // A phone's search never touches the first row, whatever padding the rows ask for.
+            !inHeader && !framed && "max-md:pt-3",
             fill && FILL,
           )}
         >

@@ -73,3 +73,17 @@ it("holds still for reduced motion and while the page itself is fading", async (
   await replace('<div aria-busy="true"></div>', "<p>Rows</p>");
   expect(animate).not.toHaveBeenCalled();
 });
+
+it("keeps a table row's line and brings up what stands in its cells", async () => {
+  const row = document.createElement("tr");
+  const cells = [document.createElement("td"), document.createElement("td")];
+  for (const cell of cells) cell.animate = animate;
+  row.animate = vi.fn();
+  row.append(...cells);
+  page.replaceChildren(element('<div aria-busy="true"></div>'));
+  await told();
+  page.replaceChildren(row);
+  await told();
+  expect(animate).toHaveBeenCalledTimes(2);
+  expect(row.animate).not.toHaveBeenCalled();
+});
