@@ -322,6 +322,7 @@ CALLS: tuple[Call, ...] = (
     Call("GET", "/approvals/consents", Perm.APPROVALS_DECIDE),
     Call("DELETE", "/approvals/{approval_id}/consent", Perm.APPROVALS_DECIDE),
     Call("GET", "/tool-rules", Perm.TOOL_RULES_MANAGE),
+    Call("GET", "/tool-rules/tools", Perm.TOOL_RULES_MANAGE),
     Call(
         "POST",
         "/tool-rules",

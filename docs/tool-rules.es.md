@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "a8a0d47f1e50"
+source_sha: "856e6e472e19"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -57,6 +57,16 @@ Omite dentro el campo `tool` para cubrir todas las herramientas de esa capabilit
 servidor o de la plataforma. Una regla así no admite condiciones. Una organización puede
 tener 200 reglas.
 
+`GET /api/v1/tool-rules/tools` lista lo que una regla puede nombrar: las capabilities, las
+conexiones compartidas que puedes usar, los servicios del catálogo y la plataforma. Cada
+herramienta trae los argumentos que una condición puede comparar. No se pregunta a ningún
+servidor por sus herramientas, así que una conexión que nadie ha probado no muestra
+ninguna. Las conexiones propias de los miembros no están en la lista.
+
+Con `arguments_incomplete`, una herramienta puede aceptar argumentos que no están en la
+lista: nada los describe, o el esquema de la herramienta es demasiado largo para listarlo
+entero o se contiene a sí mismo. Una condición también puede nombrar uno de esos.
+
 ### Condiciones { #conditions }
 
 La regla se aplica cuando se cumple cada entrada de `when`. Dentro de una entrada basta un
@@ -73,7 +83,8 @@ En un patrón solo `*` es especial, y equivale a cualquier texto.
 
 Cuando AgenticOS no puede saber si una condición se cumple, la regla se aplica. Eso incluye
 un mensaje sin destinatario con `emails_outside`: una respuesta puede tomar sus
-destinatarios del hilo.
+destinatarios del hilo. También incluye una llamada con demasiado que comparar, como un
+texto muy largo o una lista muy larga.
 
 !!! warning "Para limitar direcciones, di cuáles están permitidas"
 
@@ -134,7 +145,7 @@ Una regla se guarda aunque algo en ella no se haya podido comprobar, y la lista 
 | `tool_unknown` | El servidor no listó esta herramienta. La regla se conserva, porque otra cuenta del mismo servidor puede tenerla |
 | `tool_unchecked` | No se conocen las herramientas del servidor. Prueba la conexión para comprobar el nombre. Una regla sobre un servidor entero escrita antes de la primera prueba cubre el host entero, también después |
 | `argument_unknown` | La herramienta ya no tiene un argumento que nombra la regla, así que esa condición no la acota |
-| `arguments_unchecked` | La herramienta no describe sus argumentos, así que no se comprobaron sus nombres |
+| `arguments_unchecked` | La herramienta no describe sus argumentos, o su esquema es demasiado largo para leerlo, así que no se comprobaron sus nombres. Con un esquema demasiado largo, la condición no acota la regla |
 | `runs_locally` | El provider del modelo puede ejecutar esta herramienta por su cuenta. La regla hace que la ejecute AgenticOS, consulta [más abajo](#what-the-model-provider-runs) |
 
 ### Ver qué detiene una regla antes de guardarla { #before-you-save }

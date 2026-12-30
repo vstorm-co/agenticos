@@ -9,6 +9,10 @@ import pytest
 from pydantic import ValidationError
 
 from app.agents.tool_rules import (
+    MAX_LISTED_VALUES,
+    MAX_LISTING_WORK,
+    MAX_RULE_WORK,
+    MAX_RULES_WORK,
     MAX_TEXT_CHARS,
     MAX_VALUE_CHARS,
     MAX_VALUES,
@@ -21,6 +25,8 @@ from app.agents.tool_rules import (
     arguments_unchecked,
     decision_of,
     server_address,
+    tool_arguments,
+    work_per_rule,
 )
 from app.schemas.tool_rules import OrganizationToolRuleSpec
 
@@ -84,11 +90,12 @@ def _acts(
     condition: dict[str, Any],
     args: Mapping[str, Any] | None,
     schema: Mapping[str, Any] | None = SCHEMA,
+    decision: str = "ask",
 ) -> bool:
-    decision = decide(
-        [RuleInForce(_rule(condition))], ToolSource("platform"), "send", args, parameters=schema
-    )
-    return decision == "ask"
+    rule = RuleInForce(_rule(condition, decision=decision))
+    decided = decide([rule], ToolSource("platform"), "send", args, parameters=schema)
+    assert decided in (None, decision)
+    return decided is not None
 
 
 OUTSIDE = _condition("emails_outside", "acme.com", on=["to", "cc"])
@@ -303,6 +310,7 @@ class TestMatches:
         [
             ("/etc/*", "/etc/passwd", True),
             ("/etc/*", "/ETC/passwd", True),
+            ("/ETC/*", "/etc/passwd", True),
             ("/etc/*", "/srv/../etc/passwd", True),
             ("/etc/*", "//etc/passwd", True),
             ("/etc/*", "/srv/etc/passwd", False),
@@ -337,6 +345,14 @@ class TestMatches:
             ("what?", "What?", True),
             ("*other.com*", "https://other.com/x", True),
             ("*prod*", "a line\nabout PROD", True),
+            ("*draft*final*", "a draft, now final", True),
+            ("*draft*final*", "the final draft", False),
+            ("*ana*ana*", "banana", False),
+            ("*ana*ana*", "ana and ana", True),
+            ("aba*ba", "aba", False),
+            ("ab*ba*", "aba", False),
+            ("*aba*ba", "aba", False),
+            ("ab*ba", "abba", True),
         ],
     )
     def test_either_form_of_the_value_is_enough(self, pattern: str, value: str, acts: bool) -> None:
@@ -505,6 +521,30 @@ class TestWhatCannotBeTold:
         assert not _acts(inside, {"reply_to": None})
         assert _acts(outside, {})
 
+    @pytest.mark.parametrize("decision", ["ask", "deny"])
+    @pytest.mark.parametrize("order", [1, -1])
+    def test_every_default_counts_where_the_tool_takes_several_shapes(
+        self, order: int, decision: str
+    ) -> None:
+        shapes = [
+            {"type": "object", "properties": {"to": {"type": "string", "default": default}}}
+            for default in ("me@acme.com", "x@other.com")
+        ][::order]
+        schema = {"type": "object", "properties": {"message": {"anyOf": shapes}}}
+
+        def acts(args: dict[str, Any], test: str, *values: str) -> bool:
+            condition = _condition(test, *values, on="message.to")
+            return _acts(condition, args, schema=schema, decision=decision)
+
+        for args in ({"message": {}}, {"message": {"to": None}}):
+            assert acts(args, "emails_outside", "acme.com")
+            assert acts(args, "emails_outside", "other.com")
+            assert acts(args, "matches", "me@acme.com")
+            assert acts(args, "matches", "x@other.com")
+            assert not acts(args, "matches", "ann@acme.com")
+            assert not acts(args, "not_matches", "me@acme.com", "x@other.com")
+        assert not acts({"message": {"to": "ann@acme.com"}}, "emails_outside", "acme.com")
+
     @pytest.mark.parametrize("test", ["matches", "not_matches"])
     def test_an_argument_the_tool_no_longer_has_cannot_be_told(self, test: str) -> None:
         condition = _condition(test, "*", on=["to", "renamed"])
@@ -585,7 +625,7 @@ class TestNestedArguments:
         assert arguments_unchecked(_rule(condition).when, {"type": kind})
 
     def test_schemas_that_refer_to_each_other_do_not_multiply(self) -> None:
-        names = [f"V{index}" for index in range(300)]
+        names = [f"V{index}" for index in range(100)]
         every = {"anyOf": [{"$ref": f"#/$defs/{name}"} for name in names]}
         schema = {
             "$ref": "#/$defs/V0",
@@ -672,6 +712,478 @@ class TestCheckingArguments:
         ]
         closed = {"type": "object", "additionalProperties": False}
         assert self._problems("a", schema=closed) == ["when.0.arguments.0"]
+
+
+class TestListingArguments:
+    @staticmethod
+    def _listed(shape: object) -> list[tuple[str, str, tuple[str, ...]]]:
+        """What is offered for a tool whose only argument has this shape."""
+        found, incomplete = tool_arguments({"type": "object", "properties": {"a": shape}})
+        assert not incomplete
+        return [(argument.path, argument.kind, argument.values) for argument in found]
+
+    def test_the_ones_a_condition_can_compare_and_the_outermost_first(self) -> None:
+        found = tool_arguments(SCHEMA)
+
+        assert found.incomplete
+        assert [(argument.path, argument.kind) for argument in found.listed] == [
+            ("to", "text"),
+            ("cc", "text"),
+            ("subject", "text"),
+            ("path", "text"),
+            ("reply_to", "text"),
+            ("body", "object"),
+            ("message.recipients.address", "text"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("shape", "values"),
+        [
+            ({"enum": ["a", "b", 1, None]}, ("a", "b")),
+            ({"const": "a"}, ("a",)),
+            ({"anyOf": [{"enum": ["a", "b"]}, {"const": "b"}, {"type": "null"}]}, ("a", "b")),
+            ({"type": "array", "items": {"type": "string", "enum": ["a"]}}, ("a",)),
+            ({"anyOf": [{"const": "a"}, {"type": "string"}]}, ()),
+            ({}, ()),
+        ],
+    )
+    def test_the_values_a_tool_takes(self, shape: object, values: tuple[str, ...]) -> None:
+        assert self._listed(shape) == [("a", "text", values)]
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {"type": "object"},
+            {"type": ["object", "null"], "additionalProperties": {"type": "string"}},
+            {"type": "array", "items": {"type": "object"}},
+        ],
+    )
+    def test_an_object_that_describes_no_fields(self, shape: object) -> None:
+        assert self._listed(shape) == [("a", "object", ())]
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {"type": "integer"},
+            {"enum": [1, 2]},
+            {"const": 1},
+            {"type": "object", "properties": {}},
+            {"type": "object", "properties": "none", "additionalProperties": False},
+            {"properties": {"b": {"type": "boolean"}}},
+        ],
+    )
+    def test_nothing_that_a_rule_would_be_refused_for(self, shape: object) -> None:
+        assert self._listed(shape) == []
+
+    def test_an_object_that_describes_some_fields_and_takes_others(self) -> None:
+        shape = {"properties": {"b": {"type": "string"}}, "additionalProperties": True}
+
+        assert self._listed(shape) == [("a", "object", ()), ("a.b", "text", ())]
+
+    @pytest.mark.parametrize("name", ["", "a..b", " a", "a" * 201])
+    def test_a_name_no_condition_can_hold_is_left_out(self, name: str) -> None:
+        fields = {name: {"type": "string"}, "b": {"type": "string"}}
+
+        found = tool_arguments({"type": "object", "properties": fields})
+
+        assert [argument.path for argument in found.listed] == ["b"]
+
+    @pytest.mark.parametrize(
+        "schema",
+        [
+            None,
+            {},
+            {"type": "object"},
+            {"properties": {"n": {"type": "integer"}}, "additionalProperties": True},
+        ],
+    )
+    def test_a_tool_whose_arguments_nothing_describes(self, schema: dict[str, Any] | None) -> None:
+        assert tool_arguments(schema) == ([], True)
+
+    def test_a_tool_that_also_takes_arguments_nothing_describes(self) -> None:
+        schema = {"properties": {"to": {"type": "string"}}, "additionalProperties": True}
+
+        assert tool_arguments(schema) == ([("to", "text", ())], True)
+
+    def test_a_name_with_a_dot_in_it(self) -> None:
+        schema = {"type": "object", "properties": {"filter.name": {"type": "string"}}}
+
+        assert tool_arguments(schema) == ([("filter.name", "text", ())], False)
+        assert (
+            argument_problems(_rule(_condition("matches", "x", on="filter.name")).when, schema)
+            == []
+        )
+
+    @pytest.mark.parametrize(
+        ("flat", "nested", "listed"),
+        [
+            ({"enum": ["a"]}, {"enum": ["b"]}, ("text", ("a", "b"))),
+            ({"type": "string"}, {"enum": ["b"]}, ("text", ())),
+            ({"enum": ["a"]}, {"type": "string"}, ("text", ())),
+            ({"enum": ["a"]}, {"enum": ["\t"]}, ("text", ("a",))),
+            ({"type": "integer"}, {"enum": ["b"]}, ("text", ("b",))),
+            ({"enum": ["a"]}, {"type": "integer"}, ("text", ("a",))),
+            ({"type": "object"}, {"enum": ["b"]}, ("text", ("b",))),
+            ({"type": "object"}, {"type": "integer"}, ("object", ())),
+        ],
+    )
+    def test_a_name_with_a_dot_and_a_field_inside_are_one_argument(
+        self, flat: dict[str, Any], nested: dict[str, Any], listed: tuple[str, tuple[str, ...]]
+    ) -> None:
+        schema = {
+            "type": "object",
+            "properties": {
+                "filter": {"type": "object", "properties": {"name": nested}},
+                "filter.name": flat,
+                "to": {"type": "string"},
+            },
+        }
+
+        found = tool_arguments(schema)
+
+        assert found.incomplete is False
+        assert found.listed == [("filter.name", *listed), ("to", "text", ())]
+
+    def test_values_of_one_argument_too_long_together_are_not_listed(self) -> None:
+        half = MAX_LISTED_VALUES // 500 // 2
+        flat, nested = (
+            {"enum": [f"{name}{number}".ljust(500, "x") for number in range(half)] + [name]}
+            for name in "ab"
+        )
+        fields = {"f.n": flat, "f": {"type": "object", "properties": {"n": nested}}}
+
+        assert tool_arguments({"type": "object", "properties": fields}) == (
+            [("f.n", "text", None)],
+            False,
+        )
+
+    @pytest.mark.parametrize(
+        ("schema", "path"),
+        [
+            ({"$ref": "#/$defs/N"}, "text"),
+            ({"properties": {"node": {"$ref": "#/$defs/N"}}}, "node.text"),
+        ],
+        ids=["whole", "part"],
+    )
+    def test_a_schema_that_contains_itself_has_more_arguments(
+        self, schema: dict[str, Any], path: str
+    ) -> None:
+        children = {"type": "array", "items": {"$ref": "#/$defs/N"}}
+        node = {"properties": {"text": {"type": "string"}, "children": children}}
+
+        found = tool_arguments({**schema, "$defs": {"N": node}})
+
+        assert found == ([(path, "text", ())], True)
+
+    def test_a_schema_that_refers_to_the_whole_of_itself(self) -> None:
+        schema = {"properties": {"text": {"type": "string"}, "child": {"$ref": "#"}}}
+
+        assert tool_arguments(schema) == ([("text", "text", ())], True)
+        for path, problems in (("child.child.text", []), ("child.txet", ["when.0.arguments.0"])):
+            when = _rule(_condition("matches", "x", on=path)).when
+            assert [field for field, _ in argument_problems(when, schema)] == problems
+
+    def test_a_shape_used_twice_does_not_contain_itself(self) -> None:
+        schema = {
+            "properties": {"a": {"$ref": "#/$defs/N"}, "b": {"$ref": "#/$defs/N"}},
+            "$defs": {"N": {"properties": {"text": {"type": "string"}}}},
+        }
+
+        assert tool_arguments(schema) == (
+            [("a.text", "text", ()), ("b.text", "text", ())],
+            False,
+        )
+
+    def test_at_the_limit_the_list_ends(self) -> None:
+        whole = tool_arguments(SCHEMA)
+
+        parts = [tool_arguments(SCHEMA, limit) for limit in range(300)]
+
+        assert parts[0] == ([], True)
+        assert parts[-1] == whole
+        assert all(part.listed == whole.listed[: len(part.listed)] for part in parts)
+        assert all(part.incomplete for part in parts if part.listed != whole.listed)
+        assert {len(part.listed) for part in parts} == set(range(len(whole.listed) + 1))
+
+    def test_values_that_no_condition_can_hold_are_left_out(self) -> None:
+        kept = ["a", "a b"]
+
+        assert self._listed({"enum": ["\t", *kept, "", " a", "x" * 501]}) == [
+            ("a", "text", tuple(kept))
+        ]
+        assert self._listed({"enum": ["\t", ""]}) == [("a", "text", None)]
+
+    def test_values_too_long_to_list_are_not_taken_for_any_text(self) -> None:
+        fits = "x" * 500
+        values = [f"{number}{fits[1:]}" for number in range(MAX_LISTED_VALUES // 500)]
+
+        assert self._listed({"enum": values}) == [("a", "text", tuple(values))]
+        assert self._listed({"enum": [*values, "x"]}) == [("a", "text", None)]
+
+    def test_a_tool_without_arguments_has_none(self) -> None:
+        assert tool_arguments({"type": "object", "properties": {}}) == ([], False)
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {"anyOf": [{}] * 2_450},
+            {"anyOf": [1] * 3_300},
+            {"type": ["a"] * 1_900},
+            {"enum": [f"v{number:04}" for number in range(1_300)]},
+            {"enum": ["x" * 490 + str(number) for number in range(4)]},
+            {"properties": {f".{number}": 1 for number in range(900)}},
+            {"$ref": "#" + "/x" * 4_500},
+        ],
+        ids=["variants", "no-schemas", "types", "values", "long-values", "names", "reference"],
+    )
+    def test_a_shape_that_many_fields_repeat_costs_little(self, shape: object) -> None:
+        fields = {f"f{number}": {"$ref": "#/$defs/E"} for number in range(330)}
+        schema = {"type": "object", "properties": fields, "$defs": {"E": shape}}
+        started = time.perf_counter()
+
+        for _ in range(20):
+            found = tool_arguments(schema)
+
+        assert time.perf_counter() - started < 1
+        assert (
+            sum(
+                len(text)
+                for argument in found.listed
+                for text in (argument.path, *(argument.values or ()))
+            )
+            <= MAX_LISTING_WORK
+        )
+
+    def test_a_schema_that_multiplies_is_listed_in_part_and_quickly(self) -> None:
+        """Every level of it has ten fields, each with the next level inside."""
+        levels = {
+            f"L{level}": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    **{f"f{number}": {"$ref": f"#/$defs/L{level + 1}"} for number in range(10)},
+                },
+            }
+            for level in range(12)
+        }
+        started = time.perf_counter()
+
+        found = tool_arguments({**levels["L0"], "$defs": levels})
+
+        assert time.perf_counter() - started < 2
+        assert found.incomplete
+        assert 1 < len(found.listed) < 500
+        assert [argument.path for argument in found.listed[:2]] == ["text", "f0.text"]
+
+
+class TestASchemaTooLongToRead:
+    LONG: Mapping[str, Any] = {"anyOf": [{"properties": {"to": {}}} for _ in range(MAX_RULE_WORK)]}
+
+    @pytest.mark.parametrize("decision", ["ask", "deny"])
+    @pytest.mark.parametrize("args", [{}, {"to": "ann@acme.com"}, {"to": None}, {"cc": "x"}])
+    def test_the_rule_applies_to_every_call(self, args: dict[str, Any], decision: str) -> None:
+        inside = _condition("emails_outside", "acme.com")
+
+        assert _acts(inside, args, schema=self.LONG, decision=decision)
+        assert _acts(_condition("matches", "x"), args, schema=self.LONG, decision=decision)
+
+    def test_a_rule_can_be_saved_and_says_that_nothing_was_checked(self) -> None:
+        when = _rule(_condition("matches", "x", on=["to", "renamed"])).when
+
+        assert argument_problems(when, self.LONG) == []
+        assert arguments_unchecked(when, self.LONG)
+
+    def test_an_argument_is_read_whole_or_not_at_all(self) -> None:
+        when = _rule(_condition("matches", "x", on="message.recipients.address")).when
+
+        unchecked = [arguments_unchecked(when, SCHEMA, limit) for limit in range(200)]
+
+        assert unchecked[0]
+        assert not unchecked[-1]
+        assert unchecked == sorted(unchecked, reverse=True)
+        assert all(argument_problems(when, SCHEMA, limit) == [] for limit in range(200))
+
+    def test_no_rule_takes_from_another(self) -> None:
+        long = [{"properties": {"a": {"$ref": "#/$defs/E"}}} for _ in range(800)]
+        fields = {"a": {"$ref": "#/$defs/E"}, "to": {"type": "string"}}
+        schema = {"type": "object", "properties": fields, "$defs": {"E": {"anyOf": long}}}
+        slow = RuleInForce(_rule(_condition("matches", "x", on=".".join("a" * 10))))
+        quick = RuleInForce(_rule(_condition("matches", "x")))
+
+        for rules in ([*[slow] * 9, quick], [quick, *[slow] * 9]):
+            args = {"to": "y", "a": {}}
+            applied = applying(rules, ToolSource("platform"), "send", args, parameters=schema)
+            assert applied == [slow] * 9
+
+    def test_the_limit_is_for_all_rules_of_a_tool(self) -> None:
+        most = MAX_RULES_WORK // MAX_RULE_WORK
+
+        assert [work_per_rule(rules) for rules in (0, 1, most)] == [MAX_RULE_WORK] * 3
+        assert work_per_rule(most * 4) * most * 4 == MAX_RULES_WORK
+
+    def test_every_argument_counts_the_shapes_it_is_looked_for_in(self) -> None:
+        names = [f"to{number}" for number in range(10)]
+        fields = {"properties": {name: {"type": "string"} for name in names}}
+        schema = {"anyOf": [dict(fields) for _ in range(MAX_RULE_WORK // 20)]}
+
+        assert not arguments_unchecked(_rule(_condition("matches", "x", on="to0")).when, schema)
+        assert arguments_unchecked(_rule(_condition("matches", "x", on=names)).when, schema)
+
+    @staticmethod
+    def _holding_itself(**more: object) -> dict[str, Any]:
+        """Four hundred shapes, each with all of them again in its one field."""
+        shapes = [{"properties": {"a": {"$ref": "#/$defs/E", **more}}} for _ in range(400)]
+        return {"$ref": "#/$defs/E", "$defs": {"E": {"anyOf": shapes}}}
+
+    @pytest.mark.parametrize(
+        "schema",
+        [{"anyOf": [{} for _ in range(5_000)]}, _holding_itself(), _holding_itself(default={})],
+        ids=["shapes", "itself", "defaults"],
+    )
+    def test_the_largest_rule_does_not_read_a_schema_made_to_be_slow_whole(
+        self, schema: dict[str, Any]
+    ) -> None:
+        paths = [".".join(["a"] * 9 + [f"x{number}"]) for number in range(100)]
+        when = [_condition("matches", "x", on=paths[at : at + 10]) for at in range(0, 100, 10)]
+        rule = RuleInForce(_rule(*when))
+        args = {"a": [{}] * 100}
+
+        assert argument_problems(rule.rule.when, schema) == []
+        assert arguments_unchecked(rule.rule.when, schema)
+        assert applying([rule], ToolSource("platform"), "send", args, parameters=schema) == [rule]
+
+    @pytest.mark.parametrize("decision", ["ask", "deny"])
+    @pytest.mark.parametrize(
+        ("shape", "value", "condition"),
+        [
+            ({"type": "array", "default": [""] * 600}, None, _condition("matches", "x", on="a")),
+            ({"type": "array"}, [""] * 600, _condition("matches", "x", on="a")),
+            (
+                {
+                    "type": "array",
+                    "items": {"anyOf": [{"properties": {"b": {"default": {}}}} for _ in range(20)]},
+                },
+                [{}] * 40,
+                _condition("matches", "x", on="a.b.c"),
+            ),
+            ({"type": "string"}, "a" * 15_000, _condition("matches", "x", on="a")),
+            (
+                {"type": "string"},
+                "a" * 5_000,
+                _condition("matches", *(f"x{number}" for number in range(50)), on="a"),
+            ),
+            ({"type": "array"}, ["a"] * 12, _condition("matches", "x*" * 250, on="a")),
+            (
+                {"type": "array"},
+                ["/srv/../a"] * 45,
+                _condition("matches", *(f"*x{number}*" for number in range(10)), on="a"),
+            ),
+            (
+                {"type": "array"},
+                ["https://acme.com/a"] * 90,
+                _condition("not_matches", "https://acme.com/*", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "ann@acme.com" + " " * 4_000,
+                _condition("emails_outside", "acme.com", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "ann@acme.com " + "\ufdfa" * 300,
+                _condition("emails_outside", "acme.com", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "a" + "@a.co" * 400,
+                _condition("emails_outside", "a.co", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "a" + "@a.co" * 120,
+                _condition("emails_outside", "a.co", *(f"d{n}.com" for n in range(49)), on="a"),
+            ),
+            (
+                {"type": "string"},
+                "a" + "@\u00e9.co" * 32,
+                _condition("emails_outside", "\u00e9.co", on="a"),
+            ),
+            (
+                {"type": "array"},
+                ["ann@" + ("\u00e9" * 40 + ".") * 3 + "acme.com"] * 9,
+                _condition("emails_outside", "*.acme.com", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "ann@" + ("".join(map(chr, range(0xAC00, 0xAC00 + 40))) + ".") * 3 + "acme.com",
+                _condition("emails_outside", "*.acme.com", on="a"),
+            ),
+        ],
+        ids=[
+            "default",
+            "list",
+            "defaults",
+            "text",
+            "patterns",
+            "stars",
+            "forms",
+            "urls",
+            "long text",
+            "text that grows",
+            "addresses",
+            "domains",
+            "non-ASCII domains",
+            "long domains",
+            "domains of many letters",
+        ],
+    )
+    def test_what_is_read_and_compared_counts_every_time(
+        self,
+        shape: dict[str, Any],
+        value: object,
+        condition: dict[str, Any],
+        decision: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        schema = {"type": "object", "properties": {"a": shape}}
+
+        assert not _acts(condition, {"a": value}, schema=schema, decision=decision)
+
+        monkeypatch.setattr("app.agents.tool_rules.MAX_RULE_WORK", 500)
+        assert _acts(condition, {"a": value}, schema=schema, decision=decision)
+
+    @pytest.mark.parametrize(
+        ("value", "test", "pattern", "allowed"),
+        [
+            ("report-{}-of-2026.pdf", "matches", "*draft-{}*", "nothing"),
+            (
+                "https://acme.com/reports/{}",
+                "not_matches",
+                "https://*.host-{}.com/*",
+                "https://acme.com/*",
+            ),
+            ("ann.{}@acme.com", "emails_outside", "host-{}.com", "acme.com"),
+            ("ann.{}@m\u00fcller-gmbh.de", "emails_outside", "host-{}.com", "m\u00fcller-gmbh.de"),
+        ],
+    )
+    def test_an_ordinary_rule_still_tells_a_long_list_apart(
+        self, value: str, test: str, pattern: str, allowed: str
+    ) -> None:
+        schema = {"type": "object", "properties": {"a": {"type": "array"}}}
+        others = [pattern.format(number) for number in range(49)]
+        condition = _condition(test, *others, allowed, on="a")
+        # The arguments and the list are read as values too.
+        values = [value.format(number) for number in range(MAX_VALUES - 2)]
+
+        assert not _acts(condition, {"a": values}, schema=schema)
+
+    def test_a_long_list_of_types_counts_for_every_argument(self) -> None:
+        schema = {"type": ["object"] + ["x"] * (MAX_RULE_WORK // 3), "additionalProperties": True}
+        once = _condition("matches", "x", on="a")
+        twice = _condition("matches", "x", on=["a", "b"])
+
+        assert not _acts(once, {"a": "y"}, schema=schema)
+        assert _acts(twice, {"a": "y", "b": "y"}, schema=schema)
 
 
 class TestTheShape:

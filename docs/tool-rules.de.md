@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "a8a0d47f1e50"
+source_sha: "856e6e472e19"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -57,6 +57,16 @@ Lassen Sie darin das Feld `tool` weg, um jedes Tool dieser Capability, dieses Se
 der Plattform zu erfassen. Eine solche Regel nimmt keine Bedingungen an. Eine
 Organisation kann 200 Regeln haben.
 
+`GET /api/v1/tool-rules/tools` listet, was eine Regel nennen kann: die Capabilities, die
+gemeinsamen Verbindungen, die Sie nutzen dürfen, die Dienste aus dem Katalog und die
+Plattform. Zu jedem Tool stehen die Argumente dabei, die eine Bedingung vergleichen kann.
+Kein Server wird dabei nach seinen Tools gefragt, deshalb zeigt eine Verbindung, die
+niemand getestet hat, keine. Eigene Verbindungen der Mitglieder stehen nicht in der Liste.
+
+Bei `arguments_incomplete` kann ein Tool Argumente annehmen, die nicht in der Liste stehen:
+Nichts beschreibt sie, oder das Schema des Tools ist zu lang, um es ganz aufzulisten, oder
+enthält sich selbst. Eine Bedingung kann auch ein solches Argument nennen.
+
 ### Bedingungen { #conditions }
 
 Die Regel greift, wenn jeder Eintrag in `when` zutrifft. Innerhalb eines Eintrags genügt
@@ -73,7 +83,8 @@ In einem Muster ist nur `*` besonders und steht für beliebigen Text.
 
 Kann AgenticOS nicht feststellen, ob eine Bedingung zutrifft, greift die Regel. Das gilt
 auch für eine Nachricht ohne Empfänger bei `emails_outside`: Eine Antwort kann ihre
-Empfänger aus dem Thread übernehmen.
+Empfänger aus dem Thread übernehmen. Es gilt ebenso für einen Aufruf, bei dem zu viel zu
+vergleichen ist, etwa ein sehr langer Text oder eine sehr lange Liste.
 
 !!! warning "Um Adressen zu begrenzen, nennen Sie die erlaubten"
 
@@ -138,7 +149,7 @@ Liste sagt, was:
 | `tool_unknown` | Der Server hat dieses Tool nicht gelistet. Die Regel bleibt, denn ein anderes Konto auf demselben Server kann es haben |
 | `tool_unchecked` | Die Tools des Servers sind nicht bekannt. Testen Sie die Verbindung, um den Namen zu prüfen. Eine Regel über einen ganzen Server, die vor dem ersten Test geschrieben wurde, erfasst den ganzen Host, auch später |
 | `argument_unknown` | Das Tool hat ein Argument nicht mehr, das die Regel nennt, also engt diese Bedingung die Regel nicht ein |
-| `arguments_unchecked` | Das Tool beschreibt seine Argumente nicht, also wurden ihre Namen nicht geprüft |
+| `arguments_unchecked` | Das Tool beschreibt seine Argumente nicht, oder sein Schema ist zu lang zum Lesen, also wurden ihre Namen nicht geprüft. Bei einem zu langen Schema engt die Bedingung die Regel nicht ein |
 | `runs_locally` | Der Provider des Modells kann dieses Tool selbst ausführen. Die Regel lässt es AgenticOS ausführen, siehe [unten](#what-the-model-provider-runs) |
 
 ### Sehen, was eine Regel anhält, bevor Sie sie speichern { #before-you-save }

@@ -109,7 +109,7 @@ class RuleConsentRequestService:
                 version.id,
                 workflow.name,
                 workflow,
-                f"/workflows/{workflow.id}",
+                f"/workflows/{workflow.id}?rules={version.id}",
                 {"version_id": str(version.id)},
             ),
         )

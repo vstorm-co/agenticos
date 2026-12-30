@@ -52,6 +52,15 @@ outside `acme.com`. A message to a colleague is sent as before.
 Leave `tool` out inside it to cover every tool of that capability, server or
 platform. Such a rule takes no conditions. An organization can have 200 rules.
 
+`GET /api/v1/tool-rules/tools` lists what a rule can name: the capabilities, the shared
+connections you may use, the catalog services and the platform. Each tool comes with the
+arguments that a condition can compare. No server is asked for its tools, so a connection
+nobody has tested shows none. Members' own connections are not listed.
+
+With `arguments_incomplete`, a tool may take arguments that are not in the list: nothing
+describes them, or the tool's schema is too long to list whole or contains itself. A
+condition can name those too.
+
 ### Conditions
 
 Every entry of `when` has to hold for the rule to apply. Within one entry, one
@@ -68,7 +77,8 @@ In a pattern only `*` is special, and stands for any text.
 
 When AgenticOS cannot tell whether a condition holds, the rule applies. That includes a
 message with no recipient under `emails_outside`: a reply may take its recipients from
-the thread.
+the thread. It also includes a call with too much to compare, such as a very long text or
+list.
 
 !!! warning "To limit addresses, say which ones are allowed"
 
@@ -129,7 +139,7 @@ A rule is saved even when something about it could not be checked, and the list 
 | `tool_unknown` | The server did not list this tool. The rule is kept, because another account on the same server may have it |
 | `tool_unchecked` | The server's tools are not known. Test the connection to check the name. A rule about a whole server written before the first test covers the whole host, also later |
 | `argument_unknown` | The tool no longer has an argument the rule names, so that condition does not narrow the rule |
-| `arguments_unchecked` | The tool does not describe its arguments, so their names were not checked |
+| `arguments_unchecked` | The tool does not describe its arguments, or its schema is too long to read, so their names were not checked. A condition on a schema that is too long does not narrow the rule |
 | `runs_locally` | The model provider can run this tool itself. The rule makes AgenticOS run it, see [below](#what-the-model-provider-runs) |
 
 ### See what a rule stops before you save it { #before-you-save }

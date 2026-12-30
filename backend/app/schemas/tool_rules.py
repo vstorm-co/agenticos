@@ -134,9 +134,10 @@ class ToolRuleRead(OrganizationToolRuleSpec):
             "to that server. `tool_unknown`: no such tool is there now. `tool_unchecked`: the server's tools are not known, so the name was "
             "not checked. `argument_unknown`: the "
             "tool no longer has an argument the rule names, so its condition cannot be told and "
-            "does not narrow the rule. `arguments_unchecked`: nothing describes the arguments, "
-            "so their names were not checked. `runs_locally`: the model provider can run this "
-            "tool itself; the rule makes this deployment run it."
+            "does not narrow the rule. `arguments_unchecked`: nothing describes the arguments, or "
+            "the tool's schema is too long to read, so their names were not checked. A condition "
+            "on a schema that is too long cannot be told either. `runs_locally`: the model "
+            "provider can run this tool itself; the rule makes this deployment run it."
         ),
     )
     created_by_user_id: UUID | None = None
@@ -171,6 +172,65 @@ class AgentToolRuleRead(BaseSchema):
 
 class AgentToolRuleList(BaseSchema):
     items: list[AgentToolRuleRead]
+    total: int
+
+
+class RuleArgument(BaseSchema):
+    """An argument of a tool that a condition can be about."""
+
+    name: str = Field(description="What a condition calls it: `to`, or `message.to` in an object")
+    type: Literal["text", "object"] = Field(
+        description=(
+            "`text` is also a list of texts. An `object` holds fields that nothing describes, and "
+            "a condition names one of them: `body.subject`."
+        )
+    )
+    values: list[str] | None = Field(
+        default_factory=list,
+        description=(
+            "The values the tool takes, without those that a condition cannot hold. Empty when "
+            "it takes any text. Null when it takes only some and they are not listed"
+        ),
+    )
+
+
+class RuleTool(BaseSchema):
+    tool: str = Field(description="What a rule calls it")
+    description: str = Field(description="The first line of what the model reads")
+    arguments: list[RuleArgument] = Field(
+        description="The arguments that a condition can compare, the outermost first"
+    )
+    arguments_incomplete: bool = Field(
+        description=(
+            "Whether there may be others, which a condition can name too: nothing describes "
+            "them, or the tool's schema is too long to list whole or contains itself"
+        )
+    )
+
+
+class RuleToolSource(BaseSchema):
+    """What a rule can name in `tool`: a capability, an MCP server or the platform."""
+
+    source: Literal["capability", "mcp", "platform"]
+    capability_id: str | None = None
+    connection_id: UUID | None = Field(
+        default=None, description="The shared connection. A rule names the server by it"
+    )
+    catalog_key: str | None = Field(
+        default=None,
+        description=(
+            "The catalog service. A rule names the server by it where there is no `connection_id`"
+        ),
+    )
+    name: str | None = Field(default=None, description="Null for the platform's own tools")
+    server_address: str | None = Field(default=None, description="The host of the MCP server")
+    tools: list[RuleTool] | None = Field(
+        description="Null when nobody knows them, because the server was not asked yet"
+    )
+
+
+class RuleToolSourceList(BaseSchema):
+    items: list[RuleToolSource]
     total: int
 
 

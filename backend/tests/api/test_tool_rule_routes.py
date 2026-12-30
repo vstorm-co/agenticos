@@ -22,6 +22,10 @@ from app.schemas.tool_rules import (
     AgentToolRuleRead,
     ReachedTool,
     ReachedWork,
+    RuleArgument,
+    RuleTool,
+    RuleToolSource,
+    RuleToolSourceList,
     ToolRuleChange,
     ToolRuleCreate,
     ToolRulePreview,
@@ -45,6 +49,7 @@ async def service() -> AsyncIterator[MagicMock]:
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_tool_rule_service] = lambda: service
     app.dependency_overrides[deps.get_tool_rule_reach_service] = lambda: service
+    app.dependency_overrides[deps.get_tool_rule_choice_service] = lambda: service
     yield service
     app.dependency_overrides.clear()
 
@@ -114,6 +119,41 @@ async def test_the_rules_of_an_agent_are_read_from_its_own_address(
     assert response.status_code == 200
     assert response.json()["items"] == [covered.model_dump(mode="json")]
     service.for_agent.assert_awaited_once_with(CTX, agent_id)
+
+
+async def test_what_a_rule_can_name_comes_with_the_arguments(
+    client: AsyncClient, service: MagicMock
+) -> None:
+    argument = RuleArgument(name="priority", type="text", values=["low", "high"])
+    zone = RuleArgument(name="zone", type="text", values=None)
+    known = RuleToolSource(
+        source="mcp",
+        connection_id=uuid4(),
+        name="mail",
+        server_address="mail.example",
+        tools=[
+            RuleTool(
+                tool="send",
+                description="Send",
+                arguments=[argument, zone],
+                arguments_incomplete=True,
+            )
+        ],
+    )
+    unknown = RuleToolSource(source="mcp", catalog_key="notion", name="Notion", tools=None)
+    service.list = AsyncMock(return_value=RuleToolSourceList(items=[known, unknown], total=2))
+
+    response = await client.get(f"{RULES}/tools")
+
+    assert response.status_code == 200
+    first, second = response.json()["items"]
+    assert first["tools"][0]["arguments"] == [
+        {"name": "priority", "type": "text", "values": ["low", "high"]},
+        {"name": "zone", "type": "text", "values": None},
+    ]
+    assert first["tools"][0]["arguments_incomplete"] is True
+    assert (second["catalog_key"], second["tools"]) == ("notion", None)
+    service.list.assert_awaited_once_with(CTX)
 
 
 async def test_a_preview_says_what_the_rule_would_change(

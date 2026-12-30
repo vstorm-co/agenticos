@@ -287,6 +287,19 @@ class TestWhatAReaderIsTold:
         [kept] = (await rules.list(ctx)).items
         assert (kept.id, kept.tool.tool) == (created.id, "archive")
 
+    async def test_the_schema_is_read_within_a_limit_for_all_rules(self, db, monkeypatch):
+        monkeypatch.setattr("app.agents.tool_rules.MAX_RULES_WORK", 500)
+        ctx = await _org(db)
+        mail = await _mail(db, ctx)
+        rules = ToolRuleService(db)
+
+        for _ in range(50):
+            created = await rules.create(ctx, _spec(_on(mail), when=[OUTSIDE]))
+            assert created.warnings == []
+
+        listed = (await rules.list(ctx)).items
+        assert [one.warnings for one in listed] == [["arguments_unchecked"]] * 50
+
     async def test_a_tool_the_server_renamed_and_an_argument_it_dropped(self, db):
         ctx = await _org(db)
         mail = await _mail(db, ctx)

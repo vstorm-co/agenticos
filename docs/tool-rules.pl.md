@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "a8a0d47f1e50"
+source_sha: "856e6e472e19"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -56,6 +56,16 @@ Wiadomość do kolegi z pracy wychodzi tak jak dotąd.
 Pomiń w środku pole `tool`, żeby objąć wszystkie narzędzia tej capability, serwera lub
 platformy. Taka reguła nie przyjmuje warunków. Organizacja może mieć 200 reguł.
 
+`GET /api/v1/tool-rules/tools` podaje, co reguła może wskazać: capability, wspólne
+połączenia, których możesz używać, usługi z katalogu i platformę. Przy każdym narzędziu są
+argumenty, które warunek potrafi porównać. Żaden serwer nie jest przy tym pytany o
+narzędzia, więc połączenie, którego nikt nie przetestował, nie pokazuje żadnych. Własnych
+połączeń członków nie ma na liście.
+
+Przy `arguments_incomplete` narzędzie może przyjmować argumenty, których nie ma na liście:
+nic ich nie opisuje albo schemat narzędzia jest za długi, żeby podać go w całości, lub
+zawiera sam siebie. Warunek może wskazać także taki argument.
+
 ### Warunki { #conditions }
 
 Reguła działa, gdy spełniony jest każdy wpis z `when`. W ramach jednego wpisu wystarczy
@@ -72,7 +82,8 @@ We wzorcu specjalny jest tylko znak `*`. Oznacza dowolny tekst.
 
 Gdy AgenticOS nie może stwierdzić, czy warunek jest spełniony, reguła działa. Dotyczy to
 także wiadomości bez odbiorcy przy `emails_outside`: odpowiedź może wziąć odbiorców z
-wątku.
+wątku. Dotyczy to też wywołania, w którym jest za dużo do porównania, na przykład bardzo
+długi tekst albo bardzo długa lista.
 
 !!! warning "Żeby ograniczyć adresy, napisz, które są dozwolone"
 
@@ -133,7 +144,7 @@ czego:
 | `tool_unknown` | Serwer nie wypisał tego narzędzia. Reguła zostaje, bo inne konto na tym samym serwerze może je mieć |
 | `tool_unchecked` | Narzędzia serwera nie są znane. Przetestuj połączenie, żeby sprawdzić nazwę. Reguła o całym serwerze zapisana przed pierwszym testem obejmuje cały host, także później |
 | `argument_unknown` | Narzędzie nie ma już argumentu, który nazywa reguła, więc ten warunek jej nie zawęża |
-| `arguments_unchecked` | Narzędzie nie opisuje swoich argumentów, więc ich nazw nie sprawdzono |
+| `arguments_unchecked` | Narzędzie nie opisuje swoich argumentów albo jego schemat jest za długi, żeby go odczytać, więc ich nazw nie sprawdzono. Przy za długim schemacie warunek nie zawęża reguły |
 | `runs_locally` | Narzędzie może uruchamiać sam provider modelu. Reguła sprawia, że uruchamia je AgenticOS, zob. [niżej](#what-the-model-provider-runs) |
 
 ### Zobacz, co reguła zatrzyma, zanim ją zapiszesz { #before-you-save }
