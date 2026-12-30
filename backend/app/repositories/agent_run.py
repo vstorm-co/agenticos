@@ -2634,6 +2634,14 @@ async def sum_cost_window(
     return Decimal(result or 0)
 
 
+def _tested_a_draft() -> ColumnElement[bool]:
+    """Whether a run tested an unpublished draft, which it froze in `test_spec`.
+
+    Every other run holds a JSON `null` there or nothing at all.
+    """
+    return func.jsonb_typeof(AgentRun.test_spec).is_not_distinct_from("object")
+
+
 async def usage_by_version(
     db: AsyncSession,
     *,
@@ -3857,7 +3865,7 @@ async def remembered_tool_approval(
             ToolApproval.decided_by_user_id == user_id,
             ToolApproval.decided_at >= OrganizationMember.joined_at,
             AgentRun.agent_version_id == run.agent_version_id,
-            AgentRun.test_spec.is_(None),
+            ~_tested_a_draft(),
             AgentRun.surface == RunSurface.WEB.value,
             or_(
                 ToolApproval.remember_scope == "agent",
