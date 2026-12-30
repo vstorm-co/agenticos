@@ -18,7 +18,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     SubagentRef,
 )
-from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
+from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools, reported_item
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.db.models.mcp_connection import McpConnection
 from app.services.mcp_connection import _own_specs
@@ -527,7 +527,7 @@ async def test_monitor_reporter_is_not_a_source_write_but_requires_a_successful_
             == "published"
         )
         assert published == [True] and receipt.completed_calls == 1
-        assert receipt.answered_reports == 1
+        assert receipt.answered_reports == {None}
     else:
         with pytest.raises(BadRequestError, match="successfully"):
             await bounded.call_tool(
@@ -563,7 +563,61 @@ async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_
     assert not receipt.answered_reports
     await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert not receipt.failed_reports and receipt.completed_calls == 1
-    assert receipt.answered_reports == 1
+    assert receipt.answered_reports == {None}
+
+
+@pytest.mark.parametrize(
+    ("reported", "answered", "lost"),
+    [
+        pytest.param({("7", "1")}, {("7", "1")}, False, id="answered, perhaps after a refusal"),
+        pytest.param({("7", "1"), ("8", "1")}, {("7", "1")}, True, id="one of two"),
+        pytest.param({("7", "1"), ("7", "2")}, {("7", "1")}, True, id="a later revision"),
+        pytest.param({None}, set(), True, id="arguments that name nothing"),
+        pytest.param({None, ("7", "1")}, {("7", "1")}, False, id="arguments put right"),
+        pytest.param(set(), set(), False, id="no report"),
+    ],
+)
+def test_a_report_is_lost_when_its_item_was_never_answered(reported, answered, lost):
+    assert WatchReadReceipt(answered_reports=answered).lost(reported) is lost
+
+
+@pytest.mark.parametrize(
+    ("arguments", "item"),
+    [
+        ({"finding": {"key": " thread ", "revision": "2", "title": "t"}}, ("thread", "2")),
+        ({"finding": {"key": "thread"}}, None),
+        ({"finding": {"key": 7, "revision": "2"}}, None),
+        ({"finding": "thread"}, None),
+        ({}, None),
+    ],
+)
+def test_a_report_names_its_item_when_its_arguments_do(arguments, item):
+    assert reported_item(arguments) == item
+
+
+async def test_a_refused_report_put_right_in_the_same_check_is_not_lost():
+    from app.agents.mcp import PLATFORM_TOOL
+
+    async def publish(finding: dict[str, str]) -> dict[str, object]:
+        if len(finding["title"]) > 5:
+            return {"error": {"code": "BAD_REQUEST", "message": "The title is too long."}}
+        return {"status": "unchanged_or_muted"}
+
+    raw = FunctionToolset[object](
+        tools=[
+            Tool(publish, name="agenticos_publish_inbox_finding", metadata={PLATFORM_TOOL: True})
+        ]
+    )
+    receipt = WatchReadReceipt(completed_calls=1)
+    bounded = WatchSourceTools(raw, receipt=receipt)
+    ctx = _ctx()
+    tool = (await bounded.get_tools(ctx))["agenticos_publish_inbox_finding"]
+    reported = set()
+    for title, lost in (("Invoice from June", True), ("June", False)):
+        arguments = {"finding": {"key": "thread", "revision": "1", "title": title}}
+        await bounded.call_tool("agenticos_publish_inbox_finding", arguments, ctx, tool)
+        reported.add(reported_item(arguments))
+        assert receipt.lost(reported) is lost
 
 
 async def test_a_report_the_platform_refused_is_not_an_answered_one():

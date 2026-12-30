@@ -20,7 +20,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError as PydanticValidationError
 
 from app.agents.spec import AgentSpec, PersonalMcpServerRef
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt, reported_item
 from app.api.deps import get_auth_context, get_watch_service
 from app.core.exceptions import (
     AuthenticationError,
@@ -506,11 +506,15 @@ class TestOneLook:
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
             receipt.failed_requests = set(failed_requests)
-            receipt.answered_reports = reports.count("answered")
-            kwargs["tool_calls"].extend(
-                RecordedToolCall(tool_call_id=str(index), tool_name=REPORTING_TOOL, args={})
-                for index, _ in enumerate(reports)
-            )
+            for index, report in enumerate(reports):
+                item = {"key": str(index), "revision": "1"}
+                kwargs["tool_calls"].append(
+                    RecordedToolCall(
+                        tool_call_id=str(index), tool_name=REPORTING_TOOL, args={"finding": item}
+                    )
+                )
+                if report == "answered":
+                    receipt.answered_reports.add(reported_item({"finding": item}))
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
@@ -1385,7 +1389,9 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
         update.assert_not_awaited()
     else:
         assert update.await_args.kwargs["changes"] == {
-            "integration_cursor": kept if outcome == "report_refused" else cursor
+            "integration_cursor": kept
+            if outcome in {"report_refused", "one_report_stored"}
+            else cursor
         }
     assert lost.await_count == int(outcome in before)
 

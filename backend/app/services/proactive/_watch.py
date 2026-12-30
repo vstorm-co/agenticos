@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.routine_authority import RoutineCheck
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt, reported_item
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -308,9 +308,10 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
-        lost_report = reports > receipt.answered_reports
-        lost_for_good = lost_report and not recorded
+        lost_report = receipt.lost(
+            {reported_item(call.args) for call in calls if call.tool_name == REPORTING_TOOL}
+        )
+        lost_for_good = lost_report
         if receipt.integration_cursor is not None:
             place = receipt.integration_cursor
             # A finding that was not stored is read once more. A place kept for longer

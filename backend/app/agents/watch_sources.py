@@ -17,6 +17,9 @@ from app.core.exceptions import AuthorizationError, BadRequestError
 
 REPORTING_TOOL = "agenticos_publish_inbox_finding"
 
+type ReportedItem = tuple[str, str] | None
+"""The source item and revision a report is about; None when its arguments do not say."""
+
 
 @dataclass
 class WatchReadReceipt:
@@ -25,8 +28,17 @@ class WatchReadReceipt:
     check: RoutineCheck | None = None
     failed_requests: set[str] = field(default_factory=set)
     failed_reports: set[str] = field(default_factory=set)
-    answered_reports: int = 0
+    answered_reports: set[ReportedItem] = field(default_factory=set)
     activation_at: datetime | None = None
+
+    def lost(self, reported: set[ReportedItem]) -> bool:
+        """Whether something reported was never answered, not even when tried again.
+
+        A report that does not say what it is about counts only when none was answered:
+        the model has usually corrected it since.
+        """
+        unanswered = reported - self.answered_reports
+        return bool(unanswered - {None} if self.answered_reports else unanswered)
 
 
 _ARGUMENTS = TypeAdapter(dict[str, JsonValue])
@@ -75,7 +87,7 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
                 raise
             self.receipt.failed_reports.discard(request)
             if not _refused(result):
-                self.receipt.answered_reports += 1
+                self.receipt.answered_reports.add(reported_item(tool_args))
             return result
         if needs_approval(tool.tool_def, "writes"):
             raise AuthorizationError(message="A watch cannot mutate its source.")
@@ -91,6 +103,16 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
         self.receipt.failed_requests.discard(request)
         self.receipt.completed_calls += 1
         return result
+
+
+def reported_item(arguments: dict[str, object]) -> ReportedItem:
+    finding = arguments.get("finding")
+    if not isinstance(finding, dict):
+        return None
+    key, revision = finding.get("key"), finding.get("revision")
+    if not isinstance(key, str) or not isinstance(revision, str):
+        return None
+    return key.strip(), revision.strip()
 
 
 def _refused(result: object) -> bool:

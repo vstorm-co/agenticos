@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.watch_sources import REPORTING_TOOL
+from app.agents.watch_sources import REPORTING_TOOL, reported_item
 from app.core.exceptions import ConflictError
 from app.core.permissions import AuthContext
 from app.db.models.agent import STARTER_SLUG, Agent
@@ -219,8 +219,11 @@ class Mailbox:
             for uid, thread in batch:
                 if not thread:
                     continue
+                arguments = {"finding": {"key": thread, "revision": str(uid)}}
                 asked["tool_calls"].append(
-                    RecordedToolCall(tool_call_id=str(uid), tool_name=REPORTING_TOOL, args={})
+                    RecordedToolCall(
+                        tool_call_id=str(uid), tool_name=REPORTING_TOOL, args=arguments
+                    )
                 )
                 try:
                     await self._report(run, uid, thread)
@@ -229,7 +232,7 @@ class Mailbox:
                 except ConnectionError:
                     receipt.failed_reports.add(str(uid))
                     continue
-                receipt.answered_reports += 1
+                receipt.answered_reports.add(reported_item(arguments))
             run.status, run.ended_at = RunStatus.COMPLETED.value, datetime.now(UTC)
             await self.db.flush()
             receipt.completed_calls, receipt.check = 1, AsyncMock()
@@ -338,6 +341,36 @@ async def test_a_finding_refused_twice_does_not_hide_the_messages_after_it(
     await mailbox.check()
     assert await mailbox.said_in(await mailbox.chat_of("invoice-8")) == ["Message 32"]
     assert [kept.id for kept in await mailbox.lost()] == [note.id]
+
+
+async def test_a_refused_finding_is_told_of_when_another_of_the_same_check_was_saved(
+    db: AsyncSession, mailbox: Mailbox
+) -> None:
+    mailbox.threads = ["invoice-7"]
+    await mailbox.check()
+    await _give_away(db, await mailbox.chat_of("invoice-7"))
+
+    mailbox.threads += ["invoice-7", "invoice-8"]
+    await mailbox.check()
+    assert await mailbox.lost() == []
+    await mailbox.check()
+    assert len(await mailbox.lost()) == 1
+    assert mailbox.watch.integration_cursor == {"last_uid": 3}
+    assert await mailbox.said_in(await mailbox.chat_of("invoice-8")) == ["Message 3"]
+
+
+async def test_a_finding_over_the_limit_of_one_check_is_saved_by_the_next(
+    mailbox: Mailbox,
+) -> None:
+    mailbox.threads = [f"invoice-{number}" for number in range(9)]
+    await mailbox.check()
+    assert mailbox.watch.integration_cursor["last_uid"] == 0
+
+    await mailbox.check()
+    for uid, thread in enumerate(mailbox.threads, start=1):
+        assert await mailbox.said_in(await mailbox.chat_of(thread)) == [f"Message {uid}"]
+    assert mailbox.watch.integration_cursor == {"last_uid": 9}
+    assert await mailbox.lost() == []
 
 
 async def test_a_passing_failure_to_save_a_finding_is_made_up_at_the_next_check(
