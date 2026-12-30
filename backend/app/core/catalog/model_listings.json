@@ -327,6 +327,14 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "nodecode": {
+    "url": "https://api.nodecode.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "allowed_ids": ["nodecode-cyber-v1"]
+  },
   "trustedrouter": {
     "url": "https://api.trustedrouter.com/v1/models?output_modalities=text",
     "array_path": "data",

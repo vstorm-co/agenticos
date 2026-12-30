@@ -1,5 +1,5 @@
 ---
-source_sha: "79281d852596"
+source_sha: "1beb900458ae"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -497,6 +497,7 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
 | Cheaper Inference | `cheaper_inference` | API-Key | ✓ |
 | Hopscotch | `hopscotch` | API-Key | ✓ |
 | Voight | `voight` | API-Key | ✓ |
+| Nodecode | `nodecode` | API-Key | ✓ |
 | TrustedRouter | `trustedrouter` | API-Key | ✓ |
 | Xindu | `xindu` | API-Key | ✓ |
 | Mistral | `mistral` | API-Key | |
@@ -544,7 +545,7 @@ Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbi
 
 OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, TrustedRouter, Xindu, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
@@ -560,6 +561,7 @@ OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-He
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Voight | `https://gateway.voight.xyz/v1` |
+| Nodecode | `https://api.nodecode.ai/v1` |
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
@@ -587,6 +589,11 @@ verfügbar und ihre Kosten unbepreist.
 **Hopscotch-Preise.** Die Liste enthält die Hopscotch-Modelle, die Chat Completions unterstützen; Embedding-Modelle erscheinen dort nicht. Derselbe Filter gilt für einen eigenen Endpoint: Jedes dort gelistete Modell braucht `chat_completions` in `uniblock.endpoint_families`. Ein Proxy, der Modell-IDs ohne dieses Feld liefert, zeigt deshalb eine leere Liste, auch wenn Chat-Anfragen funktionieren. Modell-IDs werden als `provider/model` angegeben, zum Beispiel `z-ai/glm-5.3`. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Hopscotch-Kosten gelten als unbepreist. Siehe die [Hopscotch-Dokumentation](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **Voight-Preise.** Voight berechnet eigene Tokenpreise, die vom Tarif des Modellanbieters abweichen können. Modell-IDs werden als `vendor/model` angegeben, zum Beispiel `qwen/qwen3.8-27b`. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Voight-Kosten gelten als unbepreist. Siehe [Voight-Modelle und -Preise](https://voight.xyz/models) und die [Voight-Dokumentation](https://docs.voight.xyz/gateway/quickstart).
+
+**Nodecode.** Speichere einen API-Key von [Nodecode](https://nodecode.ai/docs/cyber) im Tresor und wähle
+`nodecode-cyber-v1`. Die Modellauswahl liest den öffentlichen Katalog ohne Key und
+zeigt nur Cyber v1 an, weder den Klassifikator noch das Bildmodell. Lege für Läufe
+mit einem Dollarbudget vorher eigene Tokenpreise im Profil fest.
 
 **TrustedRouter.** [TrustedRouter](https://trustedrouter.com) leitet Anfragen an Modelle vieler Anbieter. Lege einen Key aus der [Konsole](https://trustedrouter.com/console/api-keys) im Vault ab. Die Auswahl liest die öffentliche Modellliste und füllt sich deshalb, bevor ein Key gespeichert ist; auch ein eigener Endpoint wird ohne Key nach dieser Liste gefragt. Anfragen tragen `X-Title: AgenticOS`, damit TrustedRouter sieht, woher die Nutzung kommt; ein `X-Title` in den `extra_headers` des Profils ersetzt ihn. Die Preise hängen von Modell und Route ab. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre TrustedRouter-Kosten gelten als unbepreist. Siehe [TrustedRouter-Dokumentation](https://trustedrouter.com/docs).
 
@@ -1081,7 +1088,7 @@ Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
@@ -1089,7 +1096,7 @@ ihr `models/` voran — jede wird deshalb durch Daten beschrieben statt durch ei
 Zweig. Im Prozess eine Stunde lang zwischengespeichert; diese Listen bewegen sich
 im Wochenrhythmus.
 
-**Sechs davon brauchen überhaupt keine Zugangsdaten** — `openrouter`,
+**Sieben davon brauchen überhaupt keine Zugangsdaten**: `openrouter`, `nodecode`,
 `trustedrouter`, `sambanova`, `vercel`, `ovhcloud` und `huggingface` — und genau das macht sie
 wertvoll: die Auswahl füllt sich, bevor irgendjemand einen Key für diesen
 Provider hinterlegt hat. Die übrigen Provider werden mit dem eigenen Key der
