@@ -155,6 +155,8 @@ export function ApiKeysManager() {
       <ListCard
         fill
         namedByPage
+        // With nothing to search, a phone keeps the add button beside the page's title.
+        compactControls={keys.length === 0}
         contentClassName="p-0"
         title={t("title")}
         controls={
