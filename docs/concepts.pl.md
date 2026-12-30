@@ -1,5 +1,5 @@
 ---
-source_sha: "775d4da8d4f9"
+source_sha: "df2fb5b3f319"
 ---
 
 # Koncepcje { #concepts }
@@ -94,7 +94,9 @@ i treści. YAML i JSON służą do małych konfiguracji; ZIP przenosi tekst Cont
 i pliki Skills do weryfikowanych zasobów archiwum. **Importuj agenta** w katalogu
 pokazuje zależności przed utworzeniem nowego szkicu. Dla każdej wybierz utworzenie
 kopii, użycie istniejącego zasobu albo pominięcie. Istniejące zasoby nie są
-nadpisywane. Pominięcie zależności usuwa jej powiązania ze szkicu.
+nadpisywane. Pominięcie zależności usuwa jej powiązania ze szkicu, z wyjątkiem
+klucza podpisu [poświadczenia członka](models.md#member-assertions) profilu
+modelu: jego pominięcie odrzuca import.
 
 Kopiowanie obejmuje obecnie Context, dokładne wersje i forki Skills, profile
 modeli oraz prywatne, wyłączone konfiguracje MCP. Bazy wiedzy, połączenia sandbox

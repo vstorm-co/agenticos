@@ -1,5 +1,5 @@
 ---
-source_sha: "775d4da8d4f9"
+source_sha: "df2fb5b3f319"
 ---
 
 # Conceptos { #concepts }
@@ -98,7 +98,9 @@ pequeñas; ZIP guarda el texto de Context y los archivos de Skills como recursos
 verificados del archivo. **Importar agente**, en el catálogo, revisa las
 dependencias antes de crear un borrador. Para cada una, elige crear una copia,
 utilizar un recurso existente u omitirla. Los recursos existentes nunca se
-sobrescriben. Omitir una dependencia elimina sus vínculos del borrador.
+sobrescriben. Omitir una dependencia elimina sus vínculos del borrador, salvo
+la clave de firma de la [aserción de miembro](models.md#member-assertions) de un
+perfil de modelo: omitirla rechaza la importación.
 
 Actualmente se copian Context, versiones exactas y forks de Skills, perfiles de
 modelo y configuraciones MCP privadas desactivadas. Las bases de conocimiento,

@@ -560,3 +560,130 @@ def test_personal_keys_refuse_an_approval_reviewer() -> None:
     assert personal_model_problems(chosen) == [
         "Personal model keys do not support an approval reviewer yet"
     ]
+
+
+def _member_assertion_profile(key_id) -> ModelProfile:
+    from app.schemas.model_profile import MemberAssertion
+
+    held = profile()
+    held.provider = "openai_compatible"
+    held.member_assertion = MemberAssertion(
+        secret_id=key_id, header="X-Person", issuer="agents", subject="oidc_subject"
+    ).model_dump(mode="json")
+    return held
+
+
+def _personal_row(ctx: AuthContext, held: ModelProfile) -> PersonalModelKey:
+    return PersonalModelKey(
+        id=uuid4(),
+        organization_id=ctx.organization_id,
+        user_id=ctx.user_id,
+        provider=held.provider,
+        endpoint=held.base_url,
+        sealed_secret="ciphertext",
+        key_version=1,
+    )
+
+
+@pytest.mark.security
+async def test_a_personal_key_run_tells_the_gateway_its_member_as_the_profile_promised() -> None:
+    from app.agents.member_assertion import (
+        DEFAULT_LIFETIME_SECONDS,
+        MEMBER_ASSERTION_PURPOSE,
+        MemberAssertionSigner,
+    )
+    from app.core.secret_kinds import MemberAssertionKeySecret
+
+    ctx = context()
+    key = MagicMock(
+        id=uuid4(),
+        purpose=MEMBER_ASSERTION_PURPOSE,
+        endpoints=["https://gateway.example.com/v1"],
+        sealed_secret="sealed-signing-key",
+        key_version=1,
+    )
+    held = _member_assertion_profile(key.id)
+    with (
+        patch(
+            "app.services.personal_model_key.key_repo.get",
+            AsyncMock(return_value=_personal_row(ctx, held)),
+        ),
+        patch(
+            "app.services.personal_model_key.unseal_secret",
+            return_value=ApiKeySecret(api_key=SecretStr("personal-private")),
+        ),
+        patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            AsyncMock(side_effect=lambda _db, secret_id, **_: key if secret_id == key.id else None),
+        ),
+        patch(
+            "app.services.model_profile.unseal_kind",
+            return_value=MemberAssertionKeySecret(signing_key="s" * 40),
+        ) as opened,
+    ):
+        resolved = await PersonalModelKeyService(AsyncMock()).resolve(ctx, held)
+
+    assert resolved.credential.member_assertion == MemberAssertionSigner(
+        header="X-Person",
+        issuer="agents",
+        subject="oidc_subject",
+        lifetime_seconds=DEFAULT_LIFETIME_SECONDS,
+        when_no_member="omit",
+        key=SecretStr("s" * 40),
+    )
+    assert opened.call_args.kwargs["scope"] == VaultScope.organization(ctx.organization_id)
+    # The person's key still pays: the assertion names them, it does not replace it.
+    assert resolved.credential.secret.api_key.get_secret_value() == "personal-private"
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("change", ["deleted", "repurposed", "moved"])
+async def test_a_personal_key_run_refuses_rather_than_sends_unsigned(change: str) -> None:
+    from app.agents.member_assertion import MEMBER_ASSERTION_PURPOSE
+
+    ctx = context()
+    key = MagicMock(
+        id=uuid4(),
+        purpose="custom" if change == "repurposed" else MEMBER_ASSERTION_PURPOSE,
+        endpoints=["https://elsewhere.example/v1"]
+        if change == "moved"
+        else ["https://gateway.example.com/v1"],
+        sealed_secret="sealed-signing-key",
+        key_version=1,
+    )
+    held = _member_assertion_profile(key.id)
+    with (
+        patch(
+            "app.services.personal_model_key.key_repo.get",
+            AsyncMock(return_value=_personal_row(ctx, held)),
+        ),
+        patch(
+            "app.services.personal_model_key.unseal_secret",
+            return_value=ApiKeySecret(api_key=SecretStr("personal-private")),
+        ),
+        patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            AsyncMock(return_value=None if change == "deleted" else key),
+        ),
+        pytest.raises(BadRequestError, match="signs its member assertions"),
+    ):
+        await PersonalModelKeyService(AsyncMock()).resolve(ctx, held)
+
+
+async def test_a_personal_key_run_on_a_profile_that_asserts_nobody_signs_nothing() -> None:
+    ctx = context()
+    held = profile()
+    with (
+        patch(
+            "app.services.personal_model_key.key_repo.get",
+            AsyncMock(return_value=_personal_row(ctx, held)),
+        ),
+        patch(
+            "app.services.personal_model_key.unseal_secret",
+            return_value=ApiKeySecret(api_key=SecretStr("personal-private")),
+        ),
+        patch("app.services.model_profile.organization_secret_repo.get", AsyncMock()) as looked_up,
+    ):
+        resolved = await PersonalModelKeyService(AsyncMock()).resolve(ctx, held)
+    assert resolved.credential.member_assertion is None
+    looked_up.assert_not_called()

@@ -88,9 +88,9 @@ class TestWhatItReports:
     async def test_model_destinations_flag_plain_http_and_default_endpoints(self) -> None:
         db = _db(
             [
-                ("City", "gateway", "openai", "gpt-5", "http://llm.internal"),
-                ("City", "hosted", "anthropic", "claude-opus-5", None),
-                ("City", "eu", "openai", "gpt-5", "https://eu.example/v1"),
+                ("City", "gateway", "openai", "gpt-5", "http://llm.internal", None),
+                ("City", "hosted", "anthropic", "claude-opus-5", None, None),
+                ("City", "eu", "openai", "gpt-5", "https://eu.example/v1", None),
             ]
         )
 
@@ -98,6 +98,38 @@ class TestWhatItReports:
 
         assert [row[5] for row in section.rows] == ["plain HTTP", "", ""]
         assert section.rows[1][4] == "provider default"
+
+    async def test_model_destinations_say_which_gateways_are_told_who_each_member_is(
+        self,
+    ) -> None:
+        """A profile that asserts its members sends who each one is with every request,
+        which the review has to see beside where the prompts go."""
+        key = str(uuid.uuid4())
+        gateway, plain = "https://gateway.example/v1", "http://gateway.internal/v1"
+        db = _db(
+            [
+                ("City", "opaque", "openai_compatible", "m", gateway, {"secret_id": key}),
+                (
+                    "City",
+                    "named",
+                    "openai_compatible",
+                    "m",
+                    plain,
+                    {"secret_id": key, "subject": "oidc_subject", "include_email": True},
+                ),
+                ("City", "silent", "openai_compatible", "m", gateway, None),
+            ]
+        )
+
+        section = await _model_destinations(db)
+
+        assert [row[5] for row in section.rows] == [
+            "told who each member is: platform id",
+            "plain HTTP; told who each member is: OIDC subject and email",
+            "",
+        ]
+        # The signing key's vault id is not the report's to print.
+        assert key not in _cells(section)
 
     async def test_credentials_name_the_third_party_and_never_the_value(self) -> None:
         db = _db([("City", "llm", "api_key", "OpenAI production")], counts=[0] * SEALED_IN_PLACE)

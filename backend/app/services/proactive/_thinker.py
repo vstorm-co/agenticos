@@ -14,6 +14,9 @@ gets what a run gets where it matters:
 - **A run row**, `surface=proactive`, with its system role and person -
   so the cost is in run history, the spend views and the organization's monthly
   total, and a failure is written down rather than lost.
+- **The person, to a gateway that asks.** A profile that tells its gateway
+  which member each request is for names the person the run row records, as a
+  run of the runner names its own (`app.services.model_member`).
 - **Two limits, checked first.** The organization's monthly cap, and its
   per-person proactivity limit, measured against this person's background runs
   this month. At either, nothing is called.
@@ -22,6 +25,7 @@ gets what a run gets where it matters:
 import asyncio
 import logging
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal
@@ -67,6 +71,7 @@ from app.repositories import (
     system_agent_repo,
     user_repo,
 )
+from app.services.model_member import RunModelMember
 from app.services.model_profile import ModelProfileService
 from app.services.run_heartbeat import run_heartbeat
 from app.services.spend import (
@@ -263,6 +268,15 @@ class ProactiveThinker:
         # worker killed mid-call must leave a run behind, or the spend check and
         # `last_nightly_run_at` never learn the call was made.
         await self.db.commit()
+        request = replace(
+            request,
+            member=RunModelMember(
+                organization_id=ctx.organization_id,
+                run_id=run.id,
+                agent_id=agent.id,
+                person_id=ctx.user_id,
+            ),
+        )
         usage = RunUsage()
         ledger = SpendLedger(run_id=run.id, agent_id=agent.id, organization_id=ctx.organization_id)
         recorder = RunRecorder()

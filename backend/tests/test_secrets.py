@@ -20,6 +20,7 @@ from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundErr
 from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import (
     MIN_CREDENTIAL_LENGTH,
+    MIN_SIGNING_KEY_LENGTH,
     STORABLE_KINDS,
     ApiKeySecret,
     AwsCredentialsSecret,
@@ -27,6 +28,7 @@ from app.core.secret_kinds import (
     GcpServiceAccountSecret,
     GithubOAuthAppSecret,
     GoogleOAuthAppSecret,
+    MemberAssertionKeySecret,
     MicrosoftOAuthAppSecret,
     NoSecret,
     SecretKind,
@@ -225,6 +227,16 @@ class TestSecretKinds:
         assert ApiKeySecret(api_key="12345678").hint == "5678"
         properties = ApiKeySecret.model_json_schema()["properties"]
         assert properties["api_key"]["minLength"] == MIN_CREDENTIAL_LENGTH
+
+    def test_a_member_assertion_key_too_short_for_hs256_is_refused(self):
+        """HS256 needs 32 bytes of key; an API key's eight characters sign forgeable tokens."""
+        with pytest.raises(ValidationError, match="at least 32 characters"):
+            MemberAssertionKeySecret(signing_key="k" * 31)
+        key = MemberAssertionKeySecret(signing_key="k" * 28 + "1234")
+        assert key.hint == "1234"
+        assert "k" * 28 not in repr(key)
+        properties = MemberAssertionKeySecret.model_json_schema()["properties"]
+        assert properties["signing_key"]["minLength"] == MIN_SIGNING_KEY_LENGTH == 32
 
     def test_the_hint_is_taken_from_the_payload_not_from_the_envelope(self):
         """Sealing a JSON document makes the vault's own hint punctuation."""
