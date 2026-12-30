@@ -625,8 +625,7 @@ def _holds(
 def _test(condition: ToolRuleCondition, value: str, work: _Work) -> bool | None:
     """Whether one value fits, for about as much work as reading a schema in the same time."""
     if condition.test == "emails_outside":
-        work.spend((1 + len(value) // 20) * (1 + len(condition.values) // 10))
-        return _any_outside(value, condition.values)
+        return _any_outside(value, condition.values, work)
     seen = value.translate(_UNSEEN).strip()
     is_url = _URL.match(seen) is not None
     opened = _opened(seen) if is_url else _path(value.strip())
@@ -781,13 +780,14 @@ _AROUND_ADDRESSES = re.compile(r"""[\s<>()\[\]'",;]+""")
 _DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)+")
 
 
-def _any_outside(value: str, domains: Sequence[str]) -> bool | None:
+def _any_outside(value: str, domains: Sequence[str], work: _Work) -> bool | None:
     """Whether an address in the text is in none of the domains.
 
     `None` when there is no address, or an entry of a list holds none, such as an
     alias: nobody can say where it leads.
     """
     text = unicodedata.normalize("NFKC", value)
+    work.spend(1 + len(text) // 8)
     # A quoted name may hold a comma, so it is one entry with what follows it. An
     # address inside it still counts: not every mail server reads quotes alike.
     for entry in _ENTRIES.split(_QUOTED.sub('""', text)):
@@ -796,6 +796,7 @@ def _any_outside(value: str, domains: Sequence[str]) -> bool | None:
     found = False
     for part in _AROUND_ADDRESSES.split(text):
         for after in part.split("@")[1:]:
+            work.spend(1 + len(domains) // 15 + (0 if after.isascii() else 15))
             domain = _domain(after)
             if domain is None:
                 return None

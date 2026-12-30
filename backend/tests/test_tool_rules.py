@@ -1005,13 +1005,28 @@ class TestASchemaTooLongToRead:
             ),
             (
                 {"type": "string"},
-                "ann@acme.com, " * 500,
+                "ann@acme.com" + " " * 4_000,
                 _condition("emails_outside", "acme.com", on="a"),
             ),
             (
                 {"type": "string"},
-                "ann@acme.com, " * 250,
-                _condition("emails_outside", "acme.com", *(f"d{n}.com" for n in range(49)), on="a"),
+                "ann@acme.com " + "\ufdfa" * 300,
+                _condition("emails_outside", "acme.com", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "a" + "@a.co" * 400,
+                _condition("emails_outside", "a.co", on="a"),
+            ),
+            (
+                {"type": "string"},
+                "a" + "@a.co" * 120,
+                _condition("emails_outside", "a.co", *(f"d{n}.com" for n in range(49)), on="a"),
+            ),
+            (
+                {"type": "string"},
+                "a" + "@\u00e9.co" * 32,
+                _condition("emails_outside", "\u00e9.co", on="a"),
             ),
         ],
         ids=[
@@ -1023,8 +1038,11 @@ class TestASchemaTooLongToRead:
             "stars",
             "forms",
             "urls",
+            "long text",
+            "text that grows",
             "addresses",
             "domains",
+            "non-ASCII domains",
         ],
     )
     def test_what_is_read_and_compared_counts_every_time(
