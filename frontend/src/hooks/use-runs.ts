@@ -599,18 +599,22 @@ export function useApprovalHistory(
  */
 export function useSpend(
   range: number | { from: string; to: string } = 30,
-  options?: { enabled?: boolean },
+  options?: {
+    enabled?: boolean;
+    /** What one group's people spent, without the figures only the organization has. */
+    groupId?: string;
+  },
 ) {
+  const groupId = options?.groupId;
+  const params: Record<string, string> =
+    typeof range === "number" ? { days: String(range) } : { from: range.from, to: range.to };
+  if (groupId) params.group_id = groupId;
   const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: qk.runs.spend(range),
+    queryKey: qk.runs.spend(range, groupId),
     queryFn: () =>
-      readThrough(`spend:${typeof range === "number" ? range : `${range.from}..${range.to}`}`, () =>
-        apiClient.get<CostSummary>("/spend", {
-          params:
-            typeof range === "number"
-              ? { days: String(range) }
-              : { from: range.from, to: range.to },
-        }),
+      readThrough(
+        `spend:${typeof range === "number" ? range : `${range.from}..${range.to}`}${groupId ? `:${groupId}` : ""}`,
+        () => apiClient.get<CostSummary>("/spend", { params }),
       ),
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,

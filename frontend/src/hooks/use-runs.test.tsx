@@ -778,6 +778,25 @@ describe("useSpend", () => {
     expect(result.current.spend?.month_to_date_usd).toBe("1.23");
   });
 
+  it("asks for one group's spend, and holds the last answer until it is there", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ month_to_date_usd: null, by_agent: [] });
+    const range = { from: "2026-12-01T00:00:00Z", to: "2026-12-30T23:59:59Z" };
+    const { result, rerender } = renderHook(({ groupId }) => useSpend(range, { groupId }), {
+      wrapper,
+      initialProps: { groupId: undefined as string | undefined },
+    });
+    await waitFor(() => expect(result.current.spend).toBeDefined());
+
+    rerender({ groupId: "group-1" });
+    expect(result.current.isStale).toBe(true);
+
+    await waitFor(() => expect(result.current.isStale).toBe(false));
+    expect(vi.mocked(apiClient.get).mock.calls).toEqual([
+      ["/spend", { params: range }],
+      ["/spend", { params: { ...range, group_id: "group-1" } }],
+    ]);
+  });
+
   it("says when the answer it holds is the last window's", async () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce({ month_to_date_usd: "1.23", by_agent: [] });
     const { result, rerender } = renderHook(({ days }) => useSpend(days), {

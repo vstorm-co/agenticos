@@ -618,7 +618,10 @@ export interface CostByAgent {
    * window the tab shows.
    */
   month_to_date_usd: string | null;
-  /** The cap in the published spec, or null for an agent that sets none. */
+  /**
+   * The cap in the published spec, or null for an agent that sets none. Null with the
+   * month above in one group's answer: both hold everybody's runs.
+   */
   monthly_cap_usd: string | null;
 }
 
@@ -663,8 +666,11 @@ export interface CostSummary {
   from_date: string;
   /** Where it ends, or null for "up to now". */
   to_date: string | null;
-  /** Calendar-aligned, so it can be reconciled against an invoice. */
-  month_to_date_usd: string;
+  /**
+   * Calendar-aligned, so it can be reconciled against an invoice. Null in one group's
+   * answer: it is the whole organization's.
+   */
+  month_to_date_usd: string | null;
   /** Organization ledger total. Older servers only expose the per-agent rows. */
   window_cost_usd?: string;
   /** Included in the total at calendar-month granularity after retention. */

@@ -35,7 +35,12 @@ import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, offersPlatformWork, type RunFilters } from "@/lib/runs/filter-params";
+import {
+  chosenGroup,
+  isNarrowed,
+  offersPlatformWork,
+  type RunFilters,
+} from "@/lib/runs/filter-params";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -200,8 +205,11 @@ export function RunHistoryTab({
       {/* Narrowed to an agent, a per-version summary sits above the table - the
           builder's "did v4 behave better than v3" answered where the evidence
           is. Its completed share is the shared `completedShare`, so it reads as
-          the same figure the dashboard's Outcomes donut shows (§8a.4). */}
-      {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
+          the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
+          measured over everybody's runs, so one group's page has no such summary. */}
+      {agentId !== null && canView && chosenGroup(filters) === undefined && (
+        <VersionStrip agentId={agentId} period={period} />
+      )}
       <Card className="flex min-h-0 flex-1 flex-col">
         <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">
           <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>

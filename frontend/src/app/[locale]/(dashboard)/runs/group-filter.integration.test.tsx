@@ -1,0 +1,112 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import RunsPage from "./page";
+import { apiClient } from "@/lib/api-client";
+import { useOrgStore } from "@/stores";
+
+/**
+ * Activity honouring `?group=`, on Runs and on Spend.
+ *
+ * A card of a group's dashboard links here. The group has to reach the list, the count on
+ * its tab and the spend beside it, and stay when the reader moves between the two: a page
+ * that dropped it on one of them would show the whole organization's figures and look fine.
+ */
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return {
+    ...actual,
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+
+const params = new URLSearchParams();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => params,
+  usePathname: () => "/runs",
+}));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const SPEND = {
+  period_days: 30,
+  from_date: "2026-12-01T00:00:00Z",
+  to_date: null,
+  window_cost_usd: "12.33",
+  month_to_date_usd: null,
+  partial_run_count: 0,
+  by_agent: [],
+  by_provider: [],
+  by_key: [],
+  by_day: [],
+  cache_by_agent_model: [],
+};
+
+/** The group each request to `path` asked for, in order. */
+function groupsAskedFor(path: string) {
+  return vi
+    .mocked(apiClient.get)
+    .mock.calls.filter(([asked]) => asked === path)
+    .map(([, options]) => (options?.params as Record<string, string>).group_id);
+}
+
+const inAddress = () => new URL(window.location.href).searchParams.get("group");
+const groupFilter = () => screen.findByRole("combobox", { name: "Filter by group" });
+
+beforeEach(() => {
+  useOrgStore.setState({ activeOrgId: "org-1" });
+  params.set("group", "group-1");
+  window.history.replaceState(null, "", "/runs?group=group-1");
+  vi.mocked(apiClient.get).mockReset();
+  vi.mocked(apiClient.get).mockImplementation((path: string) => {
+    if (path === "/spend") return Promise.resolve(SPEND);
+    if (path.endsWith("/groups"))
+      return Promise.resolve({ items: [{ id: "group-1", name: "Sales", icon: null }], total: 1 });
+    return Promise.resolve({ items: [], total: 0 });
+  });
+});
+afterEach(() => {
+  params.delete("group");
+  window.history.replaceState(null, "", "/");
+  useOrgStore.setState({ activeOrgId: null });
+});
+
+describe("Activity, arriving from a group's dashboard", () => {
+  it("narrows the list, its count and the spend beside it to the group", async () => {
+    render(<RunsPage />, { wrapper });
+
+    expect(await screen.findByText("$12.33")).toBeVisible();
+    expect(new Set(groupsAskedFor("/runs"))).toEqual(new Set(["group-1"]));
+    expect(new Set(groupsAskedFor("/spend"))).toEqual(new Set(["group-1"]));
+  });
+
+  it("stays with the group from one tab to the other, until it is taken off", async () => {
+    render(<RunsPage />, { wrapper });
+    await userEvent.click(await screen.findByRole("tab", { name: /^Spend/ }));
+
+    expect(await groupFilter()).toHaveTextContent("Sales");
+    expect(inAddress()).toBe("group-1");
+
+    vi.mocked(apiClient.get).mockClear();
+    await userEvent.click(await groupFilter());
+    await userEvent.click(screen.getByRole("option", { name: "Every group" }));
+
+    expect(inAddress()).toBeNull();
+    await waitFor(() => expect(groupsAskedFor("/spend")).toEqual([undefined]));
+    await userEvent.click(screen.getByRole("tab", { name: /^Runs/ }));
+    await waitFor(() => expect(groupsAskedFor("/runs")).not.toEqual([]));
+    expect(new Set(groupsAskedFor("/runs"))).toEqual(new Set([undefined]));
+  });
+});

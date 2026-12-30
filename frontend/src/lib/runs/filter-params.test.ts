@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   activeFilterCount,
+  chosenGroup,
   DEFAULT_RUN_FILTERS,
   isNarrowed,
   offersPlatformWork,
@@ -30,6 +31,7 @@ const narrowed: RunFilters = {
   source: "system",
   rated: "down",
   userId: "user-1",
+  groupId: "group-1",
   versionId: "ver-2",
   model: "gpt-4o-mini",
   modality: "voice",
@@ -60,6 +62,15 @@ describe("run filters in the URL", () => {
   it("reads a person by the name a pasted link uses", () => {
     expect(parseRunFilters(new URLSearchParams("person=user-9")).userId).toBe("user-9");
     expect(runFilterParams({ userId: "user-9" })).toEqual({ person: "user-9" });
+  });
+
+  it("reads a group by the name a card's link uses, and says when none is chosen", () => {
+    const filters = parseRunFilters(new URLSearchParams("group=group-1"));
+
+    expect(filters.groupId).toBe("group-1");
+    expect(runFilterParams({ groupId: "group-1" })).toEqual({ group: "group-1" });
+    expect(chosenGroup(filters)).toBe("group-1");
+    expect(chosenGroup(DEFAULT_RUN_FILTERS)).toBeUndefined();
   });
 
   it("falls back to unnarrowed rather than erroring on nonsense", () => {

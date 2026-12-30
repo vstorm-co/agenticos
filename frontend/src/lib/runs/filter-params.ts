@@ -36,6 +36,8 @@ export interface RunFilters {
   source: RunSource | "all";
   rated: "all" | "up" | "down";
   userId: string;
+  /** The runs of the people who are in this group today, on Runs and on Spend alike. */
+  groupId: string;
   versionId: string;
   /** The model as a run recorded it - the label the dashboard's bars count. */
   model: string;
@@ -51,11 +53,17 @@ export const DEFAULT_RUN_FILTERS: RunFilters = {
   source: "all",
   rated: "all",
   userId: "all",
+  groupId: "all",
   versionId: "all",
   model: "all",
   modality: "all",
   test: "all",
 };
+
+/** The group both Runs and Spend are narrowed to, if any. */
+export function chosenGroup({ groupId }: Pick<RunFilters, "groupId">): string | undefined {
+  return groupId === DEFAULT_RUN_FILTERS.groupId ? undefined : groupId;
+}
 
 /** How many filters are narrowing the list - what a phone's Filters button counts. */
 export function activeFilterCount(filters: RunFilters): number {
@@ -71,6 +79,7 @@ const PARAM: Record<keyof RunFilters, string> = {
   source: "source",
   rated: "rated",
   userId: "person",
+  groupId: "group",
   versionId: "version",
   model: "model",
   modality: "modality",
@@ -136,6 +145,7 @@ export function parseRunFilters(params: URLSearchParams): RunFilters {
     source: SOURCES.has(source) ? (source as RunSource) : "all",
     rated: RATINGS.has(rated) ? (rated as RunFilters["rated"]) : "all",
     userId: read("userId"),
+    groupId: read("groupId"),
     versionId: read("versionId"),
     model: read("model"),
     modality: MODALITIES.has(modality) ? (modality as RunFilters["modality"]) : "all",

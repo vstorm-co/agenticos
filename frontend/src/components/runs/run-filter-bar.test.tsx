@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +27,8 @@ beforeEach(() => {
   versionsQuery.mockClear();
 });
 const org = vi.hoisted(() => ({ activeOrgId: "org-1" as string | null }));
+const groups = vi.hoisted(() => ({ value: [] as { id: string; name: string; icon: null }[] }));
+const usageQuery = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: (p: string) => p !== "agents:view" || perm.agentsView }),
@@ -40,9 +42,13 @@ vi.mock("@/hooks", () => ({
     return { versions: [{ id: "ver-1", version: 1 }], isLoading: false };
   },
   useMembers: () => ({ members: [] }),
+  useGroups: () => ({ groups: groups.value, isLoading: false }),
   // The model facet's vocabulary is the window's own labels; an empty window
   // renders no select at all, which is what these gate specs expect.
-  useUsageStats: () => ({ usage: usage.value, isLoading: false, isStale: false, error: null }),
+  useUsageStats: (...args: unknown[]) => {
+    usageQuery(...args);
+    return { usage: usage.value, isLoading: false, isStale: false, error: null };
+  },
 }));
 
 const PERIOD = { preset: "30d", from: "2026-07-16", to: "2026-08-14" } as const;
@@ -161,6 +167,45 @@ describe("the model facet", () => {
 
     expect(await screen.findByRole("option", { name: "claude-sonnet-5" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Any model" })).toBeInTheDocument();
+  });
+});
+
+describe("the group filter", () => {
+  const SALES = { id: "group-1", name: "Sales", icon: null };
+  beforeEach(() => {
+    groups.value = [];
+  });
+
+  it("is offered only where the organization has groups", () => {
+    renderBar();
+
+    expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
+  });
+
+  it("narrows to one group and back to everybody", async () => {
+    groups.value = [SALES];
+    const onChange = vi.fn();
+    renderBar(null, { ...DEFAULT_RUN_FILTERS, status: "failed" }, onChange);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+    const narrowed = { ...DEFAULT_RUN_FILTERS, status: "failed", groupId: "group-1" } as const;
+    expect(onChange).toHaveBeenLastCalledWith(narrowed);
+
+    cleanup();
+    renderBar(null, narrowed, onChange);
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("option", { name: "Every group" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...narrowed, groupId: "all" });
+  });
+
+  it("offers the models that group's runs used", () => {
+    renderBar(null, { ...DEFAULT_RUN_FILTERS, groupId: "group-1" });
+
+    expect(usageQuery).toHaveBeenLastCalledWith(
+      { from: PERIOD.from, to: PERIOD.to },
+      { filter: { groupId: "group-1" } },
+    );
   });
 });
 

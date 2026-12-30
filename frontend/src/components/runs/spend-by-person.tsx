@@ -31,7 +31,16 @@ const MOST_PEOPLE = 100;
  * platform spent on its own for a person has a column of its own, and somebody
  * with a cost and no use is listed too: the dashboard's card only counts them.
  */
-export function SpendByPerson({ from, to }: { from: string; to: string }) {
+export function SpendByPerson({
+  from,
+  to,
+  groupId,
+}: {
+  from: string;
+  to: string;
+  /** Only the people of this group. */
+  groupId?: string;
+}) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -39,14 +48,14 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const maySee = can(Perm.runsView);
   const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
     { from, to },
-    { scope: "org", limit: MOST_PEOPLE, enabled: maySee },
+    { scope: "org", limit: MOST_PEOPLE, enabled: maySee, filter: { groupId } },
   );
   // Only a full answer can have left somebody out, so only then is the headcount
   // of the same window asked for.
   const listIsFull = byUser.length >= MOST_PEOPLE;
   const { usage, isStale: countIsStale } = useUsageStats(
     { from, to },
-    { scope: "org", enabled: maySee && listIsFull },
+    { scope: "org", enabled: maySee && listIsFull, filter: { groupId } },
   );
   // A question that is not asked keeps the last window's answer for good.
   const unlisted =

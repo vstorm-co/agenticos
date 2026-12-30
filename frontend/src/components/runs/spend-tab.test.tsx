@@ -2,13 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpendTab } from "./spend-tab";
 import type { Period } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-access";
 import type { SpendFacet } from "@/lib/runs/filter-params";
+import { useOrgStore } from "@/stores";
 import type { CostByAgent, CostSummary } from "@/types/runs";
 
 /**
@@ -44,13 +45,24 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-/** The tab with its slice held outside it, as the page's address holds it. */
-function Tab({ period = PERIOD, periodControl }: { period?: Period; periodControl?: ReactNode }) {
+/** The tab with its slice and its group held outside it, as the page's address holds them. */
+function Tab({
+  period = PERIOD,
+  periodControl,
+  opensOn,
+}: {
+  period?: Period;
+  periodControl?: ReactNode;
+  opensOn?: string;
+}) {
   const [slice, setSlice] = useState<SpendFacet>("agent");
+  const [groupId, setGroupId] = useState<string | null>(opensOn ?? null);
   return (
     <SpendTab
       period={period}
       periodControl={periodControl}
+      groupId={groupId ?? undefined}
+      onGroupChange={setGroupId}
       facet={slice}
       onFacetChange={setSlice}
     />
@@ -441,7 +453,10 @@ describe("platform work on the agent facet", () => {
   ])("has its place held while the %s facet loads", (slice, columns) => {
     vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
 
-    render(<SpendTab period={PERIOD} facet={slice} onFacetChange={vi.fn()} />, { wrapper });
+    render(
+      <SpendTab period={PERIOD} onGroupChange={vi.fn()} facet={slice} onFacetChange={vi.fn()} />,
+      { wrapper },
+    );
 
     expect(screen.getAllByRole("columnheader")).toHaveLength(columns);
   });
@@ -701,6 +716,145 @@ describe("another period on its way", () => {
     expect(busy(row("openai"))).toHaveClass("opacity-50");
     await facet("By key");
     expect(busy(row("Main key"))).toHaveClass("opacity-50");
+  });
+});
+
+describe("one group's spend", () => {
+  const SALES = { id: "group-1", name: "Sales", icon: null };
+  const NOTE = "Includes platform work, indexing and workflow charges.";
+  const groupFilter = () => screen.findByRole("combobox", { name: "Filter by group" });
+  const spendCalls = () =>
+    vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([path]) => path === "/spend")
+      .map(([, options]) => (options?.params as Record<string, string>).group_id);
+
+  function serveBoth({ group = {} }: { group?: Partial<CostSummary> | Error } = {}) {
+    const answer = {
+      period_days: 30,
+      from_date: "2026-07-08T00:00:00Z",
+      to_date: null,
+      by_agent: [],
+      by_provider: [],
+      by_key: [],
+      by_day: [],
+      cache_by_agent_model: [],
+      partial_run_count: 0,
+    };
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) => {
+      const { params } = (options ?? {}) as { params?: Record<string, string> };
+      if (path.endsWith("/groups")) return Promise.resolve({ items: [SALES], total: 1 });
+      if (params?.group_id === undefined)
+        return Promise.resolve({ ...answer, window_cost_usd: "21.10", month_to_date_usd: "30.00" });
+      if (group instanceof Error) return Promise.reject(group);
+      return Promise.resolve({
+        ...answer,
+        window_cost_usd: "12.33",
+        month_to_date_usd: null,
+        ...group,
+      });
+    });
+  }
+
+  beforeEach(() => useOrgStore.setState({ activeOrgId: "org-1" }));
+  afterEach(() => useOrgStore.setState({ activeOrgId: null }));
+
+  it("replaces the organization's figures, and leaves out what only the organization has", async () => {
+    serveBoth();
+    render(<Tab />, { wrapper });
+    expect(await screen.findByText("$21.10")).toBeVisible();
+    expect(screen.getByText("Month to date")).toBeVisible();
+    expect(screen.getByText(NOTE)).toBeVisible();
+
+    await userEvent.click(await groupFilter());
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+
+    expect(await screen.findByText("$12.33")).toBeVisible();
+    expect(screen.queryByText("$21.10")).toBeNull();
+    expect(screen.queryByText("Month to date")).toBeNull();
+    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(spendCalls()).toEqual([undefined, "group-1"]);
+
+    await userEvent.click(await groupFilter());
+    await userEvent.click(screen.getByRole("option", { name: "Every group" }));
+    expect(await screen.findByText("$21.10")).toBeVisible();
+  });
+
+  it("dims the organization's figures until the group's are there", async () => {
+    serveBoth();
+    render(<Tab />, { wrapper });
+    const total = await screen.findByText("$21.10");
+
+    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
+    await userEvent.click(await groupFilter());
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+
+    expect(total.closest("[aria-busy='true']")).toHaveClass("opacity-50");
+  });
+
+  it("shows an agent's cost without the month and the budget that hold everybody's runs", async () => {
+    serveBoth({
+      group: {
+        by_agent: [
+          {
+            agent_id: "a1",
+            agent_slug: "helper",
+            agent_name: "Helper",
+            model_label: null,
+            cost_usd: "3.00",
+            run_count: 2,
+            partial_run_count: 0,
+            month_to_date_usd: null,
+            monthly_cap_usd: null,
+          },
+        ],
+      },
+    });
+    render(<Tab opensOn="group-1" />, { wrapper });
+
+    await screen.findByText("$12.33");
+    expect(row("Helper")).toHaveTextContent("$3.00");
+    expect(screen.queryByText(/this month/)).toBeNull();
+  });
+
+  it("asks for the group's people, and exports only what they cost", async () => {
+    serveBoth();
+    vi.mocked(apiClient.raw).mockResolvedValue({
+      blob: async () => new Blob(["agent_id\n"], { type: "text/csv" }),
+      headers: { get: () => null },
+    } as unknown as Response);
+    render(<Tab opensOn="group-1" />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(1));
+    const [, exported] = vi.mocked(apiClient.raw).mock.calls[0]!;
+    expect((exported as { params: Record<string, string> }).params.group_id).toBe("group-1");
+
+    await facet("By person");
+    await waitFor(() =>
+      expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith("/stats/usage", {
+        params: expect.objectContaining({ group_by: "user", group_id: "group-1" }),
+      }),
+    );
+  });
+
+  it("holds places for the figures a group has, and no more", () => {
+    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
+    render(<Tab opensOn="group-1" />, { wrapper });
+
+    expect(screen.getByText("Cost per run")).toBeInTheDocument();
+    expect(screen.queryByText("Month to date")).toBeNull();
+  });
+
+  it("lets the reader leave a group that has been deleted", async () => {
+    serveBoth({ group: new Error("Group not found") });
+    render(<Tab opensOn="gone" />, { wrapper });
+    expect(await screen.findByText("Spend could not be read")).toBeVisible();
+
+    await userEvent.click(await groupFilter());
+    await userEvent.click(screen.getByRole("option", { name: "Every group" }));
+
+    expect(await screen.findByText("$21.10")).toBeVisible();
   });
 });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +24,7 @@ vi.mock("@/hooks/use-agent-card", () => ({
 }));
 
 const useRunsMock = vi.fn();
+const useVersionUsageMock = vi.fn();
 // The tab gates its filters on runs:view and the filter bar gates its agent
 // and version selects on agents:view; these tests exercise the sort and
 // filter controls, so the holder is given everything - except the no-access
@@ -64,9 +65,16 @@ vi.mock("@/hooks", () => ({
   useMembers: () => ({
     members: [{ user_id: "user-7", email: "kim@example.com", full_name: "Kim" }],
   }),
+  useGroups: () => ({
+    groups: [{ id: "group-1", name: "Sales", icon: null }],
+    isLoading: false,
+  }),
   // Mounted by the version strip when the tab is narrowed to an agent; an
   // empty window collapses the strip, which is all these tests need of it.
-  useVersionUsage: () => ({ byVersion: [], isLoading: false, error: null, refetch: vi.fn() }),
+  useVersionUsage: (...args: unknown[]) => {
+    useVersionUsageMock(...args);
+    return { byVersion: [], isLoading: false, error: null, refetch: vi.fn() };
+  },
 }));
 vi.mock("@/stores", () => ({
   useOrgStore: (selector: (state: { activeOrgId: string | null }) => unknown) =>
@@ -363,6 +371,25 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("option", { name: "Kim" }));
 
     expect(lastOptions()).toMatchObject({ userId: "user-7" });
+  });
+
+  it("narrows to one group's people", async () => {
+    renderTab();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+
+    expect(lastOptions()).toMatchObject({ groupId: "group-1" });
+  });
+
+  it("compares an agent's versions over everybody's runs, never over one group's", () => {
+    renderTab({ agentId: "agent-1" });
+    expect(useVersionUsageMock).toHaveBeenCalled();
+
+    cleanup();
+    useVersionUsageMock.mockClear();
+    renderTab({ agentId: "agent-1", filters: { ...DEFAULT_RUN_FILTERS, groupId: "group-1" } });
+    expect(useVersionUsageMock).not.toHaveBeenCalled();
   });
 
   it("hands a picked agent to the page, which owns that narrowing", async () => {

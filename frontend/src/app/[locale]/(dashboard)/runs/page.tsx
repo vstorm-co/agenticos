@@ -33,6 +33,8 @@ import { formatPeriodParam, parsePeriodParam, type Period } from "@/lib/dashboar
 import { getErrorMessage } from "@/lib/api-error";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
 import {
+  chosenGroup,
+  DEFAULT_RUN_FILTERS,
   parseRunFilters,
   parseRunsTab,
   parseSpendFacet,
@@ -212,7 +214,8 @@ export default function RunsPage() {
     ...activityQuery(filters, period, platformWorkShown),
     enabled: canView,
   });
-  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView });
+  const groupId = chosenGroup(filters);
+  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView, groupId });
   const listColumn = useRef<HTMLDivElement>(null);
   // The list scrolls inside its own column while a run is open, so the row
   // that opened it is brought into that column's view rather than left where
@@ -388,6 +391,10 @@ export default function RunsPage() {
                   <SpendTab
                     period={period}
                     periodControl={periodControl}
+                    groupId={groupId}
+                    onGroupChange={(next) =>
+                      changeFilters({ ...filters, groupId: next ?? DEFAULT_RUN_FILTERS.groupId })
+                    }
                     facet={parseSpendFacet(spendFacet)}
                     // The default writes nothing, like every other choice in this address.
                     onFacetChange={(next) => changeSpendFacet(next === "agent" ? null : next)}
