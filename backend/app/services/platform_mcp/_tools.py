@@ -1961,8 +1961,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
 
         `watches_enabled` lets people have their own connections watched;
         `watch_min_minutes` is the most often any watch may run. `briefing_*` is
-        the daily look at each person's week: whether it runs, at which hour and
-        on which ISO weekdays (1 is Monday), in each person's time zone.
+        the daily briefing and the nightly suggestions: whether they are on, at
+        which hour and on which ISO weekdays (1 is Monday), in each person's time
+        zone.
         `monthly_limit_usd` is what that work may spend per person per month.
         Only what you pass changes; the result is the settings as they now stand.
         """

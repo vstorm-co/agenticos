@@ -6750,7 +6750,7 @@
       },
       "assistant-widget": {
         "title": "Il tuo Architect",
-        "body": "Chiedigli qualsiasi cosa sulla piattaforma: costruisce agent insieme a te, spiega gli errori e trova le impostazioni. I suoi fumetti suggeriscono cosa fare in ogni pagina; puoi disattivarli in Impostazioni → Assistente."
+        "body": "Chiedigli qualsiasi cosa sulla piattaforma: costruisce agent insieme a te, spiega gli errori e trova le impostazioni. I suoi fumetti suggeriscono cosa fare in ogni pagina; puoi disattivarli in Impostazioni → Account e sicurezza."
       },
       "groups-new": {
         "title": "Aggiungi un gruppo",
@@ -7094,7 +7094,7 @@
       },
       "org-proactivity-model": {
         "title": "Scegli il modello di proattività",
-        "body": "Scegli un provider, un modello e una chiave del vault, poi aggiungi il profilo del modello. Creando un profilo lo salvi subito; Salva lo applica ai suggerimenti notturni e ai monitoraggi MCP. Questi controlli usano questo modello indipendentemente dall'agent iniziale di AgenticOS."
+        "body": "Scegli un provider, un modello e una chiave del vault, poi aggiungi il profilo del modello. Creando un profilo lo salvi subito; Salva lo applica ai suggerimenti notturni. Questi usano il modello indipendentemente dall'agent iniziale di AgenticOS. Il monitoraggio usa il modello di ciascun agent selezionato."
       },
       "org-proactivity": {
         "title": "Proattività",
@@ -7254,7 +7254,7 @@
       },
       "org-system-agents": {
         "title": "Servizi in background",
-        "body": "Scegli modelli e budget per i servizi della piattaforma e controllane l'utilizzo. Le impostazioni del riepilogo quotidiano si trovano in Proattività."
+        "body": "Scegli modelli e budget per i servizi della piattaforma e controllane l'utilizzo. Il riepilogo quotidiano si imposta nella scheda Suggerimenti dell'assistente e monitoraggio."
       },
       "personal-coding-accounts": {
         "title": "Account di coding",
@@ -10154,7 +10154,7 @@
         "noTimeZone": "Non impostato"
       },
       "prefSuggestion": "Suggerimenti per te",
-      "prefSuggestionTrigger": "AgenticOS ha individuato qualcosa che vale la pena configurare: una richiesta che ripeti spesso, un pacchetto di ruolo o il tuo profilo. Al massimo una volta al giorno, solo a te.",
+      "prefSuggestionTrigger": "AgenticOS ha individuato qualcosa che vale la pena configurare, per esempio una routine per una richiesta che ripeti spesso. Al massimo una volta al giorno, solo a te.",
       "prefCapabilityRequested": "Capability richiesta",
       "prefCapabilityRequestedTrigger": "Qualcuno ha richiesto una capability che manca a uno dei tuoi agent. Inviato al proprietario dell'agent, una volta per persona e capability.",
       "prefFinding": "Risultati dei tuoi monitoraggi",
@@ -12178,7 +12178,7 @@
       "title": "Suggerimenti dell'assistente e monitoraggio",
       "description": "I suggerimenti basati sulle conversazioni e il monitoraggio in sola lettura sono indipendenti. Le routine pianificate e quelle basate su eventi non richiedono che i suggerimenti siano attivi.",
       "nightly": "Briefing giornaliero e suggerimenti",
-      "nightlyHint": "Suggerisce routine, agent e aggiornamenti del profilo a partire dalle conversazioni recenti e dalla memoria. Non analizza le caselle email. Per creare una routine suggerita serve comunque la conferma della persona.",
+      "nightlyHint": "Suggerisce routine, agent e attività a partire dalle conversazioni e dalla memoria. Non analizza le caselle email. Per creare una routine suggerita serve comunque la conferma della persona.",
       "model": "Modello",
       "modelHint": "Usato solo per suggerire miglioramenti dalle conversazioni. Il monitoraggio usa il modello di ciascun agent selezionato.",
       "label": "Limite per persona ({currency} al mese)",
@@ -12229,7 +12229,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Briefing giornaliero",
-          "what": "L'analisi notturna della settimana di ciascuna persona e il briefing generato da essa."
+          "what": "L'analisi notturna delle conversazioni e della memoria di ciascuna persona, che prepara i suoi suggerimenti."
         },
         "memory_maintenance": {
           "name": "Manutenzione della memoria",
@@ -22048,8 +22048,8 @@
     "title": "Configurazione disponibile",
     "voiceModel": "La voce non ha un provider o un modello predefinito. Sceglili in AI e servizi → Voce per usare la trascrizione tramite provider.",
     "voiceKey": "La voce ha un provider e un modello, ma nessuna chiave. Seleziona una chiave dell'organizzazione in AI e servizi → Voce.",
-    "proactivityOff": "I suggerimenti notturni sono disattivati. Attivali in AI e servizi → Suggerimenti e monitoraggio dell'assistente se vuoi che l'assistente prepari suggerimenti per il tuo team.",
-    "proactivityModel": "I suggerimenti notturni sono attivi, ma non è selezionato alcun modello. Scegli un modello in Proattività.",
+    "proactivityOff": "I suggerimenti notturni sono disattivati. Attivali in AI e servizi → Suggerimenti dell'assistente e monitoraggio se vuoi che l'assistente prepari suggerimenti per il tuo team.",
+    "proactivityModel": "I suggerimenti notturni sono attivi, ma non è selezionato alcun modello. Scegline uno nella scheda Suggerimenti dell'assistente e monitoraggio.",
     "memoryModel": "La manutenzione della memoria non ha alcun modello selezionato. Scegline uno in AI e servizi → Servizi in background per usare la manutenzione automatica della memoria.",
     "architectModel": "L'Architect ha bisogno di un modello. Aprilo nell'Agent Builder da AI e servizi e selezionane uno.",
     "mobilePush": "Le notifiche push per iPhone non hanno una chiave Apple configurata. Aggiungi qui la tua chiave APNs se usi una tua build dell'app iOS."

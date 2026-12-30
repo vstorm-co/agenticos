@@ -6789,7 +6789,7 @@
       },
       "assistant-widget": {
         "title": "Ihr Architekt",
-        "body": "Fragen Sie ihn alles zur Plattform – er baut mit Ihnen Agents, erklärt Fehler und findet Einstellungen. Seine Sprechblasen schlagen auf jeder Seite etwas vor; abschalten können Sie sie unter Einstellungen → Assistent."
+        "body": "Fragen Sie ihn alles zur Plattform – er baut mit Ihnen Agents, erklärt Fehler und findet Einstellungen. Seine Sprechblasen schlagen auf jeder Seite etwas vor; abschalten können Sie sie unter Einstellungen → Konto und Sicherheit."
       },
       "groups-new": {
         "title": "Gruppe hinzufügen",
@@ -7133,7 +7133,7 @@
       },
       "org-proactivity-model": {
         "title": "Proaktivitätsmodell auswählen",
-        "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Save übernimmt es für nächtliche Vorschläge und MCP-Beobachtungen. Diese Prüfungen verwenden dieses Modell unabhängig vom AgenticOS-Startagenten."
+        "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Speichern übernimmt es für nächtliche Vorschläge. Diese Vorschläge verwenden das Modell unabhängig vom AgenticOS-Startagenten. Überwachung verwendet das Modell des gewählten Agenten."
       },
       "org-proactivity": {
         "title": "Proaktivität",
@@ -7293,7 +7293,7 @@
       },
       "org-system-agents": {
         "title": "Hintergrunddienste",
-        "body": "Modelle und Budgets für Plattformdienste wählen und deren Nutzung prüfen. Einstellungen für tägliche Briefings stehen unter Proaktivität."
+        "body": "Modelle und Budgets für Plattformdienste wählen und deren Nutzung prüfen. Das tägliche Briefing wird auf der Karte Assistentenvorschläge und Überwachung eingestellt."
       },
       "personal-coding-accounts": {
         "title": "Coding-Konten",
@@ -9551,7 +9551,7 @@
         "noTimeZone": "Nicht festgelegt"
       },
       "prefSuggestion": "Vorschläge für Sie",
-      "prefSuggestionTrigger": "AgenticOS hat etwas bemerkt, das sich einzurichten lohnt - eine Anfrage, die Sie wiederholen, ein Paket für Ihre Rolle, Ihr Profil. Höchstens einmal am Tag, an Sie.",
+      "prefSuggestionTrigger": "AgenticOS hat etwas bemerkt, das sich einzurichten lohnt, zum Beispiel eine Routine für eine Anfrage, die Sie wiederholen. Höchstens einmal am Tag, an Sie.",
       "prefCapabilityRequested": "Eine Capability angefragt",
       "prefCapabilityRequestedTrigger": "Jemand hat eine Capability angefragt, die einem Ihrer Agents fehlt. An den Besitzer des Agents, einmal pro Person und Capability.",
       "prefFinding": "Funde Ihrer Beobachtungen",
@@ -12203,7 +12203,7 @@
       "title": "Assistentenvorschläge und Überwachung",
       "description": "Gesprächsbasierte Vorschläge und lesende Überwachung funktionieren unabhängig. Zeit- und ereignisgesteuerte Routinen benötigen keine aktivierten Vorschläge.",
       "nightly": "Tägliches Briefing und Vorschläge",
-      "nightlyHint": "Aus Gesprächen und Erinnerungen Routinen, Agenten und Profiländerungen vorschlagen. Keine Postfachprüfung. Vorgeschlagene Routinen benötigen eine Bestätigung.",
+      "nightlyHint": "Aus Gesprächen und Erinnerungen Routinen, Agenten und Aufgaben vorschlagen. Keine Postfachprüfung. Vorgeschlagene Routinen benötigen eine Bestätigung.",
       "model": "Modell",
       "modelHint": "Nur für Verbesserungsvorschläge aus Gesprächen. Überwachung verwendet das Modell des gewählten Agenten.",
       "label": "Limit pro Person ({currency} im Monat)",
@@ -12254,7 +12254,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Tägliches Briefing",
-          "what": "Der nächtliche Blick auf die Woche jeder Person und das daraus gebaute Briefing."
+          "what": "Der nächtliche Blick auf die Unterhaltungen und das Gedächtnis jeder Person, der ihre Vorschläge vorbereitet."
         },
         "memory_maintenance": {
           "name": "Gedächtnispflege",
@@ -21874,8 +21874,8 @@
     "title": "Konfiguration verfügbar",
     "voiceModel": "Für Sprache fehlt ein Standardanbieter oder Modell. Unter KI & Dienste → Sprache für die Transkription über einen Anbieter auswählen.",
     "voiceKey": "Sprache hat Anbieter und Modell, aber keinen Schlüssel. Unter KI & Dienste → Sprache einen Organisationsschlüssel wählen.",
-    "proactivityOff": "Nächtliche Vorschläge sind aus. Unter KI & Dienste → Vorschläge und Monitoring aktivieren, wenn der Assistent Vorschläge für Ihr Team vorbereiten soll.",
-    "proactivityModel": "Nächtliche Vorschläge sind an, aber ohne Modell. Unter Proaktivität ein Modell wählen.",
+    "proactivityOff": "Nächtliche Vorschläge sind aus. Unter KI und Dienste → Assistentenvorschläge und Überwachung aktivieren, wenn der Assistent Vorschläge für Ihr Team vorbereiten soll.",
+    "proactivityModel": "Nächtliche Vorschläge sind an, aber ohne Modell. Auf der Karte Assistentenvorschläge und Überwachung ein Modell wählen.",
     "memoryModel": "Für Gedächtnispflege fehlt ein Modell. Unter KI und Dienste → Hintergrunddienste auswählen, um automatische Gedächtnispflege zu nutzen.",
     "architectModel": "Der Architect benötigt ein Modell. Unter KI und Dienste im Agent Builder öffnen und ein Modell auswählen.",
     "mobilePush": "Für iPhone-Push-Benachrichtigungen fehlt ein Apple-Schlüssel. Hier einen APNs-Schlüssel hinzufügen, wenn Sie einen eigenen iOS-App-Build nutzen."

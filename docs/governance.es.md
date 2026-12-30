@@ -1,5 +1,5 @@
 ---
-source_sha: "32a5903e3af2"
+source_sha: "831158ffa240"
 ---
 
 # Governance { #governance }
@@ -662,12 +662,12 @@ con su proceso.
 
 ### Trabajo por iniciativa propia { #proactive-work }
 
-Los runs nocturnos de sugerencias y briefing se registran bajo el agent inicial **AgenticOS** publicado de
-la organización (slug `agenticos`) para que cada uno tenga una fila, un coste y un
-rastro, pero el agent inicial no se ejecuta ni elige el modelo: cada uno de esos
-runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo de
-proactividad aparte y los límites se eligen en **Organizaciones → Miembros →
-Proactividad**.
+Los runs que preparan las sugerencias nocturnas se registran bajo el agent inicial
+**AgenticOS** publicado de la organización (slug `agenticos`), para que cada uno tenga una
+fila, un coste y un rastro. El agent inicial no se ejecuta ni elige el modelo: cada uno de
+esos runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo y los
+límites se eligen en **Organization → AI & services**, en la tarjeta **Assistant
+suggestions and monitoring**.
 
 Activity deja fuera estos runs hasta que eliges **Show them** sobre su lista, o
 **Platform work** en **Source**. Cada uno muestra sus peticiones al modelo y sus costes, y el
@@ -685,20 +685,32 @@ El perfil nuevo se guarda inmediatamente. **Guardar** aplica la selección a las
 sugerencias nocturnas. El briefing enumera hallazgos existentes sin llamar al modelo. Las vigilancias del agente elegido comparten
 el límite por persona.
 
-La plataforma puede hacer un poco por iniciativa propia, y no hace nada de eso
-hasta que una organización lo activa: la tarjeta **Proactividad** en su página de
-miembros (`budgets:manage`). Activada, una tarea en segundo plano lee las
-peticiones recientes de cada persona los días y a la hora que eligió la
-organización - en la zona horaria de cada persona, o una hora antes del horario
-laboral que indica su perfil - y propone una rutina para una petición que repite,
-un perfil o los primeros mensajes que ofrece su chat vacío
-([Consola](console.md#chat)).
+La plataforma también hace un poco por iniciativa propia. En una organización nueva está
+activado: el briefing diario empieza enseguida, y las sugerencias esperan a que alguien
+elija un modelo para ellas. El interruptor **Daily briefing & suggestions** de esa misma
+tarjeta apaga las dos cosas (`budgets:manage`).
 
-Cada uno es una llamada al modelo, con el modelo
-que la organización eligió al activarla (no hay uno por defecto:
-`proactive_model_profile_id` es obligatorio), registrada en el historial de runs
-como **Platform work** y contada contra el budget de la organización como cualquier
-otro run. Una persona puede excluirse en **Ajustes → Asistente**.
+Por la noche, los días y a la hora que eligió la organización - en la zona horaria de cada
+persona, o una hora antes del horario laboral que indica su perfil - una tarea en segundo
+plano mira en qué trabaja una persona. Vuelve a mirar unos 30 segundos después de un
+cambio, como un turno de chat terminado. Propone una rutina, un agent, una tarea, un
+asunto pendiente o una función que vale la pena probar, y los primeros mensajes que ofrece
+su chat vacío ([Consola](console.md#chat)). Una mirada lee:
+
+- Los chats propios de la persona, los de sus proyectos y sus hilos de canal, también los
+  archivados, hasta el primer mensaje o hasta la última vez que se borró su memoria. Lee
+  lo que escribió allí todo el mundo y lo que respondieron los agents. No lee un chat que
+  alguien solo compartió con ella.
+- Su perfil, notas, tareas, proyectos, agents, tablas, rutinas y elementos abiertos de la
+  bandeja de entrada.
+
+Una mirada hace varias llamadas al modelo: una por cada parte nueva de un chat, como mucho
+ocho de una vez, una para las propuestas, una para comprobar cada propuesta y una para los
+primeros mensajes. Usan el modelo que eligió la organización (no hay uno por defecto:
+`proactive_model_profile_id` es obligatorio), quedan en el historial de runs como
+**Platform work** y cuentan contra el budget de la organización como cualquier otro run.
+Una persona puede excluirse con **Nightly suggestions for me** en **Inbox → Inbox
+preferences**.
 
 Cada petición al modelo de un run así - la primera y cada reintento - se comprueba
 contra el límite de gasto en proactividad de la persona, el budget mensual del
@@ -710,16 +722,10 @@ La mirada nocturna vence 20 horas después de su propio último intento. Las
 vigilancias y el mantenimiento de memoria no cambian ese momento. Las
 vigilancias siguen contando para el límite personal de gasto en proactividad.
 
-Una mirada completada guarda la persona y un hash de cada prompt leído, sin
-copiar el texto. Finalizar una pausa de aprobación o pregunta ya leída no
-provoca otra llamada de pago al modelo. Un prompt aplazado sigue sin leer
-hasta que una mirada posterior lo incluya; el texto modificado vuelve a ser
-nuevo. Las llamadas fallidas al modelo no marcan prompts como leídos.
-
-Tras actualizar, los runs antiguos de fondo sin rol no aplazan la siguiente
-mirada. Los mensajes existentes no tienen comprobante de lectura, por lo que
-los prompts recientes elegibles pueden incluirse una vez para ponerse al día,
-con los interruptores y presupuestos habituales.
+Una mirada guarda las citas en las que se apoyan sus propuestas y un resumen de cada chat.
+La siguiente solo lee los chats que cambiaron desde entonces, y una espera terminada de una
+aprobación o una respuesta es un cambio de ese tipo. Una mirada que se detuvo a medias
+sigue desde la última parte que leyó.
 
 La tarea nocturna solo lee un prompt que pasó el
 [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se
@@ -1079,10 +1085,10 @@ y sus últimas ejecuciones.
 
 | Rol | Qué hace | Configuración |
 | --- | --- | --- |
-| `daily_briefing` | La mirada nocturna a la semana de cada persona y el briefing que se construye con ella | En la pestaña Proactivity: el mismo modelo y límite, aquí solo de lectura |
+| `daily_briefing` | La mirada nocturna a las conversaciones y la memoria de cada persona, que prepara sus sugerencias | En la tarjeta **Assistant suggestions and monitoring**: modelo y límite |
 | `memory_maintenance` | Lee una vez un turno admitido terminado y registra los hechos, preferencias y decisiones duraderos que contiene como [claims](reference/capabilities.md#memory-claims) | Aquí: un interruptor, un modelo y un presupuesto mensual propio |
 
-Daily briefing lee la memoria vigente del perfil personal y la que la persona comparte con el agente inicial, además de las notas anteriores. Las propuestas de rutinas y agentes requieren evidencia de distintos hilos o días y se contrastan con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.
+La mirada nocturna lee la memoria del perfil de la persona, su memoria con el agente inicial y las notas anteriores. Para proponer una rutina basta una petición explícita de automatización o la misma petición en dos semanas distintas. Cada propuesta cita su fuente y se contrasta con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.
 
 El mantenimiento de memoria no necesita al agente inicial AgenticOS. Su run conserva el agente de origen como referencia de almacenamiento y se contabiliza como `memory_maintenance`; solo ejecuta las instrucciones de extracción de la plataforma con el modelo elegido para el rol. Eliminar o retirar la publicación del agente inicial no desactiva la extracción de otros agentes publicados.
 
@@ -3287,8 +3293,8 @@ explícita. Inbox y chat comparten estado; al resolver se cancelan notificacione
 pendientes. La supervisión de solo lectura puede preparar texto en la conversación,
 pero no guardar ni enviar borradores mediante el servicio de origen.
 
-Las sugerencias nocturnas siguen siendo un análisis opcional e independiente de
-solicitudes recientes y memoria, no otro escaneo del buzón. La supervisión usa el
+Las sugerencias nocturnas son independientes y opcionales: proponen mejoras a partir de
+las conversaciones y la memoria de una persona y no escanean el buzón. La supervisión usa el
 modelo de su agente seleccionado y no requiere un modelo de sugerencias. La
 organización controla disponibilidad, frecuencia y presupuesto compartido por
 persona para trabajo en segundo plano. Las rutinas ordinarias conservan los límites

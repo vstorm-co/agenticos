@@ -544,7 +544,8 @@ even without findings, when there is something to say since the last one:
   you, with a link to **Settings → Memory**, where you can review or undo each.
 
 The message carries counts only. What was remembered stays in the console,
-because a chat app is a third party. **Settings → Assistant** leaves you out.
+because a chat app is a third party. To be left out, turn off **Nightly suggestions
+for me** under **Inbox → Inbox preferences**. What your watches find still reaches you.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
 the active organization's name and avatar. Open it to switch organizations or
@@ -700,7 +701,7 @@ The Architect is an agent like any other, so its name, model, knowledge and the
 rest of its spec are edited in the Agent Builder - by somebody who may change
 the organization's settings, because everyone in the organization runs it. The
 organization's page has a card that switches it on or off for everyone and links
-to the Agent Builder. **Settings → Assistant** holds only your own tips.
+to the Agent Builder. Your own tips are under **Settings → Account & security**.
 
 ## Shipped agent defaults
 
@@ -1917,7 +1918,7 @@ Choose **Reply font** in the account menu under **Appearance** or in **Settings 
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 
-Personal settings have no separate Assistant tab. Page tips live in **Account**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
+Personal settings have no separate Assistant tab. Page tips live in **Account & security**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
 
 The model picker applies selections directly without a success notification. Use **Back to the agent's own model** to clear the conversation override. In the setup conversation, **My subscription** lists each service as a tile with a direct **Connect** action; the member conversation has no subscription step. **Settings → Subscriptions** lists one row per account, with search, pagination and provider-reported usage windows; unknown limits remain explicitly unavailable.
 

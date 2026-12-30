@@ -1,5 +1,5 @@
 ---
-source_sha: "32a5903e3af2"
+source_sha: "831158ffa240"
 ---
 
 # Governance { #governance }
@@ -661,12 +661,11 @@ wydatki umierają razem z jego procesem.
 
 ### Praca z własnej inicjatywy { #proactive-work }
 
-Nocne sugestie i briefingi są zapisywane pod opublikowanym agentem startowym
-**AgenticOS** organizacji (slug `agenticos`), żeby każde miało wiersz, koszt i
-ślad, ale agent startowy się nie wykonuje i nie wybiera modelu: każde takie
-uruchomienie niesie [rolę systemową](#system-agents), która wykonała pracę.
-Osobny model proaktywności i limity wybierasz w **Organizacje → Członkowie →
-Proaktywność**.
+Runy, które przygotowują nocne sugestie, są zapisywane pod opublikowanym agentem
+startowym **AgenticOS** organizacji (slug `agenticos`), żeby każdy miał wiersz, koszt i
+ślad. Agent startowy się nie wykonuje i nie wybiera modelu: każdy taki run niesie
+[rolę systemową](#system-agents), która wykonała pracę. Model i limity wybierasz w
+**Organizacja → AI i usługi**, na karcie **Sugestie asystenta i monitorowanie**.
 
 Aktywność pomija te runy, dopóki nie wybierzesz **Pokaż je** nad jej listą albo **Praca
 platformy** w filtrze **Pochodzenie**. Każdy z nich pokazuje swoje żądania do modelu i ich koszty
@@ -682,19 +681,31 @@ modelu; bez niego wybiera się istniejący profil. Nowy profil jest zapisywany
 od razu. **Zapisz** stosuje wybór do nocnych sugestii. Briefing wylicza istniejące znaleziska bez wywołania modelu. Obserwacje wybranego
 agenta współdzielą limit na osobę.
 
-Platforma może zrobić trochę z własnej inicjatywy, ale nie robi nic takiego,
-dopóki organizacja tego nie włączy: karta **Proaktywność** na stronie jej
-członków (`budgets:manage`). Po włączeniu zadanie w tle przegląda ostatnie
-prośby każdej osoby w dni i o godzinie, które wybrała organizacja - w strefie
-czasowej każdej osoby albo godzinę przed godzinami pracy podanymi w jej profilu -
-i proponuje rutynę dla prośby, którą powtarza, profil albo pierwsze wiadomości,
-które oferuje jej pusty czat ([Konsola](console.md#chat)).
+Platforma robi też trochę z własnej inicjatywy. W nowej organizacji jest to włączone:
+codzienny briefing działa od razu, a sugestie czekają, aż ktoś wybierze dla nich model.
+Przełącznik **Codzienny briefing i sugestie** na tej samej karcie wyłącza jedno i drugie
+(`budgets:manage`).
 
-Każde to jedno
-wywołanie modelu, na modelu wybranym przez organizację przy włączaniu (nie ma
-domyślnego: `proactive_model_profile_id` jest wymagany), zapisane w historii
-runów jako **Praca platformy** i liczone do budżetu organizacji jak każdy inny run.
-Osoba może wyłączyć to dla siebie w **Ustawienia → Asystent**.
+W nocy, w dni i o godzinie, które wybrała organizacja - w strefie czasowej każdej osoby
+albo godzinę przed godzinami pracy podanymi w jej profilu - zadanie w tle przegląda, nad
+czym osoba pracuje. Przegląda to znowu około 30 sekund po zmianie, na przykład po
+zakończonej turze czatu. Proponuje rutynę, agenta, zadanie, otwartą sprawę albo funkcję
+wartą wypróbowania oraz pierwsze wiadomości, które oferuje jej pusty czat
+([Konsola](console.md#chat)). Jeden przegląd czyta:
+
+- Własne czaty osoby, czaty jej projektów i jej wątki na kanałach, także
+  zarchiwizowane, wstecz do pierwszej wiadomości albo do ostatniego wymazania jej
+  pamięci. Czyta to, co napisali tam wszyscy, i to, co odpowiedzieli agenci. Czat, który
+  ktoś jej tylko udostępnił, nie jest czytany.
+- Jej profil, notatki, zadania, projekty, agentów, tabele, rutyny i otwarte pozycje w
+  Inbox.
+
+Jeden przegląd to kilka wywołań modelu: po jednym na każdą nową część czatu, najwyżej
+osiem naraz, jedno na propozycje, jedno na sprawdzenie każdej propozycji i jedno na
+pierwsze wiadomości. Używają modelu wybranego przez organizację (nie ma domyślnego:
+`proactive_model_profile_id` jest wymagany), są zapisywane w historii runów jako **Praca
+platformy** i liczą się do budżetu organizacji jak każdy inny run. Osoba może się z tego
+wypisać przełącznikiem **Nocne propozycje dla mnie** w **Inbox → Ustawienia Inbox**.
 
 Każde żądanie do modelu w takim runie - pierwsze i każda ponowna próba - jest
 sprawdzane względem limitu wydatków na proaktywność danej osoby, miesięcznego
@@ -706,17 +717,10 @@ Nocny przegląd staje się należny 20 godzin po własnej ostatniej próbie.
 Obserwacje i konserwacja pamięci nie przesuwają tego terminu. Obserwacje nadal
 wliczają się do limitu wydatków na proaktywność danej osoby.
 
-Udany przegląd zapisuje identyfikator osoby i skrót każdego przeczytanego
-promptu, bez kopiowania tekstu. Zakończenie wcześniej przeczytanego oczekiwania
-na zatwierdzenie lub odpowiedź nie powoduje więc kolejnego płatnego wywołania
-modelu. Odroczony prompt pozostaje nieprzeczytany, aż uwzględni go późniejszy
-przegląd; zmieniony tekst znów jest nowy. Nieudane wywołanie modelu nie oznacza
-promptów jako przeczytanych.
-
-Po aktualizacji stare runy tła bez przypisanej roli nie opóźniają kolejnego
-przeglądu. Istniejące wiadomości nie mają znacznika odczytu, więc kwalifikujące
-się ostatnie prompty mogą trafić do jednego przeglądu uzupełniającego, zgodnie
-ze zwykłymi przełącznikami i budżetami.
+Przegląd zachowuje cytaty, na których opierają się jego propozycje, i podsumowanie
+każdego czatu. Następny czyta tylko czaty, które się od tego czasu zmieniły, a zakończone
+oczekiwanie na zatwierdzenie albo odpowiedź jest taką zmianą. Przegląd przerwany w
+połowie idzie dalej od ostatniej przeczytanej części.
 
 Nocne zadanie czyta tylko prompt, który przeszedł wejściowy
 [guardrail](reference/capabilities.md#guardrails) agenta, do którego go wysłano,
@@ -1070,10 +1074,10 @@ miesiącu i ostatnimi wykonaniami.
 
 | Rola | Co robi | Konfiguracja |
 | --- | --- | --- |
-| `daily_briefing` | Nocne spojrzenie na tydzień każdej osoby i zbudowany z niego briefing | W zakładce Proaktywność: ten sam model i limit, tutaj tylko do odczytu |
+| `daily_briefing` | Nocny przegląd rozmów i pamięci każdej osoby, który przygotowuje jej sugestie | Na karcie **Sugestie asystenta i monitorowanie**: model i limit |
 | `memory_maintenance` | Czyta zakończoną dopuszczoną turę raz i zapisuje trwałe fakty, preferencje i decyzje jako [claimy](reference/capabilities.md#memory-claims) | Tutaj: przełącznik, model i własny budżet miesięczny |
 
-Daily briefing czyta aktualną pamięć profilu i pamięć danej osoby z domyślnym agentem oraz starsze notatki. Propozycje rutyn i agentów wymagają dowodów z osobnych wątków lub dni i są porównywane z wcześniejszymi sugestiami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem.
+Nocny przegląd czyta pamięć profilu osoby, jej pamięć z agentem startowym i starsze notatki. Żeby zaproponować rutynę, wystarczy jedna wyraźna prośba o automatyzację albo ta sama prośba w dwóch różnych tygodniach. Każda propozycja cytuje swoje źródło i jest porównywana z wcześniejszymi propozycjami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem.
 
 Utrzymanie pamięci nie wymaga startowego agenta AgenticOS. Przebieg zachowuje agenta źródłowego jako referencję zapisu i jest rozliczany jako `memory_maintenance`; wykonują się wyłącznie platformowe instrukcje ekstrakcji na modelu wybranym dla roli. Usunięcie lub wycofanie publikacji agenta startowego nie wyłącza ekstrakcji innych opublikowanych agentów.
 
@@ -3271,8 +3275,8 @@ współdzielą stan; zamknięcie anuluje oczekujące powiadomienia. Monitorowani
 trybie odczytu może przygotować tekst draftu w rozmowie, ale nie zapisze go ani
 nie wyśle przez usługę źródłową.
 
-Nocne sugestie pozostają opcjonalną, niezależną analizą ostatnich próśb i pamięci,
-a nie kolejnym skanowaniem poczty. Monitorowanie używa modelu wybranego agenta i
+Nocne sugestie są osobne i opcjonalne: proponują usprawnienia na podstawie rozmów i
+pamięci osoby i nie skanują poczty. Monitorowanie używa modelu wybranego agenta i
 nie wymaga skonfigurowania modelu sugestii. Organizacja nadal kontroluje jego
 dostępność, częstotliwość i współdzielony budżet pracy w tle na osobę. Zwykłe
 rutyny zachowują limity agenta, organizacji i opcjonalny własny limit. Dni i

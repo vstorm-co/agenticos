@@ -1585,7 +1585,7 @@ class NotificationService:
     async def suggestions_ready(
         self, *, organization_id: UUID, user_id: UUID, count: int, now: datetime
     ) -> None:
-        """The night's look at somebody's week found things worth proposing (#2301).
+        """The nightly look at what somebody works on found things worth proposing (#2301).
 
         One row however many there are, and one a day at most: the occurrence is
         the person and the date, so a second sweep the same morning adds nothing.

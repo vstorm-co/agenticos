@@ -6562,7 +6562,7 @@
       },
       "assistant-widget": {
         "title": "你的 Architect",
-        "body": "可以问它任何关于平台的问题：它会与你一起构建 agent、解释错误并查找设置。它的对话气泡会针对每个页面建议下一步该做什么；可在“设置 → 助手”中关闭。"
+        "body": "可以问它任何关于平台的问题：它会与你一起构建 agent、解释错误并查找设置。它的对话气泡会针对每个页面建议下一步该做什么；可在“设置 → 账户与安全”中关闭。"
       },
       "groups-new": {
         "title": "添加群组",
@@ -6902,7 +6902,7 @@
       },
       "org-proactivity-model": {
         "title": "选择主动式模型",
-        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议和 MCP 监视。这些检查独立使用此模型，与 AgenticOS 起始项无关。"
+        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议。夜间建议独立使用此模型，与 AgenticOS 起始 agent 无关。监控使用每个所选 agent 的模型。"
       },
       "org-proactivity": {
         "title": "主动式",
@@ -7062,7 +7062,7 @@
       },
       "org-system-agents": {
         "title": "后台服务",
-        "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报设置在“主动式”中。"
+        "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报在“助手建议与监控”卡片中设置。"
       },
       "personal-coding-accounts": {
         "title": "编码账户",
@@ -9970,7 +9970,7 @@
         "noTimeZone": "未设置"
       },
       "prefSuggestion": "为你推荐",
-      "prefSuggestionTrigger": "AgenticOS 发现了值得设置的事项——你反复提出的请求、角色包、你的个人资料。每天最多一次，仅发给你。",
+      "prefSuggestionTrigger": "AgenticOS 发现了值得设置的事项，例如为你反复提出的请求设置例行任务。每天最多一次，仅发给你。",
       "prefCapabilityRequested": "有人请求某项 capability",
       "prefCapabilityRequestedTrigger": "有人请求了你的某个 agent 所缺少的 capability。发送给该 agent 的所有者，每人每项 capability 仅一次。",
       "prefFinding": "来自你的监视项的发现",
@@ -11994,7 +11994,7 @@
       "title": "助手建议与监控",
       "description": "基于对话的建议和只读监控相互独立。计划型和事件型例行任务无需启用建议。",
       "nightly": "每日简报与建议",
-      "nightlyHint": "根据近期对话和记忆，建议例行任务、agent 和个人资料更新。不会扫描邮箱。创建建议的例行任务仍需本人确认。",
+      "nightlyHint": "根据对话和记忆，建议例行任务、agent 和一次性任务。不会扫描邮箱。创建建议的例行任务仍需本人确认。",
       "model": "模型",
       "modelHint": "仅用于根据对话提出改进建议。监控使用每个所选 agent 的模型。",
       "label": "每人限额（每月 {currency}）",
@@ -12045,7 +12045,7 @@
       "roles": {
         "daily_briefing": {
           "name": "每日简报",
-          "what": "每晚查看每个人的一周，并据此生成简报。"
+          "what": "每晚查看每个人的对话和记忆，为其准备建议。"
         },
         "memory_maintenance": {
           "name": "记忆维护",
@@ -21865,7 +21865,7 @@
     "voiceModel": "语音没有默认 provider 或模型。请在“AI 与服务 → 语音”中选择，以使用基于 provider 的转录。",
     "voiceKey": "语音已有 provider 和模型，但没有密钥。请在“AI 与服务 → 语音”中选择组织密钥。",
     "proactivityOff": "夜间建议已关闭。如果希望助手为你的团队准备建议，请在“AI 与服务 → 助手建议与监控”中启用。",
-    "proactivityModel": "夜间建议已开启，但未选择模型。请在“主动协助”中选择模型。",
+    "proactivityModel": "夜间建议已开启，但未选择模型。请在“助手建议与监控”卡片中选择模型。",
     "memoryModel": "记忆维护未选择模型。请在“AI 与服务 → 后台服务”中选择一个，以使用自动记忆维护。",
     "architectModel": "Architect 需要一个模型。请从“AI 与服务”打开 Agent Builder 并选择一个。",
     "mobilePush": "iPhone 推送通知尚未配置 Apple 密钥。如果你使用自己构建的 iOS 应用，请在此添加 APNs 密钥。"

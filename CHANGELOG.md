@@ -321,6 +321,11 @@ Two things are versioned separately from this file and worth knowing about:
   words. (#4525)
 - An update of AgenticOS no longer changes the edit date of the AgenticOS agent.
   Dates that an earlier update moved stay as they are. (#4471)
+- The settings, their help, the API and the documentation say what nightly
+  suggestions read: a person's conversations and memory, back to the first
+  message or the last time the memory was erased. They spoke of the last week. The
+  hints also name the places where suggestions are set up and switched off today.
+  (#4500)
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
