@@ -629,11 +629,12 @@ def _test(condition: ToolRuleCondition, value: str) -> bool | None:
         )
     if is_url:
         forms += _without_scheme(forms[1])
+    folded = {form.casefold() for form in forms}
     return any(
-        _fits(form, one) or _fits(form.casefold(), one.casefold())
-        for form in forms
+        _fits(form, one.casefold())
         for pattern in condition.values
         for one in _spellings(pattern)
+        for form in folded
     )
 
 

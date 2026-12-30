@@ -310,6 +310,7 @@ class TestMatches:
         [
             ("/etc/*", "/etc/passwd", True),
             ("/etc/*", "/ETC/passwd", True),
+            ("/ETC/*", "/etc/passwd", True),
             ("/etc/*", "/srv/../etc/passwd", True),
             ("/etc/*", "//etc/passwd", True),
             ("/etc/*", "/srv/etc/passwd", False),
