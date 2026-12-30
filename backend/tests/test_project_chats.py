@@ -284,7 +284,7 @@ class TestContinuingATeammatesChat:
 class TestWhoseWordsATurnIs:
     async def test_a_turn_names_the_person_who_typed_it(self):
         anna = _user(TEAMMATE, avatar="avatars/a.png")
-        typed = SimpleNamespace(author_user_id=TEAMMATE)
+        typed = SimpleNamespace(author_user_id=TEAMMATE, role="user")
         answer = SimpleNamespace(author_user_id=None, role="assistant", role_perms=None)
         with patch(
             f"{MODULE}.conversation_repo.users_by_id", AsyncMock(return_value={TEAMMATE: anna})
@@ -298,7 +298,7 @@ class TestWhoseWordsATurnIs:
         assert not hasattr(answer, "sender") and not hasattr(answer, "sender_gone")
 
     async def test_a_person_with_no_name_is_shown_by_address(self):
-        typed = SimpleNamespace(author_user_id=TEAMMATE)
+        typed = SimpleNamespace(author_user_id=TEAMMATE, role="user")
         with patch(
             f"{MODULE}.conversation_repo.users_by_id",
             AsyncMock(return_value={TEAMMATE: _user(TEAMMATE, name=None)}),
@@ -312,7 +312,7 @@ class TestWhoseWordsATurnIs:
         unsigned = SimpleNamespace(
             author_user_id=None, role="user", channel_identity_id=None, role_perms=None
         )
-        vanished = SimpleNamespace(author_user_id=uuid4())
+        vanished = SimpleNamespace(author_user_id=uuid4(), role="user")
         from_slack = SimpleNamespace(
             author_user_id=None, role="user", channel_identity_id=uuid4(), role_perms=None
         )

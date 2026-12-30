@@ -1822,27 +1822,30 @@ class ConversationService:
         """Put on each answer who wrote every addition it took, in the order of its `steer` parts.
 
         One stored without its writer was the asker's: only they could add to a turn
-        outside a room. A chat several people share, or one forked from a room, does
-        not say whose it was, so there it stays unnamed. A run from a channel does say:
-        the chat account that asked is the only one that can add to it.
+        outside a room. The run says who that is, and in a copied chat, which has no
+        runs, the question before the answer does. A chat several people share, or one
+        forked from a room, does not say whose it was, so there it stays unnamed. A run
+        from a channel does say: the chat account that asked is the only one that can
+        add to it.
         """
-        answers = [
-            (msg, stored)
-            for msg in messages
-            if (
-                stored := [
-                    part.get("author_user_id")
-                    for part in getattr(msg, "parts", None) or []
-                    if part.get("type") == "steer"
-                ]
-            )
-        ]
+        answers: list[tuple[Message, list[object], UUID | None]] = []
+        questioner: UUID | None = None
+        for msg in messages:
+            if msg.role == "user":
+                questioner = getattr(msg, "author_user_id", None)
+            stored = [
+                part.get("author_user_id")
+                for part in getattr(msg, "parts", None) or []
+                if part.get("type") == "steer"
+            ]
+            if stored:
+                answers.append((msg, stored, questioner))
         if not answers:
             return
         askers = await agent_run_repo.run_starters(
             self.db,
             organization_id=conversation.organization_id,
-            run_ids={msg.run_id for msg, stored in answers if msg.run_id and None in stored},
+            run_ids={msg.run_id for msg, stored, _ in answers if msg.run_id and None in stored},
         )
         accounts = await conversation_repo.authors_of(
             self.db, [a.channel_identity_id for a in askers.values() if a.channel_identity_id]
@@ -1854,10 +1857,14 @@ class ConversationService:
         )
         only_the_asker = not several_people and not getattr(conversation, "source_room_ids", None)
 
-        def writer(msg: Message, stored: object) -> UUID | None:
+        def writer(msg: Message, stored: object, questioner: UUID | None) -> UUID | None:
             if stored is not None:
                 return UUID(str(stored))
-            asker = askers.get(msg.run_id) if msg.run_id and only_the_asker else None
+            if not only_the_asker:
+                return None
+            if msg.run_id is None:
+                return questioner
+            asker = askers.get(msg.run_id)
             return None if asker is None or asker.for_a_visitor else asker.user_id
 
         def unnamed(msg: Message, stored: object) -> SteerSender:
@@ -1873,7 +1880,10 @@ class ConversationService:
                 author=None if account is None else _account_as_author(account, linked)
             )
 
-        written = [(msg, [(writer(msg, one), one) for one in stored]) for msg, stored in answers]
+        written = [
+            (msg, [(writer(msg, one, questioner), one) for one in stored])
+            for msg, stored, questioner in answers
+        ]
         people = await conversation_repo.users_by_id(
             self.db, {who for _, entries in written for who, _ in entries if who is not None}
         )

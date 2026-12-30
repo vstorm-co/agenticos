@@ -970,10 +970,10 @@ class NotificationService:
     ) -> tuple[str, str]:
         """The sentence naming who asked, and the in-app summary, for an approval.
 
-        A chat message from an unlinked person runs as the binding's publisher,
-        so "your approval" would be wrong for the publisher who gets this and
-        the email would otherwise never say a stranger asked. Wording only: the
-        audience is still resolved from `run.user_id`.
+        A chat message from an unlinked person runs as the binding's publisher or
+        as the agent itself, so "your approval" would be wrong for whoever gets
+        this and the email would otherwise never say a stranger asked. Wording
+        only: the audience is still resolved from `run.user_id`.
         """
         summary = f"{agent.name} is waiting on your approval"
         if run.surface == RunSurface.WORKFLOW.value:
@@ -983,7 +983,8 @@ class NotificationService:
                 f"Asked in the workflow {workflow}.",
                 f"{agent.name} is waiting on your approval in {workflow}",
             )
-        if not (run.initiated_by_publisher_fallback and run.channel_identity_id is not None):
+        by_an_account = run.initiated_by_publisher_fallback or run.runs_as_agent
+        if run.channel_identity_id is None or not by_an_account:
             return "", summary
         identity = await channel_identity_repo.get_by_id(self.db, run.channel_identity_id)
         if identity is None:
