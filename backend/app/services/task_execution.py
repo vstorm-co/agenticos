@@ -220,7 +220,7 @@ class TaskExecution:
                 fields.assignee_agent_id,
                 TriggerCreate(
                     name=fields.title[:120],
-                    prompt=f"Work on task {record.id}: {fields.title}\n\n{fields.description}\n\nKeep drafts in the working conversation. Do not send or publish a draft without the user's authorization. Report what needs review; only claim success after the relevant tool succeeds. Do not close, cancel, reschedule or resolve this task yourself. The platform publishes your final answer and places the task in waiting-for-review state.",
+                    prompt=f"{task_repo.WORK_ON_TASK}{record.id}: {fields.title}\n\n{fields.description}\n\nKeep drafts in the working conversation. Do not send or publish a draft without the user's authorization. Report what needs review; only claim success after the relevant tool succeeds. Do not close, cancel, reschedule or resolve this task yourself. The platform publishes your final answer and places the task in waiting-for-review state.",
                     interval_seconds=3600,
                     pinned_version_id=resolved[2],
                     runs_as_creator=True,

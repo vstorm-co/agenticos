@@ -1,5 +1,5 @@
 ---
-source_sha: "0f50cc3b6145"
+source_sha: "9224b0ca2758"
 ---
 
 # Governance { #governance }
@@ -796,10 +796,15 @@ unlesbar ist oder der letzte Lauf der Routine abgelehnt wurde, und wenn der letz
 Run einer bereits gestarteten Routine durch die Aufbewahrung gelöscht wurde: Ein
 unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
 
-Was ein Guardrail in einer Chat-Nachricht oder im Prompt einer Routine schwärzt, ist
-auch für den Job geschwärzt und damit auch in den Zitaten, die er zu einem Vorschlag
-speichert. Eine Nachricht von vor Version 1.74.0 hat keine geschwärzte Kopie: Hat die
-Aufbewahrung ihren Run gelöscht, liest der Job sie so, wie sie gespeichert ist.
+Eine [Aufgabe](virtual-tables.md#durable-tasks) für einen Agent wird genauso geprüft.
+Besteht ihr Text die Prüfung nicht, bekommt der Job ihren Status und ihre Termine ohne
+Titel und Beschreibung und den Fund dazu im Posteingang ohne Titel.
+
+Was ein Guardrail in einer Chat-Nachricht, im Prompt einer Routine oder in einer
+solchen Aufgabe schwärzt, ist auch für den Job geschwärzt und damit auch in den
+Zitaten, die er zu einem Vorschlag speichert. Eine Nachricht von vor Version 1.74.0
+hat keine geschwärzte Kopie: Hat die Aufbewahrung ihren Run gelöscht, liest der Job
+sie so, wie sie gespeichert ist.
 
 Darüber hinaus begrenzt das **Limit für Arbeit aus eigener Initiative** der
 Organisation die Runs jeder Person in einem Kalendermonat - standardmäßig 1 $,

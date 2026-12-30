@@ -1,5 +1,5 @@
 ---
-source_sha: "0f50cc3b6145"
+source_sha: "9224b0ca2758"
 ---
 
 # Governance { #governance }
@@ -761,10 +761,15 @@ también se omite si falta el destino, si el spec es ilegible o si la última
 ejecución de la rutina fue rechazada, y también si la retención eliminó el último
 run de una rutina ya ejecutada: un resultado desconocido no puede anular un rechazo.
 
-Lo que un guardrail redacta en un mensaje del chat o en el prompt de una rutina queda
-redactado también para la tarea, y por tanto en las citas que guarda con una
-sugerencia. Un mensaje anterior a la versión 1.74.0 no tiene copia redactada: si la
-retención borró su run, la tarea lo lee tal como está guardado.
+Una [tarea](virtual-tables.md#durable-tasks) dada a un agent se comprueba igual. Si su
+texto no pasa, la tarea nocturna recibe solo el estado y las fechas, sin el título ni
+la descripción, y el hallazgo correspondiente de la bandeja de entrada sin el título.
+
+Lo que un guardrail redacta en un mensaje del chat, en el prompt de una rutina o en una
+de esas tareas queda redactado también para la tarea nocturna, y por tanto en las citas
+que guarda con una sugerencia. Un mensaje anterior a la versión 1.74.0 no tiene copia
+redactada: si la retención borró su run, la tarea nocturna lo lee tal como está
+guardado.
 
 Además, los runs por iniciativa propia de cada persona en un mes natural los
 limita el **límite de trabajo por iniciativa propia** de la organización - 1 $ por

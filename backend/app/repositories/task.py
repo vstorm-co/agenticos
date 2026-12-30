@@ -1,9 +1,9 @@
 """Task bindings. Record contents and revisions remain owned by Virtual Tables."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_trigger import AgentTrigger
@@ -11,6 +11,9 @@ from app.db.models.outcome import Outcome
 from app.db.models.suggestion import Suggestion
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
+
+WORK_ON_TASK = "Work on task "
+"""What the prompt of a routine that works on a task opens with, before the task's id."""
 
 
 async def boards(db: AsyncSession, organization_id: UUID) -> list[TaskBoard]:
@@ -108,6 +111,30 @@ async def for_triggers(db: AsyncSession, trigger_ids: Sequence[UUID]) -> list[Ta
     return list(
         (await db.scalars(select(TaskLink).where(TaskLink.trigger_id.in_(trigger_ids)))).all()
     )
+
+
+async def latest_routines(
+    db: AsyncSession, organization_id: UUID, record_ids: Collection[UUID]
+) -> dict[UUID, UUID]:
+    """The routine each task was last given to an agent with, by task.
+
+    Read from the routines' prompts: a task's link names its routine only while the
+    work is planned or under way.
+    """
+    if not record_ids:
+        return {}
+    task_id = func.substr(AgentTrigger.prompt, len(WORK_ON_TASK) + 1, 36)
+    found = await db.execute(
+        select(task_id, AgentTrigger.id)
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.one_shot.is_(True),
+            AgentTrigger.prompt.startswith(WORK_ON_TASK),
+            task_id.in_([str(record_id) for record_id in record_ids]),
+        )
+        .order_by(AgentTrigger.created_at, AgentTrigger.id)
+    )
+    return {UUID(task): routine for task, routine in found}
 
 
 async def record(

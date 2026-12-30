@@ -1,5 +1,6 @@
 """Current authorized personal state, shared by every proactive read and its final fence."""
 
+from collections.abc import Collection, Mapping
 from datetime import datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -9,8 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, Perm
+from app.db.models.suggestion import Suggestion
 from app.db.models.user import User
 from app.repositories import (
+    agent_repo,
     agent_trigger_repo,
     channel_bot_repo,
     mcp_connection_repo,
@@ -19,7 +22,9 @@ from app.repositories import (
 )
 from app.repositories import memory_claim as claim_repo
 from app.repositories import personal_context as context_repo
+from app.repositories import task as task_repo
 from app.schemas.personal_context import ContextPacket
+from app.schemas.task import TaskRead
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
@@ -50,6 +55,63 @@ def json_record(value: object) -> dict[str, JsonValue]:
     if truncated:
         result["text_truncated"] = True
     return result
+
+
+async def _task_specs(
+    db: AsyncSession, organization_id: UUID, tasks: list[TaskRead], others: Collection[UUID]
+) -> dict[UUID, Mapping[str, object] | None]:
+    """The spec each task was last given to an agent with; `None` when its text must stay out.
+
+    A task that nobody gave to an agent is not in the answer: no guardrail has a say in it.
+    `others` are tasks known only by their id, the ones that findings are about.
+    """
+    routines = await task_repo.latest_routines(
+        db, organization_id, {task.id for task in tasks} | set(others)
+    )
+    passed = {
+        routine.id: routine.spec
+        for routine in await agent_trigger_repo.routine_prompts_for_screening(
+            db, organization_id=organization_id, trigger_ids=list(routines.values())
+        )
+        if _screened(routine.spec, routine.prompt) is not None
+    }
+    # A deleted agent takes its routines along, and with them what became of their prompts.
+    assigned = {
+        task.id: task.assignee_agent_id
+        for task in tasks
+        if task.assignee_agent_id is not None and task.id not in routines
+    }
+    agents = await agent_repo.get_many(db, list(assigned.values()), organization_id=organization_id)
+    return {task_id: passed.get(routine_id) for task_id, routine_id in routines.items()} | {
+        task_id: None for task_id, agent_id in assigned.items() if agent_id not in agents
+    }
+
+
+def _task_text(
+    specs: Mapping[UUID, Mapping[str, object] | None], task_id: UUID | None, text: str
+) -> str | None:
+    """A task's `text` as the agent it was given to lets a model read it."""
+    if task_id is None or task_id not in specs:
+        return text
+    spec = specs[task_id]
+    return None if spec is None else _screened(spec, text)
+
+
+def _task_record(
+    task: TaskRead, specs: Mapping[UUID, Mapping[str, object] | None], owner_user_id: UUID
+) -> dict[str, JsonValue]:
+    record = {**task.model_dump(mode="json"), "owner_user_id": str(owner_user_id)}
+    title = _task_text(specs, task.id, task.title)
+    description = _task_text(specs, task.id, task.description)
+    if title is None or description is None:
+        del record["title"], record["description"]
+        return json_record(record | {"text_withheld": True})
+    return json_record(record | {"title": title, "description": description})
+
+
+def _task_of(finding: Suggestion) -> UUID | None:
+    task_id = finding.payload.get("task_id")
+    return None if task_id is None else UUID(str(task_id))
 
 
 async def current_packet(
@@ -146,7 +208,7 @@ async def current_packet(
         )
         for row in table_page.items
     ]
-    tasks: list[dict[str, JsonValue]] = []
+    task_rows: list[TaskRead] = []
     boards: list[dict[str, JsonValue]] = []
     tasks_complete = True
     task_service = TaskService(db)
@@ -155,18 +217,26 @@ async def current_packet(
     for board in visible_boards[:20]:
         private = board.scope_kind == "private" and board.scope_id == ctx.user_id
         boards.append(json_record(board.model_dump(mode="json")))
-        if len(tasks) >= 100:
+        if len(task_rows) >= 100:
             tasks_complete = False
             break
         page = await task_service.list_tasks(ctx, board.table_id, skip=0, limit=100)
-        tasks.extend(
-            json_record({**task.model_dump(mode="json"), "owner_user_id": str(ctx.user_id)})
-            for task in page.items
-            if private or task.assignee_user_id == ctx.user_id
+        task_rows.extend(
+            task for task in page.items if private or task.assignee_user_id == ctx.user_id
         )
-        tasks_complete = tasks_complete and not page.has_more and len(tasks) <= 100
-        tasks = tasks[:100]
+        tasks_complete = tasks_complete and not page.has_more and len(task_rows) <= 100
+        task_rows = task_rows[:100]
     tasks_complete = tasks_complete and len(visible_boards) <= 20
+    history = await suggestion_repo.list_all(
+        db, organization_id=ctx.organization_id, user_id=ctx.user_id, limit=200
+    )
+    task_specs = await _task_specs(
+        db,
+        ctx.organization_id,
+        task_rows,
+        {task_id for row in history if (task_id := _task_of(row)) is not None},
+    )
+    tasks = [_task_record(task, task_specs, ctx.user_id) for task in task_rows]
     local_day = now.astimezone(ZoneInfo(user.time_zone or "UTC")).date()
     due_state = {
         str(task["id"]): (
@@ -217,9 +287,6 @@ async def current_packet(
             }
         )
         for claim in claims
-    )
-    history = await suggestion_repo.list_all(
-        db, organization_id=ctx.organization_id, user_id=ctx.user_id, limit=200
     )
     connections, _ = await mcp_connection_repo.list_for_user(
         db, user_id=ctx.user_id, enabled_only=True
@@ -282,7 +349,7 @@ async def current_packet(
                 "prior_decisions": [
                     {
                         "identity": row.payload.get("intent"),
-                        "title": row.title,
+                        "title": _task_text(task_specs, _task_of(row), row.title),
                         "status": row.status,
                         "request": row.payload.get("chat_prompt"),
                     }
@@ -292,7 +359,7 @@ async def current_packet(
                 "existing_inbox": [
                     {
                         "id": str(row.id),
-                        "title": row.title,
+                        "title": _task_text(task_specs, _task_of(row), row.title),
                         "detail": row.detail,
                         "intent": row.payload.get("intent"),
                     }
