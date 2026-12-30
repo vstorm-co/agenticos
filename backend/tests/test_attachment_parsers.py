@@ -20,6 +20,8 @@ from app.services import office_archive
 from app.services.file_upload import FileUploadService
 
 if TYPE_CHECKING:
+    from docx.document import Document as WordDocument
+    from docx.table import Table, _Cell
     from odf.element import Element
 
 pytestmark = pytest.mark.anyio
@@ -455,6 +457,267 @@ class TestZipBackedFormatsRunThroughTheGuard:
         monkeypatch.setattr(config_module.settings, "CHAT_ARCHIVE_MEMBER_MAX_BYTES", 1)
 
         assert FileUploadService._parse_spreadsheet_content(xlsx, LIMIT) is None
+
+
+class TestDocxTables:
+    """A Word table is read where it stands among the paragraphs. Only the paragraphs
+    used to be read, so a document's tables were gone without a word about it."""
+
+    def _document(self) -> WordDocument:
+        from docx import Document
+
+        return Document()
+
+    def _bytes(self, document: WordDocument) -> bytes:
+        buffer = io.BytesIO()
+        document.save(buffer)
+        return buffer.getvalue()
+
+    def _text(self, document: WordDocument, limit: int = LIMIT) -> str | None:
+        text = FileUploadService._parse_docx_content(self._bytes(document), limit)
+        assert not isinstance(text, fu._ReadText)
+        return text
+
+    def _table(self, parent: WordDocument | _Cell, rows: list[list[str]]) -> Table:
+        table = parent.add_table(len(rows), len(rows[0]))
+        for row, values in zip(table.rows, rows, strict=True):
+            for cell, value in zip(row.cells, values, strict=True):
+                cell.text = value
+        return table
+
+    def test_tables_stand_in_document_order_as_markdown(self):
+        document = self._document()
+        document.add_paragraph("Before")
+        self._table(document, [["Item", "Price"], ["Pipe", "1,5"]])
+        document.add_paragraph("Between")
+        self._table(document, [["A"], ["b"]])
+        self._table(document, [["C"], ["d"]])
+        document.add_paragraph("After")
+        document.add_paragraph("  ")
+        document.add_paragraph("End")
+
+        assert self._text(document) == (
+            "Before\n\n| Item | Price |\n|---|---|\n| Pipe | 1,5 |\n\nBetween\n\n"
+            "| A |\n|---|\n| b |\n\n| C |\n|---|\n| d |\n\nAfter\nEnd"
+        )
+
+    def test_a_document_of_only_a_table_is_read(self):
+        document = self._document()
+        self._table(document, [["Item"], ["Pipe"]])
+
+        assert self._text(document) == "| Item |\n|---|\n| Pipe |"
+
+    def test_a_merged_cell_is_written_once_and_keeps_the_columns(self):
+        document = self._document()
+        table = self._table(
+            document, [["Offer", "", ""], ["Steel", "S235", "10"], ["", "S355", "20"]]
+        )
+        table.cell(0, 0).merge(table.cell(0, 2))
+        table.cell(1, 0).merge(table.cell(2, 0))
+
+        assert self._text(document) == (
+            "| Offer |  |  |\n|---|---|---|\n| Steel | S235 | 10 |\n|  | S355 | 20 |"
+        )
+
+    def test_text_left_under_a_merged_cell_is_not_read(self):
+        """Word shows only the first cell of a downward merge, whatever the rest hold."""
+        document = self._document()
+        table = self._table(document, [["Steel", "10"], ["", "20"]])
+        table.cell(0, 0).merge(table.cell(1, 0))
+        table.rows[1]._tr.tc_lst[0].p_lst[0].add_r().text = "hidden"
+
+        assert self._text(document) == "| Steel | 10 |\n|---|---|\n|  | 20 |"
+
+    def test_columns_a_row_skips_are_left_empty(self):
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls
+
+        document = self._document()
+        table = self._table(document, [["A", "B", "C"], ["", "mid", ""]])
+        row = table.rows[1]._tr
+        row.remove(row.tc_lst[2])
+        row.remove(row.tc_lst[0])
+        row.insert(
+            0,
+            parse_xml(
+                f'<w:trPr {nsdecls("w")}><w:gridBefore w:val="1"/><w:gridAfter w:val="1"/></w:trPr>'
+            ),
+        )
+
+        assert self._text(document) == "| A | B | C |\n|---|---|---|\n|  | mid |  |"
+
+    def test_a_nested_table_is_written_inside_its_cell(self):
+        document = self._document()
+        table = self._table(document, [["Item", "Sizes"], ["Pipe", "Stock:"]])
+        self._table(table.cell(1, 1), [["DN50", "4"], ["DN80", ""]])
+
+        assert self._text(document) == (
+            "| Item | Sizes |\n|---|---|\n| Pipe | Stock: DN50 / 4; DN80 |"
+        )
+
+    def test_a_blank_cell_of_a_nested_table_keeps_its_place(self):
+        document = self._document()
+        table = self._table(document, [["Items"], [""]])
+        nested = self._table(
+            table.cell(1, 0),
+            [["Item", "Discount", "Price"], ["Beam", "", "980"], ["", "", ""], ["Total", "", "99"]],
+        )
+        nested.cell(3, 0).merge(nested.cell(3, 1))
+
+        assert self._text(document) == (
+            "| Items |\n|---|\n| Item / Discount / Price; Beam /  / 980; Total /  / 99 |"
+        )
+
+    def test_a_table_without_text_leaves_nothing_behind(self):
+        document = self._document()
+        document.add_paragraph("Before")
+        self._table(document, [["", ""], ["", ""]])
+        document.add_paragraph("After")
+
+        assert self._text(document) == "Before\nAfter"
+
+    def test_an_empty_row_is_dropped(self):
+        document = self._document()
+        self._table(document, [["", ""], ["Item", "Price"], ["", ""], ["Pipe", "2"]])
+
+        assert self._text(document) == "| Item | Price |\n|---|---|\n| Pipe | 2 |"
+
+    def test_a_cell_stays_on_its_row(self):
+        document = self._document()
+        self._table(document, [["A|B"], ["one\ntwo"]])
+
+        assert self._text(document) == "| A\\|B |\n|---|\n| one two |"
+
+    def test_a_claimed_span_does_not_decide_how_much_is_written(self):
+        document = self._document()
+        table = self._table(document, [["wide"]])
+        table.cell(0, 0)._tc.grid_span = 50_000_000
+
+        text = self._text(document)
+
+        assert text is not None
+        assert text.splitlines()[0].count("|") == fu._DOCX_MAX_COLUMNS + 1
+
+    def test_a_row_of_wide_cells_is_padded_once_not_per_cell(self):
+        document = self._document()
+        table = self._table(document, [["x"] * 40])
+        for cell in table.rows[0].cells:
+            cell._tc.grid_span = fu._DOCX_MAX_COLUMNS
+
+        text = self._text(document)
+
+        assert text is not None
+        assert text.splitlines()[0].count("|") <= fu._DOCX_MAX_COLUMNS + 40
+        assert text.count("x") == 40
+
+    @pytest.mark.parametrize("level", ["run", "paragraph", "cell", "row", "table"])
+    def test_what_a_content_control_holds_stays_in_its_place(self, level: str):
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls
+
+        document = self._document()
+        table = self._table(document, [["Item", "Qty", "Price"], ["Pipe", "4", "99"]])
+        cell = table.cell(1, 1)
+        wrapped = {
+            "run": cell.paragraphs[0].runs[0]._r,
+            "paragraph": cell.paragraphs[0]._p,
+            "cell": cell._tc,
+            "row": table.rows[1]._tr,
+            "table": table._tbl,
+        }[level]
+        for _ in range(2):
+            control = parse_xml(f"<w:sdt {nsdecls('w')}><w:sdtPr/><w:sdtContent/></w:sdt>")
+            wrapped.addprevious(control)
+            control[1].append(wrapped)
+            wrapped = control
+
+        assert self._text(document) == "| Item | Qty | Price |\n|---|---|---|\n| Pipe | 4 | 99 |"
+
+    def test_a_content_control_keeps_the_order_of_what_it_holds(self):
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls
+
+        document = self._document()
+        paragraphs = [document.add_paragraph(text)._p for text in ("one", "two")]
+        control = parse_xml(f"<w:sdt {nsdecls('w')}><w:sdtContent/></w:sdt>")
+        paragraphs[0].addprevious(control)
+        control[0].extend(paragraphs)
+
+        assert self._text(document) == "one\ntwo"
+
+    @pytest.mark.parametrize("side", ["gridBefore", "gridAfter"])
+    def test_claimed_skipped_columns_do_not_decide_how_much_is_written(self, side: str):
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls
+
+        document = self._document()
+        row = self._table(document, [["x"]]).rows[0]._tr
+        row.insert(0, parse_xml(f'<w:trPr {nsdecls("w")}><w:{side} w:val="100000"/></w:trPr>'))
+
+        text = self._text(document)
+
+        assert text is not None
+        assert text.splitlines()[0].count("|") <= fu._DOCX_MAX_COLUMNS + 2
+
+    @pytest.mark.parametrize("value", [None, "", "2.0", "-1", "many"])
+    def test_a_malformed_span_costs_no_text(self, value: str | None):
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls
+
+        document = self._document()
+        document.add_paragraph("Before")
+        table = self._table(document, [["A", "B"], ["1", "2"]])
+        val = "" if value is None else f' w:val="{value}"'
+        table.cell(0, 0)._tc.get_or_add_tcPr().append(
+            parse_xml(f"<w:gridSpan {nsdecls('w')}{val}/>")
+        )
+        table.rows[1]._tr.insert(
+            0, parse_xml(f"<w:trPr {nsdecls('w')}><w:gridBefore{val}/></w:trPr>")
+        )
+
+        assert self._text(document) == "Before\n\n| A | B |\n|---|---|\n| 1 | 2 |"
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("nested", [False, True])
+    async def test_blank_and_nested_cells_spend_the_cell_budget(
+        self, monkeypatch: pytest.MonkeyPatch, nested: bool
+    ):
+        """Neither brings the character budget closer, so a cell count bounds them."""
+        monkeypatch.setattr(fu, "_DOCX_MAX_CELLS", 20)
+        document = self._document()
+        document.add_paragraph("Before")
+        parent = self._table(document, [[""]]).cell(0, 0) if nested else document
+        self._table(parent, [[""]] * 50)
+        self._table(document, [["never read"]])
+        reads = _count_docx_paragraphs(monkeypatch)
+
+        text = await fu.DocumentText().parse_content(self._bytes(document), "docx")
+
+        assert text == "Before\n\n" + fu.DOCX_CELLS_CUT_MARKER.format(cells=20)
+        assert len(reads) < 30
+
+    async def test_text_past_the_limit_is_not_blamed_on_the_cell_cap(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(fu, "_DOCX_MAX_CELLS", 3)
+        document = self._document()
+        table = self._table(document, [["aaaaaaaaaaaa"]])
+        self._table(table.cell(0, 0), [["b"]] * 9)
+
+        text = await fu.DocumentText().parse_content(self._bytes(document), "docx", max_chars=5)
+
+        assert text == "| aaa" + fu.PARSE_CUT_MARKER.format(max_chars=5)
+
+    def test_a_long_table_stops_at_the_limit(self, monkeypatch: pytest.MonkeyPatch):
+        document = self._document()
+        self._table(document, [[f"row {n:03d}"] for n in range(200)])
+        reads = _count_docx_paragraphs(monkeypatch)
+
+        text = self._text(document, 60)
+
+        assert text is not None and len(text) > 60
+        assert "row 000" in text and "row 199" not in text
+        assert 0 < len(reads) < 20
 
 
 class TestOdsRepetitionIsBounded:

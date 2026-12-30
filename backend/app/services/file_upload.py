@@ -104,6 +104,22 @@ text never brings it closer: a PDF of image-only or empty pages would otherwise 
 walked to its last page for nothing (#1990).
 """
 
+_DOCX_MAX_COLUMNS = 63
+"""How wide a Word table row may be padded for merged cells: the most columns Word allows.
+
+A span is a number the file states, so the empty cells written for it are bounded
+for the row as a whole rather than taken on trust.
+"""
+
+_DOCX_MAX_CELLS = 100_000
+"""How many table cells of one Word document are read, whatever text they hold.
+
+A blank row never brings the character budget closer, and a table inside a cell is
+read whole before its text is counted, so a small file could hold a file-pool thread
+for minutes. Lower than `_XLSX_MAX_CELLS` because python-docx takes far longer over
+a cell, and still thousands of full rows.
+"""
+
 PARSE_CUT_MARKER = "\n…[cut at {max_chars} chars; the rest of the document is left out]"
 """What ends extracted text that reached the parse budget.
 
@@ -122,6 +138,11 @@ skipped rather than that the document has nothing in it.
 
 XLSX_CELLS_CUT_MARKER = "…[stopped after {cells} cells; the rest of the workbook was not read]"
 """What ends an `.xlsx` cut at `_XLSX_MAX_CELLS` while its text was still within budget."""
+
+DOCX_CELLS_CUT_MARKER = (
+    "…[stopped after {cells} table cells; the rest of the document was not read]"
+)
+"""What ends a `.docx` cut at `_DOCX_MAX_CELLS` while its text was still within budget."""
 
 
 def make_preview(parsed_content: str | None) -> str | None:
@@ -170,6 +191,142 @@ def _join_within(parts: Iterable[str], separator: str, max_chars: int) -> str:
         if length > max_chars:
             break
     return separator.join(taken)
+
+
+def _unwrap_content_controls(document: Any) -> None:
+    """Put what each content control in a Word document holds in the control's place.
+
+    A form field, a date picker or a repeating section wraps its text, cell, row or
+    table in a `w:sdt`, which python-docx steps over. A cell left out that way moves
+    the ones after it under the wrong heading.
+    """
+    from docx.oxml.ns import qn
+
+    for control in list(document.element.body.iter(qn("w:sdt"))):
+        for content in control.findall(qn("w:sdtContent")):
+            for child in list(content):
+                control.addprevious(child)
+        control.getparent().remove(control)
+
+
+def _docx_number(element: Any, path: tuple[str, str], default: int) -> int:
+    """The number a Word table property states, or `default` where it states none.
+
+    Read from the XML because python-docx raises on a value it cannot parse, and one
+    malformed span would then cost the whole document rather than one table's columns.
+    """
+    from docx.oxml.ns import qn
+
+    found = element.find("/".join(qn(tag) for tag in path))
+    value = "" if found is None else found.get(qn("w:val"), "")
+    return int(value) if re.fullmatch(r"[0-9]{1,9}", value) else default
+
+
+def _docx_continues_merge(tc: Any) -> bool:
+    """Whether a Word cell is the lower part of one merged downwards.
+
+    Word shows only the first cell of such a merge. Text left in the others is not
+    on the page, so it is not read either.
+    """
+    from docx.oxml.ns import qn
+
+    merge = tc.find(f"{qn('w:tcPr')}/{qn('w:vMerge')}")
+    return merge is not None and merge.get(qn("w:val"), "continue") == "continue"
+
+
+class _DocxReader:
+    """A Word document's body as lines of text, its tables as markdown tables."""
+
+    def __init__(self, document: Any) -> None:
+        self._document = document
+        self._cells_left = _DOCX_MAX_CELLS
+
+    @property
+    def capped(self) -> bool:
+        """Whether `_DOCX_MAX_CELLS` stopped the read."""
+        return self._cells_left < 0
+
+    def lines(self) -> Iterator[str]:
+        """The body in document order, with a blank line around each table."""
+        from docx.table import Table
+
+        after_table: bool | None = None
+        for block in self._document.iter_inner_content():
+            is_table = isinstance(block, Table)
+            lines = self._table_lines(block) if is_table else iter((block.text,))
+            for position, line in enumerate(lines):
+                if not line.strip():
+                    continue
+                if position == 0 and after_table is not None and (is_table or after_table):
+                    yield ""
+                yield line
+                after_table = is_table
+            if self.capped:
+                return
+
+    def _table_lines(self, table: Any) -> Iterator[str]:
+        """A table as the lines of a markdown table, its first row as the header.
+
+        The shape the knowledge base's `DocxDocumentParser` gives a table, except that
+        a merged cell is written once, in its first position, with the others it spans
+        left empty: the columns still line up and no text is repeated. A line is built
+        only when it is asked for, so a long table stops at the character budget.
+        """
+        headed = False
+        for texts in self._rows(table):
+            yield "| " + " | ".join(text.replace("|", "\\|") for text in texts) + " |"
+            if not headed:
+                yield "|" + "---|" * len(texts)
+                headed = True
+
+    def _rows(self, table: Any) -> Iterator[list[str]]:
+        """The rows of a table that hold any text, one text for each column.
+
+        Cells are taken as the file stores them: `row.cells` repeats a merged cell in
+        every position it spans and builds a list as long as the span the file claims.
+        A row costs at least one cell of the budget, since a file can hold rows of none.
+        """
+        from docx.table import _Cell
+
+        for row in table.rows:
+            cells = row._tr.tc_lst
+            self._cells_left -= max(len(cells), 1)
+            if self.capped:
+                return
+            before = _docx_number(row._tr, ("w:trPr", "w:gridBefore"), 0)
+            after = _docx_number(row._tr, ("w:trPr", "w:gridAfter"), 0)
+            texts = [""] * min(before, _DOCX_MAX_COLUMNS)
+            for tc in cells:
+                texts.append("" if _docx_continues_merge(tc) else self._cell_text(_Cell(tc, table)))
+                span = _docx_number(tc, ("w:tcPr", "w:gridSpan"), 1)
+                texts += [""] * min(span - 1, _DOCX_MAX_COLUMNS - len(texts))
+            texts += [""] * min(after, _DOCX_MAX_COLUMNS - len(texts))
+            if any(texts):
+                yield texts
+
+    def _cell_text(self, cell: Any) -> str:
+        """Everything one table cell holds: its paragraphs, and any table inside it.
+
+        A markdown cell cannot hold a table, so a nested one is written inline, its
+        cells joined with " / " and its rows with "; ". A blank cell keeps its place
+        between the others, or the values after it would read under the wrong heading.
+        Line breaks and runs of spaces go paragraph by paragraph rather than over the
+        whole cell, which would go through a deeply nested text again at every level.
+        """
+        from docx.table import Table
+
+        parts: list[str] = []
+        for block in cell.iter_inner_content():
+            if isinstance(block, Table):
+                rows: list[str] = []
+                for texts in self._rows(block):
+                    while not texts[-1]:
+                        texts.pop()
+                    rows.append(" / ".join(texts))
+                parts.append("; ".join(rows))
+            else:
+                parts.append(" ".join(block.text.split()))
+        return " ".join(filter(None, parts))
 
 
 def _decode_declared(data: bytes) -> str | None:
@@ -298,8 +455,8 @@ def _odf_kept_text(blocks: Iterable[Any], max_chars: int) -> Iterator[str]:
 class _ReadText:
     """A document's text, and the note on what a reader's own cap left unread.
 
-    `_PDF_MAX_PAGES` and `_XLSX_MAX_CELLS` stop a read that the character budget
-    never would. The note is apart because it is not document text:
+    `_PDF_MAX_PAGES`, `_XLSX_MAX_CELLS` and `_DOCX_MAX_CELLS` stop a read that the
+    character budget never would. The note is apart because it is not document text:
     `parse_content` spends the character budget on `text` alone and adds `unread`
     after any cut, so a text that fits the budget is never reported as cut
     because of the note (#1990).
@@ -448,14 +605,15 @@ class DocumentText:
         `CHAT_PARSED_TEXT_MAX_CHARS`; past it, the text is cut and ends with
         `cut_marker`, or `PARSE_CUT_MARKER` when none is given. A PDF that
         `_PDF_MAX_PAGES` stopped within the budget ends with `PDF_PAGES_CUT_MARKER`
-        instead, and an `.xlsx` that `_XLSX_MAX_CELLS` stopped with
-        `XLSX_CELLS_CUT_MARKER`, after the budgeted text rather than inside it.
+        instead, an `.xlsx` that `_XLSX_MAX_CELLS` stopped with
+        `XLSX_CELLS_CUT_MARKER`, and a `.docx` that `_DOCX_MAX_CELLS` stopped with
+        `DOCX_CELLS_CUT_MARKER`, after the budgeted text rather than inside it.
 
         The bound is a budget the readers spend, not a cut applied afterwards. A
         PDF is loaded a page at a time and stops at the page that crosses it, and an
         `.xlsx` streams its rows and stops at the row, so for those two the cost of
         a parse follows what is kept (#1990). DOCX, PPTX, ODT and ODP stop
-        extracting at the paragraph or slide, but their libraries decompress and
+        extracting at the paragraph, table row or slide, but their libraries decompress and
         parse the whole archive first, which `safe_unzip`'s size limits bound
         instead. Plain text, `.msg` and `.doc` are read whole: their text is no
         larger than the bytes that hold it.
@@ -588,8 +746,8 @@ class DocumentText:
         return self._parse_pdf_pymupdf(data, max_chars)
 
     @staticmethod
-    def _parse_docx_content(data: bytes, max_chars: int) -> str | None:
-        """Extract text from DOCX."""
+    def _parse_docx_content(data: bytes, max_chars: int) -> str | _ReadText | None:
+        """Extract the body of a DOCX: its paragraphs and tables, in document order."""
         try:
             from docx import Document as DOCXDocument
 
@@ -599,8 +757,13 @@ class DocumentText:
             # total-size and member-count guards the ODF/PPTX parsers already apply
             # (#1591, §7 finding 1).
             doc: Any = DOCXDocument(safe_unzip(data))
-            paragraphs = (p.text for p in doc.paragraphs)
-            return _join_within((text for text in paragraphs if text.strip()), "\n", max_chars)
+            _unwrap_content_controls(doc)
+            reader = _DocxReader(doc)
+            text = _join_within(reader.lines(), "\n", max_chars)
+            # One row can reach both, and the cut marker already says the rest is left out.
+            if reader.capped and len(text) <= max_chars:
+                return _ReadText(text, DOCX_CELLS_CUT_MARKER.format(cells=_DOCX_MAX_CELLS))
+            return text
         except Exception as e:
             logger.warning("DOCX parsing failed: %s", e)
             return None
