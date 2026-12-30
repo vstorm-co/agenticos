@@ -151,10 +151,11 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
     focusNode(nodeId);
     editNode(nodeId);
   };
-  const problemRow = (problem: ValidationProblem, index: number) => (
+  const problemRow = ({ problem, count }: StepProblems, index: number) => (
     <ProblemRow
       key={`${problem.code}-${problem.nodeId}-${index}`}
       problem={problem}
+      count={count}
       name={problem.nodeId === null ? null : (triggers.all.get(problem.nodeId) ?? null)}
       revealed={revealed}
       onOpen={open}
@@ -185,11 +186,11 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
         {triggers.names.length > 0 && onTrigger.length === 0 && (
           <ReadyRow>{t("summaryStartsWith", { trigger: triggers.names.join(", ") })}</ReadyRow>
         )}
-        {onTrigger.map(problemRow)}
+        {byStep(onTrigger).map(problemRow)}
         {elsewhere.length === 0 ? (
           <ReadyRow>{t("summaryStepsReady")}</ReadyRow>
         ) : (
-          elsewhere.map(problemRow)
+          byStep(elsewhere).map(problemRow)
         )}
         {workflow.current_version_id === null ? (
           <PendingRow>{tStatus("statusNeverPublished")}</PendingRow>
@@ -205,6 +206,24 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
       </ul>
     </section>
   );
+}
+
+interface StepProblems {
+  problem: ValidationProblem;
+  count: number;
+}
+
+/** One row per step, its first problem speaking for the rest: opening the step shows them all. */
+function byStep(problems: ValidationProblem[]): StepProblems[] {
+  const rows: StepProblems[] = [];
+  for (const problem of problems) {
+    const same = rows.find(
+      (row) => problem.nodeId !== null && row.problem.nodeId === problem.nodeId,
+    );
+    if (same) same.count += 1;
+    else rows.push({ problem, count: 1 });
+  }
+  return rows;
 }
 
 const ROW = "flex items-start gap-2 px-3 py-3 leading-5";
@@ -230,11 +249,14 @@ function PendingRow({ children }: { children: ReactNode }) {
 
 function ProblemRow({
   problem,
+  count,
   name,
   revealed,
   onOpen,
 }: {
   problem: ValidationProblem;
+  /** How many problems the step has, this one among them. */
+  count: number;
   name: string | null;
   /**
    * Whether a run or a publish has been tried. Until then a problem is setup still
@@ -258,6 +280,11 @@ function ProblemRow({
         )}
         <span className="text-muted-foreground">{problem.message}</span>
       </span>
+      {count > 1 && (
+        <span className="text-muted-foreground ms-auto shrink-0 ps-2 text-xs leading-5 tabular-nums">
+          {count}
+        </span>
+      )}
     </>
   );
   const { nodeId } = problem;

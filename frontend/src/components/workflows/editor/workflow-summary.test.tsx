@@ -169,6 +169,22 @@ describe("WorkflowSummary", () => {
     ]);
   });
 
+  it("gives a step with several problems one row and their number", () => {
+    state.problems = [
+      problem({ nodeId: "ask", message: "Choose a model." }),
+      problem({ nodeId: "ask", message: "Required." }),
+      problem({ message: "Two steps have no way in." }),
+      problem({ message: "A connection leads nowhere." }),
+    ];
+    render(<WorkflowSummary workflow={workflow()} catalog={catalog} editing />);
+    expect(screen.getByRole("heading", { name: "Checklist 4" })).toBeInTheDocument();
+    expect(checks().slice(1, -1)).toEqual([
+      ["problem", "Draft a reply: Choose a model.2"],
+      ["problem", "Two steps have no way in."],
+      ["problem", "A connection leads nowhere."],
+    ]);
+  });
+
   it("lists each problem in place of the part it holds back", () => {
     state.problems = [
       problem({ nodeId: "start", message: "Pick when it runs." }),
