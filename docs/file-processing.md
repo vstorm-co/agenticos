@@ -96,7 +96,7 @@ a file it can open, and one without gets the text in its prompt.
 | **Images** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Stored as-is. Sent to LLM as `BinaryContent` for vision analysis. |
 | **TIFF** | image/tiff | .tiff, .tif | Stored as-is; converted to PNG page(s) at the point it is shown to the model, capped at `CHAT_TIFF_MAX_INLINE_PAGES`. Not shown inline in the browser — served as a download. |
 | **PDF** | application/pdf | .pdf | Text extracted via configured PDF parser. Appended to prompt as context. |
-| **DOCX** | …wordprocessingml.document | .docx | Paragraphs extracted via `python-docx`. Appended to prompt as context. |
+| **DOCX** | …wordprocessingml.document | .docx | Paragraphs and tables, in document order, via `python-docx`; each table becomes a markdown table. Appended to prompt as context. |
 | **DOC** | application/msword | .doc | Converted to text through a managed LibreOffice (`soffice`) subprocess. Needs LibreOffice in the image; absent, the text is reported as unavailable. |
 | **Spreadsheet** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Every sheet read, named, rows tab-separated — `openpyxl` for OOXML, `xlrd` for legacy `.xls`, `odfpy` for `.ods`. Appended to prompt as context. |
 | **Presentation** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Shape text, table cells and slide notes via `python-pptx` (`.pptx`) or `odfpy` (`.odp`). Appended to prompt as context. |
@@ -239,8 +239,9 @@ Accepting the upload without parsing would reach an agent with a workspace as
 unreadable bytes and an agent without one as nothing at all.
 
 **Limitations.** A scanned PDF or TIFF yields an image, not OCR text — the chat
-path has no OCR (the knowledge base does, through LiteParse). Office and DOCX tables
-are flattened to tab-separated or newline text. DOC needs LibreOffice in the image;
+path has no OCR (the knowledge base does, through LiteParse). Office tables are
+flattened to tab-separated or newline text; a DOCX table becomes a markdown table,
+with a merged cell's text written once and a nested table inline in its cell. DOC needs LibreOffice in the image;
 without it the text is reported as unavailable. A `.msg`'s embedded attachments are
 listed by name, not extracted. A multi-page TIFF shows up to
 `CHAT_TIFF_MAX_INLINE_PAGES` pages to the model; an agent with a workspace opens the
@@ -253,8 +254,9 @@ loaded a page at a time and stops at the page that crosses the cap, or after 2,0
 pages. An `.xlsx` streams its rows, stops at the row and reads at most a million
 cells, so a sheet that declares a huge empty range costs nothing extra, and one
 stopped by that count ends with a note saying so. DOCX, PPTX,
-ODT and ODP stop extracting text at the paragraph or slide, but their libraries
-decompress and parse the whole file first, within the archive size limits. Plain
+ODT and ODP stop extracting text at the paragraph, table row or slide, but their libraries
+decompress and parse the whole file first, within the archive size limits, and a DOCX reads
+at most 100,000 table cells, with the same note when that count stops it. Plain
 text, `.msg` and `.doc` are read whole. Text that goes past the cap ends with a marker
 saying the rest of the document is left out.
 
