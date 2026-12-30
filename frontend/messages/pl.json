@@ -3634,7 +3634,7 @@
       "draftDiscarded": "Przywrócono wersję roboczą do ostatniej opublikowanej wersji.",
       "discardVersionChanged": "Opublikowano nowszą wersję. Sprawdź ją, zanim odrzucisz wersję roboczą.",
       "reloadDraft": "Wczytaj najnowszą wersję roboczą",
-      "voiceUnreportedTokenUsage": "Ten provider nie raportuje kosztów tokenów. Rozmowy nie mogą startować z limitem wydatków; zapisany koszt audio jest dolną granicą.",
+      "voiceUnreportedTokenUsage": "Ten provider nie raportuje kosztów tokenów. Rozmowy nie mogą startować z limitem wydatków. Zapisywany jest tylko koszt audio, więc faktyczny koszt może być wyższy.",
       "agentAposSBehaviour": "Zachowanie agenta mieszka tutaj, a nie w kodzie. Bądź konkretny: co ma robić, czego odmawiać i jak cytować. Markdown, a model czyta strukturę - nagłówki i listy sprawiają, że długi prompt da się śledzić, dlatego podgląd pokazuje je wyrenderowane.",
       "agentAposSOwn": "Miesięczny limit wydatków tego agenta. Limit organizacji nadal obowiązuje.",
       "agentCannotBePublished": "Tego agenta nie można jeszcze opublikować",

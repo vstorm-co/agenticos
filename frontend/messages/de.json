@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}",
       "approvalReviewer": "{state, select, on {Gibt frei: {count, plural, =0 {noch kein Tool} =1 {1 Tool} other {# Tools}}} other {Aus}}"
     },
-    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten; die erfassten Audiokosten sind eine Untergrenze.",
+    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten. Nur die Audiokosten werden erfasst, die tatsächlichen Kosten können also höher sein.",
     "accentColour": "Akzentfarbe",
     "actsOutsideWorld": "wirkt auf die Außenwelt",
     "actsWorld": "wirkt auf die Welt",

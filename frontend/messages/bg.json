@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Отделен проект} other {Проект на инсталацията}} · {content, select, none {Без съдържание} other {Пълни следи}}",
       "approvalReviewer": "{state, select, on {Одобрява {count, plural, =0 {още няма инструменти} =1 {1 инструмент} one {# инструмент} other {# инструмента}}} other {Изключено}}"
     },
-    "voiceUnreportedTokenUsage": "Този provider не отчита разхода на token-и. Обажданията не могат да започнат при зададен budget за разходи. Отчетената цена за аудио е долна граница.",
+    "voiceUnreportedTokenUsage": "Този provider не отчита разхода на token-и. Обажданията не могат да започнат при зададен budget за разходи. Отчита се само разходът за аудио, затова реалният разход може да е по-висок.",
     "accentColour": "Акцентен цвят",
     "actsOutsideWorld": "действа върху външния свят",
     "actsWorld": "действа върху света",

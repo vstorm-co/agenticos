@@ -296,7 +296,7 @@
       "tracing": "{project, select, custom {Dự án tuỳ chỉnh} other {Dự án triển khai}} · {content, select, none {Không gồm nội dung} other {Trace đầy đủ}}",
       "approvalReviewer": "{state, select, on {Phê duyệt {count, plural, =0 {chưa có công cụ nào} =1 {1 công cụ} other {# công cụ}}} other {Tắt}}"
     },
-    "voiceUnreportedTokenUsage": "Provider này không báo cáo chi phí token. Không thể bắt đầu cuộc gọi khi có budget chi tiêu; chi phí âm thanh được ghi nhận chỉ là mức tối thiểu.",
+    "voiceUnreportedTokenUsage": "Provider này không báo cáo chi phí token. Không thể bắt đầu cuộc gọi khi có budget chi tiêu. Chỉ chi phí âm thanh được ghi nhận, nên chi phí thực tế có thể cao hơn.",
     "accentColour": "Màu nhấn",
     "actsOutsideWorld": "tác động ra thế giới bên ngoài",
     "actsWorld": "tác động ra thế giới",

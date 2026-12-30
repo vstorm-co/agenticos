@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Proiect personalizat} other {Proiect de implementare}} · {content, select, none {Conținut exclus} other {Trasări complete}}",
       "approvalReviewer": "{state, select, on {Aprobă {count, plural, =0 {niciun instrument încă} =1 {1 instrument} few {# instrumente} other {# de instrumente}}} other {Dezactivat}}"
     },
-    "voiceUnreportedTokenUsage": "Acest provider nu raportează costurile în tokenuri. Apelurile nu pot începe cu un budget de cheltuieli; costul audio înregistrat este o limită inferioară.",
+    "voiceUnreportedTokenUsage": "Acest provider nu raportează costurile în tokenuri. Apelurile nu pot începe cu un budget de cheltuieli. Se înregistrează doar costul audio, deci costul real poate fi mai mare.",
     "accentColour": "Culoare de accent",
     "actsOutsideWorld": "acționează în lumea exterioară",
     "actsWorld": "acționează în lume",

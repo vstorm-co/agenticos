@@ -4708,7 +4708,7 @@
         "draft": "Taslak",
         "published": "Yayımlanan"
       },
-      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz; kaydedilen ses maliyeti bir alt sınırdır.",
+      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz. Yalnızca ses maliyeti kaydedilir; bu nedenle gerçek maliyet daha yüksek olabilir.",
       "agentAposSBehaviour": "Agentın davranış talimatları kodda değil, burada bulunur. Ne yapması, neyi reddetmesi ve nasıl kaynak göstermesi gerektiğini açıkça belirtin. Markdown kullanın; model yapıyı okur. Uzun bir promptun izlenebilmesi için başlıklar ve listeler önemlidir; önizleme de bu yapıyı görüntüleyebilmenizi sağlar.",
       "agentAposSOwn": "Bu agent’ın aylık harcama sınırı. Kuruluşun sınırı da ayrıca geçerlidir.",
       "agentCannotBePublished": "Bu agent henüz yayımlanamaz",

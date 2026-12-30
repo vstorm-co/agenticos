@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}",
       "approvalReviewer": "{state, select, on {Approuve {count, plural, =0 {aucun outil pour l’instant} =1 {1 outil} one {# outil} other {# outils}}} other {Désactivé}}"
     },
-    "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses ; le coût audio enregistré est une valeur minimale.",
+    "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses. Seul le coût audio est enregistré, le coût réel peut donc être plus élevé.",
     "accentColour": "Couleur d’accent",
     "actsOutsideWorld": "agit sur le monde extérieur",
     "actsWorld": "agit sur le monde",

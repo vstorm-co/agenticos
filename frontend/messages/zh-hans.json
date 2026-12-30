@@ -144,7 +144,7 @@
       "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}",
       "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}"
     },
-    "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话；已记录的音频成本仅为下限。",
+    "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话。系统只记录音频成本，因此实际成本可能更高。",
     "accentColour": "强调色",
     "actsOutsideWorld": "会对外部世界执行操作",
     "actsWorld": "会对外部执行操作",
