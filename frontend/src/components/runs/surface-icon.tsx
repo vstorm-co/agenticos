@@ -26,8 +26,7 @@ import type { Translate } from "@/lib/agent-step-captions";
 
 /**
  * One mark per name a run goes by (`surface_name`) - the single mapping the run
- * table and the surface filter both draw from, so a surface never wears two faces
- * (#144's rule, applied to surfaces).
+ * table and the surface filter both draw from, so a surface never wears two faces.
  *
  * The messaging channels get their brand marks, the same components the
  * channels list draws, monochrome `currentColor` like every brand mark in the

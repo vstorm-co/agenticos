@@ -10,6 +10,7 @@ const triggers = vi.fn<() => Trigger[]>(() => []);
 const watches = vi.fn<() => Watch[]>(() => []);
 const runsBy = vi.fn<(options: { surface?: string; statuses?: string[] }) => AgentRun[]>(() => []);
 const runQueries = vi.fn();
+const stillLoading = vi.fn<(options: { surface?: string }) => boolean>(() => false);
 
 vi.mock("@/hooks/use-triggers", () => ({ useTriggers: () => ({ triggers: triggers() }) }));
 vi.mock("@/hooks/use-watches", () => ({ useWatches: () => ({ watches: watches() }) }));
@@ -17,7 +18,7 @@ vi.mock("@/hooks/use-runs", () => ({
   useRuns: (agentId: string, options: { surface?: string; statuses?: string[] }) => {
     runQueries(agentId, options);
     const runs = runsBy(options);
-    return { runs, total: runs.length, isLoading: false };
+    return { runs, total: runs.length, isLoading: stillLoading(options) };
   },
 }));
 
@@ -85,6 +86,7 @@ describe("BackgroundWork", () => {
     watches.mockReset().mockReturnValue([]);
     runsBy.mockReset().mockReturnValue([]);
     runQueries.mockReset();
+    stillLoading.mockReset().mockReturnValue(false);
   });
 
   it("puts what needs attention above the routines and the latest runs below", () => {
@@ -173,6 +175,7 @@ describe("BackgroundWork", () => {
     expect(rows.find((row) => row.dataset.backgroundRun === "found")).toHaveTextContent(
       "Two reviews wait for you",
     );
+    expect(runQueries).toHaveBeenCalledWith("a1", { enabled: true, surface: "watch_check" });
   });
 
   it("lists only the latest few runs", () => {
@@ -205,7 +208,8 @@ describe("BackgroundWork", () => {
   it("asks for no runs and shows none to a reader without runs:view", () => {
     render(<BackgroundWork agentId="a1" canViewRuns={false} />);
 
-    expect(runQueries).toHaveBeenCalledWith("a1", expect.objectContaining({ enabled: false }));
+    const asked = runQueries.mock.calls.map(([, options]) => options.enabled);
+    expect(new Set(asked)).toEqual(new Set([false]));
     expect(screen.queryByText("Recent background runs")).toBeNull();
   });
 
@@ -213,5 +217,12 @@ describe("BackgroundWork", () => {
     render(<BackgroundWork agentId="a1" canViewRuns />);
     expect(screen.getByText("Nothing has run on its own yet")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
+  });
+
+  it("does not say so while the watches' checks are still on their way", () => {
+    stillLoading.mockImplementation(({ surface }) => surface === "watch_check");
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(screen.queryByText("Nothing has run on its own yet")).toBeNull();
   });
 });

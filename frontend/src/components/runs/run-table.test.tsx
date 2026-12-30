@@ -77,6 +77,7 @@ describe("a watch's check", () => {
   it("says that it found nothing, beside its status", () => {
     render(<RunTable runs={[run({ surface_name: "watch_check", found_nothing: true })]} />);
 
+    expect(within(row()).getAllByText("Watch check")).toHaveLength(2);
     expect(within(row()).getByText("Nothing new")).toBeVisible();
     expect(within(row()).getByText("Completed")).toBeVisible();
   });

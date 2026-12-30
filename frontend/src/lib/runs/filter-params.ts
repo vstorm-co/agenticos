@@ -210,6 +210,16 @@ export function runsHref(options: {
 }
 
 /**
+ * The runs behind a figure on a dashboard card, or nothing on a card about a group:
+ * Activity cannot be narrowed to a group, so it would list the whole organization's.
+ */
+export function cardRunsHref(
+  options: Parameters<typeof runsHref>[0] & { card: WidgetOptions | undefined },
+): string | undefined {
+  return options.card?.groupId ? undefined : runsHref(options);
+}
+
+/**
  * What a status filter asks the API.
  *
  * `problems` is the three stopped statuses. `partial` is the completed runs whose

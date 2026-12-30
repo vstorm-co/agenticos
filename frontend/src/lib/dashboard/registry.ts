@@ -215,7 +215,10 @@ export interface WidgetDef {
   defaultRows: Rows;
   /** Which shelf the picker files this card under. Not a gate, not a layout. */
   category: WidgetCategory;
-  /** Where "see all" points - a page that already exists. Absent = no link. */
+  /**
+   * Where "see all" points - a page that already exists. Absent = no link. A card about
+   * runs links Activity itself, for the period and the agent or person it is narrowed to.
+   */
   seeAll?: string;
   /** What a person may change about this card. Absent = nothing. */
   options?: WidgetOptionSpec;
@@ -264,7 +267,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r4",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   routines: {
     id: "routines",
@@ -356,7 +358,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   // Counters and no series behind any of them, so two rows is the height: a
   // third was a hand's width of nothing under the numbers.
@@ -414,7 +415,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["area", "bars"] },
-    seeAll: ROUTES.RUNS,
   },
   outcomes: {
     id: "outcomes",
@@ -423,7 +423,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["donut", "bars"] },
-    seeAll: ROUTES.RUNS,
   },
   surfaces: {
     id: "surfaces",
@@ -432,7 +431,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
-    seeAll: ROUTES.RUNS,
   },
   agents: {
     id: "agents",
@@ -454,8 +452,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   // One figure and the roster it is a share of - a narrow card, not a
   // two-thirds one, which is the width it was and the reason it sat beside
   // latency with an empty half.
-  // No seeAll on this card or the next: each links the runs that people started
-  // themselves in the period it draws, which is what it counts.
   "active-users": {
     id: "active-users",
     gate: holds(Perm.runsView),
@@ -510,7 +506,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
-    seeAll: ROUTES.RUNS,
   },
   "version-compare": {
     id: "version-compare",

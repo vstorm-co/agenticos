@@ -120,6 +120,14 @@ describe("the runs behind a number", () => {
 
     expect(opens("See all").search).toBe("?source=person&period=30d");
   });
+
+  it("are one member's at a time on a card for a group, which Activity has no filter for", () => {
+    serve([person("Ada", 4)], 1);
+    renderWidget({ groupId: "group-1" });
+
+    expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
+    expect(opens(/Ada/).search).toBe("?person=Ada&source=person&period=30d");
+  });
 });
 
 describe("what the platform did for people on its own", () => {

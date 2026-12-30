@@ -8,7 +8,7 @@ import { usePeopleUsage, useUsageStats } from "@/hooks";
 import Link from "next/link";
 
 import { MemberIdentity } from "@/components/orgs/member-identity";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref, runsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
 import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
 
@@ -93,7 +93,7 @@ export function TopPeopleWidget({ title, hint, period, options }: DashboardWidge
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={runsHref({ period, card: options, filters: { source: "person" } })}
+      seeAll={cardRunsHref({ period, card: options, filters: { source: "person" } })}
       options={options}
       isStale={isStale || countIsStale}
     >

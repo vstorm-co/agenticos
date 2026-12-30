@@ -471,6 +471,7 @@ describe("the header a run opens on", () => {
   it("says of a watch's check that it found nothing, and of no other run", () => {
     serve({ run: run({ surface: "proactive", surface_name: "watch_check", found_nothing: true }) });
     renderRun();
+    expect(screen.getByText("Watch check")).toBeVisible();
     expect(screen.getByText("Nothing new")).toBeVisible();
 
     cleanup();

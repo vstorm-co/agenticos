@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Figure } from "@/components/ui";
 
 import { seriesColor, TRACK_TOKEN } from "@/lib/dashboard/system";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { StackedMeter } from "../primitives/stacked-meter";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
@@ -25,7 +25,7 @@ export function ActiveUsersWidget({ title, hint, period, options }: DashboardWid
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={runsHref({ period, card: options, filters: { source: "person" } })}
+      seeAll={cardRunsHref({ period, card: options, filters: { source: "person" } })}
       options={options}
     >
       <UsageBody period={period} emptyKey="active-users" options={options}>

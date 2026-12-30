@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { BarList } from "../primitives/bar-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
@@ -51,7 +51,7 @@ export function AgentsAdoptionWidget({
                 items={byAgent.slice(0, 5).map((row) => ({
                   label: row.name,
                   value: row.runs,
-                  href: runsHref({ period, card: options, agentId: row.agent_id }),
+                  href: cardRunsHref({ period, card: options, agentId: row.agent_id }),
                   icon: (
                     <AgentAvatar
                       agentId={row.agent_id}

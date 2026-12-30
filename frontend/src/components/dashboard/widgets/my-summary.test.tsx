@@ -12,8 +12,10 @@ import type { UsageStats } from "@/types/stats";
 import { MySummaryWidget } from "./my-summary";
 
 const useUsageStatsMock = vi.fn();
+const can = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
+  usePermissions: () => ({ can }),
 }));
 
 const others = vi.hoisted(() => ({
@@ -94,6 +96,7 @@ function renderWidget(state: Record<string, unknown>) {
 beforeEach(() => {
   useAuthStore.setState({ user: { id: "user-1" } as User });
   useUsageStatsMock.mockReset();
+  can.mockReset().mockReturnValue(true);
   others.settled = true;
   others.failed = false;
   others.retry = vi.fn();
@@ -124,6 +127,16 @@ describe("a person's own period", () => {
       "href",
       "/runs?status=problems&person=user-1&source=person&period=30d",
     );
+  });
+
+  it("names the failures without a link to somebody who may not open Activity", () => {
+    can.mockImplementation((permission: string) => permission !== "runs:view");
+    renderWidget({
+      usage: usage({ total_runs: 2, by_status: [{ status: "failed", runs: 2 }] }),
+    });
+
+    expect(screen.getByText("2 failed")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "2 failed" })).toBeNull();
   });
 
   it("draws the four measures, and counts what waits as the greeting does", () => {

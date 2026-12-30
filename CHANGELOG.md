@@ -140,8 +140,11 @@ Two things are versioned separately from this file and worth knowing about:
   same period, as the card lists them, and on the **Spend** card it opens
   **Activity → Spend** for that period. Before, all of these opened **Activity**
   without a filter. (#4429, #4515)
-- A dashboard card narrowed to one person or one agent opens **Activity**
-  narrowed the same way. (#4515)
+- On a dashboard card about runs, **See all** and the other links open
+  **Activity** for the period of the card. On a card narrowed to one person or
+  one agent, they open the runs of that person or agent. On a group's dashboard,
+  only the names under **Who is using it** open **Activity**, because it cannot
+  be narrowed to a group. (#4515)
 - A watch on a built-in account, such as Gmail, Outlook or Slack, puts what it
   finds in the **Inbox**. Before, its agent had no way to report a finding, so
   you heard only from a watch set to report each time. (#4514)
