@@ -356,6 +356,7 @@ from app.core.logfire_setup import tracing_person
 from app.core.memory_keys import room_owner_key
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
+from app.core.run_stop import RunStopped
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
 from app.core.update_gate import require_admission
@@ -4578,6 +4579,13 @@ def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
         cost_usd=run.cost_usd,
         priced=not run.cost_is_partial,
         booked_at=parked_at,
+    )
+
+
+def _unknown_spend(model_name: str) -> SpendEntry:
+    """An entry that costs nothing and makes the run's total a floor."""
+    return SpendEntry(
+        model_name=model_name, input_tokens=0, output_tokens=0, cost_usd=Decimal(0), priced=False
     )
 
 
@@ -11631,6 +11639,7 @@ class AgentRunnerService:
         routed through here, sets the same boundary.
         """
         from app.services.conversation_tasks import ConversationTaskStopped, task_execution
+        from app.services.workflow_execution.agent_stop import run_stoppable
 
         status = RunStatus.FAILED
         error: str | None = None
@@ -11689,12 +11698,18 @@ class AgentRunnerService:
                         prepared.run.id,
                     ),
                 ):
-                    result = await self._answer(
-                        prepared,
-                        user_prompt=user_prompt,
-                        message_history=message_history,
-                        deferred_tool_results=deferred_tool_results,
-                        stream=stream,
+                    # Only the agent's own loop is what a workflow stop cancels, so
+                    # everything below still settles the run (#4519).
+                    result = await run_stoppable(
+                        prepared.run.id,
+                        partial(
+                            self._answer,
+                            prepared,
+                            user_prompt=user_prompt,
+                            message_history=message_history,
+                            deferred_tool_results=deferred_tool_results,
+                            stream=stream,
+                        ),
                     )
                 # `new_messages`, not `all_messages`: a resumed run is handed
                 # everything up to the park as history, and the wider list would
@@ -11771,6 +11786,13 @@ class AgentRunnerService:
             except ConversationTaskStopped:
                 status = RunStatus.CANCELLED
                 error = "This background topic is no longer active."
+                finished_cleanly = True
+            except RunStopped as exc:
+                status = RunStatus.CANCELLED
+                error = str(exc)
+                if exc.abandoned:
+                    # What the task left behind may still spend is never booked.
+                    prepared.built.ledger.book(_unknown_spend(prepared.built.model_label))
                 finished_cleanly = True
             except asyncio.CancelledError:
                 # The caller went away, or a delegation this run sits under was

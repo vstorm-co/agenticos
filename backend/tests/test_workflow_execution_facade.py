@@ -18,7 +18,7 @@ import pytest
 
 from app.core.audit import set_impersonator
 from app.core.config import settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
@@ -43,6 +43,7 @@ from app.services.workflow_execution.exceptions import (
     WorkflowRunNotFoundError,
     WorkflowStepNotFoundError,
     WorkflowStepNotResolvableError,
+    WorkflowStepNotStoppableError,
     WorkflowTriggerMismatchError,
 )
 from app.services.workflow_execution.facade import (
@@ -1444,7 +1445,137 @@ class TestTheAppDoor:
         assert stored["public_origin"] is False
 
 
+class TestStopStepAgent:
+    def _attempt(self, **overrides):
+        values = {
+            "attempt_no": 2,
+            "status": "in_flight",
+            "agent_run_id": uuid.uuid4(),
+            "stop_requested_at": None,
+        }
+        return MagicMock(**(values | overrides))
+
+    async def _call(self, run, *, latest, step="own", locked="same", ctx=None, may_cancel=True):
+        """The answer, and what was written: the stop, its event, its audit entry."""
+        from contextlib import ExitStack
+
+        found = {
+            "own": MagicMock(id=uuid.uuid4(), workflow_run_id=run.id),
+            "other": MagicMock(id=uuid.uuid4(), workflow_run_id=uuid.uuid4()),
+            None: None,
+        }[step]
+        self.written = AsyncMock()
+        self.event = AsyncMock()
+        self.audit = AsyncMock()
+        self.lock = AsyncMock(return_value=run if locked == "same" else locked)
+        repo = f"{FACADE_PATH}.workflow_run_repo"
+        with ExitStack() as stack:
+            for item in (
+                patch(f"{repo}.get_run", new=AsyncMock(return_value=run)),
+                patch(f"{repo}.get_run_for_update", new=self.lock),
+                patch(f"{repo}.get_node_run_by_id_for_update", new=AsyncMock(return_value=found)),
+                patch(f"{repo}.get_latest_attempt", new=AsyncMock(return_value=latest)),
+                patch(f"{repo}.request_attempt_stop", new=self.written),
+                patch(f"{FACADE_PATH}.events.append", new=self.event),
+                patch(f"{FACADE_PATH}.record_audit", new=self.audit),
+                patch(
+                    f"{FACADE_PATH}.workflow_repo.get",
+                    new=AsyncMock(return_value=_workflow(id=run.workflow_id)),
+                ),
+                patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+                patch(
+                    f"{FACADE_PATH}.can_read_workflow_task", new=AsyncMock(return_value=True)
+                ),
+                patch.object(
+                    WorkflowExecutionService, "_may_cancel", AsyncMock(return_value=may_cancel)
+                ),
+            ):
+                stack.enter_context(item)
+            return await WorkflowExecutionService(MagicMock()).stop_step_agent(
+                ctx or _ctx(), run.id, found.id if found else uuid.uuid4()
+            )
+
+    @pytest.mark.parametrize("status", ["running", "failed"])
+    async def test_a_stop_is_recorded_once_with_its_event_and_audit_entry(self, status):
+        """On a run that ended too: a failed run's other branch may still be running."""
+        run = _run_row(status=status)
+        latest = self._attempt()
+        result = await self._call(run, latest=latest)
+        assert result.id == run.id
+        assert self.written.await_args.kwargs["attempt"] is latest
+        assert self.event.await_args.kwargs["kind"] == "node_stop_requested"
+        assert self.audit.await_args.kwargs["action"] == "workflow_run.agent_stop_requested"
+        assert self.audit.await_args.kwargs["details"]["agent_run_id"] == str(latest.agent_run_id)
+
+    async def test_asking_again_changes_nothing(self):
+        run = _run_row()
+        await self._call(run, latest=self._attempt(stop_requested_at=datetime.now(UTC)))
+        for write in (self.written, self.event, self.audit):
+            write.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        "latest", [None, {"status": "completed"}, {"status": "uncertain"}, {"agent_run_id": None}]
+    )
+    async def test_a_step_running_no_agent_has_nothing_to_stop(self, latest):
+        with pytest.raises(WorkflowStepNotStoppableError):
+            await self._call(
+                _run_row(), latest=None if latest is None else self._attempt(**latest)
+            )
+        self.written.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("step", ["other", None])
+    async def test_a_step_of_another_run_is_not_found(self, step):
+        with pytest.raises(WorkflowStepNotFoundError):
+            await self._call(_run_row(), latest=self._attempt(), step=step)
+        self.written.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_who_may_not_cancel_the_run_may_not_stop_its_agent_or_wait_on_its_lock(self):
+        with pytest.raises(AuthorizationError):
+            await self._call(_run_row(), latest=self._attempt(), may_cancel=False)
+        self.lock.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_a_key_does_not_learn_of_a_run_it_cannot_read(self):
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            role=OrgRoleName.OWNER,
+            api_key_id=uuid.uuid4(),
+        )
+        with pytest.raises(WorkflowRunNotFoundError):
+            await self._call(_run_row(public_origin=False), latest=self._attempt(), ctx=ctx)
+        self.lock.assert_not_awaited()
+
+    async def test_a_run_gone_before_its_lock_is_not_found(self):
+        with pytest.raises(WorkflowRunNotFoundError):
+            await self._call(_run_row(), latest=self._attempt(), locked=None)
+
+
 class TestNodeRunRead:
+    @pytest.mark.parametrize(
+        ("status", "asked", "expected"),
+        [("in_flight", True, True), ("in_flight", False, False), ("failed", True, False)],
+    )
+    def test_a_stop_reads_as_requested_only_until_the_step_settles(self, status, asked, expected):
+        row = NodeRun(
+            id=uuid.uuid4(),
+            node_instance_id=uuid.uuid4(),
+            scope_path=[],
+            status="running",
+            waiting_reason=None,
+        )
+        attempt = NodeAttempt(
+            node_run_id=row.id,
+            attempt_no=1,
+            status=status,
+            retry_guarantee="none",
+            cost=Decimal(0),
+            stop_requested_at=datetime.now(UTC) if asked else None,
+        )
+        assert node_run_read(row, [attempt]).stop_requested is expected
+
     def test_a_step_reports_its_tries_its_spend_and_the_error_it_last_failed_with(self):
         row = NodeRun(
             id=uuid.uuid4(),

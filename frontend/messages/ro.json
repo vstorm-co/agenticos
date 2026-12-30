@@ -8036,6 +8036,8 @@
       "runRetry": "Reîncearcă de la pasul eșuat",
       "runRetried": "Reîncercarea a pornit",
       "runStepResolve": "Rezolvă",
+      "runStepStop": "Oprește agentul",
+      "runStepStopping": "Se oprește agentul…",
       "stepResolveTitle": "Rezolvă {step}",
       "stepResolveMayHaveHappened": "Este posibil ca {step} să se fi executat deja; rularea din nou îl poate executa de două ori.",
       "stepResolveStoppedWaiting": "{step} a încetat să aștepte fără nimic care să îl reactiveze.",

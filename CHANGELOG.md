@@ -19,12 +19,32 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Stop agent** on a running workflow step stops that step's agent and leaves
+  the rest of the run going. Over the API it is
+  `POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
+  `AGENT_STOPPED` and is not retried. See
+  [Running a workflow](docs/workflows.md#running-a-workflow). (#4519)
+
 ### Fixed
 
 - Read the tables of a Word document attached to a chat. Only its paragraphs were
   extracted, and nothing said that a table was missing. Tables now appear in
   document order as markdown tables. Text inside content controls, such as form
   fields and an automatic table of contents, is read too.
+- Cancelling a workflow, or its running out of budget, now stops the agent a step
+  is running. The agent used to keep calling its model and tools, and to hold a
+  worker for up to three hours. Its worker now cancels it and its MCP request in
+  flight, waits up to 30 seconds, and records what it spent. If a call that may
+  have changed something was cut off, the step ends as uncertain and the call is
+  not repeated. (#4519)
+
+### Upgrading
+
+- Apply `0524_workflow_agent_stop.py`, which adds the nullable
+  `stop_requested_at` to `node_attempts`. An agent step already running on an
+  old worker cannot be stopped until that worker is replaced.
 
 ## [1.135.0] - 2026-12-29
 

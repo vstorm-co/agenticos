@@ -8226,6 +8226,8 @@
       "runRetry": "Thử lại từ bước bị lỗi",
       "runRetried": "Đã bắt đầu thử lại",
       "runStepResolve": "Xử lý",
+      "runStepStop": "Dừng agent",
+      "runStepStopping": "Đang dừng agent…",
       "stepResolveTitle": "Xử lý {step}",
       "stepResolveMayHaveHappened": "{step} có thể đã xảy ra; chạy lại có thể làm nó hai lần.",
       "stepResolveStoppedWaiting": "{step} đã ngừng chờ mà không còn gì để đánh thức nó.",

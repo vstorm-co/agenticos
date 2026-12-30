@@ -8036,6 +8036,8 @@
       "runRetry": "Riprova dal passaggio fallito",
       "runRetried": "Nuovo tentativo avviato",
       "runStepResolve": "Risolvi",
+      "runStepStop": "Ferma l'agent",
+      "runStepStopping": "Arresto dell'agent…",
       "stepResolveTitle": "Risolvi {step}",
       "stepResolveMayHaveHappened": "{step} potrebbe essere già stato eseguito: avviandolo di nuovo rischi di farlo due volte.",
       "stepResolveStoppedWaiting": "{step} ha smesso di attendere e non c'è più nulla che possa riattivarlo.",

@@ -747,6 +747,51 @@ class TestCancelRoute:
         assert response.json()["error"]["code"] == "WORKFLOW_RUN_TERMINAL"
 
 
+class TestStopStepAgentRoute:
+    """`POST /workflow-runs/{id}/steps/{node_run_id}/stop`."""
+
+    async def _post(self, owner_client: OpenClient, *, attempt_status: str):
+        run = _run_row()
+        step = MagicMock(id=uuid.uuid4(), workflow_run_id=run.id)
+        latest = MagicMock(
+            attempt_no=1,
+            status=attempt_status,
+            agent_run_id=uuid.uuid4(),
+            stop_requested_at=None,
+        )
+        repo = f"{FACADE_PATH}.workflow_run_repo"
+        with (
+            patch(f"{repo}.get_run", new=AsyncMock(return_value=run)),
+            patch(f"{repo}.get_run_for_update", new=AsyncMock(return_value=run)),
+            patch(f"{repo}.get_node_run_by_id_for_update", new=AsyncMock(return_value=step)),
+            patch(f"{repo}.get_latest_attempt", new=AsyncMock(return_value=latest)),
+            patch(f"{repo}.request_attempt_stop", new=AsyncMock()) as asked,
+            patch(f"{FACADE_PATH}.events.append", new=AsyncMock()),
+            patch(f"{FACADE_PATH}.record_audit", new=AsyncMock()),
+            patch(
+                f"{FACADE_PATH}.workflow_repo.get",
+                new=AsyncMock(return_value=_workflow(id=run.workflow_id)),
+            ),
+            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{FACADE_PATH}.can_read_workflow_task", new=AsyncMock(return_value=True)),
+        ):
+            async with owner_client() as http:
+                response = await http.post(_url(f"/{run.id}/steps/{step.id}/stop"))
+        return response, asked
+
+    async def test_the_stop_is_recorded_and_the_run_goes_on(self, owner_client: OpenClient):
+        response, asked = await self._post(owner_client, attempt_status="in_flight")
+        assert response.status_code == 200
+        assert response.json()["status"] == "running"
+        asked.assert_awaited_once()
+
+    async def test_a_step_that_already_settled_is_a_409(self, owner_client: OpenClient):
+        response, asked = await self._post(owner_client, attempt_status="completed")
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "WORKFLOW_STEP_NOT_STOPPABLE"
+        asked.assert_not_awaited()
+
+
 class TestResolveStepRoute:
     """`POST /workflow-runs/{id}/steps/{node_run_id}/rerun`: who may, and what is refused."""
 
