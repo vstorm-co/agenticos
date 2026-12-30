@@ -132,4 +132,3 @@ license = "CC-BY-4.0"
 status = "accepted"
 obligations = "Attribution: name the work and its licence, link the source. Browser-support data read by the build tooling and compiled into the console's bundle."
 fulfilled_by = "Named with its source in THIRD_PARTY_NOTICES.md; its LICENSE is collected into the image under /app/licenses/node_modules/caniuse-lite/; source at https://github.com/browserslist/caniuse-lite (data from https://caniuse.com)."
-
