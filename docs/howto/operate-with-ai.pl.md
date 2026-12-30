@@ -1,5 +1,5 @@
 ---
-source_sha: "ed3e45cb33d7"
+source_sha: "479732786170"
 ---
 
 # Zarządzaj AgenticOS przez klienta AI { #operate-agenticos-with-an-ai-client }
@@ -20,6 +20,18 @@ claude mcp add --transport http agenticos https://<api-host>/mcp
 Dokończ OAuth w przeglądarce i wybierz organizację oraz scopes. Ustawienia →
 Klienci MCP pokazują polecenia dla poszczególnych klientów. Plugin nie ma stałego
 adresu serwera. Zasady dostępu i zatwierdzania opisuje [MCP](../mcp.md).
+
+### Zaktualizuj plugin { #update-the-plugin }
+
+```bash
+claude plugin marketplace update agenticos
+claude plugin update agenticos@agenticos
+```
+
+Uruchom oba polecenia, w tej kolejności. Pierwsze pobiera zmiany, drugie je
+instaluje. Potem uruchom Claude Code ponownie. Plugin nie ma własnego numeru
+wersji. Claude Code pokazuje zamiast niego commit, więc każda zmiana na `main`
+jest aktualizacją.
 
 Poza budowaniem narzędzia obsługują resztę konsoli: widoki tabel, import i
 archiwizację, komentarze do rekordów, zadania, pliki i powiązania projektu, udostępnianie osobom i grupom,

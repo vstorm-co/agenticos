@@ -1,6 +1,7 @@
 """The plugin guard rejects tool drift and broken package resources."""
 
 import importlib.util
+import json
 import shutil
 from pathlib import Path
 
@@ -42,6 +43,12 @@ def test_guard_reports_missing_and_invented_tools(package: Path) -> None:
     errors = plugin_guard.check(package)
     assert any("missing" in error and "whoami" in error for error in errors)
     assert any("Unregistered" in error and "invented_tool" in error for error in errors)
+
+
+def test_guard_refuses_a_version_that_would_hold_updates_back(package: Path) -> None:
+    manifest = package / "plugins/agenticos/.claude-plugin/plugin.json"
+    manifest.write_text(json.dumps({**json.loads(manifest.read_text()), "version": "0.3.0"}))
+    assert [error for error in plugin_guard.check(package) if "version" in error]
 
 
 def test_guard_reports_bad_json_and_broken_local_links(package: Path) -> None:
