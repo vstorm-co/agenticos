@@ -30,6 +30,7 @@ export interface LinkedAgent {
   name: string;
   slug: string;
   has_avatar: boolean;
+  avatar_color?: number | null;
 }
 
 /**

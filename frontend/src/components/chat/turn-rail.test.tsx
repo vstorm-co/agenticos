@@ -53,6 +53,16 @@ describe("TurnRail", () => {
     expect(screen.getByText("message number 1")).toBeVisible();
   });
 
+  it("draws the agent in the colour chosen for it", async () => {
+    const { container } = rail(entries(6).map((entry) => ({ ...entry, colorSlot: 4 })));
+
+    await userEvent.hover(screen.getAllByRole("button", { name: /Jump to the message/ })[1]!);
+
+    expect(container.querySelector('[data-agent-avatar="a-1"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
+  });
+
   it("scrolls the message it stands for into view", async () => {
     const anchor = document.createElement("div");
     anchor.setAttribute("data-message-id", "m-2");
