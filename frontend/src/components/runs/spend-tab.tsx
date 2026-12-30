@@ -118,7 +118,7 @@ function ShareCell({ cost, total }: { cost: string; total: number }) {
     <span className="flex items-center justify-end gap-2">
       <Meter className="w-20 max-sm:hidden" share={share} />
       <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
-        {Math.round(share)}%
+        {Math.round(share * 100)}%
       </span>
     </span>
   );

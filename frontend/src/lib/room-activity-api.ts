@@ -85,6 +85,16 @@ export function makeRoomTask(
   return apiClient.post(at(roomId, `messages/${messageId}/task`), task);
 }
 
+/** A task nobody has written about yet: its title is posted as the reader's message. */
+export function addRoomTask(roomId: string, task: RoomTaskInput): Promise<RoomActivity> {
+  return apiClient.post(at(roomId, "tasks"), task);
+}
+
+/** The same for a decision. */
+export function addRoomDecision(roomId: string, text: string): Promise<RoomActivity> {
+  return apiClient.post(at(roomId, "decisions"), { text });
+}
+
 export function setRoomTaskStatus(
   roomId: string,
   taskId: string,

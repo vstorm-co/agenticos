@@ -1860,7 +1860,9 @@
       "retry": "重试",
       "showList": "以列表显示",
       "showTiles": "以平铺显示",
-      "allFolders": "全部"
+      "allFolders": "全部",
+      "roomEmptyTitle": "还没有文件",
+      "roomEmpty": "房间里附加的文件和智能体在此创建的文件会显示在这里。"
     },
     "helpful": "有帮助",
     "input": {
@@ -3097,7 +3099,6 @@
     "approvalRememberAgent": "始终为此 agent 允许此工具",
     "approvalNeedsTheRun": "只有能看到此 run 的人才能批准。你可以拒绝。",
     "approvalRememberedTitle": "已记住的工具审批",
-    "approvalRememberedEmpty": "没有已记住的审批。",
     "approvalRememberForget": "再次询问",
     "approvalRememberFailed": "无法忘记此审批，请重试。",
     "approvalRememberRetry": "重试",
@@ -3419,8 +3420,7 @@
       "close": "关闭讨论串",
       "placeholder": "在讨论串中回复，输入 @ 可提及",
       "waiting": "等待审批",
-      "fullScreen": "全屏打开",
-      "exitFullScreen": "退出全屏"
+      "back": "返回话题"
     },
     "answerMedia": {
       "code": "代码",
@@ -33068,9 +33068,10 @@
       "openBoard": "打开任务看板",
       "panel": "任务、决定和文件",
       "empty": {
-        "decisions": "还没有决定。可从消息菜单中保存。",
-        "pins": "还没有置顶内容。可从消息菜单中置顶。",
-        "scheduled": "没有等待发送的消息。"
+        "tasks": "把任务交给房间里的人或智能体。任何消息也都可以从其菜单变成任务。",
+        "decisions": "记下房间达成的一致。消息也可以从其菜单保存为决定。",
+        "pins": "打开消息的菜单并在房间中置顶，方便随时查看。",
+        "scheduled": "写一条消息，然后在 + 下选择稍后发送。发出之前只有你能看到。"
       },
       "count": {
         "pins": "{count, plural, other {# 条置顶}}",
@@ -33093,14 +33094,21 @@
       "decision": "决定",
       "pinned": "已置顶",
       "pin": "在房间中置顶",
-      "unpin": "取消置顶"
+      "unpin": "取消置顶",
+      "emptyTitle": {
+        "tasks": "还没有任务",
+        "decisions": "还没有决定",
+        "pins": "没有置顶内容",
+        "scheduled": "没有等待发送的消息"
+      }
     },
     "decision": {
       "title": "保留为决定",
       "hint": "写下达成的共识。房间里的每个人以后都能找到。",
       "label": "达成的共识",
       "save": "保留",
-      "undo": "不再是决定"
+      "undo": "不再是决定",
+      "new": "新决定"
     },
     "task": {
       "title": "创建任务",
@@ -33120,7 +33128,8 @@
         "blocked": "受阻",
         "done": "已完成",
         "cancelled": "已取消"
-      }
+      },
+      "new": "新任务"
     },
     "poll": {
       "title": "发起投票",

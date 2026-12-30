@@ -953,7 +953,9 @@
       "retry": "Spróbuj ponownie",
       "showList": "Pokaż jako listę",
       "showTiles": "Pokaż jako kafelki",
-      "allFolders": "Wszystkie"
+      "allFolders": "Wszystkie",
+      "roomEmptyTitle": "Brak plików",
+      "roomEmpty": "Tu pojawią się pliki dodane w pokoju i pliki utworzone tu przez agentów."
     },
     "helpful": "Pomocne",
     "input": {
@@ -2203,7 +2205,6 @@
     "approvalRememberAgent": "Zawsze zezwalaj na ten tool dla tego agenta",
     "approvalNeedsTheRun": "Zatwierdzić to może tylko osoba, która widzi run. Możesz to odrzucić.",
     "approvalRememberedTitle": "Zapamiętane akceptacje tooli",
-    "approvalRememberedEmpty": "Brak zapamiętanych akceptacji.",
     "approvalRememberForget": "Pytaj ponownie",
     "approvalRememberFailed": "Nie udało się usunąć zgody. Spróbuj ponownie.",
     "approvalRememberRetry": "Spróbuj ponownie",
@@ -2525,8 +2526,7 @@
       "close": "Zamknij wątek",
       "placeholder": "Odpowiedz w wątku, oznacz przez @",
       "waiting": "Oczekuje na zatwierdzenie",
-      "fullScreen": "Otwórz na pełnym ekranie",
-      "exitFullScreen": "Zamknij pełny ekran"
+      "back": "Wróć do wątku"
     },
     "resultCards": {
       "loading": "Wczytuję wynik",
@@ -33376,9 +33376,10 @@
       "openBoard": "Otwórz tablicę zadań",
       "panel": "Zadania, decyzje i pliki",
       "empty": {
-        "decisions": "Brak decyzji. Zapiszesz je z menu wiadomości.",
-        "pins": "Nic nie jest przypięte. Wiadomość przypniesz z jej menu.",
-        "scheduled": "Żadna wiadomość nie czeka na wysłanie."
+        "tasks": "Daj zadanie komuś z pokoju albo agentowi. Zadaniem może też zostać każda wiadomość, z jej menu.",
+        "decisions": "Zapisz, co ustalono w pokoju. Wiadomość też można zachować jako decyzję, z jej menu.",
+        "pins": "Otwórz menu wiadomości i wybierz przypięcie w pokoju, żeby mieć ją pod ręką.",
+        "scheduled": "Napisz wiadomość i wybierz wysłanie później pod przyciskiem +. Do tego czasu widzisz ją tylko Ty."
       },
       "count": {
         "pins": "{count, plural, one {# przypięta} few {# przypięte} many {# przypiętych} other {# przypiętych}}",
@@ -33401,14 +33402,21 @@
       "decision": "Decyzja",
       "pinned": "Przypięte",
       "pin": "Przypnij w pokoju",
-      "unpin": "Odepnij"
+      "unpin": "Odepnij",
+      "emptyTitle": {
+        "tasks": "Brak zadań",
+        "decisions": "Brak decyzji",
+        "pins": "Nic nie przypięto",
+        "scheduled": "Nic nie czeka na wysłanie"
+      }
     },
     "decision": {
       "title": "Zapisz jako decyzję",
       "hint": "Napisz, co ustalono. Każdy w pokoju znajdzie to później.",
       "label": "Co ustalono",
       "save": "Zapisz",
-      "undo": "To już nie decyzja"
+      "undo": "To już nie decyzja",
+      "new": "Nowa decyzja"
     },
     "task": {
       "title": "Zrób z tego zadanie",
@@ -33428,7 +33436,8 @@
         "blocked": "Zablokowane",
         "done": "Zrobione",
         "cancelled": "Anulowane"
-      }
+      },
+      "new": "Nowe zadanie"
     },
     "poll": {
       "title": "Zrób głosowanie",

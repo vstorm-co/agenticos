@@ -56,6 +56,8 @@ def service() -> MagicMock:
         mark=activity,
         unmark=activity,
         start_poll=activity,
+        decide=activity,
+        start=activity,
         vote=activity,
         close_poll=activity,
         create=activity,
@@ -112,6 +114,14 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             "create",
             201,
         ),
+        (
+            "POST",
+            f"{AT}/tasks",
+            {"title": "Do it", "assignee_user_id": str(PERSON)},
+            "start",
+            201,
+        ),
+        ("POST", f"{AT}/decisions", {"text": "Ship Friday"}, "decide", 201),
         ("PUT", f"{AT}/tasks/{MESSAGE}/status", {"status": "done"}, "set_status", 200),
         (
             "POST",
@@ -157,6 +167,7 @@ async def test_each_route_asks_its_service_as_the_caller(
         (f"{AT}/polls", {"question": "Which?", "options": ["Same", "same"]}),
         (f"{AT}/polls", {"question": "Which?", "options": ["One"]}),
         (f"{AT}/messages/{MESSAGE}/task", {"title": "Nobody has it"}),
+        (f"{AT}/decisions", {"text": "  "}),
         (
             f"{AT}/messages/{MESSAGE}/task",
             {

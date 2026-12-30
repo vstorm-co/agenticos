@@ -160,3 +160,14 @@ it("folds a document sent in many pieces", async () => {
   expect(await screen.findByText("Piece 0", { selector: "p" }).catch(() => null)).toBeNull();
   expect(screen.getByText(/input/)).toBeVisible();
 });
+
+it.each([
+  [{ prompt: "  " }, "An illustration."],
+  [42, "An illustration."],
+  [{ size: 512 }, "An illustration."],
+])("shows a request that is not words as what was recorded", async (request, response) => {
+  vi.spyOn(apiClient, "get").mockResolvedValueOnce({ ...call, request, response });
+  show();
+  expect(await screen.findByText("An illustration.")).toBeVisible();
+  expect(screen.getByText("Completed")).toBeVisible();
+});

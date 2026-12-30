@@ -8,6 +8,7 @@ import {
   Gavel,
   Globe,
   ListTodo,
+  MessagesSquare,
   Monitor,
   PanelRightClose,
   Pin,
@@ -53,6 +54,7 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
   const t = useTranslations("chat.workspace");
   const keeps = useTranslations("rooms.keeps.tab");
   const nav = useTranslations("nav");
+  const threadText = useTranslations("chat.thread");
   const phone = usePhoneLayout();
   const workspace = useChatWorkspace();
   if (!workspace?.shared || workspace.activePanel !== panel) return null;
@@ -96,9 +98,21 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
           </IconButton>
         </IconTooltip>
       )}
+      {workspace.thread && (
+        <IconTooltip label={threadText("back")}>
+          <button
+            type="button"
+            aria-label={threadText("back")}
+            onClick={workspace.showThread}
+            className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:ring-ring flex shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:ring-2 focus-visible:outline-none max-md:min-h-11 max-md:min-w-14 max-md:flex-col max-md:gap-0.5 md:size-10 md:rounded-lg"
+          >
+            <MessagesSquare className="size-[18px]" aria-hidden />
+            {phone && <span className="text-xs font-medium">{threadText("title")}</span>}
+          </button>
+        </IconTooltip>
+      )}
       <div
         role="tablist"
-        data-view-switch
         tabIndex={-1}
         aria-label={t("title")}
         aria-orientation={phone ? "horizontal" : "vertical"}

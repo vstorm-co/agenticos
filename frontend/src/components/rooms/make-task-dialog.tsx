@@ -33,18 +33,19 @@ import { useAuthStore } from "@/stores/auth-store";
 const TITLE_MAX = 160;
 
 /**
- * A message handed to somebody in the room or to an agent. An agent starts at once,
+ * New work, or a message, handed to somebody in the room or to an agent. An agent starts at once,
  * with the access of whoever hands it over, and its result comes back to them.
  */
 export function MakeTaskDialog({
   roomId,
   messageId,
-  said,
+  said = "",
   onClose,
 }: {
   roomId: string;
-  messageId: string;
-  said: string;
+  /** The message it is about; without one its title is posted as a message. */
+  messageId?: string;
+  said?: string;
   onClose: () => void;
 }) {
   const t = useTranslations("rooms.task");
@@ -82,7 +83,7 @@ export function MakeTaskDialog({
       <DialogContent className={DIALOG_CONFIRM}>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{t("title")}</DialogTitle>
+            <DialogTitle>{t(messageId === undefined ? "new" : "title")}</DialogTitle>
             <DialogDescription>{t(kind === "agent" ? "agentHint" : "hint")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

@@ -16,11 +16,20 @@
   overflow: hidden;
 }
 
-/* A line along the button's edge: filling the whole of it read as a grey block. */
-[data-undo] > .left {
-  inset-block-start: auto;
-  block-size: 2px;
-  background: color-mix(in oklab, currentColor 45%, transparent);
+/* As tall as the button beside it, so the row it stands in keeps its size. */
+.said {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.said > svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
 }
 
 .mark {

@@ -28,6 +28,11 @@ function markdown(content: string, onCiteClick?: (index: number) => void) {
  * is read out of the highlighter's token tree rather than assumed to be a string.
  */
 describe("rendering an answer", () => {
+  it("draws a preformatted block that holds plain text rather than code", () => {
+    const { container } = markdown("<pre>one\n  two</pre>");
+    expect(container).toHaveTextContent(/one\s+two/);
+  });
+
   it("uses the document's renderer only for its registered fence language", () => {
     const { container } = render(
       <MarkdownFences value={{ "table-view": (source) => <output>{source}</output> }}>

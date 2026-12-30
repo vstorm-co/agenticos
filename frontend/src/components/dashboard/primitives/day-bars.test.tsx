@@ -44,7 +44,7 @@ describe("DayBars", () => {
   });
 
   it("draws one bar without an axis", () => {
-    render(<DayBars bars={[bar("Mon", 1)]} label="Runs" format={String} axis={false} />, {
+    render(<DayBars bars={[bar("Mon", 1)]} label="Runs" />, {
       wrapper: TooltipProvider,
     });
     expect(screen.getByText("Mon")).toBeInTheDocument();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -12,6 +12,7 @@ import { useActionPhrase } from "@/hooks/use-approval-action";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { ROUTES } from "@/lib/constants";
+import { prefersReducedMotion } from "@/lib/motion";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
 import { timeAgo } from "@/lib/utils";
 import {
@@ -23,6 +24,9 @@ import {
 
 /** How many of each queue the composer offers; the Inbox page lists the rest. */
 const PREVIEW_LIMIT = 3;
+
+/** How long one thing stays before the next takes its place. */
+export const TURN_MS = 6000;
 
 /**
  * What the start of a chat has waiting: approvals first, since a run is stopped
@@ -71,6 +75,9 @@ interface Entry {
  * empty (the page reserves it, `data-empty`), so the greeting and the composer
  * never move when something arrives.
  *
+ * It turns to the next one by itself until the person turns it, which leaves it to
+ * them; under a pointer or the keyboard it waits, so no button changes as it is pressed.
+ *
  * An approval opens where its arguments are shown: approving a tool by its name
  * alone is a rubber stamp, and a line in the composer has no room for them.
  */
@@ -98,6 +105,19 @@ export function ChatHomeInbox({
   const { take, notNow, dialog } = useSuggestionActions(agentId);
   const [position, setPosition] = useState(0);
   const trackRef = useRef<HTMLUListElement>(null);
+  const [turned, setTurned] = useState(false);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (turned || held || count < 2 || prefersReducedMotion()) return;
+    const timer = setInterval(() => {
+      const track = trackRef.current;
+      if (!track || document.hidden) return;
+      const next = position + 1 < count ? position + 1 : 0;
+      const rtl = getComputedStyle(track).direction === "rtl";
+      track.scrollTo({ left: next * (rtl ? -1 : 1) * track.clientWidth });
+    }, TURN_MS);
+    return () => clearInterval(timer);
+  }, [turned, held, count, position]);
   const failed = suggested.error || pending.error;
   const loading = suggested.isLoading || pending.isLoading;
 
@@ -214,6 +234,7 @@ export function ChatHomeInbox({
   const shown = Math.min(position, Math.max(entries.length - 1, 0));
   // A mouse has no swipe: the arrows turn the track a whole item at a time.
   const turn = (step: 1 | -1) => {
+    setTurned(true);
     const track = trackRef.current;
     if (!track) return;
     const rtl = getComputedStyle(track).direction === "rtl";
@@ -234,6 +255,10 @@ export function ChatHomeInbox({
       data-no-edge-swipe
       aria-label={nav("inbox")}
       aria-busy={loading}
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
     >
       {failed && !count ? (
         <div
@@ -270,6 +295,8 @@ export function ChatHomeInbox({
           <ul
             ref={trackRef}
             className="chat-home-inbox-track min-w-0 flex-1"
+            onWheel={() => setTurned(true)}
+            onTouchMove={() => setTurned(true)}
             onScroll={(event) => {
               const track = event.currentTarget;
               if (!track.clientWidth) return;

@@ -98,7 +98,11 @@ import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
 import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
 import { ConversationVisualsProvider } from "./visual-panel";
 import { ChatNotes } from "./chat-notes";
-import { ChatWorkspaceProvider, VisualWorkspaceSlot } from "./chat-workspace-context";
+import {
+  ChatWorkspaceProvider,
+  useRequiredChatWorkspace,
+  VisualWorkspaceSlot,
+} from "./chat-workspace-context";
 import { BrowserPanel } from "./browser-panel";
 import { ConversationEnvironments } from "./conversation-environments";
 import { useWorkOnStore } from "@/stores/work-on-store";
@@ -1752,6 +1756,7 @@ function ChatUIContent({
     ],
   );
   const closeThread = useCallback(() => setOpenThread(null), []);
+  const { showThread } = useRequiredChatWorkspace();
   const questionInteraction: QuestionInteraction | null =
     pendingQuestions?.length && onAnswerQuestions
       ? {
@@ -1817,7 +1822,10 @@ function ChatUIContent({
       canModerate: room?.my_role === "owner",
       forgetQuotes: () => conversationId && forgetRoomQuotes(quotes, conversationId),
       keep: keeps.forMessage,
-      open: (rootId) => setOpenThread({ conversationId, rootId }),
+      open: (rootId) => {
+        setOpenThread({ conversationId, rootId });
+        showThread();
+      },
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
       approval: roomApproval,
@@ -1837,6 +1845,7 @@ function ChatUIContent({
     firstUnread,
     readers,
     quotes,
+    showThread,
   ]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.
@@ -1851,6 +1860,9 @@ function ChatUIContent({
     setLinkedOpened(linkedMessageId);
     setOpenThread({ conversationId, rootId: linkedRoot });
   }
+  useEffect(() => {
+    if (linkedOpened !== undefined) showThread();
+  }, [linkedOpened, showThread]);
   // Whoever asked an agent reads its answer as it is written, which is under their
   // question. Once per question, so a thread they closed stays closed.
   const [answerOpened, setAnswerOpened] = useState<string | null>(null);
@@ -2395,6 +2407,7 @@ function ChatUIContent({
                       onClick={() => {
                         lastRootPage.current = null;
                         setOpenThread({ conversationId, rootId: id });
+                        showThread();
                       }}
                     >
                       {t("thread.title")} · {replies[0]?.replyTo?.excerpt}

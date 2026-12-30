@@ -1349,6 +1349,14 @@ describe("the agent filter", () => {
     { id: "ag2", name: "Analyst", slug: "analyst", has_avatar: true, avatar_color: 4 },
   ];
 
+  it("holds its place while the agents load", () => {
+    const { container } = render(
+      <AgentFilter agents={[]} loading value={null} onChange={vi.fn()} />,
+    );
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
   it("is not drawn with one publisher and no filter on", () => {
     const { container } = render(
       <AgentFilter agents={agents.slice(0, 1)} value={null} onChange={vi.fn()} />,

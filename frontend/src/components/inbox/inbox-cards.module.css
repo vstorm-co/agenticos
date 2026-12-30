@@ -85,10 +85,9 @@
   border-radius: 999px;
 }
 
-/* An answer that can still be undone fills the row the answers had. */
-.answers > [data-undo],
-.step [data-approval-actions] > [data-undo] {
-  grid-column: 1 / -1;
+/* What was answered and its undo stand side by side, as the answers did. */
+.step [data-approval-actions]:has(> [data-undo]) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .held {

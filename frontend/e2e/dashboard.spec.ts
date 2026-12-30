@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import type { UsageStats } from "../src/types/stats";
 
-import { AUTH_STATE, DASHBOARD_GREETING, SEEDED_AGENT_NAME, pageHeading } from "./helpers";
+import { AUTH_STATE, DASHBOARD_GREETING, pageHeading } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -165,14 +165,19 @@ test.describe("Dashboard", () => {
 
   test("shows the owner the organization, with data where the seed has any", async ({ page }) => {
     await answerFirstRun(page, "2026-10-04T08:00:00Z");
+    const answered = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/stats/usage" && response.ok(),
+    );
     // Everybody opens on their own view; the organization's is asked for.
     await page.goto("/dashboard?view=org");
+    await answered;
 
     for (const name of ["Runs, results and costs", "Needs attention", "Agents", "Costs"])
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 
-    // Data-borne: the seeded agent's name arrived from the API.
-    await expect(page.getByRole("main").getByText(SEEDED_AGENT_NAME).first()).toBeVisible();
+    // No agent is looked for by name: whether one ran before this spec depends on
+    // the shard it lands in.
+    await expect(page.getByText("Couldn't load this")).toHaveCount(0);
   });
 
   test("every card resolves, and none shows the error body", async ({ page }) => {

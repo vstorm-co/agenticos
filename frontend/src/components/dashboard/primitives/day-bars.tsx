@@ -51,16 +51,14 @@ export function DayBars({
   label,
   format,
   whole = true,
-  axis = true,
   className,
 }: {
   bars: DayBar[];
   label: string;
-  /** Prints a step of the axis. */
-  format: (value: number) => string;
+  /** Prints a step of the axis; without it the bars stand alone. */
+  format?: (value: number) => string;
   /** The values are counts, so the axis never shows a half. */
   whole?: boolean;
-  axis?: boolean;
   className?: string;
 }) {
   const ticks = axisTicks(Math.max(0, ...bars.map((bar) => bar.value)), whole);
@@ -69,7 +67,7 @@ export function DayBars({
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       <div className="flex min-h-0 flex-1 gap-3">
-        {axis ? (
+        {format ? (
           <div
             aria-hidden
             className="text-muted-foreground flex flex-col-reverse justify-between text-right text-xs leading-none tabular-nums"
@@ -80,7 +78,7 @@ export function DayBars({
           </div>
         ) : null}
         <div className="relative my-1.5 min-w-0 flex-1">
-          {axis
+          {format
             ? ticks.map((tick) => (
                 <span
                   key={tick}
@@ -137,13 +135,13 @@ export function DayBars({
       </div>
       <div className="flex gap-3" aria-hidden>
         {/* As wide as the axis, so a date stands under its own bar. */}
-        {axis ? (
+        {format ? (
           <span className="invisible h-0 text-xs tabular-nums">
             {format(widest(ticks, format))}
           </span>
         ) : null}
         <p className="text-muted-foreground flex min-w-0 flex-1 justify-between gap-2 text-xs">
-          {labelled(bars, axis ? 5 : 2).map((bar, index, shown) => (
+          {labelled(bars, format ? 5 : 2).map((bar, index, shown) => (
             <span
               key={bar.key}
               className={cn(

@@ -2049,7 +2049,9 @@
       "retry": "Retry",
       "showList": "Show as a list",
       "showTiles": "Show as tiles",
-      "allFolders": "All"
+      "allFolders": "All",
+      "roomEmptyTitle": "No files yet",
+      "roomEmpty": "Files people attach in the room and files agents make here show up in this list."
     },
     "helpful": "Helpful",
     "input": {
@@ -3300,7 +3302,6 @@
     "approvalRememberAgent": "Always allow this tool for this agent",
     "approvalNeedsTheRun": "Only somebody who can see the run can approve this. You can reject it.",
     "approvalRememberedTitle": "Remembered tool approvals",
-    "approvalRememberedEmpty": "No remembered approvals.",
     "approvalRememberForget": "Ask again",
     "approvalRememberFailed": "Could not forget this approval. Try again.",
     "approvalRememberRetry": "Retry",
@@ -3622,8 +3623,7 @@
       "close": "Close thread",
       "placeholder": "Reply in the thread, @ to mention",
       "waiting": "Waiting for approval",
-      "fullScreen": "Open full screen",
-      "exitFullScreen": "Exit full screen"
+      "back": "Back to the thread"
     },
     "resultCards": {
       "loading": "Loading the result",
@@ -33609,9 +33609,10 @@
       "openBoard": "Open the task board",
       "panel": "Tasks, decisions and files",
       "empty": {
-        "decisions": "Nothing decided yet. Keep a decision from a message's menu.",
-        "pins": "Nothing pinned yet. Pin a message from its menu.",
-        "scheduled": "Nothing waits to be sent."
+        "tasks": "Give work to somebody in the room or to an agent. Any message can become a task too, from its menu.",
+        "decisions": "Write down what the room agreed. A message can be kept as a decision too, from its menu.",
+        "pins": "Open a message's menu and choose Pin in the room to keep it at hand.",
+        "scheduled": "Write a message and choose Send later under +. Only you see it until it goes out."
       },
       "count": {
         "pins": "{count, plural, one {# pinned} other {# pinned}}",
@@ -33634,14 +33635,21 @@
       "decision": "Decision",
       "pinned": "Pinned",
       "pin": "Pin in the room",
-      "unpin": "Unpin"
+      "unpin": "Unpin",
+      "emptyTitle": {
+        "tasks": "No tasks yet",
+        "decisions": "No decisions yet",
+        "pins": "Nothing pinned",
+        "scheduled": "Nothing waiting to be sent"
+      }
     },
     "decision": {
       "title": "Keep as a decision",
       "hint": "Write what was agreed. Everyone in the room can find it later.",
       "label": "What was agreed",
       "save": "Keep",
-      "undo": "Not a decision any more"
+      "undo": "Not a decision any more",
+      "new": "New decision"
     },
     "task": {
       "title": "Make a task",
@@ -33661,7 +33669,8 @@
         "blocked": "Blocked",
         "done": "Done",
         "cancelled": "Cancelled"
-      }
+      },
+      "new": "New task"
     },
     "poll": {
       "title": "Start a poll",

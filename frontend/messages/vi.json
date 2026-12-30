@@ -2049,7 +2049,9 @@
       "retry": "Thử lại",
       "showList": "Hiển thị dạng danh sách",
       "showTiles": "Hiển thị dạng ô",
-      "allFolders": "Tất cả"
+      "allFolders": "Tất cả",
+      "roomEmptyTitle": "Chưa có tệp",
+      "roomEmpty": "Tệp được đính kèm trong phòng và tệp do tác nhân tạo ở đây sẽ hiện trong danh sách này."
     },
     "helpful": "Hữu ích",
     "input": {
@@ -3300,7 +3302,6 @@
     "approvalRememberAgent": "Luôn cho phép công cụ này với agent này",
     "approvalNeedsTheRun": "Chỉ người có thể xem run mới phê duyệt được. Bạn có thể từ chối.",
     "approvalRememberedTitle": "Các phê duyệt công cụ đã ghi nhớ",
-    "approvalRememberedEmpty": "Không có phê duyệt nào được ghi nhớ.",
     "approvalRememberForget": "Hỏi lại",
     "approvalRememberFailed": "Không thể quên phê duyệt này. Hãy thử lại.",
     "approvalRememberRetry": "Thử lại",
@@ -3622,8 +3623,7 @@
       "close": "Đóng chuỗi trả lời",
       "placeholder": "Trả lời trong chuỗi, @ để nhắc đến",
       "waiting": "Đang chờ phê duyệt",
-      "fullScreen": "Mở toàn màn hình",
-      "exitFullScreen": "Thoát toàn màn hình"
+      "back": "Quay lại chuỗi"
     },
     "resultCards": {
       "loading": "Đang tải kết quả",
@@ -33608,9 +33608,10 @@
       "openBoard": "Mở bảng công việc",
       "panel": "Công việc, quyết định và tệp",
       "empty": {
-        "decisions": "Chưa có quyết định nào. Lưu quyết định từ menu của tin nhắn.",
-        "pins": "Chưa ghim gì. Ghim tin nhắn từ menu của nó.",
-        "scheduled": "Không có tin nhắn nào chờ gửi."
+        "tasks": "Giao việc cho một người trong phòng hoặc cho một tác nhân. Mọi tin nhắn cũng có thể trở thành công việc từ menu của nó.",
+        "decisions": "Ghi lại điều phòng đã thống nhất. Tin nhắn cũng có thể được giữ làm quyết định từ menu của nó.",
+        "pins": "Mở menu của một tin nhắn và ghim nó trong phòng để dễ tìm lại.",
+        "scheduled": "Viết tin nhắn rồi chọn gửi sau trong nút +. Cho đến lúc đó chỉ bạn thấy nó."
       },
       "count": {
         "pins": "{count, plural, other {# đã ghim}}",
@@ -33633,14 +33634,21 @@
       "decision": "Quyết định",
       "pinned": "Đã ghim",
       "pin": "Ghim trong phòng",
-      "unpin": "Bỏ ghim"
+      "unpin": "Bỏ ghim",
+      "emptyTitle": {
+        "tasks": "Chưa có công việc",
+        "decisions": "Chưa có quyết định",
+        "pins": "Chưa ghim gì",
+        "scheduled": "Không có gì chờ gửi"
+      }
     },
     "decision": {
       "title": "Lưu thành quyết định",
       "hint": "Ghi điều đã thống nhất. Mọi người trong phòng có thể tìm lại sau.",
       "label": "Điều đã thống nhất",
       "save": "Lưu",
-      "undo": "Không còn là quyết định"
+      "undo": "Không còn là quyết định",
+      "new": "Quyết định mới"
     },
     "task": {
       "title": "Tạo công việc",
@@ -33660,7 +33668,8 @@
         "blocked": "Bị chặn",
         "done": "Xong",
         "cancelled": "Đã hủy"
-      }
+      },
+      "new": "Công việc mới"
     },
     "poll": {
       "title": "Tạo bình chọn",

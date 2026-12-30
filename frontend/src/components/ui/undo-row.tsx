@@ -9,14 +9,8 @@ import { REMOVAL_UNDO_MS, useRemovalStore } from "@/stores/removal-store";
 import styles from "./undo-row.module.css";
 
 /** The time left to take something back, drawn as the fill of the button around it. */
-export function UndoTime({ ms, className }: { ms: number; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(styles.time, className)}
-      style={{ animationDuration: `${ms}ms` }}
-    />
-  );
+function UndoTime({ ms }: { ms: number }) {
+  return <span aria-hidden className={styles.time} style={{ animationDuration: `${ms}ms` }} />;
 }
 
 /** The whole row as one button that puts a deleted thing back. */

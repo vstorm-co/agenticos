@@ -42,7 +42,8 @@ export function BrowserPanelFrame({
   sizing = "wide",
   savedWidth,
   onWidthChange,
-  fullScreen = false,
+  hidden = false,
+  arriving = false,
 }: {
   children: ReactNode;
   label?: string;
@@ -54,8 +55,10 @@ export function BrowserPanelFrame({
   savedWidth?: number | null;
   /** Keeps the reader's width; null once they reset it. */
   onWidthChange?: (width: number | null) => void;
-  /** Cover the window whatever its width, with nothing to resize. */
-  fullScreen?: boolean;
+  /** Kept as it is, out of sight, while another panel stands in its place. */
+  hidden?: boolean;
+  /** Just opened: it slides in. */
+  arriving?: boolean;
 }) {
   const t = useTranslations("chat");
   const id = useId();
@@ -85,6 +88,7 @@ export function BrowserPanelFrame({
   const [dragging, setDragging] = useState(false);
   const style: CSSProperties & { "--browser-panel-width": string } = {
     "--browser-panel-width": cap !== null ? `min(${width}px, ${cap}%)` : `${width}%`,
+    display: hidden ? "none" : undefined,
   };
   return (
     <aside
@@ -92,6 +96,7 @@ export function BrowserPanelFrame({
       id={panelId ?? id}
       aria-label={label ?? t("browserHeading")}
       style={style}
+      inert={hidden}
       className={cn(
         "bg-card fixed inset-0 z-50 flex min-h-0 min-w-0 flex-col",
         // Over the whole screen the panel is drawn under a phone's status bar and
@@ -100,10 +105,11 @@ export function BrowserPanelFrame({
         !contained && FULLSCREEN_SAFE,
         contained && "absolute",
         // Docked beside the chat it sits below the console's own header, which clears both.
-        !contained && !fullScreen && DOCKED[place],
+        !contained && DOCKED[place],
+        arriving && "workspace-arrive",
       )}
     >
-      {!contained && !fullScreen && (
+      {!contained && (
         <Separator
           decorative={false}
           orientation="vertical"

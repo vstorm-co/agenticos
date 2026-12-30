@@ -152,3 +152,32 @@ it("shows current platform results only with server-owned provenance", () => {
   expect(platformCallError({ ...refusal, presentation_kind: "platform" })).toBe("Refused");
   expect(platformCallError({ ...refusal, presentation_kind: "generic" })).toBeNull();
 });
+
+it("keeps the whole task a write answered with, and none when a part is missing", () => {
+  const whole = {
+    id,
+    table_id: tableId,
+    board_id: "b-1",
+    title: "Review the draft",
+    status: "planned",
+    revision: 2,
+    description: "Before Friday",
+    assignee_agent_id: id,
+    next_actor: "agent",
+    created_at: "2026-12-01T00:00:00Z",
+  };
+  const task = (value: Record<string, unknown>) =>
+    platformObjects([call("agenticos_create_task", value)])[0]?.task;
+  expect(task(whole)).toMatchObject({
+    title: "Review the draft",
+    description: "Before Friday",
+    assignee_agent_id: id,
+    assignee_user_id: null,
+    next_actor: "agent",
+    created_at: "2026-12-01T00:00:00Z",
+  });
+  const { description, created_at, next_actor, ...bare } = whole;
+  expect([description, created_at, next_actor]).not.toContain(undefined);
+  expect(task(bare)).toMatchObject({ description: "", created_at: "", next_actor: "user" });
+  expect(task({ ...whole, revision: "2" })).toBeUndefined();
+});

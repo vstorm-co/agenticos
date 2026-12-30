@@ -2045,7 +2045,9 @@
       "retry": "Erneut versuchen",
       "showList": "Als Liste anzeigen",
       "showTiles": "Als Kacheln anzeigen",
-      "allFolders": "Alle"
+      "allFolders": "Alle",
+      "roomEmptyTitle": "Noch keine Dateien",
+      "roomEmpty": "Hier erscheinen Dateien, die im Raum angehängt oder von Agenten erstellt werden."
     },
     "helpful": "Hilfreich",
     "input": {
@@ -3296,7 +3298,6 @@
     "approvalRememberAgent": "Dieses Tool für diesen Agenten immer erlauben",
     "approvalNeedsTheRun": "Freigeben kann das nur, wer den Run sehen kann. Sie können es ablehnen.",
     "approvalRememberedTitle": "Gespeicherte Tool-Freigaben",
-    "approvalRememberedEmpty": "Keine gespeicherten Freigaben.",
     "approvalRememberForget": "Erneut fragen",
     "approvalRememberFailed": "Die Freigabe konnte nicht entfernt werden. Erneut versuchen.",
     "approvalRememberRetry": "Erneut versuchen",
@@ -3611,8 +3612,7 @@
       "close": "Thread schließen",
       "placeholder": "Im Thread antworten, @ zum Erwähnen",
       "waiting": "Wartet auf Freigabe",
-      "fullScreen": "Im Vollbild öffnen",
-      "exitFullScreen": "Vollbild beenden"
+      "back": "Zurück zum Thread"
     },
     "resultCards": {
       "loading": "Ergebnis wird geladen",
@@ -32960,9 +32960,10 @@
       "openBoard": "Aufgabentafel öffnen",
       "panel": "Aufgaben, Entscheidungen und Dateien",
       "empty": {
-        "decisions": "Noch keine Entscheidungen. Halte sie über das Menü einer Nachricht fest.",
-        "pins": "Noch nichts angeheftet. Hefte eine Nachricht über ihr Menü an.",
-        "scheduled": "Keine Nachricht wartet auf den Versand."
+        "tasks": "Gib jemandem im Raum oder einem Agenten eine Aufgabe. Auch jede Nachricht kann über ihr Menü zur Aufgabe werden.",
+        "decisions": "Halte fest, was der Raum vereinbart hat. Auch eine Nachricht lässt sich über ihr Menü als Entscheidung behalten.",
+        "pins": "Öffne das Menü einer Nachricht und hefte sie im Raum an, um sie griffbereit zu haben.",
+        "scheduled": "Schreib eine Nachricht und wähle unter + das spätere Senden. Bis dahin siehst nur du sie."
       },
       "count": {
         "pins": "{count, plural, one {# angeheftet} other {# angeheftet}}",
@@ -32985,14 +32986,21 @@
       "decision": "Entscheidung",
       "pinned": "Angeheftet",
       "pin": "Im Raum anheften",
-      "unpin": "Loslösen"
+      "unpin": "Loslösen",
+      "emptyTitle": {
+        "tasks": "Noch keine Aufgaben",
+        "decisions": "Noch keine Entscheidungen",
+        "pins": "Nichts angeheftet",
+        "scheduled": "Nichts wartet auf den Versand"
+      }
     },
     "decision": {
       "title": "Als Entscheidung festhalten",
       "hint": "Schreibe, was vereinbart wurde. Alle im Raum finden es später.",
       "label": "Was vereinbart wurde",
       "save": "Festhalten",
-      "undo": "Keine Entscheidung mehr"
+      "undo": "Keine Entscheidung mehr",
+      "new": "Neue Entscheidung"
     },
     "task": {
       "title": "Aufgabe erstellen",
@@ -33012,7 +33020,8 @@
         "blocked": "Blockiert",
         "done": "Erledigt",
         "cancelled": "Abgebrochen"
-      }
+      },
+      "new": "Neue Aufgabe"
     },
     "poll": {
       "title": "Umfrage starten",

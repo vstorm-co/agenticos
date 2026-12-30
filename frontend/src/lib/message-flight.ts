@@ -51,6 +51,8 @@ export function landMessage(text: string, message: HTMLElement): (() => void) | 
     margin: "0",
     zIndex: "40",
     pointerEvents: "none",
+    // Moved on every frame: the row's own easing would drag behind.
+    transition: "none",
   });
   const shown = message.style.visibility;
   message.style.visibility = "hidden";

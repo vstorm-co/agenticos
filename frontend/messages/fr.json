@@ -2011,7 +2011,9 @@
       "retry": "Réessayer",
       "showList": "Afficher en liste",
       "showTiles": "Afficher en vignettes",
-      "allFolders": "Tous"
+      "allFolders": "Tous",
+      "roomEmptyTitle": "Aucun fichier",
+      "roomEmpty": "Les fichiers joints dans le salon et ceux créés ici par des agents apparaissent dans cette liste."
     },
     "helpful": "Utile",
     "input": {
@@ -3232,7 +3234,6 @@
     "approvalRememberAgent": "Toujours autoriser cet outil pour cet agent",
     "approvalNeedsTheRun": "Seule une personne qui peut voir le run peut approuver ceci. Vous pouvez le rejeter.",
     "approvalRememberedTitle": "Approbations d’outils mémorisées",
-    "approvalRememberedEmpty": "Aucune approbation mémorisée.",
     "approvalRememberForget": "Redemander",
     "approvalRememberFailed": "Impossible d’oublier cette approbation. Réessayez.",
     "approvalRememberRetry": "Réessayer",
@@ -3559,8 +3560,7 @@
       "close": "Fermer le fil",
       "placeholder": "Répondre dans le fil, @ pour mentionner",
       "waiting": "En attente d’approbation",
-      "fullScreen": "Ouvrir en plein écran",
-      "exitFullScreen": "Quitter le plein écran"
+      "back": "Revenir au fil"
     },
     "resultCards": {
       "loading": "Chargement du résultat",
@@ -31714,9 +31714,10 @@
       "openBoard": "Ouvrir le tableau des tâches",
       "panel": "Tâches, décisions et fichiers",
       "empty": {
-        "decisions": "Aucune décision pour l'instant. Gardez-en une depuis le menu d'un message.",
-        "pins": "Rien d'épinglé pour l'instant. Épinglez un message depuis son menu.",
-        "scheduled": "Aucun message en attente d'envoi."
+        "tasks": "Confiez un travail à une personne du salon ou à un agent. Un message peut aussi devenir une tâche depuis son menu.",
+        "decisions": "Notez ce que le salon a décidé. Un message peut aussi être gardé comme décision depuis son menu.",
+        "pins": "Ouvrez le menu d’un message et épinglez-le dans le salon pour le garder sous la main.",
+        "scheduled": "Écrivez un message et choisissez l’envoi différé sous +. Vous seul le voyez jusque-là."
       },
       "count": {
         "pins": "{count, plural, one {# épinglé} other {# épinglés}}",
@@ -31739,14 +31740,21 @@
       "decision": "Décision",
       "pinned": "Épinglé",
       "pin": "Épingler dans le salon",
-      "unpin": "Désépingler"
+      "unpin": "Désépingler",
+      "emptyTitle": {
+        "tasks": "Aucune tâche",
+        "decisions": "Aucune décision",
+        "pins": "Rien d’épinglé",
+        "scheduled": "Rien en attente d’envoi"
+      }
     },
     "decision": {
       "title": "Conserver comme décision",
       "hint": "Écrivez ce qui a été convenu. Tout le salon pourra le retrouver.",
       "label": "Ce qui a été convenu",
       "save": "Conserver",
-      "undo": "N'est plus une décision"
+      "undo": "N'est plus une décision",
+      "new": "Nouvelle décision"
     },
     "task": {
       "title": "Créer une tâche",
@@ -31766,7 +31774,8 @@
         "blocked": "Bloquée",
         "done": "Terminée",
         "cancelled": "Annulée"
-      }
+      },
+      "new": "Nouvelle tâche"
     },
     "poll": {
       "title": "Lancer un sondage",

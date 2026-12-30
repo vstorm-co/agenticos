@@ -12,7 +12,6 @@
  * `docs/design/activity-plan.md` §8a.4.
  */
 
-import { PROBLEM_STATUSES } from "@/lib/runs/filter-params";
 import type { StatusCount, TimeBucket, VersionUsageRow } from "@/types/stats";
 
 /** Runs that completed, over every run in the window with nothing excluded. */
@@ -84,12 +83,6 @@ export function formatCompletedShare(share: number | null, locale?: string): str
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
     shown,
   );
-}
-
-/** Runs that ended in one of {@link PROBLEM_STATUSES}. */
-export function problemCount(byStatus: readonly StatusCount[]): number {
-  const problems = new Set<string>(PROBLEM_STATUSES);
-  return byStatus.reduce((sum, row) => sum + (problems.has(row.status) ? row.runs : 0), 0);
 }
 
 /**

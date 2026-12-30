@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { UndoTime } from "@/components/ui/undo-row";
 import { Button } from "@/components/ui";
 import { ANSWER_UNDO_MS } from "@/lib/answer-undo";
 import { cn } from "@/lib/utils";
@@ -125,25 +124,18 @@ export function HeldRow({
   );
 }
 
-/** What was answered and the way back, on one button with the time left along its edge. */
-export function UndoAnswer({ answer, className }: { answer: HeldAnswer; className?: string }) {
+/** What was answered where the yes stood, and the way back on a button where the no did. */
+export function UndoAnswer({ answer }: { answer: HeldAnswer }) {
   const t = useTranslations("pages.runs");
   if (answer.held === null) return null;
   const { approved } = answer.held;
   return (
-    <Button
-      data-undo
-      size="sm"
-      variant="secondary"
-      onClick={answer.undo}
-      className={cn("relative overflow-hidden", className)}
-    >
-      <UndoTime ms={ANSWER_UNDO_MS} className={styles.left} />
-      <span role="status" className="relative inline-flex items-center gap-1.5">
+    <>
+      <span role="status" className={styles.said}>
         <svg
           viewBox="0 0 20 20"
           aria-hidden
-          className={cn("size-4.5!", approved ? "text-success" : "text-muted-foreground")}
+          className={approved ? "text-success" : "text-muted-foreground"}
         >
           <circle cx="10" cy="10" r="10" fill="currentColor" />
           <path
@@ -154,7 +146,9 @@ export function UndoAnswer({ answer, className }: { answer: HeldAnswer; classNam
         </svg>
         {t(approved ? "decisionApproved" : "decisionRejected")}
       </span>
-      <span className="relative underline underline-offset-4">{t("undoAnswer")}</span>
-    </Button>
+      <Button data-undo size="sm" variant="secondary" onClick={answer.undo}>
+        {t("undoAnswer")}
+      </Button>
+    </>
   );
 }

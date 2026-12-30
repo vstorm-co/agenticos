@@ -20,7 +20,7 @@ import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shel
 import type { ChatApp } from "./chat-apps";
 import { useMainChat } from "./main-chat-context";
 
-import { CHAT_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
+import { CHAT_PANEL_INITIAL_WIDTH, ROOM_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 
@@ -44,6 +44,11 @@ interface Workspace {
   lastPanel: WorkspacePanel | null;
   /** The workspace opened from closed, rather than moved between its panels. */
   arriving: boolean;
+  /** A room's thread is open. The workspace takes its place, and closing gives it back. */
+  thread: boolean;
+  setThread: (open: boolean) => void;
+  /** Close whatever stands over the thread. */
+  showThread: () => void;
   environment: WorkspaceEnvironment | null;
   environmentPanels: readonly WorkspaceEnvironment[];
   openEnvironment: (kind: WorkspaceEnvironment, from?: HTMLElement | null) => void;
@@ -60,7 +65,8 @@ interface Workspace {
   slot: HTMLElement | null;
   setSlot: (slot: HTMLElement | null) => void;
   width: number;
-  setWidth: (width: number) => void;
+  /** Null gives the panel its first width back. */
+  setWidth: (width: number | null) => void;
 }
 
 const Context = createContext<Workspace | null>(null);
@@ -127,9 +133,10 @@ export function ChatWorkspaceProvider({
   // panel already open when the chat loads, do not.
   const [shownPanel, setShownPanel] = useState(activePanel);
   const [arriving, setArriving] = useState(false);
+  const [thread, setThread] = useState(false);
   if (shownPanel !== activePanel) {
     setShownPanel(activePanel);
-    setArriving(shownPanel === null && activePanel !== null);
+    setArriving(shownPanel === null && activePanel !== null && !thread);
   }
   const close = useCallback(() => {
     setActivePanel(null);
@@ -137,6 +144,10 @@ export function ChatWorkspaceProvider({
       if (opener.current?.isConnected) opener.current.focus();
     });
   }, []);
+  const showThread = useCallback(() => {
+    closeSources();
+    setActivePanel(null);
+  }, [closeSources]);
   const openPanel = useCallback(
     (panel: WorkspacePanel, from?: HTMLElement | null) => {
       rememberOpener(from);
@@ -227,13 +238,17 @@ export function ChatWorkspaceProvider({
   const release = useCallback((id: string) => {
     setSelection((current) => (current?.id === id ? null : current));
   }, []);
-  const [width, setWidth] = useState(CHAT_PANEL_INITIAL_WIDTH);
+  const [chosenWidth, setWidth] = useState<number | null>(null);
+  const width = chosenWidth ?? (room ? ROOM_PANEL_INITIAL_WIDTH : CHAT_PANEL_INITIAL_WIDTH);
   const [previousBrowserRequest, setPreviousBrowserRequest] = useState(browserRequest);
   const [previousSources, setPreviousSources] = useState(sourcesOpen);
   const [previousConversation, setPreviousConversation] = useState(conversationId);
   if (previousBrowserRequest !== browserRequest) {
     setPreviousBrowserRequest(browserRequest);
-    if (browserId !== null && (!automaticBrowser || (activePanel === null && !sourcesOpen)))
+    if (
+      browserId !== null &&
+      (!automaticBrowser || (activePanel === null && !sourcesOpen && !thread))
+    )
       setActivePanel("browser");
     if (!automaticBrowser) {
       setEnvironment(null);
@@ -277,6 +292,9 @@ export function ChatWorkspaceProvider({
         activePanel,
         lastPanel,
         arriving,
+        thread,
+        setThread,
+        showThread,
         environment,
         environmentPanels,
         openEnvironment,

@@ -53,10 +53,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("./app-workspace", () => ({
-  AppWorkspace: ({ onPublished }: { onPublished: () => void }) => (
+  AppWorkspace: ({ onPublished, onView }: { onPublished: () => void; onView?: () => void }) => (
     <div>
       <textarea aria-label="Working draft" />
       <button onClick={onPublished}>Publish draft</button>
+      <button onClick={onView}>Preview</button>
     </div>
   ),
 }));
@@ -473,6 +474,22 @@ describe("ArtifactViewer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("textbox", { name: "Working draft" })).toBeVisible();
   });
+
+  it("shows the published page again for a preview of a draft nobody changed", async () => {
+    const app = detail({ can_edit: true, discussion: "edit" });
+    useArtifactMock.mockReturnValue(state(app));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await screen.findByRole("textbox", { name: "Working draft" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Working draft" })).toBeNull(),
+    );
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
+  });
+
   it("opens the page itself, with the console reduced to one strip", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);

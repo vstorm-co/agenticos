@@ -30,6 +30,7 @@ from app.repositories import conversation_repo, room_activity_repo
 from app.schemas.mention import Mentionable
 from app.schemas.room import RoomDirect, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.schemas.room_activity import (
+    RoomDecisionCreate,
     RoomMarkSet,
     RoomPollCreate,
     RoomScheduledPostCreate,
@@ -323,6 +324,35 @@ async def test_a_message_becomes_a_task_the_room_follows(db: AsyncSession) -> No
             room,
             message,
             RoomTaskCreate(title="x", assignee_user_id=world.id("eve")),
+        )
+
+
+async def test_a_task_and_a_decision_can_start_without_a_message(db: AsyncSession) -> None:
+    world = await room_world(db)
+    room = world.room.id
+    given = await RoomTaskService(db).start(
+        world.ctx("ada"),
+        room,
+        RoomTaskCreate(title="Call the printer", assignee_user_id=world.id("grace")),
+    )
+    service = RoomActivityService(db)
+    kept = await service.decide(world.ctx("grace"), room, RoomDecisionCreate(text=" Ship Friday "))
+    [task], [decision] = given.tasks, kept.decisions
+    said = {
+        one: await conversation_repo.get_message_by_id(db, one)
+        for one in (task.message_id, decision.message_id)
+    }
+    assert [message and message.content for message in said.values()] == [
+        "Call the printer",
+        "Ship Friday",
+    ]
+    assert decision.author is not None and decision.author.name == "Grace"
+    with pytest.raises(NotFoundError):
+        await service.decide(world.ctx("eve"), room, RoomDecisionCreate(text="Mine"))
+    await RoomService(db).update(world.ctx("ada"), room, RoomUpdate(is_archived=True))
+    with pytest.raises(BadRequestError):
+        await RoomTaskService(db).start(
+            world.ctx("ada"), room, RoomTaskCreate(title="x", assignee_user_id=world.id("ada"))
         )
 
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,7 +61,7 @@ function usage(overrides: Partial<UsageStats> = {}): UsageStats {
   } as UsageStats;
 }
 
-function renderWidget(state: Record<string, unknown>) {
+function renderWidget(state: Record<string, unknown>, period = PERIOD) {
   useUsageStatsMock.mockReturnValue({
     usage: null,
     isLoading: false,
@@ -72,7 +72,7 @@ function renderWidget(state: Record<string, unknown>) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <MySummaryWidget title="Your period" period={PERIOD} />
+        <MySummaryWidget title="Your period" period={period} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -90,6 +90,14 @@ describe("a person's own period", () => {
       { from: PERIOD.from, to: PERIOD.to },
       expect.objectContaining({ scope: "own" }),
     );
+  });
+
+  it("does not name a period the person chose by its days", () => {
+    renderWidget({ usage: usage() });
+    expect(screen.getAllByText("Last 30 days").length).toBeGreaterThan(0);
+    cleanup();
+    renderWidget({ usage: usage() }, { ...PERIOD, preset: "custom" });
+    expect(screen.queryByText("Last 30 days")).toBeNull();
   });
 
   it("offers a retry when the read fails, and a skeleton while it loads", async () => {

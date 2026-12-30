@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SPAN_CLASS } from "./layouts";
-import { WIDGETS, WIDGET_IDS, type WidgetId } from "./registry";
+import { WIDGETS, WIDGET_IDS, optionSpec, resolveStyle, type WidgetId } from "./registry";
 import { ROUTES } from "@/lib/constants";
 import en from "../../../messages/en.json";
 import { Perm, type Permission } from "@/types/permissions";
@@ -137,6 +137,14 @@ describe("the widget catalog", () => {
     for (const id of WIDGET_IDS) {
       expect(SPAN_CLASS[WIDGETS[id].defaultSpan], id).toBeTruthy();
     }
+  });
+
+  it("draws a card in the style asked for, and in its default where it has no such style", () => {
+    expect(resolveStyle("runs", "bars")).toBe("bars");
+    expect(resolveStyle("runs", "donut")).toBe("area");
+    expect(resolveStyle("runs", undefined)).toBe("area");
+    expect(optionSpec("approvals")).toEqual({});
+    expect(resolveStyle("approvals", "bars")).toBeNull();
   });
 
   it("every see-all destination is a route that exists", () => {

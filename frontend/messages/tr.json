@@ -12433,7 +12433,9 @@
       "retry": "Yeniden dene",
       "showList": "Liste olarak göster",
       "showTiles": "Döşeme olarak göster",
-      "allFolders": "Tümü"
+      "allFolders": "Tümü",
+      "roomEmptyTitle": "Henüz dosya yok",
+      "roomEmpty": "Odaya eklenen ve ajanların burada oluşturduğu dosyalar bu listede görünür."
     },
     "helpful": "Yararlı",
     "input": {
@@ -13643,7 +13645,6 @@
     "approvalOthersWait": "Yanıtınız yalnızca kendi platform çağrılarınızı kapsar. Diğerleri onaylara karar verebilecek birini bekler.",
     "approvalNeedsItsPerson": "Bunu yalnızca bu run’ın adına çalıştığı kişi onaylayabilir. Reddedebilirsiniz.",
     "approvalRememberedTitle": "Hatırlanan araç onayları",
-    "approvalRememberedEmpty": "Hatırlanan onay yok.",
     "approvalRememberForget": "Tekrar sor",
     "approvalRememberFailed": "Onay kaldırılamadı. Tekrar deneyin.",
     "approvalRememberRetry": "Tekrar dene",
@@ -13966,8 +13967,7 @@
       "close": "Konuyu kapat",
       "placeholder": "Konuda yanıtla, bahsetmek için @",
       "waiting": "Onay bekliyor",
-      "fullScreen": "Tam ekranda aç",
-      "exitFullScreen": "Tam ekrandan çık"
+      "back": "Konuya dön"
     },
     "resultCards": {
       "loading": "Sonuç yükleniyor",
@@ -30470,9 +30470,10 @@
       "openBoard": "Görev panosunu aç",
       "panel": "Görevler, kararlar ve dosyalar",
       "empty": {
-        "decisions": "Henüz karar yok. Bir mesajın menüsünden kaydedin.",
-        "pins": "Henüz sabitlenen yok. Bir mesajı menüsünden sabitleyin.",
-        "scheduled": "Gönderilmeyi bekleyen mesaj yok."
+        "tasks": "Odadan birine veya bir ajana iş verin. Her mesaj da menüsünden göreve dönüştürülebilir.",
+        "decisions": "Odada neye karar verildiğini yazın. Bir mesaj da menüsünden karar olarak saklanabilir.",
+        "pins": "Bir mesajın menüsünü açın ve elinizin altında olması için odada sabitleyin.",
+        "scheduled": "Bir mesaj yazın ve + altından daha sonra göndermeyi seçin. O zamana kadar yalnızca siz görürsünüz."
       },
       "count": {
         "pins": "{count, plural, one {# sabit} other {# sabit}}",
@@ -30495,14 +30496,21 @@
       "decision": "Karar",
       "pinned": "Sabitlendi",
       "pin": "Odada sabitle",
-      "unpin": "Sabitlemeyi kaldır"
+      "unpin": "Sabitlemeyi kaldır",
+      "emptyTitle": {
+        "tasks": "Henüz görev yok",
+        "decisions": "Henüz karar yok",
+        "pins": "Sabitlenen bir şey yok",
+        "scheduled": "Gönderilmeyi bekleyen bir şey yok"
+      }
     },
     "decision": {
       "title": "Karar olarak kaydet",
       "hint": "Neyde anlaşıldığını yazın. Odadaki herkes sonra bulabilir.",
       "label": "Neyde anlaşıldı",
       "save": "Kaydet",
-      "undo": "Artık karar değil"
+      "undo": "Artık karar değil",
+      "new": "Yeni karar"
     },
     "task": {
       "title": "Görev oluştur",
@@ -30522,7 +30530,8 @@
         "blocked": "Engellendi",
         "done": "Bitti",
         "cancelled": "İptal"
-      }
+      },
+      "new": "Yeni görev"
     },
     "poll": {
       "title": "Oylama başlat",

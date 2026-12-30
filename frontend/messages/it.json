@@ -2049,7 +2049,9 @@
       "retry": "Riprova",
       "showList": "Mostra come elenco",
       "showTiles": "Mostra come riquadri",
-      "allFolders": "Tutti"
+      "allFolders": "Tutti",
+      "roomEmptyTitle": "Ancora nessun file",
+      "roomEmpty": "I file allegati nel canale e quelli creati qui dagli agenti compaiono in questo elenco."
     },
     "helpful": "Utile",
     "input": {
@@ -3300,7 +3302,6 @@
     "approvalRememberAgent": "Consenti sempre questo strumento per questo agent",
     "approvalNeedsTheRun": "Solo chi può vedere il run può approvare. Tu puoi rifiutare.",
     "approvalRememberedTitle": "Approvazioni degli strumenti memorizzate",
-    "approvalRememberedEmpty": "Nessuna approvazione memorizzata.",
     "approvalRememberForget": "Chiedi di nuovo",
     "approvalRememberFailed": "Impossibile dimenticare questa approvazione. Riprova.",
     "approvalRememberRetry": "Riprova",
@@ -3622,8 +3623,7 @@
       "close": "Chiudi il thread",
       "placeholder": "Rispondi nel thread, @ per menzionare",
       "waiting": "In attesa di approvazione",
-      "fullScreen": "Apri a schermo intero",
-      "exitFullScreen": "Esci dallo schermo intero"
+      "back": "Torna al thread"
     },
     "resultCards": {
       "loading": "Caricamento del risultato",
@@ -33377,9 +33377,10 @@
       "openBoard": "Apri la bacheca delle attività",
       "panel": "Attività, decisioni e file",
       "empty": {
-        "decisions": "Ancora nessuna decisione. Salvane una dal menu di un messaggio.",
-        "pins": "Ancora nessun messaggio fissato. Fissane uno dal suo menu.",
-        "scheduled": "Nessun messaggio in attesa di invio."
+        "tasks": "Affida un lavoro a qualcuno nel canale o a un agente. Ogni messaggio può diventare un'attività dal suo menu.",
+        "decisions": "Scrivi che cosa ha deciso il canale. Anche un messaggio può essere conservato come decisione dal suo menu.",
+        "pins": "Apri il menu di un messaggio e fissalo nel canale per averlo a portata di mano.",
+        "scheduled": "Scrivi un messaggio e scegli l'invio posticipato sotto +. Fino ad allora lo vedi solo tu."
       },
       "count": {
         "pins": "{count, plural, one {# fissato} other {# fissati}}",
@@ -33402,14 +33403,21 @@
       "decision": "Decisione",
       "pinned": "Fissato",
       "pin": "Fissa nel canale",
-      "unpin": "Non fissare più"
+      "unpin": "Non fissare più",
+      "emptyTitle": {
+        "tasks": "Ancora nessuna attività",
+        "decisions": "Ancora nessuna decisione",
+        "pins": "Niente di fissato",
+        "scheduled": "Niente in attesa di invio"
+      }
     },
     "decision": {
       "title": "Salva come decisione",
       "hint": "Scrivi cosa avete deciso. Tutti nel canale potranno ritrovarlo.",
       "label": "Cosa avete deciso",
       "save": "Salva",
-      "undo": "Non è più una decisione"
+      "undo": "Non è più una decisione",
+      "new": "Nuova decisione"
     },
     "task": {
       "title": "Crea un'attività",
@@ -33429,7 +33437,8 @@
         "blocked": "Bloccata",
         "done": "Completata",
         "cancelled": "Annullata"
-      }
+      },
+      "new": "Nuova attività"
     },
     "poll": {
       "title": "Avvia un sondaggio",

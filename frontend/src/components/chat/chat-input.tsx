@@ -849,7 +849,8 @@ export function ChatInput({
     // A long paste becomes a file, but it is what the person wrote: sent on its
     // own it is the request, not a document to analyse.
     const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
-    const words = e.currentTarget.querySelector("[contenteditable]");
+    // Enter submits from inside the editor and the button from its form.
+    const words = e.currentTarget.closest("form")?.querySelector("[contenteditable]");
     const send = (sent: Mentionable[]) => {
       const text = roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles");
       launchMessage(text, words);

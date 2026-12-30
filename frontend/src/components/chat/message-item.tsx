@@ -490,7 +490,7 @@ export const MessageItem = memo(function MessageItem({
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
       {followUp && (
-        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-xs leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="text-muted-foreground absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-xs leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
           <span className="sr-only">{authorName} </span>
           <time dateTime={message.timestamp.toISOString()}>
             {/* The gutter has no room for "PM", which the message above already says. */}

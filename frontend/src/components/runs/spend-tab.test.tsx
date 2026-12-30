@@ -266,6 +266,35 @@ function agentRow(overrides: Partial<CostByAgent> = {}): CostByAgent {
   };
 }
 
+describe("a breakdown read as a whole", () => {
+  it.each([
+    ["By provider", "openai"],
+    ["By key", "Production key"],
+  ])("gives each row of %s its share, and the columns their totals", async (name, label) => {
+    const user = userEvent.setup();
+    serve({
+      by_provider: [
+        { provider: "openai", cost_usd: "1.5000", run_count: 12 },
+        { provider: "anthropic", cost_usd: "0.5000", run_count: 3 },
+      ],
+      by_key: [
+        { secret_id: "s1", label: "Production key", cost_usd: "1.5000", run_count: 12 },
+        { secret_id: "s2", label: "Spare key", cost_usd: "0.5000", run_count: 3 },
+      ],
+    });
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    await facet(name);
+
+    await screen.findByText(label);
+    expect(row(label)).toHaveTextContent("75%");
+    await user.click(screen.getByRole("button", { name: "Runs" }));
+    expect(screen.getByRole("menu")).toHaveTextContent("Total15");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Cost" }));
+    expect(screen.getByRole("menu")).toHaveTextContent("Total$2.00");
+  });
+});
+
 describe("the agent facet, which is the tab's opening view", () => {
   it("names the agent, which is what the row is", async () => {
     // It rendered `model_label` here once, which this endpoint sends as null on

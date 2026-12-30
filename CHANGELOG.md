@@ -93,9 +93,21 @@ Two things are versioned separately from this file and worth knowing about:
   cell it is filling. `GET /tables/{id}/columns/{column}/fill` names that record as
   `asking_record_id`.
 - On phones, a card in **Inbox** can be swiped: right approves, left rejects.
+- **New task** and **New decision** in a room's panel start one without a message
+  first; what you write is posted and kept. `POST /rooms/{id}/tasks` and
+  `POST /rooms/{id}/decisions` do the same over the API.
 
 ### Changed
 
+- A thread and what a room keeps share one place beside the messages. The panel
+  covers the thread and leads back to it, slides in, and only its content changes
+  between tabs. A thread no longer opens over the whole window.
+- Every message you send lifts out of the composer and lands in the conversation,
+  in chats and in rooms, with or without a mention.
+- What waits over the message box of a new chat turns to the next item by itself,
+  until you turn it.
+- After an answer in **Inbox**, **Approved** and **Undo** stand where the buttons
+  were. **Remembered tool approvals** shows only when there are any.
 - Every heading of a table is a menu that knows its column: it sorts in words that fit
   ("Newest first", "Needs attention first"), filters by the values the column really
   holds, groups by them and hides the column. Headings and faces are larger, statuses

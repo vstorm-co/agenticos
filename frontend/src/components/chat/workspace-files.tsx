@@ -43,6 +43,7 @@ import type { ChatMessageFile } from "@/types";
 import { latestApps } from "./chat-apps";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
+import { PanelEmpty } from "./panel-empty";
 import { WorkspaceFilePreview } from "./workspace-file-preview";
 
 interface WorkspaceFilesProps {
@@ -560,11 +561,18 @@ function Files({
               {/* Two different answers, and they were one. "Nothing yet" is right for a
           workspace that is empty; for an agent that has none it describes a wait
           that will never end, since no turn is going to put a file there. */}
-              {workspace !== null && workspace.unreadable_reason == null && empty && (
-                <p className="text-muted-foreground text-xs">
-                  {workspace.backend === "none" ? t("noWorkspace") : t("empty")}
-                </p>
-              )}
+              {workspace !== null &&
+                workspace.unreadable_reason == null &&
+                empty &&
+                (host.room ? (
+                  <PanelEmpty icon={FolderOpen} title={t("roomEmptyTitle")}>
+                    {t("roomEmpty")}
+                  </PanelEmpty>
+                ) : (
+                  <p className="text-muted-foreground text-xs">
+                    {workspace.backend === "none" ? t("noWorkspace") : t("empty")}
+                  </p>
+                ))}
 
               {/* Full-width chips leave room for names in this narrow panel. */}
               {fileCount > 0 && view === "tiles" && (

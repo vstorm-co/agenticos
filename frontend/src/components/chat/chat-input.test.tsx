@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
 import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
+import * as flight from "@/lib/message-flight";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
@@ -1754,4 +1755,15 @@ describe("draft recovery", () => {
       expect(messageOf(editor)).toBe("");
     },
   );
+});
+
+it("lifts the words out of the composer whether sent by Enter or by the button", async () => {
+  const launch = vi.spyOn(flight, "launchMessage");
+  render(<ChatInput onSend={vi.fn()} />);
+  const box = screen.getByRole("textbox");
+  await userEvent.type(box, "No mention here{Enter}");
+  expect(launch).toHaveBeenLastCalledWith("No mention here", box);
+  await userEvent.type(box, "Nor here");
+  await userEvent.click(screen.getByRole("button", { name: /^Send/ }));
+  expect(launch).toHaveBeenLastCalledWith("Nor here", box);
 });

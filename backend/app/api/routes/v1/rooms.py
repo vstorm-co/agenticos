@@ -43,6 +43,7 @@ from app.schemas.room_activity import (
     RoomCallNotes,
     RoomCallRead,
     RoomCatchUp,
+    RoomDecisionCreate,
     RoomMarkKind,
     RoomMarkSet,
     RoomMessagesRemoved,
@@ -222,6 +223,16 @@ async def unmark_room_message(
     return await service.unmark(ctx, room_id, message_id, kind)
 
 
+@router.post(
+    "/{room_id}/decisions", response_model=RoomActivity, status_code=status.HTTP_201_CREATED
+)
+async def add_room_decision(
+    room_id: UUID, data: RoomDecisionCreate, service: RoomActivitySvc, ctx: Auth
+) -> Any:
+    """Post what was agreed as your message, and keep it as a decision."""
+    return await service.decide(ctx, room_id, data)
+
+
 @router.post("/{room_id}/polls", response_model=RoomActivity, status_code=status.HTTP_201_CREATED)
 async def start_room_poll(
     room_id: UUID, data: RoomPollCreate, service: RoomActivitySvc, ctx: Auth
@@ -256,6 +267,14 @@ async def make_room_task(
 ) -> Any:
     """Make a message a task of one person in the room, or of an agent working for you."""
     return await service.create(ctx, room_id, message_id, data)
+
+
+@router.post("/{room_id}/tasks", response_model=RoomActivity, status_code=status.HTTP_201_CREATED)
+async def add_room_task(
+    room_id: UUID, data: RoomTaskCreate, service: RoomTaskSvc, ctx: Auth
+) -> Any:
+    """Give a new task to one person in the room or to an agent. Its title is posted as your message."""
+    return await service.start(ctx, room_id, data)
 
 
 @router.put("/{room_id}/tasks/{task_id}/status", response_model=RoomActivity)

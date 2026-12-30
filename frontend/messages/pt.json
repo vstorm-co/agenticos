@@ -2049,7 +2049,9 @@
       "retry": "Tentar novamente",
       "showList": "Mostrar como lista",
       "showTiles": "Mostrar como blocos",
-      "allFolders": "Todos"
+      "allFolders": "Todos",
+      "roomEmptyTitle": "Ainda não há ficheiros",
+      "roomEmpty": "Os ficheiros anexados na sala e os criados aqui por agentes aparecem nesta lista."
     },
     "helpful": "Útil",
     "input": {
@@ -3284,7 +3286,6 @@
     "approvalRememberAgent": "Sempre permitir esta ferramenta para este agente",
     "approvalNeedsTheRun": "Somente alguém que possa ver a execução pode aprovar isso. Você pode rejeitar.",
     "approvalRememberedTitle": "Aprovações de ferramentas lembradas",
-    "approvalRememberedEmpty": "Nenhuma aprovação lembrada.",
     "approvalRememberForget": "Perguntar novamente",
     "approvalRememberFailed": "Não foi possível esquecer esta aprovação. Tente novamente.",
     "approvalRememberRetry": "Tentar novamente",
@@ -3622,8 +3623,7 @@
       "close": "Fechar conversa",
       "placeholder": "Responder na conversa, @ para mencionar",
       "waiting": "Aguardando aprovação",
-      "fullScreen": "Abrir em tela cheia",
-      "exitFullScreen": "Sair da tela cheia"
+      "back": "Voltar à conversa"
     },
     "resultCards": {
       "loading": "A carregar o resultado",
@@ -33493,9 +33493,10 @@
       "openBoard": "Abrir o quadro de tarefas",
       "panel": "Tarefas, decisões e arquivos",
       "empty": {
-        "decisions": "Ainda não há decisões. Guarde uma no menu de uma mensagem.",
-        "pins": "Ainda não há nada fixado. Fixe uma mensagem no menu dela.",
-        "scheduled": "Nenhuma mensagem aguarda envio."
+        "tasks": "Dê trabalho a alguém da sala ou a um agente. Qualquer mensagem também pode tornar-se uma tarefa a partir do seu menu.",
+        "decisions": "Registe o que a sala decidiu. Uma mensagem também pode ser guardada como decisão a partir do seu menu.",
+        "pins": "Abra o menu de uma mensagem e fixe-a na sala para a ter sempre à mão.",
+        "scheduled": "Escreva uma mensagem e escolha enviar mais tarde em +. Até lá, só você a vê."
       },
       "count": {
         "pins": "{count, plural, one {# fixada} other {# fixadas}}",
@@ -33518,14 +33519,21 @@
       "decision": "Decisão",
       "pinned": "Fixada",
       "pin": "Fixar na sala",
-      "unpin": "Desafixar"
+      "unpin": "Desafixar",
+      "emptyTitle": {
+        "tasks": "Ainda não há tarefas",
+        "decisions": "Ainda não há decisões",
+        "pins": "Nada fixado",
+        "scheduled": "Nada à espera de envio"
+      }
     },
     "decision": {
       "title": "Guardar como decisão",
       "hint": "Escreva o que ficou acordado. Todos na sala podem encontrá-lo depois.",
       "label": "O que ficou acordado",
       "save": "Guardar",
-      "undo": "Já não é uma decisão"
+      "undo": "Já não é uma decisão",
+      "new": "Nova decisão"
     },
     "task": {
       "title": "Criar uma tarefa",
@@ -33545,7 +33553,8 @@
         "blocked": "Bloqueada",
         "done": "Concluída",
         "cancelled": "Cancelada"
-      }
+      },
+      "new": "Nova tarefa"
     },
     "poll": {
       "title": "Iniciar uma votação",

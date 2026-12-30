@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ToolApproval } from "@/types/runs";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 import type { Suggestion } from "@/lib/suggestions-api";
-import { ChatHomeInbox } from "./chat-home-inbox";
+import { ChatHomeInbox, TURN_MS } from "./chat-home-inbox";
 
 const state = vi.hoisted(() => ({
   items: [] as Suggestion[],
@@ -269,6 +269,49 @@ it("turns the track one whole item with the arrows, each disabled at its end", a
   expect(screen.getByRole("button", { name: "Next item" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Previous item" }));
   expect(scrollBy).toHaveBeenLastCalledWith({ left: -300 });
+});
+
+it("turns to the next item by itself, waits under a pointer and stops once turned by hand", () => {
+  vi.useFakeTimers();
+  try {
+    state.items = [suggestion("a"), suggestion("b")];
+    render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+    const list = track();
+    const line = list.closest("section")!;
+    Object.defineProperty(list, "clientWidth", { value: 300 });
+    const scrollTo = vi.fn(({ left }: { left: number }) => {
+      list.scrollLeft = left;
+      fireEvent.scroll(list);
+    });
+    list.scrollTo = scrollTo as never;
+    const wait = () => act(() => void vi.advanceTimersByTime(TURN_MS));
+    wait();
+    expect(screen.getByText("2 / 2")).toBeVisible();
+    wait();
+    expect(screen.getByText("1 / 2")).toBeVisible();
+
+    fireEvent.pointerEnter(line);
+    fireEvent.focus(line);
+    wait();
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    fireEvent.blur(line);
+    fireEvent.pointerLeave(line);
+    list.style.direction = "rtl";
+    wait();
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: -300 });
+
+    vi.spyOn(document, "hidden", "get").mockReturnValueOnce(true);
+    wait();
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+
+    fireEvent.touchMove(list);
+    fireEvent.wheel(list);
+    wait();
+    wait();
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("offers no arrows for a single item", () => {

@@ -2049,7 +2049,9 @@
       "retry": "Reîncearcă",
       "showList": "Arată ca listă",
       "showTiles": "Arată ca dale",
-      "allFolders": "Toate"
+      "allFolders": "Toate",
+      "roomEmptyTitle": "Încă nu există fișiere",
+      "roomEmpty": "Fișierele atașate în canal și cele create aici de agenți apar în această listă."
     },
     "helpful": "Util",
     "input": {
@@ -3300,7 +3302,6 @@
     "approvalRememberAgent": "Permite întotdeauna acest instrument pentru acest agent",
     "approvalNeedsTheRun": "Doar cineva care poate vedea run-ul poate aproba asta. Îl poți respinge.",
     "approvalRememberedTitle": "Aprobări de instrumente reținute",
-    "approvalRememberedEmpty": "Nicio aprobare reținută.",
     "approvalRememberForget": "Întreabă din nou",
     "approvalRememberFailed": "Această aprobare nu a putut fi uitată. Încearcă din nou.",
     "approvalRememberRetry": "Reîncearcă",
@@ -3622,8 +3623,7 @@
       "close": "Închide firul",
       "placeholder": "Răspunde în fir, @ pentru a menționa",
       "waiting": "Se așteaptă aprobarea",
-      "fullScreen": "Deschide pe tot ecranul",
-      "exitFullScreen": "Ieși din ecran complet"
+      "back": "Înapoi la fir"
     },
     "resultCards": {
       "loading": "Se încarcă rezultatul",
@@ -33377,9 +33377,10 @@
       "openBoard": "Deschide panoul de sarcini",
       "panel": "Sarcini, decizii și fișiere",
       "empty": {
-        "decisions": "Nimic decis încă. Păstrează o decizie din meniul unui mesaj.",
-        "pins": "Nimic fixat încă. Fixează un mesaj din meniul său.",
-        "scheduled": "Nimic nu așteaptă să fie trimis."
+        "tasks": "Dă de lucru cuiva din canal sau unui agent. Orice mesaj poate deveni sarcină din meniul lui.",
+        "decisions": "Notează ce s-a stabilit în canal. Și un mesaj poate fi păstrat ca decizie din meniul lui.",
+        "pins": "Deschide meniul unui mesaj și fixează-l în canal ca să îl ai la îndemână.",
+        "scheduled": "Scrie un mesaj și alege trimiterea mai târziu sub +. Până atunci îl vezi doar tu."
       },
       "count": {
         "pins": "{count, plural, one {# fixat} few {# fixate} other {# fixate}}",
@@ -33402,14 +33403,21 @@
       "decision": "Decizie",
       "pinned": "Fixat",
       "pin": "Fixează în canal",
-      "unpin": "Anulează fixarea"
+      "unpin": "Anulează fixarea",
+      "emptyTitle": {
+        "tasks": "Încă nu există sarcini",
+        "decisions": "Încă nu există decizii",
+        "pins": "Nimic fixat",
+        "scheduled": "Nimic în așteptare"
+      }
     },
     "decision": {
       "title": "Păstrează ca decizie",
       "hint": "Scrie ce s-a convenit. Toată lumea din canal va putea găsi decizia mai târziu.",
       "label": "Ce s-a convenit",
       "save": "Păstrează",
-      "undo": "Nu mai este o decizie"
+      "undo": "Nu mai este o decizie",
+      "new": "Decizie nouă"
     },
     "task": {
       "title": "Creează o sarcină",
@@ -33429,7 +33437,8 @@
         "blocked": "Blocat",
         "done": "Finalizat",
         "cancelled": "Anulat"
-      }
+      },
+      "new": "Sarcină nouă"
     },
     "poll": {
       "title": "Pornește un sondaj",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ComponentProps, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { BrowserPanelFrame, type PanelSizing } from "./browser-panel-frame";
 
@@ -20,8 +20,14 @@ export function ChatSidePanel({
   contained: boolean;
   onClose: () => void;
   children: ReactNode;
-} & Pick<ComponentProps<typeof BrowserPanelFrame>, "savedWidth" | "onWidthChange" | "fullScreen">) {
+} & Pick<
+  ComponentProps<typeof BrowserPanelFrame>,
+  "savedWidth" | "onWidthChange" | "hidden" | "arriving"
+>) {
   const content = useRef<HTMLDivElement>(null);
+  // Read as it is when Escape is pressed: a caller's new function must not end the
+  // effect, which would take the focus from whatever is being typed in the panel.
+  const close = useEffectEvent(onClose);
   useEffect(() => {
     const previousFocus = document.activeElement;
     const root = content.current;
@@ -29,7 +35,7 @@ export function ChatSidePanel({
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="menu"]'))
         return;
-      onClose();
+      close();
     };
     window.addEventListener("keydown", key);
     return () => {
@@ -41,7 +47,7 @@ export function ChatSidePanel({
       )
         previousFocus.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
   return (
     <BrowserPanelFrame
       label={label}

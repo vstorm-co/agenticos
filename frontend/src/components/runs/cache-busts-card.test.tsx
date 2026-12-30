@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CacheByAgentModel } from "@/types/runs";
@@ -32,6 +33,26 @@ describe("the prompt cache card", () => {
     expect(first).toHaveTextContent("Billing clerk");
     expect(first).toHaveTextContent("18,000");
     expect(within(second!).getByText("model not recorded")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Busts", "Total5"],
+    ["Expiries", "Total2"],
+    ["Cached tokens missed", "Total18,500"],
+  ])("sums the %s column from its menu", async (header, total) => {
+    const user = userEvent.setup();
+    render(
+      <CacheBustsCard
+        rows={[
+          row({}),
+          row({ agent_id: "a-2", agent_name: "Scout", busts: 1, expiries: 2, missed_tokens: 500 }),
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: header }));
+
+    expect(screen.getByRole("menu")).toHaveTextContent(total);
   });
 
   it("is not drawn while every cache held", () => {

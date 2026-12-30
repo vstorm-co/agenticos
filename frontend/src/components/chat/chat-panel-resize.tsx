@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Separator } from "@/components/ui/separator";
 
 export const CHAT_PANEL_INITIAL_WIDTH = 55;
+/** A room's lists are read beside its messages, and need less than a page or a file does. */
+export const ROOM_PANEL_INITIAL_WIDTH = 40;
 const CHAT_PANEL_LIMITS = { min: 35, max: 65, step: 2 };
 
 /** A handle seen at rest: a short bar in the middle of the boundary it moves. */

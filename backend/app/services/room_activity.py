@@ -27,6 +27,7 @@ from app.schemas.room_activity import (
     MARK_TEXT_MAX,
     RoomActivity,
     RoomCatchUp,
+    RoomDecisionCreate,
     RoomMarkKind,
     RoomMarkRead,
     RoomMarkSet,
@@ -140,18 +141,38 @@ class RoomActivityService:
         The answers are in the message's own words too, so the room's search, an
         agent reading the room and an export all hold them.
         """
-        await self.rooms.entered(ctx, room_id, writing=True)
         listed = "\n".join(f"- {option}" for option in data.options)
-        posted, _ = await self.rooms.post_message(
-            ctx, room_id, RoomMessagePost(content=f"{data.question}\n\n{listed}")
-        )
-        await self.attach_poll(posted.id, data, asked_by=ctx.subject_id)
+        message_id = await self.say(ctx, room_id, f"{data.question}\n\n{listed}")
+        await self.attach_poll(message_id, data, asked_by=ctx.subject_id)
+        return await self._changed(ctx, room_id)
+
+    async def decide(
+        self, ctx: AuthContext, room_id: UUID, data: RoomDecisionCreate
+    ) -> RoomActivity:
+        """Say in the room what was agreed, and keep it as a decision.
+
+        Raises:
+            NotFoundError: No such room, or this person is not in it.
+            BadRequestError: The room is archived or keeps too many already.
+        """
+        message_id = await self.say(ctx, room_id, data.text)
+        return await self.mark(ctx, room_id, message_id, "decision", RoomMarkSet(text=data.text))
+
+    async def say(self, ctx: AuthContext, room_id: UUID, content: str) -> UUID:
+        """Post a message of the member's for what is about to hang on it.
+
+        Raises:
+            NotFoundError: No such room, or this person is not in it.
+            BadRequestError: The room is archived or has reached its storage limit.
+        """
+        await self.rooms.entered(ctx, room_id, writing=True)
+        posted, _ = await self.rooms.post_message(ctx, room_id, RoomMessagePost(content=content))
         spawn_after_commit(
             self.db,
             chat_room.message(str(room_id), posted.model_dump(mode="json"), socket=""),
-            name="room-poll-message",
+            name="room-activity-message",
         )
-        return await self._changed(ctx, room_id)
+        return posted.id
 
     async def attach_poll(
         self, message_id: UUID, data: RoomPollCreate, *, asked_by: UUID | None

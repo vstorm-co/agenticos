@@ -75,7 +75,7 @@ vi.mock("./work-on", () => ({
   ConversationNotifications: () => null,
 }));
 vi.mock("./your-connections", () => ({ YourConnections: () => null }));
-vi.mock("./remembered-approvals", () => ({ RememberedApprovals: () => null }));
+vi.mock("./remembered-approvals", () => ({ RememberedApprovalsSection: () => null }));
 vi.mock("@/components/settings/coding-accounts", () => ({
   PersonalCodingAccount: ({ harness }: { harness: string }) => <p>{harness}</p>,
 }));

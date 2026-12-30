@@ -1860,7 +1860,9 @@
       "retry": "重試",
       "showList": "以列表顯示",
       "showTiles": "以平鋪顯示",
-      "allFolders": "全部"
+      "allFolders": "全部",
+      "roomEmptyTitle": "還沒有檔案",
+      "roomEmpty": "聊天室裡附加的檔案和代理在此建立的檔案會顯示在這裡。"
     },
     "helpful": "有幫助",
     "input": {
@@ -3097,7 +3099,6 @@
     "approvalRememberAgent": "始終為此 agent 允許此工具",
     "approvalNeedsTheRun": "只有能看到此 run 的人才能核准。你可以拒絕。",
     "approvalRememberedTitle": "已記住的工具核准",
-    "approvalRememberedEmpty": "沒有已記住的核准。",
     "approvalRememberForget": "再次詢問",
     "approvalRememberFailed": "無法忘記此核准，請重試。",
     "approvalRememberRetry": "重試",
@@ -3419,8 +3420,7 @@
       "close": "關閉討論串",
       "placeholder": "在討論串中回覆，輸入 @ 可提及",
       "waiting": "等待核准",
-      "fullScreen": "全螢幕開啟",
-      "exitFullScreen": "結束全螢幕"
+      "back": "返回討論串"
     },
     "answerMedia": {
       "code": "程式碼",
@@ -33068,9 +33068,10 @@
       "openBoard": "開啟任務看板",
       "panel": "任務、決定和檔案",
       "empty": {
-        "decisions": "還沒有決定。可從訊息選單中儲存。",
-        "pins": "還沒有釘選內容。可從訊息選單中釘選。",
-        "scheduled": "沒有等待傳送的訊息。"
+        "tasks": "把工作交給聊天室裡的人或代理。任何訊息也都可以從其選單變成工作。",
+        "decisions": "記下聊天室達成的共識。訊息也可以從其選單保存為決定。",
+        "pins": "打開訊息的選單並在聊天室中釘選，方便隨時查看。",
+        "scheduled": "寫一則訊息，然後在 + 下選擇稍後傳送。送出之前只有你看得到。"
       },
       "count": {
         "pins": "{count, plural, other {# 則釘選}}",
@@ -33093,14 +33094,21 @@
       "decision": "決定",
       "pinned": "已釘選",
       "pin": "在聊天室釘選",
-      "unpin": "取消釘選"
+      "unpin": "取消釘選",
+      "emptyTitle": {
+        "tasks": "還沒有工作",
+        "decisions": "還沒有決定",
+        "pins": "沒有釘選內容",
+        "scheduled": "沒有等待傳送的訊息"
+      }
     },
     "decision": {
       "title": "保留為決定",
       "hint": "寫下達成的共識。聊天室的每個人之後都能找到。",
       "label": "達成的共識",
       "save": "保留",
-      "undo": "不再是決定"
+      "undo": "不再是決定",
+      "new": "新決定"
     },
     "task": {
       "title": "建立工作",
@@ -33120,7 +33128,8 @@
         "blocked": "受阻",
         "done": "已完成",
         "cancelled": "已取消"
-      }
+      },
+      "new": "新工作"
     },
     "poll": {
       "title": "發起投票",

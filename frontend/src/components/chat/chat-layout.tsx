@@ -15,7 +15,6 @@ import {
   FolderOpen,
   Gauge,
   KeyRound,
-  ShieldCheck,
   SlidersHorizontal,
   SquareTerminal,
   RotateCcw,
@@ -38,7 +37,7 @@ import { cn } from "@/lib/utils";
 import { PersonalModelConnection } from "./personal-model-connection";
 import { ConversationNotifications, WorkOn } from "./work-on";
 import { YourConnections } from "./your-connections";
-import { RememberedApprovals } from "./remembered-approvals";
+import { RememberedApprovalsSection } from "./remembered-approvals";
 import { WorkStatusIcon } from "./work-status";
 import { ActionSheetHeader } from "@/components/ui/action-sheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -381,18 +380,7 @@ export function ChatComposerControls({
         </NativeDisclosure>
       )}
       <ConversationNotifications />
-      {can(Perm.approvalsDecide) && (
-        <NativeDisclosure className="chat-settings-section">
-          <summary data-plain>
-            <ShieldCheck className="size-4" aria-hidden />
-            <span>{chat("approvalRememberedTitle")}</span>
-            <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-          </summary>
-          <div className="chat-settings-section-body">
-            <RememberedApprovals showTitle={false} />
-          </div>
-        </NativeDisclosure>
-      )}
+      {can(Perm.approvalsDecide) && <RememberedApprovalsSection />}
     </>
   );
   const workspace = onOpenWorkspace && (

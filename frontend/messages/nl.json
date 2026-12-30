@@ -2049,7 +2049,9 @@
       "retry": "Opnieuw proberen",
       "showList": "Als lijst tonen",
       "showTiles": "Als tegels tonen",
-      "allFolders": "Alles"
+      "allFolders": "Alles",
+      "roomEmptyTitle": "Nog geen bestanden",
+      "roomEmpty": "Bestanden die in de ruimte zijn toegevoegd of hier door agents zijn gemaakt, verschijnen in deze lijst."
     },
     "helpful": "Nuttig",
     "input": {
@@ -3284,7 +3286,6 @@
     "approvalRememberAgent": "Deze tool altijd toestaan voor deze agent",
     "approvalNeedsTheRun": "Alleen iemand die de run kan zien, kan dit goedkeuren. Je kunt het afwijzen.",
     "approvalRememberedTitle": "Onthouden toolgoedkeuringen",
-    "approvalRememberedEmpty": "Geen onthouden goedkeuringen.",
     "approvalRememberForget": "Opnieuw vragen",
     "approvalRememberFailed": "Kon deze goedkeuring niet vergeten. Probeer het opnieuw.",
     "approvalRememberRetry": "Opnieuw proberen",
@@ -3622,8 +3623,7 @@
       "close": "Thread sluiten",
       "placeholder": "Reageer in de thread, @ om te vermelden",
       "waiting": "Wacht op goedkeuring",
-      "fullScreen": "Openen op volledig scherm",
-      "exitFullScreen": "Volledig scherm sluiten"
+      "back": "Terug naar de thread"
     },
     "resultCards": {
       "loading": "Resultaat laden",
@@ -33493,9 +33493,10 @@
       "openBoard": "Takenbord openen",
       "panel": "Taken, besluiten en bestanden",
       "empty": {
-        "decisions": "Nog geen besluiten. Leg er een vast via het menu van een bericht.",
-        "pins": "Nog niets vastgemaakt. Maak een bericht vast via het menu.",
-        "scheduled": "Er wacht geen bericht op verzending."
+        "tasks": "Geef werk aan iemand in de ruimte of aan een agent. Elk bericht kan via het menu ook een taak worden.",
+        "decisions": "Leg vast wat de ruimte heeft afgesproken. Een bericht kan via het menu ook als besluit worden bewaard.",
+        "pins": "Open het menu van een bericht en zet het vast in de ruimte om het bij de hand te houden.",
+        "scheduled": "Schrijf een bericht en kies later verzenden onder +. Tot dan zie alleen jij het."
       },
       "count": {
         "pins": "{count, plural, one {# vastgezet} other {# vastgezet}}",
@@ -33518,14 +33519,21 @@
       "decision": "Besluit",
       "pinned": "Vastgezet",
       "pin": "Vastzetten in de ruimte",
-      "unpin": "Losmaken"
+      "unpin": "Losmaken",
+      "emptyTitle": {
+        "tasks": "Nog geen taken",
+        "decisions": "Nog geen besluiten",
+        "pins": "Niets vastgezet",
+        "scheduled": "Niets wacht op verzending"
+      }
     },
     "decision": {
       "title": "Vastleggen als besluit",
       "hint": "Schrijf op wat is afgesproken. Iedereen in de ruimte vindt het later terug.",
       "label": "Wat is afgesproken",
       "save": "Vastleggen",
-      "undo": "Geen besluit meer"
+      "undo": "Geen besluit meer",
+      "new": "Nieuw besluit"
     },
     "task": {
       "title": "Taak maken",
@@ -33545,7 +33553,8 @@
         "blocked": "Geblokkeerd",
         "done": "Klaar",
         "cancelled": "Geannuleerd"
-      }
+      },
+      "new": "Nieuwe taak"
     },
     "poll": {
       "title": "Poll starten",

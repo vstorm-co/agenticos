@@ -77,7 +77,7 @@ function Frame({
       style={style}
       className={cn(
         "bg-background inset-0 z-50 flex min-h-0 min-w-0 flex-col",
-        workspace.shared && workspace.arriving && visible && "workspace-arrive",
+        workspace.shared && visible && (workspace.arriving ? "workspace-arrive" : "workspace-swap"),
         contained ? "absolute" : "fixed",
         // Only a viewport-sized frame leaves the console's safe area.
         !contained && FULLSCREEN_SAFE,
@@ -94,6 +94,7 @@ function Frame({
           controls={id}
           width={width}
           onWidthChange={setWidth}
+          onReset={() => setWidth(null)}
           getBounds={() => panel.current?.parentElement?.getBoundingClientRect()}
           className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none @min-[880px]/browser-layout:block"
         />

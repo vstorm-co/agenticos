@@ -132,6 +132,22 @@ describe("ApiKeysManager", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("narrows the list to one state from its column's menu", async () => {
+    const user = userEvent.setup();
+    useApiKeysMock.mockReturnValue(
+      state({ keys: [key(), key({ id: "k2", name: "Old import", status: "expired" })] }),
+    );
+    render(<ApiKeysManager />);
+    const table = within(screen.getByRole("table"));
+
+    await user.click(table.getByRole("button", { name: "Status" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Expired" }));
+    await user.keyboard("{Escape}");
+
+    expect(table.getByText("Old import")).toBeInTheDocument();
+    expect(table.queryByText("Nightly import")).not.toBeInTheDocument();
+  });
+
   it("does not draw the create control without api_keys:create", () => {
     held = [];
     useApiKeysMock.mockReturnValue(state({ catalog: null, keys: [] }));

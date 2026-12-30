@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -75,6 +75,27 @@ const CHOOSING: WorkflowApprovalRead = {
 };
 
 describe("WorkflowApprovalsCard", () => {
+  it.each([
+    ["right", 200, true],
+    ["left", -200, false],
+  ])("decides on a swipe %s", async (_way, to, approved) => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [ASKING], total: 1 });
+    vi.mocked(apiClient.post).mockResolvedValue({ ...ASKING, status: "approved" });
+    render(<WorkflowApprovalsCard />, { wrapper });
+    const row = (await screen.findByText("Send the refund?")).closest("[class*=touch-pan-y]")!;
+
+    fireEvent.pointerDown(row, { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(row, { pointerId: 1, pointerType: "touch", clientX: to, clientY: 0 });
+    fireEvent.pointerUp(row, { pointerId: 1, pointerType: "touch" });
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining("wa-1"),
+        expect.objectContaining({ approved }),
+      ),
+    );
+  });
+
   it("announces a queue failure and reloads the workflow requests on retry", async () => {
     vi.mocked(apiClient.get)
       .mockRejectedValueOnce(new Error("offline"))

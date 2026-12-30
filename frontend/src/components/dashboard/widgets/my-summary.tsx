@@ -53,14 +53,7 @@ function MyCosts({ usage, period }: { usage: UsageStats; period: DashboardWidget
       >
         {period.preset === "custom" ? null : t(period.preset)}
       </CardFigure>
-      <DayBars
-        className="mt-4 min-h-32 flex-1"
-        label={tTabs("spent")}
-        bars={spent}
-        axis={false}
-        whole={false}
-        format={(value) => formatMoney(value, locale)}
-      />
+      <DayBars className="mt-4 min-h-32 flex-1" label={tTabs("spent")} bars={spent} whole={false} />
     </>
   );
 }
