@@ -243,7 +243,11 @@ session hold the largest request the run has booked so far.
 The browser runs one browse at a time and checks every step before it is sent. A
 remote A2A agent and a coding agent on the person's own computer are billed to
 their own accounts, not the run's: they book an unpriced entry, which marks the
-run's cost as a floor, and spend nothing a cap counts.
+run's cost as a floor, and spend nothing a cap counts. Such an entry
+does not refuse the agent's next priced request: that request can still be
+checked against the spend the cap does count. A local agent that runs on a key
+from the organization's vault does count: nobody can say what it cost, so the
+next request under a dollar cap is refused.
 
 The guard is a hard stop for a run that _sees_ the spend, and a run's own cost only
 lands on its row when it finishes.

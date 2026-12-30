@@ -1,5 +1,5 @@
 ---
-source_sha: "5f275e3e8115"
+source_sha: "40dd65dbb3f3"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3000,11 +3000,13 @@ damit, und der Run geht weiter.
 
 Das Budget wird vor jedem Aufruf geprüft. Was ein Aufruf kostet, bepreist der
 entfernte Anbieter, und niemand veröffentlicht es, daher wird jeder Aufruf ohne
-Preis gebucht und die Kosten des Runs als unvollständig ausgewiesen. Jede Anfrage
-läuft durch die Adressprüfungen des Deployments, sodass weder eine Karte noch ein
-Endpunkt die Plattform auf ihr eigenes Netz richten kann. Das Veröffentlichen lehnt
-einen Verweis auf eine nicht vorhandene Registrierung ab, und ein Run, dessen
-Registrierung inzwischen entfernt wurde, scheitert und nennt sie.
+Preis gebucht und die Kosten des Runs als unvollständig ausgewiesen. Dieser
+Eintrag ohne Preis blockiert die nächste bepreiste Anfrage des aufrufenden Agenten
+unter einem Dollar-Cap nicht. Jede Anfrage läuft durch die Adressprüfungen des
+Deployments, sodass weder eine Karte noch ein Endpunkt die Plattform auf ihr
+eigenes Netz richten kann. Das Veröffentlichen lehnt einen Verweis auf eine nicht
+vorhandene Registrierung ab, und ein Run, dessen Registrierung inzwischen entfernt
+wurde, scheitert und nennt sie.
 
 Ein [Eval](#what-an-eval-runs), und jeder andere isolierte Run, sendet einem
 Remote Agent nichts. Eine Aufgabe für ihn wird angehalten und mit dem Grund
