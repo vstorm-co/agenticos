@@ -46,8 +46,8 @@ describe("the answer quality widget (#2084)", () => {
     withRatings({
       ...SUMMARY,
       ratings_by_surface: [
-        { surface: "slack", likes: 3, dislikes: 1 },
-        { surface: "web", likes: 5, dislikes: 1 },
+        { surface: "slack", surface_name: "slack", likes: 3, dislikes: 1 },
+        { surface: "web", surface_name: "web", likes: 5, dislikes: 1 },
       ],
     });
     renderWidget();
@@ -56,8 +56,25 @@ describe("the answer quality widget (#2084)", () => {
     expect(screen.getByText("Web: 83% positive")).toBeInTheDocument();
   });
 
+  it("tells a watch check from a channel reply, which share a surface", () => {
+    withRatings({
+      ...SUMMARY,
+      ratings_by_surface: [
+        { surface: "proactive", surface_name: "watch_check", likes: 1, dislikes: 1 },
+        { surface: "proactive", surface_name: "channel_reply", likes: 1, dislikes: 0 },
+      ],
+    });
+    renderWidget();
+
+    expect(screen.getByText("Watch check: 50% positive")).toBeInTheDocument();
+    expect(screen.getByText("Channel reply: 100% positive")).toBeInTheDocument();
+  });
+
   it("says nothing about surfaces when there is only one, or none reported", () => {
-    withRatings({ ...SUMMARY, ratings_by_surface: [{ surface: "web", likes: 8, dislikes: 2 }] });
+    withRatings({
+      ...SUMMARY,
+      ratings_by_surface: [{ surface: "web", surface_name: "web", likes: 8, dislikes: 2 }],
+    });
     const { unmount } = renderWidget();
     expect(screen.queryByText(/% positive/)).not.toBeInTheDocument();
     unmount();

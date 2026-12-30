@@ -3742,7 +3742,7 @@ they never replace the answer with an error.
 
 The auxiliary run is
 [platform work](../governance.md#what-the-dashboards-aggregates-show): Activity leaves
-it out until you choose **Show it** above its list, or the **Follow-ups** surface. It
+it out until you choose **Show them** above its list, or the **Follow-ups** surface. It
 keeps the source conversation’s read permissions and contributes to that conversation’s
 total cost, without marking it as busy or replacing its latest foreground run.
 

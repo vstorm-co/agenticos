@@ -1,5 +1,5 @@
 ---
-source_sha: "1bd13c8d7847"
+source_sha: "bf7e50998b9f"
 ---
 
 # Governance { #governance }
@@ -711,8 +711,8 @@ solche Run trägt die [Systemrolle](#system-agents), die die Arbeit erledigt hat
 Das eigene Proaktivitätsmodell und die Limits wählen Sie unter **Organisationen →
 Mitglieder → Proaktivität**.
 
-Aktivität lässt diese Runs aus, bis Sie über der Liste **Einblenden** oder die
-Oberfläche **Proaktiv** wählen. Jeder von ihnen zeigt seine Modellanfragen und ihre
+Aktivität lässt diese Runs aus, bis Sie über der Liste **Einblenden** oder unter
+**Herkunft** die **Arbeit der Plattform** wählen. Jeder von ihnen zeigt seine Modellanfragen und ihre
 Kosten sowie den aufgezeichneten Austausch einschließlich Tool-Ergebnissen und der
 strukturierten Endantwort. Fehlgeschlagene Prüfungen behalten den Austausch, der vor dem
 Fehler vorlag. Diese Aufzeichnungen erfordern `runs:view`, wie andere
@@ -738,8 +738,8 @@ leerer Chat anbietet ([Konsole](console.md#chat)).
 
 Jeder ist ein Modellaufruf,
 auf dem Modell, das die Organisation beim Einschalten gewählt hat (es gibt keinen
-Standard: `proactive_model_profile_id` ist Pflicht), in der Run-Historie als Run
-der Oberfläche **proactive** festgehalten und wie jeder andere auf das Budget der
+Standard: `proactive_model_profile_id` ist Pflicht), in der Run-Historie als
+**Arbeit der Plattform** festgehalten und wie jeder andere Run auf das Budget der
 Organisation angerechnet. Eine Person kann sich unter **Einstellungen →
 Assistent** ausnehmen.
 
@@ -825,8 +825,13 @@ entfernen, aber keine Konten, Tools oder Quellen hinzufügen. **Aktuelle Quellen
 erneut genehmigen** erneuert diese Zustimmung ausdrücklich. Ein neues primäres
 Konto ersetzt das genehmigte Konto nicht.
 
-Jede Prüfung ist ein gewöhnlicher **proactive**-Run des tatsächlichen Agenten
-und seiner Version. Quelltools brauchen `readOnlyHint`, und ein Lesetool, vor dem
+Jede Prüfung ist ein gewöhnlicher Run des tatsächlichen Agenten und seiner Version,
+und die Run-Historie nennt sie **Beobachtungsprüfung**. Eine Prüfung, die nichts
+gefunden hat, trägt dort den Hinweis **Nichts Neues** und ist
+[Arbeit der Plattform](#what-the-dashboards-aggregates-show): Sie zählt nicht als
+Nutzung, kostet aber Geld und wird auf dieselben Budgets und Limits angerechnet.
+
+Quelltools brauchen `readOnlyHint`, und ein Lesetool, vor dem
 das MCP-Binding des Agenten fragt, bleibt bei der Prüfung außen vor. Verfügbar sind das
 genehmigte Konto, Wissen/Kontext, Guardrails, Planung und Systemerinnerungen;
 Web, Sandbox, ausführbare Skills, Speicherschreibzugriffe und Delegation sind
@@ -1169,7 +1174,7 @@ zeigt, was _dieser Agent_ getan hat, die Arbeit seiner Delegates eingeschlossen:
 | `GET /runs` | Runs, die jemand gestartet hat. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Die eigene Historie eines Agents, delegierte Runs eingeschlossen, denn die Zeilen eines Delegates sind der einzige Datensatz darüber, was er selbst getan hat. Das fragt `?agent=` in **Aktivität**, mit `include_background=false`, bis die Arbeit der Plattform eingeblendet ist |
 | `GET /runs?parent_run_id=<id>` | Was dieser Run delegiert hat — die Abfrage, für die `agent_runs_parent_run_id_idx` existiert. Hat Vorrang vor `include_delegations` |
-| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer darauf. `background_left_out` nennt die Zahl der ausgelassenen Runs, ihre Kosten und wie viele von ihnen sich nicht vollständig bepreisen ließen. Ohne den Parameter enthält die Liste sie, und das Feld ist null |
+| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Arbeit der Plattform](#what-the-dashboards-aggregates-show). Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer darauf. `background_left_out` nennt die Zahl der ausgelassenen Runs, ihre Kosten und wie viele von ihnen sich nicht vollständig bepreisen ließen. Ohne den Parameter enthält die Liste sie, und das Feld ist null |
 | `GET /runs/<id>` | Ein Run, delegiert oder nicht. Wo ein Link aus einem Transkript landet |
 | `GET /runs/<id>/transcript` | Die Turns dieses Runs, der Reihe nach - was eine Run-Detailansicht als Schritte rendert. Autorisiert, nicht besessen (unten) |
 
@@ -1229,22 +1234,36 @@ Ankunft auf einem Channel erfinden, den jemand einmal benutzt hat.
 ein Chat, ein API-Aufruf oder eine Kanalnachricht, aber auch eine Routine, eine
 Beobachtung, eine Tabellenspalte, ein Workflow-Schritt oder die automatische Antwort
 eines Agents in einem Kanal. Zwei Arten von Runs fehlen in den Zahlen zu Runs, Latenz
-und Personen. Evals messen einen Agent, und einen Workflow-Schritt an seinen Fällen
-auszuprobieren misst diesen Schritt. Die Hintergrundarbeit der Plattform kümmert
-sich ungefragt um Menschen: Sie bereitet nächtliche Vorschläge vor, räumt ihr Gedächtnis
-auf, bietet Folgefragen an und entscheidet, ob ein Kanal eine Antwort will.
+und Personen:
 
-Beide kosten trotzdem Geld, deshalb nennt `cost` jeden Teil: `model_usd` für die
-Arbeit der Agents, `eval_usd`, `authoring_usd`, `background_usd` für die
-Hintergrundarbeit der Plattform und `ingestion_usd`. Zusammen ergeben sie
-`period_usd`. `previous_period_usd` ist dieselbe Summe für das Fenster davor.
+- **Evals** messen einen Agent, und einen Workflow-Schritt an seinen Fällen
+  auszuprobieren misst diesen Schritt.
+- Die **Arbeit der Plattform** ist, was die Plattform ungefragt für Menschen tut: Sie
+  bereitet nächtliche Vorschläge vor, räumt ihr Gedächtnis auf, bietet Folgefragen an und
+  entscheidet, ob ein Kanal eine Antwort will. Auch die Prüfung einer
+  [Beobachtung](#proactive-work), die nichts gefunden hat, gehört dazu.
 
-**Auch ein Agent wird nach seiner eigenen Arbeit beurteilt.** Die Hintergrundarbeit der
-Plattform ändert weder seinen Status in der Chat-Seitenleiste noch, wann er zuletzt aktiv
-war. Schlägt sie fehl, braucht der Agent deshalb keine Aufmerksamkeit, und
-[Verbessern](authoring.md#what-it-reads) liest den Fehler nicht. Auch Schätzungen aus den
-letzten Runs eines Agents lassen sie weg. Die einzige Ausnahme ist ein Run, der auf die
-Entscheidung eines Menschen wartet: Er ist immer sichtbar, egal, was ihn gestartet hat.
+Eine Prüfung hat nichts gefunden, wenn sie ihre Quelle gelesen, vollständig geantwortet
+und keinen neuen Fund festgehalten hat. Eine Prüfung, die fehlschlug, nur teilweise
+antwortete, ihren Bericht nicht zustellen konnte oder einen Schritt einem Menschen
+überließ, bleibt Arbeit des Agents. Das gilt auch für jede Prüfung einer Beobachtung, die
+jedes Mal berichtet. Prüfungen aus der Zeit vor dieser Unterscheidung sind nicht markiert.
+Sie zählen als Arbeit des Agents, außer denen, die auf den Versionen 1.15 bis 1.49 liefen:
+Diese zählen als Arbeit der Plattform.
+
+Beides kostet trotzdem Geld, deshalb nennt `cost` jeden Teil: `model_usd` für die
+Arbeit der Agents, `eval_usd`, `authoring_usd`, `background_usd` für die Arbeit der
+Plattform und `ingestion_usd`. Zusammen ergeben sie `period_usd`. `previous_period_usd`
+ist dieselbe Summe für das Fenster davor.
+
+**Auch ein Agent wird nach seiner eigenen Arbeit beurteilt.** Die Arbeit der Plattform
+ändert weder seinen Status in der Chat-Seitenleiste noch, wann er zuletzt aktiv war. Die
+Prüfung einer Beobachtung ist dort allerdings zu sehen, solange sie läuft, denn erst am
+Ende steht fest, ob sie etwas gefunden hat. Schlägt die Arbeit der Plattform fehl, braucht
+der Agent deshalb keine Aufmerksamkeit, und [Verbessern](authoring.md#what-it-reads) liest
+den Fehler nicht. Auch Schätzungen aus den letzten Runs eines Agents lassen sie weg. Die
+einzige Ausnahme ist ein Run, der auf die Entscheidung eines Menschen wartet: Er ist immer
+sichtbar, egal, was ihn gestartet hat.
 
 **Eine Person gilt als aktiv, wenn sie selbst einen Agent benutzt hat**: mit einem
 Chat, einer Kanalnachricht, einem API-Aufruf oder einem Workflow, den sie gestartet
@@ -1252,8 +1271,10 @@ hat. Eine Routine, eine Beobachtung, eine Tabellenspalte oder ein ausgelöster W
 läuft im Namen der Person, während sie weg ist. Das erhöht ihr `cost_usd`, aber nicht
 `active_users`, ihre `runs` oder ihr `last_run_at`. Ein Workflow, den ein anderer
 Workflow aufgerufen hat, gilt nicht als von einer Person gestartet. Dasselbe gilt für
-einen älteren Workflow-Run, dessen Historie schon gelöscht war, als diese
-Unterscheidung dazukam.
+einen Run, den ein Agent an einen anderen delegiert hat, und für einen älteren
+Workflow-Run, dessen Historie schon gelöscht war, als diese Unterscheidung dazukam.
+`GET /runs?source=person` liefert genau die Runs, die zählen. So öffnet eine Karte zu
+einer Person die Runs, die sie gezählt hat.
 
 `?group_by=user` nennt auch das `background_usd` jeder Person, das hier zu ihrem
 `cost_usd` hinzukommt. Wer Geld gekostet hat, ohne einen Agent zu benutzen, steht am
@@ -1268,8 +1289,12 @@ gefragt:
 
 | Frage | Child-Zeilen |
 | --- | --- |
-| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet an, ihn zu archivieren. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
+| `by_agent` — die Adoption-Karte | **eingeschlossen**, außer auf einer Karte zu einer Person, denn sie hat diese Runs nicht gestartet. Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte nennt einen veröffentlichten Agent ohne Zeile ungenutzt. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
 | `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
+
+Einen Agent aus `agents_on_duty` nennt diese Karte nie ungenutzt: Auf ihm läuft die aktive
+Beobachtung einer Person, oder es ist **AgenticOS**, unter dem die Plattform ihre eigene
+Arbeit festhält.
 
 Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
 summieren sich weiterhin auf `total_runs`, und sein Segment `awaiting_approval`
@@ -1428,8 +1453,8 @@ anonym.
 | Parameter |  |
 | --- | --- |
 | `status` | Durch Kommas getrennt. `?status=failed,budget_exceeded` ist die Zeig-mir-die-Probleme-Abfrage, und die beiden sind genau deshalb getrennte Status, damit nach dem einen zu fragen nicht heißt, nach dem anderen zu fragen |
-| `surface` | Woher der Run kam |
-| `source` | `evaluation`: die Agents der Organisation, die Evals beantworten, und ein Workflow-Schritt, der [an seinen Fällen ausprobiert wird](workflows.md#evals-for-a-model-step). `system`: die eigenen Agents der Plattform, etwa der Bewerter. `conversation`: alles Übrige, auch Routinen, Workflows und Tabellen, aber ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show), selbst wenn sie auf die Entscheidung eines Menschen wartet. Kein Wert listet diese Arbeit auf: Lassen Sie `source` weg, um sie zu sehen |
+| `surface` | Woher der Run kam. Die Oberfläche `proactive` erfasst drei Arten von Arbeit, und jede lässt sich einzeln abfragen: `watch_check`, `channel_reply` oder `platform_work`. `surface_name` sagt, welche davon ein Run ist, und nennt bei jedem anderen Run seine Oberfläche |
+| `source` | `conversation`: worum Agents gebeten wurden, auch Routinen, Workflows und Tabellen, aber weder Evals noch die [Arbeit der Plattform](#what-the-dashboards-aggregates-show). `person`: nur der Teil, den Personen selbst gestartet haben, also ohne Routinen, Beobachtungen, delegierte Runs und Besucher eines Widgets. `evaluation`: die Agents der Organisation, die Evals beantworten, und ein Workflow-Schritt, der [an seinen Fällen ausprobiert wird](workflows.md#evals-for-a-model-step). `system`: die eigenen Agents der Plattform, etwa der Bewerter. `platform_work`: was `include_background=false` auslässt, und auch solche Arbeit, die auf die Entscheidung eines Menschen wartet |
 | `user_id` | Als wer der Run lief, was nicht immer der ist, der gefragt hat — die Runs eines Widgets tragen die Identität des Widget-Besitzers, weil der Besucher anonym ist |
 | `model_label` | Das Modell **so, wie der Run es festgehalten hat**, exakt verglichen. Nicht über den Modellkatalog aufgelöst: Die Spalte ist das, was geantwortet hat, und ein Profil, aus dem es kam, kann seither umbenannt oder gelöscht worden sein. Die Modellkarte des Dashboards zählt dieselben Zeichenketten, sodass „die Runs hinter diesem Balken" auf beiden Bildschirmen eine Menge ist |
 | `started_from`, `started_to` | An beiden Enden einschließlich, denn ein Bereichswähler übergibt ganze Tage |
@@ -1467,6 +1492,14 @@ waren sie lokaler State, sodass die p95-Zahl die einzige Zahl auf dem Dashboard
 war, die die Runs dahinter erreichen konnte, und drei Karten überhaupt keinen
 Link trugen — es gab nichts Ehrliches, worauf man sie hätte zeigen lassen können.
 
+Eine Karte zu einer Person übergibt mit `person=<id>&source=person`, weil sie nur zählt,
+was diese Person selbst gestartet hat. Eine Karte zu einem Agent übergibt mit
+`agent=<id>`. Das öffnet die ganze Historie des Agents, deshalb stehen dort auch Runs, die
+andere Agents an ihn delegiert haben, obwohl die Karte sie nicht zählt. `status=attention`
+ist die Liste der Karte **Letzte Fehlschläge** (Recent failures): die Runs, die
+fehlschlugen oder gestoppt wurden, und die Teilantworten. Das ist eine Wahl der Seite,
+fragen Sie die API also mit `status` und `partial=true`.
+
 **Einschließlich dessen, welcher Tab offen ist.** `?tab=approvals` und
 `?tab=spend` öffnen die Queue und den Kostenbildschirm; die Run-Historie ist die
 Voreinstellung und wird nie geschrieben. Neben `?tab=spend` sagt `?by=provider`,
@@ -1490,8 +1523,9 @@ Leiste lebendig blieb, während der Inhalt jedes Tabs verborgen war.
 
 **Und ob die Arbeit der Plattform zu sehen ist.** In der Run-Historie nimmt
 `?background=show` die [Arbeit der Plattform](#what-the-dashboards-aggregates-show) in
-die Liste auf, `?background=hide` lässt sie aus. Ohne den Parameter fehlt sie, außer bei
-`?surface=proactive` und `?surface=follow_ups`: Unter diesen Oberflächen wird sie erfasst.
+die Liste auf, `?background=hide` lässt sie aus. Ohne den Parameter fehlt sie, außer wenn
+ein Filter sie verlangt: `?source=platform_work`, `?surface=follow_ups` oder
+`?surface=watch_check`, das jede Prüfung einer Beobachtung zeigt.
 
 **Die Dauer wird in SQL berechnet, über die ganze eingeengte Menge.**
 
@@ -1643,7 +1677,7 @@ Fragen, die die Listen-Routen nicht beantworten müssen:
   Tabellensumme überlebt. Ein Run, dessen einziges Modell unbepreist war,
   exportiert seine echten `cost_usd` von `0` neben `cost_is_partial=true` — nie
   eine nackte `0`, die ein Leser für kostenlos hält.
-- **Teilantworten.** Die Run-Filter nehmen `partial`, bei `GET /runs` wie bei `GET /runs/export`. `partial=true` fügt abgeschlossene Runs hinzu, deren Antwort nur teilweise ist — oder liefert ohne `status` nur diese. `partial=false` lässt sie weg. Der Export hat eine Spalte `partial_reason`, die letzte, leer bei einem Run mit vollständiger Antwort.
+- **Teilantworten.** Die Run-Filter nehmen `partial`, bei `GET /runs` wie bei `GET /runs/export`. `partial=true` fügt abgeschlossene Runs hinzu, deren Antwort nur teilweise ist — oder liefert ohne `status` nur diese. `partial=false` lässt sie weg. Der Export hat eine Spalte `partial_reason`, leer bei einem Run mit vollständiger Antwort.
 - **Delegierte Runs.** Der Run-Export nimmt voreingestellt nur Zeilen der obersten
   Ebene, genau wie die Liste, sodass die Summe von `cost_usd` die Rechnung ergibt
   und nicht das Doppelte. Die Haltung steht in der Datei und nicht nur hier: Jede
@@ -1652,10 +1686,12 @@ Fragen, die die Listen-Routen nicht beantworten müssen:
   `include_delegations` entscheidet, sehen kann, welche Zeilen bei einer
   Gesamtsumme doppelt zählen würden.
 - **Arbeit der Plattform.** Mit `include_background=false` lässt die Datei die
-  [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show) aus, ihre
+  [Arbeit der Plattform](#what-the-dashboards-aggregates-show) aus, ihre
   Kosten ergeben also weniger als die Rechnung. Das sagt ihr Name:
   `runs_without_platform_work_export_<time>.csv`. **CSV exportieren** in der Aktivität
-  liefert diese Datei, solange die Liste die Arbeit der Plattform weglässt.
+  liefert diese Datei, solange die Liste die Arbeit der Plattform weglässt. Die letzten
+  beiden Spalten, `surface_name` und `found_nothing`, sagen, was jeder Run war und welche
+  Prüfungen einer Beobachtung nichts gefunden haben.
 - **Personenbezogene Daten.** Jeder Export liefert genau die Identität, die sein
   Tab ohnehin zeigt. Die Run-Tabelle zeigt eine `user_id` und keinen Namen, also
   liefert der Run-Export allein die Id — eine CSV, wer was ausgeführt hat, mit
@@ -2953,8 +2989,8 @@ dieselbe Arithmetik, mit der das Cap durchgesetzt wird, Ingestion eingeschlossen
 und delegierte Runs einmal gezählt. Ein Bericht, dessen Summe dem Limit
 widerspricht, das die Plattform durchsetzt, ist schlimmer als kein Bericht, denn
 beide Zahlen sehen maßgeblich aus. Runs und Agenten zählt er so, wie das Dashboard sie
-zählt: Eval-Runs, delegierte Runs und die Hintergrundarbeit der Plattform stecken also
-im Betrag, aber nicht in der Zahl der Runs.
+zählt: Eval-Runs, delegierte Runs und die Arbeit der Plattform stecken also im Betrag,
+aber nicht in der Zahl der Runs.
 
 Das Senden blockiert nie und löst nie in den Aufrufer hinein aus: Ein Run, der
 bereits geendet hat, darf nicht noch einmal scheitern, weil SMTP ausgefallen war.
@@ -3428,10 +3464,13 @@ Der Tagesteil des Briefings, wenn Daily briefing & suggestions an ist, wird
 ebenfalls ohne Modellaufruf in der Datenbank gezählt: Runs nach ihrem Ende,
 offene Freigaben und Fragen, Runs, die Aufrufe für eine Person hinterlassen
 haben (`agent_runs.held_back_calls`), und aktuelle Einträge, die ein Agent im
-eigenen Gedächtnis der Person gespeichert hat. Ein solcher Run lief ohne den
-Schritt weiter, daher nennt ihn das Briefing bei der Nacht als ausgelassenen
-Schritt, nicht unter dem, was auf die Person wartet: Es gibt nichts freizugeben. Er sieht höchstens einmal in 20
-Stunden nach, ab der Zeit in `organization_members.briefed_at`.
+eigenen Gedächtnis der Person gespeichert hat. Die Prüfung einer Beobachtung, die
+nichts gefunden hat, zählt nicht mit.
+
+Ein Run, der einen Aufruf für eine Person hinterlassen hat, lief ohne den Schritt
+weiter, daher nennt ihn das Briefing bei der Nacht als ausgelassenen Schritt, nicht
+unter dem, was auf die Person wartet: Es gibt nichts freizugeben. Das Briefing sieht
+höchstens einmal in 20 Stunden nach, ab der Zeit in `organization_members.briefed_at`.
 
 
 Integrierte Google-, Microsoft-, Slack- und IMAP-Verbindungen funktionieren auch hier. [Integrierte Integrationen](integrations.md) beschreibt Einrichtung, Kontowahl, Capabilities, Workflow-Operationen, Wissenssynchronisierung und dauerhafte Änderungscursor.

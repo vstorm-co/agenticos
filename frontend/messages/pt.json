@@ -4094,7 +4094,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proativo",
           "table": "Tabela",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -6189,7 +6188,7 @@
       },
       "activity-runs": {
         "title": "Histórico de execuções",
-        "body": "Quem executou qual agente, quanto custou e como terminou. O que a plataforma faz pelas pessoas por conta própria fica oculto até você mostrar. Filtre a lista, ou abra uma execução para ver a conversa inteira e as ferramentas chamadas."
+        "body": "Quem executou qual agente, quanto custou e como terminou. O que a plataforma faz pelas pessoas por conta própria fica oculto até você mostrar, assim como as verificações de monitoramento sem novidades. Filtre a lista, ou abra uma execução para ver a conversa inteira e as ferramentas chamadas."
       },
       "activity-spend": {
         "title": "Para onde foi o dinheiro",
@@ -9802,14 +9801,15 @@
       "openTheRunItCame": "Abrir a execução de origem",
       "openTheTraceInLogfire": "Abrir o trace no Logfire",
       "peopleNotListed": "{count, plural, =1 {Mais 1 pessoa não aparece na lista} other {Mais # pessoas não aparecem na lista}}",
+      "nothingNew": "Sem novidades",
       "platformWork": "Trabalho da plataforma",
-      "platformWorkHint": "O trabalho da plataforma é contado à parte do custo. É o que a plataforma faz pelas pessoas por conta própria, como preparar sugestões noturnas, organizar a memória delas e propor próximas perguntas.",
+      "platformWorkHint": "O trabalho da plataforma é contado à parte do custo. É o que a plataforma faz pelas pessoas por conta própria, como preparar sugestões noturnas, organizar a memória delas e propor próximas perguntas. As verificações de monitoramento sem novidades também fazem parte dele.",
       "platformWorkInMonth": "O valor do mês abaixo do nome de um agente inclui o trabalho da plataforma, porque o orçamento mensal dele também o conta.",
-      "platformWorkLeftOutCount": "O trabalho da plataforma está oculto: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>",
-      "platformWorkLeftOut": "O trabalho da plataforma está oculto. <toggle>Mostrar</toggle>",
-      "platformWorkIncluded": "O trabalho da plataforma está incluído. <toggle>Ocultar</toggle>",
+      "platformWorkLeftOutCount": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>",
+      "platformWorkLeftOut": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos. <toggle>Mostrar</toggle>",
+      "platformWorkIncluded": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão incluídos. <toggle>Ocultar</toggle>",
       "onlyPlatformWork": "Aqui só há trabalho da plataforma",
-      "onlyPlatformWorkHint": "Esta lista oculta o que a plataforma faz pelas pessoas por conta própria, e nada mais corresponde.",
+      "onlyPlatformWorkHint": "Esta lista oculta as verificações de monitoramento sem novidades e o que a plataforma faz pelas pessoas por conta própria. Nada mais corresponde.",
       "showPlatformWork": "Mostrar trabalho da plataforma",
       "overRunsInWindow": "Com base em {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período, sem o trabalho da plataforma.",
       "perPersonDisclosure": "Criadores e operadores também veem esta lista, não só proprietários e administradores.",
@@ -9823,6 +9823,7 @@
       "personFilter": "Filtrar por pessoa",
       "previousRun": "Execução anterior",
       "problemsOnly": "Problemas",
+      "problemsAndPartial": "Problemas e respostas parciais",
       "partialOnly": "Respostas parciais",
       "wholeOnly": "Concluídas por completo",
       "providerColumn": "Provedor",
@@ -9982,7 +9983,8 @@
       "stepApprovalLength": "{count, number} de {max, number} caracteres",
       "stepApprovalNotYours": "Somente as pessoas nomeadas nesta etapa podem decidir.",
       "stepApprovalEdited": "Editado",
-      "surfaceProactive": "Proativo",
+      "surfaceWatchCheck": "Verificação de monitoramento",
+      "surfaceChannelReply": "Resposta no canal",
       "surfaceTable": "Tabela",
       "standaloneRequest": "Requisição ao modelo",
       "standaloneResponse": "Resposta do modelo",
@@ -9999,6 +10001,7 @@
       "sourceFilter": "Filtrar por origem",
       "anySource": "Qualquer origem",
       "sourceConversations": "Trabalho dos agentes",
+      "sourcePerson": "Iniciadas por uma pessoa",
       "sourceEvaluation": "Melhoria e avaliações",
       "sourceSystem": "Agentes do sistema",
       "source": {
@@ -32966,8 +32969,6 @@
     "recentEmpty": "Nada foi executado sozinho ainda",
     "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
     "routineRun": "Execução de rotina",
-    "watchRun": "Verificação de monitoramento",
-    "channelReply": "Resposta no canal",
     "issue": {
       "routineStopped": "{name} parou sozinha após falhas repetidas",
       "routineSetup": "{name} precisa ser configurada antes de executar",

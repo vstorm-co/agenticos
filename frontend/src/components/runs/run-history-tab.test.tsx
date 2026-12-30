@@ -83,6 +83,7 @@ function aRun(): AgentRun {
     agent_version_id: "version-1",
     user_id: "user-1",
     surface: "web",
+    surface_name: "web",
     status: "completed",
     model_label: "openai · gpt-5",
     input_tokens: 1000,
@@ -275,6 +276,18 @@ describe("run history controls", () => {
     });
   });
 
+  it("lists the problems and the partial answers in one choice", async () => {
+    renderTab();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Problems and partial answers" }));
+
+    expect(lastOptions()).toMatchObject({
+      statuses: ["failed", "budget_exceeded", "loop_stopped"],
+      partial: true,
+    });
+  });
+
   it("lists the partial answers alone, and the completions without them", async () => {
     renderTab();
 
@@ -290,7 +303,7 @@ describe("run history controls", () => {
 
   it("names the judge on its grading runs, which other agent lists leave out", () => {
     useRunsMock.mockReturnValue({
-      runs: [{ ...aRun(), agent_id: "judge-1", surface: "eval" }],
+      runs: [{ ...aRun(), agent_id: "judge-1", surface: "eval", surface_name: "eval" }],
       total: 1,
       isLoading: false,
       error: null,
@@ -300,13 +313,15 @@ describe("run history controls", () => {
     expect(screen.getAllByText("Eval judge").length).toBeGreaterThan(0);
   });
 
-  it("narrows to agent work, to Improve and evals, or to system agents", async () => {
+  it("narrows to the work of one source", async () => {
     renderTab();
 
     for (const [option, source] of [
       ["Agent work", "conversation"],
+      ["Started by a person", "person"],
       ["Improve and evals", "evaluation"],
       ["System agents", "system"],
+      ["Platform work", "platform_work"],
     ]) {
       await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
       await userEvent.click(screen.getByRole("option", { name: option }));

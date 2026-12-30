@@ -167,6 +167,7 @@ test.describe("Dashboard", () => {
       by_agent: agents
         .slice(0, 5)
         .map((agent, index) => ({ agent_id: agent.id, name: agent.name, runs: 104 - index * 15 })),
+      agents_on_duty: null,
       cost: {
         period_usd: "71.93",
         previous_period_usd: "138.32",

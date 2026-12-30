@@ -11,6 +11,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
@@ -198,6 +199,7 @@ export function RunTable({
             <div className="flex flex-wrap items-center gap-1.5">
               <RunStatusBadge status={run.status} />
               <PartialBadge reason={run.partial_reason} status={run.status} />
+              <NothingNewBadge foundNothing={run.found_nothing} />
               {/* The reason this list is worth reading top to bottom: an
                 answer somebody said was wrong. A marker, not a count -
                 the row links to the detail where the comment is read. */}
@@ -236,8 +238,8 @@ export function RunTable({
                 </p>
               )}
               <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                <SurfaceIcon surface={run.surface} />
-                <span className="truncate">{surfaceLabel(run.surface, t)}</span>
+                <SurfaceIcon surface={run.surface_name} />
+                <span className="truncate">{surfaceLabel(run.surface_name, t)}</span>
                 <ModalityBadge modality={run.modality} />
               </span>
               {(agent || run.started_at !== null) && (
@@ -300,8 +302,8 @@ export function RunTable({
         return (
           <span className="text-muted-foreground block">
             <span className="flex items-center gap-1.5 whitespace-nowrap">
-              <SurfaceIcon surface={run.surface} />
-              {surfaceLabel(run.surface, t)}
+              <SurfaceIcon surface={run.surface_name} />
+              {surfaceLabel(run.surface_name, t)}
               <ModalityBadge modality={run.modality} />
             </span>
             <RunSourceTag run={run} />

@@ -69,6 +69,10 @@ describe("what Activity asks the server", () => {
     expect(asked("problems")).toMatchObject({ status: "failed,budget_exceeded,loop_stopped" });
     expect(asked("partial")).toMatchObject({ partial: "true" });
     expect(asked("whole")).toMatchObject({ status: "completed", partial: "false" });
+    expect(asked("attention")).toMatchObject({
+      status: "failed,budget_exceeded,loop_stopped",
+      partial: "true",
+    });
   });
 
   it("asks for only the test runs as readily as for none of them", () => {

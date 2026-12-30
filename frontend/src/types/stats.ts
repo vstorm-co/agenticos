@@ -44,6 +44,8 @@ export interface Timeline {
 
 export interface SurfaceCount {
   surface: string;
+  /** What the runs are called, as on a run. */
+  surface_name: string;
   runs: number;
 }
 
@@ -149,6 +151,11 @@ export interface UsageStats {
   timeline: Timeline | null;
   by_surface: SurfaceCount[] | null;
   by_agent: AgentCount[] | null;
+  /**
+   * For the whole organization only: agents in use whether or not a run of theirs is
+   * counted, because somebody's watch runs on them or the platform works under their name.
+   */
+  agents_on_duty: string[] | null;
   by_status: StatusCount[] | null;
   /**
    * Of the runs counted `completed`, those whose answer is only part of what was
@@ -205,6 +212,8 @@ export interface RatingsSummary {
 
 export interface SurfaceRatings {
   surface: string;
+  /** What the rated runs are called, as on a run. */
+  surface_name: string;
   likes: number;
   dislikes: number;
 }

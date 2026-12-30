@@ -120,8 +120,10 @@ async def test_a_tried_case_is_measured_and_test_step_is_its_persons_own_use(
     assert [person.runs for person in people.rows] == [1]
     assert by_source == {
         RunSource.CONVERSATION: 1,
+        RunSource.PERSON: 1,
         RunSource.EVALUATION: 1,
         RunSource.SYSTEM: 0,
+        RunSource.PLATFORM_WORK: 0,
     }
 
 

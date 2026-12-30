@@ -361,12 +361,15 @@ async def _by_surface(
     """Likes and dislikes per surface the rated answer was given on (#2084).
 
     Read off the run that produced the message; an answer with no run - a
-    console turn from before runs were recorded - counts as the web chat.
+    console turn from before runs were recorded - counts as the web chat. The two
+    kinds of answer on the `proactive` surface are apart, as `AgentRun.surface_name`.
     """
     surface = func.coalesce(AgentRun.surface, RunSurface.WEB.value)
+    name = case((AgentRun.id.is_(None), RunSurface.WEB.value), else_=AgentRun.surface_name)
     query = (
         select(
             surface.label("surface"),
+            name.label("surface_name"),
             func.sum(case((MessageRating.rating == 1, 1), else_=0)).label("likes"),
             func.sum(case((MessageRating.rating == -1, 1), else_=0)).label("dislikes"),
         )
@@ -375,9 +378,14 @@ async def _by_surface(
     )
     if scoped:
         query = query.join(Conversation, Conversation.id == Message.conversation_id)
-    query = query.where(*conditions).group_by(surface).order_by(surface)
+    query = query.where(*conditions).group_by(surface, name).order_by(name)
     return [
-        {"surface": row.surface, "likes": row.likes or 0, "dislikes": row.dislikes or 0}
+        {
+            "surface": row.surface,
+            "surface_name": row.surface_name,
+            "likes": row.likes or 0,
+            "dislikes": row.dislikes or 0,
+        }
         for row in await db.execute(query)
     ]
 

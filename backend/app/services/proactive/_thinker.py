@@ -51,6 +51,7 @@ from app.agents.manifest import RecordingModel, RunRecorder, as_payload, fit
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
+from app.db.models.agent import STARTER_SLUG
 from app.db.models.agent import Agent as AgentRow
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import Organization
@@ -74,11 +75,6 @@ from app.services.spend import (
 )
 
 logger = logging.getLogger(__name__)
-
-STARTER_SLUG = "agenticos"
-"""The starter agent used to attribute background runs, never to select their model.
-
-`facade._STARTER_SLUG` repeats it; `test_proactive` holds the two equal."""
 
 # One request, and a second for the structured output's retry: there are no tools.
 _LIMITS = UsageLimits(request_limit=2)

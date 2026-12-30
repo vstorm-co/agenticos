@@ -6,10 +6,10 @@ eight half-loaded answers drifting apart. Every block is a slice of the same
 set of runs, which is what keeps the numbers mutually consistent - the status
 counts sum to `total_runs` because they are the same rows counted twice.
 
-The set is the work agents did: evals measure an agent and the platform's own
-background work looks after people, so neither is a run here and each has its own
-part of `cost`. Narrowed to one person, the counts hold the runs they made and the
-cost everything agents did in their name, their routines and watches included.
+The set is the work agents did: evals measure an agent and platform work is what
+nobody uses, so neither is a run here and each has its own part of `cost`. Narrowed
+to one person, the counts hold the runs they made and the cost everything agents did
+in their name, their routines and watches included.
 
 That set is **top-level runs only**: a delegated run's tokens are already
 inside its parent's row, so counting both would bill one run twice, and a
@@ -17,7 +17,8 @@ delegated row copies its parent's `user_id` and `surface`, so counting both
 would also invent a second person and a second arrival. `by_agent` is the one
 block that departs from this and says why on
 :func:`app.repositories.agent_run.runs_by_agent`; its bars can therefore
-exceed `total_runs`, and nothing sums them.
+exceed `total_runs`, and nothing sums them. Narrowed to one person it keeps to
+top-level runs too, because an agent and not they started a delegated one.
 """
 
 from datetime import date, datetime
@@ -81,6 +82,13 @@ class SurfaceCount(BaseSchema):
     """
 
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls these runs, as a run's own `surface_name`. The "
+            "`proactive` surface has one row for each name. `GET /runs?surface=` takes the "
+            "name, and with `source=conversation` it lists the runs behind a row"
+        )
+    )
     runs: int
 
 
@@ -180,9 +188,10 @@ class CostBlock(BaseSchema):
     agents, and the knowledge-gap classifier and drafter finding and filling what
     a knowledge base lacks: they run on the eval surface too, but are not
     measurement, so they are named apart from `eval_usd`. `background_usd` is what
-    the platform spent on its own to look after people: preparing nightly
-    suggestions, keeping their memory tidy, proposing follow-up questions and
-    deciding whether a watched channel wants an answer.
+    platform work cost: what the platform does on its own to look after people, such
+    as preparing nightly suggestions, keeping their memory tidy, proposing follow-up
+    questions and deciding whether a watched channel wants an answer, and a watch's
+    checks that found nothing.
 
     The calendar month-to-date figure still lives on `GET /spend`: it
     reconciles against an invoice and must not move with a period filter.
@@ -247,8 +256,8 @@ class PersonUsageRow(BaseSchema):
 
     `runs` and `last_run_at` are what the person did themselves. `cost_usd` is all
     the agent work in their name, routines, watches, table columns and workflows
-    included; `background_usd` is what the platform spent on its own for them, on top
-    of `cost_usd`.
+    included; `background_usd` is what platform work for them cost, on top of
+    `cost_usd`.
     Somebody with a cost and no use of their own has a row last, with no runs and
     no date.
 
@@ -317,6 +326,14 @@ class UsageStats(BaseSchema):
     timeline: Timeline | None = None
     by_surface: list[SurfaceCount] | None = None
     by_agent: list[AgentCount] | None = None
+    agents_on_duty: list[UUID] | None = Field(
+        default=None,
+        description=(
+            "`scope=org` only: agents that are in use whether or not `by_agent` holds a run "
+            "of theirs. Somebody's active watch runs on them, or the platform records its own "
+            "work under them, as it does under AgenticOS"
+        ),
+    )
     by_status: list[StatusCount] | None = None
     partial_runs: int | None = Field(
         default=None,

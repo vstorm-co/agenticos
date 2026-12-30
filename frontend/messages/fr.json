@@ -4010,7 +4010,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactif",
           "table": "Table",
           "zalo": "Zalo"
         },
@@ -5997,7 +5996,7 @@
       },
       "activity-runs": {
         "title": "Historique des runs",
-        "body": "Qui a exécuté quel agent, ce que cela a coûté et comment cela s’est terminé. Ce que la plateforme fait d’elle-même pour les personnes reste masqué tant que vous ne l’affichez pas. Filtrez la liste, ou ouvrez un run pour voir toute la conversation et les outils appelés."
+        "body": "Qui a exécuté quel agent, ce que cela a coûté et comment cela s’est terminé. Ce que la plateforme fait d’elle-même pour les personnes reste masqué tant que vous ne l’affichez pas, tout comme les vérifications de veille sans résultat. Filtrez la liste, ou ouvrez un run pour voir toute la conversation et les outils appelés."
       },
       "activity-spend": {
         "title": "Où est passé l’argent",
@@ -9460,14 +9459,15 @@
       "openTheRunItCame": "Ouvrir le run d’où il vient",
       "openTheTraceInLogfire": "Ouvrir la trace dans Logfire",
       "peopleNotListed": "{count, plural, =1 {1 autre personne n’est pas affichée} other {# autres personnes ne sont pas affichées}}",
+      "nothingNew": "Rien de nouveau",
       "platformWork": "Travail de la plateforme",
-      "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple préparer des suggestions nocturnes, mettre de l’ordre dans leur mémoire et proposer des questions de suivi.",
+      "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple préparer des suggestions nocturnes, mettre de l’ordre dans leur mémoire et proposer des questions de suivi. Les vérifications de veille sans résultat en font aussi partie.",
       "platformWorkInMonth": "Le montant du mois sous le nom d’un agent comprend le travail de la plateforme, car son budget mensuel le compte aussi.",
-      "platformWorkLeftOutCount": "Le travail de la plateforme est masqué : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>L’afficher</toggle>",
-      "platformWorkLeftOut": "Le travail de la plateforme est masqué. <toggle>L’afficher</toggle>",
-      "platformWorkIncluded": "Le travail de la plateforme est inclus. <toggle>Le masquer</toggle>",
+      "platformWorkLeftOutCount": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Les afficher</toggle>",
+      "platformWorkLeftOut": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués. <toggle>Les afficher</toggle>",
+      "platformWorkIncluded": "Le travail de la plateforme et les vérifications de veille sans résultat sont inclus. <toggle>Les masquer</toggle>",
       "onlyPlatformWork": "Il n’y a ici que du travail de la plateforme",
-      "onlyPlatformWorkHint": "Cette liste masque ce que la plateforme fait d’elle-même pour les personnes, et rien d’autre ne correspond.",
+      "onlyPlatformWorkHint": "Cette liste masque les vérifications de veille sans résultat et ce que la plateforme fait d’elle-même pour les personnes. Rien d’autre ne correspond.",
       "showPlatformWork": "Afficher le travail de la plateforme",
       "overRunsInWindow": "Sur {count, plural, =0 {aucun run} =1 {1 run} other {# runs}} dans cette période, sans le travail de la plateforme.",
       "perPersonDisclosure": "Concepteurs et opérateurs voient aussi cette liste, pas seulement propriétaires et administrateurs.",
@@ -9481,6 +9481,7 @@
       "personFilter": "Filtrer par personne",
       "previousRun": "Run précédent",
       "problemsOnly": "Problèmes",
+      "problemsAndPartial": "Problèmes et réponses partielles",
       "partialOnly": "Réponses partielles",
       "wholeOnly": "Terminées en entier",
       "providerColumn": "Provider",
@@ -9640,7 +9641,8 @@
       "stepApprovalLength": "{count, number} sur {max, number} caractères",
       "stepApprovalNotYours": "Seules les personnes que cette étape désigne peuvent en décider.",
       "stepApprovalEdited": "Modifié",
-      "surfaceProactive": "Proactif",
+      "surfaceWatchCheck": "Vérification de veille",
+      "surfaceChannelReply": "Réponse dans un canal",
       "surfaceTable": "Table",
       "standaloneRequest": "Requête au modèle",
       "standaloneResponse": "Réponse du modèle",
@@ -9657,6 +9659,7 @@
       "sourceFilter": "Filtrer par source",
       "anySource": "Toute source",
       "sourceConversations": "Travail des agents",
+      "sourcePerson": "Lancés par une personne",
       "sourceEvaluation": "Améliorer et évals",
       "sourceSystem": "Agents système",
       "source": {
@@ -31119,8 +31122,6 @@
     "recentEmpty": "Rien ne s'est encore exécuté seul",
     "recentEmptyHint": "Les exécutions des routines et des veilles de cet agent apparaissent ici.",
     "routineRun": "Exécution de routine",
-    "watchRun": "Vérification de veille",
-    "channelReply": "Réponse dans un canal",
     "issue": {
       "routineStopped": "{name} s'est arrêtée après des échecs répétés",
       "routineSetup": "{name} doit être configurée avant de pouvoir s'exécuter",

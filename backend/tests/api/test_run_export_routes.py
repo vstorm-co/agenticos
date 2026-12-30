@@ -129,6 +129,16 @@ class TestTheFiltersReachTheService:
         assert response.status_code == 200
         assert service.export_runs.await_args.kwargs["filters"].partial is expected
 
+    async def test_the_file_is_narrowed_in_the_words_the_list_is(self):
+        service = _service()
+        async with _client(OrgRoleName.OWNER.value, service) as client:
+            response = await client.get(
+                f"/api/v1/runs/export?{_RANGE}&surface=channel_reply&source=platform_work"
+            )
+        assert response.status_code == 200
+        filters = service.export_runs.await_args.kwargs["filters"]
+        assert (filters.surface, filters.source) == ("channel_reply", "platform_work")
+
     async def test_run_filters_arrive_as_named(self):
         service = _service()
         agent_id, version_id = uuid4(), uuid4()

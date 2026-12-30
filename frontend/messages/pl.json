@@ -4608,14 +4608,15 @@
       "openTheRunItCame": "Otwórz run, z którego pochodzi",
       "openTheTraceInLogfire": "Otwórz trace w Logfire",
       "peopleNotListed": "{count, plural, one {Na liście brakuje jeszcze # osoby} few {Na liście brakuje jeszcze # osób} many {Na liście brakuje jeszcze # osób} other {Na liście brakuje jeszcze # osoby}}",
+      "nothingNew": "Nic nowego",
       "platformWork": "Praca platformy",
-      "platformWorkHint": "Praca platformy jest liczona osobno od kosztu. To czynności, które platforma wykonuje dla ludzi sama, na przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania.",
+      "platformWorkHint": "Praca platformy jest liczona osobno od kosztu. To czynności, które platforma wykonuje dla ludzi sama, na przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania. Należą do niej też sprawdzenia obserwacji, które nic nie znalazły.",
       "platformWorkInMonth": "Kwota za miesiąc pod nazwą agenta obejmuje pracę platformy, bo jego miesięczny budżet też ją liczy.",
-      "platformWorkLeftOutCount": "Praca platformy jest pominięta: {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {amount}. <toggle>Pokaż ją</toggle>",
-      "platformWorkLeftOut": "Praca platformy jest pominięta. <toggle>Pokaż ją</toggle>",
-      "platformWorkIncluded": "Praca platformy jest uwzględniona. <toggle>Pomiń ją</toggle>",
+      "platformWorkLeftOutCount": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są pominięte: {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {amount}. <toggle>Pokaż je</toggle>",
+      "platformWorkLeftOut": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są pominięte. <toggle>Pokaż je</toggle>",
+      "platformWorkIncluded": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są uwzględnione. <toggle>Pomiń je</toggle>",
       "onlyPlatformWork": "Jest tu tylko praca platformy",
-      "onlyPlatformWorkHint": "Ta lista pomija to, co platforma robi dla ludzi sama, a nic innego nie pasuje.",
+      "onlyPlatformWorkHint": "Ta lista pomija to, co platforma robi dla ludzi sama, i sprawdzenia obserwacji, które nic nie znalazły. Nic innego nie pasuje.",
       "showPlatformWork": "Pokaż pracę platformy",
       "overRunsInWindow": "Z {count, plural, =0 {zera runów} one {1 runu} few {# runów} many {# runów} other {# runu}} w tym oknie, bez pracy platformy.",
       "perPersonDisclosure": "Tę listę widzą też builderzy i operatorzy, nie tylko właściciele i admini.",
@@ -4629,6 +4630,7 @@
       "personFilter": "Filtruj według osoby",
       "previousRun": "Poprzedni run",
       "problemsOnly": "Problemy",
+      "problemsAndPartial": "Problemy i odpowiedzi częściowe",
       "partialOnly": "Odpowiedzi częściowe",
       "wholeOnly": "Zakończone w całości",
       "providerColumn": "Provider",
@@ -4788,7 +4790,8 @@
       "stepApprovalLength": "{count, number} z {max, number} znaków",
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
-      "surfaceProactive": "Proaktywność",
+      "surfaceWatchCheck": "Sprawdzenie obserwacji",
+      "surfaceChannelReply": "Odpowiedź na kanale",
       "surfaceTable": "Tabela",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
@@ -4804,6 +4807,7 @@
       "sourceFilter": "Filtruj według pochodzenia",
       "anySource": "Dowolne pochodzenie",
       "sourceConversations": "Praca agentów",
+      "sourcePerson": "Uruchomione przez osobę",
       "sourceEvaluation": "Poprawianie i ewaluacje",
       "sourceSystem": "Agenci systemowi",
       "source": {
@@ -7113,7 +7117,6 @@
           "schedule": "Harmonogram",
           "workflow": "Workflow",
           "follow_ups": "Następne kroki",
-          "proactive": "Proaktywność",
           "table": "Tabela",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -8660,7 +8663,7 @@
       },
       "activity-runs": {
         "title": "Historia runów",
-        "body": "Kto uruchomił którego agenta, ile to kosztowało i jak się skończyło. To, co platforma robi dla ludzi sama, jest pominięte, dopóki tego nie pokażesz. Filtruj listę albo otwórz run, żeby zobaczyć całą rozmowę i wywołane narzędzia."
+        "body": "Kto uruchomił którego agenta, ile to kosztowało i jak się skończyło. To, co platforma robi dla ludzi sama, i sprawdzenia obserwacji, które nic nie znalazły, są pominięte, dopóki ich nie pokażesz. Filtruj listę albo otwórz run, żeby zobaczyć całą rozmowę i wywołane narzędzia."
       },
       "activity-spend": {
         "title": "Gdzie poszły pieniądze",
@@ -32849,8 +32852,6 @@
     "recentEmpty": "Nic jeszcze nie uruchomiło się samo",
     "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
     "routineRun": "Uruchomienie rutyny",
-    "watchRun": "Sprawdzenie obserwacji",
-    "channelReply": "Odpowiedź na kanale",
     "issue": {
       "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
       "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",

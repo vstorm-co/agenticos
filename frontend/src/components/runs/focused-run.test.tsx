@@ -60,6 +60,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: null,
     user_id: null,
     surface: "web",
+    surface_name: overrides.surface ?? "web",
     status: "completed",
     model_label: "claude-sonnet-4-5",
     provider: "anthropic",
@@ -479,6 +480,18 @@ describe("the header a run opens on", () => {
     await userEvent.click(screen.getByRole("button", { name: /run it came from/i }));
 
     expect(onFocusRun).toHaveBeenCalledWith("run-0");
+  });
+
+  it("says of a watch's check that it found nothing, and of no other run", () => {
+    serve({ run: run({ surface: "proactive", surface_name: "watch_check", found_nothing: true }) });
+    renderRun();
+    expect(screen.getByText("Watch check")).toBeVisible();
+    expect(screen.getByText("Nothing new")).toBeVisible();
+
+    cleanup();
+    serve({ run: run() });
+    renderRun();
+    expect(screen.queryByText("Nothing new")).toBeNull();
   });
 
   it("says what it does not know rather than inventing it", () => {

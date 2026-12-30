@@ -29,7 +29,9 @@ describe("SurfaceIcon", () => {
     "trigger",
     "eval",
     "follow_ups",
-    "proactive",
+    "watch_check",
+    "channel_reply",
+    "platform_work",
     "table",
   ])("draws a decorative mark for %s", (surface) => {
     const { container } = render(<SurfaceIcon surface={surface} />);

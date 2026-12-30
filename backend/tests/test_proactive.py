@@ -47,7 +47,7 @@ from app.services.proactive._nightly import (
     select_repeats,
 )
 from app.services.proactive._thinker import ProactiveThinker
-from app.services.proactive.facade import _STARTER_SLUG, ProactiveService, _its_time
+from app.services.proactive.facade import ProactiveService, _its_time
 from app.services.role_packs import PACKS, pack, routines_of
 from app.worker.jobs import BRIEF_PERSON, INSTALL_ROLE_PACK, THINK_FOR_PERSON, WELCOME_MEMBER
 
@@ -102,10 +102,6 @@ def _nobody_erased(monkeypatch: pytest.MonkeyPatch) -> None:
 def _no_limits_midway(monkeypatch: pytest.MonkeyPatch) -> None:
     """`TestTheLimitsMidway` covers the limits; every other run here is under none."""
     monkeypatch.setattr(ProactiveThinker, "_limits", AsyncMock(return_value=[]))
-
-
-def test_the_facade_and_the_thinker_name_the_same_starter_agent():
-    assert _STARTER_SLUG == _thinker.STARTER_SLUG
 
 
 class TestTheLimits:

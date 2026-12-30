@@ -24,6 +24,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: "version-1",
     user_id: "user-1",
     surface: "web",
+    surface_name: overrides.surface ?? "web",
     status: "completed",
     model_label: "openai · gpt-5",
     input_tokens: 1000,
@@ -69,6 +70,22 @@ describe("a completed run that wrapped up partway", () => {
     render(<RunTable runs={[run({ status: "failed", partial_reason: "goal_unmet" })]} />);
 
     expect(within(row()).queryByText("Partial")).toBeNull();
+  });
+});
+
+describe("a watch's check", () => {
+  it("says that it found nothing, beside its status", () => {
+    render(<RunTable runs={[run({ surface_name: "watch_check", found_nothing: true })]} />);
+
+    expect(within(row()).getAllByText("Watch check")).toHaveLength(2);
+    expect(within(row()).getByText("Nothing new")).toBeVisible();
+    expect(within(row()).getByText("Completed")).toBeVisible();
+  });
+
+  it("carries no mark when it found something", () => {
+    render(<RunTable runs={[run({ surface_name: "watch_check", found_nothing: false })]} />);
+
+    expect(within(row()).queryByText("Nothing new")).toBeNull();
   });
 });
 

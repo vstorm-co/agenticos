@@ -882,6 +882,7 @@ for (const platform of ["ios", "android"] as const) {
         agent_version_id: null,
         user_id: null,
         surface: "slack",
+        surface_name: "slack",
         status: "completed",
         model_label: null,
         provider: null,
@@ -950,7 +951,7 @@ for (const platform of ["ios", "android"] as const) {
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
           await expectContained(page);
           if (name.source === "^Runs") {
-            await expectTouchTarget(page.getByRole("button", { name: "Show it", exact: true }));
+            await expectTouchTarget(page.getByRole("button", { name: "Show them", exact: true }));
             const row = page.getByRole("row").filter({ hasText: request });
             await expect(
               row.getByText(request, { exact: true }).filter({ visible: true }),

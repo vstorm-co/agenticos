@@ -111,7 +111,7 @@ const USAGE = {
     step_seconds: 86400,
     buckets: [{ start: "2026-08-01T00:00:00Z", runs: 40, completed: 36, cost_usd: "1.00" }],
   },
-  by_surface: [{ surface: "web", runs: 40 }],
+  by_surface: [{ surface: "web", surface_name: "web", runs: 40 }],
   by_agent: [{ agent_id: "a1", name: "Support triage", runs: 40 }],
   by_status: [
     { status: "completed", runs: 36 },
