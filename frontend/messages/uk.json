@@ -2596,6 +2596,7 @@
       "approveUpdateRecord": "Змінити запис у {table}",
       "approveCorrectMemory": "Виправити «{before}» на «{after}»",
       "approveShareMemory": "Спільний доступ з {audience, select, organization {уся організація} other {проєкт}}: “{claim}”",
+      "approveUploadFile": "Надіслати {file} на {destination}",
       "approveUpsertRecord": "Створення або оновлення запису у {table}",
       "recordsChecking": "Перевірка запису",
       "recordsCreating": "Додавання запису",

@@ -1,5 +1,5 @@
 ---
-source_sha: "4d190f59c69d"
+source_sha: "7278c40e0583"
 ---
 
 # Governance { #governance }
@@ -2048,7 +2048,11 @@ Fünf Eigenschaften, die man kennen sollte:
   ändern ist. Was aufhört, ist ein Agent, dessen Betreiber um eine Freigabe bat,
   um die nie jemand gebeten wurde.
 - **Ein geparkter Aufruf kann nennen, wofür seine IDs stehen.** Ein Tool kann
-  seinen eigenen Aufruf beschreiben: die Schreibvorgänge in Tabellen nennen den Namen der Tabelle.
+  seinen eigenen Aufruf beschreiben: die Schreibvorgänge in Tabellen nennen den Namen der Tabelle,
+  und ein Upload mit HTTP files nennt den Namen der Datei und die Adresse, an die die
+  Einstellungen des Agents sie senden, etwa „Send report.pdf to
+  https://files.example.com/upload“. Die Nachricht in einer Chat-App und die Mitteilung der
+  Desktop-App nennen dasselbe.
   Ein Datensatz wird nie genannt, denn das Label eines Datensatzes ist der Text
   einer seiner Zellen, und die Freigabe bewahrt es auf. Die Namen werden als die
   Person des Runs aufgelöst, wenn der Aufruf parkt, sodass nichts genannt wird,

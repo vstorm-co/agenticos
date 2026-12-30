@@ -2623,6 +2623,7 @@
       "approveUpdateRecord": "Alterar um registro em {table}",
       "approveCorrectMemory": "Corrigir “{before}” para “{after}”",
       "approveShareMemory": "Compartilhar com {audience, select, organization {toda a organização} other {o projeto}}: “{claim}”",
+      "approveUploadFile": "Enviar {file} para {destination}",
       "approveUpsertRecord": "Criar ou atualizar um registro em {table}",
       "recordsChecking": "Verificando um registro",
       "recordsCreating": "Adicionando um registro",

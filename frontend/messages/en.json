@@ -2625,6 +2625,7 @@
       "approveUpdateRecord": "Change a record in {table}",
       "approveCorrectMemory": "Correct “{before}” to “{after}”",
       "approveShareMemory": "Share with {audience, select, organization {the whole organization} other {the project}}: “{claim}”",
+      "approveUploadFile": "Send {file} to {destination}",
       "approveUpsertRecord": "Create or update a record in {table}",
       "recordsChecking": "Checking for a record",
       "recordsCreating": "Adding a record",

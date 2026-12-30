@@ -2441,6 +2441,7 @@
       "approveUpdateRecord": "更改 {table} 中的一条记录",
       "approveCorrectMemory": "将“{before}”更正为“{after}”",
       "approveShareMemory": "分享给{audience, select, organization {整个组织} other {该项目}}：“{claim}”",
+      "approveUploadFile": "将 {file} 发送到 {destination}",
       "approveUpsertRecord": "创建或更新 {table} 中的一条记录",
       "recordsChecking": "正在检查记录",
       "recordsCreating": "正在添加记录",

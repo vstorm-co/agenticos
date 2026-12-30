@@ -2625,6 +2625,7 @@
       "approveUpdateRecord": "Modifică o înregistrare din {table}",
       "approveCorrectMemory": "Corectează „{before}” în „{after}”",
       "approveShareMemory": "Partajează cu {audience, select, organization {întreaga organizație} other {proiectul}}: „{claim}”",
+      "approveUploadFile": "Trimite {file} la {destination}",
       "approveUpsertRecord": "Creează sau actualizează o înregistrare în {table}",
       "recordsChecking": "Se caută o înregistrare",
       "recordsCreating": "Se adaugă o înregistrare",

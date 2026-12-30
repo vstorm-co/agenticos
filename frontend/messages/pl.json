@@ -1546,6 +1546,7 @@
       "approveUpdateRecord": "Zmień rekord w tabeli {table}",
       "approveCorrectMemory": "Popraw „{before}” na „{after}”",
       "approveShareMemory": "Udostępnij {audience, select, organization {całej organizacji} other {projektowi}}: „{claim}”",
+      "approveUploadFile": "Wyślij {file} na adres {destination}",
       "approveUpsertRecord": "Utwórz albo zaktualizuj rekord w tabeli {table}",
       "recordsChecking": "Sprawdzam, czy rekord istnieje",
       "recordsCreating": "Dodaję rekord",

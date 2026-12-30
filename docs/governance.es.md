@@ -1,5 +1,5 @@
 ---
-source_sha: "4d190f59c69d"
+source_sha: "7278c40e0583"
 ---
 
 # Governance { #governance }
@@ -1948,7 +1948,10 @@ Cinco propiedades que conviene conocer:
   aprobación que nunca se le estaba pidiendo a nadie.
 - **Una llamada aparcada puede nombrar lo que representan sus ids.** Una
   herramienta puede describir su propia llamada: las escrituras en tablas dan el
-  nombre de la tabla. Nunca
+  nombre de la tabla, y un envío con HTTP files da el nombre del archivo y la dirección a la
+  que lo mandan los ajustes del agent, como en "Send report.pdf to
+  https://files.example.com/upload". El mensaje en una app de chat y la notificación de la app
+  de escritorio dan lo mismo. Nunca
   se nombra un registro, porque la etiqueta de un registro es el texto de una de
   sus celdas, y la aprobación la conservaría. Los nombres se resuelven como la
   persona del run cuando la llamada se aparca, así que no se nombra nada que esa

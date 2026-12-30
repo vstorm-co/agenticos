@@ -2575,6 +2575,7 @@
       "approveUpdateRecord": "Modifier un enregistrement dans {table}",
       "approveCorrectMemory": "Corriger « {before} » en « {after} »",
       "approveShareMemory": "Partager avec {audience, select, organization {toute l’organisation} other {le projet}} : « {claim} »",
+      "approveUploadFile": "Envoyer {file} à {destination}",
       "approveUpsertRecord": "Créer ou mettre à jour un enregistrement dans {table}",
       "recordsChecking": "Recherche d’un enregistrement",
       "recordsCreating": "Ajout d’un enregistrement",

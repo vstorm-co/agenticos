@@ -2596,6 +2596,7 @@
       "approveUpdateRecord": "Thay đổi bản ghi trong {table}",
       "approveCorrectMemory": "Sửa “{before}” thành “{after}”",
       "approveShareMemory": "Chia sẻ với {audience, select, organization {toàn bộ tổ chức} other {dự án}}: “{claim}”",
+      "approveUploadFile": "Gửi {file} đến {destination}",
       "approveUpsertRecord": "Tạo hoặc cập nhật bản ghi trong {table}",
       "recordsChecking": "Đang kiểm tra bản ghi",
       "recordsCreating": "Đang thêm bản ghi",

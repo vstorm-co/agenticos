@@ -1,5 +1,5 @@
 ---
-source_sha: "4d190f59c69d"
+source_sha: "7278c40e0583"
 ---
 
 # Governance { #governance }
@@ -1932,7 +1932,10 @@ Pięć właściwości, które warto znać:
   z komunikatem mówiącym, co zmienić. Zatrzymuje się agent, którego operator
   poprosił o zatwierdzenie, o które nigdy nikogo nie proszono.
 - **Zaparkowane wywołanie może nazwać to, co oznaczają jego id.** Narzędzie może
-  opisać własne wywołanie: zapisy do tabel podają nazwę tabeli. Rekord nigdy nie jest nazywany, bo etykieta rekordu
+  opisać własne wywołanie: zapisy do tabel podają nazwę tabeli, a wysyłka z HTTP files podaje
+  nazwę pliku i adres, na który wysyłają go ustawienia agenta, na przykład „Send report.pdf to
+  https://files.example.com/upload”. Wiadomość w komunikatorze i powiadomienie aplikacji na
+  komputer podają to samo. Rekord nigdy nie jest nazywany, bo etykieta rekordu
   to tekst jednej z jego komórek, a zatwierdzenie by go przechowało. Nazwy są
   ustalane jako osoba runa w chwili parkowania wywołania, więc nie pojawia się nic,
   czego ta osoba nie może zobaczyć, i są zapisywane w zatwierdzeniu jako

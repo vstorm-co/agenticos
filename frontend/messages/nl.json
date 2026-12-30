@@ -2623,6 +2623,7 @@
       "approveUpdateRecord": "Een record wijzigen in {table}",
       "approveCorrectMemory": "“{before}” corrigeren naar “{after}”",
       "approveShareMemory": "Delen met {audience, select, organization {de hele organisatie} other {het project}}: “{claim}”",
+      "approveUploadFile": "{file} naar {destination} sturen",
       "approveUpsertRecord": "Een record aanmaken of bijwerken in {table}",
       "recordsChecking": "Controleren op een record",
       "recordsCreating": "Een record toevoegen",

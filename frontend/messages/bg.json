@@ -2625,6 +2625,7 @@
       "approveUpdateRecord": "Промяна на запис в {table}",
       "approveCorrectMemory": "Поправяне на \"{before}\" на \"{after}\"",
       "approveShareMemory": "Споделяне с {audience, select, organization {цялата организация} other {проекта}}: \"{claim}\"",
+      "approveUploadFile": "Изпрати {file} до {destination}",
       "approveUpsertRecord": "Създаване или обновяване на запис в {table}",
       "recordsChecking": "Проверява за запис",
       "recordsCreating": "Добавя запис",

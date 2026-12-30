@@ -2621,6 +2621,7 @@
       "approveUpdateRecord": "Einen Datensatz in {table} ändern",
       "approveCorrectMemory": "„{before}“ zu „{after}“ korrigieren",
       "approveShareMemory": "Mit {audience, select, organization {der ganzen Organisation} other {dem Projekt}} teilen: „{claim}“",
+      "approveUploadFile": "{file} an {destination} senden",
       "approveUpsertRecord": "Einen Datensatz in {table} anlegen oder aktualisieren",
       "recordsChecking": "Sucht nach einem Datensatz",
       "recordsCreating": "Fügt einen Datensatz hinzu",
