@@ -9825,7 +9825,7 @@
       "agentColumn": "Agent",
       "agentFilter": "Филтриране по agent",
       "agentsAreRunningWithout": "Заявките, които изискват вашето решение, ще се появят тук.",
-      "answered": "Отговориха",
+      "answered": "Потребителят отговори",
       "anyAgent": "Всички agent-и",
       "anyModel": "Всеки модел",
       "anyPerson": "Всеки човек",
@@ -9841,7 +9841,7 @@
       "argumentSchema": "Схема на аргументите",
       "askedBy": "Поискано от {name}",
       "askedUser": "Попита потребителя",
-      "askedUserBy": "Поискано от {name}",
+      "askedUserBy": "Въпрос от {name}",
       "attachedFiles": "{count, plural, =1 {1 прикачен файл} other {# прикачени файла}}",
       "byAgent": "По agent",
       "byKey": "По ключ",
@@ -10160,9 +10160,9 @@
       "inputSearchPolicy": "Най-много резултати на търсене: {count} · {strategy}",
       "inputAlwaysVisible": "Изключения, които винаги са видими",
       "inputNoExceptions": "Няма изключения, които винаги са видими.",
-      "inputPromptHint": "Изглед за четене на записаните блокове с инструкции и системни блокове. Отворете изгледа на източника, за да видите оригиналните им граници.",
+      "inputPromptHint": "Изглед за четене на записаните блокове с инструкции и системни блокове. Отворете изгледа \"Изходен код\", за да видите оригиналните им граници.",
       "inputRead": "Четене",
-      "inputSource": "Източник",
+      "inputSource": "Изходен код",
       "inputInstructions": "Инструкции",
       "inputSystemBlock": "Системен блок {index}",
       "inputLastRequest": "Последна заявка",
@@ -23449,7 +23449,7 @@
       },
       "ai_rewrite": {
         "name": "Обобщаване или превод",
-        "description": "Моделът обобщава, превежда или преписва текст."
+        "description": "Моделът обобщава, превежда или пренаписва текст."
       },
       "code_javascript_sandbox": {
         "name": "JavaScript в sandbox",

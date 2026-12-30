@@ -3701,7 +3701,7 @@
         "title": "Questo periodo in sintesi",
         "description": "Run, come sono finiti, quanto sono costati e quante persone li hanno usati.",
         "runs": "Run",
-        "completed": "Completate",
+        "completed": "Completati",
         "spend": "Spesa",
         "people": "Persone attive",
         "ofMembers": "{total, plural, =1 {di 1 membro} other {di # membri}}",
@@ -3922,7 +3922,7 @@
       },
       "outcomes": {
         "attention": "Da controllare in questo periodo: {count} su {total, plural, =1 {1 run} other {# run}}",
-        "completed": "completate",
+        "completed": "completati",
         "empty": {
           "description": "La ripartizione degli esiti compare con il primo run.",
           "title": "Nessun run in questo periodo"
@@ -3933,7 +3933,7 @@
           "completed": "Completato",
           "partial": "Risposta parziale",
           "failed": "Non riuscito",
-          "other": "In corso o annullate"
+          "other": "In corso o annullati"
         },
         "title": "Esiti",
         "description": "Come sono finiti i run: completati, falliti, oltre il budget, in attesa."
@@ -4361,8 +4361,8 @@
         },
         "count": {
           "running": "{count} in corso",
-          "completed": "{count} completate",
-          "failed": "{count} non riuscite",
+          "completed": "{count} completati",
+          "failed": "{count} non riusciti",
           "budget_exceeded": "{count} oltre il budget"
         }
       },
@@ -9610,7 +9610,7 @@
       "argumentSchema": "Schema degli argomenti",
       "askedBy": "Richiesto da {name}",
       "askedUser": "Chiesto all'utente",
-      "askedUserBy": "Richiesto da {name}",
+      "askedUserBy": "Chiesto da {name}",
       "attachedFiles": "{count, plural, =1 {1 file allegato} other {# file allegati}}",
       "byAgent": "Per agent",
       "byKey": "Per chiave",
@@ -9687,7 +9687,7 @@
       "overRunsInWindow": "Su {count, plural, =0 {nessun run} =1 {1 run} other {# run}} in questo intervallo.",
       "perPersonDisclosure": "Anche chi crea agent e gli operatori vedono questo elenco, non solo proprietari e amministratori.",
       "perRun": "Costo per run",
-      "perVersionCompleted": "completate",
+      "perVersionCompleted": "completati",
       "perVersionCostPerRun": "per run",
       "perVersionLatency": "p95",
       "personColumn": "Persona",
