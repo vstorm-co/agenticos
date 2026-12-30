@@ -17,17 +17,6 @@ Finish OAuth in the browser and select the intended organization and scopes.
 Settings → MCP clients lists client-specific connection commands. The plugin
 contains no fixed server address. See [MCP](../mcp.md) for access and approval rules.
 
-### Update the plugin
-
-```bash
-claude plugin marketplace update agenticos
-claude plugin update agenticos@agenticos
-```
-
-Run both commands, in this order. The first one fetches the changes, the second one
-installs them. Then restart Claude Code. The plugin has no version number of its own:
-Claude Code shows the commit instead, so every change on `main` is an update.
-
 Beyond building, the tools operate the rest of the console: table views, imports
 and archiving, record comments, tasks, project files and links, sharing with people and groups,
 apps, agent budgets, groups and roles, the approval queue, a service's sign-in
@@ -39,6 +28,17 @@ MCP contract 1, advertised by `get_platform_context`. A server without it can
 still use its existing tools. The client must discover features and scopes;
 version numbers alone do not grant access. Assistant-only routes require OAuth,
 while ordinary organization keys retain their public API boundary.
+
+### Update the plugin
+
+```bash
+claude plugin marketplace update agenticos
+claude plugin update agenticos@agenticos
+```
+
+Run both commands, in this order. The first one fetches the changes, the second one
+installs them. Then restart Claude Code. The plugin has no version number of its own:
+Claude Code shows the commit instead, so every change on `main` is an update.
 
 ## Build and release a solution
 
