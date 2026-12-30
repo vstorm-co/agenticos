@@ -146,6 +146,9 @@ Two things are versioned separately from this file and worth knowing about:
   notice says how many cells the agent was unsure of or could not fill, at most
   once a day for a column. Without such cells, nothing is sent. A request for
   approval still comes for each cell that needs one. (#4383)
+- The API and the job worker no longer stop for most of a second when Python
+  collects garbage. A full collection skips what the process created at its
+  startup, about 3 million objects. (#4424)
 
 ### Fixed
 
@@ -239,6 +242,83 @@ Two things are versioned separately from this file and worth knowing about:
   `claude plugin update agenticos@agenticos`, and restart Claude Code. The
   `operating-agenticos` skill now leaves platform work out when it looks for a
   failed run or compares what agents cost. (#4386, #4494)
+- The first and the last date under a chart are readable in full on the
+  dashboard, in background jobs and in the pass rate of evals. A label with an
+  hour lost its first digit, so `12/22` read as `2/22`. (#4417)
+- An entry for a run without a conversation opens that run in Activity in the
+  desktop app. It opened "Page not found". (#4405)
+- A screen reader hears the cost of a conversation with one currency sign in
+  French, Dutch, Portuguese, Ukrainian and Vietnamese. (#4404)
+- The message about a started knowledge gap check, and the docs, say where
+  Activity lists its runs: under the source **System agents**. They named a
+  choice that Activity does not have. (#4407)
+- The panel of a run in **Activity** names the person who asked each question,
+  as the column **Person** does in the list. It wrote "You" above every question.
+  A reader without `members:view` sees no other member's name there, also not
+  beside a reaction. `GET /runs/{run_id}/transcript` fills in `sender` and has two new
+  fields, `asked_in_chat` and `asked_by_visitor`. See
+  [Governance](docs/governance.md). (#4428, #4473)
+- The chat names the person who wrote each message that came from Slack, Telegram
+  or another channel. It wrote "You" above all of them.
+  `GET /conversations/{id}/messages` fills in `author` for these messages, and
+  `sender` where the member is known. `author.user_id` is null when the person who
+  linked the account is not an active member of the organization. (#4449)
+- A waiting run says "Someone else has to approve" to a reader who may not
+  decide, in **Agents** beside the chat and on table boards. It said "Needs your
+  approval". A run that the reader may not open names the missing permission and
+  no longer reports a failed connection. (#4427)
+- **Overview → Me** counts the approvals that the reader may decide, as **Inbox**
+  does. It counted the reader's own waiting runs, so an owner read "Nothing is
+  waiting on you". (#4426)
+- Links to a conversation in the notice of a finished routine, in tracked findings
+  and tasks, and in the evidence of Improve open that conversation. They opened
+  "Page not found". Links that are already stored work too. (#4418)
+- The first click on **Knowledge**, **Monitoring** or **Connections** in the
+  sidebar opens the group. It took two clicks. (#4431)
+- A group's page shows placeholders until the month's spend is known. It showed
+  "$0.00" and "0 runs". (#4422)
+- The last line of the **Outcomes** card is readable without a scroll. (#4430)
+- The Ukrainian texts of evals, datasets, suggestions and Improve say what the
+  English ones say. "Suites" read as "costumes" and a case as a letter case. No
+  native speaker has confirmed the new words. (#4419, #4450)
+- A channel job whose lease has ended no longer counts as running while a database
+  transaction from before that moment is open. (#4446)
+- A run that ends just as its heartbeat connects to the database no longer leaves
+  a connection error in the log. (#4438)
+- A remembered approval works. "Allow this tool in this chat" and "Always allow
+  this tool for this agent" were saved, but the agent asked again every time.
+  Choices that people saved earlier take effect with this update. To take one
+  back, open **Remembered tool approvals** and choose **Ask again**. (#4516)
+- An approval of a file upload over HTTP says which file goes to which address, in
+  the console, in chat apps and in the desktop notification. The address was
+  missing. (#4510)
+- What a person adds in a chat app while the agent works stays in the
+  conversation, where the agent read it. Before, only the agent saw it, and the
+  next turn in a shared thread no longer knew about it. What was added before this
+  update is not restored. (#4517)
+- The chat and the panel of a run in **Activity** name who added a message while
+  the agent worked. The chat wrote "You" for every reader, and the panel showed the
+  words as the agent's own. `GET /conversations/{id}/messages` and
+  `GET /runs/{run_id}/transcript` have a new field, `steered_by`. (#4466)
+- The column **Person**, the approvals queue and the notification of an approval
+  name the chat account that asked an agent which runs as itself. They named
+  nobody. (#4467)
+- In **Agents** beside the chat, the run that waits for the reader comes before the
+  runs that wait for somebody else. (#4458)
+- **See all** on the **Budget headroom** card and the setup step **Set the monthly
+  budget** open **Budget and approvals**. They opened a page that does not exist. A
+  reader who may not open that tab gets no **See all**. (#4525)
+- Texts about runs without a known price say that the real amount may be higher.
+  They said that a figure "is a floor". No native speaker has confirmed the new
+  words. (#4525)
+- An update of AgenticOS no longer changes the edit date of the AgenticOS agent.
+  Dates that an earlier update moved stay as they are. (#4471)
+- The AgenticOS plugin for Claude Code updates again. Its version number had not
+  changed since 0.3.0, so nobody received the later changes. See
+  [Operate with AI](docs/howto/operate-with-ai.md). (#4494)
+- More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
+  English ones say: skills, watches, knowledge gaps, notifications and voice. No
+  native speaker has confirmed the new words. (#4468, #4472)
 
 ### Upgrading
 

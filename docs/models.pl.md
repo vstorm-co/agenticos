@@ -1,5 +1,5 @@
 ---
-source_sha: "79281d852596"
+source_sha: "1beb900458ae"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -465,6 +465,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Cheaper Inference | `cheaper_inference` | klucz API | ✓ |
 | Hopscotch | `hopscotch` | klucz API | ✓ |
 | Voight | `voight` | klucz API | ✓ |
+| Nodecode | `nodecode` | klucz API | ✓ |
 | TrustedRouter | `trustedrouter` | klucz API | ✓ |
 | Xindu | `xindu` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
@@ -512,7 +513,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, TrustedRouter, Xindu, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -528,6 +529,7 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Voight | `https://gateway.voight.xyz/v1` |
+| Nodecode | `https://api.nodecode.ai/v1` |
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
@@ -554,6 +556,11 @@ bez nich uruchomienia bez limitu pozostają dostępne, a koszty pozostają niewy
 **Ceny Hopscotch.** Na liście znajdziesz modele Hopscotch obsługujące Chat Completions; modeli embeddingów na niej nie ma. Ten sam filtr dotyczy własnego Endpointu: każdy model na jego liście musi mieć `chat_completions` w `uniblock.endpoint_families`, więc proxy zwracające identyfikatory modeli bez tego pola pokaże pustą listę, nawet jeśli zapytania czatu działają. Identyfikatory modeli mają postać `provider/model`, na przykład `z-ai/glm-5.3`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Hopscotch pozostaje niewycenione. Zobacz [dokumentację Hopscotch](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **Ceny Voight.** Voight nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Identyfikatory modeli mają postać `vendor/model`, na przykład `qwen/qwen3.8-27b`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Voight pozostaje niewycenione. Zobacz [modele i ceny Voight](https://voight.xyz/models) oraz [dokumentację Voight](https://docs.voight.xyz/gateway/quickstart).
+
+**Nodecode.** Zapisz klucz API [Nodecode](https://nodecode.ai/docs/cyber) w sejfie i wybierz
+`nodecode-cyber-v1`. Selektor pobiera publiczny katalog bez klucza i pokazuje
+wyłącznie Cyber v1, bez klasyfikatora i modelu obrazów. Przed uruchomieniem
+z budżetem w dolarach ustaw własne ceny tokenów w profilu.
 
 **TrustedRouter.** [TrustedRouter](https://trustedrouter.com) kieruje żądania do modeli wielu dostawców. Zapisz klucz z jego [konsoli](https://trustedrouter.com/console/api-keys). Picker czyta publiczną listę modeli, więc wypełnia się, zanim zapiszesz klucz, a własny Endpoint jest pytany o tę listę bez klucza. Żądania niosą nagłówek `X-Title: AgenticOS`, dzięki któremu TrustedRouter widzi, skąd pochodzi użycie; `X-Title` w `extra_headers` profilu go zastępuje. Stawki zależą od modelu i trasy. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w TrustedRouter pozostaje niewycenione. Zobacz [dokumentację TrustedRouter](https://trustedrouter.com/docs).
 
@@ -1026,14 +1033,14 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
 `models/` — więc każdy opisany jest danymi, a nie gałęzią kodu. Cache'owane w
 procesie przez godzinę; te listy ruszają się w skali tygodni.
 
-**Sześć z nich nie potrzebuje żadnego poświadczenia** — `openrouter`, `trustedrouter`,
+**Siedem z nich nie potrzebuje żadnego poświadczenia**: `openrouter`, `nodecode`, `trustedrouter`,
 `sambanova`, `vercel`, `ovhcloud` i `huggingface` — i to właśnie czyni je wartymi posiadania:
 picker wypełnia się, zanim ktokolwiek zapisał klucz dla tego providera. Pozostali providerzy są pytani własnym kluczem organizacji, kiedy taki jest.
 
