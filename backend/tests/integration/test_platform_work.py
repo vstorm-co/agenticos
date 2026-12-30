@@ -1,4 +1,4 @@
-"""What the platform does on its own is never use, and its cost never goes missing.
+"""Platform work is never use, and its cost never goes missing.
 
 `platform_work` and `own_use` sort every run the dashboards read, so both are asked
 here of real rows: one of each kind a writer makes, then the figures built from them.
@@ -100,6 +100,8 @@ CHANNEL_CHECK = {
 }
 CHANNEL_REPLY = {"surface": RunSurface.PROACTIVE, "initiated_by_publisher_fallback": True}
 FOLLOW_UPS = {"surface": RunSurface.FOLLOW_UPS}
+WATCH = {"surface": RunSurface.PROACTIVE, **_routine("watch")}
+EMPTY_CHECK = {**WATCH, "found_nothing": True}
 TRIED = {"surface": RunSurface.WORKFLOW, "workflow_started_by_person": True, "is_test": True}
 
 PLATFORM, OWN, AGENTS = "platform work", "somebody's own use", "an agent's unattended work"
@@ -134,8 +136,9 @@ def _kinds() -> list[tuple[str, dict[str, object], str]]:
             PLATFORM,
         ),
         ("whether a channel wants an answer", CHANNEL_CHECK, PLATFORM),
+        ("a watch that found nothing", EMPTY_CHECK, PLATFORM),
         ("a reply in a watched channel", CHANNEL_REPLY, AGENTS),
-        ("a watch", {"surface": RunSurface.PROACTIVE, **_routine("watch")}, AGENTS),
+        ("a watch", WATCH, AGENTS),
         ("a routine", {"surface": RunSurface.SCHEDULE, **_routine()}, AGENTS),
         ("a table column", {"surface": RunSurface.TABLE}, AGENTS),
         ("an eval", {"surface": RunSurface.EVAL}, MEASURED),
@@ -159,6 +162,7 @@ CALLED = {
     "whether a channel wants an answer": ProactiveWork.PLATFORM_WORK,
     "a reply in a watched channel": ProactiveWork.CHANNEL_REPLY,
     "a watch": ProactiveWork.WATCH_CHECK,
+    "a watch that found nothing": ProactiveWork.WATCH_CHECK,
 }
 
 
@@ -304,7 +308,7 @@ async def test_an_organization_nobody_used_has_no_runs_and_its_whole_cost(
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
     agent = await _agent(db, org, owner)
-    for marks in (LOOK, MEMORY, FOLLOW_UPS, CHANNEL_CHECK):
+    for marks in (LOOK, MEMORY, FOLLOW_UPS, CHANNEL_CHECK, EMPTY_CHECK):
         await _run(db, agent, owner, "0.25", **marks)
 
     usage = await _usage(db, owner, org)
@@ -315,8 +319,8 @@ async def test_an_organization_nobody_used_has_no_runs_and_its_whole_cost(
     assert (usage.latency_ms.p50, usage.latency_ms.p95) == (None, None)
     assert (usage.by_surface, usage.by_status, usage.by_model, usage.by_agent) == ([], [], [], [])
     assert usage.cost is not None
-    assert (usage.cost.model_usd, usage.cost.background_usd) == (Decimal(0), Decimal("1.00"))
-    assert usage.cost.period_usd == Decimal("1.00")
+    assert (usage.cost.model_usd, usage.cost.background_usd) == (Decimal(0), Decimal("1.25"))
+    assert usage.cost.period_usd == Decimal("1.25")
     assert await agent_run_repo.runs_by_hour(db, organization_id=org.id, start=START, end=END) == []
 
 
@@ -330,6 +334,7 @@ async def test_the_parts_of_a_bill_add_up_to_what_the_budget_is_held_to(db: Asyn
     await _run(db, agent, owner, "0.20", surface=RunSurface.EVAL)
     await _run(db, improver, owner, "0.10", surface=RunSurface.EVAL)
     await _run(db, agent, owner, "0.05", **FOLLOW_UPS)
+    await _run(db, agent, owner, "0.04", **EMPTY_CHECK)
     await _run(db, agent, owner, "0.03", **CHANNEL_REPLY)
     db.add(
         IngestionSpend(
@@ -345,8 +350,8 @@ async def test_the_parts_of_a_bill_add_up_to_what_the_budget_is_held_to(db: Asyn
     usage = await _usage(db, owner, org)
 
     assert usage.cost is not None
-    assert (usage.cost.model_usd, usage.cost.background_usd) == (Decimal("1.03"), Decimal("0.05"))
-    assert usage.cost.period_usd == _parts(usage) == Decimal("1.40")
+    assert (usage.cost.model_usd, usage.cost.background_usd) == (Decimal("1.03"), Decimal("0.09"))
+    assert usage.cost.period_usd == _parts(usage) == Decimal("1.44")
     assert usage.cost.period_usd == await organization_spend_since(db, org.id, START, until=END)
 
 
@@ -1053,7 +1058,7 @@ async def test_an_estimate_is_made_from_what_an_agent_did_for_people(db: AsyncSe
     agent, unused = await _agent(db, org, owner), await _agent(db, org, owner)
     for cost, tokens in (("0.10", 1000), ("0.30", 3000)):
         await _run(db, agent, owner, cost, input_tokens=tokens, output_tokens=tokens // 10)
-    for marks in (LOOK, MEMORY, FOLLOW_UPS, CHANNEL_CHECK):
+    for marks in (LOOK, MEMORY, FOLLOW_UPS, CHANNEL_CHECK, EMPTY_CHECK):
         for worked_for in (agent, unused):
             await _run(
                 db,

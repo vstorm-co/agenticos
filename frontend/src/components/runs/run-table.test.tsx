@@ -73,6 +73,21 @@ describe("a completed run that wrapped up partway", () => {
   });
 });
 
+describe("a watch's check", () => {
+  it("says that it found nothing, beside its status", () => {
+    render(<RunTable runs={[run({ surface_name: "watch_check", found_nothing: true })]} />);
+
+    expect(within(row()).getByText("Nothing new")).toBeVisible();
+    expect(within(row()).getByText("Completed")).toBeVisible();
+  });
+
+  it("carries no mark when it found something", () => {
+    render(<RunTable runs={[run({ surface_name: "watch_check", found_nothing: false })]} />);
+
+    expect(within(row()).queryByText("Nothing new")).toBeNull();
+  });
+});
+
 describe("a run history row", () => {
   it("keeps essential columns while allowing metadata to be revealed", () => {
     const view = render(<RunTable runs={[run()]} detailColumns={["surface"]} />);

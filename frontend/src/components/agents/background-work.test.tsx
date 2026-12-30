@@ -135,13 +135,13 @@ describe("BackgroundWork", () => {
 
   it("names each run as the run list does, and a routine's run as what it is", () => {
     runsBy.mockImplementation(({ surface }) =>
-      surface === "proactive"
-        ? [
+      surface === "schedule"
+        ? [run("deleted-routine", { surface: "schedule", trigger_id: null })]
+        : [
             run("watch", { surface: "proactive", surface_name: "watch_check" }),
             run("reply", { surface: "proactive", surface_name: "channel_reply" }),
             run("waiting", { surface: "proactive", surface_name: "platform_work" }),
-          ]
-        : [run("deleted-routine", { surface: "schedule", trigger_id: null })],
+          ],
     );
 
     render(<BackgroundWork agentId="a1" canViewRuns />);
@@ -151,6 +151,28 @@ describe("BackgroundWork", () => {
     expect(row("reply")).toHaveTextContent("Channel reply");
     expect(row("waiting")).toHaveTextContent("Platform work");
     expect(row("deleted-routine")).toHaveTextContent("Routine run");
+  });
+
+  it("lists every check of a watch once, and says which found nothing", () => {
+    const check = (id: string, overrides: Partial<AgentRun> = {}) =>
+      run(id, { surface: "proactive", surface_name: "watch_check", ...overrides });
+    const found = check("found", { preview: "Two reviews wait for you" });
+    runsBy.mockImplementation(({ surface }) => {
+      if (surface === "proactive") return [found];
+      if (surface === "watch_check") return [check("empty", { found_nothing: true }), found];
+      return [];
+    });
+
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-background-run]")];
+    expect(rows.map((row) => row.dataset.backgroundRun).sort()).toEqual(["empty", "found"]);
+    expect(rows.find((row) => row.dataset.backgroundRun === "empty")).toHaveTextContent(
+      "Nothing new",
+    );
+    expect(rows.find((row) => row.dataset.backgroundRun === "found")).toHaveTextContent(
+      "Two reviews wait for you",
+    );
   });
 
   it("lists only the latest few runs", () => {

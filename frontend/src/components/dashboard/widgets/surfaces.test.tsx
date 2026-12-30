@@ -86,6 +86,14 @@ describe("the surfaces widget", () => {
     expect(link.querySelector("svg")).not.toBeNull();
   });
 
+  it("leaves the checks that found nothing out of the watch checks it opens, as the bar does", () => {
+    renderWidget();
+
+    const opened = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(opened("Watch check")).toContain("background=hide");
+    expect(opened("Channel reply")).not.toContain("background");
+  });
+
   it("calls a surface it has no word of its own for as the run list does", () => {
     renderWidget();
 

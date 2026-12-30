@@ -179,9 +179,9 @@ class RunKind(enum.StrEnum):
     working because somebody set it up to: a routine, a table column, a workflow.
     `PLATFORM` is what the platform does on its own to look after people, and
     `MEASUREMENT` an eval. The marks on the run refine it - a watch works in the
-    background on the platform's surface and is still an agent's own work - so
-    ask `platform_work` and `own_use` in `app.repositories.agent_run` rather than
-    this mapping.
+    background on the platform's surface, and a check of it that found something is
+    an agent's own work - so ask `platform_work` and `own_use` in
+    `app.repositories.agent_run` rather than this mapping.
     """
 
     USE = "use"
@@ -259,13 +259,13 @@ class RunSource(enum.StrEnum):
     """Whose work a run was, as Activity's Source filter asks.
 
     `CONVERSATION` is what a person, a client, a schedule, a workflow or a table asked
-    an agent for: every run but an eval's and what the platform does on its own to look
-    after people. `EVALUATION` is one of the organization's agents answering an
-    eval case - an eval run, Improve measuring a candidate, or a workflow step tried on
-    its cases. `SYSTEM` is a platform agent (`AgentKind` other than `AGENT`) at work:
-    the judge, the improver, the knowledge-gap classifier and drafter, the case generator.
-    `PLATFORM_WORK` is what the platform did on its own to look after people, a run of it
-    that waits for a person's decision included.
+    an agent for: every run but an eval's and platform work. `EVALUATION` is one of the
+    organization's agents answering an eval case - an eval run, Improve measuring a
+    candidate, or a workflow step tried on its cases. `SYSTEM` is a platform agent
+    (`AgentKind` other than `AGENT`) at work: the judge, the improver, the knowledge-gap
+    classifier and drafter, the case generator. `PLATFORM_WORK` is what the platform did
+    on its own to look after people and a watch's checks that found nothing, a run that
+    waits for a person's decision included.
     """
 
     CONVERSATION = "conversation"
@@ -382,6 +382,15 @@ class AgentRun(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     routine_policy: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    found_nothing: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    """A watch's check that read its source, answered in full and had nothing for anybody.
+
+    Written when the check ends and never worked out later: a finding moves to the
+    newer run that updates it, and would leave the check that made it looking empty.
+    False on every other run, and on a check from before this was kept.
+    """
     # All agents in a handover answer the same prompt. Its own run_id stays
     # attached to the first agent, even when a later one is retried.
     room_prompt_id: Mapped[uuid.UUID | None] = mapped_column(

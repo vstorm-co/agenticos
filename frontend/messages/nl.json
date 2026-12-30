@@ -6188,7 +6188,7 @@
       },
       "activity-runs": {
         "title": "Rungeschiedenis",
-        "body": "Wie welke agent uitvoerde, wat het kostte en hoe het afliep. Wat het platform uit zichzelf voor mensen doet, is weggelaten totdat je het toont. Filter de lijst, of open een run om het hele gesprek en de aangeroepen tools te zien."
+        "body": "Wie welke agent uitvoerde, wat het kostte en hoe het afliep. Wat het platform uit zichzelf voor mensen doet, is weggelaten totdat je het toont, net als watchcontroles zonder resultaat. Filter de lijst, of open een run om het hele gesprek en de aangeroepen tools te zien."
       },
       "activity-spend": {
         "title": "Waar het geld naartoe ging",
@@ -9801,14 +9801,15 @@
       "openTheRunItCame": "De run openen waaruit het kwam",
       "openTheTraceInLogfire": "De trace openen in Logfire",
       "peopleNotListed": "{count, plural, =1 {Nog 1 persoon staat niet in de lijst} other {Nog # personen staan niet in de lijst}}",
+      "nothingNew": "Niets nieuws",
       "platformWork": "Werk van het platform",
-      "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nachtelijke suggesties voorbereiden, hun geheugen opruimen en vervolgvragen voorstellen.",
+      "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nachtelijke suggesties voorbereiden, hun geheugen opruimen en vervolgvragen voorstellen. Watchcontroles zonder resultaat horen er ook bij.",
       "platformWorkInMonth": "Het maandbedrag onder de naam van een agent bevat ook werk van het platform, omdat het maandbudget dat meetelt.",
-      "platformWorkLeftOutCount": "Werk van het platform is weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
-      "platformWorkLeftOut": "Werk van het platform is weggelaten. <toggle>Tonen</toggle>",
-      "platformWorkIncluded": "Werk van het platform is inbegrepen. <toggle>Weglaten</toggle>",
+      "platformWorkLeftOutCount": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
+      "platformWorkLeftOut": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten. <toggle>Tonen</toggle>",
+      "platformWorkIncluded": "Werk van het platform en watchcontroles zonder resultaat zijn inbegrepen. <toggle>Weglaten</toggle>",
       "onlyPlatformWork": "Hier is alleen werk van het platform",
-      "onlyPlatformWorkHint": "Deze lijst laat weg wat het platform uit zichzelf voor mensen doet, en er zijn geen andere passende runs.",
+      "onlyPlatformWorkHint": "Deze lijst laat watchcontroles zonder resultaat weg en wat het platform uit zichzelf voor mensen doet. Er zijn geen andere passende runs.",
       "showPlatformWork": "Werk van het platform tonen",
       "overRunsInWindow": "Op basis van {count, plural, =0 {geen runs} =1 {1 run} other {# runs}} in deze periode, zonder werk van het platform.",
       "perPersonDisclosure": "Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders.",

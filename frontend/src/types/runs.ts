@@ -108,6 +108,8 @@ export interface AgentRun {
   cost_is_partial: boolean;
   /** Set on a completed run whose answer is only part of what was asked. */
   partial_reason?: PartialReason | null;
+  /** A watch's check that read its source, answered in full and had nothing for anybody. */
+  found_nothing?: boolean;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
   /**

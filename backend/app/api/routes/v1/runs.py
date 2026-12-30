@@ -105,11 +105,12 @@ async def list_runs(
     include_background: bool = Query(
         True,
         description=(
-            "`false` leaves out what the platform does on its own to look after people: "
-            "preparing nightly suggestions, tidying their memory, proposing follow-up "
-            "questions and deciding whether to answer in a watched channel. "
-            "`background_left_out` then says how many runs that was and what they cost. A run "
-            "waiting for somebody's decision is listed either way"
+            "`false` leaves out platform work: what the platform does on its own to look "
+            "after people, which is preparing nightly suggestions, tidying their memory, "
+            "proposing follow-up questions and deciding whether to answer in a watched "
+            "channel, and a watch's checks that found nothing. `background_left_out` then "
+            "says how many runs that was and what they cost. A run waiting for somebody's "
+            "decision is listed either way"
         ),
     ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),
@@ -143,11 +144,11 @@ async def list_runs(
     source: RunSource | None = Query(
         None,
         description=(
-            "`conversation` leaves out evals and what the platform does on its own to look "
-            "after people. `evaluation` is the organization's agents answering evals, "
-            "`system` the platform's own agents at work - the judge, the assistant, the "
-            "knowledge-gap and case helpers. `platform_work` is what `include_background=false` "
-            "leaves out, with a run of it that waits for somebody's decision"
+            "`conversation` leaves out evals and platform work. `evaluation` is the "
+            "organization's agents answering evals, `system` the platform's own agents at "
+            "work - the judge, the assistant, the knowledge-gap and case helpers. "
+            "`platform_work` is what `include_background=false` leaves out, with a run of it "
+            "that waits for somebody's decision"
         ),
     ),
     order_by: RunOrder = Query(

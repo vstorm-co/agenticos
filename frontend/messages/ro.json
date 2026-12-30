@@ -6073,7 +6073,7 @@
       },
       "activity-runs": {
         "title": "Istoric run-uri",
-        "body": "Cine a rulat ce agent, cât a costat și cum s-a încheiat. Munca pe care platforma o face din proprie inițiativă pentru oameni rămâne ascunsă până când alegi să o afișezi. Filtrează lista sau deschide un run pentru a vedea întreaga conversație și instrumentele pe care le-a apelat."
+        "body": "Cine a rulat ce agent, cât a costat și cum s-a încheiat. Munca pe care platforma o face din proprie inițiativă pentru oameni rămâne ascunsă până când alegi să o afișezi, la fel și verificările de monitorizare fără noutăți. Filtrează lista sau deschide un run pentru a vedea întreaga conversație și instrumentele pe care le-a apelat."
       },
       "activity-spend": {
         "title": "Unde s-au dus banii",
@@ -9685,14 +9685,15 @@
       "openTheRunItCame": "Deschide run-ul din care provine",
       "openTheTraceInLogfire": "Deschide urma în Logfire",
       "peopleNotListed": "{count, plural, =1 {Mai este 1 persoană care nu apare în tabel} few {Mai sunt # persoane care nu apar în tabel} other {Mai sunt # de persoane care nu apar în tabel}}",
+      "nothingNew": "Nicio noutate",
       "platformWork": "Munca platformei",
-      "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, le pregătește sugestii nocturne, le face ordine în memorie și le propune ce să întrebe mai departe.",
+      "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, le pregătește sugestii nocturne, le face ordine în memorie și le propune ce să întrebe mai departe. Din ea fac parte și verificările de monitorizare fără noutăți.",
       "platformWorkInMonth": "Suma lunară de sub numele unui agent include munca platformei, deoarece și aceasta se scade din budget-ul lunar al agentului.",
-      "platformWorkLeftOutCount": "Munca platformei este ascunsă: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișeaz-o</toggle>",
-      "platformWorkLeftOut": "Munca platformei este ascunsă. <toggle>Afișeaz-o</toggle>",
-      "platformWorkIncluded": "Munca platformei este inclusă. <toggle>Ascunde-o</toggle>",
+      "platformWorkLeftOutCount": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișează-le</toggle>",
+      "platformWorkLeftOut": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse. <toggle>Afișează-le</toggle>",
+      "platformWorkIncluded": "Munca platformei și verificările de monitorizare fără noutăți sunt incluse. <toggle>Ascunde-le</toggle>",
       "onlyPlatformWork": "Niciun run în afară de munca platformei",
-      "onlyPlatformWorkHint": "Această listă ascunde ceea ce face platforma din proprie inițiativă pentru oameni, iar niciun alt run nu corespunde filtrelor.",
+      "onlyPlatformWorkHint": "Această listă ascunde verificările de monitorizare fără noutăți și ceea ce face platforma din proprie inițiativă pentru oameni. Niciun alt run nu corespunde filtrelor.",
       "showPlatformWork": "Afișează munca platformei",
       "overRunsInWindow": "Din {count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}} în acest interval, fără munca platformei.",
       "perPersonDisclosure": "Constructorii și operatorii văd și ei această listă, nu doar proprietarii și administratorii.",

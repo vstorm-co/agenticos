@@ -23,6 +23,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { RunManifest } from "@/components/runs/run-manifest";
@@ -238,6 +239,7 @@ export function FocusedRun({
             {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
             <RunStatusBadge status={run.status} />
             <PartialBadge reason={run.partial_reason} status={run.status} />
+            <NothingNewBadge foundNothing={run.found_nothing} />
             {run.eval_case && (
               <Link
                 href={evalCaseHref(run.eval_case)}

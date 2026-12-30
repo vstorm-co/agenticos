@@ -217,21 +217,27 @@ export function runStatusQuery(status: RunFilters["status"]): {
 }
 
 /**
+ * Surfaces that record platform work beside an agent's own runs: a watch's checks, and
+ * `proactive`, which an older link may carry for them, channel replies and the rest.
+ */
+const MIXED_SURFACES = new Set(["watch_check", "proactive"]);
+
+/**
  * Whether the run list holds platform work: what the platform does on its own for
- * people, such as its personal looks, memory upkeep and follow-up suggestions.
+ * people, such as its personal looks, memory upkeep and follow-up suggestions, and a
+ * watch's checks that found nothing.
  *
  * Left out until somebody asks for it with `?background=show`, or with a filter that
  * holds it. The `platform_work` source and the `follow_ups` surface hold nothing else, so
- * hiding it there would only empty the list. `proactive`, which an older link may carry,
- * holds an agent's watches and channel replies too, so there `hide` still takes the
- * platform's part away.
+ * hiding it there would only empty the list. A mixed surface shows all it has, and there
+ * `hide` still takes the platform's part away.
  */
 export function showsPlatformWork(
   background: string | null,
   { surface, source }: Pick<RunFilters, "surface" | "source">,
 ): boolean {
   if (source === "platform_work" || surface === "follow_ups") return true;
-  return surface === "proactive" ? background !== "hide" : background === "show";
+  return MIXED_SURFACES.has(surface) ? background !== "hide" : background === "show";
 }
 
 /**
@@ -254,5 +260,5 @@ export function platformWorkParam(
  * source: each holds all of it or none.
  */
 export function offersPlatformWork({ surface, source }: RunFilters): boolean {
-  return source === "all" && (surface === "all" || surface === "proactive");
+  return source === "all" && (surface === "all" || MIXED_SURFACES.has(surface));
 }

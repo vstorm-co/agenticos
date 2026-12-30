@@ -11,6 +11,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
@@ -198,6 +199,7 @@ export function RunTable({
             <div className="flex flex-wrap items-center gap-1.5">
               <RunStatusBadge status={run.status} />
               <PartialBadge reason={run.partial_reason} status={run.status} />
+              <NothingNewBadge foundNothing={run.found_nothing} />
               {/* The reason this list is worth reading top to bottom: an
                 answer somebody said was wrong. A marker, not a count -
                 the row links to the detail where the comment is read. */}

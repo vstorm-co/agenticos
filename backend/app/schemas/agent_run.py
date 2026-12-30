@@ -96,6 +96,13 @@ class AgentRunRead(BaseSchema):
             "`platform_work` what the platform did on its own to look after people"
         )
     )
+    found_nothing: bool = Field(
+        description=(
+            "Whether this was a watch's check that read its source, answered in full and had "
+            "nothing for anybody. Such a check counts as platform work. False on every other "
+            "run, and on a check from before this was recorded"
+        )
+    )
     system_role: str | None = Field(
         default=None,
         description=(
@@ -708,7 +715,8 @@ class CostByAgent(BaseSchema):
         description=(
             "The part of `cost_usd` that was platform work: what the platform did "
             "on its own for people, such as preparing nightly suggestions or "
-            "proposing follow-up questions. It is inside `cost_usd`, never on top of it"
+            "proposing follow-up questions, and a watch's checks that found nothing. It is "
+            "inside `cost_usd`, never on top of it"
         )
     )
     background_run_count: int = Field(description="The part of `run_count` that was platform work")

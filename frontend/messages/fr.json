@@ -5996,7 +5996,7 @@
       },
       "activity-runs": {
         "title": "Historique des runs",
-        "body": "Qui a exécuté quel agent, ce que cela a coûté et comment cela s’est terminé. Ce que la plateforme fait d’elle-même pour les personnes reste masqué tant que vous ne l’affichez pas. Filtrez la liste, ou ouvrez un run pour voir toute la conversation et les outils appelés."
+        "body": "Qui a exécuté quel agent, ce que cela a coûté et comment cela s’est terminé. Ce que la plateforme fait d’elle-même pour les personnes reste masqué tant que vous ne l’affichez pas, tout comme les vérifications de veille sans résultat. Filtrez la liste, ou ouvrez un run pour voir toute la conversation et les outils appelés."
       },
       "activity-spend": {
         "title": "Où est passé l’argent",
@@ -9459,14 +9459,15 @@
       "openTheRunItCame": "Ouvrir le run d’où il vient",
       "openTheTraceInLogfire": "Ouvrir la trace dans Logfire",
       "peopleNotListed": "{count, plural, =1 {1 autre personne n’est pas affichée} other {# autres personnes ne sont pas affichées}}",
+      "nothingNew": "Rien de nouveau",
       "platformWork": "Travail de la plateforme",
-      "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple préparer des suggestions nocturnes, mettre de l’ordre dans leur mémoire et proposer des questions de suivi.",
+      "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple préparer des suggestions nocturnes, mettre de l’ordre dans leur mémoire et proposer des questions de suivi. Les vérifications de veille sans résultat en font aussi partie.",
       "platformWorkInMonth": "Le montant du mois sous le nom d’un agent comprend le travail de la plateforme, car son budget mensuel le compte aussi.",
-      "platformWorkLeftOutCount": "Le travail de la plateforme est masqué : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>L’afficher</toggle>",
-      "platformWorkLeftOut": "Le travail de la plateforme est masqué. <toggle>L’afficher</toggle>",
-      "platformWorkIncluded": "Le travail de la plateforme est inclus. <toggle>Le masquer</toggle>",
+      "platformWorkLeftOutCount": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Les afficher</toggle>",
+      "platformWorkLeftOut": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués. <toggle>Les afficher</toggle>",
+      "platformWorkIncluded": "Le travail de la plateforme et les vérifications de veille sans résultat sont inclus. <toggle>Les masquer</toggle>",
       "onlyPlatformWork": "Il n’y a ici que du travail de la plateforme",
-      "onlyPlatformWorkHint": "Cette liste masque ce que la plateforme fait d’elle-même pour les personnes, et rien d’autre ne correspond.",
+      "onlyPlatformWorkHint": "Cette liste masque les vérifications de veille sans résultat et ce que la plateforme fait d’elle-même pour les personnes. Rien d’autre ne correspond.",
       "showPlatformWork": "Afficher le travail de la plateforme",
       "overRunsInWindow": "Sur {count, plural, =0 {aucun run} =1 {1 run} other {# runs}} dans cette période, sans le travail de la plateforme.",
       "perPersonDisclosure": "Concepteurs et opérateurs voient aussi cette liste, pas seulement propriétaires et administrateurs.",

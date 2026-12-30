@@ -468,6 +468,17 @@ describe("the header a run opens on", () => {
     expect(onFocusRun).toHaveBeenCalledWith("run-0");
   });
 
+  it("says of a watch's check that it found nothing, and of no other run", () => {
+    serve({ run: run({ surface: "proactive", surface_name: "watch_check", found_nothing: true }) });
+    renderRun();
+    expect(screen.getByText("Nothing new")).toBeVisible();
+
+    cleanup();
+    serve({ run: run() });
+    renderRun();
+    expect(screen.queryByText("Nothing new")).toBeNull();
+  });
+
   it("says what it does not know rather than inventing it", () => {
     // A run with no model resolved and no start recorded: a dash for the model,
     // no age, and a cost marked as partial.

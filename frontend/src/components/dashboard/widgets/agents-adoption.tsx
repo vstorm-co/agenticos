@@ -11,9 +11,10 @@ import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /**
- * Which agents carry the traffic - and which published ones nobody ran.
+ * Which agents carry the traffic - and which published ones nobody uses.
  * The idle list is the half that prompts action: an adopted agent needs
- * nothing, a forgotten one needs either users or archiving.
+ * nothing, a forgotten one needs either users or archiving. One that is on duty
+ * for a watch is not forgotten, though a check that finds nothing is no run here.
  */
 export function AgentsAdoptionWidget({
   title,
@@ -30,9 +31,12 @@ export function AgentsAdoptionWidget({
       <UsageBody period={period} emptyKey="agents" loadingVariant="bars" options={options}>
         {(usage) => {
           const byAgent = usage.by_agent ?? [];
-          const ran = new Set(byAgent.map((row) => row.agent_id));
+          const inUse = new Set([
+            ...byAgent.map((row) => row.agent_id),
+            ...(usage.agents_on_duty ?? []),
+          ]);
           const idle = agents
-            .filter((agent) => agent.status === "published" && !ran.has(agent.id))
+            .filter((agent) => agent.status === "published" && !inUse.has(agent.id))
             .map((agent) => agent.name);
           // Whether an agent has a picture is not in the usage response - the
           // catalog this card already loads for its idle half knows, so the

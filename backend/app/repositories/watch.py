@@ -74,6 +74,18 @@ async def list_own(db: AsyncSession, *, organization_id: UUID, user_id: UUID) ->
     return list(result.scalars().all())
 
 
+async def agents_watching(db: AsyncSession, *, organization_id: UUID, now: datetime) -> set[UUID]:
+    """The agents somebody's active watch runs on here."""
+    result = await db.execute(
+        select(Watch.agent_id).where(
+            Watch.organization_id == organization_id,
+            Watch.is_active.is_(True),
+            or_(Watch.ends_at.is_(None), Watch.ends_at > now),
+        )
+    )
+    return {agent_id for agent_id in result.scalars() if agent_id is not None}
+
+
 async def get_own(
     db: AsyncSession,
     watch_id: UUID,

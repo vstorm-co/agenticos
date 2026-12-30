@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Literal
 
 from app.core.exceptions import AuthorizationError, NotFoundError, ValidationError
 from app.core.permissions import Perm
-from app.db.models.agent import AgentKind
+from app.db.models.agent import STARTER_SLUG, AgentKind
 from app.db.models.eval_suite import EvalSuiteResultStatus
 from app.repositories import (
     agent_repo,
@@ -34,6 +34,7 @@ from app.repositories import (
     ingestion_spend_repo,
     member_repo,
     message_rating_repo,
+    watch_repo,
 )
 from app.repositories.agent_run import RunFilter
 from app.schemas.stats import (
@@ -390,6 +391,7 @@ class StatsService:
             timeline=timeline,
             by_surface=by_surface,
             by_agent=by_agent,
+            agents_on_duty=await self._agents_on_duty(org) if scope == "org" else None,
             by_status=by_status,
             partial_runs=breakdown.partial_runs,
             by_model=by_model,
@@ -398,6 +400,16 @@ class StatsService:
             active_users=active_users,
             pending_approvals=pending_approvals,
         )
+
+    async def _agents_on_duty(self, org: UUID) -> list[UUID]:
+        """Agents that nobody should be told are forgotten, whatever ran in the window."""
+        on_duty = await watch_repo.agents_watching(
+            self.db, organization_id=org, now=datetime.now(UTC)
+        )
+        starter = await agent_repo.get_by_slug(self.db, STARTER_SLUG, organization_id=org)
+        if starter is not None:
+            on_duty.add(starter.id)
+        return sorted(on_duty)
 
     async def _timeline(
         self, org: UUID, window: Window, where: RunFilter, first_run: datetime | None

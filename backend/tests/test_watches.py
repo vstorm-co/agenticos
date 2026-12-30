@@ -492,6 +492,9 @@ class TestOneLook:
         retain_check=True,
         integration_cursor=None,
         partial_reason=None,
+        findings=0,
+        failed_requests=(),
+        failed_reports=(),
     ):
         async def execute(ctx, agent_id, prompt, **kwargs):
             if error is not None:
@@ -499,6 +502,8 @@ class TestOneLook:
             receipt = kwargs["watch_receipt"]
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
+            receipt.failed_requests = set(failed_requests)
+            receipt.failed_reports = set(failed_reports)
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
@@ -517,7 +522,8 @@ class TestOneLook:
         return (
             patch(f"{LOOK}.watch_repo.get_by_id", new=AsyncMock(return_value=watch)),
             patch(f"{LOOK}.watch_repo.mark_attempt", new=AsyncMock()),
-            patch(f"{LOOK}.outcome_repo.count_run_findings", new=AsyncMock(return_value=0)),
+            patch(f"{LOOK}.agent_run_repo.mark_found_nothing", new=AsyncMock()),
+            patch(f"{LOOK}.outcome_repo.count_run_findings", new=AsyncMock(return_value=findings)),
             patch(f"{LOOK}.watch_repo.mark_ran", new=AsyncMock(return_value=True)),
             patch(f"{LOOK}.watch_repo.claim_report_activation", new=AsyncMock(return_value=True)),
             patch(
@@ -679,6 +685,41 @@ class TestOneLook:
         notice.assert_awaited_once()
         assert notice.await_args.kwargs["routine_kind"] == "watch"
         assert notice.await_args.kwargs["spent"] == Decimal("1")
+
+    @pytest.mark.parametrize(
+        ("watching", "outcome", "nothing"),
+        [
+            pytest.param({}, {}, True, id="nothing new"),
+            pytest.param({}, {"findings": 1}, False, id="a finding"),
+            pytest.param({"report_mode": "every_check"}, {}, False, id="reports every check"),
+            pytest.param({}, {"partial_reason": "request_limit"}, False, id="part of an answer"),
+            pytest.param({}, {"source_reads": 0}, False, id="source not read"),
+            pytest.param({}, {"failed_requests": {"page 2"}}, False, id="source read in part"),
+            pytest.param({}, {"failed_reports": {"finding"}}, False, id="finding not saved"),
+            pytest.param({}, {"status": RunStatus.FAILED}, False, id="failed"),
+            pytest.param({}, {"status": RunStatus.CANCELLED}, False, id="stopped"),
+            pytest.param(
+                {}, {"status": RunStatus.AWAITING_APPROVAL}, False, id="waits for a decision"
+            ),
+            pytest.param({}, {"error": RunFailedError()}, False, id="did not finish"),
+        ],
+    )
+    async def test_only_a_whole_check_with_nothing_for_anybody_is_marked_empty(
+        self, watching, outcome, nothing
+    ):
+        watch = _watch(**watching)
+        patches, _ = self._patches(watch, **outcome)
+        with ExitStack() as stack:
+            for each in patches:
+                stack.enter_context(each)
+            stack.enter_context(
+                patch.object(WatchLook, "_deliver_summary", new=AsyncMock(return_value=True))
+            )
+            mark = stack.enter_context(
+                patch(f"{LOOK}.agent_run_repo.mark_found_nothing", new=AsyncMock())
+            )
+            await WatchLook(MagicMock()).look(watch.id)
+        assert mark.await_count == nothing
 
     async def test_a_failed_result_write_does_not_become_a_successful_check(self):
         patches, _ = self._patches(_watch(report_mode="every_check"))

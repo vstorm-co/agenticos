@@ -6112,7 +6112,7 @@
       },
       "activity-runs": {
         "title": "Run-Historie",
-        "body": "Wer welchen Agent ausgeführt hat, was es gekostet hat und wie es endete. Was die Plattform von sich aus für Personen tut, bleibt ausgeblendet, bis Sie es einblenden. Filtern Sie die Liste, oder öffnen Sie einen Run, um die ganze Unterhaltung und die aufgerufenen Tools zu sehen."
+        "body": "Wer welchen Agent ausgeführt hat, was es gekostet hat und wie es endete. Was die Plattform von sich aus für Personen tut, bleibt ausgeblendet, bis Sie es einblenden, ebenso Beobachtungsprüfungen ohne Fund. Filtern Sie die Liste, oder öffnen Sie einen Run, um die ganze Unterhaltung und die aufgerufenen Tools zu sehen."
       },
       "activity-spend": {
         "title": "Wohin das Geld geflossen ist",
@@ -9083,14 +9083,15 @@
       "openTheRunItCame": "Den Run öffnen, aus dem er stammt",
       "openTheTraceInLogfire": "Den Trace in Logfire öffnen",
       "peopleNotListed": "{count, plural, =1 {1 weitere Person ist nicht aufgeführt} other {# weitere Personen sind nicht aufgeführt}}",
+      "nothingNew": "Nichts Neues",
       "platformWork": "Arbeit der Plattform",
-      "platformWorkHint": "Die Arbeit der Plattform wird getrennt von den Kosten gezählt. Sie umfasst, was die Plattform von sich aus für Personen tut: zum Beispiel nächtliche Vorschläge vorbereiten, ihr Gedächtnis aufräumen und Folgefragen anbieten.",
+      "platformWorkHint": "Die Arbeit der Plattform wird getrennt von den Kosten gezählt. Sie umfasst, was die Plattform von sich aus für Personen tut: zum Beispiel nächtliche Vorschläge vorbereiten, ihr Gedächtnis aufräumen und Folgefragen anbieten. Auch Beobachtungsprüfungen ohne Fund zählen dazu.",
       "platformWorkInMonth": "Der Monatsbetrag unter dem Namen eines Agents enthält die Arbeit der Plattform, weil sein Monatsbudget sie mitzählt.",
-      "platformWorkLeftOutCount": "Die Arbeit der Plattform ist ausgeblendet: {count, plural, =1 {1 Run} other {# Runs}}, {amount}. <toggle>Einblenden</toggle>",
-      "platformWorkLeftOut": "Die Arbeit der Plattform ist ausgeblendet. <toggle>Einblenden</toggle>",
-      "platformWorkIncluded": "Die Arbeit der Plattform ist enthalten. <toggle>Ausblenden</toggle>",
+      "platformWorkLeftOutCount": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind ausgeblendet: {count, plural, =1 {1 Run} other {# Runs}}, {amount}. <toggle>Einblenden</toggle>",
+      "platformWorkLeftOut": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind ausgeblendet. <toggle>Einblenden</toggle>",
+      "platformWorkIncluded": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind enthalten. <toggle>Ausblenden</toggle>",
       "onlyPlatformWork": "Hier gibt es nur Arbeit der Plattform",
-      "onlyPlatformWorkHint": "Diese Liste blendet aus, was die Plattform von sich aus für Personen tut. Andere passende Runs gibt es nicht.",
+      "onlyPlatformWorkHint": "Diese Liste blendet Beobachtungsprüfungen ohne Fund aus und das, was die Plattform von sich aus für Personen tut. Andere passende Runs gibt es nicht.",
       "showPlatformWork": "Arbeit der Plattform einblenden",
       "overRunsInWindow": "Über {count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}} in diesem Zeitraum, ohne Arbeit der Plattform.",
       "perPersonDisclosure": "Diese Liste sehen auch Builder und Operator, nicht nur Owner und Admins.",

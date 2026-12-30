@@ -77,6 +77,7 @@ def _run(**overrides: object) -> AgentRun:
         agent_id=uuid.uuid4(),
         surface=RunSurface.WEB.value,
         surface_name=RunSurface.WEB.value,
+        found_nothing=False,
         input_tokens=0,
         output_tokens=0,
         tool_args_repaired=0,

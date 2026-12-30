@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,6 +77,12 @@ function run(id: string, overrides: Partial<AgentRun> = {}): AgentRun {
 
 const CHAT = run("Chat", { status: "failed" });
 const WATCH = run("Watch", { surface: "proactive", surface_name: "watch_check" });
+const EMPTY_CHECK = run("Empty check", {
+  surface: "proactive",
+  surface_name: "watch_check",
+  found_nothing: true,
+  cost_usd: "0.010000",
+});
 const LOOK = run("Nightly look", {
   surface: "proactive",
   surface_name: "platform_work",
@@ -87,7 +93,10 @@ const FOLLOW_UP = run("Follow-up", {
   surface_name: "follow_ups",
   cost_usd: "0.120000",
 });
-const PLATFORM_WORK = new Set([LOOK.id, FOLLOW_UP.id]);
+const PLATFORM_WORK = new Set([EMPTY_CHECK.id, LOOK.id, FOLLOW_UP.id]);
+
+const LEFT_OUT = "Platform work and watch checks that found nothing are left out";
+const INCLUDED = "Platform work and watch checks that found nothing are included. Leave them out";
 
 /** How many rows the server answers with where the page names no number of its own. */
 const PAGE_SIZE = 50;
@@ -165,11 +174,11 @@ async function open(query = "") {
 
 const address = () => Object.fromEntries(new URL(window.location.href).searchParams);
 const rowNames = () =>
-  [CHAT, WATCH, LOOK, FOLLOW_UP]
+  [CHAT, WATCH, EMPTY_CHECK, LOOK, FOLLOW_UP]
     .map((row) => row.id)
     .filter((name) => screen.queryAllByTitle(name).length > 0);
 const badge = () => screen.getByRole("tab", { name: /^Runs/ }).textContent;
-const line = () => screen.queryByText(/^Platform work is /)?.textContent ?? null;
+const line = () => screen.queryByText(/^Platform work and watch checks /)?.textContent ?? null;
 
 /** Pick one of a filter's options; the filters stay open for the next one. */
 async function choose(filter: string, name: string) {
@@ -204,32 +213,25 @@ beforeEach(() => {
   takeOwnTraversal();
   vi.mocked(apiClient.get).mockReset();
   vi.mocked(apiClient.raw).mockReset();
-  serve([CHAT, WATCH, LOOK, FOLLOW_UP]);
+  serve([CHAT, WATCH, EMPTY_CHECK, LOOK, FOLLOW_UP]);
 });
 
 describe("platform work on Activity", () => {
   it.each([
-    ["", ["Chat", "Watch"], "Platform work is left out: 2 runs, $0.42. Show it"],
-    ["background=nonsense", ["Chat", "Watch"], "Platform work is left out: 2 runs, $0.42. Show it"],
-    [
-      "background=show",
-      ["Chat", "Watch", "Nightly look", "Follow-up"],
-      "Platform work is included. Leave it out",
-    ],
+    ["", ["Chat", "Watch"], `${LEFT_OUT}: 3 runs, $0.43. Show them`],
+    ["background=nonsense", ["Chat", "Watch"], `${LEFT_OUT}: 3 runs, $0.43. Show them`],
+    ["background=show", ["Chat", "Watch", "Empty check", "Nightly look", "Follow-up"], INCLUDED],
     // A surface that records it shows it, or the choice would open an empty list.
-    ["surface=proactive", ["Watch", "Nightly look"], "Platform work is included. Leave it out"],
-    [
-      "surface=proactive&background=hide",
-      ["Watch"],
-      "Platform work is left out: 1 run, $0.30. Show it",
-    ],
+    ["surface=proactive", ["Watch", "Empty check", "Nightly look"], INCLUDED],
+    ["surface=proactive&background=hide", ["Watch"], `${LEFT_OUT}: 2 runs, $0.31. Show them`],
+    ["surface=watch_check", ["Watch", "Empty check"], INCLUDED],
+    ["surface=watch_check&background=hide", ["Watch"], `${LEFT_OUT}: 1 run, $0.01. Show them`],
     ["surface=follow_ups", ["Follow-up"], null],
     ["surface=follow_ups&background=hide", ["Follow-up"], null],
-    ["source=platform_work", ["Nightly look", "Follow-up"], null],
-    ["source=platform_work&background=hide", ["Nightly look", "Follow-up"], null],
+    ["source=platform_work", ["Empty check", "Nightly look", "Follow-up"], null],
+    ["source=platform_work&background=hide", ["Empty check", "Nightly look", "Follow-up"], null],
     // Where the list cannot hold any, there is nothing to say and nothing to choose.
     ["surface=web", ["Chat"], null],
-    ["surface=watch_check", ["Watch"], null],
     ["source=conversation", ["Chat", "Watch"], null],
     ["source=conversation&background=show", ["Chat", "Watch"], null],
     ["status=failed", ["Chat"], null],
@@ -242,24 +244,35 @@ describe("platform work on Activity", () => {
     expect(badge()).toBe(`Runs${names.length}`);
   });
 
+  it("tells a watch's check that found nothing from one that did", async () => {
+    await open("surface=watch_check");
+
+    const marked = (await screen.findAllByRole("row")).filter((row) =>
+      within(row).queryByText("Nothing new"),
+    );
+
+    expect(marked).toHaveLength(1);
+    expect(within(marked[0]!).getAllByTitle("Empty check")).not.toHaveLength(0);
+  });
+
   it("marks the cost left out as a floor when a model behind it had no price", async () => {
     serve([CHAT, LOOK, { ...FOLLOW_UP, cost_is_partial: true }]);
     await open();
 
-    await waitFor(() => expect(line()).toBe("Platform work is left out: 2 runs, $0.42+. Show it"));
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.42+. Show them`));
   });
 
   it("is shown and left out again in place, in the address, and without losing the focus", async () => {
     await open();
 
-    const toggle = await screen.findByRole("button", { name: "Show it" });
+    const toggle = await screen.findByRole("button", { name: "Show them" });
     await userEvent.click(toggle);
 
     await waitFor(() => expect(rowNames()).toContain("Nightly look"));
     expect(address()).toEqual({ background: "show" });
-    expect(badge()).toBe("Runs4");
-    expect(toggle).toHaveAccessibleName("Leave it out");
-    expect(toggle).toHaveAccessibleDescription("Platform work is included. Leave it out");
+    expect(badge()).toBe("Runs5");
+    expect(toggle).toHaveAccessibleName("Leave them out");
+    expect(toggle).toHaveAccessibleDescription(INCLUDED);
     expect(toggle).toHaveFocus();
 
     await userEvent.keyboard("{Enter}");
@@ -267,33 +280,33 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(rowNames()).not.toContain("Nightly look"));
     expect(address()).toEqual({});
     expect(badge()).toBe("Runs2");
-    expect(toggle).toHaveAccessibleName("Show it");
+    expect(toggle).toHaveAccessibleName("Show them");
     expect(toggle).toHaveFocus();
   });
 
   it("holds beyond the surface it was made on, whatever that surface shows by itself", async () => {
     await open("surface=proactive");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Leave it out" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Leave them out" }));
     await waitFor(() => expect(rowNames()).toEqual(["Watch"]));
     expect(address()).toEqual({ surface: "proactive", background: "hide" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Show it" }));
-    await waitFor(() => expect(rowNames()).toEqual(["Watch", "Nightly look"]));
+    await userEvent.click(screen.getByRole("button", { name: "Show them" }));
+    await waitFor(() => expect(rowNames()).toEqual(["Watch", "Empty check", "Nightly look"]));
     expect(address()).toEqual({ surface: "proactive", background: "show" });
 
     await chooseSurface("Any surface");
-    await waitFor(() => expect(rowNames()).toHaveLength(4));
+    await waitFor(() => expect(rowNames()).toHaveLength(5));
     expect(address()).toEqual({ background: "show" });
   });
 
   it("follows a surface chosen in the filters until somebody chooses otherwise", async () => {
     await open();
 
-    await chooseSurface("Follow-ups");
-    await waitFor(() => expect(rowNames()).toEqual(["Follow-up"]));
-    expect(line()).toBeNull();
-    expect(address()).toEqual({ surface: "follow_ups" });
+    await chooseSurface("Watch check");
+    await waitFor(() => expect(rowNames()).toEqual(["Watch", "Empty check"]));
+    expect(line()).toBe(INCLUDED);
+    expect(address()).toEqual({ surface: "watch_check" });
 
     await chooseSurface("Any surface");
     await waitFor(() => expect(rowNames()).toEqual(["Chat", "Watch"]));
@@ -305,7 +318,7 @@ describe("platform work on Activity", () => {
 
     await choose("Filter by source", "Platform work");
 
-    await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
+    await waitFor(() => expect(rowNames()).toEqual(["Empty check", "Nightly look", "Follow-up"]));
     expect(asked()).not.toHaveProperty("include_background");
     expect(line()).toBeNull();
     expect(address()).toEqual({ source: "platform_work" });
@@ -314,15 +327,15 @@ describe("platform work on Activity", () => {
   it("is left out again on a page whose link showed it", async () => {
     await open("background=show");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Leave it out" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Leave them out" }));
 
     await waitFor(() => expect(rowNames()).toEqual(["Chat", "Watch"]));
     expect(address()).toEqual({});
   });
 
   it.each([
-    ["", "Show it", "Platform work is included. Leave it out", { background: "show" }],
-    ["background=show", "Leave it out", "Platform work is left out: 2 runs, $0.42. Show it", {}],
+    ["", "Show them", INCLUDED, { background: "show" }],
+    ["background=show", "Leave them out", `${LEFT_OUT}: 3 runs, $0.43. Show them`, {}],
   ])("stays as chosen beside an open run once that run is closed, from ?%s", async (...row) => {
     const [query, press, said, kept] = row;
     await open(query);
@@ -368,21 +381,21 @@ describe("platform work on Activity", () => {
     expect(line()).toBeNull();
 
     release();
-    await waitFor(() => expect(line()).toBe("Platform work is left out: 2 runs, $0.42. Show it"));
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 3 runs, $0.43. Show them`));
   });
 
   it("does without the figures until the answer to a press brings them", async () => {
     await open("surface=proactive");
-    const toggle = await screen.findByRole("button", { name: "Leave it out" });
+    const toggle = await screen.findByRole("button", { name: "Leave them out" });
     const release = holdTheList();
 
     await userEvent.click(toggle);
 
-    expect(line()).toBe("Platform work is left out. Show it");
+    expect(line()).toBe(`${LEFT_OUT}. Show them`);
     expect(toggle).toHaveFocus();
 
     release();
-    await waitFor(() => expect(line()).toBe("Platform work is left out: 1 run, $0.30. Show it"));
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.31. Show them`));
     expect(toggle).toHaveFocus();
   });
 
@@ -390,23 +403,23 @@ describe("platform work on Activity", () => {
     serve([CHAT]);
     await open("background=show");
 
-    const toggle = await screen.findByRole("button", { name: "Leave it out" });
+    const toggle = await screen.findByRole("button", { name: "Leave them out" });
     await userEvent.click(toggle);
 
     await waitFor(() => expect(asked()).toMatchObject({ include_background: "false" }));
-    expect(line()).toBe("Platform work is left out. Show it");
+    expect(line()).toBe(`${LEFT_OUT}. Show them`);
     expect(toggle).toHaveFocus();
   });
 
   it("keeps the way back when the list it asked for cannot be read", async () => {
     await open("background=show");
-    const toggle = await screen.findByRole("button", { name: "Leave it out" });
+    const toggle = await screen.findByRole("button", { name: "Leave them out" });
     vi.mocked(apiClient.get).mockRejectedValue(new Error("no connection"));
 
     await userEvent.click(toggle);
 
     expect(await screen.findByText("Run history could not be read")).toBeVisible();
-    expect(line()).toBe("Platform work is left out. Show it");
+    expect(line()).toBe(`${LEFT_OUT}. Show them`);
     expect(toggle).toHaveFocus();
   });
 
@@ -417,14 +430,14 @@ describe("platform work on Activity", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
     await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
     await userEvent.click(await screen.findByRole("option", { name: "Any status" }));
-    await waitFor(() => expect(rowNames()).toHaveLength(4));
+    await waitFor(() => expect(rowNames()).toHaveLength(5));
     expect(address()).toEqual({ background: "show" });
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("button", { name: "Period" }));
     await userEvent.click(await screen.findByRole("button", { name: "Last 7 days" }));
     expect(address()).toEqual({ background: "show", period: "7d" });
-    expect(line()).toBe("Platform work is included. Leave it out");
+    expect(line()).toBe(INCLUDED);
   });
 
   it("starts from the first page when the choice changes what is listed", async () => {
@@ -435,7 +448,7 @@ describe("platform work on Activity", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Next page" }));
     expect(await screen.findByText("51–55 of 55")).toBeVisible();
 
-    await userEvent.click(screen.getByRole("button", { name: "Show it" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show them" }));
     expect(await screen.findByText("1–50 of 56")).toBeVisible();
   });
 
@@ -449,7 +462,7 @@ describe("platform work on Activity", () => {
     expect(await screen.findByText("Only platform work ran here")).toBeVisible();
     expect(
       screen.getByText(
-        "This list leaves out what the platform does for people on its own, and nothing else matches.",
+        "This list leaves out what the platform does for people on its own and watch checks that found nothing. Nothing else matches.",
       ),
     ).toBeVisible();
 
@@ -457,7 +470,7 @@ describe("platform work on Activity", () => {
 
     await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
     // The button that was pressed is gone, so its focus goes to the one that undoes it.
-    expect(screen.getByRole("button", { name: "Leave it out" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Leave them out" })).toHaveFocus();
   });
 
   it("waits for the rows that were asked for instead of offering them again", async () => {
@@ -467,7 +480,7 @@ describe("platform work on Activity", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Show platform work" }));
 
-    expect(line()).toBe("Platform work is included. Leave it out");
+    expect(line()).toBe(INCLUDED);
     expect(screen.queryByText("Only platform work ran here")).toBeNull();
     expect(screen.getByRole("status")).toBeVisible();
 
@@ -493,7 +506,7 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(1));
     expect(exported().include_background).toBe("false");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Show it" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Show them" }));
     await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
     await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(2));
     expect(exported()).not.toHaveProperty("include_background");

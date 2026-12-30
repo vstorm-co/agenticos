@@ -41,6 +41,8 @@ export function SurfacesWidget({ title, hint, period, seeAll, options }: Dashboa
               period,
               // A step tried on its cases runs on the same surface, and no card counts it.
               filters: { surface: name, source: name === "workflow" ? "conversation" : "all" },
+              // Nor does one count a watch's check that found nothing.
+              background: name === "watch_check" ? "hide" : undefined,
             }),
           }));
           const total = rows.reduce((sum, row) => sum + row.value, 0);

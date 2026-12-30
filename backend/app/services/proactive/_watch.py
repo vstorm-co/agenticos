@@ -308,6 +308,13 @@ class WatchLook:
             await watch_repo.update_fields(
                 self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
             )
+        if not (
+            recorded
+            or delivery_blocked
+            or watch.report_mode == "every_check"
+            or run.partial_reason is not None
+        ):
+            await agent_run_repo.mark_found_nothing(self.db, run=run)
         await RoutineHealthService(self.db).watch_result(
             watch, at=now, status=WatchAttemptStatus.COMPLETED, run=run
         )

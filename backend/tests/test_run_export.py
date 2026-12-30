@@ -71,6 +71,7 @@ def _run(**overrides) -> SimpleNamespace:
         "user_id": uuid4(),
         "surface": "web",
         "surface_name": "web",
+        "found_nothing": False,
         "status": "completed",
         "model_label": "GPT-4.1",
         "provider": "openai",
@@ -389,7 +390,7 @@ class TestRunsExport:
     async def test_a_run_keeps_its_surface_and_says_what_it_is_called(self, monkeypatch):
         """A script that reads `surface` goes on working; `surface_name` is what the list shows."""
         service = _service(monkeypatch)
-        check = _run(surface="proactive", surface_name="watch_check")
+        check = _run(surface="proactive", surface_name="watch_check", found_nothing=True)
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([check], 1)))
 
         result = await service.export_runs(
@@ -403,6 +404,7 @@ class TestRunsExport:
         header, row = _parsed(result.content)
         assert row[header.index("surface")] == "proactive"
         assert row[header.index("surface_name")] == "watch_check"
+        assert row[header.index("found_nothing")] == "true"
 
     async def test_a_file_without_platform_work_is_named_after_it(self, monkeypatch):
         """Its costs add up to less than the bill, and the file has to say why."""

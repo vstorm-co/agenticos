@@ -5889,7 +5889,7 @@
       },
       "activity-runs": {
         "title": "Run 历史",
-        "body": "谁运行了哪个 agent、花了多少成本、如何结束。平台主动为人们做的事默认隐藏，需要时可以显示。可以筛选列表，也可以打开某个 run 查看完整对话及其调用的工具。"
+        "body": "谁运行了哪个 agent、花了多少成本、如何结束。平台主动为人们做的事和没有新发现的监视检查默认隐藏，需要时可以显示。可以筛选列表，也可以打开某个 run 查看完整对话及其调用的工具。"
       },
       "activity-spend": {
         "title": "钱花在了哪里",
@@ -9501,14 +9501,15 @@
       "openTheRunItCame": "打开其来源的 run",
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
       "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "nothingNew": "没有新发现",
       "platformWork": "平台工作",
-      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。",
+      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。没有新发现的监视检查也算作平台工作。",
       "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
-      "platformWorkLeftOutCount": "已隐藏平台工作：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>",
-      "platformWorkLeftOut": "已隐藏平台工作。<toggle>显示</toggle>",
-      "platformWorkIncluded": "已显示平台工作。<toggle>隐藏</toggle>",
+      "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>",
+      "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>",
+      "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>",
       "onlyPlatformWork": "这里只有平台工作",
-      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也没有其他符合条件的 run。",
+      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",
       "showPlatformWork": "显示平台工作",
       "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}，不含平台工作。",
       "perPersonDisclosure": "除所有者和管理员外，构建者和运维人员也能看到此列表。",
