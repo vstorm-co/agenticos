@@ -46,6 +46,12 @@ Two things are versioned separately from this file and worth knowing about:
   read, sent to the model and kept since 1.90.0. That is the person's whole chat
   history with the agents' answers and other people's words, not only their
   recent requests. If your privacy notice follows that page, check it. (#4500)
+- A routine that runs while a person's nightly suggestions are being written no
+  longer makes the platform drop them and pay for them again. With a routine that
+  ran every few minutes this could repeat until the person's monthly proactivity
+  limit was used up, and nothing was delivered. When something the suggestions
+  rely on does change, they are still dropped and written again, now three times
+  in a row at most. (#4502)
 
 ## [1.135.0] - 2026-12-29
 

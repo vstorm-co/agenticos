@@ -34,12 +34,13 @@ from app.services.proactive._context_pipeline import (
     fingerprint,
     propose_context,
 )
-from app.services.proactive._context_snapshot import current_packet
+from app.services.proactive._context_snapshot import current_packet, still_stands
 from app.services.proactive._nightly import NightlyLook, _key
 from app.services.proactive._thinker import ProactiveThinker
 
 _JSON = TypeAdapter(dict[str, JsonValue])
 MAX_NEW_CHUNKS = 8
+MAX_RESTARTS = 3
 
 
 def source_speaker(
@@ -228,7 +229,12 @@ class PersonalLook(NightlyLook):
         return turns, receipts
 
     async def look(
-        self, organization_id: UUID, user_id: UUID, *, refresh_open: bool = False
+        self,
+        organization_id: UUID,
+        user_id: UUID,
+        *,
+        refresh_open: bool = False,
+        restarts: int = 0,
     ) -> int:
         user = await user_repo.get_by_id(self.db, user_id)
         member = await member_repo.get_active(
@@ -336,7 +342,7 @@ class PersonalLook(NightlyLook):
                     digest = ContextDigest.model_validate(existing)
                 else:
                     if used >= MAX_NEW_CHUNKS:
-                        await self._continue(ctx)
+                        await self._continue(ctx, restarts=restarts)
                         return 0
                     digest = await extract_context(
                         reader,
@@ -475,14 +481,8 @@ class PersonalLook(NightlyLook):
             current = await current_packet(
                 fresh_db, fresh_ctx, fresh_user, now=now, starter_id=starter.id
             )
-        if (current.current_state, current.memory, current.profile, current.available_features) != (
-            packet.current_state,
-            packet.memory,
-            packet.profile,
-            packet.available_features,
-        ):
-            await self._continue(ctx)
-            return 0
+        if not still_stands(packet, current):
+            return await self._start_over(ctx, restarts)
         for row in conversations:
             current_revision = fingerprint(
                 [
@@ -496,8 +496,7 @@ class PersonalLook(NightlyLook):
                 ]
             )
             if current_revision != revisions[f"conversation:{row.id}"]:
-                await self._continue(ctx)
-                return 0
+                return await self._start_over(ctx, restarts)
         if replacing and not await suggestion_repo.remove_open_generated(
             self.db, organization_id=organization_id, user_id=user_id, expected_ids=replacing
         ):
@@ -621,8 +620,19 @@ class PersonalLook(NightlyLook):
                 )
         return True
 
-    async def _continue(self, ctx: AuthContext) -> None:
+    async def _start_over(self, ctx: AuthContext, restarts: int) -> int:
+        """Deliver nothing, because what was read has changed, and look again a few times at most.
+
+        Every look pays for its model calls. After the last one the next night is the retry.
+        """
+        if restarts < MAX_RESTARTS:
+            await self._continue(ctx, restarts=restarts + 1)
+        return 0
+
+    async def _continue(self, ctx: AuthContext, *, restarts: int) -> None:
         from app.services.proactive.facade import ProactiveService
 
         assert ctx.user_id is not None
-        await ProactiveService(self.db).queue_context_change(ctx.organization_id, ctx.user_id)
+        await ProactiveService(self.db).queue_context_change(
+            ctx.organization_id, ctx.user_id, restarts=restarts
+        )

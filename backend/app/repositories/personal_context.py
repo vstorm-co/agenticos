@@ -66,7 +66,12 @@ async def erase(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> No
 async def conversation_revision(
     db: AsyncSession, *, organization_id: UUID, conversation_id: UUID
 ) -> str:
-    """Hash source rows in PostgreSQL, without transferring unchanged transcript text."""
+    """Hash source rows in PostgreSQL, without transferring unchanged transcript text.
+
+    What a run on a surface that `transcript_page` does not read wrote, such as a
+    routine's, is left out. A refusal of it still counts: it moves the conversation's
+    `guardrail_revision`.
+    """
     from sqlalchemy import Text, cast, func, literal
     from sqlalchemy.dialects.postgresql import aggregate_order_by
 
@@ -76,6 +81,7 @@ async def conversation_revision(
     def hashed(value: ColumnElement[str]) -> ColumnElement[str]:
         return func.encode(func.sha256(func.convert_to(value, "UTF8")), "hex")
 
+    eligible = or_(AgentRun.id.is_(None), AgentRun.surface.in_(_INTERACTIVE_SURFACES))
     turn_hash = hashed(
         cast(
             func.jsonb_build_array(
@@ -118,7 +124,7 @@ async def conversation_revision(
             AgentRun.id == Message.run_id,
         )
         .outerjoin(ChannelIdentity, ChannelIdentity.id == Message.channel_identity_id)
-        .where(Message.conversation_id == conversation_id)
+        .where(Message.conversation_id == conversation_id, eligible)
         .scalar_subquery()
     )
     tool_hash = hashed(
@@ -150,7 +156,8 @@ async def conversation_revision(
             Message,
             Message.id == ToolCall.message_id,
         )
-        .where(Message.conversation_id == conversation_id)
+        .outerjoin(AgentRun, AgentRun.id == Message.run_id)
+        .where(Message.conversation_id == conversation_id, eligible)
         .scalar_subquery()
     )
     revision = await db.scalar(

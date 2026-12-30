@@ -64,6 +64,55 @@ async def test_revisions_notice_edits_refusals_and_native_answer_changes(db: Asy
 
 
 @pytest.mark.security
+@pytest.mark.parametrize("then", ["nothing", "refused", "run_pruned"])
+async def test_what_a_routine_adds_to_a_chat_counts_only_once_a_look_would_read_it(
+    db: AsyncSession, then: str
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.db.models.agent_run import AgentRun, RunSurface
+    from app.db.models.conversation import ToolCall
+    from app.repositories import conversation_repo
+
+    user, org, agent, version, *_ = await _world(db)
+    run, conversation = await _chat_run(db, org, agent, version, user)
+    await _transcript(db, conversation, run, [("user", "Watch the budget"), ("assistant", "Yes")])
+    fire, _ = await _chat_run(db, org, agent, version, user, surface=RunSurface.SCHEDULE.value)
+    before = await cache.conversation_revision(
+        db, organization_id=org.id, conversation_id=conversation.id
+    )
+
+    answer = await conversation_repo.create_message(
+        db,
+        conversation_id=conversation.id,
+        role="assistant",
+        content="Nothing new",
+        model_name="m",
+        run_id=fire.id,
+    )
+    db.add(
+        ToolCall(
+            message_id=answer.id,
+            tool_call_id="read",
+            tool_name="read_table",
+            args={},
+            status="completed",
+            started_at=datetime.now(UTC),
+        )
+    )
+    await db.flush()
+    if then == "refused":
+        await conversation_repo.mark_run_messages_refused(db, run_id=fire.id)
+    elif then == "run_pruned":
+        await db.execute(delete(AgentRun).where(AgentRun.id == fire.id))
+
+    after = await cache.conversation_revision(
+        db, organization_id=org.id, conversation_id=conversation.id
+    )
+    assert (after == before) == (then == "nothing")
+
+
+@pytest.mark.security
 async def test_checkpoint_identity_cannot_cross_a_membership_or_tenant(db: AsyncSession) -> None:
     user, org, *_ = await _world(db)
     await cache.save(
@@ -219,6 +268,7 @@ async def test_large_source_resumes_from_committed_segments(
 ) -> None:
     from pydantic import BaseModel
 
+    from app.db.models.background_job import BackgroundJob
     from app.schemas.personal_context import ContextDigest, PersonalReading
     from app.services.proactive._context_pipeline import CHUNK_CHARS
     from app.services.proactive._personal import MAX_NEW_CHUNKS, PersonalLook
@@ -240,8 +290,12 @@ async def test_large_source_resumes_from_committed_segments(
         return output()
 
     monkeypatch.setattr(ProactiveThinker, "think", think)
-    assert await PersonalLook(db).look(org.id, user.id) == 0
+    assert await PersonalLook(db).look(org.id, user.id, restarts=2) == 0
     await db.commit()
+    (queued,) = await db.scalars(
+        select(BackgroundJob.payload).where(BackgroundJob.organization_id == org.id)
+    )
+    assert queued["restarts"] == 2
     stored = await cache.load(db, organization_id=org.id, user_id=user.id)
     assert len(stored) == MAX_NEW_CHUNKS
     assert stages == [ContextDigest] * MAX_NEW_CHUNKS

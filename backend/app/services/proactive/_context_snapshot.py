@@ -28,12 +28,15 @@ from app.schemas.task import TaskRead
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
+from app.services.proactive._context_pipeline import fingerprint
 from app.services.proactive._nightly import _screened
 from app.services.project import ProjectService
 from app.services.tasks import TaskService
 from app.services.virtual_tables import VirtualTableService
 
 _JSON = TypeAdapter(dict[str, JsonValue])
+_ACTIVITY = frozenset({"feature_usage", "last_fired_at", "record_count", "revision", "updated_at"})
+"""When or how much something was used: it moves although nobody changed the thing itself."""
 
 
 def json_record(value: object) -> dict[str, JsonValue]:
@@ -112,6 +115,29 @@ def _task_record(
 def _task_of(finding: Suggestion) -> UUID | None:
     task_id = finding.payload.get("task_id")
     return None if task_id is None else UUID(str(task_id))
+
+
+def _without_activity(value: JsonValue) -> JsonValue:
+    """`value` without `_ACTIVITY`, and with its lists in an order that activity cannot change."""
+    if isinstance(value, dict):
+        return {key: _without_activity(item) for key, item in value.items() if key not in _ACTIVITY}
+    if isinstance(value, list):
+        return sorted((_without_activity(item) for item in value), key=fingerprint)
+    return value
+
+
+def still_stands(read: ContextPacket, current: ContextPacket) -> bool:
+    """Whether everything a look read is still so.
+
+    A routine that fired or a table that got a record is no reason to pay for the look again.
+    """
+    before, after = (
+        _without_activity(
+            packet.model_dump(include={"current_state", "memory", "profile", "available_features"})
+        )
+        for packet in (read, current)
+    )
+    return before == after
 
 
 async def current_packet(
