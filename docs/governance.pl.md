@@ -1,5 +1,5 @@
 ---
-source_sha: "ce8e660f09ba"
+source_sha: "026d74426bfe"
 ---
 
 # Governance { #governance }
@@ -1155,7 +1155,7 @@ Pokazywany komentarz pochodzi z oceny **negatywnej**, nigdy z pozytywnej, i jest
 najnowszy, gdy tura ściągnęła więcej niż jeden sprzeciw.
 
 **Każde pytanie ma podpis osoby, która je zadała**, z tych samych danych co
-**Asked by** na liście runów: członka organizacji, konto z kanału z dopiskiem, że
+kolumna **Osoba** na liście runów: członka organizacji, konto z kanału z dopiskiem, że
 nikt go nie zweryfikował, albo anonimowego uczestnika. „You” stoi tylko nad własnymi
 pytaniami czytającego. Odczyt z `for_model=true` pomija te nazwy, bo na koncie w
 kanale każdy może wpisać dowolną nazwę. Kto nie ma `members:view`, nie widzi nazw
@@ -1569,7 +1569,8 @@ Nie dodawaj ich do trzech pierwszych, bo tamte już je obejmują. **Koszt** na e
 one miesiąc kalendarzowy, podczas gdy `cost_usd` czyta okno eksportu, a dwie kolumny
 dolarowe na dwóch podstawach czasowych w jednym pobranym pliku zostają zsumowane w
 poprzek przez czytelnika, który nie widzi różnicy. Pobrany plik niesie jedną podstawę
-czasową — to okno, o które poproszono.
+czasową — to okno, o które poproszono. Agent, który nic w nim nie zrobił, nie ma w pliku
+wiersza.
 
 Eksport jest odczytem masowym, a nie przyciskiem, i odpowiada na pytania, na
 które route'y listujące odpowiadać nie muszą:

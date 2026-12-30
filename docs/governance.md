@@ -1083,8 +1083,8 @@ export.
 The comment shown is a **down** rating's, never an up rating's, and the most recent
 when a turn drew more than one objection.
 
-**Each question names who asked it**, from the same data as **Asked by** in the run
-list: the member, the channel account with the note that nobody verified it, or an
+**Each question names who asked it**, from the same data as the column **Person** in the
+run list: the member, the channel account with the note that nobody verified it, or an
 anonymous participant. "You" stands only above the reader's own questions. A read
 with `for_model=true` leaves these names out, because anybody can type any name into
 a channel account. A reader without `members:view` sees no other member's name: that
@@ -1475,7 +1475,7 @@ The Spend tab's `month_to_date_usd` and `monthly_cap_usd` are left off the file:
 read the calendar month while `cost_usd` reads the export's window, and two dollar
 columns on two time bases in one downloaded file get summed across by a reader who
 cannot see the difference. A downloaded file carries one time base, the window it was
-asked for.
+asked for. An agent that did nothing in that window has no row.
 
 An export is a bulk read, not a button, and it answers questions the list routes
 do not have to:

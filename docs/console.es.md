@@ -1,5 +1,5 @@
 ---
-source_sha: "4987aa93c2b1"
+source_sha: "38f4119e590d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -490,7 +490,7 @@ Cada fila también abre un **New chat** con su agent y tiene un alfiler. Los fij
 
 La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice qué fue: una rutina sin nombre, la comprobación de un seguimiento o una respuesta en un canal. Una comprobación que no encontró nada lleva la marca **Nothing new**. El resto del [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) no aparece ahí, salvo que espere la decisión de una persona. Si no se ejecutó nada más, la pestaña lo dice y **Show platform work** lo muestra.
 
-**Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
+**Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema en los últimos 7 días. Esa última línea abre esas ejecuciones en **Activity**.
 
 ## Rutinas y seguimientos { #routines-and-watches }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ce8e660f09ba"
+source_sha: "026d74426bfe"
 ---
 
 # Governance { #governance }
@@ -1218,7 +1218,7 @@ statt nur im Bewertungsexport für App-Admins.
 Gezeigt wird der Kommentar einer **negativen** Bewertung, nie einer positiven,
 und der jüngste, wenn ein Turn mehr als einen Einwand auf sich zog.
 
-**Jede Frage nennt, wer sie gestellt hat**, aus denselben Daten wie **Asked by** in
+**Jede Frage nennt, wer sie gestellt hat**, aus denselben Daten wie die Spalte **Person** in
 der Run-Liste: das Mitglied, das Kanalkonto mit dem Hinweis, dass niemand es
 verifiziert hat, oder einen anonymen Teilnehmer. „You“ steht nur über den eigenen
 Fragen des Lesers. Ein Abruf mit `for_model=true` lässt diese Namen weg, denn in
@@ -1665,7 +1665,8 @@ sie schon enthalten. **Kosten** auf dem Bildschirm ist `cost_usd` minus
 lesen den Kalendermonat, während `cost_usd` das Fenster des Exports liest, und zwei
 Dollarspalten auf zwei Zeitbasen in einer heruntergeladenen Datei werden von einem Leser,
 der den Unterschied nicht sieht, quer aufsummiert. Eine heruntergeladene Datei trägt eine
-Zeitbasis, nämlich das Fenster, nach dem gefragt wurde.
+Zeitbasis, nämlich das Fenster, nach dem gefragt wurde. Ein Agent, der darin nichts
+getan hat, hat keine Zeile.
 
 Ein Export ist ein Massen-Lesevorgang und keine Schaltfläche, und er beantwortet
 Fragen, die die Listen-Routen nicht beantworten müssen:

@@ -1,5 +1,5 @@
 ---
-source_sha: "4987aa93c2b1"
+source_sha: "38f4119e590d"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -485,7 +485,7 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Eine Prüfung, die nichts gefunden hat, trägt den Hinweis **Nichts Neues**. Andere [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) fehlt dort, außer wenn sie auf die Entscheidung eines Menschen wartet. Lief sonst nichts, sagt der Tab das, und **Arbeit der Plattform einblenden** (Show platform work) listet sie auf.
 
-**Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
+**Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die in den letzten 7 Tagen mit einem Problem endeten. Diese letzte Zeile öffnet die Runs unter **Aktivität**.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 

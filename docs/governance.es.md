@@ -1,5 +1,5 @@
 ---
-source_sha: "ce8e660f09ba"
+source_sha: "026d74426bfe"
 ---
 
 # Governance { #governance }
@@ -1160,7 +1160,7 @@ solo en la exportación de valoraciones del app admin.
 El comentario que se muestra es el de una valoración **negativa**, nunca el de una
 positiva, y el más reciente cuando un turno recibió más de una objeción.
 
-**Cada pregunta dice quién la hizo**, con los mismos datos que **Asked by** en la
+**Cada pregunta dice quién la hizo**, con los mismos datos que la columna **Person** en la
 lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verificó, o
 un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
 Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
@@ -1567,7 +1567,7 @@ El `month_to_date_usd` y el `monthly_cap_usd` de la pestaña Spend se quedan fue
 archivo: leen el mes natural mientras `cost_usd` lee la ventana de la exportación, y dos
 columnas de dólares sobre dos bases de tiempo en un mismo archivo descargado acaban
 sumadas por quien no ve la diferencia. Un archivo descargado lleva una base de tiempo, la
-ventana que se pidió.
+ventana que se pidió. Un agente que no hizo nada en esa ventana no tiene fila.
 
 Una exportación es una lectura masiva, no un botón, y responde a preguntas que
 las rutas de listado no tienen por qué responder:

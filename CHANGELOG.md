@@ -46,6 +46,16 @@ Two things are versioned separately from this file and worth knowing about:
   `group_id`: only the runs of people who are in that group today. The month to
   date and each agent's month and cap in `GET /spend` are then null. A group of
   another organization is not found. (#4521)
+- **By person** in **Activity → Spend** says below the table how much of the
+  spend belongs to nobody in it, for example evals, improvements and indexing.
+  The table and that line add up to the bill. A person's name opens the runs
+  behind the row. (#4523)
+- When only platform work ran for an agent, its **Background** tab says so, and
+  **Show platform work** lists it. Before, the tab said that nothing had run on
+  its own. (#4524)
+- In **Activity → Spend**, the text about platform work has a link to **AI &
+  services**, where it can be limited, for people who may open that page.
+  (#4524)
 - `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
   `include_background=false`, which leaves platform work out. The two lists then
   say how many runs that was and what they cost. The name of the exported file
@@ -93,6 +103,10 @@ Two things are versioned separately from this file and worth knowing about:
   included. (#4384)
 - **Agents its people use most** on a group's page counts only runs that people
   started themselves. (#4384)
+- The number of runs on a group's page and in its exported file leaves out
+  platform work. The cost and the budget are the same as before, because the
+  budget counts that work. The page now says that routines and watches are not
+  in its figures. (#4523)
 - **Last run** in **Who is using it** is now **Last used**: when the person last
   used an agent themselves. **Runs** counts only those runs too, and a name
   opens exactly these runs in **Activity**. A line below the list says how many
@@ -121,6 +135,8 @@ Two things are versioned separately from this file and worth knowing about:
   higher. The total is the same. **By provider**, **By key** and the chart
   **Spend over time** still count every run. On a tablet held upright or in a
   narrow window, **By agent** no longer shows **Share**. (#4386)
+- The column **Asked by** in **Activity** is called **Person**, because it also
+  names people who asked for nothing, such as the owner of a routine. (#4524)
 - **Activity → Spend** keeps the chosen table in the address, for example
   `/runs?tab=spend&by=person`, so a reload or a shared link opens the same one.
   (#4384)
@@ -171,6 +187,12 @@ Two things are versioned separately from this file and worth knowing about:
   (#4384, #4386, #4493)
 - In an agent's **Background** tab, an automatic reply in a channel is called
   **Channel reply** instead of **Watch check**. (#4386)
+- In an agent's **Background** tab, the line about routine runs that ended on a
+  problem opens those runs. Before, it opened every run of the agent. It counts
+  what **Activity** lists under **Problems**, so no longer a run that a
+  guardrail blocked. (#4522)
+- The file from **Export CSV** in **Activity → Spend** has no row of zeros for an
+  agent that did nothing in the chosen period. (#4521)
 - Files exported from **Activity** and from datasets keep the name the server
   gives them, with the time in it. (#4386)
 - The audit entry of an exported list of runs names every filter that was set.
@@ -188,8 +210,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Closing a run in **Activity** keeps the filters chosen while it was open, on
   the list and in the address. (#4406)
 - When you choose another period, the old figures are dimmed until the new ones
-  arrive in **Activity → Spend**, in **By version** in **Activity** and on more
-  of the dashboard: on cards such as **Who is using it** and **When the work
+  arrive in **Activity**, on **Runs** and on **Spend**, and on more of the
+  dashboard: on cards such as **Who is using it** and **When the work
   happens**, on your own cards under **Me** and in the greeting there. After a
   change of group, the card of a group that ran nothing no longer shows what the
   last group cost. (#4409, #4437, #4495)
@@ -220,12 +242,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Apply `0522_workflow_started_by_person.py`. It adds
+- Apply `0523_workflow_started_by_person.py`. It adds
   `workflow_started_by_person` to `agent_runs` and fills it in for the steps of
   workflows and for what those steps delegated. Until it is done, no agent can
   run and no list of runs opens: filling in 105,000 steps in a table of 300,000
   runs took 13 seconds. The downgrade drops the column. (#4384)
-- Apply `0523_watch_check_found_nothing.py` as well. It adds `found_nothing` to
+- Apply `0524_watch_check_found_nothing.py` as well. It adds `found_nothing` to
   `agent_runs` and fills nothing in, so it takes a moment. The downgrade drops
   the column. (#4514)
 - Figures drop with this upgrade, for past periods too: on the dashboard, in
@@ -266,6 +288,8 @@ Two things are versioned separately from this file and worth knowing about:
   automatic replies in channels. Before, follow-up suggestions counted for the
   version whose answer they followed, and the rest stood in the row without a
   version. (#4384)
+- `run_count` in `GET /orgs/{org_id}/groups/spend` leaves out platform work, whose
+  cost is still in `spent_usd`. (#4523)
 - Each agent in `GET /spend` has the new fields `background_usd`,
   `background_run_count` and `background_partial_run_count`. They are the last
   three columns of its CSV file too. Unlike in `GET /stats/usage`, they are
