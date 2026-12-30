@@ -28,6 +28,8 @@ export function MainViewport({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className={cn(
           "relative flex min-h-0 flex-1 flex-col overflow-auto rounded-[inherit]",
+          // A page that asks for it keeps its width between a short view and a long one.
+          "has-[[data-steady-width]]:[scrollbar-gutter:stable]",
           chat
             ? "p-0"
             : "px-3 pt-(--page-inset-top) [--page-gutter:1.5rem] [--page-inset-top:0.5rem] sm:px-(--page-gutter) sm:[--page-inset-top:1.25rem]",

@@ -1041,9 +1041,9 @@
 .chat-home-inbox-pile {
   display: grid;
 }
+/* Changed at once: two alike fading into each other dim halfway, which blinks. */
 .chat-home-inbox-pile > * {
   grid-area: 1 / 1;
-  transition: opacity 140ms ease;
 }
 .chat-home-inbox-pile > [inert] {
   opacity: 0;
