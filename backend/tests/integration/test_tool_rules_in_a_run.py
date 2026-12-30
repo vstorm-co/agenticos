@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import httpx2
 import pytest
@@ -31,6 +31,7 @@ from app.agents.capabilities import (
     register,
 )
 from app.agents.capabilities.approval import ApprovalGate
+from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, SubagentRef
 from app.core.background import drain
 from app.db.models.agent import Agent
@@ -129,9 +130,8 @@ async def _calls(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse
 
 
 @pytest.fixture(autouse=True)
-def _model() -> Iterator[None]:
-    with patch("app.agents.model_resolver.build_model", lambda *_args: FunctionModel(_calls)):
-        yield
+def _model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda _spec: FunctionModel(_calls))
 
 
 @pytest.fixture(autouse=True)
@@ -355,8 +355,8 @@ async def test_a_consent_taken_back_stops_a_routine_already_running(
             await other.execute(delete(ToolRuleConsent))
         return await _calls(messages, info)
 
-    with patch("app.agents.model_resolver.build_model", lambda *_args: FunctionModel(taken_back)):
-        run = await _fired(db, trigger)
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda _spec: FunctionModel(taken_back))
+    run = await _fired(db, trigger)
 
     assert posts.sent == []
     assert run.status == RunStatus.AWAITING_APPROVAL.value
@@ -503,9 +503,7 @@ async def test_what_the_provider_would_run_is_done_here_once_a_person_allows_it(
         [tool] = [tool.name for tool in info.function_tools if tool.name.startswith("web_")]
         return ModelResponse(parts=[ToolCallPart(tool, args, tool_call_id="call-1")])
 
-    monkeypatch.setattr(
-        "app.agents.model_resolver.build_model", lambda *_args: FunctionModel(looks_it_up)
-    )
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda _spec: FunctionModel(looks_it_up))
     tenant = await _tenant(db, name="Acme", monthly_budget_usd=Decimal("50"))
     await _keyed_model_profile(db, tenant)
     binding = CapabilityBindingSpec(id=capability, config={"method": "native"})
