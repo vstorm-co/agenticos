@@ -701,6 +701,7 @@ include = [
     # The LibreOffice conversion the RAG parser (and, later, chat) drives, owned
     # here so a hung `soffice` is killed on timeout rather than orphaned (#1685).
     "app/core/office_convert.py",
+    "app/orjson_compat.py",
     # The SSRF allow/deny every outbound URL a tenant chooses is checked against -
     # a webhook, an MCP server address. A hole here is a request to an internal
     # address the operator cannot see, which is the pair to pinned_http below (#28).
@@ -1959,6 +1960,7 @@ include = [
     # The LibreOffice conversion the RAG parser (and, later, chat) drives, owned
     # here so a hung `soffice` is killed on timeout rather than orphaned (#1685).
     "app/core/office_convert.py",
+    "app/orjson_compat.py",
     # The SSRF allow/deny every outbound URL a tenant chooses is checked against -
     # a webhook, an MCP server address. A hole here is a request to an internal
     # address the operator cannot see, which is the pair to pinned_http below (#28).
@@ -3192,3 +3194,10 @@ override-dependencies = [
     "packaging>=26.3",
     "wcmatch>=13.0.2",
 ]
+
+# No orjson release fixes CVE-2026-120506, CVE-2026-111182, CVE-2026-111186 or
+# CVE-2026-111189 (heap overflows in `dumps`, key confusion in `loads`), and
+# mirage-ai 0.1.0 and chromadb-client both import it. `app/orjson_compat.py`
+# stands in for it. Mirage 0.1.3 drops orjson but also 19 of its mounts. Drop
+# this once orjson ships the fixes.
+exclude-dependencies = ["orjson"]
