@@ -19,29 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Added
+### Fixed
 
-- An `openai_compatible` model profile can tell your own gateway which member
-  each request is for, so it can count, limit and log usage per person
-  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
-  in a header you choose, signed with a vault key of the new kind
-  `member_assertion_key`, naming the run's person by platform id or by OIDC
-  subject; their verified email goes too only where the profile sets
-  `include_email`, off by default. A run for nobody sends no assertion, or
-  the agent's owner's if the profile says so; a run on a person's own model
-  key and the background runs of proactivity and memory maintenance carry it
-  too. An optional `audience` adds an `aud` claim naming the gateway, and a
-  profile whose own `extra_headers` already send the assertion's header is
-  refused. A profile copied with an exported agent keeps its assertion: its
-  signing key travels as a vault reference the importer maps, and skipping
-  that key refuses the copy. Off unless set. See
-  [Tell a gateway who each request is for](docs/models.md#member-assertions).
-
-### Upgrading
-
-- Apply `0522_model_member_assertion.py`, which adds the nullable
-  `member_assertion` column to `model_profiles`. Existing profiles assert
-  nobody. Its downgrade drops every profile's assertion settings.
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
 
 ## [1.135.0] - 2026-12-29
 
