@@ -1,6 +1,6 @@
 """Agent trigger repository (PostgreSQL async)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.permissions import Scope
-from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import (
@@ -377,6 +377,43 @@ async def scheduled_before(
         .limit(limit)
     )
     return [(trigger, agent) for trigger, agent in result.all()]
+
+
+async def list_active(
+    db: AsyncSession, *, organization_id: UUID
+) -> list[tuple[AgentTrigger, Agent]]:
+    """Every routine that fires, one-shot ones included, with its agent, by name.
+
+    For the organization's own decisions about them. What a member may see of them is
+    `list_visible_by_ids`.
+    """
+    result = await db.execute(
+        select(AgentTrigger, Agent)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.is_active.is_(True),
+            AgentTrigger.created_by_user_id.is_not(None),
+            Agent.status != AgentStatus.ARCHIVED.value,
+        )
+        .order_by(AgentTrigger.name, AgentTrigger.id)
+    )
+    return [(trigger, agent) for trigger, agent in result.all()]
+
+
+async def keep_existing(
+    db: AsyncSession, trigger_ids: Collection[UUID], *, organization_id: UUID
+) -> None:
+    """Hold these triggers against deletion until the transaction ends.
+
+    Taken before any lock on what refers to them, as every writer that locks both does.
+    """
+    await db.execute(
+        select(AgentTrigger.id)
+        .where(AgentTrigger.id.in_(trigger_ids), AgentTrigger.organization_id == organization_id)
+        .order_by(AgentTrigger.id)
+        .with_for_update(read=True, key_share=True)
+    )
 
 
 async def list_visible_by_ids(

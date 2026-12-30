@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "d08383cd430d"
+source_sha: "a8a0d47f1e50"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -137,6 +137,59 @@ Una regla se guarda aunque algo en ella no se haya podido comprobar, y la lista 
 | `arguments_unchecked` | La herramienta no describe sus argumentos, así que no se comprobaron sus nombres |
 | `runs_locally` | El provider del modelo puede ejecutar esta herramienta por su cuenta. La regla hace que la ejecute AgenticOS, consulta [más abajo](#what-the-model-provider-runs) |
 
+### Ver qué detiene una regla antes de guardarla { #before-you-save }
+
+Una rutina o un workflow que usaba una herramienta sin preguntar a nadie se detiene en la
+regla desde el momento en que la guardas. Mira antes cuáles son:
+
+- `POST /api/v1/tool-rules/preview` para una regla nueva,
+- `POST /api/v1/tool-rules/{id}/preview` para un cambio en una regla.
+
+Envía lo que guardarías. No se escribe nada. La respuesta muestra en `items` cada rutina
+activa y cada workflow publicado que hoy usa la herramienta sin preguntar a nadie. Lo que ya
+pregunta no aparece, porque ahí la regla no cambia nada. Las condiciones no se comparan con
+ninguna llamada, así que en la lista también está aquello cuyas llamadas quizá nunca las
+cumplan.
+
+Para que una parte siga funcionando, nombra esos elementos en `keep` al guardar:
+
+```json
+{
+  "decision": "ask",
+  "tool": {
+    "source": "mcp",
+    "connection_id": "6b0f1c1e-3a53-4e0f-9a43-5a2f6f0a7c11",
+    "tool": "send_email"
+  },
+  "keep": [
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
+  ]
+}
+```
+
+Cada uno pasa a ser un [consentimiento](#standing-consent) tuyo, para el que necesitas lo
+mismo que para cualquier otro. `can_consent` dice si lo tienes. Si un elemento ya no es como
+lo viste, el guardado se rechaza con 409, no se escribe nada y la respuesta nombra el
+elemento.
+
+| En la respuesta | Significado |
+|---|---|
+| `suggested` | `false` cuando un consentimiento dejaría pasar más que hoy, porque algunas llamadas ahora preguntan o se rechazan |
+| `follows_published_agent` | Se usa la versión publicada del agent, así que un consentimiento vale también para instrucciones escritas después |
+| `not_listed` | Cuántos más hay. Una vista previa muestra 500, y la regla se aplica también al resto |
+| `hidden` | Cuántos más hay que no puedes abrir. La regla se les aplica |
+| `unlisted_accounts` | De cuántas cuentas del servidor no se conocen las herramientas. Prueba sus conexiones y vuelve a mirar, porque lo que las usa no está en la lista |
+
+Un cambio en una regla pone fin a todos sus consentimientos. Por eso la vista previa de un
+cambio también muestra lo que funciona con uno de ellos, y `keep` le da uno nuevo.
+
+**A quién se avisa.** El creador de cada rutina y quien publicó cada workflow que la regla
+detiene reciben una notificación, con cinco nombres como máximo. Si quien lo publicó dejó la
+organización, la recibe el propietario del workflow. No muestra las condiciones de la regla.
+
+La lista y los avisos solo cubren rutinas y workflows. La regla cubre también chats, canales,
+vigilancias y evals.
+
 ## Qué cubre una regla { #what-a-rule-holds }
 
 - **Cada agent**, se ejecute donde se ejecute: chat, canales, voz, la API, embeds, rutinas,
@@ -262,6 +315,19 @@ pregunta.
 `"every_time": true` hace que la regla pregunte por cada llamada, también en rutinas y
 workflows. Ningún consentimiento vale contra ella, tampoco los dados antes.
 
+### Pedir un consentimiento { #asking-for-a-consent }
+
+El creador de una rutina o quien edita un workflow a menudo no puede dar su consentimiento.
+Puede pedírselo a quienes sí pueden: `POST` a la dirección de la lista con `/request` al
+final, desde una sesión iniciada en la consola. Quien tiene `approvals:decide` y puede abrir
+el agent o el workflow recibe una notificación que dice quién lo pide, las herramientas y la
+rutina o el workflow. No muestra las condiciones de la regla. Quien pierde uno de los dos
+permisos deja de verla.
+
+Por la misma lista se pregunta una vez al día, y un miembro puede pedir 10 veces por hora.
+Cuando no hay nada que consentir, o nadie a quien pedírselo, la petición se rechaza y
+`reason` dice por qué.
+
 ### Qué pone fin a un consentimiento { #what-ends-a-consent }
 
 - **La regla cambia** de cualquier modo, o se borra.
@@ -279,13 +345,19 @@ conexión de prueba, el consentimiento es para esa conexión.
 La lista muestra el host del servidor también en la cuenta personal de un creador, para que
 quien decide sepa adónde van los datos. No muestra el nombre de la cuenta.
 
+La [revisión de acceso](governance.md#routine-access) de la rutina dice qué cuentas
+personales del creador, y qué herramientas de ellas, puede usar la rutina. Las demás no
+aparecen en la lista ni en una vista previa, porque ninguna ejecución las llama.
+
 ## Qué queda registrado { #what-is-recorded }
 
 Cada regla escrita, cambiada o borrada está en el
 [registro de auditoría](governance.md#audit) (`tool_rule.created`, `tool_rule.updated`,
 `tool_rule.deleted`), con la regla entera y, si cambió, cómo era antes. También cada
 consentimiento dado o retirado (`tool_rule.consent_given`, `tool_rule.consent_revoked`), con
-la herramienta, el host del servidor y la rutina o la versión del workflow.
+la herramienta, el host del servidor y la rutina o la versión del workflow. También está la
+petición de un consentimiento (`tool_rule.consent_requested`), con las herramientas y a
+cuántas personas se pidió.
 
 Una llamada hecha gracias a un consentimiento aparece con las aprobaciones, con sus
 argumentos y la persona que lo dio. Ahí está también la llamada de un agent que rechazó

@@ -10,7 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from functools import cache
+from functools import cache, partial
 from typing import Literal, Self
 from uuid import UUID
 
@@ -67,8 +67,8 @@ from app.services.access import AGENT, resolve_access
 from app.services.project import ProjectService
 from app.services.routine_access import (
     allow_holds,
-    decide,
-    decide_delegate,
+    chose_to_ask,
+    decide_call,
     provider_executed,
     routine_effect,
     settings_of,
@@ -640,43 +640,20 @@ class RoutineAuthority:
             policy = self.source_policy
             # The same rule the review and the readiness count show. Standing
             # consent is assumed here and checked below only where it decides.
-            outcome = (
-                decide(
-                    effect=effect,
-                    setting=setting,
-                    mode=policy.mode,
-                    grandfathered=policy.grandfathered,
-                    can_allow=True,
-                )
-                if root
-                else decide_delegate(
-                    effect=effect,
-                    delegates=policy.delegates,
-                    mode=policy.mode,
-                    grandfathered=policy.grandfathered,
-                    can_allow=True,
-                )
-            )
-            if not root and setting == "ask":
-                # Delegates share one setting, but not past the creator's own Ask first.
-                outcome = "ask"
+            outcome = decide_call(policy, effect=effect, setting=setting, root=root, can_allow=True)
             if outcome == "run":
                 # The normal ApprovalGate still enforces the agent, connection,
                 # mandatory platform and native consent floors.
                 return RoutineToolDecision()
-            if setting == "ask":
-                return RoutineToolDecision(required=True, asks_by_choice=True)
-            for_delegates = not root and policy.delegates == "ask"
-            if outcome == "ask" and not for_delegates:
-                return RoutineToolDecision(required=True)
+            chosen = partial(chose_to_ask, policy, setting=setting, root=root)
+            if outcome == "ask" and chosen(can_allow=True) == chosen(can_allow=False):
+                return RoutineToolDecision(required=True, asks_by_choice=chosen(can_allow=False))
             can_allow = await allow_holds(
                 db, organization_id=self.organization_id, user_id=self.user_id
             )
             if outcome == "ask" or not can_allow:
-                # All delegates share one setting, which is "ask" for a creator who may
-                # choose nothing else, so it is a choice only where there was one.
                 return RoutineToolDecision(
-                    required=True, asks_by_choice=for_delegates and can_allow
+                    required=True, asks_by_choice=chosen(can_allow=can_allow)
                 )
             return RoutineToolDecision(required=True, consented_by=self.user_id)
 

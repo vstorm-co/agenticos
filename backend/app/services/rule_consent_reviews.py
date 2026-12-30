@@ -5,13 +5,16 @@ without asking. They differ in which tools they have and in who may read the lis
 rule meets a tool, what the caller is shown, and what a consent takes is the same, and here.
 """
 
+import contextlib
 import hashlib
 import json
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from typing import NamedTuple
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import get as capability
@@ -20,6 +23,7 @@ from app.agents.mcp import approval_needed
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
+    OrgMcpServerRef,
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
@@ -45,6 +49,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_tool_rule import ToolRuleConsent
 from app.repositories import agent_repo, organization_repo, organization_tool_rule_repo
 from app.repositories.organization_tool_rule import ConsentWithServer
+from app.schemas.routine_sources import RoutineSourceAccount
 from app.schemas.routine_tool_keys import AllowBlockedReason
 from app.schemas.tool_rules import (
     RuleConsentCreate,
@@ -53,15 +58,17 @@ from app.schemas.tool_rules import (
     RuledTool,
 )
 from app.services.agent_registry import inline_specialists
-from app.services.mcp_connection import rule_source
+from app.services.mcp_connection import reviewed_personal_sources, rule_source
 from app.services.routine_access import (
+    INBOX_FINDING,
     RoutineAccessService,
     account_name,
     allow_blocked,
     listed_tools,
     platform_tool_options,
+    routine_effect,
 )
-from app.services.routine_sources import MAX_DELEGATE_VERSIONS
+from app.services.routine_sources import MAX_DELEGATE_VERSIONS, source_account
 from app.services.tool_rules import catalog_hosts, rules_in_force
 
 
@@ -109,6 +116,8 @@ class OfferedTool:
 
     Attributes:
         asks: What offers the tool asks a person about it itself, whatever the rules say.
+        effect: Whether a call changes something. `None` when nobody knows.
+        by_delegate: Another agent than the root one has it.
     """
 
     target: RuleTarget
@@ -116,6 +125,8 @@ class OfferedTool:
     account: str | None = None
     personal: bool = False
     asks: bool = False
+    effect: bool | None = None
+    by_delegate: bool = False
 
     @property
     def connection_id(self) -> UUID | None:
@@ -124,10 +135,16 @@ class OfferedTool:
 
 
 class AgentTools(NamedTuple):
-    """The tools an agent and its delegates reach, and the accounts whose tools nobody knows."""
+    """The tools an agent and its delegates reach.
+
+    Attributes:
+        unlisted: The accounts whose tools nobody knows.
+        personal: The person's own accounts among those reached.
+    """
 
     tools: list[OfferedTool]
-    unlisted: set[UUID]
+    unlisted: dict[UUID, ToolSource]
+    personal: dict[UUID, RoutineSourceAccount]
 
 
 async def agent_tools(
@@ -137,58 +154,82 @@ async def agent_tools(
     *,
     as_person: bool,
     stand_ins: Mapping[UUID, McpConnection | None] | None = None,
+    local: bool = False,
 ) -> AgentTools:
     """Every tool a run of `root` as `owner` can reach, its delegates' included.
 
-    With what the model provider would run itself: a rule keeps such a tool here.
+    With what the model provider would run itself: a rule keeps such a tool here. A
+    delegate that this deployment cannot read is left out. That does not say that the run
+    fails: it loads its delegates only as deep as the agent's `max_depth`.
 
     Args:
         as_person: The run acts as `owner`: it has their own accounts and the platform's
             tools.
         stand_ins: What the run calls instead of a connection. `None` where the
             replacement is gone, so the run goes without it.
+        local: The run works on a person's own computer.
+
+    Raises:
+        BadRequestError: This deployment does not have a capability of `root`.
     """
-    found: dict[tuple[RuleTarget, UUID | None, bool], OfferedTool] = {}
-    unlisted: set[UUID] = set()
+    found: dict[OfferedTool, None] = {}
+    unlisted: dict[UUID, ToolSource] = {}
+    personal: dict[UUID, RoutineSourceAccount] = {}
     replaced = stand_ins or {}
 
-    def offer(tool: OfferedTool) -> None:
-        found.setdefault((tool.target, tool.connection_id, tool.asks), tool)
-
     for spec in await _agents_reached(db, root, owner.organization_id):
-        for tool in _capability_tools(spec):
-            offer(tool)
-        if as_person:
-            for tool in _platform_tools(spec):
-                offer(tool)
-        for ref, bound in await RoutineAccessService(db).accounts(
-            owner, spec, as_creator=as_person
-        ):
+        by_delegate = spec is not root
+        try:
+            own = own_tools(spec, as_person=as_person, by_delegate=by_delegate, local=local)
+        except BadRequestError:
+            if by_delegate:
+                continue
+            raise
+        found.update(dict.fromkeys(own))
+        accounts = await RoutineAccessService(db).accounts(owner, spec, as_creator=as_person)
+        personal.update(_personal(accounts))
+        for ref, bound in accounts:
             connection = replaced.get(bound.id, bound)
             if connection is None:
                 continue
+            source = rule_source(connection, stands_in_for=bound)
             listed = listed_tools(ref, connection)
             if listed is None:
-                unlisted.add(connection.id)
+                unlisted[connection.id] = source
                 continue
-            source = rule_source(connection, stands_in_for=bound)
             for item in listed:
                 if bound.allowed_tools is not None and item.name not in bound.allowed_tools:
                     continue
-                offer(
-                    OfferedTool(
-                        RuleTarget(source, item.name),
-                        item.name,
-                        account=account_name(connection),
-                        personal=isinstance(ref, PersonalMcpServerRef),
-                        asks=approval_needed(
-                            ref.approval,
-                            read_only=item.read_only,
-                            own=ref.tool_approval.get(item.name, "default"),
-                        ),
-                    )
+                tool = OfferedTool(
+                    RuleTarget(source, item.name),
+                    item.name,
+                    account=account_name(connection),
+                    personal=isinstance(ref, PersonalMcpServerRef),
+                    asks=approval_needed(
+                        ref.approval,
+                        read_only=item.read_only,
+                        own=ref.tool_approval.get(item.name, "default"),
+                    ),
+                    effect=not item.read_only,
+                    by_delegate=by_delegate,
                 )
-    return AgentTools([*found.values()], unlisted)
+                found[tool] = None
+    return AgentTools([*found], unlisted, personal)
+
+
+def _personal(
+    accounts: Iterable[tuple[OrgMcpServerRef | PersonalMcpServerRef, McpConnection]],
+) -> dict[UUID, RoutineSourceAccount]:
+    """The person's own accounts, each as a routine's review records it."""
+    services: defaultdict[str, dict[UUID, McpConnection]] = defaultdict(dict)
+    for ref, connection in accounts:
+        if isinstance(ref, PersonalMcpServerRef):
+            services[ref.catalog_key][connection.id] = connection
+    found: dict[UUID, RoutineSourceAccount] = {}
+    for catalog_key, held in services.items():
+        for key, identity in reviewed_personal_sources(catalog_key, [*held.values()]).items():
+            found[key] = source_account(held[key], identity, personal=True)
+    return found
 
 
 class RuleReview(NamedTuple):
@@ -345,20 +386,28 @@ class RuleConsentReviews:
                 if before.consent.intent_hash == work.intent_hash and _at_its_server(before):
                     continue
                 await organization_tool_rule_repo.delete_consent(self.db, before.consent)
-            server = review.servers.get(target.connection_id)
-            consent = await organization_tool_rule_repo.create_consent(
-                self.db,
-                organization_id=self.ctx.organization_id,
-                rule_id=target.rule_id,
-                routine_id=work.routine_id,
-                workflow_version_id=work.workflow_version_id,
-                intent_hash=work.intent_hash,
-                tool=target.tool,
-                connection_id=target.connection_id,
-                server=None if server is None else asdict(server),
-                consented_by_user_id=self.ctx.subject_id,
-            )
-            await self._audit(work, consent, "tool_rule.consent_given")
+            await self.record(work, target, review.servers.get(target.connection_id))
+
+    async def record(
+        self, work: ConsentedWork, target: RuleConsentTarget, server: ServerAddress | None
+    ) -> None:
+        """Write down that the caller lets one tool of the work run under one rule.
+
+        Whoever calls this has checked that they may, and that there is none yet.
+        """
+        consent = await organization_tool_rule_repo.create_consent(
+            self.db,
+            organization_id=self.ctx.organization_id,
+            rule_id=target.rule_id,
+            routine_id=work.routine_id,
+            workflow_version_id=work.workflow_version_id,
+            intent_hash=work.intent_hash,
+            tool=target.tool,
+            connection_id=target.connection_id,
+            server=None if server is None else asdict(server),
+            consented_by_user_id=self.ctx.subject_id,
+        )
+        await self._audit(work, consent, "tool_rule.consent_given")
 
     async def revoke(
         self, work: ConsentedWork, given: Iterable[ConsentWithServer], consent_id: UUID
@@ -422,7 +471,7 @@ def _target_of(item: RuledTool) -> RuleConsentTarget:
 async def _agents_reached(
     db: AsyncSession, root: AgentSpec, organization_id: UUID
 ) -> list[AgentSpec]:
-    """The root agent and every delegate version below it, each once."""
+    """The root agent and every delegate version below it that can be read, each once."""
     reached = [root]
     seen: set[UUID] = set()
     for spec in reached:
@@ -433,16 +482,31 @@ async def _agents_reached(
             version = await agent_repo.get_version(
                 db, delegate.agent_version_id, organization_id=organization_id
             )
-            if version is not None:
+            if version is None:
+                continue
+            with contextlib.suppress(ValidationError):
                 reached.append(AgentSpec.model_validate(version.spec))
     return reached
 
 
-def _capability_tools(spec: AgentSpec) -> list[OfferedTool]:
-    bindings: Iterable[CapabilityBindingSpec] = (
-        *spec.capabilities,
+def own_tools(
+    spec: AgentSpec, *, as_person: bool, by_delegate: bool = False, local: bool = False
+) -> list[OfferedTool]:
+    """What an agent has without an account: its capabilities' tools and the platform's.
+
+    Args:
+        as_person: The run acts as a person, so it has the platform's tools.
+        local: The run works on a person's own computer.
+    """
+    tools = _capability_tools(spec, by_delegate=by_delegate, local=local)
+    return [*tools, *_platform_tools(spec, by_delegate=by_delegate)] if as_person else tools
+
+
+def _capability_tools(spec: AgentSpec, *, by_delegate: bool, local: bool) -> list[OfferedTool]:
+    bindings: Iterable[tuple[CapabilityBindingSpec, bool]] = (
+        *((binding, by_delegate) for binding in spec.capabilities),
         *(
-            binding
+            (binding, True)
             for specialist in inline_specialists(spec)
             for binding in specialist.capabilities
         ),
@@ -452,14 +516,17 @@ def _capability_tools(spec: AgentSpec) -> list[OfferedTool]:
             RuleTarget(ToolSource("capability", capability_id=binding.id), tool.id),
             tool.name,
             asks=tool_needs_approval(tool=tool, binding=binding),
+            effect=routine_effect(definition, tool, local=local),
+            by_delegate=delegated,
         )
-        for binding in bindings
+        for binding, delegated in bindings
         if binding.enabled
-        for tool in capability(binding.id).effective_tools(binding.tool_overrides)
+        for definition in (capability(binding.id),)
+        for tool in definition.effective_tools(binding.tool_overrides)
     ]
 
 
-def _platform_tools(spec: AgentSpec) -> list[OfferedTool]:
+def _platform_tools(spec: AgentSpec, *, by_delegate: bool) -> list[OfferedTool]:
     ref = next((ref for ref in spec.mcp_servers if isinstance(ref, PlatformMcpServerRef)), None)
     if ref is None:
         return []
@@ -473,7 +540,11 @@ def _platform_tools(spec: AgentSpec) -> list[OfferedTool]:
     }
     return [
         OfferedTool(
-            RuleTarget(ToolSource("platform"), tool.name), tool.name, asks=tool.name in asking
+            RuleTarget(ToolSource("platform"), tool.name),
+            tool.name,
+            asks=tool.name in asking,
+            effect=tool.writes and tool.name != INBOX_FINDING,
+            by_delegate=by_delegate,
         )
         for tool in agent_platform_tool_catalog()
         if ref.allowed_tools is None or tool.name in ref.allowed_tools

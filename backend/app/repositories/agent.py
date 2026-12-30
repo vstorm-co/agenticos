@@ -766,6 +766,19 @@ async def list_current_versions(db: AsyncSession) -> list[tuple[Agent, AgentVers
     return list(result.all())
 
 
+async def list_current_specs(db: AsyncSession, *, organization_id: UUID) -> list[dict]:
+    """What each of the organization's published agents runs by default."""
+    result = await db.scalars(
+        select(AgentVersion.spec)
+        .join(Agent, Agent.current_version_id == AgentVersion.id)
+        .where(
+            Agent.organization_id == organization_id,
+            Agent.status == AgentStatus.PUBLISHED.value,
+        )
+    )
+    return list(result)
+
+
 async def pinning_callers(
     db: AsyncSession, *, agent_id: UUID, organization_id: UUID
 ) -> list[tuple[Agent, AgentVersion]]:

@@ -111,7 +111,9 @@ from app.services.coding_task_changes import CodingTaskChangeService
 from app.services.conversation_mentions import ConversationMentionService
 from app.services.conversation_tasks import ConversationTaskService
 from app.services.tasks import TaskService
+from app.services.rule_consent_requests import RuleConsentRequestService
 from app.services.tool_rule_consents import RoutineRuleConsentService
+from app.services.tool_rule_reach import ToolRuleReachService
 from app.services.tool_rules import ToolRuleService
 from app.services.mcp_app import McpAppService
 from app.services.visual import VisualService
@@ -1566,6 +1568,22 @@ def get_tool_rule_service(db: DBSession) -> ToolRuleService:
 
 
 ToolRuleSvc = Annotated[ToolRuleService, Depends(get_tool_rule_service)]
+
+
+def get_tool_rule_reach_service(db: DBSession) -> ToolRuleReachService:
+    return ToolRuleReachService(db)
+
+
+ToolRuleReachSvc = Annotated[ToolRuleReachService, Depends(get_tool_rule_reach_service)]
+
+
+def get_rule_consent_request_service(db: DBSession) -> RuleConsentRequestService:
+    return RuleConsentRequestService(db)
+
+
+RuleConsentRequestSvc = Annotated[
+    RuleConsentRequestService, Depends(get_rule_consent_request_service)
+]
 
 
 def get_routine_rule_consent_service(db: DBSession) -> RoutineRuleConsentService:

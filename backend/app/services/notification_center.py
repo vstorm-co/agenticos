@@ -34,6 +34,7 @@ from app.db.models.notification import (
 )
 from app.db.models.notification_route import NotificationRoute
 from app.db.models.user import NotificationPreference
+from app.repositories import agent as agent_repo
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import artifact as artifact_repo
 from app.repositories import knowledge_base as knowledge_base_repo
@@ -46,7 +47,7 @@ from app.repositories import workflow as workflow_repo
 from app.schemas.memory import MemoryInboxContext
 from app.schemas.notification import CriterionSources
 from app.services import rate_limit
-from app.services.access import ARTIFACT, PROJECT, TABLE, WORKFLOW, resolve_access
+from app.services.access import AGENT, ARTIFACT, PROJECT, TABLE, WORKFLOW, resolve_access
 from app.services.authz import (
     Action,
     AuthorizationService,
@@ -60,6 +61,7 @@ from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
 from app.services.notification_content_policy import (
     app_admin_visible,
+    approvals_decide_visible,
     channels_manage_visible,
     degrade_presentation_for,
     members_manage_visible,
@@ -459,6 +461,7 @@ class _GateCache:
     project_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     conversation_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     table_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
+    agent_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     criterion_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     memory_wording_by_id: dict[uuid.UUID, InboxWording] = field(default_factory=dict)
 
@@ -1358,6 +1361,7 @@ class NotificationCenterService:
         artifact_ids: set[uuid.UUID] = set()
         mentions: dict[tuple[uuid.UUID, uuid.UUID | None], set[uuid.UUID]] = {}
         workflow_ids: set[uuid.UUID] = set()
+        agent_ids: set[uuid.UUID] = set()
         project_ids: set[uuid.UUID] = set()
         conversation_ids: set[uuid.UUID] = set()
         table_ids: set[uuid.UUID] = set()
@@ -1401,6 +1405,11 @@ class NotificationCenterService:
                 with contextlib.suppress(ValueError):
                     workflow_ids.add(
                         uuid.UUID(str((notification.render_context or {}).get("workflow_id")))
+                    )
+            if gate is ContentGate.RULE_CONSENT:
+                with contextlib.suppress(ValueError):
+                    (agent_ids if context.get("resource_kind") == "agent" else workflow_ids).add(
+                        uuid.UUID(str(context.get("resource_id")))
                     )
             if (
                 gate is ContentGate.SHARED_CONVERSATION
@@ -1478,6 +1487,15 @@ class NotificationCenterService:
                 self.db, sorted(workflow_ids), organization_id=ctx.organization_id
             )
         }
+        agents = await agent_repo.get_many(
+            self.db, sorted(agent_ids), organization_id=ctx.organization_id
+        )
+        agent_visible_by_id = {
+            agent.id: await resolve_access(
+                self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
+            )
+            for agent in agents.values()
+        }
         project_visible_by_id = {
             project.id: await resolve_access(
                 self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
@@ -1531,6 +1549,7 @@ class NotificationCenterService:
             project_visible_by_id=project_visible_by_id,
             conversation_visible_by_id=await self._conversation_visibility(ctx, conversation_ids),
             table_visible_by_id=table_visible_by_id,
+            agent_visible_by_id=agent_visible_by_id,
             criterion_visible_by_id={
                 notification_id: source.dataset_id in datasets and set(source.skill_ids) <= skills
                 for notification_id, source in criterion_sources.items()
@@ -1694,6 +1713,11 @@ class NotificationCenterService:
             return _Gate(visible=channels_manage_visible(ctx))
         if gate is ContentGate.MEMBERS_MANAGE:
             return _Gate(visible=members_manage_visible(ctx))
+        if gate is ContentGate.RULE_CONSENT:
+            return _Gate(
+                visible=approvals_decide_visible(ctx)
+                and self._asked_about_visible(ctx, notification, cache)
+            )
         if gate is ContentGate.TABLES_VIEW:
             try:
                 table_id = uuid.UUID(str(context.get("table_id")))
@@ -1794,6 +1818,27 @@ class NotificationCenterService:
         except ValueError:
             return False
         return cache.workflow_visible_by_id.get(workflow_id, False)
+
+    @staticmethod
+    def _asked_about_visible(
+        ctx: AuthContext, notification: Notification, cache: _GateCache
+    ) -> bool:
+        """`render_context["resource_kind"]` and `["resource_id"]` are this event's own
+        contract: the routine's agent or the workflow that a consent is asked for,
+        rechecked against the reader's standing now, as `_workflow_visible` does."""
+        if PrincipalService.app_admin_bypass_for(ctx):
+            return True
+        context = notification.render_context or {}
+        try:
+            resource_id = uuid.UUID(str(context.get("resource_id")))
+        except ValueError:
+            return False
+        visible = (
+            cache.agent_visible_by_id
+            if context.get("resource_kind") == "agent"
+            else cache.workflow_visible_by_id
+        )
+        return visible.get(resource_id, False)
 
     def _announcement_visible(self, notification: Notification, cache: _GateCache) -> bool:
         if notification.announcement_id is None:

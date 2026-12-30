@@ -1197,6 +1197,7 @@ def test_workflow_migrations_preserve_main_notification_types(table: str) -> Non
             "content_reported",
             "workflow_input_requested",
             "table_cells_review",
+            "rule_consent_requested",
         ):
             assert f"'{event}'" in definition
     finally:

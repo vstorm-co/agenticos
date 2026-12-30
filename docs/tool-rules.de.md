@@ -1,7 +1,7 @@
 ---
 title: "Tool-Regeln"
 description: "Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz."
-source_sha: "d08383cd430d"
+source_sha: "a8a0d47f1e50"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -141,6 +141,60 @@ Liste sagt, was:
 | `arguments_unchecked` | Das Tool beschreibt seine Argumente nicht, also wurden ihre Namen nicht geprüft |
 | `runs_locally` | Der Provider des Modells kann dieses Tool selbst ausführen. Die Regel lässt es AgenticOS ausführen, siehe [unten](#what-the-model-provider-runs) |
 
+### Sehen, was eine Regel anhält, bevor Sie sie speichern { #before-you-save }
+
+Eine Routine oder ein Workflow, der ein Tool ohne Rückfrage benutzt hat, hält an der Regel
+an, sobald Sie sie speichern. Sehen Sie vorher nach, welche das sind:
+
+- `POST /api/v1/tool-rules/preview` für eine neue Regel,
+- `POST /api/v1/tool-rules/{id}/preview` für eine Änderung an einer Regel.
+
+Senden Sie, was Sie speichern würden. Es wird nichts geschrieben. Die Antwort listet in
+`items` jede aktive Routine und jeden veröffentlichten Workflow, der das Tool heute ohne
+Rückfrage benutzt. Was schon fragt, fehlt, weil die Regel dort nichts ändert. Die
+Bedingungen werden mit keinem Aufruf verglichen, deshalb steht in der Liste auch, wessen
+Aufrufe sie vielleicht nie erfüllen.
+
+Damit ein Teil davon weiterläuft, nennen Sie diese Einträge beim Speichern in `keep`:
+
+```json
+{
+  "decision": "ask",
+  "tool": {
+    "source": "mcp",
+    "connection_id": "6b0f1c1e-3a53-4e0f-9a43-5a2f6f0a7c11",
+    "tool": "send_email"
+  },
+  "keep": [
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
+  ]
+}
+```
+
+Jeder wird zu einer [Zustimmung](#standing-consent) von Ihnen, für die Sie dasselbe
+brauchen wie für jede andere. `can_consent` sagt, ob Sie es haben. Ist ein Eintrag nicht
+mehr so, wie Sie ihn gesehen haben, wird das Speichern mit 409 abgelehnt, nichts wird
+geschrieben, und die Antwort nennt den Eintrag.
+
+| In der Antwort | Bedeutung |
+|---|---|
+| `suggested` | `false`, wenn eine Zustimmung mehr laufen ließe als heute, weil manche Aufrufe jetzt fragen oder abgelehnt werden |
+| `follows_published_agent` | Es läuft die veröffentlichte Version des Agents, eine Zustimmung gilt also auch für später geschriebene Anweisungen |
+| `not_listed` | Wie viele es noch gibt. Eine Vorschau listet 500, und die Regel gilt auch für den Rest |
+| `hidden` | Wie viele es noch gibt, die Sie nicht öffnen dürfen. Die Regel gilt für sie |
+| `unlisted_accounts` | Bei wie vielen Konten auf dem Server die Tools nicht bekannt sind. Testen Sie deren Verbindungen und sehen Sie noch einmal nach, denn was sie benutzt, steht nicht in der Liste |
+
+Eine Änderung an einer Regel beendet jede Zustimmung zu ihr. Die Vorschau einer Änderung
+listet deshalb auch, was auf einer solchen Zustimmung läuft, und `keep` gibt ihm eine neue.
+
+**Wer es erfährt.** Der Ersteller jeder Routine und die Person, die den jeweiligen Workflow
+veröffentlicht hat, bekommen eine Benachrichtigung über das, was die Regel anhält, mit
+höchstens fünf Namen. Hat die veröffentlichende Person die Organisation verlassen, bekommt
+sie der Eigentümer des Workflows. Die Bedingungen der Regel zeigt sie nicht.
+
+Liste und Benachrichtigungen umfassen nur Routinen und Workflows. Die Regel erfasst auch
+Chats, Kanäle, Beobachtungen und Evals.
+
 ## Was eine Regel erfasst { #what-a-rule-holds }
 
 - **Jeden Agent**, wo auch immer er läuft: Chat, Kanäle, Sprache, die API, Embeds,
@@ -269,6 +323,20 @@ Ein Test-Run eines Entwurfs fragt immer.
 `"every_time": true` lässt die Regel bei jedem Aufruf fragen, auch in Routinen und
 Workflows. Keine Zustimmung wirkt dagegen, auch keine früher gegebene.
 
+### Um eine Zustimmung bitten { #asking-for-a-consent }
+
+Der Ersteller einer Routine oder wer einen Workflow bearbeitet, darf oft nicht zustimmen.
+Er kann die bitten, die es dürfen: `POST` an die Adresse der Liste mit `/request` am Ende,
+aus einer angemeldeten Sitzung in der Konsole. Alle, die `approvals:decide` haben und den
+Agent oder den Workflow öffnen können, bekommen eine Benachrichtigung, die nennt, wer
+bittet, um welche Tools es geht und um welche Routine oder welchen Workflow. Die
+Bedingungen der Regel zeigt sie nicht. Wer eines der beiden Rechte verliert, sieht sie
+nicht mehr.
+
+Um dieselbe Liste wird einmal am Tag gebeten, und ein Mitglied kann 10-mal pro Stunde
+bitten. Gibt es nichts, dem man zustimmen könnte, oder niemanden, den man bitten könnte,
+wird die Bitte abgelehnt, und `reason` sagt, warum.
+
 ### Was eine Zustimmung beendet { #what-ends-a-consent }
 
 - **Die Regel ändert sich**, egal wie, oder wird gelöscht.
@@ -287,6 +355,10 @@ Verbindung.
 Die Liste zeigt den Host des Servers auch beim persönlichen Konto eines Erstellers, damit
 die entscheidende Person weiß, wohin die Daten gehen. Den Namen des Kontos zeigt sie nicht.
 
+Die [Zugriffsprüfung](governance.md#routine-access) der Routine sagt, welche persönlichen
+Konten des Erstellers und welche ihrer Tools die Routine benutzen darf. Die anderen stehen
+weder in der Liste noch in einer Vorschau, weil kein Lauf sie aufruft.
+
 ## Was festgehalten wird { #what-is-recorded }
 
 Jede geschriebene, geänderte oder gelöschte Regel steht im
@@ -294,7 +366,8 @@ Jede geschriebene, geänderte oder gelöschte Regel steht im
 `tool_rule.deleted`), mit der ganzen Regel und bei einer Änderung auch mit der vorherigen.
 Ebenso jede gegebene oder zurückgenommene Zustimmung (`tool_rule.consent_given`,
 `tool_rule.consent_revoked`), mit dem Tool, dem Host des Servers und der Routine oder
-Workflow-Version.
+Workflow-Version. Auch die Bitte um eine Zustimmung steht dort
+(`tool_rule.consent_requested`), mit den Tools und der Zahl der gebetenen Personen.
 
 Ein Aufruf, der auf einer Zustimmung beruht, erscheint bei den Freigaben, mit seinen
 Argumenten und der Person, die zugestimmt hat. Dort steht auch der Aufruf eines Agents,

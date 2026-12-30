@@ -17,6 +17,7 @@ from app.services.notification_center import (
 from app.services.notification_content_policy import (
     DegradePresentation,
     app_admin_visible,
+    approvals_decide_visible,
     channels_manage_visible,
     degrade_presentation,
     degrade_presentation_for,
@@ -149,6 +150,10 @@ class TestSimplePermGates:
     def test_channels_manage(self):
         assert channels_manage_visible(_ctx(role=OrgRoleName.ADMIN.value))
         assert not channels_manage_visible(_ctx(role=OrgRoleName.MEMBER.value))
+
+    def test_approvals_decide(self):
+        assert approvals_decide_visible(_ctx(role=OrgRoleName.OWNER.value))
+        assert not approvals_decide_visible(_ctx(role=OrgRoleName.VIEWER.value))
 
     def test_members_manage(self):
         assert members_manage_visible(_ctx(role=OrgRoleName.OWNER.value))

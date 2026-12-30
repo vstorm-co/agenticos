@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from app.api.deps import (
     Auth,
     PortabilitySvc,
+    RuleConsentRequestSvc,
     WorkflowPortableSvc,
     WorkflowRegistrySvc,
     WorkflowRuleConsentSvc,
@@ -35,7 +36,7 @@ from app.schemas.resource_bundle import (
     BundlePreview,
     BundleResourceKind,
 )
-from app.schemas.tool_rules import RuleConsentCreate, WorkflowRuleConsents
+from app.schemas.tool_rules import RuleConsentCreate, RuleConsentRequested, WorkflowRuleConsents
 from app.schemas.workflow import (
     NodeCatalog,
     WorkflowActiveUpdate,
@@ -449,6 +450,23 @@ async def give_version_rule_consents(
     next published version needs its own. A test run of the draft always asks.
     """
     return await service.give(ctx, workflow_id, version_id, data)
+
+
+@router.post(
+    "/{workflow_id}/versions/{version_id}/rule-consents/request",
+    response_model=RuleConsentRequested,
+)
+async def request_version_rule_consents(
+    workflow_id: UUID, version_id: UUID, service: RuleConsentRequestSvc, ctx: Auth
+) -> Any:
+    """Ask those who decide approvals to let this version's tools run without asking.
+
+    For somebody who may read this list and not consent, in a console session. Everybody
+    with `approvals:decide` who can open the workflow gets a notice, once a day for the same
+    list. When there is nothing to ask for, or nobody to ask, the 400 says why in `reason`:
+    `can_consent`, `organization`, `nothing_to_ask` or `nobody`.
+    """
+    return await service.for_workflow(ctx, workflow_id, version_id)
 
 
 @router.delete(

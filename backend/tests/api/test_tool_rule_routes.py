@@ -17,7 +17,16 @@ from app.api import deps
 from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.main import app
-from app.schemas.tool_rules import AgentToolRuleList, AgentToolRuleRead, ToolRuleRead
+from app.schemas.tool_rules import (
+    AgentToolRuleList,
+    AgentToolRuleRead,
+    ReachedTool,
+    ReachedWork,
+    ToolRuleChange,
+    ToolRuleCreate,
+    ToolRulePreview,
+    ToolRuleRead,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -35,6 +44,7 @@ async def service() -> AsyncIterator[MagicMock]:
     service = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_tool_rule_service] = lambda: service
+    app.dependency_overrides[deps.get_tool_rule_reach_service] = lambda: service
     yield service
     app.dependency_overrides.clear()
 
@@ -48,8 +58,8 @@ async def client(service: MagicMock) -> AsyncIterator[AsyncClient]:
 async def test_a_rule_comes_back_as_it_will_be_compared(
     client: AsyncClient, service: MagicMock
 ) -> None:
-    async def create(_ctx: AuthContext, rule: ToolRuleRead) -> ToolRuleRead:
-        return ToolRuleRead(**dict(rule), id=uuid4(), created_at=datetime.now(UTC))
+    async def create(_ctx: AuthContext, data: ToolRuleCreate) -> ToolRuleRead:
+        return ToolRuleRead(**dict(data.rule()), id=uuid4(), created_at=datetime.now(UTC))
 
     service.create = create
 
@@ -104,3 +114,53 @@ async def test_the_rules_of_an_agent_are_read_from_its_own_address(
     assert response.status_code == 200
     assert response.json()["items"] == [covered.model_dump(mode="json")]
     service.for_agent.assert_awaited_once_with(CTX, agent_id)
+
+
+async def test_a_preview_says_what_the_rule_would_change(
+    client: AsyncClient, service: MagicMock
+) -> None:
+    shown = ToolRulePreview(
+        agents=2,
+        items=[
+            ReachedWork(
+                kind="routine",
+                id=uuid4(),
+                name="Report",
+                agent_id=uuid4(),
+                agent_name="Reporter",
+                review_token="a" * 64,
+                suggested=False,
+                not_suggested_reason="some_calls_ask_today",
+                follows_published_agent=True,
+                tools=[ReachedTool(name="send", account_name="mail")],
+            )
+        ],
+        total=1,
+        hidden=3,
+        can_consent=True,
+    )
+    service.preview_new = AsyncMock(return_value=shown)
+    service.preview_change = AsyncMock(return_value=shown)
+    rule_id = uuid4()
+
+    new = await client.post(f"{RULES}/preview", json=RULE)
+    changed = await client.post(f"{RULES}/{rule_id}/preview", json={"decision": "deny"})
+
+    assert new.status_code == changed.status_code == 200
+    assert new.json() == changed.json() == shown.model_dump(mode="json")
+    service.preview_change.assert_awaited_once_with(CTX, rule_id, ToolRuleChange(decision="deny"))
+
+
+@pytest.mark.parametrize(
+    "keep",
+    [
+        [{"kind": "watch", "id": str(uuid4()), "review_token": "a" * 64}],
+        [{"kind": "routine", "id": str(uuid4()), "review_token": "short"}],
+        [{"kind": "routine", "id": str(uuid4())}],
+    ],
+)
+async def test_what_goes_on_is_named_as_the_preview_showed_it(
+    client: AsyncClient, keep: list[dict[str, str]]
+) -> None:
+    assert (await client.post(RULES, json=RULE | {"keep": keep})).status_code == 422
+    assert (await client.patch(f"{RULES}/{uuid4()}", json={"keep": keep})).status_code == 422

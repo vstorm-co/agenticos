@@ -80,10 +80,11 @@ class RuleBook:
             return None
         if decision == "deny":
             return Ruling("deny")
-        consents = [self._consent(rule, target) for rule in applied]
+        consents = [self.consent_to(rule, target) for rule in applied]
         return Ruling("ask", consent=None if None in consents else consents[0])
 
-    def _consent(self, rule: RuleInForce, target: RuleTarget) -> StandingConsent | None:
+    def consent_to(self, rule: RuleInForce, target: RuleTarget) -> StandingConsent | None:
+        """The consent that lets this tool run under this rule."""
         return next(
             (
                 consent

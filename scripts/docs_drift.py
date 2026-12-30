@@ -105,6 +105,7 @@ TRIGGERS: tuple[tuple[str, str], ...] = (
     ("backend/app/agents/tool_rules.py", "docs/tool-rules.md"),
     ("backend/app/agents/organization_rules.py", "docs/tool-rules.md"),
     ("backend/app/services/tool_rule", "docs/tool-rules.md"),
+    ("backend/app/services/rule_consent_requests.py", "docs/tool-rules.md"),
     ("backend/app/services/rule_consent_reviews.py", "docs/tool-rules.md"),
     ("backend/app/services/workflow_rule_consents.py", "docs/tool-rules.md"),
     ("backend/app/services/notifications.py", "docs/governance.md"),

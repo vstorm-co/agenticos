@@ -11,11 +11,14 @@ What a run holds its calls against is :func:`rules_now`. It is read again while 
 goes on, so a consent taken back stops within seconds.
 """
 
+from collections.abc import Iterable, Sequence
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.organization_rules import RuleBook
+from app.agents.tool_rules import RuleInForce
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_environment import ConnectionKind
@@ -29,11 +32,17 @@ from app.repositories import (
     organization_tool_rule_repo,
 )
 from app.repositories.organization_tool_rule import ConsentWithServer
+from app.schemas.routine_sources import RoutineSourcePolicy
 from app.schemas.tool_rules import RoutineRuleConsents, RuleConsentCreate
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.routine_access import RoutineAccessService
-from app.services.routine_sources import routine_intent
+from app.services.routine_sources import (
+    RoutineSourcesRequired,
+    read_policy,
+    reviewed_tools,
+    routine_intent,
+)
 from app.services.rule_consent_reviews import (
     AgentTools,
     ConsentedWork,
@@ -44,6 +53,29 @@ from app.services.rule_consent_reviews import (
     waivers_allowed,
 )
 from app.services.tool_rules import rules_in_force
+
+
+def within_review(reached: AgentTools, policy: RoutineSourcePolicy | None) -> AgentTools:
+    """What is left of these without the creator's own accounts and tools nobody reviewed.
+
+    A run goes without them, or does not start until the creator reviews them.
+    """
+    approved = None if policy is None else policy.approved_ceiling or policy
+    covered = {
+        key: tools
+        for key, account in reached.personal.items()
+        if approved is not None and (tools := reviewed_tools(approved, key, account)) is not None
+    }
+    left_out = reached.personal.keys() - covered.keys()
+    return reached._replace(
+        tools=[
+            tool
+            for tool in reached.tools
+            if tool.connection_id not in reached.personal
+            or tool.target.tool in covered.get(tool.connection_id, ())
+        ],
+        unlisted={key: source for key, source in reached.unlisted.items() if key not in left_out},
+    )
 
 
 async def rules_now(
@@ -60,10 +92,7 @@ async def rules_now(
         workflow_version_id: The published workflow version a step belongs to.
     """
     rules = await rules_in_force(db, organization_id)
-    consentable = {
-        rule.rule_id for rule in rules if rule.rule.decision == "ask" and not rule.every_time
-    }
-    if not consentable or (trigger_id is None and workflow_version_id is None):
+    if not _consentable(rules) or (trigger_id is None and workflow_version_id is None):
         return RuleBook(rules)
     if not await waivers_allowed(db, organization_id):
         return RuleBook(rules)
@@ -71,16 +100,30 @@ async def rules_now(
     if trigger_id is not None:
         trigger = await agent_trigger_repo.get(db, trigger_id, organization_id=organization_id)
         if trigger is not None:
-            intent = routine_intent(trigger)
-            given = [
-                found
-                for found in await organization_tool_rule_repo.routine_consents(db, trigger.id)
-                if found.consent.intent_hash == intent
-            ]
+            given = await organization_tool_rule_repo.routine_consents(db, trigger.id)
+            given = given_for_routine(trigger, given)
     if workflow_version_id is not None:
         given += await organization_tool_rule_repo.workflow_consents(
             db, workflow_version_id, organization_id=organization_id
         )
+    return with_consents(rules, given)
+
+
+def _consentable(rules: Sequence[RuleInForce]) -> set[UUID | None]:
+    return {rule.rule_id for rule in rules if rule.rule.decision == "ask" and not rule.every_time}
+
+
+def given_for_routine(
+    trigger: AgentTrigger, given: Iterable[ConsentWithServer]
+) -> list[ConsentWithServer]:
+    """The consents given for what the routine does now."""
+    intent = routine_intent(trigger)
+    return [found for found in given if found.consent.intent_hash == intent]
+
+
+def with_consents(rules: Sequence[RuleInForce], given: Iterable[ConsentWithServer]) -> RuleBook:
+    """The rules, with the consents to those that accept one."""
+    consentable = _consentable(rules)
     return RuleBook(
         rules, [standing(found.consent) for found in given if found.consent.rule_id in consentable]
     )
@@ -111,6 +154,13 @@ class RoutineRuleConsentService:
         """The routine's tools that a rule covers, delegates' included, with their consents."""
         return (await self._reviewed(ctx, await self._routine(ctx, agent_id, trigger_id)))[0]
 
+    async def reviewed(
+        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
+    ) -> tuple[AgentTrigger, RuleReview]:
+        """The routine and its list, for whoever asks somebody else to consent."""
+        trigger = await self._routine(ctx, agent_id, trigger_id)
+        return trigger, (await self._reviewed(ctx, trigger))[1]
+
     async def give(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RuleConsentCreate
     ) -> RoutineRuleConsents:
@@ -129,7 +179,7 @@ class RoutineRuleConsentService:
         await organization_tool_rule_repo.lock_for_org(self.db, ctx.organization_id)
         _shown, review = await self._reviewed(ctx, trigger)
         given = await organization_tool_rule_repo.routine_consents(self.db, trigger.id)
-        await reviews.give(_work(trigger), review, given, data)
+        await reviews.give(routine_work(trigger), review, given, data)
         return (await self._reviewed(ctx, trigger))[0]
 
     async def revoke(
@@ -138,7 +188,7 @@ class RoutineRuleConsentService:
         """Take a consent back. A run already going asks again within seconds."""
         trigger = await self._routine(ctx, agent_id, trigger_id)
         given = await organization_tool_rule_repo.routine_consents(self.db, trigger.id)
-        await RuleConsentReviews(self.db, ctx).revoke(_work(trigger), given, consent_id)
+        await RuleConsentReviews(self.db, ctx).revoke(routine_work(trigger), given, consent_id)
 
     async def _routine(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, *, for_update: bool = False
@@ -172,7 +222,11 @@ class RoutineRuleConsentService:
     async def _reviewed(
         self, ctx: AuthContext, trigger: AgentTrigger
     ) -> tuple[RoutineRuleConsents, RuleReview]:
-        offered = await self._offered(trigger)
+        try:
+            policy = read_policy(trigger.approved_sources)
+        except RoutineSourcesRequired:
+            policy = None
+        offered = within_review(await self.tools_of(trigger), policy)
         intent = routine_intent(trigger)
         own = trigger.created_by_user_id == ctx.subject_id
         review = await RuleConsentReviews(self.db, ctx).review(
@@ -192,12 +246,14 @@ class RoutineRuleConsentService:
             unlisted_accounts=len(offered.unlisted),
         ), review
 
-    async def _offered(self, trigger: AgentTrigger) -> AgentTools:
-        """Every tool a run of the routine can reach, as its creator.
+    async def tools_of(self, trigger: AgentTrigger) -> AgentTools:
+        """Every tool the routine's agent can reach as its creator, reviewed or not.
 
-        A routine whose agent or creator is gone reaches nothing.
+        :func:`within_review` leaves what a run of it has. A routine that cannot run
+        reaches nothing: its creator is gone, or its agent is gone or is one that this
+        deployment cannot read.
         """
-        nothing = AgentTools([], set())
+        nothing = AgentTools([], {}, {})
         if trigger.created_by_user_id is None:
             return nothing
         owner = await PrincipalService(self.db).for_deferred_member(
@@ -206,16 +262,16 @@ class RoutineRuleConsentService:
         if owner is None:
             return nothing
         try:
-            root = await self.access.version_spec(owner, trigger)
-        except NotFoundError, BadRequestError:
+            return await agent_tools(
+                self.db,
+                owner,
+                await self.access.version_spec(owner, trigger),
+                as_person=trigger.runs_as_creator,
+                stand_ins=await self._test_connections(trigger),
+                local=trigger.local_target is not None,
+            )
+        except NotFoundError, BadRequestError, ValidationError:
             return nothing
-        return await agent_tools(
-            self.db,
-            owner,
-            root,
-            as_person=trigger.runs_as_creator,
-            stand_ins=await self._test_connections(trigger),
-        )
 
     async def _test_connections(self, trigger: AgentTrigger) -> dict[UUID, McpConnection | None]:
         """What the routine's environment calls instead of a production connection.
@@ -245,7 +301,7 @@ class RoutineRuleConsentService:
         }
 
 
-def _work(trigger: AgentTrigger) -> ConsentedWork:
+def routine_work(trigger: AgentTrigger) -> ConsentedWork:
     return ConsentedWork(
         audited={"trigger_id": str(trigger.id), "agent_id": str(trigger.agent_id)},
         routine_id=trigger.id,

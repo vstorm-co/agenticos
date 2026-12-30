@@ -132,6 +132,57 @@ A rule is saved even when something about it could not be checked, and the list 
 | `arguments_unchecked` | The tool does not describe its arguments, so their names were not checked |
 | `runs_locally` | The model provider can run this tool itself. The rule makes AgenticOS run it, see [below](#what-the-model-provider-runs) |
 
+### See what a rule stops before you save it { #before-you-save }
+
+A routine or a workflow that used a tool with nobody asked stops at the rule from the
+moment you save it. See which ones first:
+
+- `POST /api/v1/tool-rules/preview` for a new rule,
+- `POST /api/v1/tool-rules/{id}/preview` for a change to a rule.
+
+Send what you would save. Nothing is written. The answer lists in `items` every active
+routine and every published workflow that uses the tool with nobody asked today. Work
+that already asks is left out, because the rule changes nothing there. The conditions
+are not compared with any call, so the list also has work whose calls may never meet them.
+
+To let some of it go on, name those items in `keep` when you save:
+
+```json
+{
+  "decision": "ask",
+  "tool": {
+    "source": "mcp",
+    "connection_id": "6b0f1c1e-3a53-4e0f-9a43-5a2f6f0a7c11",
+    "tool": "send_email"
+  },
+  "keep": [
+    {"kind": "routine", "id": "0b2d6f5e-8a0c-4c52-9a43-1f7a8e6d2c90", "review_token": "..."}
+  ]
+}
+```
+
+Each one becomes a [consent](#standing-consent) of yours, for which you need what any
+consent needs. `can_consent` says whether you have it. If an item is not as you saw it,
+the save is refused with 409, nothing is written, and the answer names the item.
+
+| In the answer | Meaning |
+|---|---|
+| `suggested` | `false` when a consent would let more run than today, because some calls ask or are refused now |
+| `follows_published_agent` | The agent's published version is used, so a consent also holds for instructions written later |
+| `not_listed` | How many more there are. One preview lists 500, and the rule applies to the rest |
+| `hidden` | How many more there are that you may not open. The rule applies to them |
+| `unlisted_accounts` | How many accounts on the server have no known tools. Test their connections and look again, because work that uses them is not in the list |
+
+A change to a rule ends every consent to it. The preview of a change therefore also lists
+work that runs on such a consent, and `keep` gives it a new one.
+
+**Who is told.** The creator of each routine and the publisher of each workflow that the
+rule stops get one notification, with up to five names. When the publisher has left the
+organization, the workflow's owner gets it. It does not show the rule's conditions.
+
+Only routines and workflows are listed and told about. The rule also holds chats,
+channels, watches and evals.
+
 ## What a rule holds { #what-a-rule-holds }
 
 - **Every agent**, wherever it runs: chat, channels, voice, the API, embeds, routines,
@@ -252,6 +303,18 @@ and the answer names the field. A test run of a draft always asks.
 `"every_time": true` makes the rule ask about every call in routines and workflows as
 well. No consent works against it, those given earlier included.
 
+### Asking for a consent { #asking-for-a-consent }
+
+A routine's creator or a workflow's editor often may not consent. They can ask those who
+may: `POST` to the address of the list with `/request` at the end, from a signed-in
+console session. Everybody who holds `approvals:decide` and can open the agent or the
+workflow gets a notification that names who asks, the tools and the routine or workflow.
+It does not show the rule's conditions. A member who loses either right no longer sees it.
+
+The same list is asked about once a day, and one member can ask 10 times an hour. When
+there is nothing to consent to, or nobody to ask, the request is refused and `reason`
+says why.
+
 ### What ends a consent
 
 - **The rule changes** in any way, or is deleted.
@@ -268,13 +331,18 @@ It does not end when the person who gave it leaves. In an
 The list shows the host of the server even for a creator's personal account, so that the
 person deciding knows where the data goes. It does not show the account's name.
 
+The routine's [access review](governance.md#routine-access) says which of the creator's
+personal accounts, and which tools of them, the routine may use. The others are not in the
+list or in a preview, because a run never calls them.
+
 ## What is recorded
 
 Each rule written, changed or deleted is in the [audit trail](governance.md#audit)
 (`tool_rule.created`, `tool_rule.updated`, `tool_rule.deleted`), with the whole rule and,
 for a change, how it was before. So is each consent given or taken back
 (`tool_rule.consent_given`, `tool_rule.consent_revoked`), with the tool, the host of the
-server and the routine or workflow version.
+server and the routine or workflow version. A request for a consent is there too
+(`tool_rule.consent_requested`), with the tools and how many people were asked.
 
 A call that ran on a consent appears with the approvals, with its arguments and the person
 who consented. An agent's call that a rule refused is there as well. So is a call that was

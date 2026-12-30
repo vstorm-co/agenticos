@@ -24,7 +24,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.api.deps import AgentTriggerSvc, Auth, RoutineRuleConsentSvc, require
+from app.api.deps import (
+    AgentTriggerSvc,
+    Auth,
+    RoutineRuleConsentSvc,
+    RuleConsentRequestSvc,
+    require,
+)
 from app.api.public_api import PUBLIC
 from app.core.permissions import Perm
 from app.schemas.agent_trigger import (
@@ -47,7 +53,11 @@ from app.schemas.portal import (
 )
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_readiness import TriggerReadinessList, TriggerReadinessRequest
-from app.schemas.tool_rules import RoutineRuleConsents, RuleConsentCreate
+from app.schemas.tool_rules import (
+    RoutineRuleConsents,
+    RuleConsentCreate,
+    RuleConsentRequested,
+)
 from app.schemas.trigger_template import TriggerTemplateList, TriggerTemplateRead
 from app.services import trigger_templates
 
@@ -365,6 +375,22 @@ async def give_routine_rule_consents(
     version.
     """
     return await service.give(ctx, agent_id, trigger_id, data)
+
+
+@router.post(
+    "/{agent_id}/triggers/{trigger_id}/rule-consents/request", response_model=RuleConsentRequested
+)
+async def request_routine_rule_consents(
+    agent_id: UUID, trigger_id: UUID, ctx: Auth, service: RuleConsentRequestSvc
+) -> Any:
+    """Ask those who decide approvals to let this routine's tools run without asking.
+
+    For somebody who may read this list and not consent, in a console session. Everybody
+    with `approvals:decide` who can open the agent gets a notice, once a day for the same
+    list. When there is nothing to ask for, or nobody to ask, the 400 says why in `reason`:
+    `one_shot`, `can_consent`, `organization`, `nothing_to_ask` or `nobody`.
+    """
+    return await service.for_routine(ctx, agent_id, trigger_id)
 
 
 @router.delete(

@@ -62,6 +62,7 @@ from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.budget import BudgetScope
 from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.agents.spec import AgentSpec, AlertAudience, AlertSpec
+from app.agents.tool_rules import ToolRuleDecision
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.currency import sum_usd
@@ -1319,6 +1320,94 @@ class NotificationService:
             organization_id=trigger.organization_id,
             use_savepoint=True,
         )
+
+    async def tool_rule_applied(
+        self,
+        *,
+        organization_id: UUID,
+        rule_id: UUID,
+        decision: ToolRuleDecision,
+        recipient: UUID,
+        names: Sequence[str],
+        path: str,
+    ) -> None:
+        """An organization's rule now stops something the recipient made, which ran unasked.
+
+        One notice for one save, with the names of up to five of their routines and
+        workflows. It names no condition of the rule: those are the organization's.
+        """
+        named, more = ", ".join(names[:5]), len(names) - 5
+        context_url = self._link(path, organization_id)
+        does = "asks a person before" if decision == "ask" else "refuses"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.SHARED_CHANGE_APPLIED,
+            occurrence_id=f"tool-rule:{rule_id}:{uuid4()}",
+            summary=(
+                f"A rule of your organization now {does} some tool calls. It applies to: "
+                f"{named}{f' and {more} more' if more > 0 else ''}"
+            ),
+            context_url=context_url,
+            render_context={
+                "wording": "tool_rule_asks" if decision == "ask" else "tool_rule_refuses",
+                "names": named,
+                **({"more": more} if more > 0 else {}),
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(context_url),
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def rule_consent_requested(
+        self,
+        *,
+        organization_id: UUID,
+        recipients: Sequence[UUID],
+        requester_name: str,
+        tools: Sequence[str],
+        kind: Literal["routine", "workflow"],
+        name: str,
+        resource_kind: Literal["agent", "workflow"],
+        resource_id: UUID,
+        path: str,
+        occurrence: str,
+    ) -> int:
+        """Somebody asks for tools to run without asking. Answers how many people were told.
+
+        For those who decide approvals. It names the tools and where they run, never what a
+        rule looks for or what a call says.
+
+        Args:
+            resource_kind: What `resource_id` is: the routine's agent, or the workflow. Whoever
+                may no longer open it is not shown the notice.
+        """
+        named, more = ", ".join(tools[:5]), len(tools) - 5
+        context_url = self._link(path, organization_id)
+        written = await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.RULE_CONSENT_REQUESTED,
+            occurrence_id=occurrence,
+            summary=(
+                f"{requester_name} asks you to let these tools run without asking in the "
+                f"{kind} {name}: {named}{f' and {more} more' if more > 0 else ''}"
+            ),
+            context_url=context_url,
+            render_context={
+                "wording": "rule_consent_requested",
+                "requester_name": requester_name,
+                "tools": named,
+                "kind": kind,
+                "name": name,
+                "resource_kind": resource_kind,
+                "resource_id": str(resource_id),
+                **({"more": more} if more > 0 else {}),
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(context_url),
+            },
+            organization_id=organization_id,
+        )
+        return len(written)
 
     async def watch_blocked(
         self,

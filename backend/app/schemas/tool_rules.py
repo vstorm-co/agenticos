@@ -40,12 +40,39 @@ class OrganizationToolRuleSpec(ToolRule):
         return every_time
 
 
-class ToolRuleUpdate(BaseModel):
-    """A change to a rule. A field left out, or null, stays as it is.
+MAX_REACHED = 500
+"""How many routines and workflows one preview lists, and one save can keep."""
 
-    Every standing consent to the rule ends with it: somebody agreed to an exception
-    from the rule as it was.
-    """
+_KEEP = (
+    "What goes on without asking, out of the preview. The caller consents to it for every "
+    "tool that the preview names there. Needs `approvals:decide` in a console session, and "
+    "a rule that asks and accepts consents."
+)
+
+
+class KeptWork(BaseModel):
+    """A routine or workflow version from the preview that goes on without asking."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Literal["routine", "workflow"]
+    id: UUID
+    review_token: Fingerprint = Field(
+        description="The item's `review_token`. The save is refused when the item is another now"
+    )
+
+
+class ToolRuleCreate(OrganizationToolRuleSpec):
+    """A new rule, and the work that it does not stop."""
+
+    keep: list[KeptWork] | None = Field(default=None, max_length=MAX_REACHED, description=_KEEP)
+
+    def rule(self) -> OrganizationToolRuleSpec:
+        return OrganizationToolRuleSpec.model_validate(self.model_dump(exclude={"keep"}))
+
+
+class ToolRuleChange(BaseModel):
+    """A change to a rule. A field left out, or null, stays as it is."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -57,6 +84,23 @@ class ToolRuleUpdate(BaseModel):
         default=None, max_length=10, description="Replaces every condition of the rule."
     )
     every_time: bool | None = None
+
+
+class ToolRuleUpdate(ToolRuleChange):
+    """A change to a rule, and the work that it does not stop.
+
+    Every standing consent to the rule ends with it: somebody agreed to an exception
+    from the rule as it was. `keep` gives new ones.
+    """
+
+    keep: list[KeptWork] | None = Field(
+        default=None,
+        max_length=MAX_REACHED,
+        description=(
+            f"{_KEEP} It is the whole list: sent with a rule that stays the same, it still "
+            "ends the consents of what it leaves out."
+        ),
+    )
 
 
 class ToolRuleRead(OrganizationToolRuleSpec):
@@ -128,6 +172,86 @@ class AgentToolRuleRead(BaseSchema):
 class AgentToolRuleList(BaseSchema):
     items: list[AgentToolRuleRead]
     total: int
+
+
+type NotSuggestedReason = Literal["some_calls_ask_today", "some_calls_are_refused_today"]
+
+
+class ReachedTool(BaseSchema):
+    """A tool that runs with nobody asked today, and that the rule is about."""
+
+    name: str = Field(description="What the agent that has the tool calls it")
+    account_name: str | None = Field(
+        default=None,
+        description="The connection's name. Null for a personal account that is not the caller's",
+    )
+    server_address: str | None = Field(
+        default=None, description="The host of the connection's server"
+    )
+
+
+class ReachedWork(BaseSchema):
+    """A routine, or the published version of a workflow, that uses such a tool today."""
+
+    kind: Literal["routine", "workflow"]
+    id: UUID = Field(description="The routine, or the workflow's published version")
+    name: str | None = Field(default=None, description="Null for a routine nobody named")
+    agent_id: UUID | None = Field(default=None, description="The routine's agent")
+    agent_name: str | None = None
+    workflow_id: UUID | None = None
+    review_token: Fingerprint = Field(description="Names the item exactly as it is shown here")
+    suggested: bool = Field(
+        description=(
+            "Offer it as kept. False when a consent would do more than let it go on as it "
+            "does today: some calls that wait or are refused now would run too"
+        )
+    )
+    not_suggested_reason: NotSuggestedReason | None = None
+    follows_published_agent: bool = Field(
+        description=(
+            "It runs whatever version of its agent is published, so a consent also holds for "
+            "instructions written later"
+        )
+    )
+    tools: list[ReachedTool]
+
+
+class ToolRulePreview(BaseSchema):
+    """What a rule would change on the day it is saved.
+
+    Only what uses the rule's tools with nobody asked today. The rest already asks.
+    """
+
+    agents: int = Field(
+        description="How many published agents, as they run by default, have a tool of the rule"
+    )
+    items: list[ReachedWork]
+    total: int
+    not_listed: int = Field(
+        default=0,
+        description=(
+            "How many more there are than one preview lists. They cannot be kept in this save, "
+            "so the rule applies to them"
+        ),
+    )
+    hidden: int = Field(
+        default=0,
+        description="How many more there are that the caller may not open. The rule applies to them",
+    )
+    unlisted_accounts: int = Field(
+        default=0,
+        description=(
+            "How many accounts of the rule's server need a connection check before their tools "
+            "are known. What uses them is not in this preview"
+        ),
+    )
+    can_consent: bool = Field(
+        description=(
+            "Whether a save of this rule accepts `keep` from the caller. False for a rule that "
+            "refuses or asks every time, with no `consent_blocked_reason`"
+        )
+    )
+    consent_blocked_reason: AllowBlockedReason | None = None
 
 
 class RuleConsentRead(BaseSchema):
@@ -243,6 +367,15 @@ class WorkflowRuleConsents(RuleConsents):
             "Python steps that pick an MCP tool or an agent only when they run. What they "
             "call is not listed, and a consent to a listed tool holds for them too"
         ),
+    )
+
+
+class RuleConsentRequested(BaseSchema):
+    """What became of asking somebody else for a consent."""
+
+    asked: int = Field(description="How many people who may consent were told")
+    already_asked: bool = Field(
+        description="They were told about the same list today, so nobody was told again"
     )
 
 

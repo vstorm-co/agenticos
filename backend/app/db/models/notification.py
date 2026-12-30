@@ -87,6 +87,9 @@ class NotificationEventType(enum.StrEnum):
     WORKFLOW_INPUT_REQUESTED = "workflow_input_requested"
     # An agent filling a table column left cells it was unsure of: one a column a day (#3900).
     TABLE_CELLS_REVIEW = "table_cells_review"
+    # Somebody asks for a routine's or a workflow's tools to run without asking: told to
+    # those who hold `approvals:decide` and can open it.
+    RULE_CONSENT_REQUESTED = "rule_consent_requested"
 
 
 class NotificationChannel(enum.StrEnum):
@@ -217,7 +220,7 @@ class Notification(Base, TimestampMixin):
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
             "'content_reported', 'workflow_input_requested', 'table_cells_review', "
-            "'memory_deadline_change')",
+            "'memory_deadline_change', 'rule_consent_requested')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,
