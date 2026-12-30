@@ -105,7 +105,12 @@ def a2a_delegate(
                 # Booked whether or not it answered: a call that dropped or came
                 # back malformed may still have been worked on, and the unpriced
                 # entry is what says the run's cost is a floor.
-                record_ambient_usage(f"{PROVIDER}:{handle}", RequestUsage(), provider=PROVIDER)
+                record_ambient_usage(
+                    f"{PROVIDER}:{handle}",
+                    RequestUsage(),
+                    provider=PROVIDER,
+                    counts_toward_cap=False,
+                )
             remote.context = reply.context_id or remote.context
             remote.task = reply.task_id if reply.state in _CONTINUED else None
             return reply.text or "(The remote agent sent no text.)"
