@@ -460,6 +460,8 @@ class TranscriptService:
         context_used_tokens: int | None = None,
         mcp_origins: Mapping[str, UUID] | None = None,
         draft_tools: Collection[str] = (),
+        impersonated: bool = False,
+        public_origin: bool = False,
     ) -> UUID | None:
         """Write whatever this run produced, and never fail the run for it.
 
@@ -507,6 +509,9 @@ class TranscriptService:
         `scripts` is what each `run_code` script called in this segment, by the
         script's call id. A script resumed from a park adds to the row the parked
         segment wrote, whether or not it has finished.
+
+        `impersonated` and `public_origin` are the run's own terms, for the
+        suggestions made after its answer (:func:`follow_ups.queue_next_steps`).
 
         `mcp_origins` maps a tool the run was given by an organization MCP
         connection to that connection, and each call to one is stored against it
@@ -590,6 +595,8 @@ class TranscriptService:
                         context_used_tokens=context_used_tokens,
                         mcp_origins=mcp_origins or {},
                         draft_tools=draft_tools,
+                        impersonated=impersonated,
+                        public_origin=public_origin,
                     )
         except Exception:
             # `exception`, not `warning`: this is the only place in this file that
@@ -711,6 +718,8 @@ class TranscriptService:
         context_used_tokens: int | None,
         mcp_origins: Mapping[str, UUID],
         draft_tools: Collection[str],
+        impersonated: bool,
+        public_origin: bool,
     ) -> UUID:
         """The assistant turn and the calls it made, attributed to the version.
 
@@ -795,6 +804,12 @@ class TranscriptService:
         if answer.strip():
             from app.services.follow_ups import queue_next_steps
 
-            queue_next_steps(self.db, message.id, run.organization_id)
+            queue_next_steps(
+                self.db,
+                message.id,
+                run.organization_id,
+                impersonated=impersonated,
+                public_origin=public_origin,
+            )
 
         return message.id

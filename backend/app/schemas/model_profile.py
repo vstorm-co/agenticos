@@ -13,8 +13,18 @@ anything not in it.
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, field_validator
 
+from app.agents.member_assertion import (
+    DEFAULT_ISSUER,
+    DEFAULT_LIFETIME_SECONDS,
+    MAX_LIFETIME_SECONDS,
+    MEMBER_ASSERTION_HEADER,
+    MIN_LIFETIME_SECONDS,
+    MemberSubject,
+    WhenNoMember,
+    refused_header,
+)
 from app.agents.model_resolver import ModelApi, ModelRegion, is_decision_api, lacks_key
 from app.agents.model_resolver import signs_in as provider_signs_in
 from app.core.secret_kinds import SecretKind
@@ -95,6 +105,53 @@ class ProviderCatalog(BaseSchema):
     native_runtimes: NativeRuntimeAvailability = Field(default_factory=NativeRuntimeAvailability)
 
 
+class MemberAssertion(BaseSchema):
+    """Tells the organization's own gateway, in a signed JWT, which member a request is for.
+
+    Only for `openai_compatible` profiles. See docs/models.md#member-assertions.
+    """
+
+    secret_id: UUID = Field(
+        description="Vault key of purpose `model_member_assertion`, stored for this endpoint"
+    )
+    header: str = Field(
+        default=MEMBER_ASSERTION_HEADER,
+        min_length=1,
+        max_length=64,
+        description="Not `Authorization`, a cookie or a header in `extra_headers`",
+    )
+    issuer: str = Field(default=DEFAULT_ISSUER, min_length=1, max_length=255, description="`iss`")
+    audience: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=255,
+        description="`aud`; set it when gateways share a key",
+    )
+    subject: MemberSubject = Field(
+        default="user_id",
+        description="`sub`: the platform id or the OIDC one; without it nobody is asserted",
+    )
+    include_email: bool = Field(
+        default=False,
+        description="Also send the verified email; the token is signed, not encrypted",
+    )
+    lifetime_seconds: int = Field(
+        default=DEFAULT_LIFETIME_SECONDS, ge=MIN_LIFETIME_SECONDS, le=MAX_LIFETIME_SECONDS
+    )
+    when_no_member: WhenNoMember = Field(
+        default="omit",
+        description="For a run for nobody: send no assertion, or assert the agent's owner",
+    )
+
+    @field_validator("header")
+    @classmethod
+    def _header_of_its_own(cls, header: str) -> str:
+        reason = refused_header(header)
+        if reason is not None:
+            raise ValueError(reason)
+        return header
+
+
 class ModelProfileCreate(BaseSchema):
     label: str = Field(min_length=1, max_length=128)
     provider: str = Field(min_length=1, max_length=32)
@@ -141,6 +198,13 @@ class ModelProfileCreate(BaseSchema):
     custom_pricing: TokenPricing | None = None
     params: dict[str, Any] = Field(default_factory=dict)
     fallback_profile_ids: list[UUID] = Field(default_factory=list)
+    member_assertion: MemberAssertion | None = Field(
+        default=None,
+        description=(
+            "Tell the gateway which member each request is for. Off when omitted; see "
+            "`MemberAssertion`."
+        ),
+    )
 
 
 class ModelProfileUpdate(BaseSchema):
@@ -151,9 +215,10 @@ class ModelProfileUpdate(BaseSchema):
     rather than add a second profile and repoint each agent. The provider and the
     model id are not editable: another model is another profile.
 
-    Partial: only the fields sent change. For `secret_id`, `base_url` and `api`
-    an explicit `null` clears the value, under the same rules creation applies;
-    `label` and `params` cannot be cleared, and `null` leaves them as they are.
+    Partial: only the fields sent change. For `secret_id`, `base_url`, `api` and
+    `member_assertion` an explicit `null` clears the value, under the same rules
+    creation applies; `label` and `params` cannot be cleared, and `null` leaves
+    them as they are.
     """
 
     custom_pricing: TokenPricing | None = Field(
@@ -206,6 +271,14 @@ class ModelProfileUpdate(BaseSchema):
         default=None,
         description="Replaces the profile's default model settings. `null` keeps them.",
     )
+    member_assertion: MemberAssertion | None = Field(
+        default=None,
+        description=(
+            "Replaces how requests tell the gateway which member they are for. `null` "
+            "stops asserting; omitted, the stored choice stays. A new key, or a new "
+            "endpoint for the stored one, is checked as on creation."
+        ),
+    )
 
 
 class ModelProfileRead(BaseSchema, TimestampSchema):
@@ -237,6 +310,8 @@ class ModelProfileRead(BaseSchema, TimestampSchema):
     custom_pricing: TokenPricing | None = None
     params: dict[str, Any] = Field(default_factory=dict)
     fallback_profile_ids: list[str] = Field(default_factory=list)
+    #: Null for every profile that asserts nobody. Names the key, never holds it.
+    member_assertion: MemberAssertion | None = None
     context_length: int | None = Field(
         default=None,
         description=(

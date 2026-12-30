@@ -1802,11 +1802,16 @@ class TestConversationServiceAddMessage:
             mock_repo.get_conversation_by_id = AsyncMock(return_value=MockConversation(id=conv_id))
             mock_repo.create_message = AsyncMock(return_value=MockMessage())
 
-            await service.add_message(conv_id, data, organization_id=TEST_ORG_ID, run_id=run_id)
+            await service.add_message(
+                conv_id, data, organization_id=TEST_ORG_ID, run_id=run_id, impersonated=True
+            )
 
         assert mock_repo.create_message.await_args.kwargs["run_id"] == run_id
         queued.assert_called_once_with(
-            service.db, mock_repo.create_message.return_value.id, TEST_ORG_ID
+            service.db,
+            mock_repo.create_message.return_value.id,
+            TEST_ORG_ID,
+            impersonated=True,
         )
 
     @pytest.mark.anyio

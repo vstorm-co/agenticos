@@ -2965,6 +2965,7 @@ class ConversationService:
         user_id: UUID | None = None,
         run_id: UUID | None = None,
         agent_turn: bool = False,
+        impersonated: bool = False,
     ) -> Message:
         """Append one message into a conversation in `organization_id`.
 
@@ -3099,7 +3100,7 @@ class ConversationService:
             # not start a paid suggestion request for an answer nobody can read.
             from app.services.follow_ups import queue_next_steps
 
-            queue_next_steps(self.db, message.id, organization_id)
+            queue_next_steps(self.db, message.id, organization_id, impersonated=impersonated)
         return message
 
     async def delete_message(self, message_id: UUID) -> bool:

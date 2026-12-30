@@ -4674,6 +4674,31 @@ class TestWhatANonStreamingRunRecords:
         assert written["parked"] == frozenset()
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("person", "visitor", "outsider"),
+        [(uuid.uuid4(), False, False), (None, True, False), (None, False, True)],
+    )
+    async def test_the_transcript_is_told_who_was_behind_the_run(self, person, visitor, outsider):
+        """The run row names a member whoever asked, so suggestions need the run's terms."""
+        service = AgentRunnerService(_db())
+        prepared = _prepared(conversation_id=uuid.uuid4())
+        prepared.run.initiated_by_publisher_fallback = visitor
+        prepared.built.deps.run_person = person
+        prepared.built.deps.impersonated = True
+        prepared.built.agent.run = AsyncMock(return_value=self._answered("done"))
+
+        with (
+            patch.object(service, "prepare", new=AsyncMock(return_value=prepared)),
+            patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
+            patch.object(service.transcript, "record", new=AsyncMock()) as record,
+        ):
+            await service.execute(_ctx(), uuid.uuid4(), "hello")
+
+        written = record.await_args.kwargs
+        assert (written["impersonated"], written["public_origin"]) == (True, outsider)
+
+    @pytest.mark.anyio
     async def test_a_run_that_broke_still_records_what_was_asked(self):
         """The run that failed is the one somebody opens. Without the question
         there is nothing on the page to interpret the failure against."""
@@ -6562,6 +6587,7 @@ class TestResume:
 
         assert self.resumer.user_id != self.resumed_run.user_id, "the fixture must differ"
         assert build.call_args.kwargs["run_person"] == self.resumed_run.user_id
+        assert build.call_args.kwargs["model_member"].person_id == self.resumed_run.user_id
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -6575,6 +6601,7 @@ class TestResume:
 
         assert self.resumer.user_id is not None, "the approver is a real member"
         assert build.call_args.kwargs["run_person"] is None
+        assert build.call_args.kwargs["model_member"].person_id is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -6666,6 +6693,7 @@ class TestResume:
         )
 
         assert build.call_args.kwargs["impersonated"] is stored
+        assert build.call_args.kwargs["model_member"].impersonated is stored
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -10145,6 +10173,56 @@ class TestThePersonBehindTheRun:
         _prepared_run, built_with = await self._prepare(ctx, surface=RunSurface.WEB)
 
         assert built_with["run_person"] == ctx.user_id
+        # The member a gateway is told each model request is for is the same person.
+        member = built_with["model_member"]
+        assert (member.person_id, member.organization_id) == (ctx.user_id, ctx.organization_id)
+        assert member.impersonated is False
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_room_run_asserts_the_member_who_asked(self):
+        """Everyone in the room reads the answer, but the gateway is told the asker,
+        the person the run's history names: asserting nobody would let a member get
+        around a per-person limit by asking there. The identity an MCP server is sent
+        names nobody in a room, so the two differ here."""
+        from app.services import agent_runner
+
+        ctx = _ctx()
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)),
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()),
+            patch.object(
+                agent_runner,
+                "build_toolsets_for_agent",
+                new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+            ) as toolsets,
+        ):
+            _prepared, built_with = await self._prepare(
+                ctx, surface=RunSurface.WEB, conversation_id=uuid.uuid4(), acts_for_sender=True
+            )
+
+        assert built_with["in_room"] is True
+        assert built_with["model_member"].person_id == ctx.user_id
+        assert toolsets.await_args.kwargs["identity_subject"] is None
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_key_run_asserts_the_key_s_issuer(self):
+        """Whoever holds the key, the gateway is told its issuer, so an integration
+        sharing one key is counted and limited as that one person. The identity an
+        MCP server is sent names the issuer only for a key with `mcp:personal:use`."""
+        from app.services import agent_runner
+
+        ctx = replace(_ctx(), api_key_id=uuid.uuid4())
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            _prepared, built_with = await self._prepare(ctx, surface=RunSurface.API)
+
+        assert built_with["model_member"].person_id == ctx.user_id
+        assert toolsets.await_args.kwargs["identity_subject"] is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -10155,6 +10233,7 @@ class TestThePersonBehindTheRun:
 
         assert prepared.admitted_as.public_origin is True
         assert built_with["run_person"] is None
+        assert built_with["model_member"].person_id is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -10225,6 +10304,7 @@ class TestThePersonBehindTheRun:
             set_impersonator(None)
 
         assert built_with["impersonated"] is True
+        assert built_with["model_member"].impersonated is True
         assert prepared.admitted_as.impersonated is True
 
     @pytest.mark.anyio
