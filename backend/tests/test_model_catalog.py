@@ -1423,6 +1423,45 @@ async def test_bf16_listing_reads_names_context_and_output_modalities() -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("base_url", [None, "https://nodecode.example/v1/"])
+async def test_nodecode_public_catalog_only_offers_cyber_for_chat(base_url: str | None) -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "nodecode-cyber-v1",
+                        "kind": "chat",
+                        "name": "Cyber v1 (security model)",
+                        "context_length": 1048576,
+                    },
+                    # The classifier is also marked as chat, but is not a general agent model.
+                    {"id": "nodecode-decide-v1", "kind": "chat"},
+                    {"id": "nodecode-image-v1", "kind": "image"},
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for("nodecode", api_key="run-only", base_url=base_url)
+    assert source == "live"
+    assert models == [
+        model_catalog.CatalogModel(
+            id="nodecode-cyber-v1", name="Cyber v1 (security model)", context_length=1048576
+        )
+    ]
+    (request,) = received
+    endpoint = (base_url or "https://api.nodecode.ai/v1").rstrip("/")
+    assert str(request.url) == f"{endpoint}/models"
+    assert "Authorization" not in request.headers
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("base_url", [None, "https://trustedrouter.example/v1/"])
 async def test_trustedrouter_lists_its_public_text_models_without_the_key(
     base_url: str | None,

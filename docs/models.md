@@ -450,6 +450,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Cheaper Inference | `cheaper_inference` | API key | ✓ |
 | Hopscotch | `hopscotch` | API key | ✓ |
 | Voight | `voight` | API key | ✓ |
+| Nodecode | `nodecode` | API key | ✓ |
 | TrustedRouter | `trustedrouter` | API key | ✓ |
 | Xindu | `xindu` | API key | ✓ |
 | Mistral | `mistral` | API key | |
@@ -497,7 +498,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, TrustedRouter, Xindu, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -513,6 +514,7 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Voight | `https://gateway.voight.xyz/v1` |
+| Nodecode | `https://api.nodecode.ai/v1` |
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
@@ -539,6 +541,11 @@ limit; without those prices, uncapped runs remain available and costs stay unpri
 **Hopscotch pricing.** The picker lists the Hopscotch models that serve Chat Completions; embedding models are left out of it. The same filter applies to a custom endpoint: each model it lists needs `chat_completions` in `uniblock.endpoint_families`, so a proxy that returns model ids without that field shows an empty picker even when chat requests work. Model ids are pinned as `provider/model`, for example `z-ai/glm-5.3`. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Hopscotch costs are unpriced. See the [Hopscotch documentation](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **Voight pricing.** Voight bills its own per-token rates, which can differ from the model maker's. Model ids are `vendor/model`, for example `qwen/qwen3.8-27b`. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Voight costs are unpriced. See the [Voight models and prices](https://voight.xyz/models) and the [Voight documentation](https://docs.voight.xyz/gateway/quickstart).
+
+**Nodecode.** Save a [Nodecode](https://nodecode.ai/docs/cyber) API key in the vault and choose
+`nodecode-cyber-v1`. The picker reads the public catalog without the key and
+shows only Cyber v1, not the classifier or image model. Set custom token prices
+on the profile before running with a dollar budget.
 
 **TrustedRouter.** [TrustedRouter](https://trustedrouter.com) routes to models from many providers. Store a key from its [console](https://trustedrouter.com/console/api-keys). The picker reads its public model list, so it fills before a key is stored, and an Endpoint of your own is asked for that list without the key. Requests carry `X-Title: AgenticOS`, so TrustedRouter can see where the usage comes from; an `X-Title` in the profile's `extra_headers` replaces it. Rates differ by model and route. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their TrustedRouter costs are unpriced. See the [TrustedRouter documentation](https://trustedrouter.com/docs).
 
@@ -994,14 +1001,14 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
 `models/` — so each is described by data rather than by a branch. Cached in-process
 for an hour; these lists move on the order of weeks.
 
-**Six of them need no credential at all** — `openrouter`, `trustedrouter`, `sambanova`,
+**Seven of them need no credential at all**: `openrouter`, `nodecode`, `trustedrouter`, `sambanova`,
 `vercel`, `ovhcloud` and `huggingface` — which is what makes them worth having: the picker
 fills in before anybody has stored a key for that provider. The remaining providers are
 asked with the organization's own key when there is one.
