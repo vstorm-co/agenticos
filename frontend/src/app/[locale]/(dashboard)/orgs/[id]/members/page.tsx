@@ -7,7 +7,7 @@ import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 
 import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Link2, MailPlus, Plus, UserPlus, Users } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -143,12 +143,15 @@ export default function OrgMembersPage({ params }: PageProps) {
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
   const showMfaStatus = canSettings === true;
-  const columns = useMemo<Column<OrganizationMember>[]>(() => {
-    // A built-in role's label is its lower-case key.
-    const roleWord = (key: string) => {
+  // A built-in role's label is its lower-case key.
+  const roleWord = useCallback(
+    (key: string) => {
       const label = roleLabel(key);
       return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
-    };
+    },
+    [roleLabel, locale],
+  );
+  const columns = useMemo<Column<OrganizationMember>[]>(() => {
     const cols: Column<OrganizationMember>[] = [
       {
         key: "member",
@@ -277,7 +280,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     });
 
     return cols;
-  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding, roleLabel]);
+  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding, roleWord]);
 
   if (tab === "members" && permissionsError)
     return <ErrorState description={getErrorMessage(permissionsError, tErrors)} />;
@@ -350,7 +353,7 @@ export default function OrgMembersPage({ params }: PageProps) {
               />
             </div>
           }
-          contentClassName="p-0"
+          contentClassName="p-0 max-md:pt-3"
         >
           {rolesError && !error && (
             <p className="text-destructive px-6 pt-4 text-sm">{t("rolesUnavailable")}</p>
@@ -380,7 +383,10 @@ export default function OrgMembersPage({ params }: PageProps) {
                 <PhoneResourceRow
                   name={member.full_name || member.email}
                   label={t("memberDetails", { name: member.full_name || member.email })}
-                  subtitle={[member.user_id === user?.id && t("you"), member.role]
+                  subtitle={[
+                    member.user_id === user?.id && t("you"),
+                    member.custom_role_name ?? roleWord(member.role),
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                   avatar={

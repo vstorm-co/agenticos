@@ -14,6 +14,7 @@ import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { DEFAULT_CHAT_HOME, type ConsoleExperience } from "@/lib/console-experience-api";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 import { assignableRoles } from "@/lib/assignable-roles";
@@ -44,6 +45,7 @@ vi.mock("@/lib/api-client", async () => {
     },
   };
 });
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The tenant is the organization in the path, so this file needs to move it.
 // The rest are what `vitest.setup.ts` provides, and for its reason.
@@ -234,6 +236,7 @@ async function openMember(email: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(usePhoneLayout).mockReturnValue(false);
   query.mockImplementation(() => new URLSearchParams());
   window.history.replaceState({}, "", "/orgs/org-1/members");
   path.mockReturnValue("/orgs/org-1/members");
@@ -279,6 +282,27 @@ describe("the members table's role control", () => {
 
     const labels = screen.getAllByRole("option").map((option) => option.textContent?.trim());
     expect(labels).toEqual(["builder", "operator", "member", "viewer"]);
+  });
+
+  it("names each phone row's role as a word, and a custom role by its own name", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    serve("admin");
+    const served = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      const answer = await served(url);
+      if (!url.includes("/members")) return answer;
+      const page = answer as { items: { email: string; custom_role_name?: string }[] };
+      return {
+        ...page,
+        items: page.items.map((item) =>
+          item.email === "peer@acme.test" ? { ...item, custom_role_name: "Night shift" } : item,
+        ),
+      };
+    });
+    await mount();
+
+    expect(await screen.findByText("Builder")).toBeVisible();
+    expect(screen.getByText("Night shift")).toBeVisible();
   });
 
   it("offers a peer Admin no control at all, because the server would refuse it", async () => {

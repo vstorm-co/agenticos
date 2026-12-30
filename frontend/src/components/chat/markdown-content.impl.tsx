@@ -200,6 +200,27 @@ function textOf(node: React.ReactNode): string {
   return "";
 }
 
+function CodeBody({
+  diagram,
+  className,
+  codeClassName,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<"pre"> & { diagram: boolean; codeClassName?: string }) {
+  return (
+    <pre
+      {...props}
+      className={cn(
+        "max-w-full overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-5 font-normal tracking-normal whitespace-pre [font-variant-ligatures:none]",
+        diagram && "markdown-text-diagram",
+        className,
+      )}
+    >
+      <code className={cn("block w-max min-w-full [font:inherit]", codeClassName)}>{children}</code>
+    </pre>
+  );
+}
+
 function InertReference({ label, address }: { label: React.ReactNode; address?: string }) {
   return (
     <span>
@@ -266,20 +287,15 @@ export const MarkdownContent = memo(function MarkdownContent({
         const body = code ? code.children : children;
         const codeContent = textOf(body);
         const lang = languageLabel(code?.className);
-        const diagram = /[\u2500-\u257f]/u.test(codeContent);
         const block = (
-          <pre
+          <CodeBody
             {...props}
-            className={cn(
-              "max-w-full overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-5 font-normal tracking-normal whitespace-pre [font-variant-ligatures:none]",
-              diagram && "markdown-text-diagram",
-              className,
-            )}
+            diagram={/[\u2500-\u257f]/u.test(codeContent)}
+            className={className}
+            codeClassName={code?.className}
           >
-            <code className={cn("block w-max min-w-full [font:inherit]", code?.className)}>
-              {body}
-            </code>
-          </pre>
+            {body}
+          </CodeBody>
         );
         if (bareCode) return block;
 

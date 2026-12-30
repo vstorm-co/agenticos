@@ -298,6 +298,8 @@ Two things are versioned separately from this file and worth knowing about:
 - A remote agent whose only skill carries its own name no longer repeats it as a tag.
 - A dataset case emptied by an erasure says in the table that eval runs leave it out
   until you rewrite or remove it.
+- On phones the members list shows each role with a capital letter, or the custom
+  role's own name, and no longer touches the search field.
 
 ### Fixed
 
