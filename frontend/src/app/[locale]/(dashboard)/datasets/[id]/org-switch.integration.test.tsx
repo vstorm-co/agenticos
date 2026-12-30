@@ -46,7 +46,7 @@ const DATASET = {
   run_needs: [],
   scoring: DEFAULT_SCORING,
   judge_name: null,
-  stats: {},
+  stats: { by_source: {}, top_tags: [] },
   created_at: "2026-10-13T00:00:00Z",
   updated_at: null,
 };

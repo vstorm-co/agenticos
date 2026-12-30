@@ -7044,7 +7044,7 @@
       },
       "flow-dataset-next": {
         "title": "Next: grading, then an eval",
-        "body": "In Settings, choose how answers are graded. Then run an agent on this dataset and inspect its answers in Results."
+        "body": "In Settings, choose how answers are graded. Then run an agent on this dataset and inspect its answers in Review answers."
       },
       "dataset-grading": {
         "title": "How cases are graded",
@@ -20236,9 +20236,7 @@
       "realAnswers": "Already have useful conversations?",
       "reviewAction": "Review results"
     },
-    "openCase": "Open case",
     "workspace": {
-      "results": "Results",
       "backToCases": "Back to cases",
       "testRuns": "Test runs",
       "reviewAnswers": "Review answers",
@@ -21033,8 +21031,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "{count} fixed",
-      "broke": "{count} broke",
       "answers": "See answers"
     }
   },

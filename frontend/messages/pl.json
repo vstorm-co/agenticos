@@ -9395,7 +9395,7 @@
       },
       "flow-dataset-next": {
         "title": "Dalej: ocenianie, potem ewaluacja",
-        "body": "W Ustawieniach wybierz sposób oceniania odpowiedzi. Następnie uruchom agenta na tym datasecie i sprawdź odpowiedzi w Wynikach."
+        "body": "W Ustawieniach wybierz sposób oceniania odpowiedzi. Następnie uruchom agenta na tym datasecie i sprawdź odpowiedzi w zakładce Przegląd odpowiedzi."
       },
       "dataset-grading": {
         "title": "Jak oceniane są przypadki",
@@ -20003,9 +20003,7 @@
       "realAnswers": "Masz już przydatne rozmowy?",
       "reviewAction": "Przejrzyj wyniki"
     },
-    "openCase": "Otwórz przypadek",
     "workspace": {
-      "results": "Wyniki",
       "backToCases": "Wróć do przypadków",
       "testRuns": "Testy agentów",
       "reviewAnswers": "Przegląd odpowiedzi",
@@ -20800,8 +20798,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "naprawione: {count}",
-      "broke": "zepsute: {count}",
       "answers": "Zobacz odpowiedzi"
     }
   },

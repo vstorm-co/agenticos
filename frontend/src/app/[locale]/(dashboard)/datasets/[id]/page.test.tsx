@@ -186,7 +186,7 @@ describe("the dataset page", () => {
     const refresh = await mount();
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText("Cases", { selector: "button" })).toBeInTheDocument();
-    expect(screen.getByText("Results", { selector: "button" })).toBeInTheDocument();
+    expect(screen.getByText("Review answers", { selector: "button" })).toBeInTheDocument();
     expect(screen.getByText("Settings", { selector: "button" })).toBeInTheDocument();
     state.metadataLoading = false;
     await refresh();
@@ -459,32 +459,35 @@ describe("the dataset page", () => {
       within(screen.getByRole("tablist", { name: "refunds" }))
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["Cases", "Results", "Settings"]);
+    ).toEqual(["Cases", "Test runs", "Review answers", "Key coverage", "Settings"]);
   });
 });
 
 it.each([
   ["generated", "Cases"],
   ["grading", "Settings"],
-  ["evals", "Results"],
-  ["review", "Results"],
-  ["coverage", "Results"],
+  ["evals", "Test runs"],
+  ["review", "Review answers"],
+  ["coverage", "Key coverage"],
 ])("keeps the %s deep link inside %s", async (route, section) => {
   state.tab = route;
   await mount();
   expect(screen.getByRole("tab", { name: section })).toHaveAttribute("aria-selected", "true");
 });
 
-it("offers run history and answer review under one Results section", async () => {
+it("offers run history and answer review as tabs of their own", async () => {
   state.tab = "review";
   await mount();
-  expect(screen.getByRole("tab", { name: "Results" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: "Review answers" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   expect(screen.getByText("review")).toBeVisible();
   await userEvent.click(screen.getByRole("tab", { name: "Test runs" }));
   expect(new URL(window.location.href).searchParams.get("tab")).toBe("evals");
 });
 
-it("offers key coverage under Results, to a reader who may not read runs too", async () => {
+it("offers key coverage to a reader who may not read runs too", async () => {
   state.runsView = false;
   state.tab = "review";
   await mount();
@@ -521,13 +524,12 @@ it("offers recovery for a failed dataset read", async () => {
   expect(state.retryDataset).toHaveBeenCalledOnce();
 });
 
-it("uses the shared accessible result tabs and keyboard navigation without switching the parent", async () => {
+it("names each panel for its tab and moves between tabs by keyboard", async () => {
   state.datasetError = null;
   state.runsView = true;
   state.tab = "review";
   await mount();
-  const list = screen.getByRole("tablist", { name: "Results" });
-  expect(within(list).getAllByRole("tab")).toHaveLength(3);
+  const list = screen.getByRole("tablist", { name: "refunds" });
   const selected = within(list).getByRole("tab", { name: "Review answers" });
   expect(selected).toHaveAttribute("aria-selected", "true");
   const panelId = selected.getAttribute("aria-controls");
@@ -537,7 +539,6 @@ it("uses the shared accessible result tabs and keyboard navigation without switc
   selected.focus();
   await userEvent.keyboard("{ArrowRight}");
   expect(within(list).getByRole("tab", { name: "Key coverage" })).toHaveFocus();
-  expect(screen.getByRole("tab", { name: "Results" })).toHaveAttribute("aria-selected", "true");
 });
 
 it("lets dataset settings use the full width of the workspace", async () => {

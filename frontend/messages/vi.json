@@ -7044,7 +7044,7 @@
       },
       "flow-dataset-next": {
         "title": "Tiếp theo: chấm điểm, rồi đánh giá",
-        "body": "Trong Cài đặt, chọn cách chấm điểm câu trả lời. Sau đó chạy một agent trên dataset này và xem các câu trả lời trong Kết quả."
+        "body": "Trong Cài đặt, chọn cách chấm điểm câu trả lời. Sau đó chạy một agent trên dataset này và xem các câu trả lời trong Xem xét câu trả lời."
       },
       "dataset-grading": {
         "title": "Cách chấm điểm các trường hợp",
@@ -20235,9 +20235,7 @@
       "realAnswers": "Đã có sẵn những hội thoại hữu ích?",
       "reviewAction": "Xem kết quả"
     },
-    "openCase": "Mở trường hợp",
     "workspace": {
-      "results": "Kết quả",
       "backToCases": "Quay lại các trường hợp",
       "testRuns": "Run thử nghiệm",
       "reviewAnswers": "Xem xét câu trả lời",
@@ -21032,8 +21030,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "{count} đã sửa",
-      "broke": "{count} bị hỏng",
       "answers": "Xem câu trả lời"
     }
   },

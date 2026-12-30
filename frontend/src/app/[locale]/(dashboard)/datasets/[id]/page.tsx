@@ -208,14 +208,8 @@ export default function DatasetPage({ params }: PageProps) {
       : tab === "results"
         ? "review"
         : tab;
-  const primaryTab =
-    shown === "generated"
-      ? "cases"
-      : shown === "grading" || shown === "settings"
-        ? "settings"
-        : shown === "evals" || shown === "review" || shown === "coverage"
-          ? "results"
-          : "cases";
+  /** The generated drafts belong to Cases and the grading link to Settings; each other view is a tab. */
+  const activeTab = shown === "generated" ? "cases" : shown === "grading" ? "settings" : shown;
   const keep = (place: string) => ({
     key: copyKey(organization, id, place),
     base: dataset.latest_version,
@@ -245,7 +239,7 @@ export default function DatasetPage({ params }: PageProps) {
   // A case opened from the list is read beside it; anything else is a window of its own.
   const besideList =
     editing?.item != null &&
-    primaryTab === "cases" &&
+    activeTab === "cases" &&
     shown !== "generated" &&
     !cases.isLoading &&
     !cases.error &&
@@ -318,6 +312,12 @@ export default function DatasetPage({ params }: PageProps) {
     />
   );
 
+  // Read off the whole dataset, so a page of cases never changes the columns.
+  const caseColumns = {
+    mixedSources: Object.values(dataset.stats?.by_source ?? {}).filter(Boolean).length > 1,
+    tagged: (dataset.stats?.top_tags.length ?? 0) > 0,
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DatasetHeader
@@ -347,8 +347,8 @@ export default function DatasetPage({ params }: PageProps) {
       )}
       <div aria-label={dataset.name} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Tabs
-          value={primaryTab}
-          onValueChange={(next) => showTab(next === "results" ? "review" : next)}
+          value={activeTab}
+          onValueChange={showTab}
           className="flex min-h-0 flex-1 flex-col gap-4"
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -357,9 +357,19 @@ export default function DatasetPage({ params }: PageProps) {
                 <ListChecks className="size-4 shrink-0" aria-hidden />
                 {t("cases")}
               </TabsTrigger>
-              <TabsTrigger value="results" data-tour="datasets-results-tab">
+              {canViewRuns && (
+                <TabsTrigger value="evals">
+                  <FlaskConical className="size-4" aria-hidden />
+                  {t("workspace.testRuns")}
+                </TabsTrigger>
+              )}
+              <TabsTrigger value="review" data-tour="datasets-review-tab">
                 <ClipboardCheck className="size-4" aria-hidden />
-                {t("workspace.results")}
+                {t("workspace.reviewAnswers")}
+              </TabsTrigger>
+              <TabsTrigger value="coverage" data-tour="datasets-coverage-tab">
+                <SearchCheck className="size-4" aria-hidden />
+                {t("workspace.keyCoverage")}
               </TabsTrigger>
               <TabsTrigger value="settings" data-tour="datasets-settings-tab">
                 <Settings2 className="size-4" aria-hidden />
@@ -443,7 +453,7 @@ export default function DatasetPage({ params }: PageProps) {
                   </div>
                 ) : null}
                 {cases.isLoading ? (
-                  <CasesTable cases={[]} loading onOpen={openCase} />
+                  <CasesTable cases={[]} loading onOpen={openCase} {...caseColumns} />
                 ) : cases.error ? (
                   <ErrorState
                     description={getErrorMessage(cases.error, tErrors)}
@@ -472,6 +482,7 @@ export default function DatasetPage({ params }: PageProps) {
                         }
                         answers={answers}
                         compact={editing?.item != null}
+                        {...caseColumns}
                       />
                     </SplitView>
                     <Pager
@@ -520,44 +531,20 @@ export default function DatasetPage({ params }: PageProps) {
               </section>
             )}
           </TabsContent>
-          <TabsContent value="results" className="flex min-h-0 flex-1 flex-col gap-4">
-            <Tabs
-              value={shown}
-              onValueChange={showTab}
-              className="flex min-h-0 flex-1 flex-col gap-4"
-            >
-              <TabsList aria-label={t("workspace.results")}>
-                {canViewRuns && (
-                  <TabsTrigger value="evals">
-                    <FlaskConical className="size-4" aria-hidden />
-                    {t("workspace.testRuns")}
-                  </TabsTrigger>
-                )}
-                <TabsTrigger value="review" data-tour="datasets-review-tab">
-                  <ClipboardCheck className="size-4" aria-hidden />
-                  {t("workspace.reviewAnswers")}
-                </TabsTrigger>
-                <TabsTrigger value="coverage" data-tour="datasets-coverage-tab">
-                  <SearchCheck className="size-4" aria-hidden />
-                  {t("workspace.keyCoverage")}
-                </TabsTrigger>
-              </TabsList>
-              {canViewRuns && (
-                <TabsContent value="evals" className="flex min-h-0 flex-1 flex-col">
-                  <DatasetEvalsPanel
-                    datasetId={id}
-                    title={t("workspace.testRuns")}
-                    onReview={() => showTab("review")}
-                  />
-                </TabsContent>
-              )}
-              <TabsContent value="review" className="flex min-h-0 flex-1 flex-col">
-                <ReviewPanel dataset={dataset} />
-              </TabsContent>
-              <TabsContent value="coverage" className="flex min-h-0 flex-1 flex-col">
-                <KeyCoveragePanel datasetId={id} />
-              </TabsContent>
-            </Tabs>
+          {canViewRuns && (
+            <TabsContent value="evals" className="flex min-h-0 flex-1 flex-col">
+              <DatasetEvalsPanel
+                datasetId={id}
+                title={t("workspace.testRuns")}
+                onReview={() => showTab("review")}
+              />
+            </TabsContent>
+          )}
+          <TabsContent value="review" className="flex min-h-0 flex-1 flex-col">
+            <ReviewPanel dataset={dataset} />
+          </TabsContent>
+          <TabsContent value="coverage" className="flex min-h-0 flex-1 flex-col">
+            <KeyCoveragePanel datasetId={id} />
           </TabsContent>
         </Tabs>
       </div>

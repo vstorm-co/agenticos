@@ -37,8 +37,8 @@ it("reads as a comparison: what it was, what it is, and what changed", () => {
   );
   const rates = screen.getAllByRole("definition").map((side) => side.textContent);
   expect(rates).toEqual(["75%", "50%"]);
-  expect(screen.getByText("1 fixed")).toHaveClass("text-success-ink");
-  expect(screen.getByText("2 broke")).toHaveClass("text-destructive-ink");
+  // The verdict carries the counts, so they are on the card once.
+  expect(screen.getAllByText(/2 broke, 1 fixed/)).toHaveLength(1);
   expect(screen.getByRole("link", { name: "See answers" })).toHaveAttribute(
     "href",
     "/agents/agent-1/evals/run-1",

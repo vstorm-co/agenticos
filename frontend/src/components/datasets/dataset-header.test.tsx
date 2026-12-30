@@ -40,7 +40,7 @@ async function openMenu() {
 describe("DatasetHeader", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("keeps split metadata beside the version and hides current counts on old versions", () => {
+  it("says how the cases are split once some are held out, and not for an old version", () => {
     const current = dataset({
       stats: {
         by_source: { manual: 24, import: 0, conversation: 0, synthetic: 0 },
@@ -58,6 +58,14 @@ describe("DatasetHeader", () => {
     expect(screen.getByText("10 training · 14 holdout")).toBeInTheDocument();
     rerender(<DatasetHeader dataset={current} version={1} {...handlers()} />);
     expect(screen.queryByText("10 training · 14 holdout")).toBeNull();
+    rerender(
+      <DatasetHeader
+        dataset={{ ...current, stats: { ...current.stats, train_cases: 24, holdout_cases: 0 } }}
+        version={null}
+        {...handlers()}
+      />,
+    );
+    expect(screen.queryByText(/training/)).toBeNull();
   });
 
   it("keeps the run beside the name and every rarer action in the menu", async () => {
@@ -73,7 +81,6 @@ describe("DatasetHeader", () => {
     );
 
     expect(screen.getByRole("button", { name: "Run evals" })).toBeInTheDocument();
-    expect(screen.getByText("v2")).toBeInTheDocument();
     await openMenu();
     expect(await screen.findByRole("menuitem", { name: "Add from Activity" })).toHaveAttribute(
       "href",
@@ -101,7 +108,6 @@ describe("DatasetHeader", () => {
       />,
     );
 
-    expect(screen.queryByText("v0")).toBeNull();
     await openMenu();
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
     expect(items).toEqual(["Share", "Export CSV", "Export JSONL"]);

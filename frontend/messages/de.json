@@ -6877,7 +6877,7 @@
       },
       "flow-dataset-next": {
         "title": "Als Nächstes: Bewertung, dann ein Eval",
-        "body": "Wähle unter Einstellungen, wie Antworten bewertet werden. Starte danach einen Agenten auf diesem Dataset und prüfe seine Antworten unter Ergebnisse."
+        "body": "Wähle unter Einstellungen, wie Antworten bewertet werden. Starte danach einen Agenten auf diesem Dataset und prüfe seine Antworten unter Antworten prüfen."
       },
       "dataset-grading": {
         "title": "Wie Fälle bewertet werden",
@@ -19855,9 +19855,7 @@
       "realAnswers": "Du hast bereits hilfreiche Gespräche?",
       "reviewAction": "Ergebnisse prüfen"
     },
-    "openCase": "Fall öffnen",
     "workspace": {
-      "results": "Ergebnisse",
       "backToCases": "Zurück zu den Fällen",
       "testRuns": "Testläufe",
       "reviewAnswers": "Antworten prüfen",
@@ -20652,8 +20650,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "{count} behoben",
-      "broke": "{count} verschlechtert",
       "answers": "Antworten ansehen"
     }
   },

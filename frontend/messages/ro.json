@@ -6813,7 +6813,7 @@
       },
       "flow-dataset-next": {
         "title": "Urmează: notarea, apoi o evaluare",
-        "body": "În Setări, alege cum sunt notate răspunsurile. Apoi rulează un agent pe acest dataset și inspectează-i răspunsurile în Rezultate."
+        "body": "În Setări, alege cum sunt notate răspunsurile. Apoi rulează un agent pe acest dataset și inspectează-i răspunsurile în Revizuiește răspunsurile."
       },
       "dataset-grading": {
         "title": "Cum sunt notate cazurile",
@@ -20004,9 +20004,7 @@
       "realAnswers": "Ai deja conversații utile?",
       "reviewAction": "Revizuiește rezultatele"
     },
-    "openCase": "Deschide cazul",
     "workspace": {
-      "results": "Rezultate",
       "backToCases": "Înapoi la cazuri",
       "testRuns": "Run-uri de test",
       "reviewAnswers": "Revizuiește răspunsurile",
@@ -20801,8 +20799,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "{count} reparate",
-      "broke": "{count} stricate",
       "answers": "Vezi răspunsurile"
     }
   },

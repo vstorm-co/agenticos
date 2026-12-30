@@ -34,10 +34,11 @@ export function CasesToolbar({
         variant="outline"
         disabled={disabled}
         onClick={onGenerate}
+        title={t("generateCases")}
         data-tour="datasets-generate-action"
       >
         <Sparkles className="size-4" aria-hidden />
-        {t("generateCases")}
+        <span className="md:sr-only">{t("generateCases")}</span>
       </Button>
     </div>
   );

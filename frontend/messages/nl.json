@@ -6928,7 +6928,7 @@
       },
       "flow-dataset-next": {
         "title": "Volgende: beoordeling, dan een eval",
-        "body": "Kies in Instellingen hoe antwoorden worden beoordeeld. Laat dan een agent op deze dataset draaien en bekijk zijn antwoorden bij Resultaten."
+        "body": "Kies in Instellingen hoe antwoorden worden beoordeeld. Laat dan een agent op deze dataset draaien en bekijk zijn antwoorden bij Antwoorden reviewen."
       },
       "dataset-grading": {
         "title": "Hoe testgevallen worden beoordeeld",
@@ -20120,9 +20120,7 @@
       "realAnswers": "Heb je al nuttige gesprekken?",
       "reviewAction": "Resultaten reviewen"
     },
-    "openCase": "Testgeval openen",
     "workspace": {
-      "results": "Resultaten",
       "backToCases": "Terug naar testgevallen",
       "testRuns": "Testruns",
       "reviewAnswers": "Antwoorden reviewen",
@@ -20917,8 +20915,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "{count} opgelost",
-      "broke": "{count} verslechterd",
       "answers": "Antwoorden bekijken"
     }
   },

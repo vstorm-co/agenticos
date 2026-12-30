@@ -6785,7 +6785,7 @@
       },
       "flow-dataset-next": {
         "title": "Ensuite : la notation, puis une éval",
-        "body": "Dans Paramètres, choisissez comment les réponses sont notées. Exécutez ensuite un agent sur ce dataset et examinez ses réponses dans Résultats."
+        "body": "Dans Paramètres, choisissez comment les réponses sont notées. Exécutez ensuite un agent sur ce dataset et examinez ses réponses dans Examiner les réponses."
       },
       "dataset-grading": {
         "title": "Comment les cas sont notés",
@@ -18780,9 +18780,7 @@
       "realAnswers": "Vous avez déjà des conversations utiles ?",
       "reviewAction": "Examiner les résultats"
     },
-    "openCase": "Ouvrir le cas",
     "workspace": {
-      "results": "Résultats",
       "backToCases": "Retour aux cas",
       "testRuns": "Runs de test",
       "reviewAnswers": "Examiner les réponses",
@@ -19555,8 +19553,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "Corrigées : {count}",
-      "broke": "Dégradées : {count}",
       "answers": "Voir les réponses"
     }
   },

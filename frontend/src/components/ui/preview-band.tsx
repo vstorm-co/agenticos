@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { Fragment, type ComponentType, type CSSProperties, type ReactNode } from "react";
 
 import type { RingTone } from "@/components/ui/status-ring";
@@ -147,25 +146,6 @@ export function FolderPreview({ mark }: { mark: ReactNode }) {
       <span className="bg-card ring-foreground/6 text-foreground absolute inset-x-0 top-10 bottom-0 grid place-items-center rounded-t-xl text-2xl font-semibold ring-1">
         {mark}
       </span>
-    </span>
-  );
-}
-
-/** Test cases as a list of questions, ticked once they can be graded. */
-export function CasesPreview({ graded }: { graded: boolean }) {
-  return (
-    <span className="absolute inset-x-0 top-11 flex flex-col items-center gap-2">
-      {["w-24", "w-32", "w-20"].map((width) => (
-        <span
-          key={width}
-          className="bg-card ring-foreground/6 flex h-7.5 w-52 shrink-0 items-center gap-2 rounded-lg px-3 ring-1"
-        >
-          <span className="grid size-4 place-items-center rounded-full bg-(--tint) text-[#17181c]">
-            {graded && <Check className="size-2.5" strokeWidth={3} />}
-          </span>
-          <span className={cn("bg-accent h-1.5 rounded-full", width)} />
-        </span>
-      ))}
     </span>
   );
 }

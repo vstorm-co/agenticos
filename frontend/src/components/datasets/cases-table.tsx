@@ -1,10 +1,10 @@
 "use client";
 
 import { RowActions } from "@/components/ui/row-actions";
-import { PanelRightOpen, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, DataTable, type Column } from "@/components/ui";
+import { DataTable, type Column } from "@/components/ui";
 import type { LatestAnswer } from "@/hooks/use-latest-answers";
 import type { DatasetCase } from "@/types/datasets";
 import { AnswerMark } from "./case-answer";
@@ -19,6 +19,8 @@ export function CasesTable({
   loading = false,
   answers,
   compact = false,
+  mixedSources = false,
+  tagged = false,
 }: {
   cases: DatasetCase[];
   loading?: boolean;
@@ -30,16 +32,22 @@ export function CasesTable({
   answers?: ReadonlyMap<string, LatestAnswer>;
   /** Beside an open case only the questions are listed. */
   compact?: boolean;
+  /** Where a case came from is a column only when the cases came from different places. */
+  mixedSources?: boolean;
+  /** Tags are a column only once some case carries one. */
+  tagged?: boolean;
 }) {
   const t = useTranslations("datasets");
   const tc = useTranslations("common");
   const positions = new Map(cases.map((item, index) => [item.id, offset + index + 1]));
   const question = (item: DatasetCase) =>
     item.masked ? t("maskedConversation") : item.anonymised_at ? t("anonymisedInput") : item.input;
-  /** What an answer is held against, in one quiet line under the answer itself. */
+  /**
+   * What the answer is held against besides the text above it. A reference answer
+   * on its own is what the column already says it is, so it is not named again.
+   */
   const judgedBy = (item: DatasetCase) =>
     [
-      item.reference_answer !== null && t("field.reference_answer"),
       item.counter_example !== null && t("field.counter_example"),
       item.checks.length > 0 && t("checkCount", { count: item.checks.length }),
       item.expected_tool_calls.length > 0 &&
@@ -64,7 +72,7 @@ export function CasesTable({
       key: "input",
       kind: "text",
       header: t("table.question"),
-      className: compact ? "min-w-0" : "min-w-0 md:w-[34%]",
+      className: compact ? "min-w-0" : "min-w-0 md:w-[42%]",
       cell: (item) => (
         <button
           type="button"
@@ -76,7 +84,7 @@ export function CasesTable({
         >
           <span className="line-clamp-2 text-sm font-medium break-words">{question(item)}</span>
           <span className="mt-1.5 flex flex-wrap gap-1 md:hidden">
-            {!item.masked && <CaseSourceChip source={item.source} />}
+            {mixedSources && !item.masked && <CaseSourceChip source={item.source} />}
           </span>
         </button>
       ),
@@ -86,18 +94,18 @@ export function CasesTable({
       kind: "text",
       header: t("table.expectations"),
       hideBelow: "md",
-      className: "min-w-0 md:w-[36%]",
+      className: "min-w-0",
       cell: (item) =>
         item.masked ? (
           <span className="text-muted-foreground text-xs">{t("maskedConversation")}</span>
         ) : (
-          <div className="max-w-md space-y-0.5">
-            <p className="line-clamp-1 text-sm break-words">
-              {item.reference_answer ??
-                item.counter_example ??
-                (item.checks.length + item.expected_tool_calls.length === 0 ? "—" : null)}
-            </p>
-            <p className="text-muted-foreground text-xs">{judgedBy(item)}</p>
+          <div className="max-w-xl space-y-0.5">
+            {(item.reference_answer ?? item.counter_example) !== null && (
+              <p className="line-clamp-2 text-sm break-words">
+                {item.reference_answer ?? item.counter_example}
+              </p>
+            )}
+            {judgedBy(item) && <p className="text-muted-foreground text-xs">{judgedBy(item)}</p>}
           </div>
         ),
     },
@@ -129,48 +137,35 @@ export function CasesTable({
       key: "actions",
       header: <span className="sr-only">{t("table.actions")}</span>,
       align: "right",
-      className: "md:touch:w-32 w-20",
-      cell: (item) => (
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground md:touch:size-12 md:touch:shrink-0 size-7 max-md:sr-only"
-            aria-label={t("openCase")}
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpen(item);
-            }}
-          >
-            <PanelRightOpen className="size-3.5" aria-hidden />
-          </Button>
-          {onRemove && (
-            <RowActions
-              name={question(item)}
-              actions={[
-                { key: "edit", label: t("edit"), icon: Pencil, onSelect: () => onOpen(item) },
-                {
-                  key: "delete",
-                  label: tc("delete"),
-                  icon: Trash2,
-                  destructive: true,
-                  onSelect: () => onRemove(item),
-                },
-              ]}
-            />
-          )}
-        </div>
-      ),
+      className: "md:touch:w-16 w-12",
+      cell: (item) =>
+        // Opening a case is the row's own click; the menu is for who may change it.
+        onRemove && (
+          <RowActions
+            name={question(item)}
+            actions={[
+              { key: "edit", label: t("edit"), icon: Pencil, onSelect: () => onOpen(item) },
+              {
+                key: "delete",
+                label: tc("delete"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => onRemove(item),
+              },
+            ]}
+          />
+        ),
     },
   ];
+  const shown: Record<string, boolean> = {
+    expectations: !compact,
+    source: !compact && mixedSources,
+    tags: !compact && tagged,
+  };
   return (
     <DataTable
       fillHeight
-      columns={
-        compact
-          ? columns.filter(({ key }) => ["number", "input", "actions"].includes(key))
-          : columns
-      }
+      columns={columns.filter(({ key }) => shown[key] ?? true)}
       rows={cases}
       loading={loading}
       getRowKey={(item) => item.id}

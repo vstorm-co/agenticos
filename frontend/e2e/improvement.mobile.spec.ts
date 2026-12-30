@@ -254,8 +254,8 @@ test("test questions, review and improvement publish keep a guarded environment 
   await capture(page, info, "dataset-generated");
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await capture(page, info, "dataset-grading");
-  await page.getByRole("tab", { name: "Results", exact: true }).click();
-  // Results opens every graded answer, including ones not queued for review.
+  await page.getByRole("tab", { name: "Review answers", exact: true }).click();
+  // Review opens every graded answer, including ones not queued for review.
   await expect(page.getByText("Return policy question 1", { exact: true })).toBeVisible();
   await capture(page, info, "dataset-review");
   await page.getByText("Return policy question 1", { exact: true }).click();

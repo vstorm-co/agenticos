@@ -1,5 +1,5 @@
 ---
-source_sha: "6cc2f09de6c1"
+source_sha: "2fd86e67d952"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -18,7 +18,7 @@ y aceptados por una persona. Este último suele ser el más útil,
 porque es una pregunta que una persona hizo de verdad y una respuesta que de
 verdad la decepcionó.
 
-**Cases**, **Results** y **Settings** comparten un espacio que ocupa la página. Cases reúne casos escritos y generados; Results combina ejecuciones de prueba y revisión de respuestas; Settings contiene evaluación, generación y mejora. Añadir y generar casos están sobre la tabla; importar y añadir desde Activity, en el menú **⋯** del dataset. Un caso se abre en un panel lateral; Edit abre el formulario. La pregunta y las respuestas van primero, con herramientas, comprobaciones y etiquetas en secciones desplegables.
+**Cases**, **Test runs**, **Review answers**, **Key coverage** y **Settings** son las pestañas del dataset, en una sola fila. Cases reúne casos escritos y generados; las tres siguientes muestran lo que dieron las pruebas; Settings contiene evaluación, generación y mejora. Añadir y generar casos están sobre la tabla; importar y añadir desde Activity, en el menú **⋯** del dataset. Un caso se abre en un panel lateral; Edit abre el formulario. La tabla muestra el origen y las etiquetas solo cuando los casos difieren en ellos. La pregunta y las respuestas van primero, con herramientas, comprobaciones y etiquetas en secciones desplegables.
 
 El modelo y las instrucciones del calificador, la generación y la mejora se eligen en **Settings**. Los modelos guardados tienen un selector compacto con búsqueda; **Add model** abre el formulario de provider, modelo y clave. Las instrucciones usan el editor Markdown. Los ayudantes se definen en código y no requieren crear ni publicar un agent. Un trabajo en cola conserva su configuración inicial.
 
@@ -26,11 +26,11 @@ Para la generación y la mejora, un dataset añade sus propias orientaciones baj
 
 ## De un dataset nuevo a los resultados { #dataset-workflow }
 
-Cases prepara los datos, Results muestra ejecuciones y respuestas, y Settings configura evaluación y ayudantes.
+Cases prepara los datos, Test runs y Review answers muestran los resultados, y Settings configura evaluación y ayudantes.
 
 1. **Añadir casos.** Escribe una pregunta, importa un archivo CSV o JSONL o genera propuestas para revisar. También puedes copiar una respuesta desde Actividad.
 2. **Configurar la evaluación.** Elige reglas, comparación con la respuesta de referencia o criterios del juez. Settings señala los casos sin reglas de evaluación.
-3. **Probar un agente.** Abre Results → Test runs, elige un agente y revisa el coste estimado antes de iniciar. Una vez configurada la evaluación, el botón al final de la evaluación en Settings te lleva aquí.
+3. **Probar un agente.** Abre **Test runs**, elige un agente y revisa el coste estimado antes de iniciar. Una vez configurada la evaluación, el botón al final de la evaluación en Settings te lleva aquí.
 4. **Revisar los resultados.** Inspecciona las respuestas y los criterios que cumplen o incumplen. Los evals completados ofrecen un acceso directo a Revisión.
 
 La tabla de casos muestra fuentes, expectativas y etiquetas con colores. Pulsa una
@@ -363,7 +363,7 @@ dataset.
 Un dataset indica cómo se califican sus casos en su pestaña **Settings**, en
 dos tarjetas que se guardan juntas: **When a case passes** contiene las
 comprobaciones y llamadas a herramientas esperadas; **Judge** define modelo y
-criterios. Todas las respuestas evaluadas aparecen en Results. Cuatro evaluadores pueden aplicarse a un caso, y cada uno
+criterios. Todas las respuestas evaluadas aparecen en Review answers. Cuatro evaluadores pueden aplicarse a un caso, y cada uno
 se activa o desactiva y se marca como **Must pass** o no:
 
 | Evaluador | Qué compara | Coste |
@@ -477,7 +477,7 @@ exactamente igual que antes.
 ### Claves sin fuente { #key-coverage }
 
 Una comprobación `keys` dice qué datos debe contener un documento escrito; no
-dice si el agent podía conocerlos. **Resultados → Cobertura de claves** lo
+dice si el agent podía conocerlos. La pestaña **Key coverage** lo
 responde para un agent publicado que elijas. El agent de cobertura de fuentes,
 un agent de sistema, lee las etiquetas de las claves de las comprobaciones
 `keys` de la versión más reciente - las primeras 200 distintas - junto a lo que
@@ -589,7 +589,7 @@ pudo leer, de la que se guardan los primeros 2.000 caracteres junto al motivo.
 Los evaluadores basados en reglas siguen puntuando.
 
 Resuelta la causa, **Score again** en un resultado sin calificar (o en todos
-los de un grupo de un eval run en la vista Results → Review answers) vuelve a calificar la
+los de un grupo de un eval run en la pestaña Review answers) vuelve a calificar la
 misma respuesta, con la configuración con la que se calificó la primera vez
 (`POST /datasets/{id}/scores/rescore`, hasta diez puntuaciones por petición).
 El agent no se vuelve a ejecutar, y la puntuación conserva su eval run y
@@ -664,7 +664,7 @@ aprobó, o cada resultado. Una puntuación ya decidida sigue decidida. Esa
 puntuación, y una cuya decisión se deshace, pasan por la misma sustitución, así
 que un caso nunca espera dos veces por un mismo agent.
 
-La vista **Results → Review answers** muestra todos los resultados, incluidos los ya revisados. Se filtra por resultado, agent o etiqueta del caso; el estado de revisión no divide la lista. Cada fila enlaza al run de eval cuando los permisos lo permiten. Las acciones sobre la tabla permiten evaluar de nuevo respuestas sin calificar o retirar las pendientes de la cola (`POST /datasets/{id}/scores/review/withdraw`).
+La pestaña **Review answers** muestra todos los resultados, incluidos los ya revisados. Se filtra por resultado, agent o etiqueta del caso; el estado de revisión no divide la lista. Cada fila enlaza al run de eval cuando los permisos lo permiten. Las acciones sobre la tabla permiten evaluar de nuevo respuestas sin calificar o retirar las pendientes de la cola (`POST /datasets/{id}/scores/review/withdraw`).
 
 Cada tarjeta muestra lo que el caso preguntaba y esperaba (la pregunta,
 enlazada al caso, la respuesta de referencia, las llamadas a herramientas
@@ -681,8 +681,8 @@ para todos los casos, en la rúbrica, lo que activa el juez.
 
 La tarjeta del dashboard **Waiting for review** muestra la cola de todos los
 datasets que puedes ver: cuántos resultados no aprobaron, no se calificaron o
-aprobaron, y en qué datasets, cada uno abriéndose en su vista Results → Review answers. La
-tarjeta está en el panel por defecto. Su **See all** abre la vista Results → Review answers del
+aprobaron, y en qué datasets, cada uno abriéndose en su pestaña Review answers. La
+tarjeta está en el panel por defecto. Su **See all** abre la pestaña Review answers del
 dataset que más tiene esperando.
 
 La decisión de revisión de una persona se guarda junto a los resultados de los

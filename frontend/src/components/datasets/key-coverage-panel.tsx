@@ -39,8 +39,8 @@ export function KeyCoveragePanel({ datasetId }: { datasetId: string }) {
     return <EmptyState icon={SearchCheck} title={t("noAgents")} description={t("noAgentsHint")} />;
   }
   return (
-    <ListCard title={t("title")}>
-      <div className="space-y-4 p-4">
+    <ListCard namedByPage title={t("title")}>
+      <div className="space-y-4">
         <p className="text-muted-foreground text-sm">{t("hint")}</p>
         <div className="max-w-sm space-y-2">
           <Label htmlFor={pickerId}>{t("agent")}</Label>

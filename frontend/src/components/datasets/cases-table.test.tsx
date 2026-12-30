@@ -36,22 +36,16 @@ it("opens cases by question and restricts delete to editors", async () => {
   expect(remove).toHaveBeenCalledWith(item);
   expect(open).toHaveBeenCalledTimes(1);
 });
-it("opens a case once from its side-panel control or Edit menu without triggering the row", async () => {
+it("opens a case once from its Edit menu without triggering the row", async () => {
   const open = vi.fn();
   render(<CasesTable cases={[item]} onOpen={open} onRemove={vi.fn()} />);
-  for (const name of ["Open case"]) {
-    expect(screen.getByRole("button", { name })).toHaveClass("md:touch:size-12");
-  }
-  await userEvent.click(screen.getByRole("button", { name: "Open case" }));
-  expect(open).toHaveBeenCalledExactlyOnceWith(item);
   await userEvent.click(screen.getByRole("button", { name: "More actions for Private question" }));
-  expect(open).toHaveBeenCalledTimes(1);
+  expect(open).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
-  expect(open).toHaveBeenCalledTimes(2);
-  expect(open).toHaveBeenLastCalledWith(item);
+  expect(open).toHaveBeenCalledExactlyOnceWith(item);
 });
 it("never renders masked questions, answers or tags", () => {
-  render(<CasesTable cases={[{ ...item, masked: true }]} onOpen={vi.fn()} />);
+  render(<CasesTable cases={[{ ...item, masked: true }]} onOpen={vi.fn()} mixedSources tagged />);
   expect(screen.queryByText(/Private question/)).toBeNull();
   expect(screen.queryByText("Private answer")).toBeNull();
   expect(screen.queryByText("private-tag")).toBeNull();
@@ -60,11 +54,21 @@ it("never renders masked questions, answers or tags", () => {
   ).toBeInTheDocument();
 });
 
+it("leaves out columns that say the same thing on every row", () => {
+  render(<CasesTable cases={[{ ...item, tags: [] }]} onOpen={vi.fn()} />);
+  expect(screen.queryByRole("columnheader", { name: "Source" })).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "Tags" })).toBeNull();
+  expect(screen.queryByText("Reference answer")).toBeNull();
+  expect(screen.queryByText("—")).toBeNull();
+});
+
 it("shows readable tags and the case source in separate columns", () => {
   render(
     <CasesTable
       cases={[{ ...item, source: "manual", tags: ["qa", "hard", "returns-vs-archive"] }]}
       onOpen={vi.fn()}
+      mixedSources
+      tagged
     />,
   );
   expect(screen.getByText("returns-vs-archive")).toBeInTheDocument();
@@ -95,7 +99,8 @@ it("keeps anonymisation and available expectations clear across case types", () 
     />,
   );
   expect(screen.getByText("A bad answer")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Private question$/ })).toBeNull();
+  // Only the two cases still readable show their question.
+  expect(screen.getAllByRole("button", { name: "Private question" })).toHaveLength(2);
   expect(screen.getAllByText(/1 check/).length).toBeGreaterThan(0);
 });
 
@@ -124,6 +129,6 @@ it("keeps the actual columns and responsive visibility while cases load", () => 
 });
 
 it("keeps the question and its menu alone beside an open case", () => {
-  render(<CasesTable cases={[item]} onOpen={vi.fn()} compact />);
+  render(<CasesTable cases={[item]} onOpen={vi.fn()} onRemove={vi.fn()} compact />);
   expect(screen.getAllByRole("columnheader")).toHaveLength(3);
 });

@@ -1,11 +1,12 @@
 "use client";
 
 import { LoadingState } from "@/components/states";
-import { ClipboardCheck, ListChecks, Settings2 } from "lucide-react";
+import { ClipboardCheck, FlaskConical, ListChecks, SearchCheck, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ListCard, Skeleton, Tabs, TabsList, TabsTrigger } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 /** Keep the dataset header, workspace tabs and full-height cases surface while metadata loads. */
 export function DatasetLoading() {
@@ -22,8 +23,8 @@ export function DatasetLoading() {
         <PageHeader
           title={<Skeleton className="h-7 w-56 max-w-full" />}
           breadcrumbs={[{ label: t("title"), href: ROUTES.DATASETS }, { label: states("loading") }]}
-          actions={[0, 1, 2].map((key) => (
-            <Skeleton key={key} className="h-9 w-28 rounded-lg max-md:hidden" />
+          actions={["w-28", "w-8", "w-28", "w-9"].map((width, index) => (
+            <Skeleton key={index} className={cn("h-8 rounded-lg max-md:hidden", width)} />
           ))}
         />
         <Tabs value="cases" className="flex flex-1 flex-col gap-4">
@@ -32,9 +33,17 @@ export function DatasetLoading() {
               <ListChecks className="size-4" />
               {t("cases")}
             </TabsTrigger>
-            <TabsTrigger disabled value="results">
+            <TabsTrigger disabled value="evals">
+              <FlaskConical className="size-4" />
+              {t("workspace.testRuns")}
+            </TabsTrigger>
+            <TabsTrigger disabled value="review">
               <ClipboardCheck className="size-4" />
-              {t("workspace.results")}
+              {t("workspace.reviewAnswers")}
+            </TabsTrigger>
+            <TabsTrigger disabled value="coverage">
+              <SearchCheck className="size-4" />
+              {t("workspace.keyCoverage")}
             </TabsTrigger>
             <TabsTrigger disabled value="settings">
               <Settings2 className="size-4" />
@@ -42,7 +51,7 @@ export function DatasetLoading() {
             </TabsTrigger>
           </TabsList>
           <ListCard fill namedByPage title={t("cases")}>
-            <LoadingState variant="skeleton-table" columns={4} rows={10} />
+            <LoadingState variant="skeleton-table" columns={3} rows={10} />
           </ListCard>
         </Tabs>
       </div>

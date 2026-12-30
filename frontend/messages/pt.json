@@ -6928,7 +6928,7 @@
       },
       "flow-dataset-next": {
         "title": "Próximo: avaliação e depois a execução",
-        "body": "Em Configurações, escolha como as respostas são avaliadas. Depois execute um agente neste dataset e inspecione as respostas em Resultados."
+        "body": "Em Configurações, escolha como as respostas são avaliadas. Depois execute um agente neste dataset e inspecione as respostas em Revisar respostas."
       },
       "dataset-grading": {
         "title": "Como os casos são avaliados",
@@ -20120,9 +20120,7 @@
       "realAnswers": "Já tem conversas úteis?",
       "reviewAction": "Revisar resultados"
     },
-    "openCase": "Abrir caso",
     "workspace": {
-      "results": "Resultados",
       "backToCases": "Voltar aos casos",
       "testRuns": "Execuções de teste",
       "reviewAnswers": "Revisar respostas",
@@ -20917,8 +20915,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "Corrigidas: {count}",
-      "broke": "Pioraram: {count}",
       "answers": "Ver respostas"
     }
   },

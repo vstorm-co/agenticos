@@ -6617,7 +6617,7 @@
       },
       "flow-dataset-next": {
         "title": "下一步：評分，然後評估",
-        "body": "在“設定”中選擇回答的評分方式。然後讓 agent 在此 dataset 上執行，並在“結果”中檢視它的回答。"
+        "body": "在“設定”中選擇回答的評分方式。然後讓 agent 在此 dataset 上執行，並在“複核答案”中檢視它的回答。"
       },
       "dataset-grading": {
         "title": "案例如何評分",
@@ -19807,9 +19807,7 @@
       "realAnswers": "已經有有用的對話了嗎？",
       "reviewAction": "檢視結果"
     },
-    "openCase": "開啟案例",
     "workspace": {
-      "results": "結果",
       "backToCases": "返回案例",
       "testRuns": "測試 run",
       "reviewAnswers": "複核答案",
@@ -20604,8 +20602,6 @@
     },
     "card": {
       "answers": "查看回答",
-      "broke": "{count} 個變差",
-      "fixed": "{count} 個已修正",
       "open": "{dataset}，{when}"
     }
   },

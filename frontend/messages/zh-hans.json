@@ -6617,7 +6617,7 @@
       },
       "flow-dataset-next": {
         "title": "下一步：评分，然后评估",
-        "body": "在“设置”中选择回答的评分方式。然后让 agent 在此 dataset 上运行，并在“结果”中查看它的回答。"
+        "body": "在“设置”中选择回答的评分方式。然后让 agent 在此 dataset 上运行，并在“复核答案”中查看它的回答。"
       },
       "dataset-grading": {
         "title": "用例如何评分",
@@ -19807,9 +19807,7 @@
       "realAnswers": "已经有有用的对话了吗？",
       "reviewAction": "查看结果"
     },
-    "openCase": "打开用例",
     "workspace": {
-      "results": "结果",
       "backToCases": "返回用例",
       "testRuns": "测试 run",
       "reviewAnswers": "复核答案",
@@ -20604,8 +20602,6 @@
     },
     "card": {
       "answers": "查看回答",
-      "broke": "{count} 个变差",
-      "fixed": "{count} 个已修复",
       "open": "{dataset}，{when}"
     }
   },

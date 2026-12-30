@@ -74,12 +74,11 @@ describe("DatasetCard", () => {
     );
   });
 
-  it("links to the dataset and shows its size and version", async () => {
+  it("links to the dataset and shows its size", async () => {
     const onDelete = vi.fn();
     render(<DatasetCard dataset={DATASET} onDelete={onDelete} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/datasets/d1");
     expect(screen.getByText("12 cases")).toBeInTheDocument();
-    expect(screen.getByText(/v3$/)).toBeInTheDocument();
     expect(screen.getByText("Questions about returns")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Private" })).toBeInTheDocument();
     expect(screen.queryByText(/^edited /)).toBeNull();
@@ -87,7 +86,7 @@ describe("DatasetCard", () => {
     expect(onDelete).toHaveBeenCalled();
   });
 
-  it("shows no version before a case exists, and no delete to a reader", () => {
+  it("says there are no cases yet, and offers a reader no delete", () => {
     render(
       <DatasetCard
         dataset={{
@@ -100,38 +99,24 @@ describe("DatasetCard", () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.queryByText("v0")).toBeNull();
+    expect(screen.getByText("No cases yet")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it.each([
-    ["live", "Grading configured", {}],
-    [
-      "draft",
-      "Needs grading",
-      {
-        // Nothing switched on to score with, so no eval can grade a case yet.
-        scoring: {
-          ...DEFAULT_SCORING,
-          checks: { ...DEFAULT_SCORING.checks, enabled: false },
-          trajectory: { ...DEFAULT_SCORING.trajectory, enabled: false },
-        },
-      },
-    ],
-    ["draft", "No cases yet", { case_count: 0 }],
-  ] as const)(
-    "says how far it is from an eval run on its band: %s, %s",
-    (tone, label, overrides) => {
-      const { container } = render(
-        <DatasetCard dataset={{ ...DATASET, ...overrides }} onDelete={vi.fn()} />,
-      );
-      expect(container.querySelector("[data-preview-status]")).toHaveAttribute(
-        "data-preview-status",
-        tone,
-      );
-      expect(screen.getByText(label)).toBeVisible();
-    },
-  );
+  it("says at its foot that grading is still missing", () => {
+    const scoring = {
+      ...DEFAULT_SCORING,
+      checks: { ...DEFAULT_SCORING.checks, enabled: false },
+      trajectory: { ...DEFAULT_SCORING.trajectory, enabled: false },
+    };
+    const { rerender } = render(
+      <DatasetCard dataset={{ ...DATASET, scoring }} onDelete={vi.fn()} />,
+    );
+    expect(screen.getByText("Needs grading")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Run evals on refunds" })).toBeNull();
+    rerender(<DatasetCard dataset={DATASET} onDelete={vi.fn()} />);
+    expect(screen.queryByText("Needs grading")).toBeNull();
+  });
 });
 
 it("starts an eval run from the card of a dataset that is ready for one", async () => {

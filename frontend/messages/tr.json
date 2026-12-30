@@ -29485,8 +29485,6 @@
     },
     "card": {
       "answers": "Yanıtları gör",
-      "broke": "{count} bozuldu",
-      "fixed": "{count} düzeldi",
       "open": "{dataset}, {when}"
     }
   },

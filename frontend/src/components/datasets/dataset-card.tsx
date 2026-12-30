@@ -13,7 +13,7 @@ import { percent } from "@/components/evals/format";
 import { StartEvalDialog } from "@/components/evals/start-eval-dialog";
 
 import { Button, ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
-import { CasesPreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
+import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing, type RingTone } from "@/components/ui/status-ring";
 import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
@@ -72,9 +72,9 @@ function ResultPreview({ result }: { result: DatasetResult }) {
 
 /**
  * One dataset in the list - the agents gallery's card, for a dataset: what it is
- * called, how many cases it holds and at which version, who may reach it and when
- * it last changed. How far it is from an eval run is the chip on its band,
- * as on the agents gallery; a phone's row says it as a ring.
+ * called and its last result, or how many cases it holds until there is one. What
+ * is still missing before an eval run is one quiet word at the foot, and a phone's
+ * row says it as a ring.
  */
 export function DatasetCard({ dataset, result, agentName, onDelete }: DatasetCardProps) {
   const t = useTranslations("datasets");
@@ -124,15 +124,17 @@ export function DatasetCard({ dataset, result, agentName, onDelete }: DatasetCar
       />
       <PreviewBand
         tint={seedPastel(dataset.id)}
-        chip={
-          result ? (
-            result.worse && <PreviewChip tone="draft">{t("result.worse")}</PreviewChip>
-          ) : (
-            <PreviewChip tone={STEP_RING[next]}>{t(`journey.status.${next}`)}</PreviewChip>
-          )
-        }
+        chip={result?.worse && <PreviewChip tone="draft">{t("result.worse")}</PreviewChip>}
       >
-        {result ? <ResultPreview result={result} /> : <CasesPreview graded={next === "evals"} />}
+        {result ? (
+          <ResultPreview result={result} />
+        ) : (
+          <span className="text-foreground flex h-full items-center justify-center text-2xl font-semibold tracking-tight">
+            {next === "cases"
+              ? t("journey.status.cases")
+              : t("caseCount", { count: dataset.case_count })}
+          </span>
+        )}
       </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
         <div className="min-w-0 flex-1 space-y-1.5">
@@ -147,12 +149,13 @@ export function DatasetCard({ dataset, result, agentName, onDelete }: DatasetCar
             >
               <VisibilityIcon className="size-3 shrink-0" aria-hidden />
             </span>
-            <span>{t("caseCount", { count: dataset.case_count })}</span>
-            {dataset.latest_version > 0 && (
-              <span>· {t("versionNumber", { number: dataset.latest_version })}</span>
-            )}
-            {result && (
-              <span>· {t("result.lastRun", { when: timeAgo(result.at, tTime, locale) })}</span>
+            {result ? (
+              <span>
+                {t("caseCount", { count: dataset.case_count })} ·{" "}
+                {t("result.lastRun", { when: timeAgo(result.at, tTime, locale) })}
+              </span>
+            ) : (
+              <span>{t(`visibility.${dataset.visibility}`)}</span>
             )}
           </p>
         </div>
@@ -180,6 +183,9 @@ export function DatasetCard({ dataset, result, agentName, onDelete }: DatasetCar
               <span className="truncate">{agentName}</span>
             </span>
           )
+        )}
+        {!result && next === "grading" && !dataset.skill_id && (
+          <span className="truncate">{t("journey.status.grading")}</span>
         )}
         <span className="ms-auto flex shrink-0 items-center gap-1">
           {dataset.can_edit && (

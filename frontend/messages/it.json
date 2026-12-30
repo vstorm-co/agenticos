@@ -6813,7 +6813,7 @@
       },
       "flow-dataset-next": {
         "title": "Prossimo passo: criteri di valutazione, poi un test",
-        "body": "In Impostazioni, scegli come valutare le risposte. Poi esegui un agent su questo dataset e controlla le sue risposte in Risultati."
+        "body": "In Impostazioni, scegli come valutare le risposte. Poi esegui un agent su questo dataset e controlla le sue risposte in Rivedi risposte."
       },
       "dataset-grading": {
         "title": "Come vengono valutati i casi",
@@ -20004,9 +20004,7 @@
       "realAnswers": "Hai già conversazioni utili?",
       "reviewAction": "Rivedi risultati"
     },
-    "openCase": "Apri caso",
     "workspace": {
-      "results": "Risultati",
       "backToCases": "Torna ai casi",
       "testRuns": "Run di test",
       "reviewAnswers": "Rivedi risposte",
@@ -20801,8 +20799,6 @@
     },
     "card": {
       "open": "{dataset}, {when}",
-      "fixed": "{count} risolte",
-      "broke": "{count} peggiorate",
       "answers": "Vedi risposte"
     }
   },

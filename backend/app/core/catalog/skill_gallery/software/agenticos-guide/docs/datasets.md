@@ -15,7 +15,7 @@ imported from a file, taken from a real conversation where somebody rated
 the answer down, or drafted by the case generator and accepted by a person. The last is usually the most useful, because it is a question
 a person actually asked and an answer that actually disappointed them.
 
-**Cases**, **Results** and **Settings** share one workspace that fills the page. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. **Add case** and **Generate cases** stand over the cases; **Import** and **Add from Activity** are in the dataset's **⋯** menu. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
+**Cases**, **Test runs**, **Review answers**, **Key coverage** and **Settings** are the dataset's tabs, in one row. Cases holds written and generated cases; the next three show what testing found; Settings holds grading, generation and improvement configuration. **Add case** and **Generate cases** stand over the cases; **Import** and **Add from Activity** are in the dataset's **⋯** menu. A case opens in a side panel; Edit opens its form. The table shows where a case came from and its tags only when the dataset's cases differ in them. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
 
 **Generate cases** opens its configuration dialog directly from Cases. Starting generation opens the proposals view; cancelling keeps you with the cases. Reference and actual answers support Markdown, with expandable previews for long content. On a wide screen, answer details show them side by side.
 
@@ -25,11 +25,11 @@ For generation and improvement, a dataset adds its own guidance below the platfo
 
 ## From a new dataset to results { #dataset-workflow }
 
-Use Cases to prepare data, Results to inspect runs and answers, and Settings to configure grading and helpers.
+Use Cases to prepare data, Test runs and Review answers to inspect results, and Settings to configure grading and helpers.
 
 1. **Add cases.** Start with a written question, import a CSV or JSONL file, or generate proposals to review. You can also copy an answer from Activity.
 2. **Set grading.** Choose the checks, reference comparison or judge criteria. Settings flags cases that have nothing to grade them.
-3. **Test an agent.** Open Results → Test runs, choose an agent and check the estimated cost before starting. Once grading is configured, a button at the bottom of grading in Settings takes you here.
+3. **Test an agent.** Open **Test runs**, choose an agent and check the estimated cost before starting. Once grading is configured, a button at the bottom of grading in Settings takes you here.
 4. **Review results.** Inspect the answers and the criteria they passed or failed. Completed evals offer a shortcut to Review.
 
 The cases table uses coloured labels for sources, expectations and tags. Click a
@@ -341,7 +341,7 @@ comments people wrote: a case is read by everyone who may read its dataset.
 
 A dataset says how its cases are graded in **Settings**, in two cards saved
 together: **When a case passes** holds the checks and expected tool calls;
-**Judge** sets the model and criteria. All graded answers appear in Results. Four scorers can apply to one
+**Judge** sets the model and criteria. All graded answers appear in Review answers. Four scorers can apply to one
 case, and each is switched on or off and marked **Must pass** or not:
 
 | Scorer | What it compares | Costs |
@@ -449,7 +449,7 @@ scores, and fingerprints its scoring, exactly as before.
 ### Keys no source covers { #key-coverage }
 
 A keys check says which facts a written document must carry; it cannot say
-whether the agent could have known them. **Results → Key coverage** answers that
+whether the agent could have known them. The **Key coverage** tab answers that
 for a published agent you choose. The source coverage agent, a system agent,
 reads the labels of the keys in the newest version's keys checks - the first 200
 distinct ones - beside what the agent's published version can reach, and says
@@ -548,7 +548,7 @@ the same way every time. The suggestion reads the criterion's own words and
 calls no model.
 
 Once the cause is fixed, **Score again** on a result that was not graded - or on
-every one in an eval run's group on the Results → Review answers view - grades the same answer
+every one in an eval run's group on the Review answers tab - grades the same answer
 anew, with the configuration it was first graded with (`POST
 /datasets/{id}/scores/rescore`, up to ten scores a request). The agent does not
 run again, and the score keeps its eval run and any decision a person made on
@@ -617,7 +617,7 @@ pass, or every result. A score already decided stays decided. Such a score,
 and one whose decision is undone, goes through the same replacement, so a case
 never waits twice for one agent.
 
-The **Results → Review answers** view shows every result, including answers already reviewed. Filter by outcome, agent or case tag; review state does not split the list. Each row links to its eval run where permitted. Actions above the table can score its ungraded answers again or withdraw its waiting answers from the queue (`POST /datasets/{id}/scores/review/withdraw`).
+The **Review answers** tab shows every result, including answers already reviewed. Filter by outcome, agent or case tag; review state does not split the list. Each row links to its eval run where permitted. Actions above the table can score its ungraded answers again or withdraw its waiting answers from the queue (`POST /datasets/{id}/scores/review/withdraw`).
 
 Each card shows what the case asked and expected - the question, linked to the
 case, the reference answer, the expected tool calls and the checks - the answer
@@ -633,8 +633,8 @@ the judge on.
 
 The **Waiting for review** dashboard card shows the queue across the datasets
 you can see: how many results did not pass, were not graded or passed, and in
-which datasets, each opening on its Results → Review answers view. The card is on the dashboard by
-default. Its **See all** opens the Results → Review answers view of the dataset holding the most.
+which datasets, each opening on its Review answers tab. The card is on the dashboard by
+default. Its **See all** opens the Review answers tab of the dataset holding the most.
 
 A person's review decision is stored beside the scorers' results and decides the
 outcome. It never changes what the judge said: the judge's grades and reasons

@@ -25,7 +25,8 @@ function toneOf(run: EvalRun): string {
 
 /**
  * One eval run as a card: which agent on which questions, how each side did as
- * a bar, and what the change fixed and broke. The whole card opens the answers.
+ * a bar, and the verdict with what the change fixed and broke, said once. The
+ * whole card opens the answers.
  */
 export function EvalRunCard({ run, agentName }: { run: EvalRun; agentName?: string }) {
   const t = useTranslations("evals");
@@ -39,7 +40,6 @@ export function EvalRunCard({ run, agentName }: { run: EvalRun; agentName?: stri
   const models = new Set(run.arms.map((arm) => arm.model_label));
   const label = (arm: EvalRunArm) =>
     models.size > 1 ? `${sideName(arm, t, stage)} · ${arm.model_label}` : sideName(arm, t, stage);
-  const { outcome } = run;
   const href = `${ROUTES.AGENTS}/${run.agent_id}/evals/${run.id}`;
 
   return (
@@ -56,7 +56,7 @@ export function EvalRunCard({ run, agentName }: { run: EvalRun; agentName?: stri
             {agentName ?? run.dataset_name}
           </span>
           <span className="text-muted-foreground block truncate text-sm">
-            {agentName ? `${run.dataset_name} · ${when}` : when}
+            {agentName ? run.dataset_name : when}
           </span>
         </span>
         <VerdictChip run={run} />
@@ -91,24 +91,10 @@ export function EvalRunCard({ run, agentName }: { run: EvalRun; agentName?: stri
       )}
 
       <div className="mt-auto flex min-h-9 items-center gap-3 text-sm font-medium">
-        {outcome !== null && outcome.verdict !== null ? (
-          <>
-            <span
-              className={outcome.fixed_confirmed > 0 ? "text-success-ink" : "text-muted-foreground"}
-            >
-              {t("card.fixed", { count: outcome.fixed_confirmed })}
-            </span>
-            <span
-              className={
-                outcome.regressions_confirmed > 0 ? "text-destructive-ink" : "text-muted-foreground"
-              }
-            >
-              {t("card.broke", { count: outcome.regressions_confirmed })}
-            </span>
-          </>
-        ) : (
-          run.status !== "completed" && <EvalStatusBadge status={run.status} />
-        )}
+        <span className="text-muted-foreground pointer-events-none font-normal">
+          {agentName ? when : null}
+        </span>
+        {run.status !== "completed" && <EvalStatusBadge status={run.status} />}
         <Button asChild variant="secondary" size="sm" className="touch:h-11 relative ms-auto">
           <Link href={href}>{t("card.answers")}</Link>
         </Button>

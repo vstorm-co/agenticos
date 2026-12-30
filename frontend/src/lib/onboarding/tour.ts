@@ -1492,14 +1492,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "dataset-review",
     page: DATASET_DETAIL,
     target: "datasets-review-filter",
-    activate: "datasets-results-tab",
+    activate: "datasets-review-tab",
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-key-coverage",
     page: DATASET_DETAIL,
     target: "datasets-coverage-tab",
-    activate: "datasets-results-tab",
     permission: Perm.datasetsView,
   },
 

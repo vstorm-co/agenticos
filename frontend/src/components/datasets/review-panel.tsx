@@ -161,6 +161,7 @@ export function ReviewPanel({ dataset }: { dataset: Dataset }) {
     <div className="flex flex-1 flex-col gap-4">
       <ListCard
         fill
+        namedByPage
         title={t("scores")}
         contentClassName="p-0"
         controls={

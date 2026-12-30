@@ -99,6 +99,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- **Datasets** are quieter. A card shows its last result, or how many cases it holds,
+  once. A dataset's page has one row of tabs - Cases, Test runs, Review answers, Key
+  coverage and Settings - and its table leaves out the source and tags when every
+  case has the same. An eval run's card says what broke and what was fixed once.
 - A thread and what a room keeps share one place beside the messages. The panel
   covers the thread and leads back to it, slides in, and only its content changes
   between tabs. A thread no longer opens over the whole window.

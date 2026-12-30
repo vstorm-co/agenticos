@@ -1,5 +1,5 @@
 ---
-source_sha: "6cc2f09de6c1"
+source_sha: "2fd86e67d952"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -19,7 +19,7 @@ und von einem Menschen angenommen. Die letzte Quelle
 ist meist die wertvollste, weil es eine Frage ist, die ein Mensch wirklich
 gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
-**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich, der die Seite füllt. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen und Generieren stehen über der Falltabelle, Importieren und Hinzufügen aus der Aktivität im Menü **⋯** des Datensatzes. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
+**Fälle**, **Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung** und **Einstellungen** sind die Tabs des Datensatzes, in einer Reihe. Fälle enthält geschriebene und generierte Fälle; die nächsten drei zeigen, was die Tests ergeben haben; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen und Generieren stehen über der Falltabelle, Importieren und Hinzufügen aus der Aktivität im Menü **⋯** des Datensatzes. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Die Tabelle zeigt Herkunft und Tags nur, wenn sich die Fälle darin unterscheiden. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
 
 Bewertungsmodell und Anweisungen stehen zusammen mit Generierung und Verbesserung unter **Einstellungen**. Gespeicherte Modelle haben einen kompakten durchsuchbaren Selektor; **Modell hinzufügen** öffnet das Formular für Provider, Modell und Schlüssel. Anweisungen verwenden den Markdown-Editor. Helfer sind im Code definiert und benötigen keinen zusätzlich erstellten oder veröffentlichten Agenten. Wartende Aufgaben behalten ihre Startkonfiguration.
 
@@ -27,11 +27,11 @@ Für Generierung und Verbesserung ergänzt ein Dataset eigene Hinweise unter den
 
 ## Vom neuen Dataset zu Ergebnissen { #dataset-workflow }
 
-Fälle dient der Datenvorbereitung, Ergebnisse zeigt Testläufe und Antworten, Einstellungen enthält Bewertung und Helferkonfiguration.
+Fälle dient der Datenvorbereitung, Testläufe und Antworten prüfen zeigen die Ergebnisse, Einstellungen enthält Bewertung und Helferkonfiguration.
 
 1. **Fälle hinzufügen.** Eine Frage eingeben, eine CSV- oder JSONL-Datei importieren oder Vorschläge zur Prüfung generieren. Du kannst auch eine Antwort aus der Aktivität übernehmen.
 2. **Bewertung einrichten.** Regeln, Referenzvergleich oder Kriterien des Bewerters wählen. Einstellungen weist auf Fälle ohne Bewertungsregeln hin.
-3. **Agent testen.** Ergebnisse → Testläufe öffnen, einen Agent wählen und die geschätzten Kosten vor dem Start prüfen. Nach dem Einrichten der Bewertung führt eine Schaltfläche unten in der Bewertung unter Einstellungen hierher.
+3. **Agent testen.** **Testläufe** öffnen, einen Agent wählen und die geschätzten Kosten vor dem Start prüfen. Nach dem Einrichten der Bewertung führt eine Schaltfläche unten in der Bewertung unter Einstellungen hierher.
 4. **Ergebnisse prüfen.** Antworten und erfüllte oder nicht erfüllte Kriterien prüfen. Abgeschlossene Evals bieten einen direkten Weg zur Überprüfung.
 
 Die Falltabelle zeigt Quellen, Erwartungen und Tags als farbige Etiketten. Eine
@@ -499,8 +499,8 @@ Familie bleiben die Bewertung und ihr Fingerabdruck genau wie bisher.
 ### Schlüssel ohne Quelle { #key-coverage }
 
 Eine Schlüssel-Prüfung sagt, welche Fakten ein geschriebenes Dokument enthalten
-muss; sie sagt nicht, ob der Agent sie kennen konnte. **Ergebnisse →
-Schlüsselabdeckung** beantwortet das für einen veröffentlichten Agenten Ihrer
+muss; sie sagt nicht, ob der Agent sie kennen konnte. Der Tab
+**Schlüsselabdeckung** beantwortet das für einen veröffentlichten Agenten Ihrer
 Wahl. Der Agent für Quellenabdeckung, ein System-Agent, liest die Bezeichnungen
 der Schlüssel in den Schlüssel-Prüfungen der neuesten Version - die ersten 200
 verschiedenen - neben dem, was die veröffentlichte Version des Agenten erreicht,
@@ -700,7 +700,7 @@ entschiedener Score bleibt entschieden. Ein solcher Score, und einer, dessen
 Entscheidung zurückgenommen wird, durchläuft dieselbe Ersetzung, sodass ein Fall
 nie zweimal für einen Agent wartet.
 
-Die Ansicht **Ergebnisse → Antworten prüfen** zeigt sofort alle Ergebnisse, auch bereits geprüfte. Filter betreffen Ausgang, Agent und Fall-Tag; der Prüfstatus teilt die Liste nicht. Jede Zeile verlinkt bei entsprechender Berechtigung zum Eval-Run. Aktionen über der Tabelle können unbewertete Antworten erneut bewerten oder wartende aus der Warteschlange nehmen (`POST /datasets/{id}/scores/review/withdraw`).
+Der Tab **Antworten prüfen** zeigt sofort alle Ergebnisse, auch bereits geprüfte. Filter betreffen Ausgang, Agent und Fall-Tag; der Prüfstatus teilt die Liste nicht. Jede Zeile verlinkt bei entsprechender Berechtigung zum Eval-Run. Aktionen über der Tabelle können unbewertete Antworten erneut bewerten oder wartende aus der Warteschlange nehmen (`POST /datasets/{id}/scores/review/withdraw`).
 
 Jede Karte zeigt, was der Fall gefragt und erwartet hat - die Frage, mit einem
 Link zum Fall, die Referenzantwort, die erwarteten Tool-Aufrufe und die
