@@ -91,7 +91,7 @@ describe("RoundedCost", () => {
 
     expect(screen.getByText("≥ $0.04")).toHaveAttribute(
       "title",
-      "$0.0421 - a floor: some model in this turn had no price",
+      "$0.0421 - the real cost may be higher: some model in this turn had no price",
     );
   });
 });

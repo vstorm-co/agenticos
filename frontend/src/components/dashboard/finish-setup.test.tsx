@@ -89,7 +89,7 @@ it("knows a connected model, a second member and required two-step verification 
   expect(left).toBeNull();
   expect(within(list()).queryByRole("link", { name: /Invite your team/ })).toBeNull();
   expect(within(list()).queryByRole("link", { name: /two-step verification/ })).toBeNull();
-  expect(item(/Set the monthly budget/)).toBeVisible();
+  expect(item(/Set the monthly budget/)).toHaveAttribute("href", "/orgs/o1/members?tab=governance");
   expect(screen.getByText("3 of 6 done")).toBeVisible();
 });
 
