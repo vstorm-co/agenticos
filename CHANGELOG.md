@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A budgeted agent can finish a turn after delegating to a remote A2A agent.
+  The remote call is still booked unpriced, so the run's cost stays a floor,
+  but it no longer refuses the parent's next priced request or discards the
+  completed remote answer. (#4501)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added

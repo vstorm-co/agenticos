@@ -47,8 +47,10 @@ incomplete.
 
 LLMTR is deliberately stricter when a dollar ceiling is active: its model wrapper
 checks the selected model, including fallbacks and auxiliary calls, against the
-reviewed snapshot before sending a request. An unknown price, or an already
-incomplete run ledger, refuses the call. Uncapped runs retain partial accounting.
+reviewed snapshot before sending a request. An unknown price, or earlier unpriced
+usage the cap counts, refuses the call. A remote A2A call is booked unpriced and
+does not count: it is billed on the other system's account. Uncapped runs retain
+partial accounting.
 The runner binds the budget context around the complete run, before streaming
 tasks are created.
 

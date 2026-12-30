@@ -361,6 +361,14 @@ class SpendEntry:
     window, such as the hourly breaker's (#3959 review). A resumed run's opening
     balance carries the moment it parked."""
 
+    counts_toward_cap: bool = True
+    """Whether a dollar cap is supposed to count this entry.
+
+    A remote A2A call is billed on the other system's account, so it spends
+    nothing a cap counts. It is still booked unpriced, which keeps the run's
+    cost a floor, but it must not make the cap unenforceable (#4501).
+    """
+
 
 @dataclass(frozen=True)
 class SpendShare:
@@ -435,6 +443,17 @@ class SpendLedger:
     def has_unpriced_models(self) -> bool:
         """Whether any request could not be priced - the total is then a floor."""
         return any(not entry.priced for entry in self.entries)
+
+    @property
+    def has_unpriced_cap_usage(self) -> bool:
+        """Whether unpriced usage a dollar cap counts makes that cap unenforceable.
+
+        Off-cap entries such as a remote A2A call still mark
+        :attr:`has_unpriced_models`, because the run's total is a floor. They do
+        not belong here: the cap never counted that spend, so a later priced
+        request can still be checked against what the cap does count.
+        """
+        return any(not entry.priced and entry.counts_toward_cap for entry in self.entries)
 
     def share_of(self, delegation: str) -> SpendShare:
         """What one delegation booked into this ledger, and nothing else.
@@ -559,6 +578,7 @@ class SpendLedger:
                 # reconciled with a provider's console (#2170).
                 cache_read_tokens=usage.cache_read_tokens or 0,
                 cache_write_tokens=usage.cache_write_tokens or 0,
+                counts_toward_cap=provider != "a2a",
             )
         )
 
@@ -730,6 +750,8 @@ def require_ambient_price(
 
     Called by providers whose new model IDs have no reviewed price snapshot.
     Uncapped runs keep the existing partial-cost accounting contract.
+    Unpriced usage that a cap does not count, such as a remote A2A call billed
+    on another system's account, does not make the ceiling unenforceable.
     """
     guard = _active_guard.get()
     if guard is None or not guard.limits:
@@ -740,7 +762,7 @@ def require_ambient_price(
         probe = RequestUsage(
             input_tokens=3, output_tokens=1, cache_read_tokens=1, cache_write_tokens=1
         )
-    if guard.ledger.has_unpriced_models or (
+    if guard.ledger.has_unpriced_cap_usage or (
         price_per_request is None
         and price_request(
             probe,
