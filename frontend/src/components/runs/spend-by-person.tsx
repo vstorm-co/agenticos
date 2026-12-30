@@ -165,8 +165,8 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
           {t("peopleNotListed", { count: unlisted })}
         </p>
       ) : null}
-      {/* One of the two still answering for the last window would make this an amount of nothing. */}
-      {spend && isStale === billIsStale && missing >= LEAST_USD ? (
+      {/* Two answers held over from before can be of two different windows. */}
+      {spend && !isStale && !billIsStale && missing >= LEAST_USD ? (
         <p className="text-muted-foreground px-5 text-xs">
           {t("spentOnNobodyListed", {
             amount: `${hasPartialMonthSpend(spend) ? "≈ " : ""}${formatMoney(missing, locale)}`,

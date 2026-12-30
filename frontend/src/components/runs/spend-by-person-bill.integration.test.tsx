@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpendByPerson } from "./spend-by-person";
@@ -23,6 +23,7 @@ vi.mock("@/hooks/use-permissions", () => ({
 
 const JULY = { from: "2026-07-01", to: "2026-07-31" };
 const AUGUST = { from: "2026-08-01", to: "2026-08-31" };
+const SEPTEMBER = { from: "2026-09-01", to: "2026-09-30" };
 const LINE = /of the spend above belongs to nobody in this table/;
 
 function person(id: string, cost_usd: string, background_usd = "0", runs = 1): PersonUsageRow {
@@ -39,18 +40,16 @@ function person(id: string, cost_usd: string, background_usd = "0", runs = 1): P
 
 const PEOPLE = [person("u1", "1.10", "0.30"), person("u2", "0.54")];
 
-/** Answers by window: its people, and its bill - or a bill that never arrives. */
-function serve(months: Record<string, { people: PersonUsageRow[]; bill?: object }>, active = 0) {
+/** Answers by window: its people and its bill. What a window leaves out never arrives. */
+function serve(months: Record<string, { people?: PersonUsageRow[]; bill?: object }>, active = 0) {
   vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) => {
     const params = (options as { params?: Record<string, string> } | undefined)?.params;
     if (!params?.from) return Promise.resolve({});
     const month = months[params.from.slice(0, 10)]!;
     if (path === "/spend") return month.bill ? Promise.resolve(month.bill) : new Promise(() => {});
-    return Promise.resolve(
-      params.group_by === "user"
-        ? { by_user: month.people }
-        : { active_users: { active, total_members: active } },
-    );
+    if (params.group_by === "user")
+      return month.people ? Promise.resolve({ by_user: month.people }) : new Promise(() => {});
+    return Promise.resolve({ active_users: { active, total_members: active } });
   });
 }
 
@@ -63,6 +62,12 @@ function table() {
       </QueryClientProvider>
     );
   };
+}
+
+/** Lets the last answer on `path` reach the table. */
+async function settled(path: string) {
+  const last = vi.mocked(apiClient.get).mock.calls.findLastIndex(([asked]) => asked === path);
+  await act(async () => void (await vi.mocked(apiClient.get).mock.results[last]!.value));
 }
 
 beforeEach(() => vi.mocked(apiClient.get).mockReset());
@@ -131,6 +136,25 @@ describe("the people's rows against the bill", () => {
     view.rerender(at(AUGUST));
 
     expect(await screen.findByText("Person u3")).toBeInTheDocument();
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+
+  it("says nothing while what it holds is of two windows before this one", async () => {
+    serve({
+      [JULY.from]: { people: PEOPLE, bill: { window_cost_usd: "3.00" } },
+      [AUGUST.from]: { bill: { window_cost_usd: "9.00" } },
+      [SEPTEMBER.from]: {},
+    });
+    const at = table();
+    const view = render(at(JULY));
+    await screen.findByText(LINE);
+
+    view.rerender(at(AUGUST));
+    await waitFor(() => expect(screen.queryByText(LINE)).toBeNull());
+    await settled("/spend");
+    view.rerender(at(SEPTEMBER));
+
+    expect(screen.getByText("Person u1")).toBeInTheDocument();
     expect(screen.queryByText(LINE)).toBeNull();
   });
 });

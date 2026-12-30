@@ -2,7 +2,7 @@
 
 import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -82,6 +82,9 @@ function TabCount({ isStale = false, children }: { isStale?: boolean; children: 
   );
 }
 
+const readPeriod = (params: URLSearchParams) => parsePeriodParam(params.get("period"));
+const writePeriod = (period: Period) => setUrlParam("period", formatPeriodParam(period));
+
 export default function RunsPage() {
   const t = useTranslations("pages.runs");
   const common = useTranslations("common");
@@ -110,9 +113,7 @@ export default function RunsPage() {
   // The page's one window, shared by the figures, all tabs and the
   // exports - the same `?period=` vocabulary the dashboard round-trips, so a
   // narrowed view survives a reload and travels in a pasted link.
-  const [periodParam, changePeriodParam] = useUrlState("period");
-  const period = useMemo(() => parsePeriodParam(periodParam), [periodParam]);
-  const changePeriod = (next: Period) => changePeriodParam(formatPeriodParam(next));
+  const [period, changePeriod] = useUrlValue<Period>(readPeriod, writePeriod);
   // Every narrowing the run history offers, mirrored into the URL like the
   // window above it. It is the page's rather than the tab's for the reason
   // `agent` and `run` are: a component that reaches for the URL itself can only
