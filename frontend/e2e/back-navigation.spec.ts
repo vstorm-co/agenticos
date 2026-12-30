@@ -110,17 +110,15 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
 }) => {
   const { dataset, run } = seeded;
   await page.goto(`/datasets/${dataset}`);
-  await page.getByRole("tab", { name: "Test runs", exact: true }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Test runs", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}\\?tab=evals$`));
   await page.locator(`a[href*="/evals/${run}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/evals/${run}$`));
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}\\?tab=evals$`));
-  await expect(page.getByRole("tab", { name: "Test runs", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(page.getByRole("region", { name: "Test runs", exact: true })).toBeVisible();
 
   await page.goForward();
   await page
@@ -140,7 +138,7 @@ test("a case opened from its dataset is a step Back closes", async ({ page }) =>
   await page.goBack();
   await expect(page.getByRole("complementary", { name: "Case" })).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}$`));
-  await expect(page.getByRole("tab", { name: "Cases" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Cases", exact: true })).toBeVisible();
 });
 
 test("Back closes Improve over the agent’s Evals tab", async ({ page }) => {

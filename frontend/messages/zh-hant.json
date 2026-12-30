@@ -8169,7 +8169,14 @@
         "day": "{day}：{outcome}",
         "quiet": "無執行",
         "all": "顯示全部 {count} 個"
-      }
+      },
+      "timeline": "時間軸",
+      "timelineMoment": "執行時刻",
+      "timelineWaited": "等待",
+      "timelineRetried": "已重試",
+      "timelineDone": "已完成",
+      "timelineWorking": "執行中",
+      "stepOpenBroken": "檢視此步驟"
     },
     "retention": {
       "organizations": "組織",
@@ -12936,7 +12943,7 @@
     "nextDays": "未來七天",
     "nothingThatDay": "當天沒有執行。",
     "readWhole": "閱讀全文",
-    "recentRuns": "最近執行：{count}，失敗：{failed}"
+    "recentRuns": "{count, plural, other {最近 # 次執行}}，{failed} 次失敗"
   },
   "portals": {
     "backToServices": "返回服務",
@@ -14859,7 +14866,12 @@
     "exprOutput": "用 @ 表示輸出，或輸入路徑。可以使用 + - * / %。",
     "exprWrapper": "@ 指代包裝物件。用 {root} 表示繫結的資料。",
     "exprUnknown": "在可用資料中找不到該路徑",
-    "exprUnavailable": "無法檢查表示式。"
+    "exprUnavailable": "無法檢查表示式。",
+    "wireOtherwise": "否則",
+    "wireOver": "大於 {value}",
+    "wireAtLeast": "{value} 或更多",
+    "wireUnder": "小於 {value}",
+    "wireAtMost": "{value} 或更少"
   },
   "artifacts": {
     "title": "應用",
@@ -19678,7 +19690,6 @@
     "improvementSplit": {
       "share": "留作驗證的新問題佔比（%）",
       "shareHint": "拆分在每個問題上只分配一次。此設定隻影響新問題；已有問題在編輯和版本之間保持其所屬部分。改進至少需要留出五個可評分的問題。",
-      "counts": "{train} 個訓練 · {holdout} 個留出",
       "train": "用於編寫更改",
       "holdout": "留作驗證",
       "shareInvalid": "請輸入 0 到 100 之間的百分比，步長 0.1。"
@@ -19867,10 +19878,19 @@
       "wrong": "錯誤"
     },
     "result": {
-      "correct": "正確",
-      "lastRun": "上次執行 {when}",
-      "runNamed": "在 {name} 上執行評估",
       "worse": "變差"
+    },
+    "questionCount": "{count, plural, other {# 個問題}}",
+    "standing": "{agent} 答對了 {cases} 個問題中的 {passed} 個",
+    "reviewFirst": {
+      "title": "{count, plural, other {# 個回答等待您審核}}",
+      "time": "大約 {minutes, plural, other {# 分鐘}}",
+      "start": "開始"
+    },
+    "reviewDone": {
+      "summary": "{total} 個回答中有 {good} 個是好的",
+      "fix": "修正 {count, plural, other {# 個問題}}",
+      "close": "關閉"
     }
   },
   "knowledgeGaps": {
@@ -20266,10 +20286,10 @@
       "tooFewInStage": "此階段留出的問題太少，無法單獨判斷。檢查會把 agent 所有階段合在一起評判。"
     },
     "live": {
-      "answering": "已收到 {done}/{total} 個首次回答。結果有變化的案例隨後會重新執行以確認。",
       "comparisonLater": "兩邊都完成後會顯示比較結果。",
       "confirming": "所有首次回答均已收到。正在確認有變化的案例：已完成 {done}/{total} 次重跑。",
-      "answeringSingle": "已收到 {done}/{total} 個回答。"
+      "checking": "正在檢查 {count, plural, other {# 個問題}}",
+      "finished": "{count, plural, =0 {已完成。所有回答都很好。} other {已完成。有 # 個問題需要修正。}}"
     },
     "answers": "{cases, plural, =1 {1 個案例} other {# 個案例}} · {first, plural, =1 {1 個回答} other {# 個回答}}{reruns, plural, =0 {} =1 { + 1 次確認重跑} other { + # 次確認重跑}}",
     "actions": {
@@ -20281,22 +20301,6 @@
       "showBrokenOnce": "{count, plural, =1 {顯示至少變差過一次的案例} other {顯示至少變差過一次的 # 個案例}}"
     },
     "group": "{name} · {count, plural, =1 {1 個 run} other {# 個 run}}",
-    "trend": {
-      "label": "各 run 的透過率",
-      "legend": "每個點是一次 run，最早的在最左；懸停可檢視執行了什麼、對比了誰、何時執行，點選可開啟該 run。",
-      "range": "顯示的 run",
-      "last": "最近 {count} 個",
-      "all": "全部",
-      "comparedWith": "與 {name} 對比",
-      "rate": "透過率 {rate}",
-      "verdict": "{verdict, select, better {修復了案例} worse {破壞了案例} mixed {部分案例變差，部分案例修復} no_difference {沒有可復現的變化} invalid {無法比較} other {首個結果}}",
-      "key": {
-        "worse": "破壞了案例",
-        "better": "修復了案例",
-        "mixed": "混合",
-        "draft": "草稿"
-      }
-    },
     "chip": {
       "pending": "待處理",
       "first": "首個結果",
@@ -20571,7 +20575,6 @@
       "undecidedCount": "{count} 個未判定"
     },
     "resultTitle": "評估結果",
-    "trendTitle": "透過率趨勢",
     "executionFailure": {
       "title": "需要檢查設定",
       "body": "所有案例都因同一個錯誤而停止。這些結果無法衡量回答品質。請修復設定，然後重新執行評估。",
@@ -20633,6 +20636,10 @@
     "card": {
       "answers": "查看回答",
       "open": "{dataset}，{when}"
+    },
+    "startAgain": "再次檢查",
+    "steps": {
+      "title": "逐版本對比"
     }
   },
   "authoring": {

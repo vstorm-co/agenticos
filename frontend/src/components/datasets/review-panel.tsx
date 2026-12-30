@@ -8,11 +8,18 @@ import { toast } from "sonner";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, ListCard, ListCardEmpty, PAGE_SIZE, Pager } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
-import { type NoteTarget, useNoteToCriterion, useScores } from "@/hooks/use-scoring";
+import {
+  type NoteTarget,
+  useNoteToCriterion,
+  useReviewQueue,
+  useScores,
+} from "@/hooks/use-scoring";
 import { getErrorMessage } from "@/lib/api-error";
+import { waitingIn } from "@/lib/dataset-review";
 import type { Dataset } from "@/types/datasets";
 import { Perm } from "@/types/permissions";
 import type { CaseScore } from "@/types/scoring";
+import { ReviewDone, type Reviewed } from "./review-done";
 import { ReviewFilters, type ReviewFilter } from "./review-filters";
 import { ReviewResultsTable } from "./review-results-table";
 import type { Verdict } from "./score-card";
@@ -21,15 +28,28 @@ import { useOrgStore } from "@/stores/org-store";
 
 const OPENING: ReviewFilter = { outcome: null, agentId: null, tag: null };
 
+/** What the answers of one run came to, with the verdict just given among them. */
+function reviewedWith(scores: readonly CaseScore[], decided: CaseScore): Reviewed {
+  const run = scores
+    .map((score) => (score.id === decided.id ? decided : score))
+    .filter((score) => score.eval_run_id === decided.eval_run_id);
+  return {
+    agentId: decided.agent_id,
+    good: run.filter((score) => score.human_passed ?? score.passed).length,
+    total: run.length,
+  };
+}
+
 /**
  * Every graded answer in the dataset, shown together with its source run.
  *
  * Grading happens elsewhere - an eval run, or a run graded against a case - so
  * this is where a person reads what the scorers said and decides what they were
  * unsure of. Results stay visible after a decision, which can be undone from
- * the toast that confirms it.
+ * the toast that confirms it. Once the verdict that empties the queue is given and its
+ * answer put away, the panel ends on what the reading came to.
  */
-export function ReviewPanel({ dataset }: { dataset: Dataset }) {
+export function ReviewPanel({ dataset, onClose }: { dataset: Dataset; onClose: () => void }) {
   const t = useTranslations("datasets.scoring");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
@@ -49,6 +69,12 @@ export function ReviewPanel({ dataset }: { dataset: Dataset }) {
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
   });
+  const { datasets: queued } = useReviewQueue({ limit: 1, enabled: dataset.can_edit });
+  const left = queued.find((entry) => entry.dataset_id === dataset.id);
+  // Set by the last verdict, shown once its answer is put away: until then the
+  // answer still offers what to do with the note.
+  const [reviewed, setReviewed] = useState<Reviewed | null>(null);
+  const [finished, setFinished] = useState(false);
   const { can } = usePermissions();
   // An eval run's page and Activity both refuse a reader without `runs:view`.
   const linksRuns = can(Perm.runsView);
@@ -106,6 +132,13 @@ export function ReviewPanel({ dataset }: { dataset: Dataset }) {
               },
             },
       );
+      const last =
+        score.review_state === "pending" &&
+        score.human_passed === null &&
+        verdict.passed !== null &&
+        waiting.every((one) => one.id === score.id) &&
+        (left === undefined || waitingIn(left) <= 1);
+      setReviewed(last ? reviewedWith(visibleScores, decided) : null);
       const undo = () =>
         void decide(decided, { passed: score.human_passed, note: score.human_note });
       toast.success(verdict.passed === null ? t("verdictWithdrawn") : t("verdictSaved"), {
@@ -156,6 +189,20 @@ export function ReviewPanel({ dataset }: { dataset: Dataset }) {
       toast.error(getErrorMessage(failure, tErrors));
     }
   };
+
+  if (reviewed !== null && finished)
+    return (
+      <ReviewDone
+        reviewed={reviewed}
+        onFix={() => {
+          setReviewed(null);
+          setFinished(false);
+          setFilter({ ...OPENING, outcome: "failed" });
+          setPage(0);
+        }}
+        onClose={onClose}
+      />
+    );
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -221,6 +268,7 @@ export function ReviewPanel({ dataset }: { dataset: Dataset }) {
                 <ReviewQueueRow
                   key={`${score.id}:${score.case_masked ?? false}:${score.answer_hidden}`}
                   score={score}
+                  onClosed={() => setFinished(reviewed !== null)}
                   busy={busy}
                   linksRuns={linksRuns}
                   onVerdict={

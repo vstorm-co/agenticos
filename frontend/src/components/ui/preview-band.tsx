@@ -115,7 +115,10 @@ export function StepsPreview({
       {icons.map((Icon, index) => (
         <Fragment key={index}>
           {index > 0 && <span className="bg-foreground/35 h-0.5 w-7.5" />}
-          <span className="bg-card text-foreground grid size-11.5 place-items-center rounded-[0.9375rem]">
+          <span
+            style={{ "--step": index } as CSSProperties}
+            className="step-hop bg-card text-foreground grid size-11.5 place-items-center rounded-[0.9375rem]"
+          >
             <Icon className="size-5" />
           </span>
         </Fragment>

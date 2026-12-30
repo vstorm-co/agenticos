@@ -1,5 +1,5 @@
 ---
-source_sha: "2b4f75328eb7"
+source_sha: "c73c33328f48"
 ---
 
 # Workflows { #workflows }
@@ -290,7 +290,9 @@ comparar versiones.
 Un paso cuya única salida aún no lleva a ninguna parte termina con
 una fila **Add step**, que abre el selector de pasos y conecta detrás el paso elegido.
 Las conexiones van en ángulo recto con esquinas redondeadas y terminan en una punta de
-flecha; una rama se distingue por la etiqueta de su línea.
+flecha; una rama se distingue por la etiqueta de su línea. Tras un If, la
+etiqueta es la propia condición - **over 5000** - y **otherwise** en el otro lado. Al
+señalar una conexión aparece en su centro un **+** que pone un paso en medio.
 
 La línea bajo el nombre empieza por aquello con lo que trabaja el paso - el agente, el
 modelo, la tabla - y sigue con lo que está configurado para hacer, como en
@@ -1010,6 +1012,11 @@ como el editor dibuja un run: la píldora de cada paso, sus intentos y su error,
 pasos a los que nunca llegó atenuados. Solo se mueve una página abierta mientras el run
 seguía; una abierta después queda quieta. **Open loop body** muestra las iteraciones de un bucle de
 la misma manera.
+
+Bajo el grafo, **Timeline** dibuja cada paso como una barra donde corrió de verdad, así
+se ve qué se llevó el tiempo; la espera va rayada, un paso reintentado en ámbar y uno
+fallido en rojo. Mueve **Moment of the run** para ver el grafo como estaba entonces. En
+un run fallido destaca el paso que falló y los demás quedan en segundo plano.
 
 La respuesta del run - su texto, su resultado estructurado, los pasajes en que se
 apoyó y cuántos archivos creó, con el JSON en sí bajo **Raw output** - y cada paso

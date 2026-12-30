@@ -2,16 +2,15 @@
 
 import { UndoRow } from "@/components/ui/undo-row";
 import { useRemovalStore } from "@/stores/removal-store";
-import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { FlaskConical, Lock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { CreateDatasetDialog } from "@/components/datasets/create-dataset-dialog";
-import { DatasetCard } from "@/components/datasets/dataset-card";
-import { CatalogLoading } from "@/components/states/catalog-loading";
-import { EmptyState, ErrorState } from "@/components/states";
+import { DatasetRow } from "@/components/datasets/dataset-row";
+import { ReviewFirst } from "@/components/datasets/review-first";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import {
   Button,
   ListCard,
@@ -21,14 +20,14 @@ import {
   SearchInput,
   useDebounced,
 } from "@/components/ui";
-import { useAgents, usePermissions } from "@/hooks";
+import { usePermissions } from "@/hooks";
 import { useDatasets } from "@/hooks/use-datasets";
 import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
 import { datasetResults } from "@/lib/dataset-results";
 import { Perm } from "@/types/permissions";
 
-/** How many of the newest runs the cards read their results from: the API's ceiling. */
+/** How many of the newest runs the rows read their results from: the API's ceiling. */
 const RESULT_RUNS = 50;
 
 export default function DatasetsPage() {
@@ -48,14 +47,11 @@ export default function DatasetsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const undoable = useRemovalStore((state) => state.remove);
   const canCreate = can(Perm.datasetsCreate);
-  // Results are the reader's to see only with `runs:view`; without it a card says
+  // Results are the reader's to see only with `runs:view`; without it a row says
   // how far the dataset is from a run, as it does before the first one.
   const { runs } = useRecentEvalRuns(RESULT_RUNS, { enabled: can(Perm.runsView) });
   const results = datasetResults(runs);
-  const { agents } = useAgents({ enabled: can(Perm.agentsView) });
-  const agentNames = new Map(agents.map((agent) => [agent.id, agent.name]));
   const isFiltering = search.trim() !== "";
-  useListSize("dataset", isLoading || error || isFiltering ? undefined : total);
 
   const header = (
     <PageHeader
@@ -84,6 +80,7 @@ export default function DatasetsPage() {
   return (
     <div className="flex flex-1 flex-col space-y-4">
       {header}
+      {can(Perm.runsView) && <ReviewFirst />}
       <ListCard
         layout="grid"
         fill
@@ -107,7 +104,7 @@ export default function DatasetsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="dataset" />
+          <LoadingState variant="skeleton-list" rows={6} />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}
@@ -140,13 +137,12 @@ export default function DatasetsPage() {
           />
         ) : (
           <div className="flex flex-1 flex-col gap-4">
-            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="rise-in flex flex-col gap-1">
               {datasets.map((dataset) => (
                 <UndoRow key={dataset.id} removalKey={`dataset:${dataset.id}`} name={dataset.name}>
-                  <DatasetCard
+                  <DatasetRow
                     dataset={dataset}
                     result={results.get(dataset.id)}
-                    agentName={agentNames.get(results.get(dataset.id)?.agentId ?? "")}
                     onDelete={() =>
                       undoable(`dataset:${dataset.id}`, () => remove.mutateAsync(dataset.id))
                     }

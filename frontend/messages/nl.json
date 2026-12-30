@@ -8468,7 +8468,14 @@
         "day": "{day}: {outcome}",
         "quiet": "geen runs",
         "all": "Alle {count} tonen"
-      }
+      },
+      "timeline": "Tijdlijn",
+      "timelineMoment": "Moment van de uitvoering",
+      "timelineWaited": "wachten",
+      "timelineRetried": "opnieuw geprobeerd",
+      "timelineDone": "klaar",
+      "timelineWorking": "is bezig",
+      "stepOpenBroken": "Bekijk deze stap"
     },
     "retention": {
       "organizations": "Organisaties",
@@ -13248,7 +13255,7 @@
     "keepRunning": "‘{name}’ laten draaien",
     "nextDays": "De komende zeven dagen",
     "nothingThatDay": "Die dag draait er niets.",
-    "recentRuns": "Laatste uitvoeringen: {count}, mislukt: {failed}"
+    "recentRuns": "{count, plural, one {Laatste run} other {Laatste # runs}}, {failed} mislukt"
   },
   "portals": {
     "backToServices": "Terug naar services",
@@ -15172,7 +15179,12 @@
     "exprOutput": "Gebruik @ voor de uitvoer of vul een pad in. Je kunt + - * / % gebruiken.",
     "exprWrapper": "@ verwijst naar de container. Gebruik {root} voor de gekoppelde gegevens.",
     "exprUnknown": "Pad niet gevonden in de beschikbare gegevens",
-    "exprUnavailable": "Kan de expressie niet controleren."
+    "exprUnavailable": "Kan de expressie niet controleren.",
+    "wireOtherwise": "anders",
+    "wireOver": "boven {value}",
+    "wireAtLeast": "{value} of meer",
+    "wireUnder": "onder {value}",
+    "wireAtMost": "{value} of minder"
   },
   "artifacts": {
     "title": "Apps",
@@ -19991,7 +20003,6 @@
     "improvementSplit": {
       "share": "Aandeel nieuwe vragen dat apart wordt gehouden (%)",
       "shareHint": "De verdeling wordt één keer per vraag toegewezen. Deze instelling geldt voor nieuwe vragen; bestaande vragen houden hun deel over bewerkingen en versies heen. Verbeteren heeft minstens vijf beoordeelbare vragen nodig die apart worden gehouden.",
-      "counts": "{train} training · {holdout} apart gehouden",
       "train": "Helpt de wijzigingen te schrijven",
       "holdout": "Apart gehouden",
       "shareInvalid": "Vul een percentage in van 0 tot 100 in stappen van 0,1."
@@ -20170,10 +20181,7 @@
     },
     "skillTestSet": "Testvragen van de skill",
     "result": {
-      "correct": "goed",
-      "worse": "Slechter",
-      "lastRun": "laatste run {when}",
-      "runNamed": "Evals op {name} uitvoeren"
+      "worse": "Slechter"
     },
     "answer": {
       "said": "Wat {name} antwoordde",
@@ -20184,6 +20192,18 @@
       "previous": "Vorige vraag",
       "next": "Volgende vraag",
       "theAgent": "de agent"
+    },
+    "questionCount": "{count, plural, one {# vraag} other {# vragen}}",
+    "standing": "{agent} beantwoordt {passed} van {cases} vragen goed",
+    "reviewFirst": {
+      "title": "{count, plural, one {# antwoord wacht op je beoordeling} other {# antwoorden wachten op je beoordeling}}",
+      "time": "Ongeveer {minutes, plural, one {# minuut} other {# minuten}}",
+      "start": "Beginnen"
+    },
+    "reviewDone": {
+      "summary": "{good} van {total} antwoorden waren goed",
+      "fix": "{count, plural, one {# vraag} other {# vragen}} verbeteren",
+      "close": "Sluiten"
     }
   },
   "knowledgeGaps": {
@@ -20579,10 +20599,10 @@
       "tooFewInStage": "Deze fase heeft te weinig apart gehouden vragen om er afzonderlijk over te oordelen. De controle beoordeelt de agent op al zijn fasen samen."
     },
     "live": {
-      "answering": "{done} van {total} eerste antwoorden binnen. Testgevallen waarvan het resultaat verandert, worden daarna herhaald om het te bevestigen.",
       "comparisonLater": "De vergelijking verschijnt wanneer beide kanten klaar zijn.",
       "confirming": "Elk eerste antwoord is binnen. De testgevallen die veranderden, worden bevestigd: {done} van {total} herhalingen binnen.",
-      "answeringSingle": "{done} van {total} antwoorden binnen."
+      "checking": "Controleert {count, plural, one {# vraag} other {# vragen}}",
+      "finished": "{count, plural, =0 {Klaar. Alle antwoorden waren goed.} one {Klaar. # vraag te verbeteren.} other {Klaar. # vragen te verbeteren.}}"
     },
     "answers": "{cases, plural, =1 {1 testgeval} other {# testgevallen}} · {first, plural, =1 {1 antwoord} other {# antwoorden}}{reruns, plural, =0 {} =1 { + 1 herhaling ter bevestiging} other { + # herhalingen ter bevestiging}}",
     "actions": {
@@ -20594,22 +20614,6 @@
       "showBrokenOnce": "{count, plural, =1 {Het testgeval tonen dat minstens één keer verslechterde} other {De # testgevallen tonen die minstens één keer verslechterden}}"
     },
     "group": "{name} · {count, plural, =1 {1 run} other {# runs}}",
-    "trend": {
-      "label": "Slagingspercentage per run",
-      "legend": "Elk punt is een run, de oudste links; beweeg erover voor wat er draaide, waartegen en wanneer, en klik om de run te openen.",
-      "range": "Getoonde runs",
-      "last": "Laatste {count}",
-      "all": "Alle",
-      "comparedWith": "vergeleken met {name}",
-      "rate": "Slagingspercentage {rate}",
-      "verdict": "{verdict, select, better {Herstelt testgevallen} worse {Verslechtert testgevallen} mixed {Verslechtert sommige testgevallen, herstelt andere} no_difference {Geen reproduceerbare verandering} invalid {Niet vergelijkbaar} other {Eerste resultaat}}",
-      "key": {
-        "worse": "Verslechtert testgevallen",
-        "better": "Herstelt testgevallen",
-        "mixed": "Gemengd",
-        "draft": "Concept"
-      }
-    },
     "chip": {
       "pending": "In afwachting",
       "first": "Eerste resultaat",
@@ -20884,7 +20888,6 @@
       "undecidedCount": "{count} onbeslist"
     },
     "resultTitle": "Eval-resultaat",
-    "trendTitle": "Slagingspercentage over tijd",
     "executionFailure": {
       "title": "De configuratie vraagt aandacht",
       "body": "Elk testgeval stopte met dezelfde fout. Deze resultaten meten de kwaliteit van antwoorden niet. Herstel de configuratie en voer de eval opnieuw uit.",
@@ -20946,6 +20949,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Antwoorden bekijken"
+    },
+    "startAgain": "Opnieuw controleren",
+    "steps": {
+      "title": "Versie na versie"
     }
   },
   "authoring": {

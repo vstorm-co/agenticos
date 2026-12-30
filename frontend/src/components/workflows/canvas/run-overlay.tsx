@@ -237,6 +237,8 @@ export interface RunOverlay {
    * state, and no wire into or out of them does.
    */
   hidden?: ReadonlySet<string>;
+  /** The run ended because a step broke: every other step steps back from it. */
+  broken?: boolean;
 }
 
 const NodeRunOverlayContext = createContext<RunOverlay | null>(null);
@@ -257,17 +259,23 @@ export function useIsRunView(): boolean {
 }
 
 /** How this step reads on a run's canvas, and whether to move; null on the editor's. */
-export function useNodeRunState(
-  nodeId: string,
-): { state: NodeRunState; summary: NodeRunSummary | null; watched: boolean } | null {
+export function useNodeRunState(nodeId: string): {
+  state: NodeRunState;
+  summary: NodeRunSummary | null;
+  watched: boolean;
+  /** Not the step that broke the run, on one that broke. */
+  aside: boolean;
+} | null {
   const overlay = useContext(NodeRunOverlayContext);
   const off = useSwitchedOff();
   if (overlay === null || overlay.hidden?.has(nodeId) === true) return null;
   const summary = overlay.summaries.get(nodeId) ?? null;
+  const state = nodeRunState(summary, overlay.live, off.has(nodeId));
   return {
-    state: nodeRunState(summary, overlay.live, off.has(nodeId)),
+    state,
     summary,
     watched: overlay.watched,
+    aside: overlay.broken === true && state !== "failed" && state !== "attention",
   };
 }
 

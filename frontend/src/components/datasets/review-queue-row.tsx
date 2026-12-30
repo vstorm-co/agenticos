@@ -19,13 +19,19 @@ interface Props {
   onReview?: () => void;
   onRescore?: () => void;
   onNoteToCriterion?: (target: NoteTarget) => void;
+  /** The answer was put away, so what its verdict led to may show. */
+  onClosed: () => void;
 }
 
 /** Compact by default; a decided answer stays in place with its effect and criterion offer. */
 export function ReviewQueueRow(props: Props) {
-  const { score, linksRuns } = props;
+  const { score, linksRuns, onClosed } = props;
   const t = useTranslations("datasets.scoring");
   const [expanded, setExpanded] = useState(false);
+  const show = (open: boolean) => {
+    setExpanded(open);
+    if (!open) onClosed();
+  };
   const decided = score.human_passed !== null;
   return (
     <div className="min-w-0">
@@ -40,11 +46,11 @@ export function ReviewQueueRow(props: Props) {
         </span>
         <PanelRightOpen className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
       </button>
-      <Sheet open={expanded} onOpenChange={setExpanded}>
+      <Sheet open={expanded} onOpenChange={show}>
         <SheetContent side="right" className="bg-background w-full sm:max-w-5xl">
           <SheetHeader className="shrink-0 py-4">
             <SheetTitle>{t("reviewCard.title")}</SheetTitle>
-            <SheetClose onClick={() => setExpanded(false)} />
+            <SheetClose onClick={() => show(false)} />
           </SheetHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
             {decided && (

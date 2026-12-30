@@ -80,6 +80,8 @@ export type EdgeVariant = "data" | "error" | "branch";
 export type WorkflowEdgeData = {
   variant: EdgeVariant;
   label: string | null;
+  /** On a canvas that can be edited: the wire then offers a "+" for a step in its middle. */
+  editable?: boolean;
 };
 
 export type WorkflowFlowEdge = Edge<WorkflowEdgeData>;
@@ -165,6 +167,7 @@ export function toFlowEdges(
   graph: WorkflowGraph,
   definitions: Map<string, NodeDefinition | null>,
   selectedIds: ReadonlySet<string> = NO_IDS,
+  readOnly = true,
 ): WorkflowFlowEdge[] {
   return graph.edges.map((edge) => ({
     id: edge.id,
@@ -174,7 +177,12 @@ export function toFlowEdges(
     sourceHandle: edge.source_port,
     targetHandle: edge.target_port,
     selected: selectedIds.has(edge.id),
-    data: edgeVariant(edge.source_port, definitions.get(edge.source_node_id) ?? null),
+    // Named for the "+" that grows on the wire under the pointer.
+    className: "group/wire",
+    data: {
+      ...edgeVariant(edge.source_port, definitions.get(edge.source_node_id) ?? null),
+      editable: !readOnly,
+    },
   }));
 }
 

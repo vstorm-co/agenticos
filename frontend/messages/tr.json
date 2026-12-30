@@ -2339,7 +2339,12 @@
     "exprOutput": "Çıktı için @ kullanın veya bir yol girin. + - * / % kullanabilirsiniz.",
     "exprWrapper": "@ kapsayıcıyı belirtir. Bağlı veriler için {root} kullanın.",
     "exprUnknown": "Kullanılabilir verilerde yol bulunamadı",
-    "exprUnavailable": "İfade kontrol edilemedi."
+    "exprUnavailable": "İfade kontrol edilemedi.",
+    "wireOtherwise": "aksi hâlde",
+    "wireOver": "{value} üzeri",
+    "wireAtLeast": "{value} veya fazlası",
+    "wireUnder": "{value} altı",
+    "wireAtMost": "{value} veya azı"
   },
   "tables": {
     "cells": {
@@ -6314,7 +6319,14 @@
         "day": "{day}: {outcome}",
         "quiet": "çalışma yok",
         "all": "Tümünü göster ({count})"
-      }
+      },
+      "timeline": "Zaman çizelgesi",
+      "timelineMoment": "Çalışma anı",
+      "timelineWaited": "bekleme",
+      "timelineRetried": "yeniden denendi",
+      "timelineDone": "bitti",
+      "timelineWorking": "çalışıyor",
+      "stepOpenBroken": "Bu adımı gör"
     },
     "runs": {
       "surfaceFeishu": "Feishu / Lark",
@@ -15330,7 +15342,7 @@
       "hint": "Odadaki herkes yanıtı okur. Siz odada olduğunuz sürece paylaşılır.",
       "none": "Oda yok"
     },
-    "recentRuns": "Son çalıştırmalar: {count}, başarısız: {failed}"
+    "recentRuns": "{count, plural, other {Son # çalıştırma}}, {failed} başarısız"
   },
   "teams": {
     "acmeCom": "acme.com",
@@ -29150,10 +29162,10 @@
       "tooFewInStage": "Bu aşamada tek başına karar vermek için çok az ayrılmış soru var. Kontrol, agent'ı tüm aşamalarına birlikte bakarak değerlendirir."
     },
     "live": {
-      "answering": "{total} ilk yanıttan {done} tanesi geldi. Sonucu değişen vakalar, doğrulamak için ardından yeniden sorulur.",
       "comparisonLater": "Karşılaştırma, iki taraf da bittiğinde görünür.",
       "confirming": "Tüm ilk yanıtlar geldi. Değişen vakalar doğrulanıyor: {total} yeniden sormadan {done} tanesi geldi.",
-      "answeringSingle": "{total} yanıttan {done} tanesi geldi."
+      "checking": "{count, plural, other {# soru denetleniyor}}",
+      "finished": "{count, plural, =0 {Bitti. Tüm yanıtlar iyiydi.} other {Bitti. Düzeltilecek # soru var.}}"
     },
     "answers": "{cases, plural, =1 {1 vaka} other {# vaka}} · {first, plural, =1 {1 yanıt} other {# yanıt}}{reruns, plural, =0 {} =1 { + doğrulamak için 1 yeniden sorma} other { + doğrulamak için # yeniden sorma}}",
     "actions": {
@@ -29165,22 +29177,6 @@
       "showBrokenOnce": "{count, plural, =1 {En az bir kez bozulan vakayı göster} other {En az bir kez bozulan # vakayı göster}}"
     },
     "group": "{name} · {count, plural, =1 {1 run} other {# run}}",
-    "trend": {
-      "label": "Run'a göre geçme oranı",
-      "legend": "Her nokta bir run'dır, en eskisi soldadır; neyin, neye karşı ve ne zaman çalıştığını görmek için bir noktanın üzerine gelin, run'ı açmak için tıklayın.",
-      "range": "Gösterilen run'lar",
-      "last": "Son {count}",
-      "all": "Tümü",
-      "comparedWith": "{name} ile karşılaştırıldı",
-      "rate": "Geçme oranı {rate}",
-      "verdict": "{verdict, select, better {Vakaları düzeltir} worse {Vakaları bozar} mixed {Bazı vakaları bozar, diğerlerini düzeltir} no_difference {Tekrarlanabilir değişiklik yok} invalid {Karşılaştırılamaz} other {İlk sonuç}}",
-      "key": {
-        "worse": "Vakaları bozar",
-        "better": "Vakaları düzeltir",
-        "mixed": "Karışık",
-        "draft": "Taslak"
-      }
-    },
     "chip": {
       "pending": "Bekliyor",
       "first": "İlk sonuç",
@@ -29455,7 +29451,6 @@
       "undecidedCount": "{count} kararsız"
     },
     "resultTitle": "Değerlendirme sonucu",
-    "trendTitle": "Geçme oranı eğilimi",
     "executionFailure": {
       "title": "Kurulum dikkat gerektiriyor",
       "body": "Her vaka aynı hatayla durdu. Bu sonuçlar yanıt kalitesini ölçmez. Kurulumu düzeltin, ardından değerlendirmeyi yeniden çalıştırın.",
@@ -29517,6 +29512,10 @@
     "card": {
       "answers": "Yanıtları gör",
       "open": "{dataset}, {when}"
+    },
+    "startAgain": "Yeniden denetle",
+    "steps": {
+      "title": "Sürüm sürüm"
     }
   },
   "knowledgeGaps": {
@@ -29994,7 +29993,19 @@
       }
     },
     "emptyBody": "Bir agent’ı sınamak için örnek sorular ve beklenen yanıtlar.",
-    "pageDescription": "Agent’larınızın test edildiği sorular; her değişiklikte sürümlenir."
+    "pageDescription": "Agent’larınızın test edildiği sorular; her değişiklikte sürümlenir.",
+    "questionCount": "{count, plural, other {# soru}}",
+    "standing": "{agent}, {cases} sorudan {passed} tanesini iyi yanıtlıyor",
+    "reviewFirst": {
+      "title": "{count, plural, other {# yanıt incelemenizi bekliyor}}",
+      "time": "Yaklaşık {minutes, plural, other {# dakika}}",
+      "start": "Başla"
+    },
+    "reviewDone": {
+      "summary": "{total} yanıttan {good} tanesi iyiydi",
+      "fix": "{count, plural, other {# soruyu düzelt}}",
+      "close": "Kapat"
+    }
   },
   "stepFailure": {
     "technicalDetails": "Teknik ayrıntılar",

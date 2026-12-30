@@ -1,5 +1,5 @@
 ---
-source_sha: "2fd86e67d952"
+source_sha: "eb2b267a2b92"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -19,7 +19,11 @@ und von einem Menschen angenommen. Die letzte Quelle
 ist meist die wertvollste, weil es eine Frage ist, die ein Mensch wirklich
 gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
-**Fälle**, **Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung** und **Einstellungen** sind die Tabs des Datensatzes, in einer Reihe. Fälle enthält geschriebene und generierte Fälle; die nächsten drei zeigen, was die Tests ergeben haben; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen und Generieren stehen über der Falltabelle, Importieren und Hinzufügen aus der Aktivität im Menü **⋯** des Datensatzes. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Die Tabelle zeigt Herkunft und Tags nur, wenn sich die Fälle darin unterscheiden. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
+Ein Datensatz öffnet mit seinen Fällen, unter einer Kopfzeile, die sagt, wie viele Fragen der Agent zuletzt gut beantwortet hat. Was Sie braucht, kommt zuerst: Antworten, die auf eine Prüfung warten, stehen über der Liste der Datensätze, mit der Schaltfläche **Beginnen**.
+
+**Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung**, **Einstellungen** und frühere Versionen sind im Menü **⋯** des Datensatzes, zusammen mit Importieren und Hinzufügen aus der Aktivität; **Zurück zu den Fällen** führt zurück. Während ein Run antwortet, zeigt die Seite ein Quadrat pro Frage, das nach der Bewertung grün oder rot wird, und unter den Fällen ist jede getestete Version eine Stufe.
+
+Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Die Tabelle zeigt Herkunft und Tags nur, wenn sich die Fälle darin unterscheiden. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
 
 Bewertungsmodell und Anweisungen stehen zusammen mit Generierung und Verbesserung unter **Einstellungen**. Gespeicherte Modelle haben einen kompakten durchsuchbaren Selektor; **Modell hinzufügen** öffnet das Formular für Provider, Modell und Schlüssel. Anweisungen verwenden den Markdown-Editor. Helfer sind im Code definiert und benötigen keinen zusätzlich erstellten oder veröffentlichten Agenten. Wartende Aufgaben behalten ihre Startkonfiguration.
 
@@ -700,7 +704,7 @@ entschiedener Score bleibt entschieden. Ein solcher Score, und einer, dessen
 Entscheidung zurückgenommen wird, durchläuft dieselbe Ersetzung, sodass ein Fall
 nie zweimal für einen Agent wartet.
 
-Der Tab **Antworten prüfen** zeigt sofort alle Ergebnisse, auch bereits geprüfte. Filter betreffen Ausgang, Agent und Fall-Tag; der Prüfstatus teilt die Liste nicht. Jede Zeile verlinkt bei entsprechender Berechtigung zum Eval-Run. Aktionen über der Tabelle können unbewertete Antworten erneut bewerten oder wartende aus der Warteschlange nehmen (`POST /datasets/{id}/scores/review/withdraw`).
+Die Ansicht **Antworten prüfen** zeigt sofort alle Ergebnisse, auch bereits geprüfte. Ist die letzte wartende Antwort entschieden, sagt sie, wie viele gut waren, und bietet an, den Rest zu verbessern. Filter betreffen Ausgang, Agent und Fall-Tag; der Prüfstatus teilt die Liste nicht. Jede Zeile verlinkt bei entsprechender Berechtigung zum Eval-Run. Aktionen über der Tabelle können unbewertete Antworten erneut bewerten oder wartende aus der Warteschlange nehmen (`POST /datasets/{id}/scores/review/withdraw`).
 
 Jede Karte zeigt, was der Fall gefragt und erwartet hat - die Frage, mit einem
 Link zum Fall, die Referenzantwort, die erwarteten Tool-Aufrufe und die

@@ -38,7 +38,6 @@ const SHAPES = {
     lines: 1,
     grid: "gap-2 md:gap-4 sm:grid-cols-2 lg:grid-cols-3",
   },
-  dataset: { height: "md:h-[295px]", lines: 1 },
   group: { height: "md:h-[267px]", lines: 0, rule: true },
   organization: { height: "md:h-[210px]", lines: 0 },
   remote: { height: "md:h-[310px]", lines: 2 },

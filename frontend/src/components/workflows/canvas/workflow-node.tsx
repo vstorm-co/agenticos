@@ -38,11 +38,12 @@ import { routesErrors, splitBranches } from "@/lib/workflows/ports";
 import { UNATTENDED_TRIGGERS } from "@/lib/workflows/triggers";
 import { nodeDisplayName, type NodeInstance, type Port } from "@/lib/workflows/types";
 import { cn } from "@/lib/utils";
+import type { AvatarMood } from "@/components/ui/avatar-face";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 import { useWorkflowNodeStyleStore } from "@/stores/workflow-node-style-store";
 
 import { useCanvasInteraction } from "./canvas-context";
-import { AgentTile, InlineAgentTile, ResourceLine, resourcePin } from "./node-resource";
+import { AgentName, AgentTile, InlineAgentTile, ResourceLine, resourcePin } from "./node-resource";
 import { type NodeRunState, useNodeRunState } from "./run-overlay";
 import { RunPill } from "./run-pill";
 import { isErrorPort, type WorkflowFlowNode } from "./graph-adapter";
@@ -152,7 +153,11 @@ const OP_SIGN: Partial<Record<ConditionOp, string>> = {
  * builder could have written it; otherwise null, and the card shows the
  * expression itself.
  */
-function conditionSummary(expression: string, root: "item" | "value", t: Translate): string | null {
+export function conditionSummary(
+  expression: string,
+  root: "item" | "value",
+  t: Translate,
+): string | null {
   const condition = parseCondition(expression, root);
   if (condition === null) return null;
   const rows = condition.rows.map((row) => {
@@ -175,14 +180,6 @@ function summaryIsCode(instance: NodeInstance): boolean {
   return (
     instance.definition_id === "trigger.schedule" && cadenceDraftOf(instance.config).mode === "cron"
   );
-}
-
-/** How many rules a condition step's condition holds, where the builder could have written it. */
-function conditionRules(instance: NodeInstance): number | null {
-  const root = CONDITION_ROOT[instance.definition_id];
-  const condition = instance.config.condition;
-  if (root === undefined || typeof condition !== "string") return null;
-  return parseCondition(condition, root)?.rows.length ?? null;
 }
 
 /** When a Schedule trigger fires, from its cadence. */
@@ -254,20 +251,20 @@ export function nodeSummary(instance: NodeInstance, t: Translate): string | null
 }
 
 /**
- * A step's card on a run's canvas, by what the run did with it: amber and
- * dashed while it waits its turn, green while it runs and once done, rose
+ * A step's card on a run's canvas, by what the run did with it: dimmed
+ * while it waits its turn, green while it runs and once done, rose
  * while a person decides, red when it failed, faded when the run never came to it.
  */
 const RUN_CARD: Record<NodeRunState, string> = {
-  pending: "border-warning border-dashed",
+  pending: "opacity-45",
   starting: "border-success",
   running: "border-success",
   waiting: "border-[var(--domain-admin)]",
   done: "border-success/60",
   reused: "border-success/40 border-dashed",
   pinned: "border-success/40 border-dashed",
-  failed: "border-destructive border-2",
-  attention: "border-destructive border-2",
+  failed: "border-destructive border-2 shadow-xl",
+  attention: "border-destructive border-2 shadow-xl",
   skipped: "border-dotted opacity-40",
   notReached: "opacity-50",
   switchedOff: "border-dashed opacity-50",
@@ -285,6 +282,16 @@ const RUN_RING: Partial<Record<NodeRunState, string>> = {
   attention: "ring-destructive/15 ring-4",
 };
 
+/** What an agent's face does while its step is watched. */
+const STEP_MOOD: Partial<Record<NodeRunState, AvatarMood>> = {
+  starting: "reading",
+  running: "writing",
+  waiting: "waiting",
+  done: "done",
+  failed: "stopped",
+  attention: "stopped",
+};
+
 /** How a card's name and summary are cut once they pass the lines the card gives them. */
 const NAME_LINES = { 1: "truncate", 2: "line-clamp-2 break-words", 3: "line-clamp-3 break-words" };
 const SUMMARY_LINES = { 1: "truncate", 2: "line-clamp-2 break-words" };
@@ -292,8 +299,9 @@ const SUMMARY_LINES = { 1: "truncate", 2: "line-clamp-2 break-words" };
 /** An agent's face, where it stands in for the step's icon in the body's first row. */
 const FACE = "size-9";
 
-/** A pill in the header, after the label: a count, a state, a version's change. */
-const PILL = "shrink-0 rounded-md border px-2 text-xs leading-5 font-medium";
+/** A state worn on the card's top edge: whether its trigger is on, or a version's change. */
+const PILL =
+  "bg-card border-border rounded-full border px-2 text-xs leading-[1.125rem] font-semibold whitespace-nowrap";
 
 /**
  * A row of the body under the first, the rule between them included. The body's
@@ -400,13 +408,7 @@ function WorkflowCard({
   const pin = resourcePin(instance);
   // The end of the flow so far: the card closes with an "Add step" row for the next one.
   const addsStep = !readOnly && endsTheFlow(instance, definition, graph?.edges ?? []);
-  const natural = cardHeight(
-    instance,
-    definition,
-    graph?.bindings ?? [],
-    summary !== null || pin !== null,
-    addsStep,
-  );
+  const natural = cardHeight(instance, definition, graph?.bindings ?? [], addsStep);
   const lines = textLines(sizedHeight, natural);
   const resizable = selected && !readOnly;
   // Until it is sized the card is what xyflow measured, to the pixel, wrapped
@@ -430,12 +432,12 @@ function WorkflowCard({
   const tile = (
     <span
       data-slot="node-tile"
+      title={definition?.description}
       className={cn("grid size-9 place-items-center rounded-lg", familyHeaderClass(family, style))}
     >
       {icon}
     </span>
   );
-  const rules = conditionRules(instance);
   // The header's "Family · Kind": what sort of step it is, whatever it is called.
   // A step still called by its kind's own name would say the kind twice: family alone.
   const kindName = definition?.name ?? instance.definition_id;
@@ -448,11 +450,16 @@ function WorkflowCard({
   const policy = instance.policy ?? null;
   const runState = useNodeRunState(instance.id);
   const run = runState?.summary ?? null;
+  const mood = runState?.watched ? STEP_MOOD[runState.state] : undefined;
+  // An agent nobody renamed the step of goes by its own name, and the kind goes below.
+  const namesake =
+    !instance.label && (pin?.kind === "agent" || pin?.kind === "inline_agent") ? pin.kind : null;
   const runView = runState !== null;
   const crashed = runState?.state === "failed" || runState?.state === "attention";
   const problems = runView ? [] : (problemTexts.get(instance.id) ?? []);
   const warnings = runView ? [] : (warningTexts?.get(instance.id) ?? []);
   const change = changes?.get(instance.id) ?? null;
+  const triggerShown = triggerActive != null && UNATTENDED_TRIGGERS.has(instance.definition_id);
   // The ports a quick log writes for, null when the step has none.
   const logged =
     instance.quick_log == null
@@ -550,6 +557,8 @@ function WorkflowCard({
         // Beside a docked strip the rings go on the overlay below, around both.
         logged === null && ring,
         runState !== null && RUN_CARD[runState.state],
+        // A run that broke is about the step that broke it.
+        runState?.aside && "opacity-45",
         // Moving only while it is watched: a run opened once it ended is still.
         runState?.watched &&
           (runState.state === "running" || runState.state === "starting") &&
@@ -641,64 +650,42 @@ function WorkflowCard({
         />
       ))}
 
-      {/* Its glyph sits above the body's icon, on the same 12 px inset. */}
-      <div
-        data-slot="node-header"
-        className={cn(
-          // The rule stays, transparent: it is one of the pixels `node-size` counts.
-          "flex h-8 min-w-0 items-end gap-1.5 border-b border-transparent pr-3 pl-15",
-        )}
-      >
+      {/* The icon says what sort of step it is; the words are for a reader who cannot see it. */}
+      <span data-slot="node-header" className="sr-only">
+        {cardLabel}
+      </span>
+      {runState === null && (triggerShown || change !== null) && (
         <span
-          title={definition?.description}
-          className="text-muted-foreground min-w-0 flex-1 truncate text-xs leading-4"
+          data-slot="node-state"
+          className="absolute -top-2.5 right-2.5 z-10 flex items-center gap-1"
         >
-          {cardLabel}
+          {triggerShown && (
+            <span className={cn(PILL, triggerActive ? "text-success" : "text-muted-foreground")}>
+              {tWorkflow(triggerActive ? "activeOn" : "activeOff")}
+            </span>
+          )}
+          {change !== null && (
+            <span
+              className={cn(
+                PILL,
+                change === "added" && "text-emerald-700 dark:text-emerald-400",
+                change === "removed" && "text-destructive",
+                change === "changed" && "text-[var(--domain-use)]",
+              )}
+            >
+              {t(`diff.${change}`)}
+            </span>
+          )}
         </span>
-        {triggerActive != null && UNATTENDED_TRIGGERS.has(instance.definition_id) && (
-          <span
-            className={cn(
-              PILL,
-              triggerActive
-                ? "bg-success/10 text-success border-transparent"
-                : "bg-card text-muted-foreground border-border/70",
-            )}
-          >
-            {tWorkflow(triggerActive ? "activeOn" : "activeOff")}
-          </span>
-        )}
-        {rules !== null && rules > 1 && (
-          <span className={cn(PILL, "bg-card text-muted-foreground border-border/70")}>
-            {t("nodeSummaryRules", { count: rules })}
-          </span>
-        )}
-        {scopeOwner && (
-          <span className={cn(PILL, "bg-card text-muted-foreground border-border/70")}>
-            {t("scopeStepCount", { count: bodySize })}
-          </span>
-        )}
-        {change !== null && (
-          <span
-            className={cn(
-              PILL,
-              "border-transparent",
-              change === "added" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-              change === "removed" && "bg-destructive/10 text-destructive",
-              change === "changed" && "bg-[var(--domain-use-subtle)] text-[var(--domain-use)]",
-            )}
-          >
-            {t(`diff.${change}`)}
-          </span>
-        )}
-      </div>
+      )}
 
       <div data-slot="node-body" className="flex flex-1 flex-col">
-        <div className="flex items-center pt-1 pr-3 pb-5 pl-15">
+        <div className="flex min-h-[62px] items-center py-3 pr-3 pl-15">
           <span className="absolute top-3 left-3">
             {pin?.kind === "agent" ? (
-              <AgentTile agentId={pin.id} fallback={tile} className={FACE} />
+              <AgentTile agentId={pin.id} fallback={tile} mood={mood} className={FACE} />
             ) : pin?.kind === "inline_agent" ? (
-              <InlineAgentTile name={pin.name} className={FACE} />
+              <InlineAgentTile name={pin.name} mood={mood} className={FACE} />
             ) : (
               tile
             )}
@@ -712,7 +699,13 @@ function WorkflowCard({
                   mcpAction !== null && !instance.label ? "break-words" : NAME_LINES[lines.name],
                 )}
               >
-                {name}
+                {namesake === "agent" && pin?.kind === "agent" ? (
+                  <AgentName agentId={pin.id} fallback={name} />
+                ) : namesake === "inline_agent" && pin?.kind === "inline_agent" ? (
+                  pin.name
+                ) : (
+                  name
+                )}
               </span>
               <span className="text-muted-foreground flex shrink-0 items-center gap-1">
                 {mcp !== null && (
@@ -780,6 +773,7 @@ function WorkflowCard({
                   >
                     <ResourceLine
                       pin={pin}
+                      called={namesake === null ? undefined : kindName}
                       fallback={null}
                       agentVersion={run?.agentVersion ?? null}
                     />
@@ -933,6 +927,9 @@ function WorkflowCard({
               className="hover:bg-accent text-foreground focus-visible:ring-ring flex h-7 w-full items-center justify-between rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-2"
             >
               <span>{readOnly ? t("openScopeLabel") : t("enterScopeLabel")}</span>
+              <span className="text-muted-foreground ms-auto me-1.5 text-xs font-normal">
+                {t("scopeStepCount", { count: bodySize })}
+              </span>
               <ArrowUpRight aria-hidden="true" className="text-muted-foreground size-4" />
             </button>
           </div>
@@ -957,15 +954,24 @@ function WorkflowCard({
 
       {runState !== null && <RunPill state={runState.state} summary={run} />}
       {crashed && run?.problem && (
-        // Under the card, where it cannot be missed: the step's own error.
+        // Under the card, where it cannot be missed: what went wrong, and where to look at it.
         <div
           role="alert"
-          className="border-destructive/40 bg-destructive/10 absolute inset-x-0 top-full mt-2 rounded-lg border px-2.5 py-1.5 text-xs leading-snug"
+          className="border-destructive/40 bg-card absolute inset-x-0 top-full z-10 mt-2 space-y-2 rounded-xl border p-3 text-sm leading-snug shadow-xl"
         >
-          <span className="text-destructive block font-mono text-xs font-semibold">
-            {run.problem.code}
-          </span>
-          <span className="line-clamp-3">{run.problem.message}</span>
+          <p title={run.problem.code} className="line-clamp-3">
+            {run.problem.message}
+          </p>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              editNode(instance.id);
+            }}
+            className="nodrag nopan bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring h-8 w-full rounded-lg text-sm font-medium outline-none focus-visible:ring-2"
+          >
+            {tWorkflow("stepOpenBroken")}
+          </button>
         </div>
       )}
 

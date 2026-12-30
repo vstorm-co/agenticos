@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { useReviewQueue } from "@/hooks/use-scoring";
 import { ROUTES } from "@/lib/constants";
-import type { PendingDataset } from "@/types/scoring";
+import { busiestDataset } from "@/lib/dataset-review";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import { ListChecks } from "lucide-react";
@@ -19,25 +19,6 @@ const SHOWN = 4;
 
 const OUTCOMES = ["failed", "unscored", "passed"] as const;
 
-/** What the scorers concluded about the scores waiting in one place: the counts that are not zero. */
-function waiting(dataset: PendingDataset): number {
-  return OUTCOMES.reduce((total, outcome) => total + dataset[outcome], 0);
-}
-
-/**
- * The Review tab holding the most of the queue, where "See all" goes - by name
- * between equals, so it does not change with the order the queue answered in.
- * None while the queue is empty.
- */
-function busiestReview(datasets: PendingDataset[]): string | undefined {
-  const busiest = datasets.reduce<PendingDataset | undefined>((best, dataset) => {
-    if (best === undefined) return dataset;
-    const [mine, theirs] = [waiting(dataset), waiting(best)];
-    return mine > theirs || (mine === theirs && dataset.name < best.name) ? dataset : best;
-  }, undefined);
-  return busiest && `${ROUTES.DATASET_DETAIL(busiest.dataset_id)}?tab=review`;
-}
-
 /**
  * Eval results waiting for a person's verdict, across the datasets the reader
  * may see: how many did not pass, could not be scored, or passed and were sent
@@ -47,12 +28,13 @@ export function ReviewQueueWidget({ title, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.review-queue");
   // The card reads the breakdown, not the scores; one row keeps the page small.
   const { datasets, total, isLoading, error, refetch } = useReviewQueue({ limit: 1 });
+  const busiest = busiestDataset(datasets);
 
   return (
     <WidgetFrame
       title={title}
       suffix={total > 0 ? total : null}
-      seeAll={busiestReview(datasets)}
+      seeAll={busiest && `${ROUTES.DATASET_DETAIL(busiest.dataset_id)}?tab=review`}
       options={options}
     >
       {isLoading ? (

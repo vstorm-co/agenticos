@@ -21,6 +21,7 @@ function renderDetailedResult(view: ReactElement) {
 
 const toastError = vi.fn();
 const toastSuccess = vi.fn();
+vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
 vi.mock("sonner", () => ({
   toast: {
     error: (...args: unknown[]) => toastError(...args),
@@ -944,11 +945,7 @@ describe("EvalRunView", () => {
       }),
     };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
-    expect(
-      screen.getByText(
-        "Every first answer is in. Confirming the cases that changed: 1 of 4 reruns in.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(/Confirming the cases that changed: 1 of 4 reruns in/)).toBeVisible();
   });
 
   it("shows the cases that broke at least once when some did not break again", () => {
@@ -1112,7 +1109,7 @@ describe("EvalRunView", () => {
     useAuthStore.setState({ user: { id: "u1" } as User });
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
 
-    expect(screen.getByText(/1 of 4 first answers in/)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveTextContent("25%");
     expect(screen.getByText("The comparison appears when both sides finish.")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Evaluation result" })).toBeVisible();
     expect(screen.queryByText("How the two compare")).toBeNull();
@@ -1457,7 +1454,7 @@ it("does not promise comparisons or reruns while a single version is answering",
     run: evalRun({ status: "running", paired: false, first_done: 2, first_total: 4 }),
   };
   renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
-  expect(screen.getByText("2 of 4 answers in.")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveTextContent("50%");
   expect(screen.queryByText(/The comparison appears/)).not.toBeInTheDocument();
   expect(screen.queryByText(/for confirming reruns/)).not.toBeInTheDocument();
 });

@@ -169,7 +169,7 @@ function footprintsFor(
     // A step just added leads nowhere yet: it is measured with its "Add step" row.
     own: {
       width: NODE_WIDTH,
-      height: cardHeight(added, definition, [], true, endsTheFlow(added, definition, [])),
+      height: cardHeight(added, definition, [], endsTheFlow(added, definition, [])),
     },
   };
 }

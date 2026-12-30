@@ -217,7 +217,17 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await page.goto(`${path}?tab=profile`);
   const field = page.getByRole("textbox", { name: "Organization name", exact: true });
   const edited = `${name} edited`;
+  // The name saves itself once typing stops; refused, it is held as a change to leave with.
+  await page.route(`**/api/orgs/${org.id}`, (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({ status: 409, json: { detail: "Organization changed elsewhere" } })
+      : route.continue(),
+  );
+  const refused = page.waitForResponse(
+    (response) => response.url().endsWith(`/api/orgs/${org.id}`) && response.status() === 409,
+  );
   await field.fill(edited);
+  await refused;
   const nameBounds = await field.boundingBox();
   expect(nameBounds?.width).toBeGreaterThan(200);
   const avatarBounds = await page
@@ -233,11 +243,6 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   const guard = page.getByRole("dialog", { name: "You have unsaved changes" });
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
   await expect(field).toHaveValue(edited);
-  await page.route(`**/api/orgs/${org.id}`, (route) =>
-    route.request().method() === "PATCH"
-      ? route.fulfill({ status: 409, json: { detail: "Organization changed elsewhere" } })
-      : route.continue(),
-  );
   await closeWorkspace();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(guard).toBeHidden();

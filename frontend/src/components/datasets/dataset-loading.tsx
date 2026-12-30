@@ -1,14 +1,13 @@
 "use client";
 
 import { LoadingState } from "@/components/states";
-import { ClipboardCheck, FlaskConical, ListChecks, SearchCheck, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { ListCard, Skeleton, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { ListCard, Skeleton } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-/** Keep the dataset header, workspace tabs and full-height cases surface while metadata loads. */
+/** Keep the dataset header and the full-height cases surface while metadata loads. */
 export function DatasetLoading() {
   const t = useTranslations("datasets");
   const states = useTranslations("states");
@@ -27,33 +26,9 @@ export function DatasetLoading() {
             <Skeleton key={index} className={cn("h-8 rounded-lg max-md:hidden", width)} />
           ))}
         />
-        <Tabs value="cases" className="flex flex-1 flex-col gap-4">
-          <TabsList>
-            <TabsTrigger disabled value="cases">
-              <ListChecks className="size-4" />
-              {t("cases")}
-            </TabsTrigger>
-            <TabsTrigger disabled value="evals">
-              <FlaskConical className="size-4" />
-              {t("workspace.testRuns")}
-            </TabsTrigger>
-            <TabsTrigger disabled value="review">
-              <ClipboardCheck className="size-4" />
-              {t("workspace.reviewAnswers")}
-            </TabsTrigger>
-            <TabsTrigger disabled value="coverage">
-              <SearchCheck className="size-4" />
-              {t("workspace.keyCoverage")}
-            </TabsTrigger>
-            <TabsTrigger disabled value="settings">
-              <Settings2 className="size-4" />
-              {t("settingsTab")}
-            </TabsTrigger>
-          </TabsList>
-          <ListCard fill namedByPage title={t("cases")}>
-            <LoadingState variant="skeleton-table" columns={3} rows={10} />
-          </ListCard>
-        </Tabs>
+        <ListCard fill namedByPage title={t("cases")}>
+          <LoadingState variant="skeleton-table" columns={3} rows={10} />
+        </ListCard>
       </div>
     </div>
   );

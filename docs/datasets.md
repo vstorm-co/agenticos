@@ -15,7 +15,11 @@ imported from a file, taken from a real conversation where somebody rated
 the answer down, or drafted by the case generator and accepted by a person. The last is usually the most useful, because it is a question
 a person actually asked and an answer that actually disappointed them.
 
-**Cases**, **Test runs**, **Review answers**, **Key coverage** and **Settings** are the dataset's tabs, in one row. Cases holds written and generated cases; the next three show what testing found; Settings holds grading, generation and improvement configuration. **Add case** and **Generate cases** stand over the cases; **Import** and **Add from Activity** are in the dataset's **⋯** menu. A case opens in a side panel; Edit opens its form. The table shows where a case came from and its tags only when the dataset's cases differ in them. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
+A dataset opens on its cases, under one header that says how many questions the agent last answered well. When something needs you, it comes first: answers waiting for a review stand over the list of datasets with a **Start** button.
+
+**Test runs**, **Review answers**, **Key coverage**, **Settings** and earlier versions are in the dataset's **⋯** menu, together with **Import** and **Add from Activity**; **Back to cases** returns. While a run answers, the page shows a square per question that turns green or red as it is graded, and below the cases each tested version is a step.
+
+A case opens in a side panel; Edit opens its form. The table shows where a case came from and its tags only when the dataset's cases differ in them. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
 
 **Generate cases** opens its configuration dialog directly from Cases. Starting generation opens the proposals view; cancelling keeps you with the cases. Reference and actual answers support Markdown, with expandable previews for long content. On a wide screen, answer details show them side by side.
 
@@ -449,7 +453,7 @@ scores, and fingerprints its scoring, exactly as before.
 ### Keys no source covers { #key-coverage }
 
 A keys check says which facts a written document must carry; it cannot say
-whether the agent could have known them. The **Key coverage** tab answers that
+whether the agent could have known them. The **Key coverage** view answers that
 for a published agent you choose. The source coverage agent, a system agent,
 reads the labels of the keys in the newest version's keys checks - the first 200
 distinct ones - beside what the agent's published version can reach, and says
@@ -548,7 +552,7 @@ the same way every time. The suggestion reads the criterion's own words and
 calls no model.
 
 Once the cause is fixed, **Score again** on a result that was not graded - or on
-every one in an eval run's group on the Review answers tab - grades the same answer
+every one in an eval run's group in the Review answers view - grades the same answer
 anew, with the configuration it was first graded with (`POST
 /datasets/{id}/scores/rescore`, up to ten scores a request). The agent does not
 run again, and the score keeps its eval run and any decision a person made on
@@ -617,7 +621,7 @@ pass, or every result. A score already decided stays decided. Such a score,
 and one whose decision is undone, goes through the same replacement, so a case
 never waits twice for one agent.
 
-The **Review answers** tab shows every result, including answers already reviewed. Filter by outcome, agent or case tag; review state does not split the list. Each row links to its eval run where permitted. Actions above the table can score its ungraded answers again or withdraw its waiting answers from the queue (`POST /datasets/{id}/scores/review/withdraw`).
+The **Review answers** view shows every result, including answers already reviewed. When you settle the last answer that waited, it says how many were good and offers to fix the rest. Filter by outcome, agent or case tag; review state does not split the list. Each row links to its eval run where permitted. Actions above the table can score its ungraded answers again or withdraw its waiting answers from the queue (`POST /datasets/{id}/scores/review/withdraw`).
 
 Each card shows what the case asked and expected - the question, linked to the
 case, the reference answer, the expected tool calls and the checks - the answer
@@ -633,8 +637,8 @@ the judge on.
 
 The **Waiting for review** dashboard card shows the queue across the datasets
 you can see: how many results did not pass, were not graded or passed, and in
-which datasets, each opening on its Review answers tab. The card is on the dashboard by
-default. Its **See all** opens the Review answers tab of the dataset holding the most.
+which datasets, each opening on its Review answers view. The card is on the dashboard by
+default. Its **See all** opens the Review answers view of the dataset holding the most.
 
 A person's review decision is stored beside the scorers' results and decides the
 outcome. It never changes what the judge said: the judge's grades and reasons

@@ -8289,7 +8289,14 @@
         "day": "{day} : {outcome}",
         "quiet": "aucune exécution",
         "all": "Tout afficher ({count})"
-      }
+      },
+      "timeline": "Chronologie",
+      "timelineMoment": "Moment de l'exécution",
+      "timelineWaited": "attente",
+      "timelineRetried": "nouvelle tentative",
+      "timelineDone": "terminé",
+      "timelineWorking": "en cours",
+      "stepOpenBroken": "Voir cette étape"
     },
     "retention": {
       "organizations": "Organisations",
@@ -12800,7 +12807,7 @@
     "keepRunning": "Laisser « {name} » s’exécuter",
     "nextDays": "Les sept prochains jours",
     "nothingThatDay": "Rien ne s'exécute ce jour-là.",
-    "recentRuns": "Dernières exécutions : {count}, échecs : {failed}"
+    "recentRuns": "{count, plural, one {Dernière exécution} other {# dernières exécutions}}, {failed} en échec"
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -14625,7 +14632,12 @@
     "exprOutput": "Utilisez @ pour la sortie ou saisissez un chemin. Opérateurs disponibles + - * / %.",
     "exprWrapper": "@ désigne le conteneur. Utilisez {root} pour les données liées.",
     "exprUnknown": "Chemin absent des données disponibles",
-    "exprUnavailable": "Impossible de vérifier l’expression."
+    "exprUnavailable": "Impossible de vérifier l’expression.",
+    "wireOtherwise": "sinon",
+    "wireOver": "plus de {value}",
+    "wireAtLeast": "{value} ou plus",
+    "wireUnder": "moins de {value}",
+    "wireAtMost": "{value} ou moins"
   },
   "artifacts": {
     "title": "Apps",
@@ -18702,7 +18714,6 @@
     "improvementSplit": {
       "share": "Part des nouvelles questions mises de côté (%)",
       "shareHint": "La répartition est attribuée une seule fois par question. Ce paramètre concerne les nouvelles questions ; les questions existantes gardent leur part d’une modification et d’une version à l’autre. Améliorer exige au moins cinq questions notables mises de côté.",
-      "counts": "{train} entraînement · {holdout} réservées",
       "train": "Aide à écrire les changements",
       "holdout": "Mises de côté",
       "shareInvalid": "Saisissez un pourcentage de 0 à 100 par pas de 0,1."
@@ -18828,10 +18839,7 @@
     },
     "skillTestSet": "Questions de test de la skill",
     "result": {
-      "correct": "correct",
-      "worse": "Moins bon",
-      "lastRun": "dernière exécution {when}",
-      "runNamed": "Lancer les évaluations sur {name}"
+      "worse": "Moins bon"
     },
     "answer": {
       "said": "Ce que {name} a répondu",
@@ -18842,6 +18850,18 @@
       "previous": "Question précédente",
       "next": "Question suivante",
       "theAgent": "l'agent"
+    },
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
+    "standing": "{agent} répond bien à {passed} questions sur {cases}",
+    "reviewFirst": {
+      "title": "{count, plural, one {# réponse attend votre avis} other {# réponses attendent votre avis}}",
+      "time": "Environ {minutes, plural, one {# minute} other {# minutes}}",
+      "start": "Commencer"
+    },
+    "reviewDone": {
+      "summary": "{good} réponses sur {total} étaient bonnes",
+      "fix": "Corriger {count, plural, one {# question} other {# questions}}",
+      "close": "Fermer"
     }
   },
   "knowledgeGaps": {
@@ -19216,10 +19236,10 @@
       "tooFewInStage": "Cette étape a trop peu de questions mises de côté pour être jugée seule. La vérification juge l’agent sur l’ensemble de ses étapes."
     },
     "live": {
-      "answering": "{done} premières réponses sur {total} reçues. Les cas dont le résultat change sont ensuite réexécutés pour le confirmer.",
       "comparisonLater": "La comparaison apparaît lorsque les deux côtés sont terminés.",
       "confirming": "Toutes les premières réponses sont reçues. Confirmation des cas modifiés : {done} réexécutions sur {total} reçues.",
-      "answeringSingle": "{done} réponses sur {total} reçues."
+      "checking": "Vérifie {count, plural, one {# question} other {# questions}}",
+      "finished": "{count, plural, =0 {Terminé. Toutes les réponses étaient bonnes.} one {Terminé. # question à corriger.} other {Terminé. # questions à corriger.}}"
     },
     "answers": "{cases, plural, =1 {1 cas} other {# cas}} · {first, plural, =1 {1 réponse} other {# réponses}}{reruns, plural, =0 {} =1 { + 1 réexécution de confirmation} other { + # réexécutions de confirmation}}",
     "actions": {
@@ -19231,22 +19251,6 @@
       "showBrokenOnce": "{count, plural, =1 {Afficher le cas qui a cassé au moins une fois} other {Afficher les # cas qui ont cassé au moins une fois}}"
     },
     "group": "{name} · {count, plural, =1 {1 run} other {# runs}}",
-    "trend": {
-      "label": "Taux de réussite par run",
-      "legend": "Chaque point est un run, le plus ancien à gauche ; survolez-en un pour voir ce qui a été exécuté, face à quoi et quand, et cliquez dessus pour ouvrir le run.",
-      "range": "Exécutions affichées",
-      "last": "{count} dernières",
-      "all": "Toutes",
-      "comparedWith": "comparé à {name}",
-      "rate": "Taux de réussite {rate}",
-      "verdict": "{verdict, select, better {Corrige des cas} worse {Casse des cas} mixed {Casse certains cas, en corrige d’autres} no_difference {Aucun changement reproductible} invalid {Non comparable} other {Premier résultat}}",
-      "key": {
-        "worse": "Casse des cas",
-        "better": "Corrige des cas",
-        "mixed": "Mitigé",
-        "draft": "Brouillon"
-      }
-    },
     "chip": {
       "pending": "En attente",
       "first": "Premier résultat",
@@ -19521,7 +19525,6 @@
       "undecidedCount": "{count} indécis"
     },
     "resultTitle": "Résultat de l’évaluation",
-    "trendTitle": "Tendance du taux de réussite",
     "executionFailure": {
       "title": "La configuration demande votre attention",
       "body": "Chaque cas s’est arrêté avec la même erreur. Ces résultats ne mesurent pas la qualité des réponses. Corrigez la configuration, puis relancez l’évaluation.",
@@ -19583,6 +19586,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Voir les réponses"
+    },
+    "startAgain": "Vérifier à nouveau",
+    "steps": {
+      "title": "Version par version"
     }
   },
   "authoring": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "13e545455fab"
+source_sha: "ba4b33af0917"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -22,19 +22,9 @@ Tag auf denselben Provider treffen.
 
 ## In der Konsole { #in-the-console }
 
-Der Tab **Evals** eines Agents zeigt ein kompaktes Diagramm über der Run-Historie, sobald Messergebnisse vorliegen. Das Diagramm bleibt sichtbar. Jede Zeile zeigt verglichene Versionen, Status, Urteil, Modell, Bestehensquote und bestandene Fälle im Verhältnis zur Gesamtzahl. Das Diagramm zeigt die
-Bestehensquote Run für Run, der älteste links, eine Linie pro Dataset, jede mit
-eigener Strichart. Ein Punkt ist rot, wo der Run Fälle verschlechtert hat, grün,
-wo er sie behoben hat, bernsteinfarben, wo beides, und hohl für einen Entwurf; der
-Hover sagt, was lief, wogegen und wann, und ein Klick öffnet den Run.
+Der Tab **Evals** eines Agents beginnt mit **Version für Version** (Version by version), sobald mindestens zwei Versionen gemessen sind: eine Stufe pro Version, so hoch wie ihre Bestehensquote, die neueste ausgefüllt. Die Stufen gehören zum zuletzt getesteten Dataset. Eine mehrfach getestete Version zeigt ihren letzten Run, und die Stufe öffnet ihn. Entwürfe fehlen.
 
-Weniger als drei gemessene Runs sind noch kein Trend, daher zeigt die Seite nur die
-Run-Historie.
-
-Die Achse zeigt Uhrzeiten, wenn die Historie innerhalb eines Tages liegt, auch eines vergangenen. Über mehrere Tage zeigt sie Daten für ältere Runs und Uhrzeiten für heutige, ohne gleiche Beschriftungen zu wiederholen. Der Tooltip enthält das vollständige Startdatum mit Uhrzeit. Ab mehr als 10 Runs zeigt ein
-Schalter über dem Diagramm die letzten 10, die letzten 30 oder alle Runs; er
-öffnet mit den letzten 10, und die Wahl bleibt in der Adresse der Seite, sodass
-Zurück und ein Link sie behalten.
+Darunter nennt jede Zeile der Run-Historie verglichene Versionen, Status, Urteil, Modell, Bestehensquote und bestandene Fälle im Verhältnis zur Gesamtzahl.
 
 Die Tabelle zeigt die Runs mit den neuesten zuerst, jeder mit dem, was gegen was
 getestet wurde, seinem Urteil (Verschlechtert 2, Insgesamt schlechter ·
@@ -110,7 +100,7 @@ verlässt - ein Run nennt deren Zahl als `routed_replacing` - und eine Antwort,
 die älter ist als die wartende, wird nicht gesendet. Die Antwort eines anderen
 Agents auf den Fall wartet daneben.
 
-Im Tab **Testläufe** zeigt ein Dataset alle gemessenen Agents in einem gemeinsamen Diagramm und einer Run-Tabelle. **Evals starten** öffnet den Dialog auf diesem Dataset und fragt nach dem Agent. Wenn alle Antworten mit demselben Konfigurationsfehler scheitern, steht **Start fehlgeschlagen** statt einer Bestehensquote; solche Runs fehlen im Qualitätsverlauf.
+Die Ansicht **Testläufe** eines Datasets, in seinem Menü **⋯**, zeigt alle gemessenen Agents: die Versionen des zuletzt getesteten als Stufen, darunter die Run-Tabelle. **Evals starten** öffnet den Dialog auf diesem Dataset und fragt nach dem Agent. Wenn alle Antworten mit demselben Konfigurationsfehler scheitern, steht **Start fehlgeschlagen** statt einer Bestehensquote; solche Runs bekommen keine Stufe.
 
 Die Karte **Eval-Runs** (Eval runs) im Dashboard listet die neuesten Runs der
 Organisation mit ihrem Agent und ihrem Urteil. Die Fälle eines Evals und die

@@ -8584,7 +8584,14 @@
         "day": "{day}: {outcome}",
         "quiet": "không có lần chạy",
         "all": "Hiện tất cả ({count})"
-      }
+      },
+      "timeline": "Dòng thời gian",
+      "timelineMoment": "Thời điểm của lần chạy",
+      "timelineWaited": "đang chờ",
+      "timelineRetried": "đã thử lại",
+      "timelineDone": "đã xong",
+      "timelineWorking": "đang chạy",
+      "stepOpenBroken": "Xem bước này"
     },
     "retention": {
       "organizations": "Tổ chức",
@@ -13364,7 +13371,7 @@
     "keepRunning": "Tiếp tục chạy “{name}”",
     "nextDays": "Bảy ngày tới",
     "nothingThatDay": "Không có gì chạy vào ngày đó.",
-    "recentRuns": "Lần chạy gần nhất: {count}, thất bại: {failed}"
+    "recentRuns": "{count, plural, other {# lần chạy gần nhất}}, {failed} thất bại"
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",
@@ -15287,7 +15294,12 @@
     "exprOutput": "Dùng @ cho đầu ra hoặc nhập đường dẫn. Có thể dùng + - * / %.",
     "exprWrapper": "@ chỉ toàn bộ đối tượng. Dùng {root} cho dữ liệu đã liên kết.",
     "exprUnknown": "Không tìm thấy đường dẫn trong dữ liệu hiện có",
-    "exprUnavailable": "Không thể kiểm tra biểu thức."
+    "exprUnavailable": "Không thể kiểm tra biểu thức.",
+    "wireOtherwise": "ngược lại",
+    "wireOver": "trên {value}",
+    "wireAtLeast": "từ {value} trở lên",
+    "wireUnder": "dưới {value}",
+    "wireAtMost": "tối đa {value}"
   },
   "artifacts": {
     "title": "Ứng dụng",
@@ -20106,7 +20118,6 @@
     "improvementSplit": {
       "share": "Tỷ lệ câu hỏi mới được để riêng (%)",
       "shareHint": "Việc phân chia được gán một lần cho mỗi câu hỏi. Cài đặt này áp dụng cho câu hỏi mới; các câu hỏi hiện có giữ nguyên phần của chúng khi sửa và qua các phiên bản. Improve cần ít nhất năm câu hỏi chấm được được để riêng.",
-      "counts": "{train} huấn luyện · {holdout} giữ riêng",
       "train": "Giúp viết các thay đổi",
       "holdout": "Để riêng",
       "shareInvalid": "Nhập phần trăm từ 0 đến 100, bước 0,1."
@@ -20285,10 +20296,7 @@
     },
     "skillTestSet": "Câu hỏi kiểm thử của skill",
     "result": {
-      "correct": "đúng",
-      "worse": "Kém hơn",
-      "lastRun": "chạy lần cuối {when}",
-      "runNamed": "Chạy đánh giá trên {name}"
+      "worse": "Kém hơn"
     },
     "answer": {
       "said": "{name} đã trả lời",
@@ -20299,6 +20307,18 @@
       "previous": "Câu hỏi trước",
       "next": "Câu hỏi tiếp theo",
       "theAgent": "agent"
+    },
+    "questionCount": "{count, plural, other {# câu hỏi}}",
+    "standing": "{agent} trả lời tốt {passed} trên {cases} câu hỏi",
+    "reviewFirst": {
+      "title": "{count, plural, other {# câu trả lời đang chờ bạn xem xét}}",
+      "time": "Khoảng {minutes, plural, other {# phút}}",
+      "start": "Bắt đầu"
+    },
+    "reviewDone": {
+      "summary": "{good} trên {total} câu trả lời là tốt",
+      "fix": "Sửa {count, plural, other {# câu hỏi}}",
+      "close": "Đóng"
     }
   },
   "knowledgeGaps": {
@@ -20694,10 +20714,10 @@
       "tooFewInStage": "Giai đoạn này có quá ít câu hỏi giữ riêng để tự đánh giá. Việc kiểm tra sẽ đánh giá agent trên tất cả các giai đoạn cùng nhau."
     },
     "live": {
-      "answering": "Đã nhận {done} trên {total} câu trả lời đầu tiên. Sau đó các trường hợp có kết quả thay đổi sẽ được chạy lại để xác nhận.",
       "comparisonLater": "Kết quả so sánh sẽ xuất hiện khi cả hai phía hoàn tất.",
       "confirming": "Đã có mọi câu trả lời đầu tiên. Đang xác nhận các trường hợp đã thay đổi: đã chạy lại {done} trên {total}.",
-      "answeringSingle": "Đã nhận {done} trên {total} câu trả lời."
+      "checking": "Đang kiểm tra {count, plural, other {# câu hỏi}}",
+      "finished": "{count, plural, =0 {Đã xong. Mọi câu trả lời đều tốt.} other {Đã xong. # câu hỏi cần sửa.}}"
     },
     "answers": "{cases, plural, =1 {1 trường hợp} other {# trường hợp}} · {first, plural, =1 {1 câu trả lời} other {# câu trả lời}}{reruns, plural, =0 {} =1 { + 1 run lại xác nhận} other { + # run lại xác nhận}}",
     "actions": {
@@ -20709,22 +20729,6 @@
       "showBrokenOnce": "{count, plural, =1 {Hiện trường hợp bị hỏng ít nhất một lần} other {Hiện # trường hợp bị hỏng ít nhất một lần}}"
     },
     "group": "{name} · {count, plural, =1 {1 run} other {# run}}",
-    "trend": {
-      "label": "Tỷ lệ đạt theo run",
-      "legend": "Mỗi điểm là một run, cũ nhất ở bên trái; di chuột lên một điểm để xem đã chạy gì, so với gì và khi nào, rồi nhấp để mở run đó.",
-      "range": "Các run hiển thị",
-      "last": "{count} cuối cùng",
-      "all": "Tất cả",
-      "comparedWith": "so với {name}",
-      "rate": "Tỷ lệ đạt {rate}",
-      "verdict": "{verdict, select, better {Sửa được trường hợp} worse {Làm hỏng trường hợp} mixed {Làm hỏng một số trường hợp, sửa được số khác} no_difference {Không có thay đổi lặp lại được} invalid {Không thể so sánh} other {Kết quả đầu tiên}}",
-      "key": {
-        "worse": "Làm hỏng trường hợp",
-        "better": "Sửa được trường hợp",
-        "mixed": "Hỗn hợp",
-        "draft": "Bản nháp"
-      }
-    },
     "chip": {
       "pending": "Đang chờ",
       "first": "Kết quả đầu tiên",
@@ -20999,7 +21003,6 @@
       "undecidedCount": "{count} chưa quyết định"
     },
     "resultTitle": "Kết quả đánh giá",
-    "trendTitle": "Xu hướng tỷ lệ đạt",
     "executionFailure": {
       "title": "Thiết lập cần được chú ý",
       "body": "Mọi trường hợp đều dừng với cùng một lỗi. Các kết quả này không đo chất lượng câu trả lời. Hãy sửa thiết lập rồi chạy lại đánh giá.",
@@ -21061,6 +21064,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Xem câu trả lời"
+    },
+    "startAgain": "Kiểm tra lại",
+    "steps": {
+      "title": "Theo từng phiên bản"
     }
   },
   "authoring": {

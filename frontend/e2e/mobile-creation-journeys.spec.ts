@@ -439,6 +439,9 @@ test("phone dropped context files remain queued after Stay and save in order", a
     for (const name of names)
       await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
   } finally {
-    for (const id of ids) expect((await page.request.delete(`/api/context/${id}`)).ok()).toBe(true);
+    for (const id of ids) {
+      const removed = await page.request.delete(`/api/context/${id}`);
+      expect(removed.ok(), `${removed.status()} ${await removed.text()}`).toBe(true);
+    }
   }
 });

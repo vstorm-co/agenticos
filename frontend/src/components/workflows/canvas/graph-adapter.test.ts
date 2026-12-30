@@ -140,7 +140,10 @@ describe("graph-adapter", () => {
 
   it("classifies an edge as error, branch or data", () => {
     expect(edgeVariant(ERROR_PORT_ID, ACTION)).toEqual({ variant: "error", label: null });
-    expect(edgeVariant("then", CONTROL)).toEqual({ variant: "branch", label: "Then" });
+    expect(edgeVariant("then", CONTROL)).toEqual({
+      variant: "branch",
+      label: "Then",
+    });
     // A control output the definition does not list still labels with the port id.
     expect(edgeVariant("missing", CONTROL)).toEqual({ variant: "branch", label: "missing" });
     expect(edgeVariant("out", ACTION)).toEqual({ variant: "data", label: null });
@@ -178,9 +181,9 @@ describe("graph-adapter", () => {
     const byNode = definitionsByNode(graph, catalog);
     const flow = toFlowEdges(graph, byNode);
     expect(flow[0]).toMatchObject({ id: "e1", type: "workflow", data: { variant: "data" } });
-    expect(flow[1]?.data).toEqual({ variant: "branch", label: "Then" });
+    expect(flow[1]?.data).toEqual({ variant: "branch", label: "Then", editable: false });
     // An edge from an unknown-definition node is a plain data edge.
-    expect(flow[2]?.data).toEqual({ variant: "data", label: null });
+    expect(flow[2]?.data).toEqual({ variant: "data", label: null, editable: false });
   });
 
   it("flags the selected nodes and edges, and none by default", () => {
@@ -201,6 +204,7 @@ describe("graph-adapter", () => {
 
     expect(toFlowNodes(graph, byNode, false).map((node) => node.selected)).toEqual([false, false]);
     expect(toFlowEdges(graph, byNode).map((edge) => edge.selected)).toEqual([false]);
+    expect(toFlowEdges(graph, byNode, new Set(), false)[0]?.data?.editable).toBe(true);
 
     expect(toFlowNodes(graph, byNode, false, new Set(["b"])).map((node) => node.selected)).toEqual([
       false,

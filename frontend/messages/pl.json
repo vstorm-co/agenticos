@@ -6317,7 +6317,14 @@
         "day": "{day}: {outcome}",
         "quiet": "brak uruchomień",
         "all": "Pokaż wszystkie ({count})"
-      }
+      },
+      "timeline": "Przebieg w czasie",
+      "timelineMoment": "Moment przebiegu",
+      "timelineWaited": "czekanie",
+      "timelineRetried": "ponowiony",
+      "timelineDone": "gotowe",
+      "timelineWorking": "pracuje",
+      "stepOpenBroken": "Zobacz ten krok"
     },
     "adminApns": {
       "title": "Powiadomienia na iPhone'a",
@@ -11909,7 +11916,7 @@
     "keepRunning": "Uruchamiaj „{name}”",
     "nextDays": "Najbliższe siedem dni",
     "nothingThatDay": "Tego dnia nic się nie uruchamia.",
-    "recentRuns": "Ostatnie uruchomienia: {count}, nieudane: {failed}"
+    "recentRuns": "{count, plural, one {Ostatnie uruchomienie} few {Ostatnie # uruchomienia} other {Ostatnie # uruchomień}}, nieudane: {failed}"
   },
   "portals": {
     "backToServices": "Wróć do usług",
@@ -16183,7 +16190,12 @@
     "exprOutput": "Wpisz @ dla całego wyniku lub podaj ścieżkę. Możesz użyć + - * / %.",
     "exprWrapper": "@ oznacza cały obiekt wejściowy. Użyj {root}, aby odczytać powiązane dane.",
     "exprUnknown": "Nie znaleziono ścieżki w dostępnych danych",
-    "exprUnavailable": "Nie udało się sprawdzić wyrażenia."
+    "exprUnavailable": "Nie udało się sprawdzić wyrażenia.",
+    "wireOtherwise": "w pozostałych",
+    "wireOver": "powyżej {value}",
+    "wireAtLeast": "{value} lub więcej",
+    "wireUnder": "poniżej {value}",
+    "wireAtMost": "{value} lub mniej"
   },
   "artifacts": {
     "title": "Aplikacje",
@@ -19874,7 +19886,6 @@
     "improvementSplit": {
       "share": "Udział nowych pytań odkładanych do sprawdzenia (%)",
       "shareHint": "Podział jest przypisywany raz na pytanie. Ustawienie dotyczy nowych pytań; istniejące zachowują część po edycjach i między wersjami. Poprawianie wymaga co najmniej pięciu odłożonych pytań, które da się ocenić.",
-      "counts": "Treningowe: {train} · Kontrolne: {holdout}",
       "train": "Pomaga pisać zmiany",
       "holdout": "Odłożone",
       "shareInvalid": "Wpisz procent od 0 do 100 z dokładnością do 0,1."
@@ -20053,10 +20064,7 @@
     },
     "skillTestSet": "Pytania testowe skilla",
     "result": {
-      "correct": "poprawnych",
-      "worse": "Gorzej",
-      "lastRun": "ostatni test {when}",
-      "runNamed": "Uruchom ewaluację na zbiorze {name}"
+      "worse": "Gorzej"
     },
     "answer": {
       "said": "{name}: odpowiedź",
@@ -20067,6 +20075,18 @@
       "previous": "Poprzednie pytanie",
       "next": "Następne pytanie",
       "theAgent": "Agent"
+    },
+    "questionCount": "{count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
+    "standing": "{agent} odpowiada dobrze na {passed} z {cases} pytań",
+    "reviewFirst": {
+      "title": "{count, plural, one {# odpowiedź czeka na ocenę} few {# odpowiedzi czekają na ocenę} other {# odpowiedzi czeka na ocenę}}",
+      "time": "Zajmie około {minutes, plural, one {# minuty} other {# minut}}",
+      "start": "Zacznij"
+    },
+    "reviewDone": {
+      "summary": "{good} z {total} odpowiedzi było dobrych",
+      "fix": "Popraw {count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
+      "close": "Zamknij"
     }
   },
   "knowledgeGaps": {
@@ -20462,10 +20482,10 @@
       "tooFewInStage": "Ten etap ma za mało pytań kontrolnych, żeby ocenić go osobno. Sprawdzenie ocenia agenta na wszystkich jego etapach razem."
     },
     "live": {
-      "answering": "Gotowe {done} z {total} pierwszych odpowiedzi. Przypadki, których wynik się zmieni, zostaną potem powtórzone, żeby to potwierdzić.",
       "comparisonLater": "Porównanie pojawi się, gdy obie strony skończą.",
       "confirming": "Wszystkie pierwsze odpowiedzi są już gotowe. Potwierdzam przypadki, które się zmieniły: {done} z {total} powtórek gotowe.",
-      "answeringSingle": "Gotowe {done} z {total} odpowiedzi."
+      "checking": "Sprawdza {count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
+      "finished": "{count, plural, =0 {Gotowe. Wszystkie odpowiedzi były dobre.} one {Gotowe. # pytanie do poprawy.} few {Gotowe. # pytania do poprawy.} other {Gotowe. # pytań do poprawy.}}"
     },
     "answers": "{cases, plural, one {# przypadek} few {# przypadki} many {# przypadków} other {# przypadku}} · {first, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}{reruns, plural, =0 {} one { + # powtórka potwierdzająca} few { + # powtórki potwierdzające} many { + # powtórek potwierdzających} other { + # powtórki potwierdzającej}}",
     "actions": {
@@ -20477,22 +20497,6 @@
       "showBrokenOnce": "{count, plural, one {Pokaż przypadek, który zepsuł się przynajmniej raz} few {Pokaż # przypadki, które zepsuły się przynajmniej raz} many {Pokaż # przypadków, które zepsuły się przynajmniej raz} other {Pokaż # przypadku, które zepsuły się przynajmniej raz}}"
     },
     "group": "{name} · {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}",
-    "trend": {
-      "label": "Odsetek zaliczeń według runów",
-      "legend": "Każdy punkt to run, najstarszy po lewej; najedź na punkt, żeby zobaczyć, co uruchomiono, z czym porównano i kiedy, a kliknij, żeby otworzyć run.",
-      "range": "Pokazane runy",
-      "last": "Ostatnie {count}",
-      "all": "Wszystkie",
-      "comparedWith": "porównany z {name}",
-      "rate": "Odsetek zaliczeń {rate}",
-      "verdict": "{verdict, select, better {Naprawia przypadki} worse {Psuje przypadki} mixed {Część przypadków psuje, część naprawia} no_difference {Brak powtarzalnej zmiany} invalid {Nieporównywalne} other {Pierwszy wynik}}",
-      "key": {
-        "worse": "Psuje przypadki",
-        "better": "Naprawia przypadki",
-        "mixed": "Mieszany",
-        "draft": "Wersja robocza"
-      }
-    },
     "chip": {
       "pending": "W toku",
       "first": "Pierwszy wynik",
@@ -20767,7 +20771,6 @@
       "undecidedCount": "Bez rozstrzygnięcia: {count}"
     },
     "resultTitle": "Wynik ewaluacji",
-    "trendTitle": "Trend wyników",
     "executionFailure": {
       "title": "Konfiguracja wymaga poprawy",
       "body": "Każdy przypadek zatrzymał się z tym samym błędem. Te wyniki nie mierzą jakości odpowiedzi. Popraw konfigurację i uruchom ewaluację ponownie.",
@@ -20829,6 +20832,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Zobacz odpowiedzi"
+    },
+    "startAgain": "Sprawdź ponownie",
+    "steps": {
+      "title": "Wersja po wersji"
     }
   },
   "authoring": {

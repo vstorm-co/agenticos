@@ -164,15 +164,14 @@ describe("generated cases on the dataset page", () => {
     search.current = "generated";
     answer(DATASET);
     await mount();
-    expect(await screen.findByRole("tab", { name: "Cases", selected: true })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Cases" })).toBeInTheDocument();
     search.current = null;
   });
 
   it("configures helpers on the dataset without fetching catalog generators", async () => {
     answer({ ...DATASET, can_edit: true });
     await mount();
-    expect(await screen.findByRole("tab", { name: "Settings" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Generate cases" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Generate cases" }));
     expect(screen.queryByRole("link", { name: "Edit the generator's instructions" })).toBeNull();
     expect(get.mock.calls.some(([, o]) => o?.params?.kind === "generator")).toBe(false);
   });

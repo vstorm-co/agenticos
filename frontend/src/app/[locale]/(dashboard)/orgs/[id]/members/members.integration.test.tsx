@@ -157,6 +157,8 @@ function serve(
         ...permissionsOf(role),
         permissions: [...permissionsOf(role).permissions, ...extraPermissions],
       });
+    if (url.startsWith("/spend"))
+      return Promise.resolve({ from_date: "2026-08-01T00:00:00Z", to_date: null, by_day: [] });
     if (url === "/system-agents")
       return Promise.resolve({
         items: [

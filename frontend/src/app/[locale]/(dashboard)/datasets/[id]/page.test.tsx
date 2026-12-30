@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 import { datasetFixture } from "@/test-utils/datasets";
+import { arm, evalRun } from "@/test-utils/eval-runs";
 import { DEFAULT_SCORING } from "@/lib/scoring";
 import DatasetPage from "./page";
 
@@ -28,6 +29,8 @@ const state = vi.hoisted(() => ({
   runsView: true,
   agentsRun: true,
   findTwin: vi.fn(),
+  runs: [] as unknown[],
+  versions: [] as unknown[],
 }));
 vi.mock("@/hooks/use-agents", async (original) => ({
   ...(await original<typeof import("@/hooks/use-agents")>()),
@@ -45,6 +48,12 @@ vi.mock("next/navigation", async (original) => ({
     }),
   usePathname: () => "/datasets/d1",
 }));
+vi.mock("@/hooks/use-eval-runs", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-eval-runs")>()),
+  useDatasetEvalRuns: () => ({ runs: state.runs }),
+  useEvalCases: () => ({ cases: [] }),
+}));
+vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
 vi.mock("@/hooks/use-latest-answers", () => ({ useLatestAnswers: () => new Map() }));
 vi.mock("@/hooks/use-datasets", () => ({
   useDataset: () => ({
@@ -65,7 +74,7 @@ vi.mock("@/hooks/use-datasets", () => ({
     update: { mutateAsync: vi.fn(), isPending: false },
     remove: { mutateAsync: state.remove, isPending: false },
   }),
-  useDatasetVersions: () => ({ versions: [], isLoading: false }),
+  useDatasetVersions: () => ({ versions: state.versions, isLoading: false }),
   useDatasetCase: () => ({
     kase: state.linkedCase,
     isLoading: false,
@@ -142,6 +151,12 @@ const CASE = {
   created_at: "2026-10-13T00:00:00Z",
 };
 
+/** Opens one of the dataset's other views, or does one of its rarer actions. */
+async function choose(item: string) {
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+}
+
 const PARAMS = Promise.resolve({ id: "d1" });
 
 function page() {
@@ -181,13 +196,10 @@ describe("the dataset page", () => {
     state.remove.mockReset();
   });
 
-  it("reserves the dataset header, tabs and cases surface before metadata resolves", async () => {
+  it("reserves the dataset header and the cases surface before metadata resolves", async () => {
     state.metadataLoading = true;
     const refresh = await mount();
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByText("Cases", { selector: "button" })).toBeInTheDocument();
-    expect(screen.getByText("Review answers", { selector: "button" })).toBeInTheDocument();
-    expect(screen.getByText("Settings", { selector: "button" })).toBeInTheDocument();
     state.metadataLoading = false;
     await refresh();
     expect(screen.getByRole("heading", { name: "refunds" })).toBeVisible();
@@ -242,11 +254,6 @@ describe("the dataset page", () => {
     refresh();
     expect(state.skips.at(-1)).toBe(0);
   });
-
-  async function choose(item: string) {
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
-  }
 
   it("offers the first case from the empty list to somebody who may add one", async () => {
     await mount();
@@ -318,10 +325,10 @@ describe("the dataset page", () => {
     expect(state.remove).toHaveBeenCalled();
   });
 
-  it("keeps the tab in the address, so Back to the dataset opens it again", async () => {
+  it("keeps the view in the address, so Back to the dataset opens it again", async () => {
     window.history.replaceState({}, "", "/datasets/d1");
     await mount();
-    await userEvent.click(screen.getByRole("tab", { name: /Settings/ }));
+    await choose("Settings");
     expect(new URL(window.location.href).searchParams.get("tab")).toBe("settings");
   });
 
@@ -418,13 +425,16 @@ describe("the dataset page", () => {
     expect(state.retryCase).toHaveBeenCalled();
   });
 
-  it("marks the Grading tab while a change there is unsaved", async () => {
+  it("marks Settings in the menu while a change there is unsaved", async () => {
     state.tab = "grading";
     await mount();
-    expect(screen.queryByRole("img", { name: "Unsaved" })).toBeNull();
-
     await userEvent.click(screen.getByRole("button", { name: "grading" }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
 
+    expect(await screen.findByRole("menuitem", { name: /Settings/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.getByRole("img", { name: "Unsaved" })).toBeInTheDocument();
   });
 
@@ -438,7 +448,10 @@ describe("the dataset page", () => {
   it("shows no eval runs to who may not read runs, and leaves the start to its button", async () => {
     state.runsView = false;
     await mount();
-    expect(screen.queryByRole("tab", { name: "Evals" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Key coverage" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Test runs" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     // The button says why it is disabled, or hides itself; the page does not decide.
     expect(screen.getByRole("button", { name: "run evals" })).toBeInTheDocument();
   });
@@ -447,60 +460,45 @@ describe("the dataset page", () => {
     state.runsView = false;
     state.tab = "evals";
     await mount();
-    expect(screen.getByRole("tab", { name: "Cases" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Cases" })).toBeVisible();
+  });
+});
+
+describe("the views of a dataset", () => {
+  beforeEach(() => {
+    state.runsView = true;
   });
 
-  it("opens the tab the address names, in reading order", async () => {
+  it.each([
+    ["generated", "Cases"],
+    ["grading", "Settings"],
+    ["evals", "Test runs"],
+    ["review", "Review answers"],
+    ["coverage", "Key coverage"],
+  ])("keeps the %s deep link inside %s", async (route, section) => {
+    state.tab = route;
+    await mount();
+    expect(screen.getByRole("region", { name: section })).toBeVisible();
+  });
+
+  it("opens each view in place of the questions, and goes back to them", async () => {
     state.tab = "review";
     await mount();
-    expect(screen.getByText("review")).toBeInTheDocument();
-    expect(screen.queryByText("Your dataset, step by step")).toBeNull();
-    expect(
-      within(screen.getByRole("tablist", { name: "refunds" }))
-        .getAllByRole("tab")
-        .map((tab) => tab.textContent),
-    ).toEqual(["Cases", "Test runs", "Review answers", "Key coverage", "Settings"]);
+    expect(screen.getByText("review")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Cases" })).toBeNull();
+    await choose("Test runs");
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("evals");
+    await userEvent.click(screen.getByRole("button", { name: "Back to cases" }));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBeNull();
   });
-});
 
-it.each([
-  ["generated", "Cases"],
-  ["grading", "Settings"],
-  ["evals", "Test runs"],
-  ["review", "Review answers"],
-  ["coverage", "Key coverage"],
-])("keeps the %s deep link inside %s", async (route, section) => {
-  state.tab = route;
-  await mount();
-  expect(screen.getByRole("tab", { name: section })).toHaveAttribute("aria-selected", "true");
-});
-
-it("offers run history and answer review as tabs of their own", async () => {
-  state.tab = "review";
-  await mount();
-  expect(screen.getByRole("tab", { name: "Review answers" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  expect(screen.getByText("review")).toBeVisible();
-  await userEvent.click(screen.getByRole("tab", { name: "Test runs" }));
-  expect(new URL(window.location.href).searchParams.get("tab")).toBe("evals");
-});
-
-it("offers key coverage to a reader who may not read runs too", async () => {
-  state.runsView = false;
-  state.tab = "review";
-  await mount();
-  expect(screen.queryByRole("tab", { name: "Test runs" })).toBeNull();
-
-  await userEvent.click(screen.getByRole("tab", { name: "Key coverage" }));
-
-  expect(new URL(window.location.href).searchParams.get("tab")).toBe("coverage");
-  expect(screen.getByText("coverage of d1")).toBeVisible();
-  expect(screen.getByRole("tab", { name: "Key coverage" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  it("offers key coverage to a reader who may not read runs too", async () => {
+    state.runsView = false;
+    state.tab = "review";
+    await mount();
+    await choose("Key coverage");
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("coverage");
+  });
 });
 
 it.each([403, 404])("shows a no-access view for an unreadable dataset (%s)", async (status) => {
@@ -524,30 +522,64 @@ it("offers recovery for a failed dataset read", async () => {
   expect(state.retryDataset).toHaveBeenCalledOnce();
 });
 
-it("names each panel for its tab and moves between tabs by keyboard", async () => {
-  state.datasetError = null;
-  state.runsView = true;
-  state.tab = "review";
-  await mount();
-  const list = screen.getByRole("tablist", { name: "refunds" });
-  const selected = within(list).getByRole("tab", { name: "Review answers" });
-  expect(selected).toHaveAttribute("aria-selected", "true");
-  const panelId = selected.getAttribute("aria-controls");
-  if (!panelId) throw new Error("The tab must name its panel");
-  expect(document.getElementById(panelId)).toHaveAttribute("role", "tabpanel");
-  expect(document.getElementById(panelId)).toHaveTextContent("review");
-  selected.focus();
-  await userEvent.keyboard("{ArrowRight}");
-  expect(within(list).getByRole("tab", { name: "Key coverage" })).toHaveFocus();
-});
-
 it("lets dataset settings use the full width of the workspace", async () => {
   state.datasetError = null;
   state.tab = "settings";
   await mount();
-  const panelId = screen.getByRole("tab", { name: "Settings" }).getAttribute("aria-controls");
-  if (!panelId) throw new Error("The tab must name its panel");
-  const panel = document.getElementById(panelId);
-  expect(panel).toHaveClass("w-full", "min-w-0");
-  expect(panel).not.toHaveClass("max-w-5xl");
+  expect(screen.getByRole("region", { name: "Settings" })).toHaveClass("w-full", "min-w-0");
+});
+
+describe("what testing found", () => {
+  beforeEach(() => {
+    state.datasetError = null;
+    state.runsView = true;
+    state.tab = null;
+    state.cases = [CASE];
+    state.total = 1;
+    state.runs = [];
+    state.versions = [];
+  });
+
+  it("leads with the last result, and shows each version as a step", async () => {
+    state.runs = [
+      evalRun(),
+      evalRun({
+        id: "run-0",
+        created_at: "2026-10-12T10:00:00Z",
+        arms: [arm({ version_number: 6 })],
+      }),
+    ];
+    await mount();
+    expect(screen.getByText("An agent you cannot see answers 3 of 4 questions well")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Version by version" })).toBeVisible();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("follows a run as it answers, and says how it came out once it ends", async () => {
+    state.runs = [evalRun({ status: "running", first_done: 1 })];
+    const refresh = await mount();
+    expect(screen.getByRole("progressbar")).toHaveTextContent("25%");
+    expect(screen.getByText("Checking 4 questions")).toBeVisible();
+    state.runs = [evalRun()];
+    refresh();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("link", { name: "Done. 1 question to fix." })).toHaveAttribute(
+      "href",
+      "/agents/agent-1/evals/run-1",
+    );
+    state.runs = [evalRun({ status: "cancelled" })];
+    refresh();
+    expect(screen.queryByText(/^Done/)).toBeNull();
+  });
+
+  it("brings the versions out only when they are asked for", async () => {
+    state.versions = [
+      { id: "v3", number: 3, change: "edit", changed_cases: 1 },
+      { id: "v2", number: 2, change: "add", changed_cases: 1 },
+    ];
+    await mount();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
+    await choose("Version");
+    expect(screen.getByRole("combobox", { name: "Version" })).toBeInTheDocument();
+  });
 });

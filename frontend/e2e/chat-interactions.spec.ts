@@ -774,7 +774,8 @@ test("switches between live Apps in the same workspace on desktop and phone", as
   const conversationId = idFrom(await created.json());
   try {
     const { send } = await openQuestionConversation(page, conversationId);
-    await expect(page.getByText(/^History fixture 6\./)).toBeVisible();
+    // The rail beside the chat holds the same question, unseen until pointed at.
+    await expect(page.getByText(/^History fixture 6\./).last()).toBeVisible();
     send("model_request_start", {});
     const start = (index: number, title: string, text: string) =>
       send("part_start", {

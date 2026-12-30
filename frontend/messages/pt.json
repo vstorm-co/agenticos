@@ -8468,7 +8468,14 @@
         "day": "{day}: {outcome}",
         "quiet": "sem execuções",
         "all": "Mostrar todos ({count})"
-      }
+      },
+      "timeline": "Linha do tempo",
+      "timelineMoment": "Momento da execução",
+      "timelineWaited": "em espera",
+      "timelineRetried": "tentado de novo",
+      "timelineDone": "concluído",
+      "timelineWorking": "a trabalhar",
+      "stepOpenBroken": "Ver este passo"
     },
     "retention": {
       "organizations": "Organizações",
@@ -13248,7 +13255,7 @@
     "keepRunning": "Manter “{name}” em execução",
     "nextDays": "Os próximos sete dias",
     "nothingThatDay": "Nada é executado nesse dia.",
-    "recentRuns": "Últimas execuções: {count}, falhadas: {failed}"
+    "recentRuns": "{count, plural, one {Última execução} other {Últimas # execuções}}, {failed} com falha"
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -15172,7 +15179,12 @@
     "exprOutput": "Use @ para a saída ou insira um caminho. Pode usar + - * / %.",
     "exprWrapper": "@ indica o objeto inteiro. Use {root} para os dados vinculados.",
     "exprUnknown": "Caminho ausente nos dados disponíveis",
-    "exprUnavailable": "Não foi possível verificar a expressão."
+    "exprUnavailable": "Não foi possível verificar a expressão.",
+    "wireOtherwise": "caso contrário",
+    "wireOver": "acima de {value}",
+    "wireAtLeast": "{value} ou mais",
+    "wireUnder": "abaixo de {value}",
+    "wireAtMost": "{value} ou menos"
   },
   "artifacts": {
     "title": "Aplicativos",
@@ -19991,7 +20003,6 @@
     "improvementSplit": {
       "share": "Porcentagem de novas perguntas reservadas (%)",
       "shareHint": "A divisão é atribuída uma vez por pergunta. Esta configuração afeta novas perguntas; as perguntas existentes mantêm sua parte entre edições e versões. A melhoria precisa de pelo menos cinco perguntas avaliáveis reservadas.",
-      "counts": "{train} de treino · {holdout} de reserva",
       "train": "Ajuda a escrever as mudanças",
       "holdout": "Reservadas",
       "shareInvalid": "Insira uma porcentagem de 0 a 100, em incrementos de 0,1."
@@ -20170,10 +20181,7 @@
     },
     "skillTestSet": "Perguntas de teste da skill",
     "result": {
-      "correct": "corretas",
-      "worse": "Pior",
-      "lastRun": "última execução {when}",
-      "runNamed": "Executar avaliações em {name}"
+      "worse": "Pior"
     },
     "answer": {
       "said": "O que {name} respondeu",
@@ -20184,6 +20192,18 @@
       "previous": "Pergunta anterior",
       "next": "Próxima pergunta",
       "theAgent": "o agente"
+    },
+    "questionCount": "{count, plural, one {# pergunta} other {# perguntas}}",
+    "standing": "{agent} responde bem a {passed} de {cases} perguntas",
+    "reviewFirst": {
+      "title": "{count, plural, one {# resposta aguarda a sua revisão} other {# respostas aguardam a sua revisão}}",
+      "time": "Cerca de {minutes, plural, one {# minuto} other {# minutos}}",
+      "start": "Começar"
+    },
+    "reviewDone": {
+      "summary": "{good} de {total} respostas estavam boas",
+      "fix": "Corrigir {count, plural, one {# pergunta} other {# perguntas}}",
+      "close": "Fechar"
     }
   },
   "knowledgeGaps": {
@@ -20579,10 +20599,10 @@
       "tooFewInStage": "Esta etapa tem poucas perguntas reservadas para julgar sozinha. A verificação julga o agente em todas as suas etapas juntas."
     },
     "live": {
-      "answering": "{done} de {total} primeiras respostas recebidas. Os casos cujo resultado muda são então executados de novo para confirmar.",
       "comparisonLater": "A comparação aparece quando os dois lados terminarem.",
       "confirming": "Todas as primeiras respostas chegaram. Confirmando os casos que mudaram: {done} de {total} reexecuções concluídas.",
-      "answeringSingle": "{done} de {total} respostas recebidas."
+      "checking": "A verificar {count, plural, one {# pergunta} other {# perguntas}}",
+      "finished": "{count, plural, =0 {Concluído. Todas as respostas estavam boas.} one {Concluído. # pergunta a corrigir.} other {Concluído. # perguntas a corrigir.}}"
     },
     "answers": "{cases, plural, =1 {1 caso} other {# casos}} · {first, plural, =1 {1 resposta} other {# respostas}}{reruns, plural, =0 {} =1 { + 1 reexecução de confirmação} other { + # reexecuções de confirmação}}",
     "actions": {
@@ -20594,22 +20614,6 @@
       "showBrokenOnce": "{count, plural, =1 {Mostrar o caso que quebrou pelo menos uma vez} other {Mostrar os # casos que quebraram pelo menos uma vez}}"
     },
     "group": "{name} · {count, plural, =1 {1 execução} other {# execuções}}",
-    "trend": {
-      "label": "Taxa de aprovação por execução",
-      "legend": "Cada ponto é uma execução, a mais antiga à esquerda; passe o cursor sobre um para ver o que foi executado, contra o quê e quando, e clique para abrir a execução.",
-      "range": "Execuções exibidas",
-      "last": "Últimas {count}",
-      "all": "Todas",
-      "comparedWith": "comparada com {name}",
-      "rate": "Taxa de aprovação {rate}",
-      "verdict": "{verdict, select, better {Corrige casos} worse {Quebra casos} mixed {Quebra alguns casos, corrige outros} no_difference {Nenhuma mudança reproduzível} invalid {Não comparável} other {Primeiro resultado}}",
-      "key": {
-        "worse": "Quebra casos",
-        "better": "Corrige casos",
-        "mixed": "Misto",
-        "draft": "Rascunho"
-      }
-    },
     "chip": {
       "pending": "Pendente",
       "first": "Primeiro resultado",
@@ -20884,7 +20888,6 @@
       "undecidedCount": "{count} indefinidos"
     },
     "resultTitle": "Resultado da avaliação",
-    "trendTitle": "Tendência da taxa de aprovação",
     "executionFailure": {
       "title": "A configuração precisa de atenção",
       "body": "Todos os casos pararam com o mesmo erro. Estes resultados não medem a qualidade das respostas. Corrija a configuração e execute a avaliação novamente.",
@@ -20946,6 +20949,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Ver respostas"
+    },
+    "startAgain": "Verificar de novo",
+    "steps": {
+      "title": "Versão a versão"
     }
   },
   "authoring": {

@@ -956,7 +956,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       {
         id: "flow-dataset-next",
         page: DATASET_DETAIL,
-        target: "datasets-settings-tab",
+        target: "datasets-menu",
         permission: Perm.datasetsEdit,
       },
       {

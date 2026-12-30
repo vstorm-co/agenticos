@@ -24,8 +24,10 @@ const state = vi.hoisted(() => ({
   canRun: true,
   canViewRuns: true,
   agents: [] as { id: string; name: string }[],
+  queued: [] as unknown[],
 }));
 vi.mock("@/hooks/use-scoring", () => ({
+  useReviewQueue: () => ({ datasets: state.queued }),
   useSetScoring: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useNoteToCriterion: () => ({ mutateAsync: state.toCriterion, isPending: false }),
   useScores: (datasetId: string, query: Query) => {
@@ -56,6 +58,11 @@ vi.mock("@/hooks/use-eval-runs", () => ({ useEvalRun: () => ({ run: null, error:
 vi.mock("@/hooks/use-eval-suites", () => ({ useAgentEvalSuites: () => ({ suites: [] }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 import { toast } from "sonner";
+
+const onClose = vi.fn();
+vi.mock("@/components/dashboard/agent-face", () => ({
+  AgentFace: ({ mood }: { mood?: string }) => <i data-testid="face" data-mood={mood} />,
+}));
 
 const SCORE: CaseScore = caseScore({ passed: false, outcome: false });
 
@@ -99,6 +106,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.answer = {};
   state.otherTotal = 0;
+  state.queued = [];
   state.calls = [];
   state.agents = [{ id: "a1", name: "Support" }];
   state.canRun = true;
@@ -108,7 +116,7 @@ beforeEach(() => {
 describe("ReviewPanel", () => {
   it("shows all results immediately without a queue policy or review-state segments", () => {
     state.answer = { total: 1, scores: [SCORE] };
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
     expect(
       screen.getByRole("button", { name: /How long is the return window/ }),
     ).toBeInTheDocument();
@@ -122,13 +130,13 @@ describe("ReviewPanel", () => {
   });
 
   it("shows an empty result list without suggesting that hidden results wait elsewhere", () => {
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
     expect(screen.getByText("No results yet")).toBeInTheDocument();
     expect(listed()).toMatchObject({ pending: false, skip: 0 });
   });
 
   it("narrows by outcome, agent and tag, and back", async () => {
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
     await userEvent.click(screen.getByRole("option", { name: "Not graded" }));
@@ -149,7 +157,12 @@ describe("ReviewPanel", () => {
 
   it("offers no agent or tag filter where there is nothing to pick", () => {
     state.agents = [];
-    render(<ReviewPanel dataset={dataset({ stats: { ...dataset().stats, top_tags: [] } })} />);
+    render(
+      <ReviewPanel
+        dataset={dataset({ stats: { ...dataset().stats, top_tags: [] } })}
+        onClose={onClose}
+      />,
+    );
 
     expect(screen.queryByRole("combobox", { name: "Agent" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Tag" })).toBeNull();
@@ -180,7 +193,7 @@ describe("ReviewPanel", () => {
       ],
       total: 3,
     };
-    render(<ReviewPanel dataset={dataset({ can_edit: false })} />);
+    render(<ReviewPanel dataset={dataset({ can_edit: false })} onClose={onClose} />);
 
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Question" })).toBeInTheDocument();
@@ -220,7 +233,7 @@ describe("ReviewPanel", () => {
       ],
       total: 2,
     };
-    render(<ReviewPanel dataset={dataset({ can_edit: false })} />);
+    render(<ReviewPanel dataset={dataset({ can_edit: false })} onClose={onClose} />);
 
     expect(screen.getByText("Skill check · proposed text")).toBeInTheDocument();
     expect(screen.getByText("Skill check · current v3 · re-ask 1")).toBeInTheDocument();
@@ -235,7 +248,7 @@ describe("ReviewPanel", () => {
       ],
       total: 2,
     };
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     expect(screen.getAllByRole("row")).toHaveLength(3);
     expect(screen.queryByRole("link", { name: "Eval run ↗" })).toBeNull();
@@ -251,7 +264,7 @@ describe("ReviewPanel", () => {
       total: 2,
     };
     state.withdraw.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("Gone"));
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Remove 2 from the queue" }));
     await waitFor(() =>
@@ -265,19 +278,19 @@ describe("ReviewPanel", () => {
 
   it("steps back a page when a decision empties the last one", async () => {
     state.answer = { scores: [SCORE], total: 51 };
-    const { rerender } = render(<ReviewPanel dataset={dataset()} />);
+    const { rerender } = render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
     await userEvent.click(screen.getByRole("button", { name: /next/i }));
     expect(listed()).toMatchObject({ pending: false, skip: 50 });
 
     state.answer = { scores: [], total: 50 };
-    rerender(<ReviewPanel dataset={dataset()} />);
+    rerender(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     expect(listed()).toMatchObject({ pending: false, skip: 0 });
   });
 
   it("offers a retry when the scores could not be read", async () => {
     state.answer = { error: new Error("502") };
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     await userEvent.click(screen.getByRole("button", { name: /retry/i }));
 
@@ -286,7 +299,7 @@ describe("ReviewPanel", () => {
 
   it("shows a skeleton while loading", () => {
     state.answer = { isLoading: true };
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     expect(screen.queryByText("Nothing is waiting for a decision")).toBeNull();
   });
@@ -302,7 +315,7 @@ describe("ReviewPanel", () => {
       })
       .mockResolvedValueOnce({ ...SCORE, human_passed: null, human_note: null })
       .mockResolvedValueOnce({ ...SCORE, human_passed: true, human_note: "ok" });
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     await userEvent.click(screen.getByText(SCORE.question));
     await userEvent.click(screen.getByRole("button", { name: "Mark as failed" }));
@@ -328,7 +341,7 @@ describe("ReviewPanel", () => {
     state.answer = { scores: [SCORE], total: 1 };
     state.verdict.mockRejectedValue(new Error("Not yours"));
     state.review.mockRejectedValue(new Error("Gone"));
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     await userEvent.click(screen.getByText(SCORE.question));
     await userEvent.click(screen.getByRole("button", { name: "Mark as passed" }));
@@ -349,7 +362,7 @@ describe("ReviewPanel", () => {
   it("sends a score to review", async () => {
     state.answer = { scores: [SCORE], total: 1 };
     state.review.mockResolvedValue({ ...SCORE, review_state: "pending" });
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     if (!screen.queryByRole("dialog"))
       await userEvent.click(
@@ -368,7 +381,7 @@ describe("ReviewPanel", () => {
   it("says when a newer answer to the case already waits instead", async () => {
     state.answer = { scores: [SCORE], total: 1 };
     state.review.mockResolvedValue({ ...SCORE, review_state: "none" });
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     if (!screen.queryByRole("dialog"))
       await userEvent.click(
@@ -390,7 +403,7 @@ describe("ReviewPanel", () => {
 
   it("offers no decision to somebody who may not decide", () => {
     state.answer = { scores: [SCORE], total: 1 };
-    render(<ReviewPanel dataset={dataset({ can_edit: false })} />);
+    render(<ReviewPanel dataset={dataset({ can_edit: false })} onClose={onClose} />);
 
     expect(screen.queryByRole("button", { name: "Mark as passed" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send to review" })).toBeNull();
@@ -405,7 +418,7 @@ describe("ReviewPanel", () => {
       ],
       total: 2,
     };
-    const { unmount } = render(<ReviewPanel dataset={dataset()} />);
+    const { unmount } = render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
     expect(screen.queryByRole("button", { name: /ungraded answers again/ })).toBeNull();
     await userEvent.click(screen.getByText("From an eval run"));
     expect(screen.queryByRole("button", { name: "Mark as passed" })).toBeNull();
@@ -416,7 +429,7 @@ describe("ReviewPanel", () => {
       scores: [caseScore({ eval_run_id: null, question: "From a chat", ...hidden })],
       total: 1,
     };
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
     await userEvent.click(screen.getByText("From a chat"));
     expect(screen.getByRole("button", { name: "Mark as passed" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Score again" })).toBeInTheDocument();
@@ -443,7 +456,7 @@ describe("ReviewPanel", () => {
       .mockResolvedValueOnce({ rescored: [ungraded("a"), ungraded("b")], kept: [] })
       .mockResolvedValueOnce({ rescored: [], kept: ["a"] })
       .mockRejectedValueOnce(new Error("Gone"));
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Score 2 ungraded answers again" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Scored 2 answers again"));
@@ -479,7 +492,7 @@ describe("ReviewPanel", () => {
       ],
       total: 2,
     };
-    render(<ReviewPanel dataset={dataset({ can_run: canRunIt })} />);
+    render(<ReviewPanel dataset={dataset({ can_run: canRunIt })} onClose={onClose} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: SCORE.question })[0]!);
     expect(screen.getByText(/budget is spent/)).toBeInTheDocument();
@@ -493,7 +506,7 @@ describe("ReviewPanel", () => {
       scores: [caseScore({ id: "a", unscored_reason: "judge_budget" })],
       total: 1,
     };
-    render(<ReviewPanel dataset={dataset({ can_run: true })} />);
+    render(<ReviewPanel dataset={dataset({ can_run: true })} onClose={onClose} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: SCORE.question })[0]!);
     expect(screen.getByRole("button", { name: "Score again" })).toBeInTheDocument();
@@ -506,7 +519,7 @@ describe("ReviewPanel", () => {
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error("AI assistance is off"));
-    render(<ReviewPanel dataset={dataset()} />);
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
 
     if (!screen.queryByRole("dialog"))
       await userEvent.click(
@@ -541,7 +554,7 @@ describe("ReviewPanel", () => {
       ],
       total: 2,
     };
-    render(<ReviewPanel dataset={dataset({ can_edit: false })} />);
+    render(<ReviewPanel dataset={dataset({ can_edit: false })} onClose={onClose} />);
 
     expect(screen.queryByRole("button", { name: "for this case" })).toBeNull();
   });
@@ -555,7 +568,7 @@ it("turns a reviewed note into a criterion limited to the case's tag", async () 
   });
   state.answer = { scores: [decided], total: 1 };
   state.toCriterion.mockResolvedValue(undefined);
-  render(<ReviewPanel dataset={dataset()} />);
+  render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   if (!screen.queryByRole("dialog"))
     await userEvent.click(
       screen.getByRole("button", {
@@ -587,14 +600,14 @@ it("retains a newly decided answer in place, collapsed with its effect and crite
     outcome: true,
     reviewed_at: "2026-10-24T12:00:00Z",
   });
-  const { rerender } = render(<ReviewPanel dataset={dataset()} />);
+  const { rerender } = render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   expect(screen.queryByRole("button", { name: "Mark as passed" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByText(waiting.question));
   await userEvent.type(screen.getByRole("textbox"), "Cite the policy");
   await userEvent.click(screen.getByRole("button", { name: "Mark as passed" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Counts as passed.");
   state.answer = { scores: [], total: 0 };
-  rerender(<ReviewPanel dataset={dataset()} />);
+  rerender(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   expect(within(screen.getByRole("dialog")).getByText(waiting.question)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "for this case" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "for every case" })).toBeInTheDocument();
@@ -614,7 +627,7 @@ it("retains a newly decided answer in place, collapsed with its effect and crite
     ],
     total: 1,
   };
-  rerender(<ReviewPanel dataset={dataset()} />);
+  rerender(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   expect(screen.queryByText(waiting.question)).not.toBeInTheDocument();
   expect(screen.queryByText("Cite the policy")).not.toBeInTheDocument();
 });
@@ -629,7 +642,7 @@ it("does not restore a decided answer after switching organizations while its re
         finish = resolve;
       }),
   );
-  render(<ReviewPanel dataset={dataset()} />);
+  render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   await userEvent.click(screen.getByText(waiting.question));
   await userEvent.click(screen.getByRole("button", { name: "Mark as passed" }));
   state.answer = { scores: [], total: 0 };
@@ -656,7 +669,7 @@ it("takes a refreshed server decision over a retained local decision without clo
     reviewed_at: "2026-11-03T01:00:00Z",
   };
   state.verdict.mockResolvedValueOnce(decided);
-  const { rerender } = render(<ReviewPanel dataset={dataset()} />);
+  const { rerender } = render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   await userEvent.click(screen.getByText(waiting.question));
   await userEvent.type(screen.getByRole("textbox"), "Local decision");
   await userEvent.click(screen.getByRole("button", { name: "Mark as passed" }));
@@ -673,9 +686,55 @@ it("takes a refreshed server decision over a retained local decision without clo
     ],
     total: 1,
   };
-  rerender(<ReviewPanel dataset={dataset()} />);
+  rerender(<ReviewPanel dataset={dataset()} onClose={onClose} />);
   expect(within(screen.getByRole("dialog")).getByRole("status")).toHaveTextContent(
     "Counts as failed.",
   );
   expect(screen.getByRole("textbox")).toHaveValue("Another reviewer");
+});
+
+describe("the end of a review", () => {
+  const waiting = caseScore({
+    agent_id: "a1",
+    review_state: "pending",
+    passed: false,
+    outcome: false,
+  });
+  const right = caseScore({ id: "s2", question: "Who pays for shipping?", passed: true });
+  const queue = (failed: number) => [
+    { dataset_id: "d1", name: "Refunds", failed, unscored: 0, passed: 0, can_edit: true },
+  ];
+  const giveLastVerdict = async (failed = 1) => {
+    state.answer = { scores: [waiting, right], total: 2 };
+    state.queued = queue(failed);
+    state.verdict.mockResolvedValueOnce({ ...waiting, human_passed: false, review_state: "done" });
+    render(<ReviewPanel dataset={dataset()} onClose={onClose} />);
+    await userEvent.click(screen.getByText(waiting.question));
+    await userEvent.click(screen.getByRole("button", { name: "Mark as failed" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }),
+    );
+  };
+
+  it("says what it came to once the last answer is put away, and leads to what to fix", async () => {
+    await giveLastVerdict();
+    const done = await screen.findByRole("status");
+    expect(done).toHaveTextContent("1 of 2 answers were good");
+    await waitFor(() => expect(done).toHaveTextContent("50%"), { timeout: 3000 });
+    expect(screen.getByTestId("face")).toHaveAttribute("data-mood", "done");
+    await userEvent.click(screen.getByRole("button", { name: "Fix 1 question" }));
+    expect(listed()).toMatchObject({ outcome: "failed", skip: 0 });
+  });
+
+  it("goes back to the questions from there", async () => {
+    await giveLastVerdict();
+    await userEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps the list while more answers wait on another page", async () => {
+    await giveLastVerdict(3);
+    expect(screen.queryByText(/answers were good/)).toBeNull();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
 });

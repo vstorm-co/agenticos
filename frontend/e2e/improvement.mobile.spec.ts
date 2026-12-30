@@ -252,9 +252,9 @@ test("test questions, review and improvement publish keep a guarded environment 
   await editor.getByRole("button", { name: "Close", exact: true }).click();
   await page.goto(`/datasets/${id(dataset)}?tab=generated`);
   await capture(page, info, "dataset-generated");
-  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.goto(`/datasets/${id(dataset)}?tab=grading`);
   await capture(page, info, "dataset-grading");
-  await page.getByRole("tab", { name: "Review answers", exact: true }).click();
+  await page.goto(`/datasets/${id(dataset)}?tab=review`);
   // Review opens every graded answer, including ones not queued for review.
   await expect(page.getByText("Return policy question 1", { exact: true })).toBeVisible();
   await capture(page, info, "dataset-review");

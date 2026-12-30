@@ -297,8 +297,10 @@ it("saves through the settings page's bar, shown only while a period is changed"
       />
     </SettingsDrafts>,
   );
-  expect(screen.getByText("saved")).toHaveAttribute("role", "status");
-  expect(screen.queryByRole("region", { name: "unsaved" })).toBeNull();
+  expect(screen.getByText("saved", { selector: "[role=status]" })).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("button", { name: "saved" })).toBeNull(), {
+    timeout: 4000,
+  });
   await userEvent.selectOptions(select("runs"), "30");
   expect(screen.queryByText("saved")).toBeNull();
   expect(screen.getByRole("region", { name: "unsaved" })).toBeVisible();

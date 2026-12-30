@@ -8584,7 +8584,14 @@
         "day": "{day}: {outcome}",
         "quiet": "no runs",
         "all": "Show all {count}"
-      }
+      },
+      "timeline": "Timeline",
+      "timelineMoment": "Moment of the run",
+      "timelineWaited": "waiting",
+      "timelineRetried": "tried again",
+      "timelineDone": "finished",
+      "timelineWorking": "is working",
+      "stepOpenBroken": "See this step"
     },
     "retention": {
       "organizations": "Organizations",
@@ -15288,7 +15295,12 @@
     "exprOutput": "Use @ for the output or enter a path. You can use + - * / %.",
     "exprWrapper": "@ refers to the wrapper. Use {root} for the bound data.",
     "exprUnknown": "Path not found in the available data",
-    "exprUnavailable": "Could not check the expression."
+    "exprUnavailable": "Could not check the expression.",
+    "wireOtherwise": "otherwise",
+    "wireOver": "over {value}",
+    "wireAtLeast": "{value} or more",
+    "wireUnder": "under {value}",
+    "wireAtMost": "{value} or less"
   },
   "artifacts": {
     "title": "Apps",
@@ -20107,7 +20119,6 @@
     "improvementSplit": {
       "share": "Share of new questions kept aside (%)",
       "shareHint": "The split is assigned once per question. This setting affects new questions; existing questions keep their part across edits and versions. Improve needs at least five gradable questions kept aside.",
-      "counts": "{train} training · {holdout} holdout",
       "train": "Helps write the changes",
       "holdout": "Kept aside",
       "shareInvalid": "Enter a percentage from 0 to 100 in steps of 0.1."
@@ -20286,10 +20297,7 @@
     },
     "skillTestSet": "Skill's test questions",
     "result": {
-      "correct": "correct",
-      "worse": "Worse",
-      "lastRun": "last run {when}",
-      "runNamed": "Run evals on {name}"
+      "worse": "Worse"
     },
     "answer": {
       "said": "What {name} said",
@@ -20300,6 +20308,18 @@
       "previous": "Previous question",
       "next": "Next question",
       "theAgent": "the agent"
+    },
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
+    "standing": "{agent} answers {passed} of {cases} questions well",
+    "reviewFirst": {
+      "title": "{count, plural, one {# answer waits for your review} other {# answers wait for your review}}",
+      "time": "About {minutes, plural, one {# minute} other {# minutes}}",
+      "start": "Start"
+    },
+    "reviewDone": {
+      "summary": "{good} of {total} answers were good",
+      "fix": "Fix {count, plural, one {# question} other {# questions}}",
+      "close": "Close"
     }
   },
   "knowledgeGaps": {
@@ -20695,10 +20715,10 @@
       "tooFewInStage": "This stage has too few held-out questions to judge on its own. The check judges the agent on all its stages together."
     },
     "live": {
-      "answering": "{done} of {total} first answers in. Cases whose result changes are then rerun to confirm it.",
       "comparisonLater": "The comparison appears when both sides finish.",
       "confirming": "Every first answer is in. Confirming the cases that changed: {done} of {total} reruns in.",
-      "answeringSingle": "{done} of {total} answers in."
+      "checking": "Checking {count, plural, one {# question} other {# questions}}",
+      "finished": "{count, plural, =0 {Done. Every answer was good.} one {Done. # question to fix.} other {Done. # questions to fix.}}"
     },
     "answers": "{cases, plural, =1 {1 case} other {# cases}} · {first, plural, =1 {1 answer} other {# answers}}{reruns, plural, =0 {} =1 { + 1 confirming rerun} other { + # confirming reruns}}",
     "actions": {
@@ -20710,22 +20730,6 @@
       "showBrokenOnce": "{count, plural, =1 {Show the case that broke at least once} other {Show the # cases that broke at least once}}"
     },
     "group": "{name} · {count, plural, =1 {1 run} other {# runs}}",
-    "trend": {
-      "label": "Pass rate by run",
-      "legend": "Each point is a run, oldest on the left; hover one for what ran, against what and when, and click it to open the run.",
-      "range": "Runs shown",
-      "last": "Last {count}",
-      "all": "All",
-      "comparedWith": "compared with {name}",
-      "rate": "Pass rate {rate}",
-      "verdict": "{verdict, select, better {Fixes cases} worse {Breaks cases} mixed {Breaks some cases, fixes others} no_difference {No reproducible change} invalid {Not comparable} other {First result}}",
-      "key": {
-        "worse": "Breaks cases",
-        "better": "Fixes cases",
-        "mixed": "Mixed",
-        "draft": "Draft"
-      }
-    },
     "chip": {
       "pending": "Pending",
       "first": "First result",
@@ -21000,7 +21004,6 @@
       "undecidedCount": "{count} undecided"
     },
     "resultTitle": "Evaluation result",
-    "trendTitle": "Pass-rate trend",
     "executionFailure": {
       "title": "Setup needs attention",
       "body": "Every case stopped with the same error. These results do not measure answer quality. Fix the setup, then run the evaluation again.",
@@ -21062,6 +21065,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "See answers"
+    },
+    "startAgain": "Check again",
+    "steps": {
+      "title": "Version by version"
     }
   },
   "authoring": {

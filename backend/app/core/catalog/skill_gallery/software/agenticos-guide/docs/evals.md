@@ -19,18 +19,9 @@ the same run, so the two meet the same provider on the same day.
 
 ## In the console { #in-the-console }
 
-An agent's **Evals** tab shows a compact pass-rate chart above its run history when measured results are available. The chart stays visible. Each row names the compared versions, status, verdict, model, pass rate and passed/total case count. The chart shows the pass rate run by run,
-oldest on the left, a line per dataset, each with its own dash. A point is red
-where the run broke cases, green where it fixed them, amber where it did both,
-and hollow for a draft; hovering it says what ran, against what and when, and
-clicking it opens the run.
+An agent's **Evals** tab opens on **Version by version** when at least two versions have been measured: a step for each, the older ones lower or higher by their pass rate, and the newest one filled. The steps are those of the dataset tested last. A version tested more than once shows its latest run, and a step opens that run. Drafts are left out.
 
-Fewer than three measured runs are no trend yet, so the page shows only the run
-history.
-
-The axis uses times when the history fits within one day, including a past day. Across days it shows dates for older runs and times for today, printing each repeated label once. The tooltip keeps the full start date and time. Past 10 runs a switch above the chart shows
-the last 10, the last 30 or every run; it opens on the last 10, and the choice
-stays in the page's address, so Back and a link keep it.
+Below it, each row of the run history names the compared versions, status, verdict, model, pass rate and passed/total case count.
 
 The table lists runs newest first, each naming what was tested against
 what, its verdict (Breaks 2, Worse overall · 4 broke, First result, Pending) and
@@ -92,7 +83,7 @@ waiting, which leaves the queue undecided - a run says how many as
 `routed_replacing` - and an answer older than the one waiting is not sent.
 Another agent's answer to the case waits beside it.
 
-A dataset’s **Test runs** tab lists every agent measured on it with a shared trend and runs table. **Run evals** opens the start dialog on the dataset, asking which agent to test. Runs whose answers all failed with the same setup error show **Could not run** instead of a pass rate and are excluded from the quality trend.
+A dataset’s **Test runs** view, in its **⋯** menu, lists every agent measured on it: the versions of the one tested last as steps, then the runs table. **Run evals** opens the start dialog on the dataset, asking which agent to test. Runs whose answers all failed with the same setup error show **Could not run** instead of a pass rate and get no step.
 
 The dashboard's **Eval runs** card lists the organization's latest runs with
 their agent and verdict. An eval's cases and the judge's grading are kept out

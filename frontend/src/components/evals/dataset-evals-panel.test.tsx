@@ -58,8 +58,8 @@ describe("DatasetEvalsPanel", () => {
       ...state.runs,
       runs: [
         evalRun({ id: "run-2", arms: [arm({ source: "draft", version_number: null })] }),
-        evalRun(),
-        evalRun({ id: "run-3", agent_id: "hidden" }),
+        evalRun({ created_at: "2026-10-13T10:00:00Z" }),
+        evalRun({ id: "run-3", agent_id: "hidden", created_at: "2026-10-12T10:00:00Z" }),
       ],
       total: 3,
     };
@@ -73,8 +73,7 @@ describe("DatasetEvalsPanel", () => {
         .some((link) => link.getAttribute("href") === "/agents/agent-1/evals/run-2"),
     ).toBe(true);
     expect(screen.getAllByText(/An agent you cannot see/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Pass-rate trend" })).toBeNull();
-    const trend = screen.getByRole("region", { name: "Pass-rate trend" });
+    const trend = screen.getByRole("region", { name: "Version by version" });
     expect(trend).toBeVisible();
     expect(
       trend.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING,

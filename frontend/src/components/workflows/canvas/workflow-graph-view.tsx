@@ -177,8 +177,8 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
     return [...notes, ...steps];
   }, [activeGraph, definitions, readOnly, selectedNodeIds, scopePath, graph, flowStore]);
   const edges = useMemo(
-    () => toFlowEdges(activeGraph, definitions, selectedEdgeIds),
-    [activeGraph, definitions, selectedEdgeIds],
+    () => toFlowEdges(activeGraph, definitions, selectedEdgeIds, readOnly),
+    [activeGraph, definitions, selectedEdgeIds, readOnly],
   );
 
   const isValid = useCallback(

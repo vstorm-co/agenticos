@@ -1,5 +1,5 @@
 ---
-source_sha: "2fd86e67d952"
+source_sha: "eb2b267a2b92"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -19,7 +19,11 @@ przypadków i akceptowane przez człowieka. To ostatnie źródło jest zwykle na
 bo to pytanie, które ktoś naprawdę zadał, i odpowiedź, która go naprawdę
 zawiodła.
 
-**Przypadki**, **Testy agentów**, **Przegląd odpowiedzi**, **Pokrycie kluczy** i **Ustawienia** to zakładki datasetu, w jednym rzędzie. Przypadki zawierają dane wpisane i wygenerowane, trzy następne pokazują, co wyszło z testów, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie i generowanie przypadków jest nad ich tabelą, a import i dodanie z Aktywności w menu **⋯** zbioru. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Tabela pokazuje pochodzenie i tagi przypadków tylko wtedy, gdy przypadki się nimi różnią. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
+Dataset otwiera się na przypadkach, pod jednym nagłówkiem, który mówi, na ile pytań agent ostatnio dobrze odpowiedział. To, co wymaga Twojej uwagi, jest pierwsze: odpowiedzi czekające na ocenę stoją nad listą datasetów z przyciskiem **Zacznij**.
+
+**Testy agentów**, **Przegląd odpowiedzi**, **Pokrycie kluczy**, **Ustawienia** i wcześniejsze wersje są w menu **⋯** datasetu, razem z importem i dodaniem z Aktywności; **Wróć do przypadków** cofa. Gdy run odpowiada, strona pokazuje kwadrat na każde pytanie, który po ocenie robi się zielony lub czerwony, a pod przypadkami każda testowana wersja to schodek.
+
+Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Tabela pokazuje pochodzenie i tagi przypadków tylko wtedy, gdy przypadki się nimi różnią. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
 
 Model i instrukcje oceniającego, generowania i ulepszania wybiera się w **Ustawieniach**. Zapisane modele mają kompaktowy selektor z wyszukiwaniem; **Dodaj model** otwiera formularz providera, modelu i klucza. Instrukcje korzystają z edytora Markdown. Pomocnicy są zdefiniowani w kodzie i nie wymagają tworzenia ani publikowania agenta. Zadanie w kolejce zachowuje konfigurację z chwili startu.
 
@@ -470,7 +474,7 @@ wylicza odcisk swojego oceniania - dokładnie tak jak wcześniej.
 ### Klucze bez źródła { #key-coverage }
 
 Sprawdzenie kluczy mówi, jakie fakty musi zawierać napisany dokument; nie mówi,
-czy agent mógł je znać. Zakładka **Pokrycie kluczy** odpowiada na to dla
+czy agent mógł je znać. Widok **Pokrycie kluczy** odpowiada na to dla
 wybranego opublikowanego agenta. Agent pokrycia źródeł, agent systemowy, czyta
 etykiety kluczy ze sprawdzeń kluczy najnowszej wersji - pierwszych 200 różnych -
 obok tego, do czego sięga opublikowana wersja agenta, i dla każdej etykiety
@@ -583,7 +587,7 @@ jego odpowiedzi nie dało się odczytać - wtedy jej pierwsze 2000 znaków zosta
 obok uzasadnienia. Oceniacze oparte na regułach nadal oceniają.
 
 Po usunięciu przyczyny **Oceń ponownie** na wyniku bez oceny - albo na
-wszystkich w grupie runu ewaluacji w zakładce Przegląd odpowiedzi - ocenia tę samą
+wszystkich w grupie runu ewaluacji w widoku Przegląd odpowiedzi - ocenia tę samą
 odpowiedź od nowa, z konfiguracją, z którą była oceniona za pierwszym razem
 (`POST /datasets/{id}/scores/rescore`, do dziesięciu wyników na żądanie). Agent
 nie uruchamia się ponownie, a wynik zachowuje swój run ewaluacji i decyzję,
@@ -656,7 +660,7 @@ który nie zaliczył, albo każdy wynik. Wynik już rozstrzygnięty pozostaje
 rozstrzygnięty. Taki wynik, i wynik, którego decyzję cofnięto, przechodzi przez
 to samo zastępowanie, więc przypadek nigdy nie czeka dwa razy na jednego agenta.
 
-Zakładka **Przegląd odpowiedzi** od razu pokazuje wszystkie wyniki, także już przejrzane. Filtry dotyczą rezultatu, agenta i tagu przypadku; status przeglądu nie dzieli listy. Każdy wiersz ma link do runu ewaluacji, jeśli pozwalają na to uprawnienia. Akcje nad tabelą pozwalają ponownie ocenić nieocenione odpowiedzi albo wyjąć oczekujące z kolejki (`POST /datasets/{id}/scores/review/withdraw`).
+Widok **Przegląd odpowiedzi** od razu pokazuje wszystkie wyniki, także już przejrzane. Gdy rozstrzygniesz ostatnią czekającą odpowiedź, mówi, ile było dobrych, i proponuje poprawić resztę. Filtry dotyczą rezultatu, agenta i tagu przypadku; status przeglądu nie dzieli listy. Każdy wiersz ma link do runu ewaluacji, jeśli pozwalają na to uprawnienia. Akcje nad tabelą pozwalają ponownie ocenić nieocenione odpowiedzi albo wyjąć oczekujące z kolejki (`POST /datasets/{id}/scores/review/withdraw`).
 
 Każda karta pokazuje, o co pytał i czego oczekiwał przypadek - pytanie z linkiem
 do przypadku, odpowiedź wzorcową, oczekiwane wywołania narzędzi i sprawdzenia -
@@ -673,8 +677,8 @@ rubryce, co włącza sędziego.
 
 Karta pulpitu **Do przeglądu** pokazuje kolejkę ze wszystkich datasetów, które
 widzisz: ile wyników nie zaliczyło, było bez oceny albo zaliczyło, i w których
-datasetach, a każdy otwiera się w zakładce Przegląd odpowiedzi. Karta jest domyślnie na
-pulpicie. **Zobacz wszystko** otwiera zakładkę Przegląd odpowiedzi datasetu, w którym czeka
+datasetach, a każdy otwiera się w widoku Przegląd odpowiedzi. Karta jest domyślnie na
+pulpicie. **Zobacz wszystko** otwiera widok Przegląd odpowiedzi datasetu, w którym czeka
 najwięcej.
 
 Decyzja przeglądu osoby jest zapisywana obok wyników oceniaczy i rozstrzyga o

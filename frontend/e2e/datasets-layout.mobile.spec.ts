@@ -162,18 +162,15 @@ test("case editing keeps fields and save reachable on narrow and short screens",
       ["settings", "Settings"],
     ]) {
       await page.goto(`${datasetUrl}?tab=${view}`);
-      await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
       await page.locator("main").evaluate((element) => element.scrollTo(0, 0));
-      const panel = page.getByRole("tabpanel", { name: new RegExp(`^${tab}`) });
+      const panel = page.getByRole("region", { name: tab, exact: true });
+      await expect(panel).toBeVisible();
       await expect
         .poll(
           () =>
             panel.evaluate((element) => {
               const frame = element.closest(".page-enter");
-              if (!frame) throw new Error("The dataset tab has no page frame");
+              if (!frame) throw new Error("The dataset view has no page frame");
               const bottom =
                 frame.getBoundingClientRect().bottom -
                 parseFloat(getComputedStyle(frame).paddingBottom);

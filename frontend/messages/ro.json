@@ -8353,7 +8353,14 @@
         "day": "{day}: {outcome}",
         "quiet": "niciun run",
         "all": "Arată toate ({count})"
-      }
+      },
+      "timeline": "Cronologie",
+      "timelineMoment": "Momentul rulării",
+      "timelineWaited": "așteptare",
+      "timelineRetried": "reîncercat",
+      "timelineDone": "terminat",
+      "timelineWorking": "lucrează",
+      "stepOpenBroken": "Vezi acest pas"
     },
     "retention": {
       "organizations": "Organizații",
@@ -13133,7 +13140,7 @@
     "keepRunning": "Păstrează „{name}” activă",
     "nextDays": "Următoarele șapte zile",
     "nothingThatDay": "În ziua aceea nu rulează nimic.",
-    "recentRuns": "Ultimele rulări: {count}, eșuate: {failed}"
+    "recentRuns": "{count, plural, one {Ultima rulare} few {Ultimele # rulări} other {Ultimele # de rulări}}, {failed} eșuate"
   },
   "portals": {
     "backToServices": "Înapoi la servicii",
@@ -15056,7 +15063,12 @@
     "exprOutput": "Folosește @ pentru ieșire sau introdu o cale. Poți folosi + - * / %.",
     "exprWrapper": "@ se referă la wrapper. Folosește {root} pentru datele asociate.",
     "exprUnknown": "Calea nu a fost găsită în datele disponibile",
-    "exprUnavailable": "Expresia nu a putut fi verificată."
+    "exprUnavailable": "Expresia nu a putut fi verificată.",
+    "wireOtherwise": "în rest",
+    "wireOver": "peste {value}",
+    "wireAtLeast": "{value} sau mai mult",
+    "wireUnder": "sub {value}",
+    "wireAtMost": "{value} sau mai puțin"
   },
   "artifacts": {
     "title": "Aplicații",
@@ -19875,7 +19887,6 @@
     "improvementSplit": {
       "share": "Procentul de întrebări noi păstrate deoparte (%)",
       "shareHint": "Împărțirea este atribuită o singură dată per întrebare. Această setare afectează întrebările noi; întrebările existente își păstrează rolul între editări și versiuni. Îmbunătățirea necesită cel puțin cinci întrebări evaluabile păstrate deoparte.",
-      "counts": "{train} antrenare · {holdout} rezervate",
       "train": "Ajută la redactarea modificărilor",
       "holdout": "Păstrate deoparte",
       "shareInvalid": "Introdu un procent între 0 și 100, în pași de 0.1."
@@ -20054,10 +20065,7 @@
     },
     "skillTestSet": "Întrebările de test ale skill-ului",
     "result": {
-      "correct": "corecte",
-      "worse": "Mai slabe",
-      "lastRun": "ultimul run {when}",
-      "runNamed": "Rulează evaluările pe {name}"
+      "worse": "Mai slabe"
     },
     "answer": {
       "said": "Ce a spus {name}",
@@ -20068,6 +20076,18 @@
       "previous": "Întrebarea anterioară",
       "next": "Întrebarea următoare",
       "theAgent": "agentul"
+    },
+    "questionCount": "{count, plural, one {# întrebare} few {# întrebări} other {# de întrebări}}",
+    "standing": "{agent} răspunde bine la {passed} din {cases} întrebări",
+    "reviewFirst": {
+      "title": "{count, plural, one {# răspuns așteaptă verificarea ta} few {# răspunsuri așteaptă verificarea ta} other {# de răspunsuri așteaptă verificarea ta}}",
+      "time": "Aproximativ {minutes, plural, one {# minut} few {# minute} other {# de minute}}",
+      "start": "Începe"
+    },
+    "reviewDone": {
+      "summary": "{good} din {total} răspunsuri au fost bune",
+      "fix": "Corectează {count, plural, one {# întrebare} few {# întrebări} other {# de întrebări}}",
+      "close": "Închide"
     }
   },
   "knowledgeGaps": {
@@ -20463,10 +20483,10 @@
       "tooFewInStage": "Această etapă are prea puține întrebări păstrate deoparte pentru a fi evaluată separat. Verificarea evaluează agentul pe toate etapele sale la un loc."
     },
     "live": {
-      "answering": "{done} din {total} prime răspunsuri primite. Cazurile al căror rezultat se schimbă sunt apoi rulate din nou pentru confirmare.",
       "comparisonLater": "Comparația apare când ambele părți se finalizează.",
       "confirming": "Toate primele răspunsuri au sosit. Se confirmă cazurile care s-au schimbat: {done} din {total} rerulări finalizate.",
-      "answeringSingle": "{done} din {total} răspunsuri primite."
+      "checking": "Verifică {count, plural, one {# întrebare} few {# întrebări} other {# de întrebări}}",
+      "finished": "{count, plural, =0 {Gata. Toate răspunsurile au fost bune.} one {Gata. # întrebare de corectat.} few {Gata. # întrebări de corectat.} other {Gata. # de întrebări de corectat.}}"
     },
     "answers": "{cases, plural, =1 {1 caz} few {# cazuri} other {# de cazuri}} · {first, plural, =1 {1 răspuns} few {# răspunsuri} other {# de răspunsuri}}{reruns, plural, =0 {} =1 { + 1 rerulare de confirmare} few { + # rerulări de confirmare} other { + # de rerulări de confirmare}}",
     "actions": {
@@ -20478,22 +20498,6 @@
       "showBrokenOnce": "{count, plural, =1 {Afișează cazul care a eșuat cel puțin o dată} few {Afișează cele # cazuri care au eșuat cel puțin o dată} other {Afișează cele # de cazuri care au eșuat cel puțin o dată}}"
     },
     "group": "{name} · {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}",
-    "trend": {
-      "label": "Rată de reușită per run",
-      "legend": "Fiecare punct este un run, cel mai vechi în stânga; treci cu cursorul peste un punct pentru a vedea ce a rulat, față de ce și când, și dă clic pentru a deschide run-ul.",
-      "range": "Run-uri afișate",
-      "last": "Ultimele {count}",
-      "all": "Toate",
-      "comparedWith": "comparat cu {name}",
-      "rate": "Rată de reușită {rate}",
-      "verdict": "{verdict, select, better {Rezolvă cazuri} worse {Strică cazuri} mixed {Strică unele cazuri, rezolvă altele} no_difference {Nicio schimbare reproductibilă} invalid {Necomparabil} other {Primul rezultat}}",
-      "key": {
-        "worse": "Strică cazuri",
-        "better": "Rezolvă cazuri",
-        "mixed": "Mixt",
-        "draft": "Ciornă"
-      }
-    },
     "chip": {
       "pending": "În așteptare",
       "first": "Primul rezultat",
@@ -20768,7 +20772,6 @@
       "undecidedCount": "{count} nedecise"
     },
     "resultTitle": "Rezultat evaluare",
-    "trendTitle": "Tendință rată de reușită",
     "executionFailure": {
       "title": "Configurarea necesită atenție",
       "body": "Toate cazurile s-au oprit cu aceeași eroare. Aceste rezultate nu măsoară calitatea răspunsurilor. Remediază configurarea, apoi rulează din nou evaluarea.",
@@ -20830,6 +20833,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Vezi răspunsurile"
+    },
+    "startAgain": "Verifică din nou",
+    "steps": {
+      "title": "Versiune cu versiune"
     }
   },
   "authoring": {

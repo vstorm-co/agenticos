@@ -1142,7 +1142,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "datasets-helper-settings",
     page: DATASET_DETAIL,
     target: "datasets-generator-settings",
-    activate: "datasets-settings-tab",
+    activate: ["datasets-menu", "datasets-settings-tab"],
     permission: Perm.datasetsEdit,
   },
   // Workflows — the visual editor's list. Same shape as Agents: a create button
@@ -1472,33 +1472,33 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
-  // Each tab stop selects its own tab; the review stop anchors on the review filter
+  // Each stop opens its own view from the dataset's menu; the review stop anchors on the review filter
   // because the list below it can hold any number of results.
   {
     id: "dataset-grading",
     page: DATASET_DETAIL,
     target: "datasets-grading",
-    activate: "datasets-settings-tab",
+    activate: ["datasets-menu", "datasets-settings-tab"],
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-judge",
     page: DATASET_DETAIL,
     target: "datasets-grading-judge",
-    activate: "datasets-settings-tab",
+    activate: ["datasets-menu", "datasets-settings-tab"],
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-review",
     page: DATASET_DETAIL,
     target: "datasets-review-filter",
-    activate: "datasets-review-tab",
+    activate: ["datasets-menu", "datasets-review-tab"],
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-key-coverage",
     page: DATASET_DETAIL,
-    target: "datasets-coverage-tab",
+    target: "datasets-menu",
     permission: Perm.datasetsView,
   },
 

@@ -2,15 +2,7 @@
 
 import { use, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import {
-  ArrowLeft,
-  ClipboardCheck,
-  FlaskConical,
-  ListChecks,
-  SearchCheck,
-  Settings2,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -19,7 +11,11 @@ import { draftOf, EMPTY_DRAFT, type CaseDraft } from "@/components/datasets/case
 import { CaseAnswer } from "@/components/datasets/case-answer";
 import { CasesTable } from "@/components/datasets/cases-table";
 import { CasesToolbar } from "@/components/datasets/cases-toolbar";
-import { DatasetHeader } from "@/components/datasets/dataset-header";
+import {
+  DatasetHeader,
+  datasetViewLabel,
+  type DatasetView,
+} from "@/components/datasets/dataset-header";
 import { DatasetShareDialog } from "@/components/datasets/dataset-share-dialog";
 import { EditDatasetDialog } from "@/components/datasets/edit-dataset-dialog";
 import { EmptyCases } from "@/components/datasets/empty-cases";
@@ -32,20 +28,12 @@ import { GradingPanel, type GradingCopy } from "@/components/datasets/grading-pa
 import { UnsavedCopiesBanner } from "@/components/datasets/unsaved-copies-banner";
 import { VersionSelect } from "@/components/datasets/version-select";
 import { DatasetEvalsPanel, DatasetRunEvalsButton } from "@/components/evals/dataset-evals-panel";
+import { LiveCheck } from "@/components/evals/live-check";
+import { VersionSteps } from "@/components/evals/version-steps";
 import { DatasetLoading } from "@/components/datasets/dataset-loading";
 import { ErrorState } from "@/components/states";
 import { SplitView } from "@/components/ui/side-panel";
-import {
-  Button,
-  ConfirmDialog,
-  ListCard,
-  PAGE_SIZE,
-  Pager,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui";
+import { Button, ConfirmDialog, ListCard, PAGE_SIZE, Pager } from "@/components/ui";
 import {
   useDataset,
   useDatasetCase,
@@ -53,6 +41,7 @@ import {
   useDatasetVersions,
 } from "@/hooks/use-datasets";
 import { useAgents } from "@/hooks/use-agents";
+import { isLive, useDatasetEvalRuns } from "@/hooks/use-eval-runs";
 import { useLatestAnswers } from "@/hooks/use-latest-answers";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUrlOverlay, useUrlState } from "@/hooks/use-url-state";
@@ -69,7 +58,7 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-/** Existing deep links remain valid within the three workspace sections. */
+/** What `?tab=` may name: a view of its own, or a part of one that a link opens. */
 const TABS = [
   "cases",
   "generated",
@@ -80,6 +69,8 @@ const TABS = [
   "settings",
   "results",
 ];
+
+const VIEWS: readonly DatasetView[] = ["evals", "review", "coverage", "settings"];
 
 /**
  * What the case dialog is showing: a new case, or one from the list - picked up
@@ -101,6 +92,7 @@ export default function DatasetPage({ params }: PageProps) {
   const t = useTranslations("datasets");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
+  const tEvals = useTranslations("evals");
   const tUnsaved = useTranslations("unsaved");
   const router = useRouter();
   const [tabParam, setTabParam] = useUrlState("tab");
@@ -113,6 +105,7 @@ export default function DatasetPage({ params }: PageProps) {
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Editing>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [pickingVersion, setPickingVersion] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [gradingUnsaved, setGradingUnsaved] = useState(false);
   const leave = useUnsavedChangesStore((state) => state.leave);
@@ -172,6 +165,15 @@ export default function DatasetPage({ params }: PageProps) {
     setCopies(dataset.can_edit ? readCopies(organization, id) : []);
   }
   const cases = useDatasetCases(id, { version, skip: page * PAGE_SIZE, limit: PAGE_SIZE });
+  // The same page of runs `useLatestAnswers` reads, so it is asked for once.
+  const { runs } = useDatasetEvalRuns(id, { limit: 10, enabled: canViewRuns });
+  // A run seen answering stays on the page once it ends, to say how it came out.
+  const [watched, setWatched] = useState<string | null>(null);
+  const answering = runs.find((run) => isLive(run.status));
+  if (answering !== undefined && answering.id !== watched) setWatched(answering.id);
+  const checked = runs.find(
+    (run) => run.id === watched && (isLive(run.status) || run.status === "completed"),
+  );
   const answers = useLatestAnswers(
     id,
     cases.cases.map((item) => item.case_id),
@@ -208,8 +210,15 @@ export default function DatasetPage({ params }: PageProps) {
       : tab === "results"
         ? "review"
         : tab;
-  /** The generated drafts belong to Cases and the grading link to Settings; each other view is a tab. */
-  const activeTab = shown === "generated" ? "cases" : shown === "grading" ? "settings" : shown;
+  /** The view in place of the questions; the generated drafts are read among the questions. */
+  const view: DatasetView | null =
+    shown === "grading"
+      ? "settings"
+      : shown === "evals" || shown === "review" || shown === "coverage" || shown === "settings"
+        ? shown
+        : null;
+  const newest = runs.find((run) => run.status === "completed");
+  const result = newest?.arms.find((arm) => arm.role === "candidate")?.summary;
   const keep = (place: string) => ({
     key: copyKey(organization, id, place),
     base: dataset.latest_version,
@@ -239,7 +248,7 @@ export default function DatasetPage({ params }: PageProps) {
   // A case opened from the list is read beside it; anything else is a window of its own.
   const besideList =
     editing?.item != null &&
-    activeTab === "cases" &&
+    view === null &&
     shown !== "generated" &&
     !cases.isLoading &&
     !cases.error &&
@@ -323,14 +332,50 @@ export default function DatasetPage({ params }: PageProps) {
       <DatasetHeader
         dataset={dataset}
         version={version}
+        standing={
+          newest && result && result.pass_rate !== null
+            ? {
+                agentName: agentNames.get(newest.agent_id) ?? tEvals("dataset.unnamedAgent"),
+                rate: result.pass_rate,
+                passed: result.passed,
+                cases: result.cases,
+              }
+            : undefined
+        }
+        views={canViewRuns ? VIEWS : VIEWS.filter((name) => name !== "evals")}
+        view={view}
+        onView={showTab}
+        unsaved={gradingUnsaved}
+        onVersions={
+          versions.length > 1
+            ? () => {
+                showTab("cases");
+                setPickingVersion(true);
+              }
+            : undefined
+        }
         onImport={editable ? (file) => cases.importFile.mutateAsync(file) : undefined}
         onEditDetails={() => setDialog("details")}
         onShare={() => setDialog("share")}
         onDelete={() => setDialog("delete")}
         actions={
-          // The button decides for itself, so a reader missing only runs:view
-          // sees it disabled, saying why.
-          dataset.case_count > 0 ? <DatasetRunEvalsButton datasetId={id} /> : undefined
+          <>
+            {view === null &&
+              shown !== "generated" &&
+              dataset.can_edit &&
+              (cases.cases.length > 0 || cases.isLoading || version !== null) && (
+                <CasesToolbar
+                  disabled={!editable}
+                  onAdd={() => setEditing({ draft: EMPTY_DRAFT, item: null })}
+                  onGenerate={() => setGenerating(true)}
+                />
+              )}
+            {/* The button decides for itself, so a reader missing only runs:view
+                sees it disabled, saying why. */}
+            {dataset.case_count > 0 && (
+              <DatasetRunEvalsButton datasetId={id} again={newest !== undefined} />
+            )}
+          </>
         }
       />
 
@@ -345,95 +390,57 @@ export default function DatasetPage({ params }: PageProps) {
           }}
         />
       )}
-      <div aria-label={dataset.name} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <Tabs
-          value={activeTab}
-          onValueChange={showTab}
-          className="flex min-h-0 flex-1 flex-col gap-4"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <TabsList aria-label={dataset.name} className="min-w-0 flex-1">
-              <TabsTrigger value="cases">
-                <ListChecks className="size-4 shrink-0" aria-hidden />
-                {t("cases")}
-              </TabsTrigger>
-              {canViewRuns && (
-                <TabsTrigger value="evals">
-                  <FlaskConical className="size-4" aria-hidden />
-                  {t("workspace.testRuns")}
-                </TabsTrigger>
-              )}
-              <TabsTrigger value="review" data-tour="datasets-review-tab">
-                <ClipboardCheck className="size-4" aria-hidden />
-                {t("workspace.reviewAnswers")}
-              </TabsTrigger>
-              <TabsTrigger value="coverage" data-tour="datasets-coverage-tab">
-                <SearchCheck className="size-4" aria-hidden />
-                {t("workspace.keyCoverage")}
-              </TabsTrigger>
-              <TabsTrigger value="settings" data-tour="datasets-settings-tab">
-                <Settings2 className="size-4" aria-hidden />
-                {t("settingsTab")}
-                {gradingUnsaved && (
-                  <span
-                    className="bg-primary ml-1.5 size-1.5 rounded-full"
-                    role="img"
-                    aria-label={t("scoring.unsaved")}
-                  />
-                )}
-              </TabsTrigger>
-            </TabsList>
-          </div>
-          <TabsContent value="cases" className="flex min-h-0 flex-1 flex-col gap-4">
-            {shown === "generated" && dataset.can_edit ? (
-              <>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="ghost" size="sm" onClick={() => showTab("cases")}>
-                    <ArrowLeft className="size-4" aria-hidden />
-                    {t("workspace.backToCases")}
-                  </Button>
-                  <span className="text-muted-foreground text-sm">
-                    {t("generatedTab", { count: dataset.pending_proposals })}
-                  </span>
-                </div>
-                <GeneratePanel datasetId={id} />
-              </>
-            ) : (
+      {(view !== null || shown === "generated") && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button variant="ghost" size="sm" onClick={() => showTab("cases")}>
+            <ArrowLeft className="size-4" aria-hidden />
+            {t("workspace.backToCases")}
+          </Button>
+          <h2 className="text-sm font-medium">
+            {view === null
+              ? t("generatedTab", { count: dataset.pending_proposals })
+              : t(datasetViewLabel(view))}
+          </h2>
+        </div>
+      )}
+      {view === null && (
+        <section aria-label={t("cases")} className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+          {checked && <LiveCheck run={checked} className="px-1" />}
+          {shown === "generated" ? (
+            <GeneratePanel datasetId={id} />
+          ) : (
+            <>
               <ListCard
                 fill
                 namedByPage
                 contentClassName="p-0"
                 title={t("cases")}
                 controls={
-                  <div data-case-controls className="flex min-w-0 flex-wrap items-center gap-2">
-                    {versions.length > 1 && (
-                      <VersionSelect
-                        versions={versions}
-                        latest={dataset.latest_version}
-                        value={version}
-                        onChange={(next) =>
-                          leave(() => {
-                            setVersionParam(next === null ? null : String(next));
-                            setPage(0);
-                          })
-                        }
-                      />
-                    )}
-                    {editable && dataset.pending_proposals > 0 && (
-                      <Button variant="outline" size="sm" onClick={() => showTab("generated")}>
-                        <Sparkles className="size-4" aria-hidden />
-                        {t("generatedTab", { count: dataset.pending_proposals })}
-                      </Button>
-                    )}
-                    {dataset.can_edit &&
-                      (cases.cases.length > 0 || cases.isLoading || version !== null) && (
-                        <CasesToolbar
-                          disabled={!editable}
-                          onAdd={() => setEditing({ draft: EMPTY_DRAFT, item: null })}
-                          onGenerate={() => setGenerating(true)}
+                  pickingVersion ||
+                  version !== null ||
+                  (editable && dataset.pending_proposals > 0) ? (
+                    <div data-case-controls className="flex min-w-0 flex-wrap items-center gap-2">
+                      {(pickingVersion || version !== null) && (
+                        <VersionSelect
+                          versions={versions}
+                          latest={dataset.latest_version}
+                          value={version}
+                          onChange={(next) =>
+                            leave(() => {
+                              setVersionParam(next === null ? null : String(next));
+                              setPage(0);
+                            })
+                          }
                         />
                       )}
-                  </div>
+                      {editable && dataset.pending_proposals > 0 && (
+                        <Button variant="outline" size="sm" onClick={() => showTab("generated")}>
+                          <Sparkles className="size-4" aria-hidden />
+                          {t("generatedTab", { count: dataset.pending_proposals })}
+                        </Button>
+                      )}
+                    </div>
+                  ) : undefined
                 }
               >
                 {linkedCase.error instanceof ApiError && linkedCase.error.status === 404 ? (
@@ -496,58 +503,65 @@ export default function DatasetPage({ params }: PageProps) {
                   </div>
                 )}
               </ListCard>
-            )}
-          </TabsContent>
-          {/* Kept mounted while another tab is open, so a card's unsaved change
-            survives looking at the cases it is about. */}
-          <TabsContent
-            value="settings"
-            forceMount
-            className="flex w-full min-w-0 flex-1 flex-col gap-6 data-[state=inactive]:hidden"
-          >
-            <section className="space-y-3" aria-labelledby="dataset-grading-heading">
-              <h2 id="dataset-grading-heading" className="text-sm font-medium">
-                {t("scoring.title")}
-              </h2>
-              <GradingPanel
-                dataset={dataset}
-                fetchedAt={fetchedAt}
-                onContinue={canViewRuns && dataset.can_run ? () => showTab("evals") : undefined}
-                onDirtyChange={setGradingUnsaved}
-                localCopy={dataset.can_edit ? keep("grading") : undefined}
-                restore={gradingRestore}
-              />
-            </section>
-            {dataset.can_edit && (
-              <section className="space-y-3 border-t pt-6">
-                <div>
-                  <h2 className="text-sm font-medium">{t("workspace.helpers")}</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">{t("workspace.helpersHint")}</p>
-                </div>
-                <div className="grid items-start gap-4 lg:grid-cols-2">
-                  <HelperSettings dataset={dataset} kind="generator" />
-                  <HelperSettings dataset={dataset} kind="improver" />
-                </div>
-              </section>
-            )}
-          </TabsContent>
-          {canViewRuns && (
-            <TabsContent value="evals" className="flex min-h-0 flex-1 flex-col">
-              <DatasetEvalsPanel
-                datasetId={id}
-                title={t("workspace.testRuns")}
-                onReview={() => showTab("review")}
-              />
-            </TabsContent>
+              {editing?.item == null && (
+                <VersionSteps runs={runs} name={(run) => agentNames.get(run.agent_id)} />
+              )}
+            </>
           )}
-          <TabsContent value="review" className="flex min-h-0 flex-1 flex-col">
-            <ReviewPanel dataset={dataset} />
-          </TabsContent>
-          <TabsContent value="coverage" className="flex min-h-0 flex-1 flex-col">
-            <KeyCoveragePanel datasetId={id} />
-          </TabsContent>
-        </Tabs>
-      </div>
+        </section>
+      )}
+      {/* Kept mounted while another view is open, so a card's unsaved change
+          survives looking at the cases it is about. */}
+      <section
+        hidden={view !== "settings"}
+        aria-label={t("settingsTab")}
+        className="flex w-full min-w-0 flex-1 flex-col gap-6 [&[hidden]]:hidden"
+      >
+        <section className="space-y-3" aria-labelledby="dataset-grading-heading">
+          <h2 id="dataset-grading-heading" className="text-sm font-medium">
+            {t("scoring.title")}
+          </h2>
+          <GradingPanel
+            dataset={dataset}
+            fetchedAt={fetchedAt}
+            onContinue={canViewRuns && dataset.can_run ? () => showTab("evals") : undefined}
+            onDirtyChange={setGradingUnsaved}
+            localCopy={dataset.can_edit ? keep("grading") : undefined}
+            restore={gradingRestore}
+          />
+        </section>
+        {dataset.can_edit && (
+          <section className="space-y-3 border-t pt-6">
+            <div>
+              <h2 className="text-sm font-medium">{t("workspace.helpers")}</h2>
+              <p className="text-muted-foreground mt-1 text-sm">{t("workspace.helpersHint")}</p>
+            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <HelperSettings dataset={dataset} kind="generator" />
+              <HelperSettings dataset={dataset} kind="improver" />
+            </div>
+          </section>
+        )}
+      </section>
+      {view === "evals" && (
+        <section aria-label={t("workspace.testRuns")} className="flex min-h-0 flex-1 flex-col">
+          <DatasetEvalsPanel
+            datasetId={id}
+            title={t("workspace.testRuns")}
+            onReview={() => showTab("review")}
+          />
+        </section>
+      )}
+      {view === "review" && (
+        <section aria-label={t("workspace.reviewAnswers")} className="flex min-h-0 flex-1 flex-col">
+          <ReviewPanel dataset={dataset} onClose={() => showTab("cases")} />
+        </section>
+      )}
+      {view === "coverage" && (
+        <section aria-label={t("workspace.keyCoverage")} className="flex min-h-0 flex-1 flex-col">
+          <KeyCoveragePanel datasetId={id} />
+        </section>
+      )}
 
       {generating && editable && (
         <GenerateCasesDialog

@@ -116,6 +116,75 @@ describe("WorkflowEdge", () => {
     );
   });
 
+  describe("a wire out of an If", () => {
+    const wireOut = (condition: unknown, port: string, gap = 400) => {
+      useWorkflowEditorStore.getState().teardown();
+      useWorkflowEditorStore.getState().seedGraph({
+        entry_node_id: "a",
+        nodes: [
+          {
+            id: "a",
+            definition_id: "logic.if",
+            definition_version: 1,
+            config: { condition },
+            layout: { x: 0, y: 0 },
+          },
+        ],
+        edges: [],
+        bindings: [],
+        scopes: [],
+      });
+      const { container, unmount } = render(
+        <svg>
+          <WorkflowEdge
+            id="e1"
+            source="a"
+            sourceHandleId={port}
+            target="b"
+            sourceX={0}
+            sourceY={0}
+            targetX={gap}
+            targetY={100}
+            sourcePosition={Position.Right}
+            targetPosition={Position.Left}
+            data={{ variant: "branch", label: port }}
+          />
+        </svg>,
+      );
+      const said = [
+        container.querySelector("text")?.textContent,
+        container.querySelector("title")?.textContent,
+      ];
+      unmount();
+      return said;
+    };
+
+    it("says when it is taken, the way a person would", () => {
+      expect(wireOut("value.amount > `5000`", "true")).toEqual(["over 5000", undefined]);
+      expect(wireOut("value.amount > `5000`", "false")).toEqual(["otherwise", undefined]);
+      expect(wireOut("value.stage == 'Won'", "true")).toEqual(["stage = Won", undefined]);
+    });
+
+    it("cuts a long condition to the gap, and keeps all of it for a hover", () => {
+      const both = "value.score >= `80` && value.stage == 'Won'";
+      expect(wireOut(both, "true", 112)).toEqual(["score ≥ 80 a…", "score ≥ 80 and stage = Won"]);
+    });
+
+    it("keeps the port's name where no builder wrote the condition", () => {
+      expect(wireOut("length(value.tags) > `2`", "true")[0]).toBe("true");
+      expect(wireOut(undefined, "false")[0]).toBe("false");
+    });
+  });
+
+  it("grows a plus under the pointer on a canvas that can be edited", () => {
+    const { container } = renderEdge({ variant: "data", label: null, editable: true });
+    const plus = container.querySelector('[aria-label="Add a step in this connection"]');
+    expect(plus).toHaveAttribute("tabindex", "-1");
+    expect(plus?.getAttribute("class")).toContain("group-hover/wire:opacity-100");
+    fireEvent.click(plus as Element);
+    expect(useWorkflowEditorStore.getState().splitEdgeId).toBe("e1");
+  });
+
   describe("deleting the connection", () => {
     const store = useWorkflowEditorStore;
 
@@ -291,8 +360,8 @@ describe("a wire on a run's canvas", () => {
     expect(wire("succeeded")).not.toContain("run-flow");
   });
 
-  it("waits amber and dashed, turns red into a failure, and fades down a branch not taken", () => {
-    expect(wire(null)).toContain("stroke-warning");
+  it("waits faint and dashed, turns red into a failure, and fades down a branch not taken", () => {
+    expect(wire(null)).toContain("stroke-muted-foreground/45");
     expect(wire("failed")).toContain("stroke-destructive");
     // Faded, yet still drawn: a connection the run did not take.
     expect(wire("skipped")).toContain("opacity-70");

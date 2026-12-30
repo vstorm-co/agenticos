@@ -271,7 +271,9 @@ loop's step count; and **Added**, **Removed** or **Changed** when you compare ve
 A step whose one output leads nowhere yet ends with an **Add step** row, which opens
 the step picker and wires the step you pick after it. Connections run at right angles
 with rounded corners and end in an arrowhead; a branch's wire is told apart by its
-label.
+label. After an If, the label is the condition itself - **over 5000** - and
+**otherwise** on the other side. Pointing at a connection shows a **+** in its middle,
+which puts a step in between.
 
 Under the name, the line starts with what the step works with - the agent, the
 model, the table - and goes on with what it is set to do, as in **gpt-4.1-mini · 3
@@ -951,6 +953,11 @@ A run opens on its duration, its cost (a spend under $0.0001 reads `<$0.0001`, n
 ended with, if any. Beside them is the graph it executed, drawn as the editor draws
 a run: each step's pill, its tries and its error, and the steps it never reached
 faded. Only a page open while the run went on moves; one opened later is still. **Open loop body** shows a loop's iterations the same way.
+
+Under the graph, a **Timeline** draws each step as a bar where it really ran, so you see
+what took the time; waiting is hatched, a retried step amber and a failed one red. Drag
+**Moment of the run** to see the graph as it stood then. In a run that failed, the step
+that broke stands out and the others step back.
 
 The run's answer - its text, its structured result, the passages it drew on and how
 many files it made, with the JSON itself under **Raw output** - and every step it

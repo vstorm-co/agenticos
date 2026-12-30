@@ -208,13 +208,12 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
       })}
       <SettingsRow>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          {(!inBar || (saved && !dirty)) && (
+          {/* The settings page's bar says it was saved; without one the form does. */}
+          {!inBar && (
             <div className="flex items-center gap-3">
-              {!inBar && (
-                <Button type="submit" disabled={isSaving || !dirty}>
-                  {isSaving ? t("saving") : t("save")}
-                </Button>
-              )}
+              <Button type="submit" disabled={isSaving || !dirty}>
+                {isSaving ? t("saving") : t("save")}
+              </Button>
               {saved && !dirty ? (
                 <span role="status" className="text-muted-foreground text-sm">
                   {t("saved")}

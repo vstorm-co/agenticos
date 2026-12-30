@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   CANDIDATE_ESTIMATE,
@@ -11,7 +11,6 @@ import {
   comparison,
   evalRun,
 } from "@/test-utils/eval-runs";
-import type { PassRateLine } from "@/components/charts/pass-rate-lines.impl";
 import { caseScore } from "@/test-utils/scores";
 import { ArmsTable } from "./arms-table";
 import { CaseDetail } from "./case-detail";
@@ -22,17 +21,11 @@ import { EvalsPanel } from "./evals-panel";
 import { RunsTable } from "./runs-table";
 import { VerdictChip } from "./run-row";
 import { sideName } from "./names";
-import { PassRateChart, passRateLines, trendRange } from "./pass-rate-chart";
 import { limitValue, percent, seconds } from "./format";
 
 const evalRuns = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
   asked: [] as unknown[],
-}));
-vi.mock("@/components/charts/pass-rate-lines.impl", () => ({
-  PassRateLinesImpl: ({ lines }: { lines: PassRateLine[] }) => (
-    <p>{`drawn: ${lines.map((l) => `${l.key}×${l.points.length}`).join(" ")}`}</p>
-  ),
 }));
 vi.mock("@/hooks/use-eval-runs", () => ({
   useEvalRuns: (...args: unknown[]) => {
@@ -117,193 +110,14 @@ function worse(overrides: Parameters<typeof evalRun>[0] = {}) {
   });
 }
 
-describe("passRateLines", () => {
-  const t = (key: string, values?: Record<string, string | number>) =>
-    values ? `${key}:${Object.values(values).join("|")}` : key;
-
-  afterEach(() => vi.useRealTimers());
-
-  it("excludes setup failures from quality trends and pass rates", () => {
-    const failed = evalRun({
-      arms: [arm({ failed_alike: "Workspace unavailable" })],
-    });
-    expect(
-      passRateLines([failed], (run) => ({ key: run.dataset_id, name: run.dataset_name }), t, "en"),
-    ).toEqual([]);
-    render(<RunsTable runs={[failed]} />);
+describe("RunsTable", () => {
+  it("says a run could not run rather than giving it a pass rate", () => {
+    render(
+      <RunsTable runs={[evalRun({ arms: [arm({ failed_alike: "Workspace unavailable" })] })]} />,
+    );
     expect(screen.getByText("Could not run")).toBeInTheDocument();
     expect(screen.queryByText("0%")).toBeNull();
     expect(screen.queryByText(/of .* passed/)).toBeNull();
-  });
-
-  it("puts finished runs in order, a line per group by its dash, each point in its verdict's colour", () => {
-    // On the reader's wall clock, so "today" is the same day in every time zone.
-    const at = (day: number, hour: number) => new Date(2026, 9, day, hour).toISOString();
-    vi.useFakeTimers({ now: new Date(2026, 9, 15, 12), toFake: ["Date"] });
-    const lines = passRateLines(
-      [
-        worse({ id: "late", created_at: at(15, 10) }),
-        evalRun({
-          id: "early",
-          created_at: at(14, 10),
-          arms: [arm({ source: "draft", version_number: null })],
-          outcome: { ...worse().outcome!, verdict: "better", baseline: null },
-        }),
-        evalRun({
-          id: "other",
-          created_at: at(14, 11),
-          dataset_id: "ds-2",
-          dataset_name: "shipping",
-        }),
-        evalRun({ id: "live", status: "running" }),
-        evalRun({ id: "nothing", arms: [arm({ summary: { ...SUMMARY, pass_rate: null } })] }),
-        evalRun({ id: "armless", arms: [] }),
-      ],
-      (run) => ({ key: run.dataset_id, name: run.dataset_name }),
-      t,
-      "en",
-    );
-
-    // Verdict colours are the verdicts' alone: lines share the dashboard ink and differ by dash.
-    expect(lines.map((line) => [line.name, line.color, line.dash])).toEqual([
-      ["refunds", "var(--color-chart)", undefined],
-      ["shipping", "var(--color-chart)", "6 4"],
-    ]);
-    const [refunds, shipping] = lines;
-    expect(refunds?.points.map((p) => [p.index, p.draft, p.color])).toEqual([
-      [0, true, "var(--color-success)"],
-      [2, false, "var(--color-destructive)"],
-    ]);
-    // The axis names when a run started; what ran is the tooltip's.
-    expect(refunds?.points.map((p) => p.tick)).toEqual([
-      "Oct 14",
-      expect.stringMatching(/^\d{2}:\d{2}/),
-    ]);
-    // A first result has no verdict, so nothing to colour it with.
-    expect(shipping?.points.map((p) => [p.index, p.color])).toEqual([[1, "var(--color-chart)"]]);
-    const late = refunds?.points[1];
-    expect(late?.href).toBe("/agents/agent-1/evals/late");
-    expect(late?.title).toBe("sideModel:version:7|gpt-4.1");
-    expect(late?.details.slice(0, 3)).toEqual([
-      "trend.comparedWith:version:6",
-      "trend.rate:75%",
-      "trend.verdict:worse",
-    ]);
-    expect(late?.details).toHaveLength(4);
-    expect(shipping?.points[0]?.details.slice(0, 2)).toEqual([
-      "trend.rate:75%",
-      "trend.verdict:none",
-    ]);
-  });
-  it("keeps past runs within the same day distinguishable by time", () => {
-    vi.useFakeTimers({ now: new Date(2026, 10, 4, 12), toFake: ["Date"] });
-    const lines = passRateLines(
-      [
-        evalRun({ id: "morning", created_at: new Date(2026, 10, 3, 9, 30).toISOString() }),
-        evalRun({ id: "afternoon", created_at: new Date(2026, 10, 3, 14, 45).toISOString() }),
-        evalRun({
-          id: "unmeasured-other-day",
-          created_at: new Date(2026, 10, 2, 12).toISOString(),
-          arms: [],
-        }),
-      ],
-      (run) => ({ key: run.dataset_id, name: run.dataset_name }),
-      t,
-      "en",
-    );
-    const ticks = lines.flatMap((line) => line.points.map((point) => point.tick));
-    expect(new Set(ticks).size).toBe(2);
-    expect(ticks.every((tick) => /\d{2}:\d{2}/.test(tick))).toBe(true);
-  });
-});
-
-describe("PassRateChart", () => {
-  const line = (key: string, name: string, count: number, offset = 0): PassRateLine => ({
-    key,
-    name,
-    color: "var(--series-1)",
-    points: Array.from({ length: count }, (_, i) => ({
-      index: offset + i,
-      rate: 0.5,
-      tick: "v1 · Oct 16",
-      draft: false,
-      color: "var(--series-1)",
-      href: "/agents/a/evals/r",
-      title: "v1",
-      details: [],
-    })),
-  });
-
-  it("shows no chart or range controls without measured points", () => {
-    const { container } = render(<PassRateChart lines={[]} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  const drawn = () => screen.findByText(/^drawn:/);
-
-  beforeEach(() => {
-    window.history.replaceState({}, "", "/agents/agent-1?tab=evals");
-  });
-
-  it("past ten runs, shows the newest ten with a switch to every run, and keys its lines and colours", async () => {
-    render(
-      <PassRateChart
-        lines={[line("a", "refunds", 10), { ...line("b", "shipping", 4, 10), dash: "6 4" }]}
-      />,
-    );
-
-    expect(await drawn()).toHaveTextContent("drawn: a×6 b×4");
-    const range = screen.getByRole("radiogroup", { name: "Runs shown" });
-    expect(within(range).getByRole("radio", { name: "Last 10" })).toBeChecked();
-    expect(within(range).queryByRole("radio", { name: "Last 30" })).toBeNull();
-    expect(screen.getByRole("group", { name: "Pass rate by run" })).toBeInTheDocument();
-    expect(screen.getByText("refunds")).toBeInTheDocument();
-    const shipping = screen.getByText("shipping").closest("li")!;
-    expect(shipping.querySelector("line")).toHaveAttribute("stroke-dasharray", "6 4");
-    expect(screen.getByText("Breaks cases")).toBeInTheDocument();
-    expect(screen.getByText("Draft")).toBeInTheDocument();
-    expect(screen.queryByText(/Drag the handles/)).toBeNull();
-
-    const length = window.history.length;
-    await userEvent.click(within(range).getByRole("radio", { name: "All" }));
-    expect(await drawn()).toHaveTextContent("drawn: a×10 b×4");
-    // The range is the address's, written in place: Back leaves the page, not the range.
-    expect(new URL(window.location.href).searchParams.get("runs")).toBe("all");
-    expect(window.history.length).toBe(length);
-
-    await userEvent.click(screen.getByRole("radio", { name: "Last 10" }));
-    expect(new URL(window.location.href).searchParams.get("runs")).toBeNull();
-  });
-
-  it("offers thirty past thirty runs, under the key its page gives it", async () => {
-    render(<PassRateChart rangeKey="runs-agent1" lines={[line("a", "refunds", 40)]} />);
-    expect(await drawn()).toHaveTextContent("drawn: a×10");
-
-    await userEvent.click(screen.getByRole("radio", { name: "Last 30" }));
-    expect(await drawn()).toHaveTextContent("drawn: a×30");
-    expect(new URL(window.location.href).searchParams.get("runs-agent1")).toBe("30");
-  });
-
-  it("shows every run with no switch while ten or fewer fit, and names no single line", async () => {
-    render(<PassRateChart lines={[line("a", "refunds", 10)]} />);
-    expect(await drawn()).toHaveTextContent("drawn: a×10");
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.getByText(/^Each point is a run/)).toBeInTheDocument();
-    expect(screen.queryByText("refunds")).toBeNull();
-  });
-
-  it("draws nothing for fewer than three runs, which the history already lists", () => {
-    const { container } = render(
-      <PassRateChart lines={[line("a", "refunds", 1), line("b", "draft", 1, 1)]} />,
-    );
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("reads a range from the address, and the newest ten from anything else", () => {
-    expect(trendRange("30")).toBe(30);
-    expect(trendRange("all")).toBe("all");
-    expect(trendRange(null)).toBe(10);
-    expect(trendRange("12")).toBe(10);
   });
 });
 
@@ -317,7 +131,7 @@ describe("EvalsPanel", () => {
     expect(evalRuns.asked.at(-1)).toEqual(["agent-1", { skip: 100, limit: 100 }]);
   });
 
-  it("draws the trend and lists all runs with their comparison and model rates", async () => {
+  it("lists all runs with their comparison and model rates", async () => {
     evalRuns.value = {
       ...evalRuns.value,
       runs: [
@@ -342,8 +156,6 @@ describe("EvalsPanel", () => {
     };
     render(<EvalsPanel agentId="agent-1" canStart />);
 
-    expect(screen.getByRole("group", { name: "Pass rate by run" })).toBeInTheDocument();
-    expect(screen.queryByText(/click it to open the run/)).toBeNull();
     expect(screen.getByRole("table")).toBeInTheDocument();
     const compared = screen.getByRole("link", { name: /v7 vs v6/ });
     expect(compared).toHaveAttribute("href", "/agents/agent-1/evals/run-1");
@@ -367,30 +179,43 @@ describe("EvalsPanel", () => {
     expect(screen.queryByText("start-dialog")).not.toBeInTheDocument();
   });
 
-  it("draws no trend for one run, nor while nothing has finished", () => {
-    evalRuns.value = { ...evalRuns.value, runs: [evalRun()] };
-    const { rerender } = render(<EvalsPanel agentId="agent-1" canStart />);
-    expect(screen.queryByText("Pass-rate trend")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Pass rate by run" })).toBeNull();
-
-    evalRuns.value = { ...evalRuns.value, runs: [evalRun({ status: "queued" })] };
-    rerender(<EvalsPanel agentId="agent-1" canStart />);
-    expect(screen.queryByRole("group", { name: "Pass rate by run" })).toBeNull();
-    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
-  });
-
-  it("keys each line when runs of several datasets finished", () => {
+  it("draws versions as steps, the newest run of each, and none for a single version", () => {
+    const v6 = [arm({ version_number: 6, summary: { ...SUMMARY, pass_rate: 0.5 } })];
     evalRuns.value = {
       ...evalRuns.value,
       runs: [
         evalRun(),
-        evalRun({ id: "run-2", dataset_id: "ds-2", dataset_name: "shipping" }),
-        evalRun({ id: "run-3", dataset_id: "ds-2", dataset_name: "shipping" }),
+        evalRun({ id: "run-7a", created_at: "2026-10-13T10:00:00Z" }),
+        evalRun({ id: "run-6", created_at: "2026-10-12T10:00:00Z", arms: v6 }),
+        evalRun({
+          id: "other",
+          created_at: "2026-10-11T10:00:00Z",
+          dataset_id: "ds-2",
+          arms: [arm({ version_number: 5 })],
+        }),
+        evalRun({
+          id: "setup",
+          created_at: "2026-10-10T10:00:00Z",
+          arms: [arm({ version_number: 4, failed_alike: "Workspace unavailable" })],
+        }),
       ],
     };
-    render(<EvalsPanel agentId="agent-1" canStart />);
-    expect(screen.getByText("refunds", { selector: "li" })).toBeInTheDocument();
-    expect(screen.getByText("shipping", { selector: "li" })).toBeInTheDocument();
+    const { rerender } = render(<EvalsPanel agentId="agent-1" canStart />);
+    const steps = within(screen.getByRole("region", { name: "Version by version" }));
+    expect(steps.getByText("refunds")).toBeInTheDocument();
+    expect(
+      steps.getAllByRole("link").map((step) => [step.textContent, step.getAttribute("href")]),
+    ).toEqual([
+      ["50%v6", "/agents/agent-1/evals/run-6"],
+      ["75%v7", "/agents/agent-1/evals/run-1"],
+    ]);
+
+    evalRuns.value = {
+      ...evalRuns.value,
+      runs: [evalRun(), evalRun({ id: "b", status: "queued" })],
+    };
+    rerender(<EvalsPanel agentId="agent-1" canStart />);
+    expect(screen.queryByRole("region", { name: "Version by version" })).toBeNull();
   });
 
   it("shows unresolved cases separately from a model's pass rate", () => {

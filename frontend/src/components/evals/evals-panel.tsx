@@ -3,7 +3,7 @@
 import { EvalCardsLoading } from "@/components/evals/run-card";
 import { type ReactNode, useState } from "react";
 import { FlaskConical, Play } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState } from "@/components/states";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -12,8 +12,7 @@ import { useDatasets } from "@/hooks/use-datasets";
 import { useEvalRuns } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
-import { EvalTrend } from "./eval-trend";
-import { passRateLines } from "./pass-rate-chart";
+import { VersionSteps } from "./version-steps";
 import { RunsTable } from "./runs-table";
 import { StartEvalDialog } from "./start-eval-dialog";
 
@@ -32,7 +31,6 @@ export function EvalsPanel({
   const t = useTranslations("evals");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
-  const locale = useLocale();
   const [starting, setStarting] = useState(false);
   const [page, setPage] = useState(0);
   const { runs, total, isLoading, error, refetch } = useEvalRuns(agentId, {
@@ -94,15 +92,7 @@ export function EvalsPanel({
           )
         ) : (
           <>
-            <EvalTrend
-              className="px-0 pt-0 sm:px-0 sm:pt-0"
-              lines={passRateLines(
-                runs,
-                (run) => ({ key: run.dataset_id, name: run.dataset_name }),
-                t,
-                locale,
-              )}
-            />
+            <VersionSteps runs={runs} name={(run) => run.dataset_name} />
             <div className="min-h-0 flex-1 overflow-auto">
               <RunsTable runs={runs} />
             </div>

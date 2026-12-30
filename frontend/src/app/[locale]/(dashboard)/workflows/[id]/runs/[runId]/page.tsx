@@ -46,6 +46,7 @@ import { WorkflowRunApprovals } from "@/components/workflows/runs/run-approvals"
 import { WorkflowRunQuestions } from "@/components/workflows/runs/run-questions";
 import { RunAnswer } from "@/components/workflows/runs/run-answer";
 import { outcomeLabels } from "@/components/workflows/logs/outcome-labels";
+import { RunTimeline } from "@/components/workflows/runs/run-timeline";
 import { StepLogs } from "@/components/workflows/logs/step-logs";
 import { SetAsideSteps } from "@/components/workflows/runs/set-aside-steps";
 import { RunFiles } from "@/components/workflows/runs/run-files";
@@ -77,6 +78,7 @@ import { JsonView } from "@/components/ui/json-view";
 import { isRecord } from "@/components/workflows/property-panel/schema-model";
 import {
   pythonCallOf,
+  rowsAt,
   statusWithPythonCall,
   iterationDataOf,
   iterationOf,
@@ -198,13 +200,26 @@ export default function WorkflowRunPage({ params }: PageProps) {
   // once it had ended is drawn still.
   const [watched, setWatched] = useState(false);
   if (live && !watched) setWatched(true);
-  const overlay = useMemo(() => ({ summaries, live, watched }), [summaries, live, watched]);
-  const nameOf = (nodeId: string) => {
+  // The moment the timeline was taken back to; null is how the run stands.
+  const [moment, setMoment] = useState<number | null>(null);
+  const broken = run?.status === "failed";
+  const overlay = useMemo(
+    () =>
+      moment === null
+        ? { summaries, live, watched, broken }
+        : { summaries: summarizeNodeRuns(rowsAt(nodes, moment)), live: true, watched: false },
+    [summaries, live, watched, broken, moment, nodes],
+  );
+  const stepOf = (nodeId: string) => {
     const instance = graph?.nodes.find((node) => node.id === nodeId);
     const definition = catalog.find(
       (entry) =>
         entry.id === instance?.definition_id && entry.version === instance?.definition_version,
     );
+    return { instance, definition };
+  };
+  const nameOf = (nodeId: string) => {
+    const { instance, definition } = stepOf(nodeId);
     return nodeDisplayName(
       definition?.name ?? instance?.definition_id ?? nodeId,
       nodeId,
@@ -501,17 +516,26 @@ export default function WorkflowRunPage({ params }: PageProps) {
       )}
 
       <div className={WORKFLOW_RUN_PANELS}>
-        <div className="border-border bg-card min-h-72 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
-          {graph === null ? (
-            <Skeleton className="h-full w-full" />
-          ) : (
-            <NodeRunOverlayProvider value={overlay}>
-              <WorkflowCanvas workflow={workflow} catalog={catalog} readOnly />
-            </NodeRunOverlayProvider>
-          )}
-          {graph !== null && (
-            <NodeEditorDialog workflowId={id} catalog={catalog} readOnly runData />
-          )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="border-border bg-card min-h-72 flex-1 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
+            {graph === null ? (
+              <Skeleton className="h-full w-full" />
+            ) : (
+              <NodeRunOverlayProvider value={overlay}>
+                <WorkflowCanvas workflow={workflow} catalog={catalog} readOnly />
+              </NodeRunOverlayProvider>
+            )}
+            {graph !== null && (
+              <NodeEditorDialog workflowId={id} catalog={catalog} readOnly runData />
+            )}
+          </div>
+          <RunTimeline
+            rows={listed}
+            nameOf={nameOf}
+            waits={(nodeId) => stepOf(nodeId).definition?.kind === "waiting"}
+            moment={moment}
+            onMoment={setMoment}
+          />
         </div>
         {/* Size containment: a long step list scrolls in its tab rather than
             growing the row, and the canvas beside it with it. */}

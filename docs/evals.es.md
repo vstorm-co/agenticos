@@ -1,5 +1,5 @@
 ---
-source_sha: "13e545455fab"
+source_sha: "ba4b33af0917"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -21,19 +21,9 @@ encuentren con el mismo provider el mismo día.
 
 ## En la consola { #in-the-console }
 
-La pestaña **Evals** de un agent muestra un gráfico compacto sobre el historial cuando hay resultados medidos. El gráfico permanece visible. Cada fila muestra versiones comparadas, estado, veredicto, modelo, porcentaje y número de casos aprobados sobre el total. El gráfico muestra la tasa de
-aprobados run a run, el más antiguo a la izquierda, una línea por dataset, cada
-una con su propio trazo. Un punto es rojo donde el run rompió casos, verde donde
-los arregló, ámbar donde hizo ambas cosas y hueco para un borrador; al pasar el
-cursor dice qué se ejecutó, frente a qué y cuándo, y un clic abre el run.
+La pestaña **Evals** de un agent empieza con **Version by version** cuando hay al menos dos versiones medidas: un escalón por versión, tan alto como su tasa de aprobados, y el más reciente relleno. Los escalones son los del dataset probado por última vez. Una versión probada varias veces muestra su último run, y el escalón lo abre. Los borradores no aparecen.
 
-Menos de tres runs medidos aún no son una tendencia, así que la página muestra solo el
-historial de runs.
-
-El eje muestra horas cuando el historial cabe en un día, incluso uno pasado. Si abarca varios días, muestra fechas para runs anteriores y horas para los de hoy, sin repetir etiquetas idénticas. La ayuda emergente conserva la fecha y hora completas de inicio. Con más de 10 runs, un selector
-encima del gráfico muestra los últimos 10, los últimos 30 o todos; se abre con
-los últimos 10, y la elección queda en la dirección de la página, así que Atrás
-y un enlace la conservan.
+Debajo, cada fila del historial indica versiones comparadas, estado, veredicto, modelo, porcentaje y número de casos aprobados sobre el total.
 
 La tabla muestra los runs del más reciente al más antiguo, cada uno indicando qué se probó
 frente a qué, su veredicto (Breaks 2, Worse overall · 4 broke, First result,
@@ -100,7 +90,7 @@ agent que aún espera, que sale de la cola sin decisión - un run dice cuántas
 como `routed_replacing` - y una respuesta más antigua que la que espera no se
 envía. La respuesta de otro agent al caso espera a su lado.
 
-La pestaña **Test runs** del dataset muestra todos los agents medidos en un gráfico compartido y una tabla de runs. **Run evals** abre el diálogo en el dataset y pregunta qué agent probar. Los runs cuyas respuestas fallan todas con el mismo error de configuración muestran **Could not run** en lugar de una tasa de aprobación y se excluyen de la tendencia de calidad.
+La vista **Test runs** del dataset, en su menú **⋯**, muestra todos los agents medidos: las versiones del último probado como escalones y, debajo, la tabla de runs. **Run evals** abre el diálogo en el dataset y pregunta qué agent probar. Los runs cuyas respuestas fallan todas con el mismo error de configuración muestran **Could not run** en lugar de una tasa de aprobación y no tienen escalón.
 
 La tarjeta **Eval runs** del dashboard lista los runs más recientes de la
 organización con su agent y su veredicto. Los casos de un eval y la

@@ -108,7 +108,9 @@ it("keeps the confirmed email after staging a new address and prevents sending i
   await waitFor(() =>
     expect(screen.getByRole("textbox", { name: "Email" })).toHaveValue(USER.email),
   );
-  expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument(),
+  );
   expect(apiClient.patch).toHaveBeenCalledWith(
     "/users/me",
     expect.objectContaining({ email: "new@example.com" }),

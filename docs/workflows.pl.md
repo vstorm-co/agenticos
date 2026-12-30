@@ -1,5 +1,5 @@
 ---
-source_sha: "2b4f75328eb7"
+source_sha: "c73c33328f48"
 ---
 
 # Workflows { #workflows }
@@ -278,6 +278,9 @@ Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
 kończy się wierszem **Dodaj krok** (Add step), który otwiera wybór kroku i łączy
 wybrany krok za nim. Połączenia biegną pod kątem prostym z zaokrąglonymi narożnikami i
 kończą się grotem strzałki; gałąź rozpoznasz po etykiecie na jej linii.
+Za krokiem If etykietą jest sam warunek - **powyżej 5000** (over 5000) - a po drugiej
+stronie **w pozostałych** (otherwise). Po najechaniu na połączenie w jego środku
+pojawia się **+**, który wstawia krok pomiędzy.
 
 Linia pod nazwą zaczyna się od tego, z czym krok pracuje - agent, model, tabela - i
 ciągnie się dalej tym, co krok ma robić, jak w **gpt-4.1-mini · 3 categories**.
@@ -971,6 +974,12 @@ narysowany tak, jak edytor rysuje run: plakietka każdego kroku, jego próby i b
 wyszarzone kroki, do których nigdy nie dotarł. Rusza się tylko strona otwarta w
 trakcie runu; otwarta później jest nieruchoma. **Otwórz wnętrze pętli** (Open loop body) pokazuje w ten
 sam sposób iteracje pętli.
+
+Pod grafem **Przebieg w czasie** (Timeline) rysuje każdy krok jako pasek tam, gdzie naprawdę
+działał, więc widać, co zajęło czas; czekanie jest kreskowane, ponowiony krok
+bursztynowy, a nieudany czerwony. Przesuń **Moment przebiegu** (Moment of the run), by zobaczyć
+graf z tamtej chwili. W nieudanym runie wyróżnia się krok, który zawiódł, a reszta
+schodzi na dalszy plan.
 
 Odpowiedź runa - jego tekst, wynik strukturalny, fragmenty, na których się oparł, i
 liczba utworzonych plików, z samym JSON-em pod **Surowy wynik** (Raw output) - oraz każdy wykonany

@@ -31,6 +31,9 @@ const handlers = () => ({
   onEditDetails: vi.fn(),
   onShare: vi.fn(),
   onDelete: vi.fn(),
+  onView: vi.fn(),
+  view: null,
+  views: ["review", "settings"] as const,
 });
 
 async function openMenu() {
@@ -40,32 +43,32 @@ async function openMenu() {
 describe("DatasetHeader", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("says how the cases are split once some are held out, and not for an old version", () => {
-    const current = dataset({
-      stats: {
-        by_source: { manual: 24, import: 0, conversation: 0, synthetic: 0 },
-        top_tags: [],
-        expectation_mix: [],
-        with_reference: 24,
-        with_counter_example: 0,
-        with_tool_calls: 0,
-        with_checks: 0,
-        train_cases: 10,
-        holdout_cases: 14,
-      },
-    });
-    const { rerender } = render(<DatasetHeader dataset={current} version={null} {...handlers()} />);
-    expect(screen.getByText("10 training · 14 holdout")).toBeInTheDocument();
-    rerender(<DatasetHeader dataset={current} version={1} {...handlers()} />);
-    expect(screen.queryByText("10 training · 14 holdout")).toBeNull();
-    rerender(
+  it("leads with how the agent did, and explains the dataset in its help", () => {
+    render(
       <DatasetHeader
-        dataset={{ ...current, stats: { ...current.stats, train_cases: 24, holdout_cases: 0 } }}
+        dataset={dataset({ description: "What clients ask about returns" })}
         version={null}
+        standing={{ agentName: "Support", rate: 0.92, passed: 22, cases: 24 }}
         {...handlers()}
       />,
     );
-    expect(screen.queryByText(/training/)).toBeNull();
+    expect(screen.getByText("92%")).toBeInTheDocument();
+    expect(screen.getByText("Support answers 22 of 24 questions well")).toBeInTheDocument();
+  });
+
+  it("opens the other views and the versions from the menu, marking an unsaved change", async () => {
+    const on = handlers();
+    const onVersions = vi.fn();
+    render(
+      <DatasetHeader dataset={dataset()} version={null} unsaved onVersions={onVersions} {...on} />,
+    );
+    await openMenu();
+    expect(await screen.findByRole("img", { name: "Unsaved" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Review answers" }));
+    expect(on.onView).toHaveBeenCalledWith("review");
+    await openMenu();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Version" }));
+    expect(onVersions).toHaveBeenCalled();
   });
 
   it("keeps the run beside the name and every rarer action in the menu", async () => {
@@ -110,7 +113,7 @@ describe("DatasetHeader", () => {
 
     await openMenu();
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
-    expect(items).toEqual(["Share", "Export CSV", "Export JSONL"]);
+    expect(items).toEqual(["Review answers", "Settings", "Share", "Export CSV", "Export JSONL"]);
   });
 
   it("exports the version on screen in either format, and says when one fails", async () => {

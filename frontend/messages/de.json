@@ -11009,7 +11009,14 @@
         "day": "{day}: {outcome}",
         "quiet": "keine Ausführungen",
         "all": "Alle {count} anzeigen"
-      }
+      },
+      "timeline": "Zeitverlauf",
+      "timelineMoment": "Zeitpunkt des Laufs",
+      "timelineWaited": "Wartezeit",
+      "timelineRetried": "erneut versucht",
+      "timelineDone": "fertig",
+      "timelineWorking": "arbeitet",
+      "stepOpenBroken": "Diesen Schritt ansehen"
     },
     "adminApns": {
       "title": "iPhone-Benachrichtigungen",
@@ -14918,7 +14925,12 @@
     "exprOutput": "Nutze @ für die Ausgabe oder gib einen Pfad ein. Möglich sind + - * / %.",
     "exprWrapper": "@ bezeichnet den gesamten Eingabecontainer. Verwende {root} für die gebundenen Daten.",
     "exprUnknown": "Pfad in den verfügbaren Daten nicht gefunden",
-    "exprUnavailable": "Ausdruck konnte nicht geprüft werden."
+    "exprUnavailable": "Ausdruck konnte nicht geprüft werden.",
+    "wireOtherwise": "sonst",
+    "wireOver": "über {value}",
+    "wireAtLeast": "{value} oder mehr",
+    "wireUnder": "unter {value}",
+    "wireAtMost": "{value} oder weniger"
   },
   "artifacts": {
     "title": "Apps",
@@ -19725,7 +19737,6 @@
     "improvementSplit": {
       "share": "Anteil neuer Fragen, die zurückgelegt werden (%)",
       "shareHint": "Die Zuordnung erfolgt einmal pro Frage. Die Einstellung gilt für neue Fragen; vorhandene behalten ihren Teil über Bearbeitungen und Versionen. Eine Verbesserung benötigt mindestens fünf bewertbare zurückgelegte Fragen.",
-      "counts": "{train} Training · {holdout} Kontrollfälle",
       "train": "Hilft beim Schreiben",
       "holdout": "Zurückgelegt",
       "shareInvalid": "Geben Sie einen Prozentsatz von 0 bis 100 in Schritten von 0,1 ein."
@@ -19904,10 +19915,7 @@
     },
     "skillTestSet": "Testfragen des Skills",
     "result": {
-      "correct": "richtig",
-      "worse": "Schlechter",
-      "lastRun": "letzter Lauf {when}",
-      "runNamed": "Evals für {name} starten"
+      "worse": "Schlechter"
     },
     "answer": {
       "said": "Was {name} geantwortet hat",
@@ -19918,6 +19926,18 @@
       "previous": "Vorherige Frage",
       "next": "Nächste Frage",
       "theAgent": "der Agent"
+    },
+    "questionCount": "{count, plural, one {# Frage} other {# Fragen}}",
+    "standing": "{agent} beantwortet {passed} von {cases} Fragen gut",
+    "reviewFirst": {
+      "title": "{count, plural, one {# Antwort wartet auf Ihre Prüfung} other {# Antworten warten auf Ihre Prüfung}}",
+      "time": "Etwa {minutes, plural, one {# Minute} other {# Minuten}}",
+      "start": "Beginnen"
+    },
+    "reviewDone": {
+      "summary": "{good} von {total} Antworten waren gut",
+      "fix": "{count, plural, one {# Frage} other {# Fragen}} verbessern",
+      "close": "Schließen"
     }
   },
   "knowledgeGaps": {
@@ -20313,10 +20333,10 @@
       "tooFewInStage": "Diese Etappe hat zu wenige zurückgehaltene Fragen, um allein bewertet zu werden. Die Prüfung bewertet den Agent auf allen seinen Etappen zusammen."
     },
     "live": {
-      "answering": "{done} von {total} ersten Antworten da. Fälle, deren Ergebnis sich ändert, werden danach wiederholt, um es zu bestätigen.",
       "comparisonLater": "Der Vergleich erscheint, wenn beide Seiten fertig sind.",
       "confirming": "Alle ersten Antworten sind da. Die geänderten Fälle werden bestätigt: {done} von {total} Wiederholungen da.",
-      "answeringSingle": "{done} von {total} Antworten da."
+      "checking": "Prüft {count, plural, one {# Frage} other {# Fragen}}",
+      "finished": "{count, plural, =0 {Fertig. Alle Antworten waren gut.} one {Fertig. # Frage zu verbessern.} other {Fertig. # Fragen zu verbessern.}}"
     },
     "answers": "{cases, plural, =1 {1 Fall} other {# Fälle}} · {first, plural, =1 {1 Antwort} other {# Antworten}}{reruns, plural, =0 {} =1 { + 1 bestätigende Wiederholung} other { + # bestätigende Wiederholungen}}",
     "actions": {
@@ -20328,22 +20348,6 @@
       "showBrokenOnce": "{count, plural, =1 {Den Fall zeigen, der sich mindestens einmal verschlechtert hat} other {Die # Fälle zeigen, die sich mindestens einmal verschlechtert haben}}"
     },
     "group": "{name} · {count, plural, =1 {1 Run} other {# Runs}}",
-    "trend": {
-      "label": "Bestehensquote je Run",
-      "legend": "Jeder Punkt ist ein Run, der älteste links; zeige auf einen, um zu sehen, was lief, wogegen und wann, und klicke, um den Run zu öffnen.",
-      "range": "Gezeigte Runs",
-      "last": "Letzte {count}",
-      "all": "Alle",
-      "comparedWith": "verglichen mit {name}",
-      "rate": "Bestehensquote {rate}",
-      "verdict": "{verdict, select, better {Behebt Fälle} worse {Verschlechtert Fälle} mixed {Verschlechtert einige Fälle, behebt andere} no_difference {Keine reproduzierbare Änderung} invalid {Nicht vergleichbar} other {Erstes Ergebnis}}",
-      "key": {
-        "worse": "Verschlechtert Fälle",
-        "better": "Behebt Fälle",
-        "mixed": "Gemischt",
-        "draft": "Entwurf"
-      }
-    },
     "chip": {
       "pending": "Läuft",
       "first": "Erstes Ergebnis",
@@ -20618,7 +20622,6 @@
       "undecidedCount": "{count} unentschieden"
     },
     "resultTitle": "Evaluierungsergebnis",
-    "trendTitle": "Ergebnisverlauf",
     "executionFailure": {
       "title": "Konfiguration prüfen",
       "body": "Jeder Fall wurde mit demselben Fehler abgebrochen. Diese Ergebnisse messen keine Antwortqualität. Korrigiere die Konfiguration und starte die Auswertung erneut.",
@@ -20680,6 +20683,10 @@
     "card": {
       "open": "{dataset}, {when}",
       "answers": "Antworten ansehen"
+    },
+    "startAgain": "Erneut prüfen",
+    "steps": {
+      "title": "Version für Version"
     }
   },
   "authoring": {

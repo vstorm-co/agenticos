@@ -47,7 +47,10 @@ vi.mock("./node-resource", async (original) => ({
   ...(await original<typeof import("./node-resource")>()),
   AgentTile: ({ agentId }: { agentId: string }) => <span>face of {agentId}</span>,
   InlineAgentTile: ({ name }: { name: string }) => <span>own face of {name}</span>,
-  ResourceLine: ({ pin }: { pin: { id: string } }) => <>uses {pin.id}</>,
+  AgentName: ({ agentId }: { agentId: string }) => <>agent {agentId}</>,
+  ResourceLine: ({ pin, called }: { pin: { id: string }; called?: string }) => (
+    <>{called ?? `uses ${pin.id}`}</>
+  ),
 }));
 
 // The resize controls with their floor readable: `minHeight` is a prop, not a DOM attribute.
@@ -192,7 +195,10 @@ describe("a node card", () => {
 
     expect(screen.getByText("face of a1")).toBeInTheDocument();
     expect(screen.getByText("own face of Lead scorer")).toBeInTheDocument();
-    expect(screen.getByText("uses a1")).toBeInTheDocument();
+    // Nobody named these steps: the agent is the name, and the kind of step the line under it.
+    expect(screen.getByText("agent a1")).toBeInTheDocument();
+    expect(screen.getByText("Lead scorer")).toBeInTheDocument();
+    expect(screen.getAllByText("Map")).toHaveLength(3);
     expect(screen.getByText("uses t1")).toBeInTheDocument();
   });
 
@@ -325,7 +331,7 @@ describe("a node card", () => {
     expect(screen.getByText("Data · Map")).toBeInTheDocument();
   });
 
-  it("says what kind of step it is above the name, keeping its description for a hover", () => {
+  it("says what kind of step it is to a screen reader, its icon keeping the description", () => {
     seed([
       instance("m", "data.map", { label: "Tidy" }),
       instance("f", "control.foreach", { label: "Each lead" }),
@@ -336,8 +342,11 @@ describe("a node card", () => {
       instance("r", "error.raise", { config: { code: "" } }),
       instance("u", "unknown.kind", { label: "Mystery" }),
     ]);
-    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    expect(screen.getByText("Data · Map").getAttribute("title")).toBe("Maps fields");
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    expect(screen.getByText("Data · Map")).toHaveClass("sr-only");
+    expect(
+      container.querySelector('[data-node-id="m"] [data-slot="node-tile"]')?.getAttribute("title"),
+    ).toBe("Maps fields");
     expect(screen.getByText("Flow · Loop")).toBeTruthy();
     expect(screen.getByText("Flow · unknown.kind")).toBeTruthy();
     expect(screen.getByText("Stops at the first failed item")).toBeTruthy();
@@ -521,10 +530,9 @@ describe("a node card by family", () => {
     expect(ink("n1")).toContain("--family-ai-ink");
     expect(ink("n4")).toContain("--family-data-ink");
     expect(ink("n3")).toContain("text-muted-foreground");
-    FAMILIES.forEach(([, , label], index) => {
+    FAMILIES.forEach((_, index) => {
       const name = family(container, `n${index}`)?.getAttribute("data-node-family");
       expect(tile(container, `n${index}`)).toHaveClass(`bg-[var(--family-${name}-subtle)]`);
-      expect(screen.getByText(label)).toHaveClass("text-muted-foreground");
     });
   });
 
@@ -1012,7 +1020,10 @@ describe("a node card on a run's canvas", () => {
     );
     expect(screen.getByText("Failed")).toBeTruthy();
     // The step's own error, under its card.
-    expect(screen.getByRole("alert")).toHaveTextContent("BADIt broke");
+    expect(screen.getByRole("alert")).toHaveTextContent("It broke");
+    expect(screen.getByText("It broke")).toHaveAttribute("title", "BAD");
+    fireEvent.click(screen.getByText("See this step"));
+    expect(store.getState().editingNodeId).toBe("a");
     expect(screen.getByText("2 tries")).toBeTruthy();
     expect(screen.getByText("2/2 iterations")).toBeTruthy();
     expect(container.querySelector('[data-node-id="c"]')?.className).toContain("opacity-50");
@@ -1092,11 +1103,11 @@ describe("a node card in a run being watched", () => {
     return { card, pill };
   };
 
-  it("glows on the step running and waits dashed on the next, while watched", () => {
+  it("glows on the step running and dims the next, while watched", () => {
     const { card, pill } = draw([step("running")], true, true);
     expect(card("a")).toContain("run-breathe");
     expect(pill("a")).toHaveAttribute("data-run-state", "running");
-    expect(card("b")).toContain("border-dashed");
+    expect(card("b")).toContain("opacity-45");
     expect(pill("b")).toHaveTextContent("Pending");
   });
 
@@ -1130,7 +1141,21 @@ describe("a node card in a run being watched", () => {
     const { card, pill } = draw([stuck], false, true);
     expect(card("a")).toContain("border-destructive");
     expect(pill("a")).toHaveTextContent("Needs attention");
-    expect(screen.getByRole("alert")).toHaveTextContent("UNCERTAINUnsure");
+    expect(screen.getByRole("alert")).toHaveTextContent("Unsure");
+  });
+
+  it("steps every other card back from the one that broke the run", () => {
+    seed([instance("a", "data.map"), instance("b", "data.map")]);
+    const rows = [step("failed"), { ...step("succeeded"), id: "b", node_instance_id: "b" }];
+    const { container } = render(
+      <NodeRunOverlayProvider
+        value={{ summaries: summarizeNodeRuns(rows), live: false, watched: true, broken: true }}
+      >
+        <WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} readOnly />
+      </NodeRunOverlayProvider>,
+    );
+    expect(container.querySelector('[data-node-id="a"]')).not.toHaveClass("opacity-45");
+    expect(container.querySelector('[data-node-id="b"]')).toHaveClass("opacity-45");
   });
 
   it("says how long a step took once done", () => {
@@ -1239,20 +1264,18 @@ describe("a resizable node card", () => {
         ?.getAttribute("data-resize-min-height");
 
     // Each step drawn alone leads nowhere yet, so each closes with the 37 px Add step row.
-    it("is the card's own height once sized: 79 px with no summary line", () => {
+    it("is the card's own height once sized, with a summary line or without", () => {
       const plain = instance("a", "data.map", { layout: { x: 0, y: 0, height: 200 } });
-      expect(floor(draw([plain], ["a"]))).toBe(String(79 + 37));
-    });
-
-    it("is 97 px with a summary line", () => {
-      expect(floor(draw([sized(200)], ["a"]))).toBe(String(97 + 37));
+      expect(floor(draw([plain], ["a"]))).toBe(String(64 + 37));
+      cleanup();
+      expect(floor(draw([sized(200)], ["a"]))).toBe(String(64 + 37));
     });
 
     it("counts a loop's enter row, 37 px under its first row", () => {
-      // The frame and the row with its summary line (97) and the 37 px enter row; its one
+      // The card with its summary line (64) and the 37 px enter row; its one
       // output, Done, takes no labelled row - the body is entered by that row, not by a port.
       const loop = instance("a", "control.foreach", { layout: { x: 0, y: 0, height: 300 } });
-      expect(floor(draw([loop], ["a"]))).toBe(String(97 + 37 + 37));
+      expect(floor(draw([loop], ["a"]))).toBe(String(64 + 37 + 37));
     });
 
     it("counts the policy badges, and the row they wrap onto", () => {
@@ -1261,7 +1284,7 @@ describe("a resizable node card", () => {
         policy: { timeout_seconds: 30, retry: { max_attempts: 3 }, on_error: "route" },
       } as Partial<NodeInstance>);
       // Three badges wrap onto two rows; the error port makes the output rows labelled.
-      expect(floor(draw([badges], ["a"]))).toBe(String(79 + 41 + 30 + 66));
+      expect(floor(draw([badges], ["a"]))).toBe(String(64 + 41 + 30 + 66));
     });
 
     it("is what xyflow measured while the card is unsized, not the estimate", () => {
@@ -1283,7 +1306,7 @@ describe("a resizable node card", () => {
   });
 
   it("lets the name wrap onto more lines, then the summary, as the card grows", () => {
-    // A plain card measures 134 px (97 and its Add step row); each extra 20 px is a line for the name.
+    // A plain card measures 101 px (64 and its Add step row); each extra 20 px is a line for the name.
     const lines = (height?: number) => {
       cleanup();
       draw([sized(height)]);
@@ -1293,17 +1316,17 @@ describe("a resizable node card", () => {
       ];
     };
 
-    expect(lines(134)).toEqual(["truncate", "truncate"]);
-    expect(lines(154)).toEqual(["line-clamp-2", "truncate"]);
-    expect(lines(174)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(101)).toEqual(["truncate", "truncate"]);
+    expect(lines(121)).toEqual(["line-clamp-2", "truncate"]);
+    expect(lines(141)).toEqual(["line-clamp-3", "truncate"]);
     // Then 18 px more for the summary's second line.
-    expect(lines(191)).toEqual(["line-clamp-3", "truncate"]);
-    expect(lines(192)).toEqual(["line-clamp-3", "line-clamp-2"]);
+    expect(lines(158)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(159)).toEqual(["line-clamp-3", "line-clamp-2"]);
     expect(lines(400)).toEqual(["line-clamp-3", "line-clamp-2"]);
   });
 
   it("counts a taller natural height - a waits row - before it gives text more lines", () => {
-    // An Approval with no summary line needs 149 px (79, a 33 px waits row and the 37 px
+    // An Approval with no summary line needs 134 px (64, a 33 px waits row and the 37 px
     // Add step row): lines start 20 px beyond that.
     const name = (height: number) => {
       cleanup();
@@ -1311,8 +1334,8 @@ describe("a resizable node card", () => {
       return screen.getByText("Approval").className;
     };
 
-    expect(name(168)).toContain("truncate");
-    expect(name(169)).toContain("line-clamp-2");
+    expect(name(153)).toContain("truncate");
+    expect(name(154)).toContain("line-clamp-2");
   });
 });
 
@@ -1395,9 +1418,8 @@ describe("an MCP call on an app's connection", () => {
   });
 });
 
-describe("a node card's header pills", () => {
-  const header = (id: string) =>
-    document.querySelector(`[data-node-id="${id}"] [data-slot="node-header"]`) as HTMLElement;
+describe("a node card's states", () => {
+  const header = (id: string) => document.querySelector(`[data-node-id="${id}"]`) as HTMLElement;
 
   it("says on an unattended trigger whether the live version's trigger is on", () => {
     seed([instance("g", "trigger.gmail"), instance("m", "trigger.manual")]);
@@ -1419,7 +1441,7 @@ describe("a node card's header pills", () => {
     expect(within(header("g")).queryByText("Active")).toBeNull();
   });
 
-  it("counts a condition's rules once there is more than one, and a loop's steps", () => {
+  it("counts a loop's steps, and no condition's rules: the line says them", () => {
     seed([
       instance("two", "logic.if", {
         config: { condition: "value.score >= `80` || contains(value.tags || '', 'vip')" },
@@ -1429,8 +1451,8 @@ describe("a node card's header pills", () => {
     ]);
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    expect(within(header("two")).getByText("2 rules")).toBeInTheDocument();
-    expect(header("one")).toHaveTextContent(/^Flow$/);
+    expect(within(header("two")).queryByText("2 rules")).toBeNull();
+    expect(within(header("two")).getByText("score ≥ 80 or tags contains vip")).toBeInTheDocument();
     expect(within(header("f")).getByText("Empty")).toBeInTheDocument();
   });
 });

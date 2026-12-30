@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- A workflow run has a timeline: each step is a bar where it really ran, and a slider
+  takes the diagram back to any moment of the run.
 - Chat: a run of tool calls closes into named stages, such as "Looked into it"
   and "Made changes", each opening onto its steps. Several approvals wait as a
   stack answered one at a time or all at once, the button names what it does, and
@@ -128,10 +130,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 - **Skills** keeps its two imports in the **⋯** menu, beside **Skill gallery** and
   **New skill**. A knowledge base's card names the agents that use it in full width.
-- **Datasets** are quieter. A card shows its last result, or how many cases it holds,
-  once. A dataset's page has one row of tabs - Cases, Test runs, Review answers, Key
-  coverage and Settings - and its table leaves out the source and tags when every
-  case has the same. An eval run's card says what broke and what was fixed once.
+- **Datasets** are quieter. The list is one line a dataset with its last result, and
+  answers waiting for a review come first, with a **Start** button. A dataset opens on
+  its cases under one header; test runs, answers to review, key coverage, settings and
+  versions moved from tabs to its **⋯** menu. The table leaves out the source and tags
+  when every case has the same.
+- A test run is watched as it answers: a square per question turns green or red. Tested
+  versions are drawn as steps instead of a line chart, and a finished review says how
+  many answers were good and leads to the ones to fix.
+- A workflow's connections say when they are taken - **over 5000**, **otherwise** -
+  and take a new step in their middle. A failed run puts the step that broke forward.
 - A thread and what a room keeps share one place beside the messages. The panel
   covers the thread and leads back to it, slides in, and only its content changes
   between tabs. A thread no longer opens over the whole window.

@@ -1,5 +1,5 @@
 ---
-source_sha: "2b4f75328eb7"
+source_sha: "c73c33328f48"
 ---
 
 # Workflows { #workflows }
@@ -300,7 +300,9 @@ Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
 Zeile **Schritt hinzufügen** (Add step), die die Schrittauswahl öffnet und den
 gewählten Schritt dahinter verbindet. Verbindungen laufen rechtwinklig mit gerundeten
 Ecken und enden in einer Pfeilspitze; eine Verzweigung erkennt man an der Beschriftung
-ihrer Linie.
+ihrer Linie. Nach einem If steht dort die Bedingung selbst - **über 5000** (over 5000) -
+und auf der anderen Seite **sonst** (otherwise). Beim Zeigen auf eine Verbindung
+erscheint in ihrer Mitte ein **+**, das einen Schritt dazwischensetzt.
 
 Die Zeile unter dem Namen beginnt mit dem, womit der Schritt arbeitet - Agent, Modell,
 Tabelle - und fährt fort mit dem, was er tun soll, wie in **gpt-4.1-mini · 3
@@ -1066,6 +1068,12 @@ den er ausgeführt hat, so gezeichnet, wie der Editor einen Run zeichnet: das Ba
 jedes Schritts, seine Versuche und sein Fehler, und die Schritte, die er nie erreicht
 hat, blass. Nur eine Seite, die offen war, während der Run lief, bewegt sich; eine
 später geöffnete bleibt still. **Schleifenkörper öffnen** (Open loop body) zeigt die Iterationen einer Schleife auf dieselbe Weise.
+
+Unter dem Graphen zeichnet der **Zeitverlauf** (Timeline) jeden Schritt als Balken dort,
+wo er wirklich lief, sodass man sieht, was Zeit gekostet hat; Warten ist schraffiert, ein
+wiederholter Schritt bernsteinfarben, ein fehlgeschlagener rot. Mit **Zeitpunkt des Laufs**
+(Moment of the run) zeigt der Graph den Stand von damals. In einem fehlgeschlagenen Run
+tritt der gescheiterte Schritt hervor, die anderen treten zurück.
 
 Die Antwort des Runs - sein Text, sein strukturiertes Ergebnis, die Passagen, auf
 die er sich stützte, und wie viele Dateien er erzeugt hat, mit dem JSON selbst unter
