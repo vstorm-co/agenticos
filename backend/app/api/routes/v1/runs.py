@@ -1055,10 +1055,11 @@ async def export_spend(
     to the bill), the runs behind it, how many could not be priced, and how much of
     each was platform work - which is inside them, not beside them. The tab's
     month-to-date and cap columns are left off, so every dollar column in the file
-    shares one time base. The date range is **mandatory**, unlike `GET /spend`
-    where `days` stands in for it, because an export has no default window to fall
-    back to. `group_id` narrows it as it does `GET /spend`. The `Scope.OWN` floor
-    pins the sums to the caller's own runs when it binds.
+    shares one time base, and an agent that did nothing in the window has no row.
+    The date range is **mandatory**, unlike `GET /spend` where `days` stands in for
+    it, because an export has no default window to fall back to. `group_id` narrows
+    it as it does `GET /spend`. The `Scope.OWN` floor pins the sums to the caller's
+    own runs when it binds.
     """
     result = await service.export_spend(ctx, since=from_date, until=to_date, group_id=group_id)
     return csv_response(result)

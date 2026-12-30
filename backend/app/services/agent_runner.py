@@ -12810,7 +12810,8 @@ class AgentRunnerService:
             organization_id=ctx.organization_id,
             since=since,
             until=until,
-            month_since=month_start(),
+            # A cap holds everybody's runs, so one group's month measures nothing.
+            month_since=month_start() if group_id is None else None,
             group_id=group_id,
         )
 

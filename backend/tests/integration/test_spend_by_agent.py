@@ -12,6 +12,8 @@ aggregates, a join for the name and a JSONB path for the cap, and a mocked sessi
 will report all four as whatever it was told to.
 """
 
+import csv
+import io
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -24,6 +26,7 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
+from app.services.run_export import RunExportService
 
 pytestmark = pytest.mark.anyio
 
@@ -315,6 +318,23 @@ class TestTheWindowAndTheTenant:
         )
 
         assert "Ancient" not in rows
+
+    async def test_the_file_has_no_row_for_an_agent_with_nothing_in_the_window(self, db) -> None:
+        """The screen keeps that agent for its month and its cap, which the file leaves off."""
+        org, owner = await _org(db)
+        busy = await _agent(db, org, name="Busy", cap=10.0)
+        idle = await _agent(db, org, name="Idle", cap=10.0)
+        now = datetime.now(UTC)
+        await _run(db, org, busy, cost="2.00", started_at=now - timedelta(days=3))
+        await _run(db, org, idle, cost="1.00", started_at=now)
+        window = {"since": now - timedelta(days=7), "until": now - timedelta(days=1)}
+
+        file = await RunExportService(db).export_spend(_ctx(org, owner), **window)
+
+        on_screen = (await _rows(db, org, owner, **window))["Idle"]
+        assert (on_screen.cost_usd, on_screen.month_to_date_usd) == (0, Decimal("1.00"))
+        exported = list(csv.DictReader(io.StringIO(file.content)))
+        assert [(row["agent_name"], row["cost_usd"]) for row in exported] == [("Busy", "2.000000")]
 
     @pytest.mark.security
     async def test_another_tenants_agent_is_absent_entirely(self, db) -> None:

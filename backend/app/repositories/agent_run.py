@@ -2016,11 +2016,10 @@ class AgentSpendRow:
         month_to_date_usd: This agent's **own** month, delegated rows and platform
             work included - because that is the spend its cap is a cap on, and a
             delegate's rows are the only record of what it itself did. It does not
-            sum to the organization's month and is not drawn as if it did. Null in
-            the rows of one group: the cap holds everybody's runs, so the group's
-            part of the month is measured against nothing.
+            sum to the organization's month and is not drawn as if it did. Null
+            where the caller asked for the window alone.
         monthly_cap_usd: The cap in the published spec, or null for an agent
-            that sets none and in the rows of one group.
+            that sets none and beside a null month.
     """
 
     agent_id: UUID
@@ -2046,7 +2045,7 @@ async def spend_by_agent(
     organization_id: UUID,
     since: datetime,
     until: datetime | None = None,
-    month_since: datetime,
+    month_since: datetime | None,
     user_id: UUID | None = None,
     group_id: UUID | None = None,
 ) -> list[AgentSpendRow]:
@@ -2072,8 +2071,10 @@ async def spend_by_agent(
     than a filter applied after the sums - so both windows and the counts describe
     the same person's rows.
 
-    `group_id` narrows the window to one group's people. The rows then have no month and
-    no cap, and an agent that did nothing for these people in the window has no row.
+    `group_id` narrows them to the people of one group in the same way.
+
+    `month_since` is None for a caller that shows the window alone. The rows then have no
+    month and no cap, and an agent that did nothing in the window has no row.
 
     The unpriced count reaches one set of rows the top-level filter cannot: an
     unpriced delegation whose parent started before the window. The delegate's
@@ -2087,7 +2088,7 @@ async def spend_by_agent(
     window = [AgentRun.started_at >= since]
     if until is not None:
         window.append(AgentRun.started_at <= until)
-    in_month = false() if group_id is not None else AgentRun.started_at >= month_since
+    in_month = false() if month_since is None else AgentRun.started_at >= month_since
     top_level = and_(*window, AgentRun.parent_run_id.is_(None))
     platform = and_(top_level, platform_work())
     parent = aliased(AgentRun)
@@ -2148,9 +2149,9 @@ async def spend_by_agent(
             background_usd=Decimal(background),
             background_run_count=background_runs,
             background_partial_run_count=background_unpriced,
-            month_to_date_usd=None if group_id is not None else Decimal(month),
+            month_to_date_usd=None if month_since is None else Decimal(month),
             monthly_cap_usd=(
-                None if group_id is not None or monthly_cap is None else Decimal(str(monthly_cap))
+                None if month_since is None or monthly_cap is None else Decimal(str(monthly_cap))
             ),
         )
         for (
