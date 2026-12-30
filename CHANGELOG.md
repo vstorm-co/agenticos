@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Figma's catalog entry states that sign-in needs a listed MCP client.**
+  Figma only allows clients in its MCP catalog. The card and the connect
+  dialog now say that AgenticOS is not listed, so automatic registration, a
+  self-made OAuth app and a personal access token cannot connect. (#4506)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added

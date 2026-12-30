@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "7133a5a5b5f2"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1017,10 +1017,11 @@ zgoda na narzędzie strony nie dopisuje ich do ograniczającej listy.
 
 **Figma:** istniejący wpis katalogu używa `https://mcp.figma.com/mcp` z OAuth.
 Postępuj według [instrukcji zdalnego serwera Figmy](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
-Figma wymaga zatwierdzonego klienta MCP oraz konta Figma. Wpis katalogu nie
-rejestruje ani nie zatwierdza AgenticOS u Figmy. Dla poświadczeń klienta wydanych
-przez dostawcę użyj pól klienta OAuth w dialogu połączenia i zarejestruj dokładny
-adres callback podany w tym dialogu.
+łączyć mogą się tylko klienci z katalogu MCP Figmy. AgenticOS nie jest na tej
+liście, więc automatyczna rejestracja, własna aplikacja OAuth (zakresu
+`mcp:connect` nie da się włączyć) i osobisty token dostępu kończą się
+niepowodzeniem. Wpis katalogu podaje to ograniczenie na karcie i w dialogu
+połączenia.
 
 Figma jest opisana bez deklaracji zweryfikowanej integracji po zalogowaniu:
 anonimowe żądanie zwraca `401`, co nie weryfikuje narzędzi ani stron Apps.
