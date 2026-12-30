@@ -725,7 +725,7 @@ class TestListingArguments:
     def test_the_ones_a_condition_can_compare_and_the_outermost_first(self) -> None:
         found = tool_arguments(SCHEMA)
 
-        assert not found.incomplete
+        assert found.incomplete
         assert [(argument.path, argument.kind) for argument in found.listed] == [
             ("to", "text"),
             ("cc", "text"),
@@ -812,6 +812,78 @@ class TestListingArguments:
         assert (
             argument_problems(_rule(_condition("matches", "x", on="filter.name")).when, schema)
             == []
+        )
+
+    @pytest.mark.parametrize(
+        ("flat", "nested", "listed"),
+        [
+            ({"enum": ["a"]}, {"enum": ["b"]}, ("text", ("a", "b"))),
+            ({"type": "string"}, {"enum": ["b"]}, ("text", ())),
+            ({"enum": ["a"]}, {"type": "string"}, ("text", ())),
+            ({"enum": ["a"]}, {"enum": ["\t"]}, ("text", ("a",))),
+            ({"type": "integer"}, {"enum": ["b"]}, ("text", ("b",))),
+            ({"enum": ["a"]}, {"type": "integer"}, ("text", ("a",))),
+            ({"type": "object"}, {"enum": ["b"]}, ("text", ("b",))),
+            ({"type": "object"}, {"type": "integer"}, ("object", ())),
+        ],
+    )
+    def test_a_name_with_a_dot_and_a_field_inside_are_one_argument(
+        self, flat: dict[str, Any], nested: dict[str, Any], listed: tuple[str, tuple[str, ...]]
+    ) -> None:
+        schema = {
+            "type": "object",
+            "properties": {
+                "filter": {"type": "object", "properties": {"name": nested}},
+                "filter.name": flat,
+                "to": {"type": "string"},
+            },
+        }
+
+        found = tool_arguments(schema)
+
+        assert found.incomplete is False
+        assert found.listed == [("filter.name", *listed), ("to", "text", ())]
+
+    def test_values_of_one_argument_too_long_together_are_not_listed(self) -> None:
+        half = MAX_LISTED_VALUES // 500 // 2
+        flat, nested = (
+            {"enum": [f"{name}{number}".ljust(500, "x") for number in range(half)] + [name]}
+            for name in "ab"
+        )
+        fields = {"f.n": flat, "f": {"type": "object", "properties": {"n": nested}}}
+
+        assert tool_arguments({"type": "object", "properties": fields}) == (
+            [("f.n", "text", None)],
+            False,
+        )
+
+    @pytest.mark.parametrize(
+        ("schema", "path"),
+        [
+            ({"$ref": "#/$defs/N"}, "text"),
+            ({"properties": {"node": {"$ref": "#/$defs/N"}}}, "node.text"),
+        ],
+        ids=["whole", "part"],
+    )
+    def test_a_schema_that_contains_itself_has_more_arguments(
+        self, schema: dict[str, Any], path: str
+    ) -> None:
+        children = {"type": "array", "items": {"$ref": "#/$defs/N"}}
+        node = {"properties": {"text": {"type": "string"}, "children": children}}
+
+        found = tool_arguments({**schema, "$defs": {"N": node}})
+
+        assert found == ([(path, "text", ())], True)
+
+    def test_a_shape_used_twice_does_not_contain_itself(self) -> None:
+        schema = {
+            "properties": {"a": {"$ref": "#/$defs/N"}, "b": {"$ref": "#/$defs/N"}},
+            "$defs": {"N": {"properties": {"text": {"type": "string"}}}},
+        }
+
+        assert tool_arguments(schema) == (
+            [("a.text", "text", ()), ("b.text", "text", ())],
+            False,
         )
 
     def test_at_the_limit_the_list_ends(self) -> None:
@@ -1028,6 +1100,11 @@ class TestASchemaTooLongToRead:
                 "a" + "@\u00e9.co" * 32,
                 _condition("emails_outside", "\u00e9.co", on="a"),
             ),
+            (
+                {"type": "array"},
+                ["ann@" + ("\u00e9" * 40 + ".") * 3 + "acme.com"] * 9,
+                _condition("emails_outside", "*.acme.com", on="a"),
+            ),
         ],
         ids=[
             "default",
@@ -1043,6 +1120,7 @@ class TestASchemaTooLongToRead:
             "addresses",
             "domains",
             "non-ASCII domains",
+            "long domains",
         ],
     )
     def test_what_is_read_and_compared_counts_every_time(

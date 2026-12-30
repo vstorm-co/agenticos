@@ -476,7 +476,8 @@ class ToolArguments(NamedTuple):
     """The outermost come first."""
 
     incomplete: bool
-    """Whether there may be others: nothing describes them, or the schema is too long to read."""
+    """Whether there may be others: nothing describes them, or the schema is too long to read or
+    contains itself."""
 
 
 class _SpentError(Exception):
@@ -519,28 +520,33 @@ def tool_arguments(parameters: JsonSchema | None, limit: int = MAX_LISTING_WORK)
     if not parameters:
         return ToolArguments([], incomplete=True)
     work = _Work(limit)
-    found: dict[str, ToolArgument] = {}
+    # A key with a dot in it and a field inside an object can be the same argument.
+    found: dict[str, list[JsonSchema]] = {}
     try:
         roots = _variants([parameters], parameters, set(), work)
-        for path, schemas in _described_fields(roots, parameters, work):
-            kind = _compared_as(schemas)
-            if kind is None:
-                continue
-            values = _listed_values(schemas) if kind == "text" else ()
-            work.spend(len(path) + sum(map(len, values or ())))
-            found[path] = ToolArgument(path, kind, values)
         incomplete = any(map(_is_open, roots))
+        for path, schemas, repeats in _described_fields(roots, parameters, work):
+            incomplete = incomplete or repeats
+            if _compared_as(schemas):
+                work.spend(len(path) + sum(map(len, _listed_values(schemas) or ())))
+            found.setdefault(path, []).extend(schemas)
     except _SpentError:
         incomplete = True
-    return ToolArguments(list(found.values()), incomplete)
+    listed = []
+    for path, schemas in found.items():
+        if kind := _compared_as(schemas):
+            values = _listed_values(schemas) if kind == "text" else ()
+            listed.append(ToolArgument(path, kind, values))
+    return ToolArguments(listed, incomplete)
 
 
 def _described_fields(
     roots: Sequence[JsonSchema], root: JsonSchema, work: _Work
-) -> Iterator[tuple[str, list[JsonSchema]]]:
+) -> Iterator[tuple[str, list[JsonSchema], bool]]:
     """Every field that a schema describes, by path, with the shapes it allows.
 
-    A schema that contains itself is followed once on each path.
+    A schema that contains itself is followed once on each path. The last item says that the
+    field is where it comes again, so what is inside is left out.
     """
     pending = deque([("", roots, frozenset(map(id, roots)))])
     while pending:
@@ -554,8 +560,9 @@ def _described_fields(
             if not _is_kept(_ARGUMENT_PATH, path):
                 continue
             shapes = _variants(held, root, set(), work)
-            yield path, shapes
-            inner = [shape for shape in shapes if "properties" in shape and id(shape) not in above]
+            objects = [shape for shape in shapes if "properties" in shape]
+            inner = [shape for shape in objects if id(shape) not in above]
+            yield path, shapes, len(inner) < len(objects)
             if inner:
                 pending.append((f"{path}.", inner, above.union(map(id, inner))))
 
@@ -796,7 +803,7 @@ def _any_outside(value: str, domains: Sequence[str], work: _Work) -> bool | None
     found = False
     for part in _AROUND_ADDRESSES.split(text):
         for after in part.split("@")[1:]:
-            work.spend(1 + len(domains) // 15 + (0 if after.isascii() else 15))
+            work.spend(1 + len(domains) // 15 + (0 if after.isascii() else 15 + len(after) // 2))
             domain = _domain(after)
             if domain is None:
                 return None
