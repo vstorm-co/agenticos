@@ -30,7 +30,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
-from app.repositories import agent_presence_repo, agent_run_repo
+from app.repositories import agent_presence_repo, agent_run_repo, organization_repo
 from app.repositories.agent_presence import PendingCallKind
 from app.services.agent_presence import AgentPresenceService
 from app.services.authz import PrincipalService
@@ -177,6 +177,50 @@ async def test_room_departure_hides_active_views_and_conversation_links(db: Asyn
     run.conversation_id = None
     await db.flush()
     assert await visible() == []
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("closed_by", ["leaving the room", "switching rooms off"])
+async def test_a_chat_that_quotes_a_room_leaves_every_list_with_the_room(
+    db: AsyncSession, closed_by: str
+) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent = await _agent(db, org)
+    room, chat = await _chat(db, org, person), await _chat(db, org, person)
+    room.kind, room.visibility = "room", "private"
+    seat = ConversationMember(organization_id=org.id, conversation_id=room.id, user_id=person.id)
+    db.add(seat)
+    run = await _run(db, org, agent, person, status=RunStatus.RUNNING, chat=chat)
+    run.source_room_ids = [room.id]
+    await db.flush()
+
+    async def listed() -> tuple[list[uuid.UUID], list[uuid.UUID], dict, dict]:
+        whose = {"organization_id": org.id, "user_id": person.id}
+        since = datetime.now(UTC) - timedelta(days=14)
+        rows = await agent_presence_repo.presence_runs(
+            db, **whose, active=ACTIVE, ended=ENDED, ended_since=since, limit=5
+        )
+        return (
+            [row.run.id for row in rows],
+            await agent_presence_repo.recent_agent_ids(db, **whose, since=since, limit=5),
+            await agent_presence_repo.last_conversations(db, **whose, agent_ids=[agent.id]),
+            await agent_presence_repo.last_active(db, **whose, agent_ids=[agent.id]),
+        )
+
+    assert await listed() == (
+        [run.id],
+        [agent.id],
+        {agent.id: chat.id},
+        {agent.id: run.created_at},
+    )
+    if closed_by == "leaving the room":
+        await db.delete(seat)
+        await db.flush()
+    else:
+        await organization_repo.set_rooms_enabled(db, org, enabled=False)
+
+    assert await listed() == ([], [], {}, {})
 
 
 async def test_only_the_persons_own_runs_worth_showing_come_back(db: AsyncSession) -> None:
