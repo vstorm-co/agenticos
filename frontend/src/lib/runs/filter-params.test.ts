@@ -111,6 +111,22 @@ describe("a link to a slice", () => {
     expect(href).toContain("sort=duration");
   });
 
+  it("asks for the runs a person started where the card counts only those", () => {
+    const card = { userId: "user-1", agentId: "agent-1" };
+
+    expect(runsHref({ card, filters: { status: "failed" } })).toBe(
+      "/runs?status=failed&person=user-1&source=person&agent=agent-1",
+    );
+    // A card narrowed to an agent alone counts whatever that agent did for anybody.
+    expect(runsHref({ card: { agentId: "agent-1" } })).toBe("/runs?agent=agent-1");
+  });
+
+  it("opens the agent a row names, whatever the card is narrowed to", () => {
+    expect(runsHref({ card: { userId: "user-1" }, agentId: "agent-2" })).toBe(
+      "/runs?person=user-1&source=person&agent=agent-2",
+    );
+  });
+
   it("is the plain runs page when nothing narrows it", () => {
     expect(runsHref({})).toBe("/runs");
   });

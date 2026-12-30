@@ -17,7 +17,8 @@ delegated row copies its parent's `user_id` and `surface`, so counting both
 would also invent a second person and a second arrival. `by_agent` is the one
 block that departs from this and says why on
 :func:`app.repositories.agent_run.runs_by_agent`; its bars can therefore
-exceed `total_runs`, and nothing sums them.
+exceed `total_runs`, and nothing sums them. Narrowed to one person it keeps to
+top-level runs too, because an agent and not they started a delegated one.
 """
 
 from datetime import date, datetime

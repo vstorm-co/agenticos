@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AnimatedTally, Figure } from "@/components/ui";
 import type { FigureTone } from "@/components/ui/figure";
+import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import type { Period } from "@/lib/dashboard/period";
 import {
   completedShare,
@@ -22,6 +23,8 @@ interface FinishedFigureProps {
   /** The window's `partial_runs`: answers counted `completed` that are not clean completions. */
   partialRuns?: number | null;
   period: Period;
+  /** Whose runs the card counts, when it is narrowed. */
+  card?: Pick<WidgetOptions, "agentId" | "userId">;
   tone?: FigureTone;
   spark?: number[];
   sparkLabels?: string[];
@@ -39,6 +42,7 @@ export function FinishedFigure({
   byStatus,
   partialRuns,
   period,
+  card,
   tone = "teal",
   spark,
   sparkLabels,
@@ -55,7 +59,7 @@ export function FinishedFigure({
           failed,
           link: (chunks) => (
             <Link
-              href={runsHref({ period, filters: { status: "problems" } })}
+              href={runsHref({ period, card, filters: { status: "problems" } })}
               className="text-destructive underline-offset-2 hover:underline"
             >
               {chunks}

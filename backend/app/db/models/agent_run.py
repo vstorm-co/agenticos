@@ -259,16 +259,18 @@ class RunSource(enum.StrEnum):
     """Whose work a run was, as Activity's Source filter asks.
 
     `CONVERSATION` is what a person, a client, a schedule, a workflow or a table asked
-    an agent for: every run but an eval's and platform work. `EVALUATION` is one of the
-    organization's agents answering an eval case - an eval run, Improve measuring a
-    candidate, or a workflow step tried on its cases. `SYSTEM` is a platform agent
-    (`AgentKind` other than `AGENT`) at work: the judge, the improver, the knowledge-gap
-    classifier and drafter, the case generator. `PLATFORM_WORK` is what the platform did
-    on its own to look after people and a watch's checks that found nothing, a run that
-    waits for a person's decision included.
+    an agent for: every run but an eval's and platform work. `PERSON` is the part of it
+    that the person a run names started themselves, which is what the dashboard counts as
+    their use. `EVALUATION` is one of the organization's agents answering an eval case -
+    an eval run, Improve measuring a candidate, or a workflow step tried on its cases.
+    `SYSTEM` is a platform agent (`AgentKind` other than `AGENT`) at work: the judge, the
+    improver, the knowledge-gap classifier and drafter, the case generator.
+    `PLATFORM_WORK` is what the platform did on its own to look after people and a watch's
+    checks that found nothing, a run that waits for a person's decision included.
     """
 
     CONVERSATION = "conversation"
+    PERSON = "person"
     EVALUATION = "evaluation"
     SYSTEM = "system"
     PLATFORM_WORK = "platform_work"

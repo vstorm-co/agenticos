@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
 import type { Period } from "@/lib/dashboard/period";
+import { useAuthStore } from "@/stores";
+import type { User } from "@/types/auth";
 import type { UsageStats } from "@/types/stats";
 import { MySummaryWidget } from "./my-summary";
 
@@ -90,6 +92,7 @@ function renderWidget(state: Record<string, unknown>) {
 }
 
 beforeEach(() => {
+  useAuthStore.setState({ user: { id: "user-1" } as User });
   useUsageStatsMock.mockReset();
   others.settled = true;
   others.failed = false;
@@ -117,8 +120,9 @@ describe("a person's own period", () => {
     // "0% of 2 runs" hid that both failed: below five runs the figure is a count.
     expect(screen.queryByText("0%")).toBeNull();
     expect(screen.getByText(/of 2 runs/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "2 failed" }).getAttribute("href")).toContain(
-      "status=problems",
+    expect(screen.getByRole("link", { name: "2 failed" })).toHaveAttribute(
+      "href",
+      "/runs?status=problems&person=user-1&source=person&period=30d",
     );
   });
 

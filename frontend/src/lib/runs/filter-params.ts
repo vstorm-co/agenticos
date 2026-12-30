@@ -14,6 +14,7 @@
  * trace behind in the address bar.
  */
 
+import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { formatPeriodParam, type Period } from "@/lib/dashboard/period";
 import { ROUTES } from "@/lib/constants";
 import { setUrlParam } from "@/lib/utils";
@@ -26,9 +27,12 @@ import type { RunSource, RunStatus } from "@/types/runs";
 export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
 
 export interface RunFilters {
-  status: RunStatus | "all" | "problems" | "partial" | "whole";
+  status: RunStatus | "all" | "problems" | "partial" | "attention" | "whole";
   surface: string;
-  /** Conversations, an agent answering evals, a platform agent at work, or platform work. */
+  /**
+   * Conversations, the ones a person started themselves, an agent answering evals, a
+   * platform agent at work, or platform work.
+   */
   source: RunSource | "all";
   rated: "all" | "up" | "down";
   userId: string;
@@ -76,7 +80,7 @@ const PARAM: Record<keyof RunFilters, string> = {
 const RATINGS = new Set(["up", "down"]);
 const MODALITIES = new Set(["text", "voice"]);
 const TESTS = new Set(["only", "hide"]);
-const SOURCES = new Set(["conversation", "evaluation", "system", "platform_work"]);
+const SOURCES = new Set(["conversation", "person", "evaluation", "system", "platform_work"]);
 
 /** Activity's three tabs, in the order the strip draws them. */
 export const RUNS_TABS = ["runs", "approvals", "rag", "spend"] as const;
@@ -177,6 +181,11 @@ export function isNarrowed(filters: RunFilters): boolean {
 export function runsHref(options: {
   period?: Period;
   filters?: Partial<RunFilters>;
+  /**
+   * What the card that links here is narrowed to. One about a person counts only the runs
+   * they started themselves, so its link asks for those.
+   */
+  card?: Pick<WidgetOptions, "agentId" | "userId">;
   /** `duration` is the p95 figure's hand-off: the slow runs, slowest first. */
   sort?: "duration";
   agentId?: string;
@@ -187,10 +196,12 @@ export function runsHref(options: {
   /** Platform work in the list or out of it, where the caller counted it otherwise than the page. */
   background?: "show" | "hide";
 }): string {
-  const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
+  const { agentId = options.card?.agentId, card } = options;
+  const own: Partial<RunFilters> = card?.userId ? { userId: card.userId, source: "person" } : {};
+  const params = new URLSearchParams(runFilterParams({ ...options.filters, ...own }));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.by && options.by !== "agent") params.set("by", options.by);
-  if (options.agentId) params.set("agent", options.agentId);
+  if (agentId) params.set("agent", agentId);
   if (options.sort) params.set("sort", options.sort);
   if (options.background) params.set("background", options.background);
   if (options.period) params.set("period", formatPeriodParam(options.period));
@@ -203,7 +214,8 @@ export function runsHref(options: {
  *
  * `problems` is the three stopped statuses. `partial` is the completed runs whose
  * answer is only partial and `whole` the ones that are not - a partial answer is a
- * `completed` run on the wire, so neither is a status the API has.
+ * `completed` run on the wire, so neither is a status the API has. `attention` is the
+ * problems and the partial answers together.
  */
 export function runStatusQuery(status: RunFilters["status"]): {
   statuses?: RunStatus[];
@@ -212,6 +224,7 @@ export function runStatusQuery(status: RunFilters["status"]): {
   if (status === "all") return {};
   if (status === "problems") return { statuses: [...PROBLEM_STATUSES] };
   if (status === "partial") return { partial: true };
+  if (status === "attention") return { statuses: [...PROBLEM_STATUSES], partial: true };
   if (status === "whole") return { statuses: ["completed"], partial: false };
   return { statuses: [status] };
 }

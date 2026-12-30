@@ -70,7 +70,7 @@ function OnlyWorkedFor({ withoutUse, period, options }: OnlyWorkedForProps) {
  * Ordered by runs. Sorted by cost the same rows would read as a league table,
  * and the question is adoption.
  */
-export function TopPeopleWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function TopPeopleWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.top-people");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -93,7 +93,7 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={seeAll}
+      seeAll={runsHref({ period, card: options, filters: { source: "person" } })}
       options={options}
       isStale={isStale || countIsStale}
     >
@@ -140,8 +140,7 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                       <Link
                         href={runsHref({
                           period,
-                          filters: { userId: person.user_id },
-                          ...(options?.agentId ? { agentId: options.agentId } : {}),
+                          card: { agentId: options?.agentId, userId: person.user_id },
                         })}
                         className="rounded-sm hover:underline"
                       >

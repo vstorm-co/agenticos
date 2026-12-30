@@ -110,6 +110,7 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anyStatus")}</SelectItem>
           <SelectItem value="problems">{t("problemsOnly")}</SelectItem>
+          <SelectItem value="attention">{t("problemsAndPartial")}</SelectItem>
           <SelectItem value="whole">{t("wholeOnly")}</SelectItem>
           <SelectItem value="partial">{t("partialOnly")}</SelectItem>
           {STATUSES.map((entry) => (
@@ -152,6 +153,7 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anySource")}</SelectItem>
           <SelectItem value="conversation">{t("sourceConversations")}</SelectItem>
+          <SelectItem value="person">{t("sourcePerson")}</SelectItem>
           <SelectItem value="evaluation">{t("sourceEvaluation")}</SelectItem>
           <SelectItem value="system">{t("sourceSystem")}</SelectItem>
           <SelectItem value="platform_work">{t("platformWork")}</SelectItem>

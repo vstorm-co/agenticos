@@ -7,6 +7,8 @@ import { readThrough } from "@/lib/offline/device-cache";
 import { DASHBOARD_FRESHNESS } from "@/lib/query-freshness";
 import { qk } from "@/lib/query-keys";
 import { listSyncSources } from "@/lib/rag-api";
+import { runStatusQuery } from "@/lib/runs/filter-params";
+import { runListParams } from "@/lib/runs/run-query";
 import { useOrgStore } from "@/stores";
 import type { UsagePeriod } from "./use-usage-stats";
 import type { AdminStats, SystemHealth } from "@/types/admin";
@@ -15,7 +17,8 @@ import type { AgentRunList } from "@/types/runs";
 
 /**
  * The window's failed, out-of-budget or loop-stopped runs, and completed ones whose
- * answer was only partial, newest first - the recent-failures card.
+ * answer was only partial, newest first - the recent-failures card, and what Activity
+ * lists under the `attention` status its "See all" opens.
  * The platform's own work is left out: a failure there is not the reader's to fix.
  */
 export function useRecentFailures(period: Period, limit = 5, options?: { enabled?: boolean }) {
@@ -25,11 +28,12 @@ export function useRecentFailures(period: Period, limit = 5, options?: { enabled
       readThrough(`failures:${period.from}..${period.to}:${limit}`, () =>
         apiClient.get<AgentRunList>("/runs", {
           params: {
-            started_from: periodStart(period),
-            started_to: periodEnd(period),
-            status: "failed,budget_exceeded,loop_stopped",
-            partial: "true",
-            include_background: "false",
+            ...runListParams(undefined, {
+              startedFrom: periodStart(period),
+              startedTo: periodEnd(period),
+              ...runStatusQuery("attention"),
+              includeBackground: false,
+            }),
             limit: String(limit),
           },
         }),

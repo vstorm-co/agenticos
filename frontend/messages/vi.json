@@ -9897,6 +9897,7 @@
       "personFilter": "Lọc theo người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
+      "problemsAndPartial": "Có vấn đề hoặc trả lời một phần",
       "partialOnly": "Câu trả lời một phần",
       "wholeOnly": "Hoàn tất đầy đủ",
       "providerColumn": "Provider",
@@ -10069,6 +10070,7 @@
       "sourceFilter": "Lọc theo nguồn",
       "anySource": "Mọi nguồn",
       "sourceConversations": "Công việc của agent",
+      "sourcePerson": "Do một người bắt đầu",
       "sourceEvaluation": "Cải thiện và đánh giá",
       "sourceSystem": "Agent hệ thống",
       "source": {

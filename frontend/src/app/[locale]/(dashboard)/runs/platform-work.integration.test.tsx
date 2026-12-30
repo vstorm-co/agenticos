@@ -94,6 +94,12 @@ const FOLLOW_UP = run("Follow-up", {
   cost_usd: "0.120000",
 });
 const PLATFORM_WORK = new Set([EMPTY_CHECK.id, LOOK.id, FOLLOW_UP.id]);
+/** What each source holds of these runs. */
+const SOURCES: Record<string, Set<string>> = {
+  platform_work: PLATFORM_WORK,
+  conversation: new Set([CHAT.id, WATCH.id]),
+  person: new Set([CHAT.id]),
+};
 
 const LEFT_OUT = "Platform work and watch checks that found nothing are left out";
 const INCLUDED = "Platform work and watch checks that found nothing are included. Leave them out";
@@ -108,7 +114,7 @@ function listed(rows: AgentRun[], asked: Record<string, string>) {
       (!asked.agent_id || row.agent_id === asked.agent_id) &&
       (!asked.surface || [row.surface, row.surface_name].includes(asked.surface)) &&
       (!asked.status || asked.status.split(",").includes(row.status)) &&
-      (!asked.source || PLATFORM_WORK.has(row.id) === (asked.source === "platform_work")),
+      (!asked.source || SOURCES[asked.source]!.has(row.id)),
   );
   const leftOut =
     asked.include_background === "false" ? matching.filter((row) => PLATFORM_WORK.has(row.id)) : [];
@@ -234,6 +240,7 @@ describe("platform work on Activity", () => {
     ["surface=web", ["Chat"], null],
     ["source=conversation", ["Chat", "Watch"], null],
     ["source=conversation&background=show", ["Chat", "Watch"], null],
+    ["source=person", ["Chat"], null],
     ["status=failed", ["Chat"], null],
   ])("opens ?%s on %j and says %j", async (query, names, said) => {
     await open(query);

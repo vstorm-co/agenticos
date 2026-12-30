@@ -43,7 +43,7 @@ export interface VoiceChain {
 }
 
 /** Whose work a run was, as Activity's Source filter asks. */
-export type RunSource = "conversation" | "evaluation" | "system" | "platform_work";
+export type RunSource = "conversation" | "person" | "evaluation" | "system" | "platform_work";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {

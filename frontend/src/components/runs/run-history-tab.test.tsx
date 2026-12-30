@@ -276,6 +276,18 @@ describe("run history controls", () => {
     });
   });
 
+  it("lists the problems and the partial answers in one choice", async () => {
+    renderTab();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Problems and partial answers" }));
+
+    expect(lastOptions()).toMatchObject({
+      statuses: ["failed", "budget_exceeded", "loop_stopped"],
+      partial: true,
+    });
+  });
+
   it("lists the partial answers alone, and the completions without them", async () => {
     renderTab();
 
@@ -306,6 +318,7 @@ describe("run history controls", () => {
 
     for (const [option, source] of [
       ["Agent work", "conversation"],
+      ["Started by a person", "person"],
       ["Improve and evals", "evaluation"],
       ["System agents", "system"],
       ["Platform work", "platform_work"],

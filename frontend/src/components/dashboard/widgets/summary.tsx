@@ -75,6 +75,7 @@ export function SummaryWidget({ title, hint, period, seeAll, options }: Dashboar
                 byStatus={usage.by_status ?? []}
                 partialRuns={usage.partial_runs}
                 period={period}
+                card={options}
                 spark={completedSeries(days)}
               />
               <Figure

@@ -70,7 +70,8 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
           // The last row is two statuses at once, and the filter takes one, so
           // it keeps its count and offers no link rather than pointing at half
           // of what it counted.
-          const drill = (status: RunFilters["status"]) => runsHref({ period, filters: { status } });
+          const drill = (status: RunFilters["status"]) =>
+            runsHref({ period, card: options, filters: { status } });
           const rows = [
             {
               name: t("status.completed"),

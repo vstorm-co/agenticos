@@ -9681,6 +9681,7 @@
       "personFilter": "Фільтрувати за людиною",
       "previousRun": "Попередній запуск",
       "problemsOnly": "Проблеми",
+      "problemsAndPartial": "Проблеми й часткові відповіді",
       "partialOnly": "Часткові відповіді",
       "wholeOnly": "Завершені повністю",
       "providerColumn": "Постачальник",
@@ -9858,6 +9859,7 @@
       "sourceFilter": "Фільтрувати за джерелом",
       "anySource": "Будь-яке джерело",
       "sourceConversations": "Робота агентів",
+      "sourcePerson": "Запущені людиною",
       "sourceEvaluation": "Удосконалення й оцінювання",
       "sourceSystem": "Системні агенти",
       "source": {

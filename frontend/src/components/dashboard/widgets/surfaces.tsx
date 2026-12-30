@@ -39,6 +39,7 @@ export function SurfacesWidget({ title, hint, period, seeAll, options }: Dashboa
             // Activity's facets travel in the URL (#768).
             href: runsHref({
               period,
+              card: options,
               // A step tried on its cases runs on the same surface, and no card counts it.
               filters: { surface: name, source: name === "workflow" ? "conversation" : "all" },
               // Nor does one count a watch's check that found nothing.

@@ -9823,6 +9823,7 @@
       "personFilter": "Filtrar por pessoa",
       "previousRun": "Execução anterior",
       "problemsOnly": "Problemas",
+      "problemsAndPartial": "Problemas e respostas parciais",
       "partialOnly": "Respostas parciais",
       "wholeOnly": "Concluídas por completo",
       "providerColumn": "Provedor",
@@ -10000,6 +10001,7 @@
       "sourceFilter": "Filtrar por origem",
       "anySource": "Qualquer origem",
       "sourceConversations": "Trabalho dos agentes",
+      "sourcePerson": "Iniciadas por uma pessoa",
       "sourceEvaluation": "Melhoria e avaliações",
       "sourceSystem": "Agentes do sistema",
       "source": {

@@ -9938,6 +9938,7 @@
       "personFilter": "Филтър по човек",
       "previousRun": "Предишен run",
       "problemsOnly": "Проблеми",
+      "problemsAndPartial": "Проблеми и частични отговори",
       "partialOnly": "Частични отговори",
       "wholeOnly": "Напълно завършени",
       "providerColumn": "Provider",
@@ -10115,6 +10116,7 @@
       "sourceFilter": "Филтър по източник",
       "anySource": "Всеки източник",
       "sourceConversations": "Свършено от agent-ите",
+      "sourcePerson": "Стартирани от човек",
       "sourceEvaluation": "Подобряване и оценки",
       "sourceSystem": "Системни agent-и",
       "source": {

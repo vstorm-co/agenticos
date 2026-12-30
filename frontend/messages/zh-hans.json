@@ -9523,6 +9523,7 @@
       "personFilter": "按人员筛选",
       "previousRun": "上一个 run",
       "problemsOnly": "有问题",
+      "problemsAndPartial": "有问题或部分回答",
       "partialOnly": "部分回答",
       "wholeOnly": "完整完成",
       "providerColumn": "Provider",
@@ -9700,6 +9701,7 @@
       "sourceFilter": "按来源筛选",
       "anySource": "任意来源",
       "sourceConversations": "Agent 工作",
+      "sourcePerson": "由人启动",
       "sourceEvaluation": "改进与评估",
       "sourceSystem": "系统 agent",
       "source": {

@@ -51,7 +51,7 @@ export function AgentsAdoptionWidget({
                 items={byAgent.slice(0, 5).map((row) => ({
                   label: row.name,
                   value: row.runs,
-                  href: runsHref({ period, agentId: row.agent_id }),
+                  href: runsHref({ period, card: options, agentId: row.agent_id }),
                   icon: (
                     <AgentAvatar
                       agentId={row.agent_id}

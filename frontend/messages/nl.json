@@ -9823,6 +9823,7 @@
       "personFilter": "Filteren op persoon",
       "previousRun": "Vorige run",
       "problemsOnly": "Problemen",
+      "problemsAndPartial": "Problemen en gedeeltelijke antwoorden",
       "partialOnly": "Gedeeltelijke antwoorden",
       "wholeOnly": "Volledig afgerond",
       "providerColumn": "Provider",
@@ -10000,6 +10001,7 @@
       "sourceFilter": "Filteren op bron",
       "anySource": "Elke bron",
       "sourceConversations": "Werk van agents",
+      "sourcePerson": "Gestart door een persoon",
       "sourceEvaluation": "Verbeteren en evals",
       "sourceSystem": "Systeemagents",
       "source": {

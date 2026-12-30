@@ -454,6 +454,8 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   // One figure and the roster it is a share of - a narrow card, not a
   // two-thirds one, which is the width it was and the reason it sat beside
   // latency with an empty half.
+  // No seeAll on this card or the next: each links the runs that people started
+  // themselves in the period it draws, which is what it counts.
   "active-users": {
     id: "active-users",
     gate: holds(Perm.runsView),
@@ -461,7 +463,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r2",
     category: "usage",
     options: { period: true, agent: true },
-    seeAll: ROUTES.RUNS,
   },
   // The only card that answers with names. Same gate as the count it sits
   // under, which means builder and operator see it too - the card says so
@@ -473,7 +474,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true },
-    seeAll: ROUTES.RUNS,
   },
   // No seeAll here: the widget links the Spend tab for the period it draws.
   spend: {

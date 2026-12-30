@@ -708,8 +708,9 @@ class RunFilters:
             it would not add up to the bill.
         is_test: Only test runs - the Builder's panel, and a workflow step tried
             on its cases - or only real ones. Unset lists both.
-        source: Conversations, an agent answering evals, a platform agent's own
-            work, or platform work - see `RunSource`.
+        source: Conversations, the ones a person started themselves, an agent
+            answering evals, a platform agent's own work, or platform work - see
+            `RunSource`.
     """
 
     statuses: Sequence[str] | None = None
@@ -806,6 +807,7 @@ def _from_source(source: RunSource) -> ColumnElement[bool]:
     )
     return {
         RunSource.CONVERSATION: and_(~measurement(), ~platform_work()),
+        RunSource.PERSON: own_use(),
         RunSource.EVALUATION: and_(measurement(), ~platform_agent),
         RunSource.SYSTEM: platform_agent,
         RunSource.PLATFORM_WORK: platform_work(),
@@ -1425,9 +1427,11 @@ def own_use() -> ColumnElement[bool]:
 
     What counts as somebody using an agent, and when they last did. Their routines,
     watches, table columns and triggered workflows run in their name while they are
-    away, and a visitor a widget's publisher stands in for is not the publisher.
+    away, and a visitor a widget's publisher stands in for is not the publisher. A
+    delegated run was started by the agent that delegated it.
     """
     return and_(
+        AgentRun.parent_run_id.is_(None),
         or_(
             AgentRun.surface.in_(_surfaces(RunKind.USE)),
             AgentRun.workflow_started_by_person.is_(True),
@@ -2830,13 +2834,15 @@ async def runs_by_agent(
 
     **The one composed block that counts delegations**, because it is the only
     one asking about an agent rather than about the organization. The card it
-    feeds names every published agent missing from these rows as forgotten and
-    offers to archive it; excluded, an agent that runs four hundred times a day
-    as somebody's delegate is offered for archiving. A count that does not sum
-    to `total_runs` is a documented asymmetry, and that is a false statement.
+    feeds names as forgotten every published agent that is missing from these rows
+    and on duty for nobody (`agents_on_duty`); excluded, an agent that runs four
+    hundred times a day as somebody's delegate would be called that. A count that
+    does not sum to `total_runs` is a documented asymmetry, and that is a false
+    statement.
 
     So the bars here can exceed the total beside them, and
-    :class:`app.schemas.stats.UsageStats` says which block does not sum.
+    :class:`app.schemas.stats.UsageStats` says which block does not sum. Asked of one
+    person they do sum: nobody uses an agent by being helped by its delegate (`own_use`).
     """
     conditions = _window_conditions(
         organization_id=organization_id,
@@ -2898,14 +2904,15 @@ async def usage_by_version(
     Counts delegations, for the reason `list_runs` gives when narrowed to one
     agent: these are that agent's own runs, and a specialist that only ever
     executes as somebody's delegate would otherwise have nothing to compare
-    across versions. Leaves eval runs out: an eval of a draft is attributed to
-    no version and would read as "version deleted", and an eval of a version
-    is a test of it, not the use of it this strip reports. An agent's own message in
-    a watched channel runs on instructions written for that turn, attributed to no
-    version either. `avg_cost_usd` is safe here because it averages one agent's
-    rows rather than summing a parent together with its children - unless an agent
-    delegates to itself, which nothing in the product does and which would show up
-    as one version's average, not as a double bill.
+    across versions. Asked of one person, it counts only the runs they started.
+    Leaves eval runs out: an eval of a draft is attributed to no version and would
+    read as "version deleted", and an eval of a version is a test of it, not the use
+    of it this strip reports. An agent's own message in a watched channel runs on
+    instructions written for that turn, attributed to no version either.
+    `avg_cost_usd` is safe here because it averages one agent's rows rather than
+    summing a parent together with its children - unless an agent delegates to
+    itself, which nothing in the product does and which would show up as one
+    version's average, not as a double bill.
     """
     duration_ms = func.extract("epoch", AgentRun.ended_at - AgentRun.started_at) * 1000
     conditions = _window_conditions(

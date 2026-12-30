@@ -625,9 +625,8 @@ async def test_trying_a_steps_cases_costs_what_an_eval_does_and_is_nobodys_use(
     assert listed[RunSource.SYSTEM] == {}
 
 
-@pytest.mark.parametrize("by_person", [True, False])
-async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in(
-    db: AsyncSession, by_person: bool
+async def test_a_specialist_an_agent_called_in_is_used_by_nobody_but_worked_all_the_same(
+    db: AsyncSession,
 ) -> None:
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
@@ -640,48 +639,29 @@ async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in
         spec={"name": "A"},
     )
     db.add(version)
-    step = await _run(
-        db, lead, owner, surface=RunSurface.WORKFLOW, workflow_started_by_person=by_person
-    )
-    await agent_run_repo.record_delegated_run(
-        db,
-        run_id=uuid.uuid4(),
-        organization_id=org.id,
-        agent_id=specialist.id,
-        agent_version_id=version.id,
-        parent_run_id=step.id,
-        subagent_task_id="4f2a1b8c",
-        user_id=owner.id,
-        initiated_by_publisher_fallback=False,
-        workflow_started_by_person=step.workflow_started_by_person,
-        is_test=step.is_test,
-        channel_identity_id=None,
-        conversation_id=None,
-        exposure_id=None,
-        surface=step.surface,
-        model_label="Default",
-        provider="openai",
-        secret_id=None,
-        status=RunStatus.COMPLETED.value,
-        input_tokens=1,
-        output_tokens=1,
-        cost_usd=Decimal("0.10"),
-        cost_is_partial=False,
-        started_at=START,
-        ended_at=START + timedelta(seconds=1),
-    )
-    own = {
-        "organization_id": org.id,
-        "start": START,
-        "end": END,
-        "where": RunFilter(user_id=owner.id),
-    }
+    chat = await _run(db, lead, owner)
+    step = await _run(db, lead, owner, surface=RunSurface.WORKFLOW, workflow_started_by_person=True)
+    for asked in (chat, step):
+        await _run(
+            db,
+            specialist,
+            owner,
+            surface=RunSurface(asked.surface),
+            workflow_started_by_person=asked.workflow_started_by_person,
+            parent_run_id=asked.id,
+            agent_version_id=version.id,
+        )
+    window = {"organization_id": org.id, "start": START, "end": END}
+    own = {**window, "where": RunFilter(user_id=owner.id)}
 
-    versions = await agent_run_repo.usage_by_version(db, agent_id=specialist.id, **own)
-    agents = await agent_run_repo.runs_by_agent(db, **own)
+    worked = await agent_run_repo.runs_by_agent(db, **window)
+    used = await agent_run_repo.runs_by_agent(db, **own)
+    versions = await agent_run_repo.usage_by_version(db, agent_id=specialist.id, **window)
 
-    assert [(row[0], row[2]) for row in versions] == ([(version.id, 1)] if by_person else [])
-    assert {row[0] for row in agents} == ({lead.id, specialist.id} if by_person else set())
+    assert {agent: runs for agent, _name, runs in worked} == {lead.id: 2, specialist.id: 2}
+    assert [(agent, runs) for agent, _name, runs in used] == [(lead.id, 2)]
+    assert [(row[0], row[2]) for row in versions] == [(version.id, 2)]
+    assert await agent_run_repo.usage_by_version(db, agent_id=specialist.id, **own) == []
 
 
 async def _listed(
@@ -858,6 +838,37 @@ async def test_conversations_hold_everything_but_evals_and_platform_work(
     }
     assert await _listed(db, org, quiet) == listed
     assert left_out == RunsLeftOut(0, Decimal(0), partial_run_count=0)
+
+
+@pytest.mark.parametrize("one_agent", [False, True], ids=["every agent", "one agent"])
+async def test_the_runs_a_person_started_are_the_ones_the_dashboard_counts_as_theirs(
+    db: AsyncSession, one_agent: bool
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    somebody_else = await make_user(db)
+    sort_of = {(await _run(db, agent, owner, **marks)).id: name for name, marks, _whose in _kinds()}
+    await _run(db, agent, owner, parent_run_id=next(iter(sort_of)))
+    await _run(db, agent, somebody_else)
+    where = RunFilter(user_id=owner.id, agent_id=agent.id if one_agent else None)
+    window = {"organization_id": org.id, "start": START, "end": END}
+    # Activity lists what was delegated to an agent it is narrowed to.
+    narrowed = {"agent_id": agent.id, "include_delegations": True} if one_agent else {}
+
+    listed = await _listed(
+        db, org, RunFilters(source=RunSource.PERSON, user_id=owner.id), **narrowed
+    )
+    people = await agent_run_repo.usage_by_user(db, **window, where=where, limit=10)
+
+    assert {sort_of.get(run, "delegated") for run in listed} == {
+        name for name, _marks, whose in _kinds() if whose == OWN
+    }
+    assert [row.runs for row in people.rows] == [len(listed)]
+    assert await agent_run_repo.count_runs(db, **window, where=where) == len(listed)
+    assert await agent_run_repo.runs_by_agent(db, **window, where=where) == [
+        (agent.id, agent.name, len(listed))
+    ]
 
 
 async def test_platform_work_is_listed_alone_with_the_run_that_waits_for_a_person(

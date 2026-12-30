@@ -9707,6 +9707,7 @@
       "personFilter": "Filtrează după persoană",
       "previousRun": "Run-ul anterior",
       "problemsOnly": "Probleme",
+      "problemsAndPartial": "Probleme și răspunsuri parțiale",
       "partialOnly": "Răspunsuri parțiale",
       "wholeOnly": "Finalizate complet",
       "providerColumn": "Provider",
@@ -9884,6 +9885,7 @@
       "sourceFilter": "Filtrează după sursă",
       "anySource": "Orice sursă",
       "sourceConversations": "Munca agenților",
+      "sourcePerson": "Pornite de o persoană",
       "sourceEvaluation": "Îmbunătățire și Evaluări",
       "sourceSystem": "Agenți de sistem",
       "source": {

@@ -144,7 +144,10 @@ async def list_runs(
     source: RunSource | None = Query(
         None,
         description=(
-            "`conversation` leaves out evals and platform work. `evaluation` is the "
+            "`conversation` leaves out evals and platform work. `person` is the part of it "
+            "that the person each run names started themselves: a chat, a channel message, an "
+            "API call or a workflow, and never a routine, a watch, a delegated run or a "
+            "widget visitor's, which names its publisher. `evaluation` is the "
             "organization's agents answering evals, `system` the platform's own agents at "
             "work - the judge, the assistant, the knowledge-gap and case helpers. "
             "`platform_work` is what `include_background=false` leaves out, with a run of it "

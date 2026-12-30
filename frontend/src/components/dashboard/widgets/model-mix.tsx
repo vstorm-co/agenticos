@@ -40,7 +40,7 @@ export function ModelMixWidget({ title, hint, period, seeAll, options }: Dashboa
             // A run that recorded no label cannot be asked for by one: the
             // filter matches the column, and "not recorded" is its absence.
             href: row.model_label
-              ? runsHref({ period, filters: { model: row.model_label } })
+              ? runsHref({ period, card: options, filters: { model: row.model_label } })
               : undefined,
           }));
           const total = rows.reduce((sum, row) => sum + row.value, 0);

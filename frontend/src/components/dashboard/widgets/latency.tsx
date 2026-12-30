@@ -37,7 +37,7 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
                       formatMs(null, locale)
                     ) : (
                       <Link
-                        href={runsHref({ period, sort: "duration" })}
+                        href={runsHref({ period, card: options, sort: "duration" })}
                         aria-label={t("viewSlowest")}
                         className="hover:text-primary underline-offset-4 hover:underline"
                       >

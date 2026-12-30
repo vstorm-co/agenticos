@@ -9938,6 +9938,7 @@
       "personFilter": "Filter by person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
+      "problemsAndPartial": "Problems and partial answers",
       "partialOnly": "Partial answers",
       "wholeOnly": "Completed in full",
       "providerColumn": "Provider",
@@ -10115,6 +10116,7 @@
       "sourceFilter": "Filter by source",
       "anySource": "Any source",
       "sourceConversations": "Agent work",
+      "sourcePerson": "Started by a person",
       "sourceEvaluation": "Improve and evals",
       "sourceSystem": "System agents",
       "source": {
