@@ -66,10 +66,13 @@ from app.agents.capabilities.approval import (
 from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
+    BudgetGuard,
     BudgetScope,
     SpendLedger,
+    SpendLimit,
     assert_ambient_budget,
     can_afford_ambient_call,
+    require_ambient_price,
 )
 from app.agents.capabilities.channel_tools import CHANNEL_DIRECTORY_RESOURCE
 from app.agents.capabilities.compaction import ContextGauge
@@ -3980,7 +3983,7 @@ class TestSkillChangesARunProposed:
             cost_is_partial=False,
         )
         parked = datetime(2026, 12, 12, 9, 40, tzinfo=UTC)
-        entry = _spend_already_booked(run, parked_at=parked)
+        (entry,) = _spend_already_booked(run, parked_at=parked)
         assert (entry.cache_read_tokens, entry.cache_write_tokens) == (700, 200)
         # #3959 review: booked in the hour it was spent, not the hour it resumed.
         assert entry.booked_at == parked
@@ -7076,14 +7079,55 @@ class TestResume:
         ]
 
     @pytest.mark.anyio
-    async def test_a_resumed_run_keeps_the_spend_it_had_already_booked(self):
+    @pytest.mark.parametrize("remote_call", [False, True], ids=["legacy", "after-a2a"])
+    async def test_a_resumed_run_keeps_the_spend_it_had_already_booked(
+        self, remote_call: bool
+    ) -> None:
         """Otherwise finishing it would overwrite the cost, and reset the budget."""
         service = AgentRunnerService(_db())
         approval = self._approval(status=ApprovalStatus.REJECTED.value, tool_args={}, note="no")
         run = _parked_run(
             paused_state={"messages": [], "tool_call_ids": {str(approval.id): "call-1"}}
         )
+        ceiling = Decimal("1")
         built = self._built()
+        built.budget = BudgetGuard(
+            ledger=built.ledger, limits=[SpendLimit(BudgetScope.RUN, ceiling)]
+        )
+
+        async def priced_request(*_args: object, **_kwargs: object) -> MagicMock:
+            require_ambient_price("openai", "gpt-4.1")
+            return MagicMock(output="sent")
+
+        built.agent.run.side_effect = priced_request
+
+        if remote_call:
+            prepared = _prepared()
+            prepared.run = run
+            prepared.run_limit_usd = ceiling
+            local = prepared.built.ledger.record(
+                "gpt-4.1", RequestUsage(input_tokens=1000), "openai"
+            )
+            prepared.built.ledger.record("a2a:reviewer", RequestUsage(), "a2a")
+            with patch(
+                "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
+            ) as park:
+                await service.finish(
+                    prepared,
+                    status=RunStatus.AWAITING_APPROVAL,
+                    paused_state=PausedRunState.model_validate(run.paused_state),
+                )
+            parked = park.await_args.kwargs
+            for field in (
+                "paused_state",
+                "input_tokens",
+                "output_tokens",
+                "cost_usd",
+                "cost_is_partial",
+            ):
+                setattr(run, field, parked[field])
+            assert run.cost_usd == local.cost_usd > 0
+            assert run.cost_is_partial is True
 
         with (
             patch(
@@ -7112,11 +7156,13 @@ class TestResume:
             ),
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
         ):
-            await service.resume(_ctx(), run.id)
+            segment = await service.resume(_ctx(), run.id)
 
         recorded = finish.call_args.kwargs
-        assert recorded["cost_usd"] == Decimal("0.25")
+        assert segment.output == "sent"
+        assert recorded["cost_usd"] == run.cost_usd
         assert recorded["input_tokens"] == 1000
+        assert recorded["cost_is_partial"] is remote_call
         channel = build.call_args.kwargs["request_approval"]
         assert channel.decided["call-1"] == ApprovalRejected(note="no", on_card=True)
 
