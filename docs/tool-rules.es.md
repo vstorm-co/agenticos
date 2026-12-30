@@ -1,7 +1,7 @@
 ---
 title: "Reglas de herramientas"
 description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
-source_sha: "b02818b0846f"
+source_sha: "f183f08b0e7a"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -84,7 +84,7 @@ En un patrón solo `*` es especial, y equivale a cualquier texto.
 Cuando AgenticOS no puede saber si una condición se cumple, la regla se aplica. Eso incluye
 un mensaje sin destinatario con `emails_outside`: una respuesta puede tomar sus
 destinatarios del hilo. También incluye una llamada con demasiado que comparar, como un
-texto largo y muchos patrones.
+texto muy largo o una lista muy larga.
 
 !!! warning "Para limitar direcciones, di cuáles están permitidas"
 

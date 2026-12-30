@@ -77,8 +77,8 @@ In a pattern only `*` is special, and stands for any text.
 
 When AgenticOS cannot tell whether a condition holds, the rule applies. That includes a
 message with no recipient under `emails_outside`: a reply may take its recipients from
-the thread. It also includes a call with too much to compare, such as a long text and many
-patterns.
+the thread. It also includes a call with too much to compare, such as a very long text or
+list.
 
 !!! warning "To limit addresses, say which ones are allowed"
 

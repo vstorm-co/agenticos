@@ -345,6 +345,14 @@ class TestMatches:
             ("what?", "What?", True),
             ("*other.com*", "https://other.com/x", True),
             ("*prod*", "a line\nabout PROD", True),
+            ("*draft*final*", "a draft, now final", True),
+            ("*draft*final*", "the final draft", False),
+            ("*ana*ana*", "banana", False),
+            ("*ana*ana*", "ana and ana", True),
+            ("aba*ba", "aba", False),
+            ("ab*ba*", "aba", False),
+            ("*aba*ba", "aba", False),
+            ("ab*ba", "abba", True),
         ],
     )
     def test_either_form_of_the_value_is_enough(self, pattern: str, value: str, acts: bool) -> None:
@@ -981,8 +989,19 @@ class TestASchemaTooLongToRead:
             ({"type": "string"}, "a" * 15_000, _condition("matches", "x", on="a")),
             (
                 {"type": "string"},
-                "a" * 1_500,
+                "a" * 5_000,
                 _condition("matches", *(f"x{number}" for number in range(50)), on="a"),
+            ),
+            ({"type": "array"}, ["a"] * 12, _condition("matches", "x*" * 250, on="a")),
+            (
+                {"type": "array"},
+                ["/srv/../a"] * 45,
+                _condition("matches", *(f"*x{number}*" for number in range(10)), on="a"),
+            ),
+            (
+                {"type": "array"},
+                ["https://acme.com/a"] * 90,
+                _condition("not_matches", "https://acme.com/*", on="a"),
             ),
             (
                 {"type": "string"},
@@ -995,7 +1014,18 @@ class TestASchemaTooLongToRead:
                 _condition("emails_outside", "acme.com", *(f"d{n}.com" for n in range(49)), on="a"),
             ),
         ],
-        ids=["default", "list", "defaults", "text", "patterns", "addresses", "domains"],
+        ids=[
+            "default",
+            "list",
+            "defaults",
+            "text",
+            "patterns",
+            "stars",
+            "forms",
+            "urls",
+            "addresses",
+            "domains",
+        ],
     )
     def test_what_is_read_and_compared_counts_every_time(
         self,
@@ -1011,6 +1041,26 @@ class TestASchemaTooLongToRead:
 
         monkeypatch.setattr("app.agents.tool_rules.MAX_RULE_WORK", 500)
         assert _acts(condition, {"a": value}, schema=schema, decision=decision)
+
+    @pytest.mark.parametrize(
+        ("value", "test", "pattern"),
+        [
+            ("report-{}-of-2026.pdf", "matches", "*draft-{}*"),
+            ("https://acme.com/reports/{}", "not_matches", "https://*.host-{}.com/*"),
+            ("ann.{}@acme.com", "emails_outside", "host-{}.com"),
+        ],
+    )
+    def test_an_ordinary_rule_still_tells_a_long_list_apart(
+        self, value: str, test: str, pattern: str
+    ) -> None:
+        schema = {"type": "object", "properties": {"a": {"type": "array"}}}
+        others = [pattern.format(number) for number in range(49)]
+        allowed = {"matches": "nothing", "not_matches": "https://acme.com/*"}.get(test, "acme.com")
+        condition = _condition(test, *others, allowed, on="a")
+        # The arguments and the list are read as values too.
+        values = [value.format(number) for number in range(MAX_VALUES - 2)]
+
+        assert not _acts(condition, {"a": values}, schema=schema)
 
     def test_a_long_list_of_types_counts_for_every_argument(self) -> None:
         schema = {"type": ["object"] + ["x"] * (MAX_RULE_WORK // 3), "additionalProperties": True}

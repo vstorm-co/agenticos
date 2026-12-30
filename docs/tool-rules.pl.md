@@ -1,7 +1,7 @@
 ---
 title: "Reguły narzędzi"
 description: "Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta."
-source_sha: "b02818b0846f"
+source_sha: "f183f08b0e7a"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -82,8 +82,8 @@ We wzorcu specjalny jest tylko znak `*`. Oznacza dowolny tekst.
 
 Gdy AgenticOS nie może stwierdzić, czy warunek jest spełniony, reguła działa. Dotyczy to
 także wiadomości bez odbiorcy przy `emails_outside`: odpowiedź może wziąć odbiorców z
-wątku. Dotyczy to też wywołania, w którym jest za dużo do porównania, na przykład długi
-tekst i wiele wzorców.
+wątku. Dotyczy to też wywołania, w którym jest za dużo do porównania, na przykład bardzo
+długi tekst albo bardzo długa lista.
 
 !!! warning "Żeby ograniczyć adresy, napisz, które są dozwolone"
 

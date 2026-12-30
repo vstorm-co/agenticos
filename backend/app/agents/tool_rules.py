@@ -18,10 +18,9 @@ be told" and the rule acts: an ask asks, a deny denies.
 import re
 import unicodedata
 from collections import deque
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
 from functools import cached_property, lru_cache
 from hashlib import sha256
 from posixpath import normpath
@@ -53,7 +52,7 @@ MAX_LISTING_WORK = 5_000
 """How much is read and written to list the arguments of one tool, in parts of its schema
 and characters of the list."""
 
-MAX_RULE_WORK = 20_000
+MAX_RULE_WORK = 40_000
 MAX_RULES_WORK = 1_000_000
 """How much is read and compared to check one rule, and to check all of them together: parts
 of the tool's schema, values and their characters. Past that nothing can be told."""
@@ -614,8 +613,7 @@ def _holds(
         unread = unread or incomplete
         for value in values:
             found = True
-            schema.work.spend(_effort(condition, value))
-            answer = _test(condition, value)
+            answer = _test(condition, value, schema.work)
             if answer:
                 return True
             unread = unread or answer is None
@@ -624,37 +622,45 @@ def _holds(
     return False
 
 
-def _effort(condition: ToolRuleCondition, value: str) -> int:
-    """What `_test` takes, in about the time that one part of a schema takes to read.
-
-    A pattern reads the whole value again. A domain is compared with each address in it.
-    """
+def _test(condition: ToolRuleCondition, value: str, work: _Work) -> bool | None:
+    """Whether one value fits, for about as much work as reading a schema in the same time."""
     if condition.test == "emails_outside":
-        return (1 + len(value) // 20) * (1 + len(condition.values) // 25)
-    return len(condition.values) * (1 + len(value) // 100)
-
-
-def _test(condition: ToolRuleCondition, value: str) -> bool | None:
-    if condition.test == "emails_outside":
+        work.spend((1 + len(value) // 20) * (1 + len(condition.values) // 10))
         return _any_outside(value, condition.values)
     seen = value.translate(_UNSEEN).strip()
     is_url = _URL.match(seen) is not None
-    forms = (value, _opened(seen) if is_url else _path(value.strip()))
-    if condition.test == "not_matches":
-        fits = _fits_url if is_url else _fits
-        return not any(
-            all(any(fits(form, one) for one in _spellings(pattern)) for form in forms)
+    opened = _opened(seen) if is_url else _path(value.strip())
+    forms = {value, opened}
+    if is_url and condition.test == "matches":
+        forms.update(_without_scheme(opened))
+    # Every form is searched for each part between the stars of every pattern.
+    parts = 1 + "*".join(condition.values).count("*")
+    work.spend((5 if is_url else 1) + len(forms) * parts * (1 + len(value) // 100) // 5)
+    if condition.test == "matches":
+        folded = {form.casefold() for form in forms}
+        return any(
+            _fits(form, one)
             for pattern in condition.values
+            for one in _folded(pattern)
+            for form in folded
         )
     if is_url:
-        forms += _without_scheme(forms[1])
-    folded = {form.casefold() for form in forms}
-    return any(
-        _fits(form, one.casefold())
-        for pattern in condition.values
-        for one in _spellings(pattern)
-        for form in folded
-    )
+        urls = [_url_parts(form) for form in forms]
+        return not any(
+            _all_fit(urls, _allowed_urls(pattern), _fits_url) for pattern in condition.values
+        )
+    return not any(_all_fit(forms, _spellings(pattern), _fits) for pattern in condition.values)
+
+
+def _all_fit[T](forms: Iterable[T], spellings: Sequence[T], fits: Callable[[T, T], bool]) -> bool:
+    """Whether every form fits the pattern in one of its spellings."""
+    for form in forms:
+        for one in spellings:
+            if fits(form, one):
+                break
+        else:
+            return False
+    return True
 
 
 @lru_cache(maxsize=1024)
@@ -663,34 +669,72 @@ def _spellings(pattern: str) -> tuple[str, ...]:
     return tuple({pattern, _opened(pattern)}) if _URL.match(pattern) else (pattern,)
 
 
-_ONLY_A_STAR = str.maketrans({"?": "[?]", "[": "[[]"})
+@lru_cache(maxsize=1024)
+def _folded(pattern: str) -> tuple[str, ...]:
+    return tuple({one.casefold() for one in _spellings(pattern)})
 
 
 def _fits(text: str, pattern: str) -> bool:
-    return fnmatchcase(text, pattern.translate(_ONLY_A_STAR))
+    """Whether the pattern describes the whole text, with `*` standing for any text."""
+    first, *rest = pattern.split("*")
+    if not rest:
+        return text == first
+    if not text.startswith(first):
+        return False
+    *middle, last = rest
+    at = len(first)
+    for part in middle:
+        at = text.find(part, at)
+        if at < 0:
+            return False
+        at += len(part)
+    return text.endswith(last, at)
+
+
+class _UrlParts(NamedTuple):
+    scheme: str
+    host: str
+    rest: str
+    marks: int
+    """How many characters of the host are not a letter, a digit, `.` or `-`."""
 
 
 _URL_PARTS = re.compile(r"(?:([^/?#:]*)://)?([^/?#]*)(.*)", re.DOTALL)
 _NOT_IN_A_NAME = re.compile(r"[^\w.-]|_")
 
 
-def _fits_url(url: str, pattern: str) -> bool:
+def _url_parts(url: str) -> _UrlParts:
+    scheme, host, rest = _URL_PARTS.findall(url)[0]
+    return _UrlParts(scheme, host, rest or "/", len(_NOT_IN_A_NAME.findall(host)))
+
+
+@lru_cache(maxsize=1024)
+def _allowed_urls(pattern: str) -> tuple[_UrlParts, ...]:
+    """The parts of a pattern in each of its spellings, for :func:`_fits_url`.
+
+    One that ends in the host with a `*` is about how the URL begins, so it takes every path.
+    """
+    allowed = []
+    for one in _spellings(pattern):
+        scheme, host, rest = _URL_PARTS.findall(one)[0]
+        if host.endswith("*") and not rest:
+            rest = "*"
+        marks = len(_NOT_IN_A_NAME.findall(host.replace("*", "")))
+        allowed.append(_UrlParts(scheme, host, rest or "/", marks))
+    return tuple(allowed)
+
+
+def _fits_url(url: _UrlParts, pattern: _UrlParts) -> bool:
     """As `_fits`, with a `*` in the host standing for a part of the host only.
 
-    Otherwise `https://*.acme.com/*` would take `https://other.com/x.acme.com/`. A pattern
-    that ends in the host with a `*` is about how the URL begins, so it takes every path.
+    Otherwise `https://*.acme.com/*` would take `https://other.com/x.acme.com/`. So a
+    character that no name has must be in the pattern itself.
     """
-    scheme, host, rest = _URL_PARTS.findall(url)[0]
-    a_scheme, a_host, a_rest = _URL_PARTS.findall(pattern)[0]
-    if a_host.endswith("*") and not a_rest:
-        a_rest = "*"
-    # What is not a letter, a digit, `.` or `-` has to be in the pattern itself.
-    written = len(_NOT_IN_A_NAME.findall(a_host.replace("*", "")))
     return (
-        (not a_scheme or _fits(scheme, a_scheme))
-        and _fits(host, a_host)
-        and len(_NOT_IN_A_NAME.findall(host)) == written
-        and _fits(rest or "/", a_rest or "/")
+        url.marks == pattern.marks
+        and _fits(url.host, pattern.host)
+        and (not pattern.scheme or _fits(url.scheme, pattern.scheme))
+        and _fits(url.rest, pattern.rest)
     )
 
 
