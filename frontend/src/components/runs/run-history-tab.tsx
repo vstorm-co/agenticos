@@ -41,6 +41,7 @@ import {
   offersPlatformWork,
   type RunFilters,
 } from "@/lib/runs/filter-params";
+import { heldFigures } from "@/lib/query-freshness";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -169,7 +170,7 @@ export function RunHistoryTab({
   const page = paging.key === narrowingKey ? paging.page : 0;
 
   const query = activityQuery(filters, period, platformWorkShown);
-  const { runs, total, backgroundLeftOut, isLoading, error, refetch } = useRuns(
+  const { runs, total, backgroundLeftOut, isStale, isLoading, error, refetch } = useRuns(
     agentId ?? undefined,
     {
       ...query,
@@ -360,20 +361,22 @@ export function RunHistoryTab({
                 )
               ) : (
                 <>
-                  <RunTable
-                    detailColumns={detailColumns}
-                    fillHeight
-                    runs={runs}
-                    sort={sort}
-                    onSort={changeSort}
-                    // The open row closes rather than reopening itself: a row
-                    // that is already the panel's subject is the one somebody
-                    // clicks to put the panel away.
-                    onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
-                    openRunId={focusedRunId}
-                    agentsById={canAgents ? agentsById : undefined}
-                    membersById={membersById}
-                  />
+                  <div {...heldFigures(isStale, "flex min-h-0 flex-1 flex-col")}>
+                    <RunTable
+                      detailColumns={detailColumns}
+                      fillHeight
+                      runs={runs}
+                      sort={sort}
+                      onSort={changeSort}
+                      // The open row closes rather than reopening itself: a row
+                      // that is already the panel's subject is the one somebody
+                      // clicks to put the panel away.
+                      onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
+                      openRunId={focusedRunId}
+                      agentsById={canAgents ? agentsById : undefined}
+                      membersById={membersById}
+                    />
+                  </div>
                   <ListCardFootRow className="shrink-0">
                     <PaginationBar
                       page={page}

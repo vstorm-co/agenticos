@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,6 +79,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   params.delete("group");
+  params.delete("status");
   window.history.replaceState(null, "", "/");
   useOrgStore.setState({ activeOrgId: null });
 });
@@ -108,5 +109,48 @@ describe("Activity, arriving from a group's dashboard", () => {
     await userEvent.click(screen.getByRole("tab", { name: /^Runs/ }));
     await waitFor(() => expect(groupsAskedFor("/runs")).not.toEqual([]));
     expect(new Set(groupsAskedFor("/runs"))).toEqual(new Set([undefined]));
+  });
+
+  it("follows an address that no longer names the group", async () => {
+    const page = render(<RunsPage />, { wrapper });
+    await screen.findByText("$12.33");
+
+    vi.mocked(apiClient.get).mockClear();
+    params.delete("group");
+    page.rerender(<RunsPage />);
+
+    await waitFor(() => expect(groupsAskedFor("/runs")).not.toEqual([]));
+    expect(new Set(groupsAskedFor("/runs"))).toEqual(new Set([undefined]));
+    expect(new Set(groupsAskedFor("/spend"))).toEqual(new Set([undefined]));
+  });
+
+  it("keeps the other filters when a group is chosen on Spend", async () => {
+    params.delete("group");
+    params.set("status", "failed");
+    window.history.replaceState(null, "", "/runs?status=failed");
+    render(<RunsPage />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("tab", { name: /^Spend/ }));
+    await userEvent.click(await groupFilter());
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+
+    const address = Object.fromEntries(new URL(window.location.href).searchParams);
+    expect(address).toMatchObject({ status: "failed", group: "group-1", tab: "spend" });
+  });
+
+  it("leaves the group behind when the reader goes to another organization", async () => {
+    useOrgStore.setState({ activeOrgId: null });
+    render(<RunsPage />, { wrapper });
+    await screen.findByText("$12.33");
+
+    act(() => useOrgStore.setState({ activeOrgId: "org-1" }));
+    expect(inAddress()).toBe("group-1");
+
+    vi.mocked(apiClient.get).mockClear();
+    act(() => useOrgStore.setState({ activeOrgId: "org-2" }));
+
+    expect(inAddress()).toBeNull();
+    await waitFor(() => expect(groupsAskedFor("/spend").at(-1)).toBeUndefined());
+    expect(groupsAskedFor("/runs").at(-1)).toBeUndefined();
   });
 });

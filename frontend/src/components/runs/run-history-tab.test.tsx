@@ -167,6 +167,22 @@ beforeEach(() => {
   });
 });
 
+it("dims the last question's runs, not the filters, until the new answer is there", () => {
+  useRunsMock.mockReturnValue({
+    runs: [aRun()],
+    total: 1,
+    isStale: true,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  });
+  renderTab();
+
+  expect(screen.getByRole("table").closest("[aria-busy='true']")).toHaveClass("opacity-50");
+  const filters = screen.getByRole("button", { name: /^Filters/ });
+  expect(filters.closest("[aria-busy='true']")).toBeNull();
+});
+
 describe("run history controls", () => {
   it("opens on the feed - newest first, over the page's window", () => {
     renderTab();

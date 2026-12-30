@@ -842,6 +842,19 @@ describe("one group's spend", () => {
     );
   });
 
+  it("speaks only of the window when the group spent nothing in it", async () => {
+    serveBoth({ group: { by_agent: [], by_provider: [], by_key: [] } });
+    render(<Tab opensOn="group-1" />, { wrapper });
+
+    for (const slice of ["By agent", "By provider", "By key"]) {
+      await facet(slice);
+      expect(screen.getByText("No runs in this window")).toBeVisible();
+      expect(screen.queryByText("Nothing spent yet.")).toBeNull();
+    }
+    expect(screen.getByText("Spending the most")).toBeVisible();
+    expect(screen.queryByText("No agent has cost anything yet.")).toBeNull();
+  });
+
   it("holds places for the figures a group has, and no more", () => {
     vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
     render(<Tab opensOn="group-1" />, { wrapper });

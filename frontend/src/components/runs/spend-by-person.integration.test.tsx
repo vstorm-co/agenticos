@@ -315,4 +315,13 @@ describe("the per-person spend breakdown", () => {
     expect(await screen.findByText("pages.runs.nobodyHasRunAnything")).toBeVisible();
     expect(screen.queryByText("pages.runs.whoIsSpendingCouldNotBeRead")).toBeNull();
   });
+
+  it("speaks only of the window when it is a group that ran nothing", async () => {
+    serve([]);
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" groupId="group-1" />, { wrapper });
+
+    expect(await screen.findByText("pages.runs.noRunsInWindow")).toBeVisible();
+    expect(screen.queryByText("pages.runs.nobodyHasRunAnything")).toBeNull();
+  });
 });

@@ -170,7 +170,7 @@ export function SpendByPerson({
         columns={columns}
         rows={byUser}
         getRowKey={(person) => person.user_id}
-        empty={t("nobodyHasRunAnything")}
+        empty={t(groupId === undefined ? "nobodyHasRunAnything" : "noRunsInWindow")}
         className="rounded-none border-0 bg-transparent"
       />
       {unlisted > 0 ? (

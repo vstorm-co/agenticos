@@ -2,7 +2,7 @@
 
 import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -46,6 +46,7 @@ import {
 } from "@/lib/runs/filter-params";
 import { activityQuery } from "@/lib/runs/run-query";
 import { cn, setUrlParam } from "@/lib/utils";
+import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
@@ -202,12 +203,24 @@ export default function RunsPage() {
   // every tab, so each carries it where its other filters are.
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
   // Of the rows under the tab, so narrowed by everything that narrows them.
-  const { total: runCount } = useRuns(agentId ?? undefined, {
+  const { total: runCount, isStale: runCountIsStale } = useRuns(agentId ?? undefined, {
     ...activityQuery(filters, period, platformWorkShown),
     enabled: canView,
   });
   const groupId = chosenGroup(filters);
   const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView, groupId });
+  // A group is one organization's, so a reader who goes to another leaves it behind.
+  // Before the first one is known, nobody has gone anywhere.
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const cameFrom = useRef(organizationId);
+  const leaveGroup = useEffectEvent(() => {
+    if (groupId !== undefined) changeFilters({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+  });
+  useEffect(() => {
+    const left = cameFrom.current;
+    cameFrom.current = organizationId;
+    if (left !== null && left !== organizationId) leaveGroup();
+  }, [organizationId]);
   const listColumn = useRef<HTMLDivElement>(null);
   // The list scrolls inside its own column while a run is open, so the row
   // that opened it is brought into that column's view rather than left where
@@ -283,7 +296,9 @@ export default function RunsPage() {
               <TabsTrigger value="runs" data-tour="activity-tab-runs">
                 <Activity className="size-4 shrink-0" aria-hidden />
                 {t("runs2")}
-                {runCount > 0 && <TabCount>{runCount.toLocaleString(locale)}</TabCount>}
+                {runCount > 0 && (
+                  <TabCount isStale={runCountIsStale}>{runCount.toLocaleString(locale)}</TabCount>
+                )}
               </TabsTrigger>
               {canOpenApprovals && (
                 <TabsTrigger value="approvals" data-tour="activity-tab-approvals">

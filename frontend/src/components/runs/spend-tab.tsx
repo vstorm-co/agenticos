@@ -377,6 +377,8 @@ export function SpendTab({
     },
   ];
 
+  // "Yet" is about everybody and all time, which one group's quiet window is not.
+  const nothingSpent = t(groupId === undefined ? "nothingSpentYet" : "noRunsInWindow");
   // Only the whole organization's answer has a month, so one group's draws none.
   const { month_to_date_usd: month } = spend;
   const approximate = hasPartialMonthSpend(spend);
@@ -428,7 +430,9 @@ export function SpendTab({
                 ? formatMoney(dearest.ownCost, locale)
                 : agents.some((row) => Number(row.platformCost) > 0)
                   ? t("onlyPlatformWorkHasSpent")
-                  : t("noAgentHasSpent")
+                  : groupId === undefined
+                    ? t("noAgentHasSpent")
+                    : undefined
             }
             value={dearest?.agent_name ?? "\u2014"}
           />
@@ -534,7 +538,7 @@ export function SpendTab({
                 columns={agentColumns}
                 rows={agents}
                 getRowKey={(row) => row.agent_id}
-                empty={t("nothingSpentYet")}
+                empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
               {agents.some((row) => row.platformCost !== null) && <PlatformWorkHint />}
@@ -549,7 +553,7 @@ export function SpendTab({
                 columns={providerColumns}
                 rows={spend.by_provider}
                 getRowKey={(row) => row.provider ?? "unrecorded"}
-                empty={t("nothingSpentYet")}
+                empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
             </div>
@@ -560,7 +564,7 @@ export function SpendTab({
                 columns={keyColumns}
                 rows={spend.by_key}
                 getRowKey={(row) => row.secret_id ?? "deleted"}
-                empty={t("nothingSpentYet")}
+                empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
             </div>

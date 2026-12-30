@@ -161,6 +161,8 @@ describe("staleQueries", () => {
       qk.organizations.permissions(ORG),
       qk.eventSources.all(),
       qk.triggers.readinessAll(),
+      qk.runs.all(),
+      qk.stats.all(),
     ]);
     expect(staleQueries(change("invitation"))).toEqual([qk.invitations.list(ORG)]);
     expect(staleQueries(change("group"))).toEqual([
@@ -168,6 +170,8 @@ describe("staleQueries", () => {
       qk.sharing.all(),
       qk.triggers.readinessAll(),
       qk.eventSources.all(),
+      qk.runs.all(),
+      qk.stats.all(),
     ]);
   });
 

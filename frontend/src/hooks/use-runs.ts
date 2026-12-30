@@ -59,7 +59,7 @@ export function useRuns(
   },
 ) {
   const { enabled, refetchIntervalMs, refetchInBackground, ...query } = options ?? {};
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.runs.list({ agentId, ...query }),
     queryFn: () => {
       const params = runListParams(agentId, query);
@@ -82,6 +82,8 @@ export function useRuns(
     total: data?.total ?? 0,
     /** Undefined until an answer says; null on a list that holds platform work. */
     backgroundLeftOut: data?.background_left_out,
+    /** True while these are still the last question's runs. */
+    isStale: isPlaceholderData,
     isLoading,
     error,
     refetch,
