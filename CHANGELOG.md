@@ -70,6 +70,40 @@ Two things are versioned separately from this file and worth knowing about:
   transaction from before that moment is open. (#4446)
 - A run that ends just as its heartbeat connects to the database no longer leaves
   a connection error in the log. (#4438)
+- A remembered approval works. "Allow this tool in this chat" and "Always allow
+  this tool for this agent" were saved, but the agent asked again every time.
+  Choices that people saved earlier take effect with this update. To take one
+  back, open **Remembered tool approvals** and choose **Ask again**. (#4516)
+- An approval of a file upload over HTTP says which file goes to which address, in
+  the console, in chat apps and in the desktop notification. The address was
+  missing. (#4510)
+- What a person adds in a chat app while the agent works stays in the
+  conversation, where the agent read it. Before, only the agent saw it, and the
+  next turn in a shared thread no longer knew about it. What was added before this
+  update is not restored. (#4517)
+- The chat and the panel of a run in **Activity** name who added a message while
+  the agent worked. The chat wrote "You" for every reader, and the panel showed the
+  words as the agent's own. `GET /conversations/{id}/messages` and
+  `GET /runs/{run_id}/transcript` have a new field, `steered_by`. (#4466)
+- **Asked by**, the approvals queue and the notification of an approval name the
+  chat account that asked an agent which runs as itself. They named nobody.
+  (#4467)
+- In **Agents** beside the chat, the run that waits for the reader comes before the
+  runs that wait for somebody else. (#4458)
+- **See all** on the **Budget headroom** card and the setup step **Set the monthly
+  budget** open **Budget and approvals**. They opened a page that does not exist. A
+  reader who may not open that tab gets no **See all**. (#4525)
+- Texts about runs without a known price say that the real amount may be higher.
+  They said that a figure "is a floor". No native speaker has confirmed the new
+  words. (#4525)
+- An update of AgenticOS no longer changes the edit date of the AgenticOS agent.
+  Dates that an earlier update moved stay as they are. (#4471)
+- The AgenticOS plugin for Claude Code updates again. Its version number had not
+  changed since 0.3.0, so nobody received the later changes. See
+  [Operate with AI](docs/howto/operate-with-ai.md). (#4494)
+- More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
+  English ones say: skills, watches, knowledge gaps, notifications and voice. No
+  native speaker has confirmed the new words. (#4468, #4472)
 
 ## [1.135.0] - 2026-12-29
 
