@@ -1,5 +1,5 @@
 ---
-source_sha: "372e2cd8894d"
+source_sha: "177844a9919d"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }

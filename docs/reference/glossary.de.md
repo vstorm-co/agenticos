@@ -1,5 +1,5 @@
 ---
-source_sha: "8692e652dd0b"
+source_sha: "a50b5e38d5aa"
 ---
 
 # Glossar { #glossary }
@@ -54,7 +54,9 @@ nicht bricht.
 | Routine | Ein Agent, der selbstständig läuft, nach Zeitplan oder Ereignis | `trigger` |
 | Eval-Suite | Ein Dataset, an dem ein Agent gemessen wird, nach Zeitplan, bei Veröffentlichung oder Promotion oder nach einer Änderung | `eval_suite` |
 | Run | Ein Mal, dass ein Agent geantwortet hat, mit Kosten und Schritten | `agent_run` |
-| Arbeit der Plattform | Was die Plattform von sich aus für Personen tut, zum Beispiel nächtliche Vorschläge vorbereiten, ihr Gedächtnis aufräumen und Folgefragen anbieten; sie kostet Geld, zählt aber nicht als Nutzung | `background_usd` |
+| Arbeit der Plattform | Was die Plattform von sich aus für Personen tut, zum Beispiel nächtliche Vorschläge vorbereiten, ihr Gedächtnis aufräumen und Folgefragen anbieten, und die Prüfungen einer Beobachtung, die nichts gefunden haben; sie kostet Geld, zählt aber nicht als Nutzung | `background_usd` |
+| Beobachtungsprüfung | Ein Blick eines Agents im Rahmen der Beobachtung einer Person | `watch_check` |
+| Antwort im Kanal | Eine Nachricht, die ein Agent in einem Kanal geschickt hat, ohne erwähnt worden zu sein | `channel_reply` |
 | Environment | Eine benannte Stufe, etwa Produktion, die auf eine Version zeigt | `environment` |
 | Wächter | Eine Eval-Suite, die eine Umgebung auf einer Version bestanden sehen will, bevor sie sie übernimmt | `guard_suite_ids` |
 | Übergehen | Eine Promotion an nicht bestandenen Wächtern vorbei, mit Begründung | `override_reason` |

@@ -1,5 +1,5 @@
 ---
-source_sha: "8692e652dd0b"
+source_sha: "a50b5e38d5aa"
 ---
 
 # Słownik { #glossary }
@@ -53,7 +53,9 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Rutyna | Agent działający sam, według harmonogramu albo zdarzenia | `trigger` |
 | Suita ewaluacji | Dataset, na którym sprawdzany jest agent, uruchamiany według harmonogramu, po publikacji albo promocji, albo po zmianie | `eval_suite` |
 | Run | Jedna odpowiedź agenta, z jej kosztem i krokami | `agent_run` |
-| Praca platformy | To, co platforma robi dla ludzi sama, na przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania; kosztuje, ale nie liczy się jako użycie | `background_usd` |
+| Praca platformy | To, co platforma robi dla ludzi sama, na przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania, oraz sprawdzenia obserwacji, które nic nie znalazły; kosztuje, ale nie liczy się jako użycie | `background_usd` |
+| Sprawdzenie obserwacji | Jedno spojrzenie agenta w ramach czyjejś obserwacji | `watch_check` |
+| Odpowiedź na kanale | Wiadomość, którą agent wysłał na kanale, choć nikt go nie oznaczył | `channel_reply` |
 | Środowisko | Nazwany etap, np. produkcja, wskazujący jedną wersję | `environment` |
 | Strażnik | Suita ewaluacji, która musi przejść na wersji, zanim środowisko ją przyjmie | `guard_suite_ids` |
 | Pominięcie | Promocja z pominięciem strażników, którzy nie przeszli, z podanym powodem | `override_reason` |

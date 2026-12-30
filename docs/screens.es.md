@@ -1,5 +1,5 @@
 ---
-source_sha: "d7a8091ebee7"
+source_sha: "dbaa92259175"
 ---
 
 # Todas las pantallas de la consola { #every-screen-in-the-console }
@@ -279,7 +279,7 @@ Preguntas para las que un agente buscó en sus bases de conocimiento y no encont
 
 ### Runs { #runs }
 
-Los runs que ha hecho esta organización, cada uno con su estado, superficie, modelo, persona y coste. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) queda fuera hasta que eliges **Show it**. Un run es el proceso: arranca, se puede detener y deja un registro.
+Los runs que ha hecho esta organización, cada uno con su estado, superficie, modelo, persona y coste. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) queda fuera hasta que eliges **Show them**. Un run es el proceso: arranca, se puede detener y deja un registro.
 
 ![Runs](assets/screens/light/activity.webp?v=20261102-industrial#only-light)
 ![Runs](assets/screens/dark/activity.webp?v=20261102-industrial#only-dark)

@@ -1,5 +1,5 @@
 ---
-source_sha: "eee488dde8c1"
+source_sha: "04e78bc617bb"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3872,7 +3872,7 @@ utracie połączenia; nigdy nie zastępują odpowiedzi błędem.
 
 Run pomocniczy to
 [praca platformy](../governance.md#what-the-dashboards-aggregates-show): Aktywność go
-pomija, dopóki nie wybierzesz **Pokaż ją** nad jej listą albo powierzchni **Następne
+pomija, dopóki nie wybierzesz **Pokaż je** nad jej listą albo powierzchni **Następne
 kroki**. Dziedziczy on prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu,
 ale nie oznacza rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
 

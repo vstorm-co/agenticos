@@ -1,5 +1,5 @@
 ---
-source_sha: "df9552e39f77"
+source_sha: "3017be94f57d"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -353,20 +353,28 @@ Mitglieder, Sandboxes - wartet im Katalog, einen Klick entfernt unter **Anpassen
 Routinen, Beobachtungen, Tabellenspalten und Workflow-Schritte. Evals zählen nicht.
 Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattform von
 sich aus für Personen tut, zum Beispiel nächtliche Vorschläge vorbereiten, ihr
-Gedächtnis aufräumen und Folgefragen anbieten. Beides kostet trotzdem Geld, deshalb
-nennt **Ausgaben** (Spend) es neben den anderen Teilen der Rechnung. Fehlgeschlagene
-Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch sie braucht
-kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die Option
-**Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
+Gedächtnis aufräumen und Folgefragen anbieten, und die Prüfungen einer Beobachtung, die
+nichts gefunden haben. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben** (Spend) es
+neben den anderen Teilen der Rechnung.
+
+Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch
+sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
+Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
 **Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
-haben, und wann sie es zuletzt taten. Unter den Kosten einer Person steht, was die Arbeit
-der Plattform für sie gekostet hat. Eine Zeile unter der Liste sagt, wie viele Personen
-keinen Agent benutzt haben, obwohl für sie gearbeitet wurde, und was diese Arbeit gekostet
-hat. Sie öffnet **Aktivität → Ausgaben → Nach Person**, wo diese Personen stehen. Die API
-liefert dieselben Zahlen: siehe
+haben, und wann sie es zuletzt taten. Ein Name öffnet die Runs, die die Karte gezählt
+hat, also die, die diese Person selbst gestartet hat. Unter den Kosten einer Person steht,
+was die Arbeit der Plattform für sie gekostet hat. Eine Zeile unter der Liste sagt, wie
+viele Personen keinen Agent benutzt haben, obwohl für sie gearbeitet wurde, und was diese
+Arbeit gekostet hat. Sie öffnet **Aktivität → Ausgaben → Nach Person**, wo diese Personen
+stehen. Die API liefert dieselben Zahlen: siehe
 [was die Aggregate des Dashboards zeigen](governance.md#what-the-dashboards-aggregates-show).
+
+**Agents: genutzt und vergessen** (Agents: adopted and forgotten) nennt die
+veröffentlichten Agents, die im Zeitraum nichts getan haben. Die Karte lässt einen Agent
+aus, auf dem die aktive Beobachtung einer Person läuft, und **AgenticOS**, unter dem die
+nächtlichen Vorschläge erfasst werden.
 
 Die Karte **Freigabe-Ergebnisse (Approval outcomes)** wartet im Katalog, für alle, die
 Workflows ansehen dürfen. Sie zeigt, wie Personen die [Freigabeschritte](workflows.md#running-a-workflow)
@@ -438,7 +446,7 @@ Agents zuerst und durchsucht Namen und Beschreibungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig.
 
-Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen und Beobachtungen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Durch die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show), etwa eine vorgeschlagene Folgefrage oder das Aufräumen Ihres Gedächtnisses, sieht kein Agent beschäftigt, angehalten oder kürzlich genutzt aus. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen und Beobachtungen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Durch die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show), etwa eine vorgeschlagene Folgefrage oder die Prüfung einer Beobachtung, die nichts gefunden hat, sieht kein Agent beschäftigt, angehalten oder kürzlich genutzt aus. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
 Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Unter **Filtern und sortieren → Layout** verschieben Sie ihn unter die Chats, blenden ihn aus oder zeigen ihn über einer einfachen Liste. Dort blenden Sie auch **Mit Ihnen geteilt** aus und schalten die Überschriften nach Tag ab. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
@@ -466,7 +474,7 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Eine Prüfung, die nichts gefunden hat, trägt den Hinweis **Nichts Neues**. Andere [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
 
 **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
 
@@ -550,7 +558,7 @@ auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
 
 - **Über Nacht** - wie viele Ihrer Routinen, Beobachtungen, Trigger und
   Zeitpläne abgeschlossen wurden, fehlschlugen oder von einem Budget gestoppt
-  wurden.
+  wurden. Die Prüfung einer Beobachtung, die nichts gefunden hat, zählt nicht mit.
 - **Wartet auf Sie** - Freigaben, Fragen von Agenten und Runs, die einen
   freigabepflichtigen Schritt in ihrer Antwort für Sie zum Fertigstellen
   hinterlassen haben, weil niemand ihn freigeben konnte.
@@ -1618,25 +1626,33 @@ Eval-Fall beantwortet, trägt **Eval**. Neben der Beschriftung steht ein Link
 dorthin, wo diese Arbeit gelesen wird: die Improve-Sitzung, der Eval-Run, das
 Wissenslücken-Thema oder das Dataset.
 
-Der Filter **Herkunft** grenzt die Liste auf **Arbeit der Agents**, **Improve und
-Evals** oder **System-Agents** ein. Er beginnt bei jeder Herkunft, damit ein
-Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer Zeile landet,
-die die Liste zeigt. **Arbeit der Agents** umfasst alles Übrige, auch Routinen,
-Workflows und Tabellen, aber nicht die
-[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Keine
-Auswahl zeigt diese Arbeit: Sie erscheint nur, wenn keine Herkunft gewählt ist.
+Der Filter **Herkunft** grenzt die Liste auf eine Art von Arbeit ein. Er beginnt bei
+jeder Herkunft, damit ein Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer
+Zeile landet, die die Liste zeigt:
 
-Aktivität öffnet ohne die Arbeit der Plattform, etwa das Vorbereiten nächtlicher
-Vorschläge oder das Anbieten von Folgefragen. Fehlen dadurch Runs, sagt eine Zeile über
+- **Arbeit der Agents** - worum Agents gebeten wurden, auch Routinen, Workflows und
+  Tabellen.
+- **Von einer Person gestartet** - der Teil davon, den Personen selbst gestartet haben.
+  Wählen Sie auch eine Person, zeigt die Liste, was das Dashboard als deren Nutzung zählt.
+- **Improve und Evals** und **System-Agents** - die Evals und die eigenen Agents der
+  Plattform.
+- **Arbeit der Plattform** - was die Plattform von sich aus für Personen tut, und die
+  Prüfungen einer Beobachtung, die nichts gefunden haben. Siehe
+  [was als Arbeit der Plattform zählt](governance.md#what-the-dashboards-aggregates-show).
+
+Aktivität öffnet ohne die Arbeit der Plattform. Fehlen dadurch Runs, sagt eine Zeile über
 der Liste, wie viele es sind und was sie gekostet haben: **Einblenden** nimmt sie in die
 Liste auf, **Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten heißt
 „mindestens so viel“: Einige dieser Runs ließen sich nicht vollständig bepreisen. Die
 Zahl am Tab **Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter
 löscht oder den Zeitraum ändert, ändert diese Wahl nicht.
 
-Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Auch
-die Wahl der Oberfläche **Proaktiv** oder **Nächste Schritte** zeigt die Arbeit der
-Plattform, denn dort wird sie erfasst.
+Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Die
+Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine **Beobachtungsprüfung**,
+eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die Oberfläche
+**Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat, trägt den
+Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit der
+Plattform.
 
 **Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
@@ -1656,6 +1672,11 @@ den Runs eines Triggers und unter einer Chat-Antwort. Fahren Sie darüber, um de
 Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Ergebnisse** (Outcomes)
 dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
 zählen nur saubere Abschlüsse.
+
+Der Filter **Status** listet sie allein unter **Teilantworten** oder zusammen mit den
+fehlgeschlagenen Runs unter **Probleme und Teilantworten**. Das Zweite zeigt auf dem
+Dashboard die Karte **Letzte Fehlschläge** (Recent failures), und das öffnet ihr **Alle
+ansehen** (See all).
 
 ## Wofür jeder Bereich da ist { #what-each-area-is-for }
 
