@@ -1,5 +1,5 @@
 ---
-source_sha: "89617cf1234b"
+source_sha: "b583d76cdc09"
 ---
 
 # Governance { #governance }
@@ -1324,8 +1324,9 @@ es el registro de lo que se decidió, y lleva el nombre y la nota de quien decid
 porque un UUID pelado no es un rastro de responsabilidad. Deliberadamente no hay
 controles en una fila ya resuelta.
 
-Quien no tiene `approvals:decide` solo lee sus propias llamadas de la plataforma
-que preguntan siempre y siguen esperando, con su propia sesión; `status` no lo
+Quien no tiene `approvals:decide` solo lee las llamadas en espera que puede responder
+como persona del run, con su propia sesión: sus llamadas de la plataforma que
+preguntan siempre y las que usan su propia cuenta MCP; `status` no lo
 amplía. Así llega a su persona la llamada de una rutina que no se pidió en ninguna
 conversación.
 
@@ -2018,6 +2019,10 @@ Cuando un delegado pide una herramienta con aprobación, la tarjeta del chat lo 
 
 Una llamada de la plataforma que pregunta siempre - aceptar una mejora, publicar un agent, invitar a un miembro - se ejecuta con la autoridad de plataforma de la persona para la que actúa su run. Por eso solo esa persona, con su propia sesión, puede aprobarla: ni otro miembro con `approvals:decide`, ni una clave de API, aunque sea la suya, ni un administrador mediante suplantación. Quien tiene `approvals:decide` puede seguir rechazándola. Basta con ser esa persona, así que un Builder o un Member aprueba la tarjeta del Architect en su propio chat y continúa allí el run. Solo ella puede continuar un run tras una llamada de la plataforma aprobada.
 
+**Una llamada mediante la propia cuenta MCP de la persona.** Un agent vinculado a cuentas MCP personales llama a un servidor externo con la cuenta de la persona para la que actúa su run. Esa persona aprueba o rechaza la llamada con su propia sesión y sin `approvals:decide`: un Member responde en su propio chat, en su bandeja de entrada o en la cola, y continúa allí el run. No pueden hacerlo otro miembro sin ese permiso, una clave de API ni un administrador mediante suplantación. A diferencia de una llamada de la plataforma que pregunta siempre, quien tiene `approvals:decide` puede seguir aprobándola además de rechazarla. Una llamada mediante una conexión de la organización mantiene la regla de la cola.
+
+Lo decide el interruptor `members_approve_own_accounts` de la organización. Está activado por defecto y se encuentra junto a los demás interruptores de aprobación en la página de miembros de la organización. Cambiarlo requiere `approvals:decide` y queda en el registro de auditoría como `organization.own_account_approvals_changed`. Al desactivarlo, las llamadas que ya esperan también vuelven a `approvals:decide`; al activarlo, se aplica a las llamadas que surjan desde entonces. Una llamada de voz, una acción pulsada en la página de una MCP App, el paso MCP propio de un workflow y la cuenta de una integración nativa siguen esperando a alguien con `approvals:decide`, igual que renunciar a todas las aprobaciones de un chat.
+
 La tarjeta de una llamada así dice con nombres lo que hace, leído como la persona del run cuando se aparca: el agent, el intento y su veredicto, el fork del skill o los agents que mueve un cambio de skill, el dataset en el que corre un eval y el precio indicado. Solo se acepta el intento que nombra la tarjeta. Los argumentos en bruto siguen en Detalles, y una llamada cuyos registros la persona no puede leer muestra solo esos.
 
 En un canal como Slack o Telegram, la persona responde en ese chat, desde la cuenta de chat vinculada a ella. Cuando el run pregunta a la vez por otras llamadas, la persona responde solo a las suyas, y el resto espera a alguien con `approvals:decide`. El run continúa cuando cada llamada tiene respuesta, como esa persona, sea quien sea quien respondió la última.
@@ -2177,8 +2182,8 @@ escribe la pregunta exactamente para esas herramientas.
 El servidor MCP de la plataforma lista lo que espera con `list_pending_approvals` y
 decide una con `decide_approval`. Una conexión hecha con la clave o el inicio de
 sesión propios de una persona decide exactamente como esa persona podría en la
-consola: necesita `approvals:decide`, salvo para su propia llamada a la plataforma,
-y la decisión y su entrada de auditoría son las mismas.
+consola: necesita `approvals:decide`, salvo para su propia llamada a la plataforma
+o una mediante su propia cuenta MCP, y la decisión y su entrada de auditoría son las mismas.
 
 La ejecución propia de un agent nunca decide. Su credencial se rechaza tenga los
 permisos que tenga, con el enlace a la cola, así que un agent lista lo que espera y
@@ -2705,7 +2710,7 @@ Así que la audiencia se divide por el permiso en lugar de recortarse a él:
 | Quien recibe tiene | Recibe |
 | --- | --- |
 | `approvals:decide` | la solicitud, con el enlace a la cola, de quién es el run y, para hasta tres llamadas, qué hace cada una con fragmentos de sus argumentos ([qué se cita](data-protection.md#outside-the-database)) |
-| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con el mismo detalle y un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
+| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre o una mediante su propia cuenta MCP | la solicitud, con el mismo detalle y un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
 | cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada. Indica qué hace cada llamada, su herramienta y su cuenta, nunca sus argumentos ni de quién es el run |
 
 Recortarla dejaría a la única persona que seguro espera el run — quien lo inició — sin

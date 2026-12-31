@@ -54,6 +54,7 @@ def _approval(
         if status == ApprovalStatus.PENDING.value
         else datetime.now(UTC) - timedelta(hours=2),
         tool_id="send_email",
+        person_may_answer=False,
         tool_args={"to": "customer@example.com"},
         platform_call=False,
         mcp_app_tool_call_id=None,

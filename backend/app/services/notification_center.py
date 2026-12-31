@@ -1551,7 +1551,7 @@ class NotificationCenterService:
         return {conversation_id: conversation_id in visible for conversation_id in ids}
 
     async def answers_own_call(self, ctx: AuthContext, notification: Notification) -> bool:
-        """Whether this notice offers `ctx` their own platform call that still waits.
+        """Whether this notice offers `ctx` a call of theirs to answer that still waits.
 
         Once they have answered it, the rest of the batch is somebody else's to decide.
         """
@@ -1569,7 +1569,7 @@ class NotificationCenterService:
                 )
                 if approval is None or approval.status != ApprovalStatus.PENDING.value:
                     continue
-                from app.services.approvals import answers_for, runs_as_its_person
+                from app.services.approvals import answerable_by_person, answers_for
 
                 run = await agent_run_repo.get_run(
                     self.db, approval.run_id, organization_id=notification.organization_id
@@ -1577,8 +1577,10 @@ class NotificationCenterService:
                 if (
                     run is not None
                     and answers_for(ctx, run.user_id)
-                    and runs_as_its_person(
-                        always_asks=approval.always_asks, platform_call=approval.platform_call
+                    and answerable_by_person(
+                        always_asks=approval.always_asks,
+                        platform_call=approval.platform_call,
+                        person_may_answer=approval.person_may_answer,
                     )
                 ):
                     return True

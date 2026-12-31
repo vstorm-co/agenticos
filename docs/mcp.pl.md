@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "5103620e0b50"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -237,6 +237,10 @@ oznacza `destructiveHint: true` każde wywołanie, które w AgenticOS zawsze pyt
 każdy zapis zadania lub rekordu tabeli, który może uruchomić agenta,
 oraz każde delete, discard, end i publish, a jego instrukcje każą klientowi
 potwierdzić je najpierw z osobą.
+
+Wywołanie czeka na kogoś z `approvals:decide`. Gdy powiązanie używa własnego konta
+każdej osoby, może na nie odpowiedzieć także osoba, w której imieniu działa run, chyba
+że organizacja to wyłączyła; zobacz [governance](governance.md#approvals).
 
 Powiązanie, które nie określa `approval`, pyta przed zapisami. Builder zapisuje
 `writes` dla serwera, który sam powiąże, a spec w wersji 16 bez tego klucza odczytuje

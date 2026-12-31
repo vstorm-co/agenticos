@@ -143,6 +143,7 @@ def test_deployment_approval_flags_require_the_runs_application_administrator(
             always_asks=True,
             person_id=ctx.user_id,
             platform_call=True,
+            person_may_answer=False,
             content_hidden=False,
         )
         is app_admin

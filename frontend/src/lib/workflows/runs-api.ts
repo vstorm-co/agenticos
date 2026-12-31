@@ -74,6 +74,11 @@ export async function resolveWorkflowRunStep(
   return apiClient.post<WorkflowRunRead>(`${ROOT}/${runId}/steps/${nodeRunId}/rerun`, { choice });
 }
 
+/** Ask the agent a step is running to stop. The step settles once its worker lets go. */
+export async function stopStepAgent(runId: string, nodeRunId: string): Promise<WorkflowRunRead> {
+  return apiClient.post<WorkflowRunRead>(`${ROOT}/${runId}/steps/${nodeRunId}/stop`);
+}
+
 export async function getWorkflowRun(runId: string): Promise<WorkflowRunRead> {
   return apiClient.get<WorkflowRunRead>(`${ROOT}/${runId}`);
 }
