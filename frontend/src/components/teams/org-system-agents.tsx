@@ -244,7 +244,11 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
               errors[MODEL_FIELD] ? (
                 <span className="text-destructive">{errors[MODEL_FIELD]}</span>
               ) : form.enabled && form.modelId === null ? (
-                proactive("waitingForModel")
+                briefing ? (
+                  proactive("waitingForModel")
+                ) : (
+                  t("waitingForModel")
+                )
               ) : (
                 t("modelHint")
               )

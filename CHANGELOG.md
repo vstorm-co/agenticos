@@ -55,7 +55,9 @@ Two things are versioned separately from this file and worth knowing about:
 - **By person** in **Activity → Spend** has a new column, **Automatic**: what ran
   in a person's name without them, such as routines, watches and workflows. It
   and **Runs** add up to the list the person's name opens. The API returns it
-  as `automatic_runs` in `GET /stats/usage?group_by=user`. (#4547)
+  as `automatic_runs` in `GET /stats/usage?group_by=user`. The sentences under
+  the table say which runs of people without an account count for a person and
+  which belong to nobody. (#4547, #4550)
 - The provider bars on the **Spend** card of the dashboard now show the same
   amounts as **By provider** in **Activity → Spend**. They left out evals,
   improvements and platform work, and counted a delegated run under the provider
@@ -71,8 +73,9 @@ Two things are versioned separately from this file and worth knowing about:
 - **Routines** also lists other people's watches, read-only, to those who see
   their checks in **Activity**: whose it is, which agent runs it, how often and
   when it last checked. The title and the instructions need access to the
-  agent's configuration, and findings and connections are never shown. A new
-  filter shows the whole list for **Everyone** or only what is **Mine**. (#4539)
+  agent's configuration, and findings and connections are never shown. The row
+  says that only its owner can change or stop it. A new filter shows the whole
+  list for **Everyone** or only what is **Mine**. (#4539, #4550)
 - A routine in **Routines** and on its agent's page says who created it, or that
   it was a former member. Without `members:view` you see this only on your own
   routines. The lists of routines in the API return it as `created_by_name` and
@@ -373,6 +376,9 @@ Two things are versioned separately from this file and worth knowing about:
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
+- The **Memory maintenance** card in **AI & services** no longer shows the text
+  about suggestions while it waits for a model. It says that chats which finish
+  before one is chosen are not read, not even later. (#4550)
 
 ### Upgrading
 

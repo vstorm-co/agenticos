@@ -157,12 +157,11 @@ it("finds a routine by whose it is", async () => {
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
 });
-it("says on a phone whose routine it is, after when it runs", () => {
+it("says on a phone whose routine it is, apart from how it stands", () => {
   state.phone = true;
   render(<RoutinesList />);
-  expect(screen.getByRole("button", { name: /Weekly report/ })).toHaveTextContent(
-    /.+ · Owner: Ana Reyes$/,
-  );
+  const row = within(screen.getByRole("button", { name: /Weekly report/ }));
+  expect(row.getByText("Owner: Ana Reyes")).toBeVisible();
 });
 it("shows only the linked routine and can clear its URL filter", async () => {
   window.history.replaceState(null, "", "/routines?routine=task");
@@ -292,6 +291,7 @@ describe("everybody else's watches", () => {
     expect(screen.getByText("4 routines")).toBeVisible();
     const row = screen.getByText("Late payments").closest("li")!;
     expect(row).toHaveTextContent("Owner: Ana Example");
+    expect(row).toHaveTextContent("Only its owner can change or stop it.");
     expect(within(row).queryByRole("button")).toBeNull();
     expect(within(row).queryByRole("switch")).toBeNull();
     expect(screen.getByText("Watch")).toBeVisible();
@@ -375,9 +375,9 @@ describe("everybody else's watches", () => {
     state.phone = true;
     state.others = [REVIEWS, { ...REVIEWS, id: "w-paused", title: "Deals", is_active: false }];
     render(<RoutinesList />);
-    expect(screen.getByRole("button", { name: /Deals/ })).toHaveTextContent(
-      "Paused · Owner: Ana Example",
-    );
+    const paused = within(screen.getByRole("button", { name: /Deals/ }));
+    expect(paused.getByText("Paused")).toBeVisible();
+    expect(paused.getByText("Owner: Ana Example")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /Late payments/ }));
     const details = screen.getByRole("dialog");
     expect(details).toHaveTextContent("Mail about an overdue invoice");

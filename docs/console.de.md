@@ -1,5 +1,5 @@
 ---
-source_sha: "046de6774872"
+source_sha: "437c87e2f058"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1725,13 +1725,17 @@ der Agent für einen anderen Agent getan hat, zählen sie nur, wenn die Liste es
 **Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
 haben, und daneben die Arbeit der Plattform. **Runs** ist, was die Person selbst gestartet
 hat. **Automatisch** (Automatic) ist, was in ihrem Namen ohne ihr Zutun lief: Routinen,
-Beobachtungen mit Fund, Tabellenspalten, von selbst gestartete Workflows, Antworten in
-Kanälen und Besucher ihrer Widgets. Zusammen ergeben beide die Liste, die der Name der
-Person öffnet, und **Kosten** umfasst beides. Hat nur die Plattform für jemanden
-gearbeitet, steht in beiden 0, und der Name öffnet diese Arbeit. Ein Telefon zeigt keine
-der beiden Spalten.
+Beobachtungen mit Fund, Tabellenspalten, von selbst gestartete Workflows und Antworten in
+Kanälen. Zusammen ergeben beide die Liste, die der Name der Person öffnet, und **Kosten**
+umfasst beides. Hat nur die Plattform für jemanden gearbeitet, steht in beiden 0, und der
+Name öffnet diese Arbeit. Ein Telefon zeigt keine der beiden Spalten.
 
-Evals, Verbesserungen und Indexierung gehören zu niemandem, deshalb sagt ein Satz unter der
+**Automatisch** zählt auch Personen ohne Konto, die eine Seite oder ein Widget nutzten, das
+diese Person veröffentlicht hat, oder einen Agent, den sie einem Kanal hinzugefügt hat. Die
+Ausnahme ist ein privater WhatsApp-Chat mit einem Bot, der Personen ohne Konto antwortet:
+Dort antwortet der Agent in eigenem Namen, deshalb gehören diese Runs zu niemandem.
+
+Auch Evals, Verbesserungen und Indexierung gehören zu niemandem, deshalb sagt ein Satz unter der
 Tabelle, wie viel der Ausgaben darüber sie auslässt. Wer in den
 Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
 einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt, auf den
@@ -1826,7 +1830,9 @@ sind von der Löschfunktion ausgenommen.
 
 **Rollen** zeigt zunächst Ihre zugewiesene Organisationsrolle, sofern sie verfügbar ist. Wählen Sie **Alle Rollen**, um die Spalten zu vergleichen. Im **Verzeichnis** suchen Sie nach Verzeichnisgruppe, Organisationsgruppe oder zugewiesener Rolle. **Datenaufbewahrung** unterscheidet geerbte Fristen von ausdrücklich beantragter unbegrenzter Aufbewahrung und zeigt daneben die tatsächlich geltende Richtlinie.
 
-Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist, und das Morgenbriefing erinnert einmal täglich alle, die es wählen dürfen, mit einem Link zu **KI und Dienste** (AI & services). AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.
+Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist. Einmal täglich erinnert das Morgenbriefing alle, die das Modell für Vorschläge wählen dürfen, mit einem Link zu **KI und Dienste** (AI & services). Das Modell für die Speicherpflege erwähnt es nicht, und Chats, die vor dessen Wahl enden, werden nicht gelesen, auch später nicht.
+
+AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.
 
 Nach der Anmeldung erscheinen an die Konto-E-Mail adressierte Einladungen auch in Konsole und Onboarding, ohne den E-Mail-Link zu öffnen. Der Empfänger wählt eine Organisation und nimmt ausdrücklich an; Später lässt die Verknüpfung Einladungen verfügbar. Angezeigt werden nur gültige Einladungen an die aktuelle Konto-Adresse, ohne geteilte Links und bereits beigetretene Organisationen. Die Annahme wechselt zur gewählten Organisation und öffnet deren Begrüßung. Der Server gibt in diesem Posteingang keine Einladungstokens zurück.
 

@@ -25,7 +25,8 @@ const JULY = { from: "2026-07-01", to: "2026-07-31" };
 const AUGUST = { from: "2026-08-01", to: "2026-08-31" };
 const SEPTEMBER = { from: "2026-09-01", to: "2026-09-30" };
 const LINE = /of the spend above belongs to nobody in this table/;
-const FOR_EVERYBODY = /for example evals, improvements, indexing and runs of people without/;
+const FOR_EVERYBODY =
+  /for example evals, improvements, indexing and private WhatsApp chats with people without/;
 
 function person(id: string, cost_usd: string, background_usd = "0", runs = 1): PersonUsageRow {
   return {

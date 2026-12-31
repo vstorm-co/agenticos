@@ -16,8 +16,8 @@ export function othersWatchState(watch: OthersWatch, organizationAllows: boolean
 }
 
 /**
- * Another person's watch: whose it is, which agent runs it and how it stands, with no
- * control to change it. Without the right to its title it is called a watch.
+ * Another person's watch: whose it is, which agent runs it and how it stands. It has no
+ * control, and says who has one. Without the right to its title it is called a watch.
  */
 export function OthersWatchRow({ watch, className }: { watch: OthersWatch; className?: string }) {
   const t = useTranslations("watches");
@@ -55,6 +55,7 @@ export function OthersWatchRow({ watch, className }: { watch: OthersWatch; class
             ? t("rowLooked", { cadence, when: timeAgo(watch.last_run_at, tTime, locale) })
             : t("rowNeverLooked", { cadence })}
         </p>
+        <p className="text-muted-foreground text-xs">{t("onlyOwnerChanges")}</p>
       </div>
       <Badge variant={state === "active" ? "secondary" : "outline"}>{t(state)}</Badge>
     </li>

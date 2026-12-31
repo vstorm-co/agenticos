@@ -46,6 +46,7 @@ it("names the owner, the agent, the words, how often it looks and that it is on"
     "Owner: Ana Example",
     "Agent: Monitor",
     "Every 3 hours · no completed check yet",
+    "Only its owner can change or stop it.",
     "Active",
   ]) {
     expect(text).toContain(part);

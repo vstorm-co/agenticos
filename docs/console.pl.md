@@ -1,5 +1,5 @@
 ---
-source_sha: "046de6774872"
+source_sha: "437c87e2f058"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1624,11 +1624,16 @@ listy nie zmieniają kart.
 osoby, a obok pracę platformy. **Runy** to to, co osoba uruchomiła sama.
 **Automatyczne** (Automatic) to to, co działo się w jej imieniu bez niej: rutyny,
 obserwacje, które coś znalazły, kolumny tabel, workflow, które uruchomiły się same,
-odpowiedzi na kanałach i goście jej widżetów. Obie kolumny sumują się do listy, którą
-otwiera nazwa osoby, a **Koszt** obejmuje obie. Gdy dla kogoś pracowała tylko platforma,
-w obu jest 0, a nazwa otwiera tę pracę. Na telefonie nie widać żadnej z tych kolumn.
+i odpowiedzi na kanałach. Obie kolumny sumują się do listy, którą otwiera nazwa osoby, a
+**Koszt** obejmuje obie. Gdy dla kogoś pracowała tylko platforma, w obu jest 0, a nazwa
+otwiera tę pracę. Na telefonie nie widać żadnej z tych kolumn.
 
-Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo, więc zdanie pod tabelą mówi,
+**Automatyczne** liczy też osoby bez konta, które użyły strony lub widżetu opublikowanych
+przez tę osobę albo agenta, którego dodała do kanału. Wyjątkiem jest prywatny czat na
+WhatsAppie z botem, który odpowiada osobom bez konta: agent odpowiada tam we własnym
+imieniu, więc te runy nie należą do nikogo.
+
+Ewaluacje, ulepszenia i indeksowanie też nie należą do nikogo, więc zdanie pod tabelą mówi,
 jaką część wydatków powyżej tabela pomija. Kto może otworzyć **AI i usługi** (AI & services) w
 ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
 platformy, na kartach z oznaczeniem **Praca platformy**. Wyjątkiem są podpowiedzi
@@ -1716,7 +1721,9 @@ organizacji, aby potwierdzić. Opcja usuwania organizacji nie obejmuje osobistyc
 
 **Role** zaczynają od Twojej przypisanej roli w organizacji, jeśli jest dostępna. Wybierz **Wszystkie role**, aby porównać kolumny. W **Katalogu** wyszukasz mapowania po grupie katalogowej, grupie organizacji lub przypisanej roli. **Retencja danych** rozróżnia odziedziczony okres od prośby o przechowywanie bez limitu i pokazuje obok faktycznie stosowaną politykę.
 
-Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet. W nowej organizacji obie usługi, razem z monitorowaniem, są od razu włączone i czekają na model: nic, co go wywołuje, nie działa, dopóki go nie wybierzesz, a poranny briefing raz dziennie przypomina o tym osobom, które mogą go wybrać, z linkiem do **AI i usługi** (AI & services). AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka karty, bez kafelka z ikoną; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
+Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet. W nowej organizacji obie usługi, razem z monitorowaniem, są od razu włączone i czekają na model: nic, co go wywołuje, nie działa, dopóki go nie wybierzesz. Raz dziennie poranny briefing przypomina o modelu dla sugestii osobom, które mogą go wybrać, z linkiem do **AI i usługi** (AI & services). O modelu dla utrzymania pamięci nie wspomina, a czaty zakończone przed jego wyborem nie są czytane, także później.
+
+AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka karty, bez kafelka z ikoną; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
 
 Po zalogowaniu zaproszenia wysłane na e-mail konta pojawiają się także w konsoli i onboardingu, bez otwierania linku z wiadomości. Odbiorca wybiera organizację i jawnie przyjmuje zaproszenie; Później zostawia dostępny skrót Zaproszenia. Lista zawiera tylko aktualne zaproszenia na bieżący adres konta, bez linków współdzielonych i organizacji, do których użytkownik już należy. Przyjęcie przełącza organizację i otwiera jej powitanie. Serwer nie zwraca tokenu zaproszenia w tej skrzynce.
 

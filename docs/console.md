@@ -1587,12 +1587,17 @@ the cards.
 **Spend → By person** counts what agents did for each person, and platform work beside it.
 **Runs** is what the person started themselves. **Automatic** is what ran in their name
 without them: routines, watches that found something, table columns, workflows that started
-on their own, replies in channels and visitors of their widgets. The two add up to the list
-the person's name opens, and **Cost** covers both. When only the platform worked for
-somebody, both are 0 and the name opens that work. A phone shows neither column.
+on their own and replies in channels. The two add up to the list the person's name opens,
+and **Cost** covers both. When only the platform worked for somebody, both are 0 and the
+name opens that work. A phone shows neither column.
 
-Evals, improvements and indexing belong to nobody, so a line under the table says how much
-of the spend above it leaves out. A reader who may open **AI & services** in the
+**Automatic** also counts people without an account who used a page or widget the person
+published, or an agent the person added to a channel. The exception is a private WhatsApp
+chat on a bot that answers people with no account: the agent answers there as itself, so
+those runs belong to nobody.
+
+Evals, improvements and indexing belong to nobody either, so a line under the table says how
+much of the spend above it leaves out. A reader who may open **AI & services** in the
 organization's settings also gets a link to it, because platform work is limited there, on
 the cards marked **Platform work**. Follow-up questions are the exception: they are
 switched on in each agent, with the capability **Follow-ups**.
@@ -1677,7 +1682,9 @@ Personal workspaces are exempt from organization deletion.
 
 **Roles** starts with your assigned organization role when available. Choose **All roles** to compare columns. In **Directory**, search by directory group, organization group, or assigned role. **Data retention** distinguishes an inherited period from an explicit request to keep data indefinitely and shows the effective policy alongside it.
 
-Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen, and the morning briefing tells whoever may choose it once a day, linking to **AI & services**. AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.
+Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen. Once a day the morning briefing tells whoever may choose the model for suggestions, with a link to **AI & services**. It does not mention the model for memory maintenance, and chats that finish before that one is chosen are not read, not even later.
+
+AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.
 
 After signing in, addressed email invitations also appear in the console and onboarding without opening the email link. The recipient chooses a workspace and accepts explicitly; Later keeps an Invitations shortcut available. Only live invitations to the account’s current email are shown, excluding shareable links and organizations already joined. Acceptance switches to the chosen organization and opens its welcome flow. The server never returns the invitation token through this inbox.
 

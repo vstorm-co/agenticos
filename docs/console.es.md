@@ -1,5 +1,5 @@
 ---
-source_sha: "046de6774872"
+source_sha: "437c87e2f058"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1681,12 +1681,17 @@ cambian las tarjetas.
 **Spend → By person** cuenta lo que los agents hicieron para cada persona y, al lado, el
 trabajo de la plataforma. **Runs** es lo que la persona inició ella misma. **Automatic** es
 lo que se ejecutó en su nombre sin ella: rutinas, vigilancias que encontraron algo, columnas
-de tablas, workflows que arrancaron solos, respuestas en canales y visitantes de sus
-widgets. Las dos columnas suman la lista que abre el nombre de la persona, y **Cost** cubre
-ambas. Si solo la plataforma trabajó para alguien, las dos son 0 y el nombre abre ese
-trabajo. Un teléfono no muestra ninguna de las dos.
+de tablas, workflows que arrancaron solos y respuestas en canales. Las dos columnas suman la
+lista que abre el nombre de la persona, y **Cost** cubre ambas. Si solo la plataforma
+trabajó para alguien, las dos son 0 y el nombre abre ese trabajo. Un teléfono no muestra
+ninguna de las dos.
 
-Los evals, las mejoras y la indexación no pertenecen a nadie, así que una frase bajo la
+**Automatic** cuenta también a las personas sin cuenta que usaron una página o un widget
+publicados por esa persona, o un agent que ella añadió a un canal. La excepción es un chat
+privado de WhatsApp con un bot que responde a personas sin cuenta: allí el agent responde en
+su propio nombre, así que esos runs no pertenecen a nadie.
+
+Los evals, las mejoras y la indexación tampoco pertenecen a nadie, así que una frase bajo la
 tabla dice cuánto del gasto de arriba deja fuera. Quien puede abrir **AI & services** en los ajustes
 de la organización recibe también un enlace, porque ahí se limita el trabajo de la
 plataforma, en las tarjetas con la marca **Platform work**. Las preguntas de seguimiento son la excepción: se activan en cada agent, con la
@@ -1776,7 +1781,9 @@ de esta opción.
 
 **Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 
-El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios. En una organización nueva ambos servicios, junto con la supervisión, empiezan activados y esperan un modelo: nada que lo llame se ejecuta hasta elegirlo, y el informe de la mañana lo recuerda una vez al día a quien pueda elegirlo, con un enlace a **AI & services**. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
+El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios. En una organización nueva ambos servicios, junto con la supervisión, empiezan activados y esperan un modelo: nada que lo llame se ejecuta hasta elegirlo. Una vez al día, el informe de la mañana recuerda el modelo de las sugerencias a quien pueda elegirlo, con un enlace a **AI & services**. No menciona el del mantenimiento de memoria, y los chats que terminan antes de elegirlo no se leen, ni siquiera después.
+
+AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
 
 **Editar espacio** abre un diálogo para nombre, avatar y color que protege los cambios sin guardar. IA y servicios comienza con servicios en segundo plano, seguido del Arquitecto de IA, sugerencias y monitorización, y Voz. Desplegar la configuración conserva los borradores. Cada control mantiene sus permisos. Los enlaces antiguos `?tab=profile` abren el diálogo del espacio; `?tab=voice` y `?tab=proactivity` abren sus ajustes en IA y servicios.
 

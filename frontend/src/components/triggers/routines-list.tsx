@@ -271,7 +271,8 @@ function RoutineResults({
                       <li key={`others:${watch.id}`}>
                         <PhoneResourceDetails
                           name={watch.title ?? tw("watchCard")}
-                          subtitle={standing === "active" ? owner : `${tw(standing)} · ${owner}`}
+                          subtitle={standing === "active" ? owner : tw(standing)}
+                          detail={standing === "active" ? undefined : owner}
                           avatar={
                             <PhoneResourceIcon>
                               <Eye />
@@ -356,7 +357,8 @@ function RoutineResults({
                       {phone ? (
                         <PhoneResourceDetails
                           name={trigger.name || trigger.agent_name || trigger.prompt}
-                          subtitle={owner ? `${standing} · ${owner}` : standing}
+                          subtitle={standing}
+                          detail={owner ?? undefined}
                           avatar={
                             <PhoneResourceIcon>
                               {issue && issue.severity !== "unknown" ? (
