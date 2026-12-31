@@ -25,6 +25,9 @@ Two things are versioned separately from this file and worth knowing about:
   extracted, and nothing said that a table was missing. Tables now appear in
   document order as markdown tables. Text inside content controls, such as form
   fields and an automatic table of contents, is read too.
+- An agent's step in the desktop app's browser no longer fails at random on macOS
+  with "Execution context was destroyed" while the page stays the same. The app
+  told a new page by a clock that can move, and now looks at the page itself.
 
 ## [1.135.0] - 2026-12-29
 
