@@ -662,8 +662,8 @@ export const MessageItem = memo(function MessageItem({
               : undefined
           }
           className={cn(
-            "overflow-hidden",
-            compact ? "space-y-2" : "space-y-2",
+            // Room for the round ground of the first action, which hangs past the text.
+            "space-y-2 overflow-clip [overflow-clip-margin:8px]",
             right ? "flex max-w-[85%] flex-col items-end" : "w-full",
             // Under the name, beside the face, as a room's messages are read.
             flat && "max-w-5xl pl-11",

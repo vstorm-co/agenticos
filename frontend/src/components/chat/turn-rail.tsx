@@ -57,8 +57,9 @@ function anchorOf(id: string): HTMLElement | null {
  * What was asked in this conversation, down the edge of it.
  *
  * One thin line per question, with the one being read lit. They stay out of sight
- * until the pointer comes near; on them, they unfold what each one asked, and a click goes there: scrolling back for the
- * question a number answered means passing every answer on the way.
+ * until the pointer comes near; on them, they unfold what each one asked, and a
+ * click goes there: scrolling back for the question a number answered means
+ * passing every answer on the way.
  *
  * The lines find their targets by the `data-message-id` each message carries, so
  * the rail can never disagree with the transcript about what is in it.
