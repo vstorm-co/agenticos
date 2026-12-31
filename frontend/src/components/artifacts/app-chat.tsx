@@ -54,7 +54,7 @@ export function AppChat({
     <aside
       aria-label={t("label", { agent: agent.name })}
       className={cn(
-        "bg-background md:bg-panel absolute inset-0 z-10 flex min-h-0 flex-col overflow-hidden md:static md:my-2 md:me-2 md:w-[26rem] md:shrink-0 md:rounded-2xl",
+        "bg-background md:bg-panel absolute inset-0 z-10 flex min-h-0 flex-col overflow-hidden md:static md:me-2 md:mb-2 md:w-[26rem] md:shrink-0 md:rounded-2xl",
         !open && "hidden",
       )}
     >

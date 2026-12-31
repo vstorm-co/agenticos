@@ -14,7 +14,7 @@
     "publishShort": "Yayınla",
     "publish": "Değişiklikleri yayımla",
     "saving": "Kaydediliyor…",
-    "saved": "Kaydedildi",
+    "saved": "Tüm değişiklikler kaydedildi",
     "offline": "Bağlantı kesildi",
     "copy": "Kopyasını kaydet",
     "preview": "Önizleme",
@@ -58,7 +58,6 @@
     "agentWorking": "Öneriler hazırlanıyor…",
     "shareSuggestion": "Öneriyi paylaş",
     "changes": "Değişiklikler",
-    "workingCopy": "Çalışma kopyası",
     "confirm": "Onayla",
     "cancel": "İptal",
     "anonymous": "Eski üye",
@@ -67,7 +66,34 @@
     "selectHint": "Değişiklik önermek için metin seçin.",
     "dataHint": "Başvuruyu bir metin kutusuna veya bir grafik değerinin yerine yapıştırın.",
     "copied": "Başvuru kopyalandı",
-    "currentValues": "Geçerli değerler"
+    "currentValues": "Geçerli değerler",
+    "useIt": "Kullan",
+    "resolved": "Çözüldü",
+    "replyTo": "Yanıtla…",
+    "otherColour": "Başka renk",
+    "pixels": "{size} px",
+    "elementTools": "Bu öğeyi değiştir",
+    "editText": "Metni düzenle",
+    "askAgent": "{name} ajanına sor",
+    "element": "Öğe",
+    "sayWhat": "Ya da neyin değişeceğini yazın…",
+    "fields": {
+      "heading": "Başlık",
+      "price": "Fiyat",
+      "link": "Bağlantı",
+      "button": "Düğme",
+      "cell": "Hücre",
+      "item": "Liste öğesi",
+      "text": "Metin"
+    },
+    "sizes": {
+      "small": "Küçük",
+      "medium": "Orta",
+      "large": "Büyük",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Klavyeyi gizle",

@@ -33306,7 +33306,7 @@
     "publishShort": "发布",
     "publish": "发布更改",
     "saving": "正在保存…",
-    "saved": "已保存",
+    "saved": "所有更改已保存",
     "offline": "连接已断开",
     "copy": "保存副本",
     "preview": "预览",
@@ -33350,7 +33350,6 @@
     "agentWorking": "正在准备建议…",
     "shareSuggestion": "分享建议",
     "changes": "更改",
-    "workingCopy": "工作副本",
     "confirm": "确认",
     "cancel": "取消",
     "anonymous": "前成员",
@@ -33359,7 +33358,34 @@
     "selectHint": "选择文本以提出修改建议。",
     "dataHint": "将引用粘贴到文本框或图表值中。",
     "copied": "引用已复制",
-    "currentValues": "当前值"
+    "currentValues": "当前值",
+    "useIt": "采用",
+    "resolved": "已解决",
+    "replyTo": "回复…",
+    "otherColour": "其他颜色",
+    "pixels": "{size} px",
+    "elementTools": "修改此元素",
+    "editText": "编辑文字",
+    "askAgent": "询问 {name}",
+    "element": "元素",
+    "sayWhat": "或者说明要改什么…",
+    "fields": {
+      "heading": "标题",
+      "price": "价格",
+      "link": "链接",
+      "button": "按钮",
+      "cell": "单元格",
+      "item": "列表项",
+      "text": "文字"
+    },
+    "sizes": {
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "隐藏键盘",

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { SEGMENTED_CLASS, segment } from "@/components/dashboard/segmented";
 import { cn } from "@/lib/utils";
 
-/** Edit or Preview: the one switch between the two, in the same place in both. */
+/** Preview or Edit: the one switch between the two, in the same place in both. */
 export function AppMode({
   preview,
   change,
@@ -17,7 +17,7 @@ export function AppMode({
   const tc = useTranslations("common");
   return (
     <div className={SEGMENTED_CLASS} data-view-switch>
-      {([false, true] as const).map((value) => (
+      {([true, false] as const).map((value) => (
         <button
           key={String(value)}
           type="button"

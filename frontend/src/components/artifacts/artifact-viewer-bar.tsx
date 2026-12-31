@@ -98,6 +98,8 @@ interface ArtifactViewerBarProps {
   onShare?: () => void;
   onEdit?: () => void;
   onComments?: () => void;
+  /** Open comments, beside their button; the number is left out at none. */
+  comments?: number;
   /** Opens the conversation with the agent that made it, beside the page. */
   onAsk?: () => void;
   onArchive?: () => void;
@@ -132,6 +134,7 @@ export function ArtifactViewerBar({
   onShare,
   onEdit,
   onComments,
+  comments = 0,
   onAsk,
   onArchive,
   onDelete,
@@ -242,6 +245,11 @@ export function ArtifactViewerBar({
         <Button size="sm" variant="ghost" onClick={command(onComments)}>
           <MessageSquare aria-hidden />
           {work("comments")}
+          {comments > 0 && (
+            <span className="text-muted-foreground tabular-nums" aria-hidden>
+              {comments}
+            </span>
+          )}
         </Button>
       )}
       {waitingRequests > 0 && (
@@ -270,7 +278,7 @@ export function ArtifactViewerBar({
   return (
     <header
       data-tour="artifact-strip"
-      className="relative flex shrink-0 items-center gap-2 border-b px-3 pt-3 pb-2 max-md:z-40 max-md:flex-wrap max-md:border-transparent max-md:py-3 md:min-h-12 md:py-1.5"
+      className="relative flex shrink-0 items-center gap-2 px-3 pt-3 pb-2 max-md:z-40 max-md:flex-wrap max-md:py-3 md:min-h-12 md:py-1.5"
     >
       <IconButton
         asChild
@@ -283,7 +291,7 @@ export function ArtifactViewerBar({
       </IconButton>
       {/* Keep the controls outside the frame. An embedded app can put a target
           or title at either top corner, even while the strip is collapsed. */}
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3 md:basis-0">
         {artifact !== null && (
           <>
             {phone && !renaming && (
@@ -319,100 +327,102 @@ export function ArtifactViewerBar({
               </Badge>
             )}
             {!phone && <AccessBadge artifact={artifact} />}
-            {!phone && !renaming && onEdit && <AppMode preview change={onEdit} />}
           </>
         )}
       </div>
-      {live !== undefined && (
-        <span className="max-md:bg-background/95 shrink-0 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 max-md:shadow-sm">
-          <LiveBadge health={live} />
-        </span>
-      )}
-      {phone && !renaming && artifact && onEdit && (
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={work("edit")}
-          className="size-11 shrink-0 rounded-full border p-0"
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden />
-        </Button>
-      )}
-      {artifact !== null && (
-        <IconButton
-          ref={controlsButton}
-          aria-label={t("viewerControls")}
-          aria-expanded={controlsOpen}
-          aria-controls={controlsId}
-          aria-describedby={waitingRequests > 0 ? `${controlsId}-waiting` : undefined}
-          onClick={() => setControlsOpen(!controlsOpen)}
-          aria-haspopup="dialog"
-          className="bg-background/95 pointer-events-auto relative size-11 rounded-full border shadow-sm md:hidden"
-        >
-          <MoreHorizontal aria-hidden />
-          {waitingRequests > 0 && (
-            <>
-              <span id={`${controlsId}-waiting`} className="sr-only">
-                {t("requests.waiting", { count: waitingRequests })}
-              </span>
-              <Badge variant="warning" aria-hidden className="absolute -top-1 -right-1">
-                {waitingRequests}
-              </Badge>
-            </>
-          )}
-        </IconButton>
-      )}
-      {artifact !== null &&
-        (phone ? (
-          <Dialog open={controlsOpen} onOpenChange={setControlsOpen}>
-            <DialogContent
-              id={controlsId}
-              mobilePresentation="sheet"
-              className={DIALOG_CONFIRM}
-              onCloseAutoFocus={focusRename}
-            >
-              <DialogHeader>
-                <DialogTitle>{t("viewerControls")}</DialogTitle>
-              </DialogHeader>
-              <div data-action-rows className="min-h-0 overflow-y-auto overscroll-contain">
-                {sharing}
-                {toolbar}
-                {commands && <div className="mt-1 border-t pt-1">{commands}</div>}
-              </div>
-            </DialogContent>
-          </Dialog>
-        ) : (
-          <div
-            id={controlsId}
-            className="flex max-w-full min-w-0 shrink-0 items-center justify-end gap-1 overflow-x-auto max-md:hidden"
+      {!phone && onEdit && <AppMode preview change={onEdit} />}
+      <div className="flex items-center gap-2 md:min-w-0 md:flex-1 md:basis-0 md:justify-end">
+        {live !== undefined && (
+          <span className="max-md:bg-background/95 shrink-0 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 max-md:shadow-sm">
+            <LiveBadge health={live} />
+          </span>
+        )}
+        {phone && !renaming && artifact && onEdit && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={work("edit")}
+            className="size-11 shrink-0 rounded-full border p-0"
+            onClick={onEdit}
           >
-            {toolbar}
-            {sharing}
-            {commands && (
-              <DropdownMenu>
-                <IconTooltip
-                  label={t("moreActions")}
-                  contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-xs leading-4 shadow-sm"
-                >
-                  <DropdownMenuTrigger asChild>
-                    <IconButton
-                      aria-label={t("moreActions")}
-                      tooltip={false}
-                      className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground focus-visible:-outline-offset-2"
-                      data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </IconButton>
-                  </DropdownMenuTrigger>
-                </IconTooltip>
-                <DropdownMenuContent align="end" onCloseAutoFocus={focusRename}>
-                  {commands}
-                </DropdownMenuContent>
-              </DropdownMenu>
+            <Pencil aria-hidden />
+          </Button>
+        )}
+        {artifact !== null && (
+          <IconButton
+            ref={controlsButton}
+            aria-label={t("viewerControls")}
+            aria-expanded={controlsOpen}
+            aria-controls={controlsId}
+            aria-describedby={waitingRequests > 0 ? `${controlsId}-waiting` : undefined}
+            onClick={() => setControlsOpen(!controlsOpen)}
+            aria-haspopup="dialog"
+            className="bg-background/95 pointer-events-auto relative size-11 rounded-full border shadow-sm md:hidden"
+          >
+            <MoreHorizontal aria-hidden />
+            {waitingRequests > 0 && (
+              <>
+                <span id={`${controlsId}-waiting`} className="sr-only">
+                  {t("requests.waiting", { count: waitingRequests })}
+                </span>
+                <Badge variant="warning" aria-hidden className="absolute -top-1 -right-1">
+                  {waitingRequests}
+                </Badge>
+              </>
             )}
-          </div>
-        ))}
+          </IconButton>
+        )}
+        {artifact !== null &&
+          (phone ? (
+            <Dialog open={controlsOpen} onOpenChange={setControlsOpen}>
+              <DialogContent
+                id={controlsId}
+                mobilePresentation="sheet"
+                className={DIALOG_CONFIRM}
+                onCloseAutoFocus={focusRename}
+              >
+                <DialogHeader>
+                  <DialogTitle>{t("viewerControls")}</DialogTitle>
+                </DialogHeader>
+                <div data-action-rows className="min-h-0 overflow-y-auto overscroll-contain">
+                  {sharing}
+                  {toolbar}
+                  {commands && <div className="mt-1 border-t pt-1">{commands}</div>}
+                </div>
+              </DialogContent>
+            </Dialog>
+          ) : (
+            <div
+              id={controlsId}
+              className="flex min-w-0 items-center gap-1 overflow-x-auto max-md:hidden"
+            >
+              {toolbar}
+              {sharing}
+              {commands && (
+                <DropdownMenu>
+                  <IconTooltip
+                    label={t("moreActions")}
+                    contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-xs leading-4 shadow-sm"
+                  >
+                    <DropdownMenuTrigger asChild>
+                      <IconButton
+                        aria-label={t("moreActions")}
+                        tooltip={false}
+                        className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground focus-visible:-outline-offset-2"
+                        data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
+                  <DropdownMenuContent align="end" onCloseAutoFocus={focusRename}>
+                    {commands}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          ))}
+      </div>
     </header>
   );
 }

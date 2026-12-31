@@ -138,6 +138,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Editing an HTML app happens on the page. Pressing an element puts its size, colour
+  and text beside it, the panel edits a whole card at once with plain names, and the
+  agent that made the app can be asked for a change to that one element. Comments open
+  beside the text they are about, and a proposal is taken in one press. **Preview**
+  and **Edit** stand in the same place in both views.
 - **Datasets**: the questions are a list with the open one beside it, so reading the
   next takes one click. A new question is written the way a chat reads, or taken from
   one of your real conversations; the other expectations open only when needed.

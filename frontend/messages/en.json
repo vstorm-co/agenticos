@@ -14,7 +14,7 @@
     "publishShort": "Publish",
     "publish": "Publish changes",
     "saving": "Saving…",
-    "saved": "Saved",
+    "saved": "All changes saved",
     "offline": "Connection lost",
     "copy": "Save a copy",
     "preview": "Preview",
@@ -58,7 +58,6 @@
     "agentWorking": "Preparing suggestions…",
     "shareSuggestion": "Share suggestion",
     "changes": "Changes",
-    "workingCopy": "Working copy",
     "confirm": "Confirm",
     "cancel": "Cancel",
     "anonymous": "Former member",
@@ -67,7 +66,34 @@
     "selectHint": "Select text to suggest a change.",
     "dataHint": "Paste the reference into a text box or chart value.",
     "copied": "Reference copied",
-    "currentValues": "Current values"
+    "currentValues": "Current values",
+    "useIt": "Use it",
+    "resolved": "Resolved",
+    "replyTo": "Reply…",
+    "otherColour": "Another colour",
+    "pixels": "{size} px",
+    "elementTools": "Change this element",
+    "editText": "Edit text",
+    "askAgent": "Ask {name}",
+    "element": "Element",
+    "sayWhat": "Or say what to change…",
+    "fields": {
+      "heading": "Title",
+      "price": "Price",
+      "link": "Link",
+      "button": "Button",
+      "cell": "Cell",
+      "item": "List item",
+      "text": "Text"
+    },
+    "sizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Hide keyboard",

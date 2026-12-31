@@ -14,7 +14,7 @@
     "publishShort": "Publiceer",
     "publish": "Wijzigingen publiceren",
     "saving": "Opslaan…",
-    "saved": "Opgeslagen",
+    "saved": "Alles opgeslagen",
     "offline": "Verbinding verbroken",
     "copy": "Een kopie opslaan",
     "preview": "Voorbeeld",
@@ -58,7 +58,6 @@
     "agentWorking": "Suggesties voorbereiden…",
     "shareSuggestion": "Suggestie delen",
     "changes": "Wijzigingen",
-    "workingCopy": "Werkkopie",
     "confirm": "Bevestigen",
     "cancel": "Annuleren",
     "anonymous": "Voormalig lid",
@@ -67,7 +66,34 @@
     "selectHint": "Selecteer tekst om een wijziging voor te stellen.",
     "dataHint": "Plak de verwijzing in een tekstvak of op de plaats van een grafiekwaarde.",
     "copied": "Verwijzing gekopieerd",
-    "currentValues": "Huidige waarden"
+    "currentValues": "Huidige waarden",
+    "useIt": "Gebruiken",
+    "resolved": "Opgelost",
+    "replyTo": "Reageren…",
+    "otherColour": "Andere kleur",
+    "pixels": "{size} px",
+    "elementTools": "Dit element wijzigen",
+    "editText": "Tekst bewerken",
+    "askAgent": "Vraag {name}",
+    "element": "Element",
+    "sayWhat": "Of zeg wat er anders moet…",
+    "fields": {
+      "heading": "Titel",
+      "price": "Prijs",
+      "link": "Link",
+      "button": "Knop",
+      "cell": "Cel",
+      "item": "Lijstitem",
+      "text": "Tekst"
+    },
+    "sizes": {
+      "small": "Klein",
+      "medium": "Middel",
+      "large": "Groot",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Verberg toetsenbord",

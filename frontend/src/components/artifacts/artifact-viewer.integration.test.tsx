@@ -61,10 +61,11 @@ vi.mock("./app-workspace", () => ({
     </div>
   ),
 }));
-vi.mock("./app-review", () => ({
+const mayDo = vi.hoisted(() => ({ access: "comment" }));
+vi.mock("./app-discussion", () => ({
   useAppDiscussion: () => ({
     discussion: {
-      access: "comment",
+      access: mayDo.access,
       comments: [
         {
           id: "c",
@@ -72,6 +73,8 @@ vi.mock("./app-review", () => ({
           author: "Marta",
           author_id: "u1",
           body: "Internal comment",
+          replacement: "Monthly report",
+          decision: null,
         },
         { id: "other", quote: "report", author: "Reviewer" },
         { id: "missing", quote: "Removed text", author: "Former member" },
@@ -79,6 +82,9 @@ vi.mock("./app-review", () => ({
       ],
     },
   }),
+  useDiscussionActions: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("./app-review", () => ({
   AppReview: ({
     quote,
     close,
@@ -444,15 +450,37 @@ describe("ArtifactViewer", () => {
     send({ type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 200, 20]] });
     expect(marker).toHaveStyle({ left: "222px" });
     send({ type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 355, 20]] });
-    expect(marker).toHaveAttribute("data-narrow", "true");
+    expect(marker).toHaveStyle({ left: "0px" });
     fireEvent.click(marker);
-    fireEvent.click(await screen.findByText("Close discussion"));
+    // Read beside its pin, with the page still in view.
+    const bubble = within(screen.getByRole("dialog", { name: "Comments" }));
+    expect(bubble.getByText("Internal comment")).toBeVisible();
+    fireEvent.click(bubble.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull();
     send({ type: "agenticos:quote", quote: "Selected text", x: 60, top: 65, bottom: 90 });
     const action = screen.getByRole("button", { name: "Add a comment" });
     fireEvent.pointerDown(action);
     fireEvent.click(action);
     expect(await screen.findByText("Selected text")).toBeVisible();
     expect(JSON.stringify(post.mock.calls)).not.toContain("Marta");
+  });
+  it("leads from a suggestion beside the page to the editor", async () => {
+    mayDo.access = "edit";
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const frame = screen.getByTitle<HTMLIFrameElement>("Weekly report");
+    fireEvent.load(frame);
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        source: frame.contentWindow,
+        data: { type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 90, 20]] },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Comments · Marta/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+    mayDo.access = "comment";
+    expect(await screen.findByRole("textbox", { name: "Working draft" })).toBeVisible();
   });
   it("never offers a comment shortcut to viewers", () => {
     useArtifactMock.mockReturnValue(state(detail({ discussion: "view" })));

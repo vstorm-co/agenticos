@@ -14,7 +14,7 @@
     "publishShort": "Pubblica",
     "publish": "Pubblica modifiche",
     "saving": "Salvataggio in corso…",
-    "saved": "Salvato",
+    "saved": "Tutto salvato",
     "offline": "Connessione persa",
     "copy": "Salva una copia",
     "preview": "Anteprima",
@@ -58,7 +58,6 @@
     "agentWorking": "Preparazione dei suggerimenti…",
     "shareSuggestion": "Condividi il suggerimento",
     "changes": "Modifiche",
-    "workingCopy": "Copia di lavoro",
     "confirm": "Conferma",
     "cancel": "Annulla",
     "anonymous": "Ex membro",
@@ -67,7 +66,34 @@
     "selectHint": "Seleziona un testo per suggerire una modifica.",
     "dataHint": "Incolla il riferimento in una casella di testo o nel valore di un grafico.",
     "copied": "Riferimento copiato",
-    "currentValues": "Valori attuali"
+    "currentValues": "Valori attuali",
+    "useIt": "Usa",
+    "resolved": "Risolto",
+    "replyTo": "Rispondi…",
+    "otherColour": "Altro colore",
+    "pixels": "{size} px",
+    "elementTools": "Modifica questo elemento",
+    "editText": "Modifica testo",
+    "askAgent": "Chiedi a {name}",
+    "element": "Elemento",
+    "sayWhat": "Oppure di’ cosa cambiare…",
+    "fields": {
+      "heading": "Titolo",
+      "price": "Prezzo",
+      "link": "Link",
+      "button": "Pulsante",
+      "cell": "Cella",
+      "item": "Voce di elenco",
+      "text": "Testo"
+    },
+    "sizes": {
+      "small": "Piccolo",
+      "medium": "Medio",
+      "large": "Grande",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Nascondi la tastiera",

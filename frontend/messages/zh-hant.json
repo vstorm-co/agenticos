@@ -33306,7 +33306,7 @@
     "publishShort": "發布",
     "publish": "發布變更",
     "saving": "正在儲存…",
-    "saved": "已儲存",
+    "saved": "所有變更已儲存",
     "offline": "連線中斷",
     "copy": "儲存副本",
     "preview": "預覽",
@@ -33350,7 +33350,6 @@
     "agentWorking": "正在準備建議…",
     "shareSuggestion": "分享建議",
     "changes": "變更",
-    "workingCopy": "工作副本",
     "confirm": "確認",
     "cancel": "取消",
     "anonymous": "前成員",
@@ -33359,7 +33358,34 @@
     "selectHint": "選取文字即可提出修改建議。",
     "dataHint": "將參照貼到文字方塊或圖表數值中。",
     "copied": "已複製參照",
-    "currentValues": "目前的值"
+    "currentValues": "目前的值",
+    "useIt": "採用",
+    "resolved": "已解決",
+    "replyTo": "回覆…",
+    "otherColour": "其他顏色",
+    "pixels": "{size} px",
+    "elementTools": "修改此元素",
+    "editText": "編輯文字",
+    "askAgent": "詢問 {name}",
+    "element": "元素",
+    "sayWhat": "或者說明要改什麼…",
+    "fields": {
+      "heading": "標題",
+      "price": "價格",
+      "link": "連結",
+      "button": "按鈕",
+      "cell": "儲存格",
+      "item": "清單項目",
+      "text": "文字"
+    },
+    "sizes": {
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "隱藏鍵盤",

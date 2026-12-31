@@ -14,7 +14,7 @@
     "publishShort": "Xuất bản",
     "publish": "Xuất bản thay đổi",
     "saving": "Đang lưu…",
-    "saved": "Đã lưu",
+    "saved": "Đã lưu mọi thay đổi",
     "offline": "Mất kết nối",
     "copy": "Lưu bản sao",
     "preview": "Xem trước",
@@ -58,7 +58,6 @@
     "agentWorking": "Đang chuẩn bị đề xuất…",
     "shareSuggestion": "Chia sẻ đề xuất",
     "changes": "Thay đổi",
-    "workingCopy": "Bản sao làm việc",
     "confirm": "Xác nhận",
     "cancel": "Hủy",
     "anonymous": "Thành viên cũ",
@@ -67,7 +66,34 @@
     "selectHint": "Chọn văn bản để đề xuất thay đổi.",
     "dataHint": "Dán tham chiếu vào hộp văn bản hoặc thay cho một giá trị trên biểu đồ.",
     "copied": "Đã sao chép tham chiếu",
-    "currentValues": "Giá trị hiện tại"
+    "currentValues": "Giá trị hiện tại",
+    "useIt": "Dùng",
+    "resolved": "Đã giải quyết",
+    "replyTo": "Trả lời…",
+    "otherColour": "Màu khác",
+    "pixels": "{size} px",
+    "elementTools": "Thay đổi phần tử này",
+    "editText": "Sửa văn bản",
+    "askAgent": "Hỏi {name}",
+    "element": "Phần tử",
+    "sayWhat": "Hoặc nói cần đổi gì…",
+    "fields": {
+      "heading": "Tiêu đề",
+      "price": "Giá",
+      "link": "Liên kết",
+      "button": "Nút",
+      "cell": "Ô",
+      "item": "Mục danh sách",
+      "text": "Văn bản"
+    },
+    "sizes": {
+      "small": "Nhỏ",
+      "medium": "Vừa",
+      "large": "Lớn",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Ẩn bàn phím",

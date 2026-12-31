@@ -14,7 +14,7 @@
     "publishShort": "Opublikuj",
     "publish": "Opublikuj zmiany",
     "saving": "Zapisywanie…",
-    "saved": "Zapisano",
+    "saved": "Wszystko zapisane",
     "offline": "Utracono połączenie",
     "copy": "Zapisz kopię",
     "preview": "Podgląd",
@@ -58,7 +58,6 @@
     "agentWorking": "Przygotowywanie sugestii…",
     "shareSuggestion": "Udostępnij sugestię",
     "changes": "Zmiany",
-    "workingCopy": "Kopia robocza",
     "confirm": "Potwierdź",
     "cancel": "Anuluj",
     "anonymous": "Były członek",
@@ -67,7 +66,34 @@
     "selectHint": "Zaznacz tekst, aby zaproponować zmianę.",
     "dataHint": "Wklej odwołanie do pola tekstowego lub w miejsce wartości na wykresie.",
     "copied": "Skopiowano odwołanie",
-    "currentValues": "Bieżące wartości"
+    "currentValues": "Bieżące wartości",
+    "useIt": "Użyj",
+    "resolved": "Rozwiązany",
+    "replyTo": "Odpowiedz…",
+    "otherColour": "Inny kolor",
+    "pixels": "{size} px",
+    "elementTools": "Zmień ten element",
+    "editText": "Edytuj tekst",
+    "askAgent": "Zapytaj: {name}",
+    "element": "Element",
+    "sayWhat": "Albo napisz, co zmienić…",
+    "fields": {
+      "heading": "Tytuł",
+      "price": "Cena",
+      "link": "Link",
+      "button": "Przycisk",
+      "cell": "Komórka",
+      "item": "Pozycja listy",
+      "text": "Tekst"
+    },
+    "sizes": {
+      "small": "Mały",
+      "medium": "Średni",
+      "large": "Duży",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Ukryj klawiaturę",

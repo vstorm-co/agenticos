@@ -14,7 +14,7 @@
     "publishShort": "Publică",
     "publish": "Publică modificările",
     "saving": "Se salvează…",
-    "saved": "Salvat",
+    "saved": "Totul este salvat",
     "offline": "Conexiune pierdută",
     "copy": "Salvează o copie",
     "preview": "Previzualizare",
@@ -58,7 +58,6 @@
     "agentWorking": "Se pregătesc sugestii…",
     "shareSuggestion": "Partajează sugestia",
     "changes": "Modificări",
-    "workingCopy": "Copie de lucru",
     "confirm": "Confirmă",
     "cancel": "Anulează",
     "anonymous": "Fost membru",
@@ -67,7 +66,34 @@
     "selectHint": "Selectează text pentru a sugera o modificare.",
     "dataHint": "Lipește referința într-o casetă de text sau într-o valoare de grafic.",
     "copied": "Referință copiată",
-    "currentValues": "Valori curente"
+    "currentValues": "Valori curente",
+    "useIt": "Folosește",
+    "resolved": "Rezolvat",
+    "replyTo": "Răspunde…",
+    "otherColour": "Altă culoare",
+    "pixels": "{size} px",
+    "elementTools": "Modifică acest element",
+    "editText": "Editează textul",
+    "askAgent": "Întreabă {name}",
+    "element": "Element",
+    "sayWhat": "Sau spune ce să se schimbe…",
+    "fields": {
+      "heading": "Titlu",
+      "price": "Preț",
+      "link": "Link",
+      "button": "Buton",
+      "cell": "Celulă",
+      "item": "Element de listă",
+      "text": "Text"
+    },
+    "sizes": {
+      "small": "Mic",
+      "medium": "Mediu",
+      "large": "Mare",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Ascunde tastatura",

@@ -40,7 +40,7 @@ A public link pinned to an earlier version still opens that version.
 
 ### Documents and slides { #documents-and-slides }
 
-Use the pencil and eye icons to switch between editing and previewing a draft.
+**Preview** and **Edit** at the top switch between reading and changing the app.
 This keeps the current slide and leaves the published version unchanged.
 
 **Document** stores Markdown. Format headings, lists, quotations and text in
@@ -74,12 +74,19 @@ an agent to adapt it, have it change only the `agenticos-slides` JSON and
 keep the player intact. Other HTML pages, including custom browser decks,
 have no PPTX export.
 
-In the **HTML** editor, click text in the preview or choose it from the list. You can
-change text, colour and font size without rebuilding the page. Select a slide by
-number when its HTML uses `data-slide` or the `slide` class. An agent can choose its
-own components and layout. Use **Source** for nested markup, stylesheets or scripts.
-The draft preview blocks App scripts and remote requests. Test interactions on a
-private published version. DOCX and PPTX conversion requires `artifacts:view`.
+In the **HTML** editor, click an element in the page. The bar beside it changes the
+font size and colour. **Edit text** opens a panel with the text of the whole card or
+row, so a title, a price and a button are edited together. The panel offers three
+sizes and the page's own colours. Press the chosen size again to return to the size
+the page sets.
+
+To describe a change instead, select **Ask** with the name of the agent that made the
+app. The agent's proposal opens beside the element. **Use it** puts it into the draft.
+
+Select a slide by number when its HTML uses `data-slide` or the `slide` class. Use
+**Source** for nested markup, stylesheets or scripts. The draft preview blocks App
+scripts and remote requests. Test interactions on a private published version. DOCX
+and PPTX conversion requires `artifacts:view`.
 
 DOCX and PPTX share a limit of 6 imports per member and 30 per organization
 each minute. Exports have separate limits with the same counts. Each API worker
@@ -162,15 +169,16 @@ combine with the member's role. A public link carries no discussion access.
 
 Select text in the editor or on a published page, then choose **Add a comment**.
 The field opens with the selection attached. Open threads highlight matching
-text in the preview when the passage occurs once. Each comment and reply
-shows its date and local time. Hover over the time for seconds and time zone.
+text in the preview when the passage occurs once. The author's avatar stands beside
+it and opens the thread there. Each comment and reply shows how long ago it was
+written. Hover over the time for the exact date and time zone.
 
 Press **Enter** to post a comment or reply. **Shift+Enter** starts a new line.
 When the `@` menu is open, use the arrow keys to select a person or agent.
 **Enter** or **Tab** inserts the name. **Esc** closes the menu.
 
-The editor opens with comments collapsed unless you follow a thread link. In a
-document, select an avatar beside the text to open the corresponding thread. The back
+The editor opens with comments collapsed unless you follow a thread link. Select an
+avatar beside the text to open its thread, or **Comments** to see them all. The back
 arrow returns to the list or the chat you came from.
 
 Comments stay with their published version. **Editors only** keeps notes in
@@ -181,7 +189,8 @@ and reopen a thread independently of the suggested change.
 Select text and type `@` in a new comment. Choose an agent you can run,
 describe the change and select **Ask an agent**. The instruction and selection
 appear in the thread and go to the agent. Review the result privately and
-choose **Share suggestion** for each proposal you want others to see.
+choose **Share suggestion** for each proposal you want others to see. In the editor,
+**Use it** shares the proposal and accepts it at once.
 
 An editor accepts or rejects each suggestion separately. Acceptance changes
 only the draft and requires exactly one match for the original text in the

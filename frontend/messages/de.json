@@ -14,7 +14,7 @@
     "publishShort": "Veröffentlichen",
     "publish": "Änderungen veröffentlichen",
     "saving": "Speichern…",
-    "saved": "Gespeichert",
+    "saved": "Alles gespeichert",
     "offline": "Verbindung verloren",
     "copy": "Kopie speichern",
     "preview": "Vorschau",
@@ -58,7 +58,6 @@
     "agentWorking": "Vorschläge werden vorbereitet…",
     "shareSuggestion": "Vorschlag teilen",
     "changes": "Änderungen",
-    "workingCopy": "Arbeitskopie",
     "confirm": "Bestätigen",
     "cancel": "Abbrechen",
     "anonymous": "Ehemaliges Mitglied",
@@ -67,7 +66,34 @@
     "selectHint": "Markiere Text, um eine Änderung vorzuschlagen.",
     "dataHint": "Füge den Verweis in ein Textfeld oder als Diagrammwert ein.",
     "copied": "Verweis kopiert",
-    "currentValues": "Aktuelle Werte"
+    "currentValues": "Aktuelle Werte",
+    "useIt": "Übernehmen",
+    "resolved": "Erledigt",
+    "replyTo": "Antworten…",
+    "otherColour": "Andere Farbe",
+    "pixels": "{size} px",
+    "elementTools": "Dieses Element ändern",
+    "editText": "Text bearbeiten",
+    "askAgent": "{name} fragen",
+    "element": "Element",
+    "sayWhat": "Oder sagen, was sich ändern soll…",
+    "fields": {
+      "heading": "Titel",
+      "price": "Preis",
+      "link": "Link",
+      "button": "Schaltfläche",
+      "cell": "Zelle",
+      "item": "Listenpunkt",
+      "text": "Text"
+    },
+    "sizes": {
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Tastatur ausblenden",
