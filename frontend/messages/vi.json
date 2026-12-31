@@ -3693,6 +3693,7 @@
           "title": "Chưa có agent nào được xuất bản"
         },
         "idle": "Đã xuất bản nhưng không hoạt động trong kỳ này:",
+        "idleInGroup": "Đã xuất bản nhưng không hoạt động trong nhóm này trong kỳ này:",
         "title": "Agent: được dùng và bị bỏ quên",
         "description": "Những agent nào được dùng, những agent nào bị bỏ quên."
       },
@@ -16502,6 +16503,8 @@
     "noCapSpent": "đã chi trong tháng này - không giới hạn hằng tháng",
     "ofCap": "trên giới hạn {cap} hằng tháng - còn {left}",
     "spendLeavesOut": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng, vì budget hằng tháng không giới hạn chúng.",
+    "spendLeavesOutNoCap": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng.",
+    "fullSpend": "Xem toàn bộ chi phí trên bảng điều khiển của nhóm",
     "quality": {
       "title": "Chất lượng câu trả lời",
       "ratingCount": "{count, plural, =0 {Chưa có đánh giá} =1 {1 đánh giá} other {# đánh giá}} · 30 ngày",

@@ -3732,6 +3732,7 @@
           "title": "No published agents"
         },
         "idle": "Published but idle this period:",
+        "idleInGroup": "Published but idle in this group this period:",
         "title": "Agents: adopted and forgotten",
         "description": "Which agents are adopted, and which are forgotten."
       },
@@ -16541,6 +16542,8 @@
     "noCapSpent": "spent this month - no monthly cap",
     "ofCap": "of the {cap} monthly cap - {left} left",
     "spendLeavesOut": "This figure leaves out routines, watches and most platform work, because the monthly budget does not limit them.",
+    "spendLeavesOutNoCap": "This figure leaves out routines, watches and most platform work.",
+    "fullSpend": "See the full spend on the group's dashboard",
     "quality": {
       "title": "Answer quality",
       "ratingCount": "{count, plural, =0 {No ratings} =1 {1 rating} other {# ratings}} · 30 days",

@@ -3732,6 +3732,7 @@
           "title": "Aucun agent publié"
         },
         "idle": "Publiés mais inactifs sur cette période :",
+        "idleInGroup": "Publiés mais inactifs dans ce groupe sur cette période :",
         "title": "Agents : adoptés et oubliés",
         "description": "Quels agents sont adoptés, et lesquels sont oubliés."
       },
@@ -16424,6 +16425,8 @@
     "noCapSpent": "dépensés ce mois-ci - aucun plafond mensuel",
     "ofCap": "sur le plafond mensuel de {cap} - {left} restants",
     "spendLeavesOut": "Ce montant ne comprend ni les routines, ni les veilles, ni l’essentiel du travail de la plateforme, car le budget mensuel ne les limite pas.",
+    "spendLeavesOutNoCap": "Ce montant ne comprend ni les routines, ni les veilles, ni l’essentiel du travail de la plateforme.",
+    "fullSpend": "Voir toute la dépense sur le tableau de bord du groupe",
     "quality": {
       "title": "Qualité des réponses",
       "ratingCount": "{count, plural, =0 {Aucune note} =1 {1 note} other {# notes}} · 30 jours",

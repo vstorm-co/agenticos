@@ -6766,6 +6766,7 @@
       "agents": {
         "title": "Agenci: używani i zapomniani",
         "idle": "Opublikowane, ale bezczynne w tym okresie:",
+        "idleInGroup": "Opublikowane, ale w tym okresie bezczynne w tej grupie:",
         "empty": {
           "title": "Brak opublikowanych agentów",
           "description": "W tej organizacji nic jeszcze nie opublikowano."
@@ -17416,6 +17417,8 @@
     "noCapSpent": "wydane w tym miesiącu - bez miesięcznego limitu",
     "ofCap": "z miesięcznego limitu {cap} - zostało {left}",
     "spendLeavesOut": "Ta kwota nie obejmuje rutyn, obserwacji ani większości pracy platformy, bo miesięczny budżet ich nie ogranicza.",
+    "spendLeavesOutNoCap": "Ta kwota nie obejmuje rutyn, obserwacji ani większości pracy platformy.",
+    "fullSpend": "Zobacz pełny wydatek na pulpicie grupy",
     "quality": {
       "title": "Jakość odpowiedzi",
       "ratingCount": "{count, plural, =0 {Brak ocen} one {1 ocena} few {# oceny} many {# ocen} other {# oceny}} · 30 dni",

@@ -10193,6 +10193,7 @@
           "title": "Yayımlanmış agent yok"
         },
         "idle": "Yayımlandı ancak bu dönemde kullanılmadı:",
+        "idleInGroup": "Yayımlandı ancak bu dönemde bu grupta kullanılmadı:",
         "title": "Agentlar: kullanılanlar ve unutulanlar",
         "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu."
       },
@@ -15461,6 +15462,8 @@
     "noCapSpent": "bu ay harcandı - aylık sınır yok",
     "ofCap": "aylık {cap} sınırından {left} kaldı",
     "spendLeavesOut": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez, çünkü aylık bütçe bunları sınırlamaz.",
+    "spendLeavesOutNoCap": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez.",
+    "fullSpend": "Tüm harcamayı grubun panosunda gör",
     "quality": {
       "title": "Yanıt kalitesi",
       "ratingCount": "{count, plural, =0 {Değerlendirme yok} =1 {1 değerlendirme} other {# değerlendirme}} · 30 gün",

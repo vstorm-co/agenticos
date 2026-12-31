@@ -3732,6 +3732,7 @@
           "title": "Nenhum agente publicado"
         },
         "idle": "Publicados, mas sem uso neste período:",
+        "idleInGroup": "Publicados, mas sem uso neste grupo neste período:",
         "title": "Agentes: adotados e esquecidos",
         "description": "Quais agentes são adotados e quais são esquecidos."
       },
@@ -16425,6 +16426,8 @@
     "noCapSpent": "gastos neste mês - sem limite mensal",
     "ofCap": "de {cap} de limite mensal - restam {left}",
     "spendLeavesOut": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma, porque o orçamento mensal não os limita.",
+    "spendLeavesOutNoCap": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma.",
+    "fullSpend": "Ver todos os gastos no painel do grupo",
     "quality": {
       "title": "Qualidade das respostas",
       "ratingCount": "{count, plural, =0 {Nenhuma avaliação} =1 {1 avaliação} other {# avaliações}} · últimos 30 dias",

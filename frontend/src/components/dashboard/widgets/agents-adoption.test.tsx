@@ -27,7 +27,11 @@ vi.mock("@/hooks", () => ({
 
 const PERIOD: Period = { preset: "30d", from: "2026-07-19", to: "2026-08-18" };
 
-function renderWidget(dense = false, counted: Partial<UsageStats> = {}) {
+function renderWidget(
+  dense = false,
+  counted: Partial<UsageStats> = {},
+  options?: { groupId: string },
+) {
   useUsageStatsMock.mockReturnValue({
     usage: {
       total_runs: 141,
@@ -88,7 +92,12 @@ function renderWidget(dense = false, counted: Partial<UsageStats> = {}) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <AgentsAdoptionWidget title="Agents: adopted and forgotten" hint="" period={PERIOD} />
+        <AgentsAdoptionWidget
+          title="Agents: adopted and forgotten"
+          hint=""
+          period={PERIOD}
+          options={options}
+        />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -100,6 +109,15 @@ beforeEach(() => {
 });
 
 describe("the agent adoption widget", () => {
+  it("says on a group's card that the idle agents are idle in that group", () => {
+    const { unmount } = renderWidget(true, {}, { groupId: "group-1" });
+    expect(screen.getByText(/^Published but idle in this group this period:/)).toBeVisible();
+
+    unmount();
+    renderWidget(true);
+    expect(screen.getByText(/^Published but idle this period:/)).toBeVisible();
+  });
+
   it("keeps all five ranked agents and all five idle agents in the card", () => {
     renderWidget(true);
     for (const name of ["AgenticOS", "Haiku", "Sonnet", "Glossary radar", "Opus"]) {

@@ -3548,6 +3548,7 @@
           "title": "没有已发布的 agent"
         },
         "idle": "已发布但本周期闲置：",
+        "idleInGroup": "已发布但本周期在此群组中闲置：",
         "title": "Agent：被采用的与被遗忘的",
         "description": "哪些 agent 被采用，哪些被遗忘。"
       },
@@ -16125,6 +16126,8 @@
     "noCapSpent": "本月已支出，无月度上限",
     "ofCap": "月度上限 {cap}，剩余 {left}",
     "spendLeavesOut": "此金额不包含例行任务、监视和大部分平台工作，因为每月 budget 不限制它们。",
+    "spendLeavesOutNoCap": "此金额不包含例行任务、监视和大部分平台工作。",
+    "fullSpend": "在群组的仪表板上查看全部支出",
     "quality": {
       "title": "回答质量",
       "ratingCount": "{count, plural, =0 {没有评分} =1 {1 个评分} other {# 个评分}} · 30 天",

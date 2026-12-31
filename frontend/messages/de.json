@@ -3712,6 +3712,7 @@
           "title": "Keine veröffentlichten Agents"
         },
         "idle": "Veröffentlicht, aber in diesem Zeitraum ungenutzt:",
+        "idleInGroup": "Veröffentlicht, aber in dieser Gruppe in diesem Zeitraum ungenutzt:",
         "title": "Agents: genutzt und vergessen",
         "description": "Welche Agents genutzt werden und welche vergessen sind."
       },
@@ -16147,6 +16148,8 @@
     "noCapSpent": "diesen Monat ausgegeben - kein monatliches Limit",
     "ofCap": "vom monatlichen Limit von {cap} - {left} übrig",
     "spendLeavesOut": "Routinen, Beobachtungen und der größte Teil der Arbeit der Plattform sind in diesem Betrag nicht enthalten, weil das Monatsbudget sie nicht begrenzt.",
+    "spendLeavesOutNoCap": "Routinen, Beobachtungen und der größte Teil der Arbeit der Plattform sind in diesem Betrag nicht enthalten.",
+    "fullSpend": "Alle Ausgaben auf dem Dashboard der Gruppe ansehen",
     "quality": {
       "title": "Antwortqualität",
       "ratingCount": "{count, plural, =0 {Keine Bewertungen} =1 {1 Bewertung} other {# Bewertungen}} · 30 Tage",
