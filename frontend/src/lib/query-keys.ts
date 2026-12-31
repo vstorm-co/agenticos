@@ -528,7 +528,9 @@ export const qk = {
         partial?: boolean;
         surface?: string;
         source?: string;
+        platformWorkKind?: string;
         includeBackground?: boolean;
+        includeDelegated?: boolean;
         modality?: string;
         modelLabel?: string;
         userId?: string;
@@ -562,7 +564,9 @@ export const qk = {
         opts.skip ?? 0,
         ...(opts.groupId ? ["group", opts.groupId] : []),
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
+        ...(opts.platformWorkKind ? ["platform-work", opts.platformWorkKind] : []),
         ...(opts.includeBackground === false ? ["without-background"] : []),
+        ...(opts.includeDelegated === false ? ["without-delegated"] : []),
       ] as const,
     detail: (id: string) => ["runs", id] as const,
     // One run's transcript, where the run-detail surface reads the answers
@@ -612,8 +616,8 @@ export const qk = {
     // and each would show the other's.
     usage: (scope: string, from: string, to: string, filter?: unknown) =>
       ["stats", "usage", scope, from, to, filter ?? null] as const,
-    usageByVersion: (agentId: string, from: string, to: string) =>
-      ["stats", "usage", "version", agentId, from, to] as const,
+    usageByVersion: (agentId: string, from: string, to: string, delegated: boolean) =>
+      ["stats", "usage", "version", agentId, from, to, delegated] as const,
     usageByUser: (scope: string, from: string, to: string, limit: number, filter?: unknown) =>
       ["stats", "usage", "user", scope, from, to, limit, filter ?? null] as const,
     usageByHour: (scope: string, from: string, to: string, filter?: unknown) =>
@@ -1061,6 +1065,7 @@ export const qk = {
   watches: {
     connections: () => ["watches", "connections"] as const,
     mine: () => ["watches"] as const,
+    others: () => ["watches", "others"] as const,
     presets: () => ["watches", "presets"] as const,
   },
   suggestions: {

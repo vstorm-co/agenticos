@@ -22,6 +22,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  ChosenFilter,
   ListCardEmpty,
   ListCardFootRow,
   PaginationBar,
@@ -44,6 +45,7 @@ import {
   type RunFilters,
 } from "@/lib/runs/filter-params";
 import { heldFigures } from "@/lib/query-freshness";
+import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -83,6 +85,8 @@ export function RunHistoryTab({
   onAgentChange,
   platformWorkShown,
   onPlatformWorkChange,
+  delegatedShown,
+  onShowDelegated,
   onFocusRun,
   focusedRunId = null,
   initialDurationSort = false,
@@ -97,6 +101,9 @@ export function RunHistoryTab({
   /** Whether platform work is listed. The page's too: the count on the tab follows it. */
   platformWorkShown: boolean;
   onPlatformWorkChange: (shown: boolean) => void;
+  /** Whether one agent's list holds what it did as a delegate. The page's as well. */
+  delegatedShown: boolean;
+  onShowDelegated: () => void;
   onFocusRun: (runId: string | null) => void;
   /**
    * The page's window, drawn first among this tab's own filters: it narrows
@@ -164,6 +171,7 @@ export function RunHistoryTab({
     sort.dir,
     JSON.stringify(filters),
     platformWorkShown,
+    delegatedShown,
   ].join("|");
   const [paging, setPaging] = useState({ key: narrowingKey, page: 0 });
   if (paging.key !== narrowingKey) {
@@ -171,7 +179,7 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const query = activityQuery(filters, period, platformWorkShown);
+  const query = activityQuery(filters, period, platformWorkShown, delegatedShown);
   const { runs, total, backgroundLeftOut, isStale, isLoading, error, refetch } = useRuns(
     agentId ?? undefined,
     {
@@ -209,7 +217,7 @@ export function RunHistoryTab({
           the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
           measured over everybody's runs, so one group's page has no such summary. */}
       {agentId !== null && canView && groupId === undefined && (
-        <VersionStrip agentId={agentId} period={period} />
+        <VersionStrip agentId={agentId} period={period} delegatedShown={delegatedShown} />
       )}
       <Card className="flex min-h-0 flex-1 flex-col">
         <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">
@@ -239,6 +247,15 @@ export function RunHistoryTab({
                       // It goes away with the group, and would take the keyboard focus with it.
                       filtersButton.current?.focus();
                       onFiltersChange({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+                    }}
+                  />
+                )}
+                {filters.work !== "all" && (
+                  <ChosenFilter
+                    name={platformWorkKindLabel(filters.work, t)}
+                    onRemove={() => {
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, work: "all" });
                     }}
                   />
                 )}
@@ -296,7 +313,19 @@ export function RunHistoryTab({
           {agentId !== null && (
             <div className="min-w-0">
               <p className="text-muted-foreground text-xs">
-                {t("narrowedToOneAgent")}{" "}
+                {t(delegatedShown ? "narrowedToOneAgent" : "narrowedToDirectRuns")}{" "}
+                {!delegatedShown && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onShowDelegated}
+                      className="underline underline-offset-4"
+                    >
+                      {t("showDelegatedRuns")}
+                    </button>
+                    {" · "}
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => changeAgent(null)}

@@ -18,7 +18,8 @@ import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { formatPeriodParam, type Period } from "@/lib/dashboard/period";
 import { ROUTES } from "@/lib/constants";
 import { setUrlParam } from "@/lib/utils";
-import type { RunSource, RunStatus } from "@/types/runs";
+import { isPlatformWorkKind } from "@/lib/runs/platform-work-kind";
+import type { PlatformWorkKind, RunSource, RunStatus } from "@/types/runs";
 
 /**
  * The statuses a run ends in when it did not do its job: "What went wrong" as
@@ -34,6 +35,8 @@ export interface RunFilters {
    * platform agent at work, or platform work.
    */
   source: RunSource | "all";
+  /** One kind of platform work. Set only while `source` is `platform_work`. */
+  work: PlatformWorkKind | "all";
   rated: "all" | "up" | "down";
   userId: string;
   /** The runs of the people who are in this group today, on Runs and on Spend alike. */
@@ -51,6 +54,7 @@ export const DEFAULT_RUN_FILTERS: RunFilters = {
   status: "all",
   surface: "all",
   source: "all",
+  work: "all",
   rated: "all",
   userId: "all",
   groupId: "all",
@@ -65,10 +69,13 @@ export function chosenGroup({ groupId }: Pick<RunFilters, "groupId">): string | 
   return groupId === DEFAULT_RUN_FILTERS.groupId ? undefined : groupId;
 }
 
-/** How many filters are narrowing the list - what a phone's Filters button counts. */
+/**
+ * How many filters are narrowing the list - what a phone's Filters button counts. A kind
+ * of platform work has no control behind that button and counts with its source.
+ */
 export function activeFilterCount(filters: RunFilters): number {
   return (Object.keys(DEFAULT_RUN_FILTERS) as (keyof RunFilters)[]).filter(
-    (key) => filters[key] !== DEFAULT_RUN_FILTERS[key],
+    (key) => key !== "work" && filters[key] !== DEFAULT_RUN_FILTERS[key],
   ).length;
 }
 
@@ -77,6 +84,7 @@ const PARAM: Record<keyof RunFilters, string> = {
   status: "status",
   surface: "surface",
   source: "source",
+  work: "work",
   rated: "rated",
   userId: "person",
   groupId: "group",
@@ -113,7 +121,7 @@ export function parseRunsTab(param: string | null, canDecide: boolean, canView =
 }
 
 /** The ways the Spend tab slices one bill, in the order the switch draws them. */
-export const SPEND_FACETS = ["agent", "provider", "key", "person"] as const;
+export const SPEND_FACETS = ["agent", "provider", "key", "person", "platform"] as const;
 
 export type SpendFacet = (typeof SPEND_FACETS)[number];
 
@@ -136,13 +144,16 @@ export function parseRunFilters(params: URLSearchParams): RunFilters {
   const rated = read("rated");
   const modality = read("modality");
   const test = read("test");
-  const source = read("source");
+  const work = read("work");
+  // A kind narrows platform work, whatever source a hand-written link names beside it.
+  const source = isPlatformWorkKind(work) ? "platform_work" : read("source");
   // A pasted link may still carry `every`, which named every surface: no filter.
   const surface = read("surface");
   return {
     status: read("status") as RunFilters["status"],
     surface: surface === "every" ? "all" : surface,
     source: SOURCES.has(source) ? (source as RunSource) : "all",
+    work: isPlatformWorkKind(work) ? work : "all",
     rated: RATINGS.has(rated) ? (rated as RunFilters["rated"]) : "all",
     userId: read("userId"),
     groupId: read("groupId"),
@@ -193,6 +204,8 @@ export function runsHref(options: {
   /** `duration` is the p95 figure's hand-off: the slow runs, slowest first. */
   sort?: "duration";
   agentId?: string;
+  /** `hide` leaves out what the agent did for another one, whose own row holds the cost. */
+  delegated?: "hide";
   /** Which tab to open on. `runs` is the default and is never written. */
   tab?: RunsTab;
   /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
@@ -202,6 +215,7 @@ export function runsHref(options: {
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.by && options.by !== "agent") params.set("by", options.by);
   if (options.agentId) params.set("agent", options.agentId);
+  if (options.delegated) params.set("delegated", options.delegated);
   if (options.sort) params.set("sort", options.sort);
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();

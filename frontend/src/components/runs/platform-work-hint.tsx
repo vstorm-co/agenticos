@@ -3,43 +3,28 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { usePermissions } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
-import { useOrgStore } from "@/stores";
-import { Perm } from "@/types/permissions";
+import type { Period } from "@/lib/dashboard/period";
+import { runsHref } from "@/lib/runs/filter-params";
 
 /**
- * What platform work is, under a table that counts it apart, and the way to the
- * settings that limit it - for a reader who may open them.
+ * What platform work is, under a table that counts it apart, and the way to the table
+ * of its kinds, over the same period and group.
  */
-export function PlatformWorkHint() {
+export function PlatformWorkHint({ period, groupId }: { period: Period; groupId?: string }) {
   const t = useTranslations("pages.runs");
-  const tOrgs = useTranslations("pages.orgs");
-  const tCapabilities = useTranslations("capabilityGuide");
-  const { can } = usePermissions();
-  const orgId = useOrgStore((state) => state.activeOrgId);
-  // Whoever has the tab. The link takes anybody else to Members.
-  const opensServices = can(Perm.budgetsManage) || can(Perm.orgSettings);
   return (
     <p className="text-muted-foreground px-5 text-xs">
-      {t("platformWorkHint")}
-      {orgId && opensServices ? (
-        <>
-          {" "}
-          {t.rich("platformWorkLimits", {
-            tab: tOrgs("tabAssistant"),
-            link: (tab) => (
-              <Link
-                href={`${ROUTES.ORG_MEMBERS(orgId)}?tab=assistant`}
-                className="hover:text-foreground underline underline-offset-2"
-              >
-                {tab}
-              </Link>
-            ),
-          })}{" "}
-          {t("followUpsPerAgent", { name: tCapabilities("follow_ups.name") })}
-        </>
-      ) : null}
+      {t("platformWorkHint")}{" "}
+      {t.rich("platformWorkByKind", {
+        link: (words) => (
+          <Link
+            href={runsHref({ tab: "spend", by: "platform", period, filters: { groupId } })}
+            className="hover:text-foreground underline underline-offset-2"
+          >
+            {words}
+          </Link>
+        ),
+      })}
     </p>
   );
 }

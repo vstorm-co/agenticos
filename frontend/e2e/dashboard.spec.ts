@@ -93,7 +93,7 @@ test.describe("Dashboard", () => {
   test("keeps the greeting summary below its title at wide and narrow widths", async ({ page }) => {
     await page.goto("/dashboard?view=me");
     const title = pageHeading(page, DASHBOARD_GREETING);
-    const summary = page.getByText(/Your agents ran/);
+    const summary = page.getByText(/You ran /);
     await expect(title).toBeVisible();
     await expect(summary).toBeVisible();
     for (const width of [2560, 1440, 390]) {
@@ -382,7 +382,7 @@ test.describe("Dashboard", () => {
       await expect(opening).toBeVisible();
       await expect(startPanel).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Briefing", exact: true })).toHaveCount(0);
-      await expect(page.getByText(/Your agents ran/)).toBeVisible();
+      await expect(page.getByText(/You ran /)).toBeVisible();
       const briefing = page
         .locator(".dash-widget")
         .filter({ has: page.getByRole("heading", { name: "Briefing", exact: true }) });

@@ -1,5 +1,5 @@
 ---
-source_sha: "450a8ef112cc"
+source_sha: "80d7cb2ae1ea"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -365,11 +365,18 @@ no cuentan. Tampoco el trabajo de la plataforma (**Platform work**): lo que la
 plataforma hace por las personas por su cuenta, como preparar sugerencias nocturnas,
 ordenar su memoria y proponer preguntas de seguimiento, y las revisiones de una vigilancia
 que no encontraron nada. Ambos cuestan dinero igualmente, así que **Spend** los nombra
-junto a las demás partes de la factura.
+junto a las demás partes de la factura. Sus barras muestran lo que cobró cada proveedor de
+modelos por todo lo del periodo salvo la indexación, también por los evals y el trabajo de
+la plataforma. Para la organización y para un grupo son los importes de **Activity → Spend →
+By provider**.
 
 El trabajo de la plataforma que falla no aparece entre los fallos recientes y no hace que
 un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los
 runs son los que iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
+
+La línea bajo el saludo de **Me** dice cuántas veces iniciaste agents tú. Los runs que
+empezaron automáticamente en tu nombre, como los de tus rutinas y seguimientos, se cuentan
+aparte. Con `runs:view`, **See all** abre unos y otros en **Activity**.
 
 **Un enlace de una tarjeta a Activity abre los runs que la tarjeta contó**, incluido
 **See all**: el mismo periodo, el mismo tipo de trabajo y, en la vista **Group**, el
@@ -511,13 +518,26 @@ Si **Skip this run** evita una ejecución simultánea, el historial registra el 
 
 Los nombres de las rutinas se ajustan en teléfonos. Sin resultados aparece **Clear search**; **Retry** vuelve a cargar tareas y observaciones tras un error de lectura. Los horarios y disparadores se editan entre cabecera y pie de acciones fijos. La escritura bloquea campos y cierre; un rechazo conserva el borrador.
 
-Routines tiene dos pestañas. **Tareas de agentes** ejecuta un agente elegido por
-horario o evento con sus herramientas; las ejecuciones aparecen en Activity.
-**Mis seguimientos** solo consulta cuentas personales conectadas y envía hallazgos
-a la bandeja privada. Cada pestaña tiene sus acciones de creación.
-`/routines?tab=watches` abre los seguimientos. Cada comprobación hace como máximo
-30 solicitudes al modelo y recorta los resultados largos, así que seguir un
+**Routines** es una sola lista de lo que los agentes hacen por su cuenta. Una rutina por
+horario o evento ejecuta un agente elegido con sus herramientas, y sus ejecuciones
+aparecen en Activity. Un seguimiento solo consulta las cuentas personales conectadas de
+su propietario y envía los hallazgos a su bandeja privada. Cada comprobación hace como
+máximo 30 solicitudes al modelo y recorta los resultados largos, así que seguir un
 workspace grande sigue siendo barato.
+
+Una rutina nombra a su propietario, la persona que la creó, o dice que era un antiguo
+miembro. Sin `members:view` solo ves el propietario en tus propias rutinas.
+
+Con `runs:view` ves también los seguimientos de otras personas, igual que sus
+comprobaciones en Activity: el propietario, el agente, cada cuánto comprueba, cuándo
+terminó la última comprobación y si está activo. El título y las instrucciones solo
+aparecen si puedes abrir la configuración del agente; si no, la fila se llama **Watch**.
+Lo que encontró un seguimiento y qué cuenta lee no se muestran nunca, y solo su
+propietario puede cambiarlo. El seguimiento de alguien que dejó la organización ya no se
+ejecuta y no aparece en la lista. Sin `runs:view` solo ves tus propios seguimientos.
+
+El filtro junto a la búsqueda muestra la lista entera para **Everyone** o solo lo que es
+tuyo (**Mine**): las rutinas que creaste y tus seguimientos.
 
 Organización → IA y servicios muestra tarjetas individuales con interruptores y ajustes desplegables. El informe diario y las sugerencias comparten modelo, presupuesto y horario; la monitorización y los mensajes de bienvenida tienen sus propias tarjetas. Los cambios en cualquiera de ellas esperan a la barra de guardado de la página, que los guarda o descarta juntos.
 
@@ -1625,9 +1645,10 @@ los vuelve a ocultar. Un `+` tras el coste significa «al menos esa cantidad»: 
 esos runs no se pudieron tarifar por completo. El número de la pestaña **Runs** y **Export
 CSV** siguen la misma elección. Borrar los filtros o cambiar el periodo no la cambia.
 
-Un run que espera la decisión de una persona siempre aparece en la lista. La columna
-**Surface** llama a cada run por lo que fue: **Watch check**, **Channel reply** o
-**Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
+Un run que espera la decisión de una persona siempre aparece en la lista.
+
+La columna **Surface** llama a cada run por lo que fue: **Watch check**, **Channel reply**
+o **Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
 encontró nada lleva la marca **Nothing new**. La superficie **Follow-ups** contiene solo
 trabajo de la plataforma. Bajo la revisión de una vigilancia está lo que esta busca, para
 quien pueda abrir el agent sobre el que corre.
@@ -1647,22 +1668,45 @@ su pestaña no muestra ningún número.
 
 **Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
 que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,
-porque el budget cuenta las dos.
+porque el budget cuenta las dos. El nombre de un agent abre los runs que cuenta su fila.
+Lo que hizo para otro agent está en la fila de ese otro, así que la lista lo deja fuera y
+lo dice, y **Show that too** lo añade.
+
+Las tarjetas **By version** sobre esa lista siguen la misma elección: cuentan lo que el agent
+hizo para otro agent solo cuando la lista lo muestra. Los demás filtros de la lista no
+cambian las tarjetas.
 
 **Spend → By person** cuenta lo que los agents hicieron para cada persona y, al lado, el
-trabajo de la plataforma. Los evals, las mejoras y la indexación no pertenecen a nadie,
-así que una frase bajo la tabla dice cuánto del gasto de arriba deja fuera. El nombre de
-una persona abre los runs de su fila. Quien puede abrir **AI & services** en los ajustes
-de la organización recibe también un enlace, porque ahí se limita el trabajo de la
-plataforma, en las tarjetas con la marca **Platform work**. Las preguntas de seguimiento son la excepción: se activan en cada agent, con la
-capacidad **Follow-ups**.
+trabajo de la plataforma. **Runs** es lo que la persona inició ella misma. **Automatic** es
+lo que se ejecutó en su nombre sin ella: rutinas, vigilancias que encontraron algo, columnas
+de tablas, workflows que arrancaron solos y respuestas en canales. Las dos columnas suman la
+lista que abre el nombre de la persona, y **Cost** cubre ambas. Si solo la plataforma
+trabajó para alguien, las dos son 0 y el nombre abre ese trabajo. Un teléfono no muestra
+ninguna de las dos.
+
+**Automatic** cuenta también a las personas sin cuenta que usaron una página o un widget
+publicados por esa persona, o un agent que ella añadió a un canal. La excepción es un chat
+privado de WhatsApp con un bot que responde a personas sin cuenta: allí el agent responde en
+su propio nombre, así que esos runs no pertenecen a nadie.
+
+Los evals, las mejoras y la indexación tampoco pertenecen a nadie, así que una frase bajo la
+tabla dice cuánto del gasto de arriba deja fuera.
+
+**Spend → Platform work** muestra de qué constaba el trabajo de la plataforma: el resumen
+diario, el mantenimiento de la memoria, las preguntas de seguimiento, las decisiones de
+participar en un canal y las revisiones de una vigilancia que no encontraron nada. **Other
+platform work** reúne lo que se registró sin tipo, así que las filas suman el total. El nombre
+de una fila abre los runs que cuenta. La lista muestra ese tipo junto a sus filtros, y ahí se
+puede quitar.
+
+La frase bajo esa tabla dice dónde se limita o se desactiva cada cosa: en **AI & services**, en
+**Routines** o en los ajustes de un agent. El lugar es un enlace si puedes abrirlo. Las tablas
+por agent y por persona tienen un enlace a esta.
 
 **By agent**, **By provider** y **By key** tienen una frase parecida para toda la
 organización: cuánto del gasto de arriba no está en ninguna de sus filas. **Runs** no
-cuenta lo mismo en todas las tablas. Por persona cuenta lo que una persona inició ella
-misma, mientras que **Cost** incluye también sus rutinas y vigilancias. Por proveedor y
-por clave cuenta todos los runs, también el trabajo de la plataforma y las tareas que un
-agent encargó a otro.
+cuenta lo mismo en todas las tablas: por proveedor y por clave cuenta todos los runs,
+también el trabajo de la plataforma y las tareas que un agent encargó a otro.
 
 La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
 de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace
@@ -1743,7 +1787,9 @@ de esta opción.
 
 **Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 
-El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios. En una organización nueva ambos servicios, junto con la supervisión, empiezan activados y esperan un modelo: nada que lo llame se ejecuta hasta elegirlo, y el informe de la mañana lo recuerda una vez al día a quien pueda elegirlo, con un enlace a **AI & services**. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
+El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios. En una organización nueva ambos servicios, junto con la supervisión, empiezan activados y esperan un modelo: nada que lo llame se ejecuta hasta elegirlo. Una vez al día, el informe de la mañana recuerda el modelo de las sugerencias a quien pueda elegirlo, con un enlace a **AI & services**. No menciona el del mantenimiento de memoria, y los chats que terminan antes de elegirlo no se leen, ni siquiera después.
+
+AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
 
 **Editar espacio** abre un diálogo para nombre, avatar y color que protege los cambios sin guardar. IA y servicios comienza con servicios en segundo plano, seguido del Arquitecto de IA, sugerencias y monitorización, y Voz. Desplegar la configuración conserva los borradores. Cada control mantiene sus permisos. Los enlaces antiguos `?tab=profile` abren el diálogo del espacio; `?tab=voice` y `?tab=proactivity` abren sus ajustes en IA y servicios.
 

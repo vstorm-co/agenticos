@@ -130,6 +130,8 @@ function ControlledTab(props: Partial<Parameters<typeof RunHistoryTab>[0]>) {
       onAgentChange={vi.fn()}
       platformWorkShown={false}
       onPlatformWorkChange={vi.fn()}
+      delegatedShown
+      onShowDelegated={vi.fn()}
       onFocusRun={vi.fn()}
       {...props}
     />
@@ -455,6 +457,15 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("option", { name: "Sales" }));
 
     expect(lastOptions()).toMatchObject({ groupId: "group-1" });
+  });
+
+  it("compares versions over the delegated runs the list shows, or without them", () => {
+    renderTab({ agentId: "agent-1" });
+    expect(useVersionUsageMock.mock.lastCall?.[2]).toEqual({ delegated: true });
+
+    cleanup();
+    renderTab({ agentId: "agent-1", delegatedShown: false });
+    expect(useVersionUsageMock.mock.lastCall?.[2]).toEqual({ delegated: false });
   });
 
   it("compares an agent's versions over everybody's runs, never over one group's", () => {

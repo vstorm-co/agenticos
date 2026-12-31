@@ -46,6 +46,18 @@ export interface VoiceChain {
 /** Whose work a run was, as Activity's Source filter asks. */
 export type RunSource = "conversation" | "person" | "evaluation" | "system" | "platform_work";
 
+/**
+ * Which of the platform's own jobs a run of platform work did. `watch_check` is only a
+ * check that found nothing, and `other` a run that no job put its name on.
+ */
+export type PlatformWorkKind =
+  | "daily_briefing"
+  | "memory_maintenance"
+  | "channel_decision"
+  | "follow_ups"
+  | "watch_check"
+  | "other";
+
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
   kind: "grader" | "improve" | "knowledge_gaps" | "test_questions" | "key_drafts" | "key_coverage";
@@ -663,6 +675,15 @@ export interface CostByKey {
   run_count: number;
 }
 
+/** One kind of platform work, and what it cost. */
+export interface CostByPlatformWork {
+  kind: PlatformWorkKind;
+  cost_usd: string;
+  run_count: number;
+  /** How many of those runs had no full price, which makes the cost a floor. */
+  partial_run_count: number;
+}
+
 export interface CostSummary {
   /**
    * How many days the rolling window covered, or null once `from`/`to` made it
@@ -698,6 +719,8 @@ export interface CostSummary {
   by_provider: CostByProvider[];
   /** Which key it went through, which is how a leaked or misused one is found. */
   by_key: CostByKey[];
+  /** What platform work was made of. An older server's answer, or a saved one, has none. */
+  by_platform_work?: CostByPlatformWork[];
   /** Spend per UTC day over the window - days with no runs are absent. */
   by_day: CostByDay[];
   /** Prompt-cache busts and expiries per agent and model, most busts first (#2109). */

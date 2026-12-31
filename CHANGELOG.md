@@ -52,6 +52,34 @@ Two things are versioned separately from this file and worth knowing about:
   The table and that line add up to the bill. A person's name opens the runs
   behind the row. **By agent**, **By provider** and **By key** have such a line
   too, and the tables say which runs their **Runs** column counts. (#4523, #4538)
+- **By person** in **Activity → Spend** has a new column, **Automatic**: what ran
+  in a person's name without them, such as routines, watches and workflows. It
+  and **Runs** add up to the list the person's name opens. The API returns it
+  as `automatic_runs` in `GET /stats/usage?group_by=user`. The sentences under
+  the table say which runs of people without an account count for a person and
+  which belong to nobody. (#4547, #4550)
+- The provider bars on the **Spend** card of the dashboard now show the same
+  amounts as **By provider** in **Activity → Spend**. They left out evals,
+  improvements and platform work, and counted a delegated run under the provider
+  of the agent that delegated it. The line under the total says "on agent work"
+  instead of "on models". (#4547)
+- An agent's name in **Activity → Spend → By agent** opens the runs its row
+  counts, in the same period and group. The list leaves out what the agent did
+  for another agent, and **Show that too** adds it. (#4546)
+- The **By version** cards above an agent's runs count what the agent did for
+  another agent only when the list below shows it, so the two show the same
+  runs. `GET /stats/usage?group_by=version` takes `include_delegations=false`
+  for that. (#4550)
+- **Routines** also lists other people's watches, read-only, to those who see
+  their checks in **Activity**: whose it is, which agent runs it, how often and
+  when it last checked. The title and the instructions need access to the
+  agent's configuration, and findings and connections are never shown. The row
+  says that only its owner can change or stop it. A new filter shows the whole
+  list for **Everyone** or only what is **Mine**. (#4539, #4550)
+- A routine in **Routines** and on its agent's page says who created it, or that
+  it was a former member. Without `members:view` you see this only on your own
+  routines. The lists of routines in the API return it as `created_by_name` and
+  `created_by_left`. (#4550)
 - The list in **Activity** shows under a **Watch check** what the watch looks
   for, to people who may open its agent. (#4538)
 - The page of a group links from its month to the group's dashboard, which
@@ -61,9 +89,14 @@ Two things are versioned separately from this file and worth knowing about:
 - When only platform work ran for an agent, its **Background** tab says so, and
   **Show platform work** lists it. Before, the tab said that nothing had run on
   its own. (#4524)
-- In **Activity → Spend**, the text about platform work has a link to **AI &
-  services**, where it can be limited, for people who may open that page.
-  (#4524)
+- **Activity → Spend** shows what platform work was made of. **Platform work**,
+  beside **By agent** and **By person**, has a row for each kind: watch checks
+  that found nothing, the daily briefing, memory maintenance, follow-ups and
+  decisions about joining a channel. A name opens the runs its row counts. The
+  line under the table says where each kind is limited or switched off, with
+  links for people who may open those pages. In the API, `GET /spend` returns
+  `by_platform_work`, and `GET /runs` and `GET /runs/export` take
+  `platform_work_kind`. (#4524, #4560)
 - `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
   `include_background=false`, which leaves platform work out. The two lists then
   say how many runs that was and what they cost. The name of the exported file
@@ -109,6 +142,11 @@ Two things are versioned separately from this file and worth knowing about:
   runs you started yourself, not those of your routines, watches or table
   columns. **Spent** is still everything done in your name, platform work
   included. (#4384)
+- The line under the greeting on the **Me** view counts the runs you started
+  yourself and, apart from them, those that started automatically in your name.
+  It no longer says that your agents ran nothing when your routines did. With
+  access to **Activity**, a link opens both. For one person, `GET /stats/usage`
+  returns the second number as `automatic_runs`. (#4550)
 - **Agents its people use most** on a group's page counts only runs that people
   started themselves. (#4384)
 - The number of runs on a group's page and in its exported file leaves out
@@ -342,6 +380,9 @@ Two things are versioned separately from this file and worth knowing about:
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
+- The **Memory maintenance** card in **AI & services** no longer shows the text
+  about suggestions while it waits for a model. It says that chats which finish
+  before one is chosen are not read, not even later. (#4550)
 
 ### Upgrading
 

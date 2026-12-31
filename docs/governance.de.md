@@ -1,5 +1,5 @@
 ---
-source_sha: "9c2116256f45"
+source_sha: "c983b2c0a330"
 ---
 
 # Governance { #governance }
@@ -1245,14 +1245,18 @@ nennt nur den Leser selbst.
 ### Was die Aggregate des Dashboards zeigen { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` nimmt dieselben zwei Seiten und dieselbe Voreinstellung. Die
-zusammengesetzte Antwort ist die Frage der Organisation, also zählt jeder Block
-darin nur Zeilen der obersten Ebene: die Kosten des Zeitraums und ihre
-Aufteilung nach Provider (die doppelte Rechnung oben), aber auch die Run-Summe,
-die Tagesreihe, die Aufteilung nach Ausgängen, die Oberflächen, die
-Latenz-Perzentile, die Zahl der aktiven Personen und die Tabelle je Person. Über
+zusammengesetzte Antwort ist die Frage der Organisation, also zählt fast jeder Block
+darin nur Zeilen der obersten Ebene: die Kosten des Zeitraums (die doppelte Rechnung
+oben), aber auch die Run-Summe, die Tagesreihe, die Aufteilung nach Ausgängen, die
+Oberflächen, die Latenz-Perzentile, die Zahl der aktiven Personen und die Tabelle je
+Person. Über
 die Kosten hinaus _kopiert_ eine delegierte Zeile `user_id` und `surface` ihres
 Parents, sie zu zählen würde also zusätzlich eine zweite Person und eine zweite
 Ankunft auf einem Channel erfinden, den jemand einmal benutzt hat.
+
+Die Aufteilung nach Provider, `cost.by_provider`, nimmt stattdessen die eigenen Ausgaben
+jeder Zeile, so wie `GET /spend`. Ein delegierter Run steht dann bei dem Provider, den er
+selbst benutzt hat, und Evals und die Arbeit der Plattform sind enthalten.
 
 **Ein Run zählt, wenn ein Agent gearbeitet hat, egal, wer ihn ausgelöst hat.** Das ist
 ein Chat, ein API-Aufruf oder eine Kanalnachricht, aber auch eine Routine, eine
@@ -1300,13 +1304,17 @@ Workflow-Run, dessen Historie schon gelöscht war, als diese Unterscheidung dazu
 `GET /runs?source=person` liefert genau die Runs, die zählen. So öffnet eine Karte zu
 einer Person die Runs, die sie gezählt hat.
 
-`?group_by=user` nennt auch das `background_usd` jeder Person, das hier zu ihrem
-`cost_usd` hinzukommt. Wer Geld gekostet hat, ohne einen Agent zu benutzen, steht am
-Ende, mit `runs: 0` und ohne `last_run_at`. `people_without_use` sagt, wie viele das im
-ganzen Fenster sind und was sie gekostet haben, egal, wie wenige Zeilen angefragt
-wurden. `?user_id=` engt die zusammengesetzte Antwort genauso ein: Die Zahlen zeigen, was
-diese Person selbst getan hat, die Kosten alles, was Agents in ihrem Namen getan haben.
-Ein Tag kann also Kosten und keine Runs haben.
+`?group_by=user` nennt auch die `automatic_runs` jeder Person: was in ihrem Namen ohne ihr
+Zutun lief. Zusammen mit `runs` ist das, was `GET /runs?source=conversation&user_id=` für
+dasselbe Fenster auflistet. `background_usd` kommt hier zu ihrem `cost_usd` hinzu. Wer
+selbst keinen Agent benutzt hat, für den aber einer gearbeitet hat oder Kosten entstanden
+sind, steht am Ende, mit `runs: 0` und ohne `last_run_at`. `people_without_use` sagt, wie
+viele Personen im ganzen Fenster Geld gekostet haben, ohne einen Agent zu benutzen, und
+wie viel, egal, wie wenige Zeilen angefragt wurden.
+
+`?user_id=` engt die zusammengesetzte Antwort genauso ein: Die Zahlen zeigen, was diese
+Person selbst getan hat, die Kosten alles, was Agents in ihrem Namen getan haben. Ein Tag
+kann also Kosten und keine Runs haben.
 
 Zwei Aggregate nehmen die andere Seite, und beide werden über einen Agent
 gefragt:
@@ -1314,7 +1322,7 @@ gefragt:
 | Frage | Child-Zeilen |
 | --- | --- |
 | `by_agent` — die Adoption-Karte | **eingeschlossen**, außer auf einer Karte zu einer Person, denn sie hat diese Runs nicht gestartet. Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte nennt einen veröffentlichten Agent ohne Zeile ungenutzt. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
-| `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
+| `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe. `include_delegations=false` lässt sie weg, für die Karten über einer Liste, die das auch tut |
 
 Einen Agent aus `agents_on_duty` nennt diese Karte nie ungenutzt: Auf ihm läuft die aktive
 Beobachtung einer Person, oder es ist **AgenticOS**, unter dem die Plattform ihre eigene
@@ -1436,6 +1444,13 @@ Kosten eines Delegates einmal landen, innerhalb des Runs, der ihn gestartet hat.
 Und sie deckt das Fenster ab, das der Rest des Tabs zeigt, statt einer eigenen
 rollenden Voreinstellung.
 
+**Woraus die eigene Arbeit der Plattform bestand, ist eine fünfte**, aus `by_platform_work`:
+eine Zeile für jede Art der [Arbeit der Plattform](#what-the-dashboards-aggregates-show), die
+teuerste zuerst, mit `run_count`, `cost_usd` und `partial_run_count`. Sie zählt nur Runs der
+obersten Ebene. Die Zeilen ergeben zusammen `background_usd` aller Agents und
+`cost.background_usd` in `GET /stats/usage` für dasselbe Fenster und dieselbe Gruppe. Eine
+Zeile öffnet die Runs, die sie zählt, über ihr `platform_work_kind`.
+
 **Wann es ausgegeben wurde** ist ein Balken pro UTC-Tag über dasselbe Fenster, aus
 `by_day` — die eigenen Kosten jedes Runs, sodass die Tage dieselbe Rechnung ergeben,
 die die Aufschlüsselungen teilen. Ein Tag ohne Runs wird als null gezeichnet statt
@@ -1487,6 +1502,7 @@ anonym.
 | `status` | Durch Kommas getrennt. `?status=failed,budget_exceeded` ist die Zeig-mir-die-Probleme-Abfrage, und die beiden sind genau deshalb getrennte Status, damit nach dem einen zu fragen nicht heißt, nach dem anderen zu fragen |
 | `surface` | Woher der Run kam. Die Oberfläche `proactive` erfasst drei Arten von Arbeit, und jede lässt sich einzeln abfragen: `watch_check`, `channel_reply` oder `platform_work`. `surface_name` sagt, welche davon ein Run ist, und nennt bei jedem anderen Run seine Oberfläche |
 | `source` | `conversation`: worum Agents gebeten wurden, auch Routinen, Workflows und Tabellen, aber weder Evals noch die [Arbeit der Plattform](#what-the-dashboards-aggregates-show). `person`: nur der Teil, den Personen selbst gestartet haben, also ohne Routinen, Beobachtungen, delegierte Runs und Besucher eines Widgets. `evaluation`: die Agents der Organisation, die Evals beantworten, und ein Workflow-Schritt, der [an seinen Fällen ausprobiert wird](workflows.md#evals-for-a-model-step). `system`: die eigenen Agents der Plattform, etwa der Bewerter. `platform_work`: was `include_background=false` auslässt, und auch solche Arbeit, die auf die Entscheidung eines Menschen wartet |
+| `platform_work_kind` | Eine Art der Arbeit der Plattform: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` für eine Prüfung ohne Fund oder `other` für Arbeit, die ohne Art aufgezeichnet wurde. Das sind die Zeilen von `by_platform_work` in `GET /spend` |
 | `user_id` | Als wer der Run lief, was nicht immer der ist, der gefragt hat — die Runs eines Widgets tragen die Identität des Widget-Besitzers, weil der Besucher anonym ist |
 | `group_id` | Runs der Personen, die **heute** in einer [Gruppe](departments.md) sind, also zählt nicht mehr, wer sie verlassen hat. Die Ansicht **Gruppe** des Dashboards umfasst dieselben Personen, und `source=conversation` liefert genau die Runs, die sie zählt. Eine Gruppe einer anderen Organisation wird nicht gefunden |
 | `model_label` | Das Modell **so, wie der Run es festgehalten hat**, exakt verglichen. Nicht über den Modellkatalog aufgelöst: Die Spalte ist das, was geantwortet hat, und ein Profil, aus dem es kam, kann seither umbenannt oder gelöscht worden sein. Die Modellkarte des Dashboards zählt dieselben Zeichenketten, sodass „die Runs hinter diesem Balken" auf beiden Bildschirmen eine Menge ist |
@@ -1538,7 +1554,7 @@ fragen Sie die API also mit `status` und `partial=true`.
 **Einschließlich dessen, welcher Tab offen ist.** `?tab=approvals` und
 `?tab=spend` öffnen die Queue und den Kostenbildschirm; die Run-Historie ist die
 Voreinstellung und wird nie geschrieben. Neben `?tab=spend` sagt `?by=provider`,
-`?by=key` oder `?by=person`, wie die Kosten aufgeteilt sind. Die Aufteilung nach Agent
+`?by=key`, `?by=person` oder `?by=platform`, wie die Kosten aufgeteilt sind. Die Aufteilung nach Agent
 ist die Voreinstellung und wird ebenfalls nie geschrieben.
 
 Das ist die Adresse, die ein Link auf eine _Entscheidung_ braucht, und der Grund,
@@ -1560,7 +1576,8 @@ Leiste lebendig blieb, während der Inhalt jedes Tabs verborgen war.
 `?background=show` die [Arbeit der Plattform](#what-the-dashboards-aggregates-show) in
 die Liste auf, `?background=hide` lässt sie aus. Ohne den Parameter fehlt sie, außer wenn
 ein Filter sie verlangt: `?source=platform_work`, `?surface=follow_ups` oder
-`?surface=watch_check`, das jede Prüfung einer Beobachtung zeigt.
+`?surface=watch_check`, das jede Prüfung einer Beobachtung zeigt. `?work=daily_briefing` zeigt
+nur eine Art der Arbeit der Plattform, unter den Namen von `platform_work_kind`.
 
 **Die Dauer wird in SQL berechnet, über die ganze eingeengte Menge.**
 
@@ -1636,7 +1653,8 @@ dem Run-Detail oben.
 
 Die Zahl am Tab **Runs** in **Aktivität** zählt, was die Liste enthält: mit denselben
 Filtern und derselben Wahl zur Arbeit der Plattform. Auf einen Agent eingeengt, gehört
-dazu auch, was er als Delegate getan hat. Die Zahl an **Ausgaben** folgt nur dem
+dazu auch, was er als Delegate getan hat, es sei denn, die Liste sagt, dass sie es
+auslässt. Die Zahl an **Ausgaben** folgt nur dem
 Zeitraum und der Gruppe. Die an **Freigaben** bleibt die der Organisation.
 
 **Eine verwaiste Delegation wird ohne ihr Handle gemeldet.** `parent_run_id` ist

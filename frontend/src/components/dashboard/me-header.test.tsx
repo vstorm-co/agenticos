@@ -7,8 +7,12 @@ import type { Period } from "@/lib/dashboard/period";
 import { firstName, MeHeader, partOfDay } from "./me-header";
 
 const useUsageStatsMock = vi.fn();
+const readsRuns = vi.hoisted(() => ({ value: true }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
+  usePermissions: () => ({
+    can: (permission: string) => permission === "runs:view" && readsRuns.value,
+  }),
 }));
 const NOTHING = {
   approvals: 0,
@@ -23,7 +27,7 @@ vi.mock("@/hooks/use-waiting-on-me", async (original) => ({
   ...(await original<typeof import("@/hooks/use-waiting-on-me")>()),
   useWaitingOnMe: () => others.value,
 }));
-let user: { full_name?: string | null; email: string } | null = null;
+let user: { id?: string; full_name?: string | null; email: string } | null = null;
 vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: typeof user }) => unknown) => select({ user }),
 }));
@@ -42,7 +46,8 @@ function mount(canRun = true) {
 beforeEach(() => {
   useUsageStatsMock.mockReset();
   others.value = NOTHING;
-  user = { full_name: "Kacper Włodarczyk", email: "kacper@example.com" };
+  readsRuns.value = true;
+  user = { id: "user-1", full_name: "Kacper Włodarczyk", email: "kacper@example.com" };
 });
 
 describe("partOfDay and firstName", () => {
@@ -180,5 +185,57 @@ describe("the Me view's header", () => {
     mount();
 
     expect(screen.queryByText(/someone's decision/)).toBeNull();
+  });
+
+  describe("beside what ran in the reader's name", () => {
+    const summary = () => document.querySelector("[data-page-summary]")!;
+
+    it("says they ran none themselves, how many ran without them and where those are", () => {
+      useUsageStatsMock.mockReturnValue({
+        usage: { total_runs: 0, automatic_runs: 15, pending_approvals: 0 },
+      });
+      mount();
+
+      expect(summary()).toHaveTextContent(
+        /^You ran no agents yourself in this period\. 15 runs started automatically in your name\. See all 15\. Nothing is waiting on you\./,
+      );
+      expect(screen.getByRole("link", { name: "See all 15" })).toHaveAttribute(
+        "href",
+        "/runs?person=user-1&source=conversation&period=30d",
+      );
+    });
+
+    it("counts both in the link, because the list it opens holds both", () => {
+      useUsageStatsMock.mockReturnValue({
+        usage: { total_runs: 3, automatic_runs: 1, pending_approvals: 0 },
+      });
+      mount();
+
+      expect(summary()).toHaveTextContent(
+        /^You ran agents 3 times in this period\. 1 run started automatically in your name\. See all 4\./,
+      );
+    });
+
+    it("gives no link to a reader who may not open that list", () => {
+      readsRuns.value = false;
+      useUsageStatsMock.mockReturnValue({
+        usage: { total_runs: 0, automatic_runs: 15, pending_approvals: 0 },
+      });
+      mount();
+
+      expect(summary()).toHaveTextContent(/15 runs started automatically in your name\. Nothing/);
+      expect(screen.queryByRole("link", { name: /See/ })).toBeNull();
+    });
+
+    it("says nothing about automatic runs when there were none", () => {
+      useUsageStatsMock.mockReturnValue({
+        usage: { total_runs: 1, automatic_runs: 0, pending_approvals: 0 },
+      });
+      mount();
+
+      expect(summary()).toHaveTextContent(
+        /^You ran an agent once in this period\. Nothing is waiting on you\./,
+      );
+    });
   });
 });

@@ -1,5 +1,5 @@
 ---
-source_sha: "450a8ef112cc"
+source_sha: "80d7cb2ae1ea"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -355,12 +355,20 @@ Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattf
 sich aus für Personen tut, zum Beispiel nächtliche Vorschläge vorbereiten, ihr
 Gedächtnis aufräumen und Folgefragen anbieten, und die Prüfungen einer Beobachtung, die
 nichts gefunden haben. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben** (Spend) es
-neben den anderen Teilen der Rechnung.
+neben den anderen Teilen der Rechnung. Die Balken dieser Karte zeigen, was jeder
+Modellanbieter für alles im Zeitraum außer der Indexierung berechnet hat, auch für Evals und
+Arbeit der Plattform. Für die Organisation und für eine Gruppe sind es die Beträge aus
+**Nach Anbieter** (By provider) unter **Aktivität → Ausgaben**.
 
 Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch
 sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
+
+Die Zeile unter der Begrüßung in **Ich** sagt, wie oft Sie selbst Agents ausgeführt haben.
+Runs, die automatisch in Ihrem Namen starteten, etwa die Ihrer Routinen und Beobachtungen,
+zählt sie gesondert. Mit `runs:view` öffnet **Alle anzeigen** (See all) beide unter
+**Aktivität**.
 
 **Ein Link von einer Karte zu Aktivität öffnet die Runs, die die Karte gezählt hat**,
 auch **Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
@@ -506,13 +514,28 @@ Verhindert **Diesen Lauf auslassen** (Skip this run) eine überlappende Ausführ
 
 Routinennamen werden auf Telefonen umgebrochen. Ohne Suchtreffer erscheint **Suche löschen**; **Erneut versuchen** lädt Aufgaben und Beobachtungen nach einem Lesefehler neu. Zeitpläne und Ereignisauslöser werden zwischen festem Kopf und Aktionsleiste bearbeitet. Schreibvorgänge sperren Felder und Schließen bis zum Abschluss; eine Ablehnung erhält den Entwurf.
 
-Routines hat zwei Tabs. **Agentenaufgaben** startet einen gewählten Agenten nach
-Zeitplan oder Ereignis mit seinen Werkzeugen; die Läufe erscheinen in Activity.
-**Meine Beobachtungen** liest nur persönliche verbundene Konten und sendet
-Ergebnisse in den privaten Posteingang. Jeder Tab hat eigene Erstellungsaktionen.
-`/routines?tab=watches` öffnet die Beobachtungen. Eine Prüfung stellt höchstens
-30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
+**Routinen** ist eine Liste dessen, was Agenten von sich aus tun. Eine Routine nach
+Zeitplan oder Ereignis startet einen gewählten Agenten mit seinen Werkzeugen; ihre Läufe
+erscheinen in Activity. Eine Beobachtung liest nur die persönlichen verbundenen Konten
+ihres Besitzers und sendet Ergebnisse in dessen privaten Posteingang. Eine Prüfung stellt
+höchstens 30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
 eines großen Workspace günstig.
+
+Eine Routine nennt ihren Besitzer, also die Person, die sie erstellt hat, oder sagt, dass es
+ein ehemaliges Mitglied war. Ohne `members:view` sehen Sie den Besitzer nur bei Ihren eigenen
+Routinen.
+
+Mit `runs:view` sehen Sie auch die Beobachtungen anderer Personen, so wie deren Prüfungen
+in Activity: Besitzer, Agent, wie oft geprüft wird, wann zuletzt eine Prüfung
+abgeschlossen wurde und ob die Beobachtung aktiv ist. Titel und Anweisungen erscheinen
+nur, wenn Sie die Konfiguration des Agenten öffnen dürfen; sonst heißt die Zeile
+**Beobachtung**. Was eine Beobachtung gefunden hat und welches Konto sie liest, wird nie
+angezeigt, und nur ihr Besitzer kann sie ändern. Die Beobachtung einer Person, die die
+Organisation verlassen hat, läuft nicht mehr und wird nicht aufgeführt. Ohne `runs:view`
+sehen Sie nur Ihre eigenen Beobachtungen.
+
+Der Filter neben der Suche zeigt die ganze Liste für **Alle** oder nur **Meine**: die
+Routinen, die Sie erstellt haben, und Ihre Beobachtungen.
 
 Organisation → KI und Dienste zeigt einzelne Funktionskarten mit Schaltern und aufklappbaren Einstellungen. Tägliches Briefing und Vorschläge teilen ein Modell, Budget und einen Zustellungsplan; Monitoring und Begrüßungsnachrichten haben eigene Karten. Änderungen in jeder davon warten auf die Speicherleiste der Seite, die sie gemeinsam speichert oder verwirft.
 
@@ -1664,13 +1687,14 @@ Liste auf, **Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten hei
 Zahl am Tab **Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter
 löscht oder den Zeitraum ändert, ändert diese Wahl nicht.
 
-Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Die
-Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine **Beobachtungsprüfung**,
-eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die Oberfläche
-**Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat, trägt den
-Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit der
-Plattform. Unter der Prüfung einer Beobachtung steht, wonach sie sucht, wenn die lesende
-Person den Agent öffnen darf, auf dem sie läuft.
+Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste.
+
+Die Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine
+**Beobachtungsprüfung**, eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die
+Oberfläche **Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat,
+trägt den Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit
+der Plattform. Unter der Prüfung einer Beobachtung steht, wonach sie sucht, wenn die
+lesende Person den Agent öffnen darf, auf dem sie läuft.
 
 Der Filter **Gruppe** grenzt **Runs** und **Ausgaben** auf die Personen ein, die heute
 in einer [Gruppe](departments.md) sind, und bleibt beim Wechsel zwischen den beiden Tabs
@@ -1688,23 +1712,47 @@ für die ganze Organisation gilt, und ihr Tab zeigt keine Zahl.
 **Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
 gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beides, weil das
-Budget beides zählt.
+Budget beides zählt. Der Name eines Agents öffnet die Runs, die seine Zeile zählt. Was er
+für einen anderen Agent getan hat, steht in dessen Zeile; die Liste lässt es deshalb aus
+und sagt das, und **Auch das anzeigen** (Show that too) nimmt es dazu.
+
+Die Karten **Nach Version** (By version) über einer solchen Liste folgen derselben Wahl: Was
+der Agent für einen anderen Agent getan hat, zählen sie nur, wenn die Liste es zeigt. Die
+übrigen Filter der Liste ändern die Karten nicht.
 
 **Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
-haben, und daneben die Arbeit der Plattform. Evals, Verbesserungen und Indexierung gehören
-zu niemandem, deshalb sagt ein Satz unter der Tabelle, wie viel der Ausgaben darüber sie
-auslässt. Der Name einer Person öffnet die Runs hinter der Zeile. Wer in den
-Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
-einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt, auf den
-Karten mit der Kennzeichnung **Arbeit der Plattform**. Eine Ausnahme sind die Folgefragen:
-Sie werden in jedem Agent einzeln eingeschaltet, mit der Fähigkeit **Nächste Schritte**.
+haben, und daneben die Arbeit der Plattform. **Runs** ist, was die Person selbst gestartet
+hat. **Automatisch** (Automatic) ist, was in ihrem Namen ohne ihr Zutun lief: Routinen,
+Beobachtungen mit Fund, Tabellenspalten, von selbst gestartete Workflows und Antworten in
+Kanälen. Zusammen ergeben beide die Liste, die der Name der Person öffnet, und **Kosten**
+umfasst beides. Hat nur die Plattform für jemanden gearbeitet, steht in beiden 0, und der
+Name öffnet diese Arbeit. Ein Telefon zeigt keine der beiden Spalten.
+
+**Automatisch** zählt auch Personen ohne Konto, die eine Seite oder ein Widget nutzten, das
+diese Person veröffentlicht hat, oder einen Agent, den sie einem Kanal hinzugefügt hat. Die
+Ausnahme ist ein privater WhatsApp-Chat mit einem Bot, der Personen ohne Konto antwortet:
+Dort antwortet der Agent in eigenem Namen, deshalb gehören diese Runs zu niemandem.
+
+Auch Evals, Verbesserungen und Indexierung gehören zu niemandem, deshalb sagt ein Satz unter der
+Tabelle, wie viel der Ausgaben darüber sie auslässt.
+
+**Ausgaben → Arbeit der Plattform** (Spend → Platform work) zeigt, woraus die Arbeit der
+Plattform bestand: das tägliche Briefing, die Gedächtnispflege, Folgefragen, Entscheidungen zur
+Kanalteilnahme und Beobachtungsprüfungen ohne Fund. **Sonstige Arbeit der Plattform** (Other
+platform work) enthält, was ohne Art aufgezeichnet wurde, sodass die Zeilen zusammen alles
+ergeben. Der Name einer Zeile öffnet die Runs, die sie zählt. Die Liste nennt diese Art neben
+ihren Filtern, und dort lässt sie sich wieder entfernen.
+
+Der Satz unter dieser Tabelle sagt, wo sich all das begrenzen oder ausschalten lässt: unter
+**KI und Dienste** (AI & services), unter **Routinen** (Routines) oder in den Einstellungen
+eines Agents. Der Ort ist ein Link, wenn Sie ihn öffnen dürfen. Die Tabellen nach Agent und
+nach Person haben einen Link zu dieser.
 
 **Nach Agent**, **Nach Anbieter** und **Nach Schlüssel** haben für die ganze Organisation
 einen ähnlichen Satz: wie viel der Ausgaben darüber in keiner ihrer Zeilen steht. **Runs**
-zählt nicht in jeder Tabelle dasselbe. Nach Person zählt die Spalte, was eine Person selbst
-gestartet hat, während **Kosten** auch ihre Routinen und Beobachtungen enthält. Nach
-Anbieter und nach Schlüssel zählt sie jeden Run, auch die Arbeit der Plattform und
-Aufgaben, die ein Agent einem anderen übergeben hat.
+zählt nicht in jeder Tabelle dasselbe: Nach Anbieter und nach Schlüssel zählt die Spalte
+jeden Run, auch die Arbeit der Plattform und Aufgaben, die ein Agent einem anderen übergeben
+hat.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter
@@ -1788,7 +1836,9 @@ sind von der Löschfunktion ausgenommen.
 
 **Rollen** zeigt zunächst Ihre zugewiesene Organisationsrolle, sofern sie verfügbar ist. Wählen Sie **Alle Rollen**, um die Spalten zu vergleichen. Im **Verzeichnis** suchen Sie nach Verzeichnisgruppe, Organisationsgruppe oder zugewiesener Rolle. **Datenaufbewahrung** unterscheidet geerbte Fristen von ausdrücklich beantragter unbegrenzter Aufbewahrung und zeigt daneben die tatsächlich geltende Richtlinie.
 
-Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist, und das Morgenbriefing erinnert einmal täglich alle, die es wählen dürfen, mit einem Link zu **KI und Dienste** (AI & services). AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.
+Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist. Einmal täglich erinnert das Morgenbriefing alle, die das Modell für Vorschläge wählen dürfen, mit einem Link zu **KI und Dienste** (AI & services). Das Modell für die Speicherpflege erwähnt es nicht, und Chats, die vor dessen Wahl enden, werden nicht gelesen, auch später nicht.
+
+AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.
 
 Nach der Anmeldung erscheinen an die Konto-E-Mail adressierte Einladungen auch in Konsole und Onboarding, ohne den E-Mail-Link zu öffnen. Der Empfänger wählt eine Organisation und nimmt ausdrücklich an; Später lässt die Verknüpfung Einladungen verfügbar. Angezeigt werden nur gültige Einladungen an die aktuelle Konto-Adresse, ohne geteilte Links und bereits beigetretene Organisationen. Die Annahme wechselt zur gewählten Organisation und öffnet deren Begrüßung. Der Server gibt in diesem Posteingang keine Einladungstokens zurück.
 

@@ -103,6 +103,7 @@ export interface CostBlock {
   background_usd: string;
   /** Zero at scope=own: a document is indexed by a worker, for nobody. */
   ingestion_usd: string;
+  /** Everything but the indexing, evals and platform work too, by who was paid. */
   by_provider: ProviderCost[];
 }
 
@@ -124,8 +125,10 @@ export interface PersonUsageRow {
   user_id: string;
   email: string;
   full_name: string | null;
-  /** What they ran themselves; `cost_usd` also holds what ran in their name. */
+  /** What they ran themselves. */
   runs: number;
+  /** What ran in their name without them; `cost_usd` is the cost of both. */
+  automatic_runs: number;
   /** Serialised Decimals - never parse into a float for arithmetic. */
   cost_usd: string;
   /** What the platform spent on its own for them, on top of `cost_usd`. */
@@ -170,6 +173,8 @@ export interface UsageStats {
   active_users: ActiveUsers | null;
   /** scope=own only: the caller's runs parked on somebody's decision. */
   pending_approvals: number | null;
+  /** One person's window only: agent work in their name that they did not start themselves. */
+  automatic_runs?: number | null;
   /** group_by=version only. */
   agent_id: string | null;
   by_version: VersionUsageRow[] | null;

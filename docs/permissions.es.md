@@ -1,5 +1,5 @@
 ---
-source_sha: "da8724af8b24"
+source_sha: "16de31363441"
 ---
 
 # Permisos { #permissions }
@@ -865,3 +865,5 @@ Los servicios vuelven a comprobar la autorización al exportar, leer versiones, 
 Las concesiones existentes conservan su significado. Cambia `use` a `use_only` si el destinatario solo debe chatear. Las claves API no reciben `agents:configuration` automáticamente; los clientes de configuración necesitan ese alcance dentro de la autoridad actual del emisor y los de descubrimiento usan el endpoint de tarjeta. La migración `0393_agent_use_only_grants.py` añade el nivel sin reescribir filas. El retroceso se rechaza mientras existan concesiones `use_only`: un operador debe sustituirlas o revocarlas explícitamente porque los niveles anteriores no conservan autoridad exclusiva de chat.
 
 Los manifiestos de ejecución conservan los tiempos de las solicitudes, el consumo y los nombres de las herramientas invocadas. Los lectores sin acceso a la configuración no reciben instrucciones del modelo, esquemas de herramientas ni el contexto sin procesar.
+
+El mismo límite vale para los [seguimientos](console.md#routines-and-watches) de otras personas. `GET /watches` exige `runs:view`, como **Activity**, y devuelve el propietario, el agent, cada cuánto comprueba el seguimiento, si está activo y cuándo terminó la última comprobación. El título y las instrucciones son palabras del propietario, así que solo las recibe quien puede leer la configuración del agent del seguimiento, y nadie si ese agent pertenece a un workflow. La ruta nunca devuelve hallazgos, la conexión, las exclusiones, los ajustes de entrega ni el motivo de una comprobación fallida.

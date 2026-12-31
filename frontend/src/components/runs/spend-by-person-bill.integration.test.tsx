@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpendByPerson } from "./spend-by-person";
+import { customPeriod } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
 import type { PersonUsageRow } from "@/types/stats";
 
@@ -25,7 +26,8 @@ const JULY = { from: "2026-07-01", to: "2026-07-31" };
 const AUGUST = { from: "2026-08-01", to: "2026-08-31" };
 const SEPTEMBER = { from: "2026-09-01", to: "2026-09-30" };
 const LINE = /of the spend above belongs to nobody in this table/;
-const FOR_EVERYBODY = /for example evals, improvements, indexing and runs of people without/;
+const FOR_EVERYBODY =
+  /for example evals, improvements, indexing and private WhatsApp chats with people without/;
 
 function person(id: string, cost_usd: string, background_usd = "0", runs = 1): PersonUsageRow {
   return {
@@ -33,6 +35,7 @@ function person(id: string, cost_usd: string, background_usd = "0", runs = 1): P
     email: `${id}@example.com`,
     full_name: `Person ${id}`,
     runs,
+    automatic_runs: 0,
     cost_usd,
     background_usd,
     last_run_at: runs ? "2026-07-04T09:30:00Z" : null,
@@ -59,7 +62,7 @@ function table(groupId?: string) {
   return function at(month: typeof JULY) {
     return (
       <QueryClientProvider client={client}>
-        <SpendByPerson {...month} groupId={groupId} />
+        <SpendByPerson period={customPeriod(month.from, month.to)} groupId={groupId} />
       </QueryClientProvider>
     );
   };
@@ -81,7 +84,9 @@ describe("the people's rows against the bill", () => {
     expect(await screen.findByText(LINE)).toHaveTextContent(/^\$1\.06 of the spend above/);
     expect(screen.getByText(FOR_EVERYBODY)).toBeVisible();
     expect(
-      screen.getByText(/^Runs counts what a person started themselves\. Cost also covers their/),
+      screen.getByText(
+        /^Runs counts what a person started themselves\. Automatic counts what ran in their name/,
+      ),
     ).toBeVisible();
   });
 
@@ -184,7 +189,16 @@ describe("the people's rows against the bill", () => {
 describe("a person's name", () => {
   it.each([
     ["their own use", person("u1", "1.10", "0.30"), "person=u1&source=conversation"],
-    ["work done in their name", person("u1", "1.10", "0", 0), "person=u1&source=conversation"],
+    [
+      "work done in their name",
+      { ...person("u1", "1.10", "0", 0), automatic_runs: 2 },
+      "person=u1&source=conversation",
+    ],
+    [
+      "a routine on a free model",
+      { ...person("u1", "0", "0.30", 0), automatic_runs: 2 },
+      "person=u1&source=conversation",
+    ],
     ["a run on a free model", person("u1", "0"), "person=u1&source=conversation"],
     ["platform work alone", person("u1", "0", "0.30", 0), "person=u1&source=platform_work"],
   ])("opens the runs behind the row: %s", async (_what, row, asked) => {

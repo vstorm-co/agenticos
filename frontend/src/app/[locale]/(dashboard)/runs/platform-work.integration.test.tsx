@@ -101,8 +101,15 @@ const SOURCES: Record<string, Set<string>> = {
   person: new Set([CHAT.id]),
 };
 
+/** Which of the platform's jobs each of its runs was. */
+const KINDS: Record<string, string> = {
+  [EMPTY_CHECK.id]: "watch_check",
+  [LOOK.id]: "daily_briefing",
+  [FOLLOW_UP.id]: "follow_ups",
+};
+
 const LEFT_OUT = "Platform work and watch checks that found nothing are left out";
-const INCLUDED = "Platform work and watch checks that found nothing are included. Leave them out";
+const INCLUDED = "Platform work and watch checks that found nothing are included. Leave them out.";
 
 /** How many rows the server answers with where the page names no number of its own. */
 const PAGE_SIZE = 50;
@@ -114,7 +121,8 @@ function listed(rows: AgentRun[], asked: Record<string, string>) {
       (!asked.agent_id || row.agent_id === asked.agent_id) &&
       (!asked.surface || [row.surface, row.surface_name].includes(asked.surface)) &&
       (!asked.status || asked.status.split(",").includes(row.status)) &&
-      (!asked.source || SOURCES[asked.source]!.has(row.id)),
+      (!asked.source || SOURCES[asked.source]!.has(row.id)) &&
+      (!asked.platform_work_kind || KINDS[row.id] === asked.platform_work_kind),
   );
   const leftOut =
     asked.include_background === "false" ? matching.filter((row) => PLATFORM_WORK.has(row.id)) : [];
@@ -226,18 +234,20 @@ beforeEach(() => {
 
 describe("platform work on Activity", () => {
   it.each([
-    ["", ["Chat", "Watch"], `${LEFT_OUT}: 3 runs, $0.43. Show them`],
-    ["background=nonsense", ["Chat", "Watch"], `${LEFT_OUT}: 3 runs, $0.43. Show them`],
+    ["", ["Chat", "Watch"], `${LEFT_OUT}: 3 runs, $0.43. Show them.`],
+    ["background=nonsense", ["Chat", "Watch"], `${LEFT_OUT}: 3 runs, $0.43. Show them.`],
     ["background=show", ["Chat", "Watch", "Empty check", "Nightly look", "Follow-up"], INCLUDED],
     // A surface that records it shows it, or the choice would open an empty list.
     ["surface=proactive", ["Watch", "Empty check", "Nightly look"], INCLUDED],
-    ["surface=proactive&background=hide", ["Watch"], `${LEFT_OUT}: 2 runs, $0.31. Show them`],
+    ["surface=proactive&background=hide", ["Watch"], `${LEFT_OUT}: 2 runs, $0.31. Show them.`],
     ["surface=watch_check", ["Watch", "Empty check"], INCLUDED],
-    ["surface=watch_check&background=hide", ["Watch"], `${LEFT_OUT}: 1 run, $0.01. Show them`],
+    ["surface=watch_check&background=hide", ["Watch"], `${LEFT_OUT}: 1 run, $0.01. Show them.`],
     ["surface=follow_ups", ["Follow-up"], null],
     ["surface=follow_ups&background=hide", ["Follow-up"], null],
     ["source=platform_work", ["Empty check", "Nightly look", "Follow-up"], null],
     ["source=platform_work&background=hide", ["Empty check", "Nightly look", "Follow-up"], null],
+    ["source=platform_work&work=watch_check", ["Empty check"], null],
+    ["work=daily_briefing", ["Nightly look"], null],
     // Where the list cannot hold any, there is nothing to say and nothing to choose.
     ["surface=web", ["Chat"], null],
     ["source=conversation", ["Chat", "Watch"], null],
@@ -268,7 +278,7 @@ describe("platform work on Activity", () => {
     serve([CHAT, LOOK, { ...FOLLOW_UP, cost_is_partial: true }]);
     await open();
 
-    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.42+. Show them`));
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.42+. Show them.`));
   });
 
   it("is shown and left out again in place, in the address, and without losing the focus", async () => {
@@ -281,7 +291,7 @@ describe("platform work on Activity", () => {
     expect(address()).toEqual({ background: "show" });
     expect(badge()).toBe("Runs5");
     expect(toggle).toHaveAccessibleName("Leave them out");
-    expect(toggle).toHaveAccessibleDescription(INCLUDED);
+    expect(toggle).toHaveAccessibleDescription(/are included\. Leave them out/);
     expect(toggle).toHaveFocus();
 
     await userEvent.keyboard("{Enter}");
@@ -333,6 +343,24 @@ describe("platform work on Activity", () => {
     expect(address()).toEqual({ source: "platform_work" });
   });
 
+  it("names the one kind it is narrowed to beside the filters, and takes that off there", async () => {
+    await open("source=platform_work&work=follow_ups&period=7d");
+    expect(rowNames()).toEqual(["Follow-up"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(apiClient.raw).toHaveBeenCalled());
+    expect(vi.mocked(apiClient.raw).mock.calls[0]?.[1]).toMatchObject({
+      params: { source: "platform_work", platform_work_kind: "follow_ups" },
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove the filter Follow-ups" }));
+
+    await waitFor(() => expect(rowNames()).toEqual(["Empty check", "Nightly look", "Follow-up"]));
+    expect(address()).toEqual({ source: "platform_work", period: "7d" });
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Remove the filter/ })).toBeNull();
+  });
+
   it("is left out again on a page whose link showed it", async () => {
     await open("background=show");
 
@@ -344,7 +372,7 @@ describe("platform work on Activity", () => {
 
   it.each([
     ["", "Show them", INCLUDED, { background: "show" }],
-    ["background=show", "Leave them out", `${LEFT_OUT}: 3 runs, $0.43. Show them`, {}],
+    ["background=show", "Leave them out", `${LEFT_OUT}: 3 runs, $0.43. Show them.`, {}],
   ])("stays as chosen beside an open run once that run is closed, from ?%s", async (...row) => {
     const [query, press, said, kept] = row;
     await open(query);
@@ -390,7 +418,7 @@ describe("platform work on Activity", () => {
     expect(line()).toBeNull();
 
     release();
-    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 3 runs, $0.43. Show them`));
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 3 runs, $0.43. Show them.`));
   });
 
   it("does without the figures until the answer to a press brings them", async () => {
@@ -400,11 +428,11 @@ describe("platform work on Activity", () => {
 
     await userEvent.click(toggle);
 
-    expect(line()).toBe(`${LEFT_OUT}. Show them`);
+    expect(line()).toBe(`${LEFT_OUT}. Show them.`);
     expect(toggle).toHaveFocus();
 
     release();
-    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.31. Show them`));
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.31. Show them.`));
     expect(toggle).toHaveFocus();
   });
 
@@ -416,7 +444,7 @@ describe("platform work on Activity", () => {
     await userEvent.click(toggle);
 
     await waitFor(() => expect(asked()).toMatchObject({ include_background: "false" }));
-    expect(line()).toBe(`${LEFT_OUT}. Show them`);
+    expect(line()).toBe(`${LEFT_OUT}. Show them.`);
     expect(toggle).toHaveFocus();
   });
 
@@ -428,7 +456,7 @@ describe("platform work on Activity", () => {
     await userEvent.click(toggle);
 
     expect(await screen.findByText("Run history could not be read")).toBeVisible();
-    expect(line()).toBe(`${LEFT_OUT}. Show them`);
+    expect(line()).toBe(`${LEFT_OUT}. Show them.`);
     expect(toggle).toHaveFocus();
   });
 

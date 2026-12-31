@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpendByPerson } from "./spend-by-person";
+import { customPeriod } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
 import type { Permission } from "@/types/permissions";
 import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
@@ -58,6 +59,7 @@ const PEOPLE: PersonUsageRow[] = [
     email: "k.nowak@example.com",
     full_name: "Katarzyna Nowak",
     runs: 24,
+    automatic_runs: 3,
     cost_usd: "1.1000",
     background_usd: "0.3000",
     last_run_at: "2026-08-04T09:30:00Z",
@@ -67,6 +69,7 @@ const PEOPLE: PersonUsageRow[] = [
     email: "j.wisniewski@example.com",
     full_name: null,
     runs: 16,
+    automatic_runs: 0,
     cost_usd: "0.5400",
     background_usd: "0",
     last_run_at: "2026-08-03T17:05:00Z",
@@ -105,7 +108,7 @@ describe("the per-person spend breakdown", () => {
   it("names the people who spent, and what their runs cost", async () => {
     serve(PEOPLE);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     // Data-borne, not chrome: the names and figures came from the response.
     expect(await screen.findByText("Katarzyna Nowak")).toBeVisible();
@@ -115,39 +118,55 @@ describe("the per-person spend breakdown", () => {
     expect(screen.getByText("pages.runs.perPersonDisclosure")).toBeVisible();
   });
 
-  it("breaks the platform work heading on a phone, so the amount under it stays on screen", async () => {
+  it("breaks the platform work heading below a desktop, so the amount under it stays on screen", async () => {
     serve(PEOPLE);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(
       await screen.findByRole("columnheader", { name: "pages.runs.platformWork" }),
-    ).toHaveClass("max-sm:whitespace-normal");
+    ).toHaveClass("max-lg:whitespace-normal");
   });
 
   it("shows what the platform did for each of them apart from the cost", async () => {
     serve(PEOPLE);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(
       await screen.findByRole("columnheader", { name: "pages.runs.platformWork" }),
     ).toBeVisible();
     expect(screen.getByRole("row", { name: /Katarzyna Nowak/ })).toHaveTextContent("$1.10$0.30");
-    expect(screen.getByText("pages.runs.platformWorkHint")).toBeVisible();
+    expect(screen.getByText(/^pages\.runs\.platformWorkHint/)).toBeVisible();
+  });
+
+  it("counts what ran without a person apart from what they started, except on a phone", async () => {
+    serve(PEOPLE);
+
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
+
+    expect(await screen.findByRole("row", { name: /Katarzyna Nowak/ })).toHaveTextContent(
+      "243$1.10",
+    );
+    expect(screen.getByRole("columnheader", { name: "pages.runs.automaticRuns" })).toHaveClass(
+      "hidden",
+      "sm:table-cell",
+    );
+    expect(screen.getByText("pages.runs.runsOfPersonHint")).toHaveClass("max-sm:hidden");
   });
 
   it("names somebody who used no agent but cost money", async () => {
     const away = {
       ...PEOPLE[1]!,
       runs: 0,
+      automatic_runs: 0,
       cost_usd: "0",
       background_usd: "0.1200",
       last_run_at: null,
     };
     serve([PEOPLE[0]!, away], { withoutUse: { people: 1, cost_usd: "0.1200" } });
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(await screen.findByRole("row", { name: /j\.wisniewski/ })).toHaveTextContent("$0.12");
   });
@@ -158,7 +177,7 @@ describe("the per-person spend breakdown", () => {
   ])("says when a full list leaves out somebody who %s", async (_who, counts) => {
     serve(FULL_LIST, counts);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(await screen.findByText("pages.runs.peopleNotListed")).toBeVisible();
   });
@@ -166,7 +185,7 @@ describe("the per-person spend breakdown", () => {
   it("claims nobody is missing from a full list that names everybody", async () => {
     serve(FULL_LIST, { active: 100 });
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(await screen.findByText("Person 99")).toBeVisible();
     await waitFor(() => expect(usageCalls()).toHaveLength(2));
@@ -176,7 +195,7 @@ describe("the per-person spend breakdown", () => {
   it("asks for no headcount when the list has room left", async () => {
     serve(PEOPLE, { active: 5 });
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(await screen.findByText("Katarzyna Nowak")).toBeVisible();
     expect(usageCalls()).toHaveLength(1);
@@ -186,7 +205,7 @@ describe("the per-person spend breakdown", () => {
   it("asks /stats/usage for the org's people over the window it was handed", async () => {
     serve(PEOPLE);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     await waitFor(() => expect(usageCalls().length).toBeGreaterThan(0));
     const [, options] = usageCalls().find(
@@ -203,7 +222,9 @@ describe("the per-person spend breakdown", () => {
   it("asks for one group's people, and counts the unlisted ones in that group alone", async () => {
     serve(FULL_LIST, { active: 101 });
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" groupId="group-1" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} groupId="group-1" />, {
+      wrapper,
+    });
 
     expect(await screen.findByText("pages.runs.peopleNotListed")).toBeVisible();
     const groups = usageCalls().map(
@@ -214,12 +235,14 @@ describe("the per-person spend breakdown", () => {
 
   it("marks the people of the last window while the next one is on its way", async () => {
     serve(PEOPLE);
-    const view = render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    const view = render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, {
+      wrapper,
+    });
     const table = await screen.findByRole("table");
     expect(table.closest("[aria-busy='true']")).toBeNull();
 
     vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
-    view.rerender(<SpendByPerson from="2026-08-01" to="2026-08-07" />);
+    view.rerender(<SpendByPerson period={customPeriod("2026-08-01", "2026-08-07")} />);
 
     expect(screen.getByRole("row", { name: /Katarzyna Nowak/ })).toBeInTheDocument();
     expect(screen.getByRole("table").closest("[aria-busy='true']")).toHaveClass("opacity-50");
@@ -244,7 +267,7 @@ describe("the per-person spend breakdown", () => {
       return function at(month: typeof JULY) {
         return (
           <QueryClientProvider client={client}>
-            <SpendByPerson {...month} />
+            <SpendByPerson period={customPeriod(month.from, month.to)} />
           </QueryClientProvider>
         );
       };
@@ -284,7 +307,10 @@ describe("the per-person spend breakdown", () => {
     auth.can = holds("agents:view", "agents:run");
     serve(PEOPLE);
 
-    const { container } = render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    const { container } = render(
+      <SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />,
+      { wrapper },
+    );
 
     expect(container).toBeEmptyDOMElement();
     expect(screen.queryByText("Katarzyna Nowak")).toBeNull();
@@ -296,7 +322,7 @@ describe("the per-person spend breakdown", () => {
     // same pixels unless the card keeps them apart.
     vi.mocked(apiClient.get).mockRejectedValue(new Error("502"));
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(await screen.findByText("pages.runs.whoIsSpendingCouldNotBeRead")).toBeVisible();
     expect(screen.queryByText("pages.runs.nobodyHasRunAnything")).toBeNull();
@@ -310,7 +336,7 @@ describe("the per-person spend breakdown", () => {
   it("says nobody has run anything when the window is genuinely empty", async () => {
     serve([]);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} />, { wrapper });
 
     expect(await screen.findByText("pages.runs.nobodyHasRunAnything")).toBeVisible();
     expect(screen.queryByText("pages.runs.whoIsSpendingCouldNotBeRead")).toBeNull();
@@ -319,7 +345,9 @@ describe("the per-person spend breakdown", () => {
   it("speaks only of the window when it is a group that ran nothing", async () => {
     serve([]);
 
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" groupId="group-1" />, { wrapper });
+    render(<SpendByPerson period={customPeriod("2026-07-08", "2026-08-07")} groupId="group-1" />, {
+      wrapper,
+    });
 
     expect(await screen.findByText("pages.runs.nobodyInGroupUsedAnAgent")).toBeVisible();
     expect(screen.queryByText("pages.runs.nobodyHasRunAnything")).toBeNull();

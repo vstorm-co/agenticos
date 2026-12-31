@@ -29,6 +29,7 @@ function person(name: string, runs: number, background = "0"): PersonUsageRow {
     email: `${name}@example.com`,
     full_name: name,
     runs,
+    automatic_runs: 0,
     cost_usd: "0.50",
     background_usd: background,
     last_run_at: runs > 0 ? "2026-12-20T09:30:00Z" : null,

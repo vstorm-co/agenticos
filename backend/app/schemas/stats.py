@@ -180,6 +180,9 @@ class CostBlock(BaseSchema):
     `previous_period_usd` is the whole bill too, so the change against the last
     window compares like with like.
 
+    `by_provider` splits everything but `ingestion_usd`, by the provider each run used
+    itself. For the organization and for a group its rows are those of `GET /spend`.
+
     `eval_usd` is what eval runs, their judge and trying a workflow step on its cases
     cost - inside `period_usd`, because it is money spent, but outside `model_usd`,
     which is the agents' work as every other figure on the dashboard is.
@@ -254,12 +257,14 @@ class PersonUsageRow(BaseSchema):
     what keeps the card consistent with the `active_users` count it sits
     under, which counts distinct non-null users over the same rows.
 
-    `runs` and `last_run_at` are what the person did themselves. `cost_usd` is all
-    the agent work in their name, routines, watches, table columns and workflows
-    included; `background_usd` is what platform work for them cost, on top of
+    `runs` and `last_run_at` are what the person did themselves. `automatic_runs` is
+    the rest of the agent work in their name: routines, watches, table columns,
+    workflows that started on their own and channel replies. The two add up to the
+    person's runs with `source=conversation` in `GET /runs`. `cost_usd` is the cost
+    of both; `background_usd` is what platform work for them cost, on top of
     `cost_usd`.
-    Somebody with a cost and no use of their own has a row last, with no runs and
-    no date.
+    Somebody with no use of their own, but with automatic runs or a cost, has a row
+    last, with no runs and no date.
 
     Ordered by `runs`, deliberately not by cost - the same rows sorted by
     spend read as a league table, and the question the card answers is
@@ -271,6 +276,7 @@ class PersonUsageRow(BaseSchema):
     email: str
     full_name: str | None
     runs: int
+    automatic_runs: int = 0
     cost_usd: Decimal
     background_usd: Decimal = Decimal(0)
     last_run_at: datetime | None = None
@@ -348,6 +354,13 @@ class UsageStats(BaseSchema):
     cost: CostBlock | None = None
     active_users: ActiveUsers | None = None
     pending_approvals: int | None = None
+    automatic_runs: int | None = Field(
+        default=None,
+        description=(
+            "Only in one person's window: what agents did in their name without them "
+            "starting it, such as routines and watches. `total_runs` leaves it out"
+        ),
+    )
     agent_id: UUID | None = None
     by_version: list[VersionUsageRow] | None = None
     by_user: list[PersonUsageRow] | None = None

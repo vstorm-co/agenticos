@@ -1108,13 +1108,16 @@ the reader.
 ### What the dashboard's aggregates show
 
 `GET /stats/usage` takes the same two sides, and the same default. The composed
-response is the organization's question, so every block in it counts top-level
-rows only: the period cost and its split by provider (the double bill above),
-but also the run total, the day series, the outcomes split, the surfaces, the
-latency percentiles, the active-people count and the per-person table. Beyond
-cost, a delegated row _copies_ its parent's `user_id` and `surface`, so counting
-it would additionally invent a second person and a second arrival on a channel
-somebody used once.
+response is the organization's question, so almost every block in it counts
+top-level rows only: the period cost (the double bill above), but also the run
+total, the day series, the outcomes split, the surfaces, the latency percentiles,
+the active-people count and the per-person table. Beyond cost, a delegated row
+_copies_ its parent's `user_id` and `surface`, so counting it would additionally
+invent a second person and a second arrival on a channel somebody used once.
+
+The split by provider, `cost.by_provider`, reads every row's own spend instead, as
+`GET /spend` does. A delegated run is then under the provider it used itself, and
+evals and platform work are in it.
 
 **A run counts when an agent worked, whoever set it off.** That is a chat, an API
 call or a channel message, and also a routine, a watch, a table column, a workflow
@@ -1156,19 +1159,23 @@ does a run that one agent delegated to another, nor an older workflow run whose 
 was already deleted when this distinction was added. `GET /runs?source=person` lists
 exactly the runs that count, so a card about one person opens the runs it counted.
 
-`?group_by=user` also gives each person's `background_usd`, which here comes on top of
-their `cost_usd`. Somebody who cost money without using an agent comes last, with
-`runs: 0` and no `last_run_at`. `people_without_use` says how many of them the whole
-window has and what they cost, however few rows were asked for. `?user_id=` narrows the
-composed response in the same way: its counts are what that person did, and its costs
-are everything agents did in their name. A day can therefore have a cost and no runs.
+`?group_by=user` also gives each person's `automatic_runs`: what ran in their name without
+them. Together with `runs` it is what `GET /runs?source=conversation&user_id=` lists for
+the same window. `background_usd` here comes on top of their `cost_usd`. Somebody who used
+no agent, but had one work in their name or cost money, comes last, with `runs: 0` and no
+`last_run_at`. `people_without_use` says how many people in the whole window cost money
+without using an agent, and how much, however few rows were asked for.
+
+`?user_id=` narrows the composed response in the same way: its counts are what that person
+did, and its costs are everything agents did in their name. A day can therefore have a
+cost and no runs.
 
 Two aggregates take the other side, and both are asked about one agent:
 
 | Ask                                            | Child rows                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `by_agent` — the adoption card                 | **included**, except on a card about one person, who did not start them. Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names a published agent without one as idle. Its bars can therefore exceed the run total beside them; nothing sums them |
-| `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions                                                                                                                                                  |
+| `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions. `include_delegations=false` leaves them out, for the strip above a list that does                                                               |
 
 That card never names an agent in `agents_on_duty` as idle: somebody's active watch runs
 on it, or it is **AgenticOS**, which the platform records its own work under.
@@ -1274,6 +1281,13 @@ runs only, busiest first — so a delegate's cost lands once, inside the run tha
 started it. And it covers the window the rest of the tab shows, rather than a rolling
 default of its own.
 
+**What the platform's own work was made of is a fifth**, from `by_platform_work`: one row for
+each kind of [platform work](#what-the-dashboards-aggregates-show), dearest first, with
+`run_count`, `cost_usd` and `partial_run_count`. It counts top-level runs only. The rows add up
+to `background_usd` of every agent together, and to `cost.background_usd` in
+`GET /stats/usage` for the same window and group. A row opens the runs it counts, by its
+`platform_work_kind`.
+
 **When it was spent** is a bar per UTC day over the same window, from `by_day` -
 each run's own spend, so the days sum to the bill the breakdowns split. A day with no
 runs is drawn at zero rather than skipped. By agent, By provider and By key carry each
@@ -1318,6 +1332,7 @@ being deleted and a widget's visitor is anonymous to begin with.
 | `status`                     | Comma-separated. `?status=failed,budget_exceeded` is the show-me-the-problems query, and the two are separate statuses precisely so that asking for one is not asking for the other                                                                                                                            |
 | `surface`                    | Where the run came from. The `proactive` surface records three kinds of work, and each can be asked for on its own: `watch_check`, `channel_reply` or `platform_work`. A run's `surface_name` says which one it is, and for every other run it is the surface |
 | `source` | `conversation`: what agents were asked for, including routines, workflows and tables, but neither evals nor [platform work](#what-the-dashboards-aggregates-show). `person`: only the part that people started themselves, so no routines, watches, delegated runs or visitors of a widget. `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `platform_work`: what `include_background=false` leaves out, and any of it that waits for a person's decision |
+| `platform_work_kind` | One kind of platform work: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` for a check that found nothing, or `other` for work recorded without a kind. These are the rows of `by_platform_work` in `GET /spend` |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
 | `group_id` | Runs of the people who are in one [group](departments.md) **today**, so somebody who left it no longer counts. The dashboard's **Group** view covers the same people, and `source=conversation` lists exactly the runs it counts. A group of another organization is not found |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
@@ -1363,8 +1378,8 @@ stopped, and the partial answers. It is a choice of the page, so ask the API wit
 
 **Including which tab is open.** `?tab=approvals` and `?tab=spend` open the queue
 and the cost screen; the run history is the default and is never written. Beside
-`?tab=spend`, `?by=provider`, `?by=key` or `?by=person` says how the cost is split. By
-agent is the default and is never written either.
+`?tab=spend`, `?by=provider`, `?by=key`, `?by=person` or `?by=platform` says how the cost is
+split. By agent is the default and is never written either.
 
 That is the address a link to a _decision_ needs, and the reason the parameter
 exists: the approvals card's "See all" and the alert that says a run is parked both
@@ -1384,7 +1399,8 @@ was hidden.
 [platform work](#what-the-dashboards-aggregates-show) to the list and `?background=hide`
 leaves it out. Without the parameter it is left out, unless a filter asks for it:
 `?source=platform_work`, `?surface=follow_ups`, or `?surface=watch_check`, which lists every
-check of a watch.
+check of a watch. `?work=daily_briefing` lists one kind of platform work alone, by the names of
+`platform_work_kind`.
 
 **Duration is computed in SQL, over the whole narrowed set.**
 
@@ -1448,7 +1464,7 @@ run detail above.
 
 The number on Activity's **Runs** tab counts what the list holds, with the same filters
 and the same choice about platform work. Narrowed to one agent, that includes what the
-agent did as a delegate. The number on **Spend** follows only the period and the group.
+agent did as a delegate, unless the list says it leaves that out. The number on **Spend** follows only the period and the group.
 The one on **Approvals** stays the organization's.
 
 **An orphaned delegation is reported without its handle.** `parent_run_id` is

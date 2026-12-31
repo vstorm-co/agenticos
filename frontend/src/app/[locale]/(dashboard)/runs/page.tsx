@@ -132,6 +132,9 @@ export default function RunsPage() {
   const [background, changeBackground] = useUrlState("background");
   const platformWorkShown = showsPlatformWork(background, filters);
   const showPlatformWork = (shown: boolean) => changeBackground(platformWorkParam(shown, filters));
+  // A row of Spend counts only what was asked of the agent itself, so its link says so.
+  const [delegated, changeDelegated] = useUrlState("delegated");
+  const delegatedShown = delegated !== "hide";
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until
@@ -205,7 +208,7 @@ export default function RunsPage() {
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
   // Of the rows under the tab, so narrowed by everything that narrows them.
   const { total: runCount, isStale: runCountIsStale } = useRuns(agentId ?? undefined, {
-    ...activityQuery(filters, period, platformWorkShown),
+    ...activityQuery(filters, period, platformWorkShown, delegatedShown),
     enabled: canView,
   });
   const groupId = chosenGroup(filters);
@@ -394,9 +397,14 @@ export default function RunsPage() {
                       period={period}
                       filters={filters}
                       onFiltersChange={changeFilters}
-                      onAgentChange={changeAgent}
+                      onAgentChange={(next) => {
+                        changeAgent(next);
+                        changeDelegated(null);
+                      }}
                       platformWorkShown={platformWorkShown}
                       onPlatformWorkChange={showPlatformWork}
+                      delegatedShown={delegatedShown}
+                      onShowDelegated={() => changeDelegated(null)}
                       onFocusRun={focusRun}
                       focusedRunId={focusedRunId}
                       initialDurationSort={sortParam === "duration"}

@@ -70,7 +70,7 @@ export function SpendSkeleton({
           </div>
           <LoadingState
             variant="skeleton-table"
-            columns={facet === "agent" ? 5 : 4}
+            columns={facet === "agent" || facet === "person" ? 5 : 4}
             rows={6}
             className="px-5"
           />

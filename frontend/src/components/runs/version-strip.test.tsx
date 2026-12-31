@@ -129,6 +129,15 @@ describe("VersionStrip", () => {
     expect(within(screen.getByText("v2").parentElement!).queryByText("Current")).toBeNull();
   });
 
+  it("says whether its runs hold what the agent did as a delegate", () => {
+    mockVersions({ byVersion: [row()] });
+    const { rerender } = render(<VersionStrip agentId="a1" period={PERIOD} />);
+    expect(screen.getByText(/Runs include what this version did as a delegate\./)).toBeVisible();
+
+    rerender(<VersionStrip agentId="a1" period={PERIOD} delegatedShown={false} />);
+    expect(screen.getByText(/Runs leave out what this version did as a delegate\./)).toBeVisible();
+  });
+
   it("marks nothing when the current version is unknown", () => {
     mockVersions({ byVersion: [row({ agent_version_id: "v2", version: 2 })] });
     mockAgent(null);

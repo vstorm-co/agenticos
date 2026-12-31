@@ -1,5 +1,5 @@
 ---
-source_sha: "450a8ef112cc"
+source_sha: "80d7cb2ae1ea"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -346,12 +346,20 @@ rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. N
 się też **praca platformy** (Platform work): to, co platforma robi dla ludzi sama, na
 przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania,
 oraz sprawdzenia obserwacji, które nic nie znalazły. Jedno i drugie nadal kosztuje, więc
-**Wydatki** (Spend) wymieniają je obok innych części rachunku.
+**Wydatki** (Spend) wymieniają je obok innych części rachunku. Słupki na tej karcie
+pokazują, ile policzył każdy dostawca modeli za wszystko w tym okresie poza indeksowaniem,
+także za ewaluacje i pracę platformy. Dla organizacji i dla grupy są to kwoty z tabeli
+**Według dostawcy** (By provider) w **Aktywność → Wydatki**.
 
 Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
 wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku
 **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
 imieniu.
+
+Linia pod powitaniem w widoku **Ja** mówi, ile razy agenty zostały uruchomione przez ciebie.
+Runy, które wystartowały automatycznie w twoim imieniu, na przykład rutyn i obserwacji, są
+policzone osobno. Mając `runs:view`, otworzysz jedne i drugie w **Aktywności** linkiem
+**Pokaż wszystkie** (See all).
 
 **Link z karty do Aktywności otwiera runy, które karta policzyła**, także **Zobacz
 wszystko** (See all): ten sam okres, ten sam rodzaj pracy, a w widoku **Grupa** ta sama
@@ -488,13 +496,25 @@ Gdy **Pomiń ten run** (Skip this run) pomija termin z powodu trwającego urucho
 
 Nazwy rutyn zawijają się na telefonach. Brak wyników daje przycisk **Wyczyść wyszukiwanie**, a **Ponów** odświeża zadania i obserwacje po błędzie odczytu. Edycja harmonogramu i wyzwalacza zdarzeniowego przewija się między stałym nagłówkiem i stopką z przyciskami. Zapis blokuje pola oraz zamykanie do zakończenia żądania; odmowa zachowuje wpisane dane.
 
-Routines ma dwie zakładki. **Zadania agentów** uruchamiają wybranego agenta według
-harmonogramu lub zdarzenia, z jego narzędziami; runy widać w Activity.
-**Moje obserwacje** tylko odczytują osobiste połączenia i przekazują znaleziska do
-prywatnego Inbox. Każda zakładka ma własne przyciski tworzenia.
-`/routines?tab=watches` otwiera obserwacje. Jedno sprawdzenie wykonuje najwyżej
-30 zapytań do modelu, a długie wyniki są przycinane, więc obserwacja dużego
-workspace pozostaje tania.
+**Rutyny** to jedna lista tego, co agenci robią z własnej inicjatywy. Rutyna według
+harmonogramu lub zdarzenia uruchamia wybranego agenta z jego narzędziami, a jej runy
+widać w Activity. Obserwacja tylko odczytuje osobiste połączenia właściciela i przekazuje
+znaleziska do jego prywatnego Inbox. Jedno sprawdzenie wykonuje najwyżej 30 zapytań do
+modelu, a długie wyniki są przycinane, więc obserwacja dużego workspace pozostaje tania.
+
+Przy rutynie widać właściciela, czyli osobę, która ją utworzyła, albo informację, że był to
+były członek. Bez `members:view` widzisz właściciela tylko przy własnych rutynach.
+
+Mając `runs:view`, widzisz też obserwacje innych osób, tak jak ich sprawdzenia w
+Activity: właściciela, agenta, jak często sprawdza, kiedy ostatnio ukończono sprawdzenie
+i czy jest włączona. Tytuł i polecenie widać tylko wtedy, gdy możesz otworzyć
+konfigurację agenta; w innym razie wiersz nazywa się **Obserwacja**. Tego, co obserwacja
+znalazła i które konto czyta, nie widać nigdy, a zmienić ją może tylko właściciel.
+Obserwacja osoby, która odeszła z organizacji, już nie działa i nie ma jej na liście. Bez
+`runs:view` widzisz tylko własne obserwacje.
+
+Filtr obok wyszukiwania pokazuje całą listę dla **Wszyscy** albo tylko **Moje**: rutyny,
+które utworzyłeś, i twoje obserwacje.
 
 Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i rozwijanymi ustawieniami. Codzienny briefing i sugestie mają jeden model, budżet i harmonogram; monitoring oraz wiadomość powitalna mają własne karty. Zmiany w każdej z nich czekają na pasek zapisu strony, który zapisuje lub odrzuca je razem.
 
@@ -1569,12 +1589,13 @@ wiersz nad nią mówi, ile ich jest i ile kosztowały: **Pokaż je** dodaje je d
 tych runów nie dało się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV**
 trzymają się tego samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
 
-Run, który czeka na decyzję człowieka, jest na liście zawsze. Kolumna **Powierzchnia**
-nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź na kanale** albo **Praca
-platformy**. Wybór powierzchni **Sprawdzenie obserwacji** pokazuje każde sprawdzenie, a
-to, które nic nie znalazło, ma oznaczenie **Nic nowego**. Powierzchnia **Następne kroki**
-zawiera samą pracę platformy. Pod sprawdzeniem obserwacji stoi to, czego ona szuka, jeśli
-czytelnik może otworzyć agenta, na którym działa.
+Run, który czeka na decyzję człowieka, jest na liście zawsze.
+
+Kolumna **Powierzchnia** nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź
+na kanale** albo **Praca platformy**. Wybór powierzchni **Sprawdzenie obserwacji**
+pokazuje każde sprawdzenie, a to, które nic nie znalazło, ma oznaczenie **Nic nowego**.
+Powierzchnia **Następne kroki** zawiera samą pracę platformy. Pod sprawdzeniem obserwacji
+stoi to, czego ona szuka, jeśli czytelnik może otworzyć agenta, na którym działa.
 
 Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
 [grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w
@@ -1590,21 +1611,45 @@ organizacji, a na zakładce nie ma liczby.
 
 **Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
 work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
-przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
+przy budżecie agenta obejmuje obie części, bo budżet liczy obie. Nazwa agenta otwiera
+runy, które liczy jego wiersz. To, co zrobił dla innego agenta, jest w wierszu tamtego
+agenta, więc lista to pomija i o tym mówi, a **Pokaż także to** (Show that too) to dodaje.
+
+Karty **Według wersji** (By version) nad taką listą trzymają się tego samego wyboru: to, co
+agent zrobił dla innego agenta, liczą tylko wtedy, gdy lista to pokazuje. Pozostałe filtry
+listy nie zmieniają kart.
 
 **Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
-osoby, a obok pracę platformy. Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo,
-więc zdanie pod tabelą mówi, jaką część wydatków powyżej tabela pomija. Nazwa osoby
-otwiera runy z jej wiersza. Kto może otworzyć **AI i usługi** (AI & services) w
-ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
-platformy, na kartach z oznaczeniem **Praca platformy**. Wyjątkiem są podpowiedzi
-kolejnych pytań: włącza się je w każdym agencie osobno, funkcją **Następne kroki**.
+osoby, a obok pracę platformy. **Runy** to to, co osoba uruchomiła sama.
+**Automatyczne** (Automatic) to to, co działo się w jej imieniu bez niej: rutyny,
+obserwacje, które coś znalazły, kolumny tabel, workflow, które uruchomiły się same,
+i odpowiedzi na kanałach. Obie kolumny sumują się do listy, którą otwiera nazwa osoby, a
+**Koszt** obejmuje obie. Gdy dla kogoś pracowała tylko platforma, w obu jest 0, a nazwa
+otwiera tę pracę. Na telefonie nie widać żadnej z tych kolumn.
+
+**Automatyczne** liczy też osoby bez konta, które użyły strony lub widżetu opublikowanych
+przez tę osobę albo agenta, którego dodała do kanału. Wyjątkiem jest prywatny czat na
+WhatsAppie z botem, który odpowiada osobom bez konta: agent odpowiada tam we własnym
+imieniu, więc te runy nie należą do nikogo.
+
+Ewaluacje, ulepszenia i indeksowanie też nie należą do nikogo, więc zdanie pod tabelą mówi,
+jaką część wydatków powyżej tabela pomija.
+
+**Wydatki → Praca platformy** (Spend → Platform work) pokazuje, z czego składała się praca
+platformy: codzienny briefing, utrzymanie pamięci, podpowiedzi kolejnych pytań, decyzje o
+dołączeniu do kanału i sprawdzenia obserwacji, które nic nie znalazły. **Inna praca platformy**
+(Other platform work) zawiera to, co zapisano bez rodzaju, więc wiersze sumują się do całości.
+Nazwa w wierszu otwiera runy, które ten wiersz liczy. Lista pokazuje ten rodzaj obok filtrów i
+tam można go zdjąć.
+
+Zdanie pod tą tabelą mówi, gdzie każdą z tych rzeczy się ogranicza lub wyłącza: w **AI i
+usługi** (AI & services), na stronie **Rutyny** (Routines) albo w ustawieniach agenta. Miejsce
+jest linkiem, jeśli możesz je otworzyć. Tabele według agenta i według osoby mają link do tej.
 
 Tabele **Według agenta**, **Według dostawcy** i **Według klucza** mają dla całej
 organizacji podobne zdanie: ile z wydatków powyżej nie ma w żadnym ich wierszu. Kolumna
-**Runy** nie w każdej tabeli liczy to samo. Według osoby liczy to, co osoba uruchomiła
-sama, a **Koszt** obejmuje też jej rutyny i obserwacje. Według dostawcy i według klucza
-liczy wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.
+**Runy** nie w każdej tabeli liczy to samo: według dostawcy i według klucza liczy
+wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
@@ -1683,7 +1728,9 @@ organizacji, aby potwierdzić. Opcja usuwania organizacji nie obejmuje osobistyc
 
 **Role** zaczynają od Twojej przypisanej roli w organizacji, jeśli jest dostępna. Wybierz **Wszystkie role**, aby porównać kolumny. W **Katalogu** wyszukasz mapowania po grupie katalogowej, grupie organizacji lub przypisanej roli. **Retencja danych** rozróżnia odziedziczony okres od prośby o przechowywanie bez limitu i pokazuje obok faktycznie stosowaną politykę.
 
-Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet. W nowej organizacji obie usługi, razem z monitorowaniem, są od razu włączone i czekają na model: nic, co go wywołuje, nie działa, dopóki go nie wybierzesz, a poranny briefing raz dziennie przypomina o tym osobom, które mogą go wybrać, z linkiem do **AI i usługi** (AI & services). AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka karty, bez kafelka z ikoną; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
+Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet. W nowej organizacji obie usługi, razem z monitorowaniem, są od razu włączone i czekają na model: nic, co go wywołuje, nie działa, dopóki go nie wybierzesz. Raz dziennie poranny briefing przypomina o modelu dla sugestii osobom, które mogą go wybrać, z linkiem do **AI i usługi** (AI & services). O modelu dla utrzymania pamięci nie wspomina, a czaty zakończone przed jego wyborem nie są czytane, także później.
+
+AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka karty, bez kafelka z ikoną; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
 
 Po zalogowaniu zaproszenia wysłane na e-mail konta pojawiają się także w konsoli i onboardingu, bez otwierania linku z wiadomości. Odbiorca wybiera organizację i jawnie przyjmuje zaproszenie; Później zostawia dostępny skrót Zaproszenia. Lista zawiera tylko aktualne zaproszenia na bieżący adres konta, bez linków współdzielonych i organizacji, do których użytkownik już należy. Przyjęcie przełącza organizację i otwiera jej powitanie. Serwer nie zwraca tokenu zaproszenia w tej skrzynce.
 

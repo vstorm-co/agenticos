@@ -1,5 +1,5 @@
 ---
-source_sha: "9c2116256f45"
+source_sha: "c983b2c0a330"
 ---
 
 # Governance { #governance }
@@ -1176,13 +1176,16 @@ ją zostawiło, a z nazwy tylko czytającego.
 ### Co pokazują agregaty na dashboardzie { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` przyjmuje te same dwie strony i tę samą wartość domyślną.
-Złożona odpowiedź jest pytaniem organizacji, więc każdy blok w niej liczy
-wyłącznie wiersze najwyższego poziomu: koszt okresu i jego rozbicie na providerów
-(podwójny rachunek powyżej), ale też sumę runów, szereg dzienny, rozbicie
-wyników, powierzchnie, percentyle opóźnień, liczbę aktywnych osób i tabelę per
-osoba. Poza kosztem zdelegowany wiersz _kopiuje_ `user_id` i `surface` swojego
+Złożona odpowiedź jest pytaniem organizacji, więc prawie każdy blok w niej liczy
+wyłącznie wiersze najwyższego poziomu: koszt okresu (podwójny rachunek powyżej), ale
+też sumę runów, szereg dzienny, rozbicie wyników, powierzchnie, percentyle opóźnień,
+liczbę aktywnych osób i tabelę per osoba. Poza kosztem zdelegowany wiersz _kopiuje_ `user_id` i `surface` swojego
 rodzica, więc policzenie go dodatkowo wymyśliłoby drugą osobę i drugie wejście na
 kanał, z którego ktoś skorzystał raz.
+
+Rozbicie na providerów, `cost.by_provider`, bierze własny koszt każdego wiersza, tak jak
+`GET /spend`. Zdelegowany run jest wtedy przy providerze, którego sam użył, a ewaluacje i
+praca platformy też są w nim policzone.
 
 **Run się liczy, gdy pracował agent, niezależnie od tego, kto go uruchomił.** To czat,
 wywołanie API albo wiadomość na kanale, ale też rutyna, obserwacja, kolumna tabeli,
@@ -1226,19 +1229,23 @@ którego historia była już usunięta, gdy to rozróżnienie powstało. `GET /r
 zwraca dokładnie te runy, które się liczą, więc karta o jednej osobie otwiera runy, które
 policzyła.
 
-`?group_by=user` podaje też `background_usd` każdej osoby, które tutaj dolicza się do jej
-`cost_usd`. Kto kosztował, a sam nie użył agenta, jest na końcu, z `runs: 0` i bez
-`last_run_at`. `people_without_use` mówi, ilu ich jest w całym oknie i ile kosztowali,
-niezależnie od liczby zamówionych wierszy. `?user_id=` zawęża złożoną odpowiedź tak
-samo: liczby pokazują to, co ta osoba zrobiła sama, a koszty wszystko, co agenci zrobili
-w jej imieniu. Dzień może więc mieć koszt i zero runów.
+`?group_by=user` podaje też `automatic_runs` każdej osoby: to, co działo się w jej imieniu
+bez niej. Razem z `runs` daje to, co `GET /runs?source=conversation&user_id=` zwraca dla
+tego samego okna. `background_usd` dolicza się tutaj do `cost_usd`. Kto sam nie użył
+agenta, ale agent pracował w jego imieniu albo coś kosztowało, jest na końcu, z `runs: 0`
+i bez `last_run_at`. `people_without_use` mówi, ile osób w całym oknie kosztowało, choć
+nie użyło agenta, i ile kosztowały, niezależnie od liczby zamówionych wierszy.
+
+`?user_id=` zawęża złożoną odpowiedź tak samo: liczby pokazują to, co ta osoba zrobiła
+sama, a koszty wszystko, co agenci zrobili w jej imieniu. Dzień może więc mieć koszt i
+zero runów.
 
 Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
 | Pytanie | Wiersze dzieci |
 | --- | --- |
 | `by_agent` — karta adopcji | **włączone**, poza kartą o jednej osobie, bo to nie ona je uruchomiła. Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta wymienia opublikowanego agenta bez wiersza wśród bezczynnych. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
-| `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
+| `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami. `include_delegations=false` je pomija, na potrzeby kart nad listą, która też je pomija |
 
 Agenta z `agents_on_duty` karta nigdy nie wymienia wśród bezczynnych: działa na nim czyjaś
 włączona obserwacja albo jest to **AgenticOS**, pod którym platforma zapisuje własną pracę.
@@ -1351,6 +1358,13 @@ wyłącznie runy najwyższego poziomu, od najbardziej zajętych — więc koszt 
 ląduje raz, wewnątrz runa, który go uruchomił. I obejmuje to okno, które pokazuje
 reszta zakładki, a nie własną kroczącą wartość domyślną.
 
+**Z czego składała się własna praca platformy, mówi piąte rozbicie**, z `by_platform_work`:
+jeden wiersz na każdy rodzaj [pracy platformy](#what-the-dashboards-aggregates-show), od
+najdroższego, z polami `run_count`, `cost_usd` i `partial_run_count`. Liczy wyłącznie runy
+najwyższego poziomu. Wiersze sumują się do `background_usd` wszystkich agentów razem i do
+`cost.background_usd` w `GET /stats/usage` dla tego samego okna i tej samej grupy. Wiersz
+otwiera runy, które liczy, przez swoje `platform_work_kind`.
+
 **Kiedy wydano** to słupek na każdy dzień UTC w tym samym oknie, z `by_day` —
 własny koszt każdego runa, więc dni sumują się do tego samego rachunku, który dzielą
 zestawienia. Dzień bez runów jest rysowany jako zero, a nie pomijany. By agent, By
@@ -1398,6 +1412,7 @@ początku.
 | `status` | Po przecinku. `?status=failed,budget_exceeded` to zapytanie „pokaż mi problemy”, a te dwa są osobnymi statusami właśnie po to, żeby pytanie o jeden nie było pytaniem o drugi |
 | `surface` | Skąd przyszedł run. Powierzchnia `proactive` zapisuje trzy rodzaje pracy i o każdy można zapytać osobno: `watch_check`, `channel_reply` albo `platform_work`. Pole `surface_name` mówi, którym z nich jest run, a w każdym innym runie jest to jego powierzchnia |
 | `source` | `conversation`: to, o co proszono agentów, także rutyny, workflow i tabele, ale bez ewaluacji i bez [pracy platformy](#what-the-dashboards-aggregates-show). `person`: tylko ta część, którą ludzie uruchomili sami, więc bez rutyn, obserwacji, runów zdelegowanych i gości widgetu. `evaluation`: agenci organizacji odpowiadający w ewaluacjach oraz krok workflow [uruchomiony na swoich przypadkach](workflows.md#evals-for-a-model-step). `system`: własni agenci platformy, na przykład sędzia. `platform_work`: to, co pomija `include_background=false`, oraz taka praca, która czeka na decyzję człowieka |
+| `platform_work_kind` | Jeden rodzaj pracy platformy: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` dla sprawdzenia, które nic nie znalazło, albo `other` dla pracy zapisanej bez rodzaju. To wiersze `by_platform_work` w `GET /spend` |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
 | `group_id` | Runy osób, które są w danej [grupie](departments.md) **dzisiaj**, więc kto z niej odszedł, już się nie liczy. Widok **Grupa** na dashboardzie obejmuje te same osoby, a `source=conversation` daje dokładnie te runy, które on liczy. Grupa innej organizacji nie zostaje znaleziona |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
@@ -1444,9 +1459,9 @@ odpowiedzi częściowe. To wybór strony, więc API pytaj przez `status` i `part
 
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i
-nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key` albo
-`?by=person` mówi, jak podzielić koszt. Podział według agenta jest domyślny i też
-nigdy nie jest zapisywany.
+nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key`,
+`?by=person` albo `?by=platform` mówi, jak podzielić koszt. Podział według agenta jest
+domyślny i też nigdy nie jest zapisywany.
 
 To jest adres, którego potrzebuje link do _decyzji_, i powód, dla którego ten
 parametr istnieje: „See all” na karcie zatwierdzeń i alert mówiący, że run jest
@@ -1467,7 +1482,8 @@ nie ma nic wspólnego — a poniżej `lg` zastępuje listę, więc pasek pozosta
 listy [pracę platformy](#what-the-dashboards-aggregates-show), a `?background=hide` ją
 pomija. Bez tego parametru jest pominięta, chyba że prosi o nią filtr:
 `?source=platform_work`, `?surface=follow_ups` albo `?surface=watch_check`, który pokazuje
-każde sprawdzenie obserwacji.
+każde sprawdzenie obserwacji. `?work=daily_briefing` pokazuje jeden rodzaj pracy platformy,
+pod nazwami z `platform_work_kind`.
 
 **Czas trwania jest liczony w SQL-u, na całym zawężonym zbiorze.**
 
@@ -1537,7 +1553,7 @@ komentarze zostają za szczegółami runa, powyżej.
 
 Liczba na zakładce **Runy** w Aktywności mówi, ile runów jest na liście, z tymi samymi
 filtrami i tym samym wyborem dotyczącym pracy platformy. Po zawężeniu do jednego agenta
-obejmuje też to, co zrobił jako delegat. Liczba na zakładce **Wydatki** zależy tylko od
+obejmuje też to, co zrobił jako delegat, chyba że lista mówi, że to pomija. Liczba na zakładce **Wydatki** zależy tylko od
 okresu i grupy. Liczba na zakładce **Zatwierdzenia** pozostaje liczbą całej organizacji.
 
 **Osierocona delegacja jest raportowana bez swojego uchwytu.** `parent_run_id` ma

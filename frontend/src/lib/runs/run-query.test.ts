@@ -20,7 +20,8 @@ const WINDOW = {
 const NARROWED: RunFilters = {
   status: "failed",
   surface: "slack",
-  source: "conversation",
+  source: "platform_work",
+  work: "daily_briefing",
   rated: "down",
   userId: "user-7",
   groupId: "group-3",
@@ -52,7 +53,8 @@ describe("what Activity asks the server", () => {
       include_delegations: "true",
       status: "failed",
       surface: "slack",
-      source: "conversation",
+      source: "platform_work",
+      platform_work_kind: "daily_briefing",
       rated: "down",
       user_id: "user-7",
       group_id: "group-3",
@@ -62,6 +64,12 @@ describe("what Activity asks the server", () => {
       test: "false",
       include_background: "false",
     });
+  });
+
+  it("leaves out one agent's delegated runs where the reader asked for that", () => {
+    const query = activityQuery(DEFAULT_RUN_FILTERS, PERIOD, true, false);
+
+    expect(runListParams("agent-1", query)).toEqual({ ...WINDOW, agent_id: "agent-1" });
   });
 
   it("sends the statuses a choice stands for", () => {

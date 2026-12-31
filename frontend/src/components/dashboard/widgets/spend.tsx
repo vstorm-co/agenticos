@@ -30,7 +30,7 @@ function costNothing(usage: UsageStats): boolean {
  * to a group, an agent or a person leaves the line out. The delta's tone is
  * inverted: rising spend is the red direction.
  *
- * The headline is the **whole** bill: model requests plus what the worker spent
+ * The headline is the **whole** bill: every run plus what the worker spent
  * indexing documents. It was model spend alone while the month-to-date line
  * under it was both, so a deployment doing any ingestion had two different
  * definitions of cost on one card and nothing saying which was which. The split
@@ -89,12 +89,12 @@ export function SpendWidget({ title, hint, period, options }: DashboardWidgetPro
                 }
                 // The parts of the bill, and only the ones something was spent on:
                 // a deployment with no knowledge base should not read a line about
-                // a subsystem it does not use. The bars below break down the model
-                // part, so the split rides the headline rather than joining them -
-                // two denominators in one list read as one.
+                // a subsystem it does not use. The bars below split the same money by
+                // who was paid, all of it but the indexing, so the two stay apart -
+                // two splits in one list read as one.
                 caption={
                   Object.values(parts).some((amount) => amount !== "none")
-                    ? t("split", { models: formatMoney(cost?.model_usd, locale), ...parts })
+                    ? t("split", { agents: formatMoney(cost?.model_usd, locale), ...parts })
                     : undefined
                 }
               />

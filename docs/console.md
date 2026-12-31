@@ -328,11 +328,17 @@ routines, watches, table columns and workflow steps. Evals are not counted. Neit
 **platform work**: what the platform does for people on its own, such as preparing
 nightly suggestions, tidying their memory and proposing follow-up questions, and a
 watch's checks that found nothing. Both still cost money, so **Spend** names them beside
-the other parts of the bill.
+the other parts of the bill. Its bars show what each model provider charged for everything
+in the period except indexing, evals and platform work included. For the organization and
+for a group they are the amounts under **Activity → Spend → By provider**.
 
 Failed platform work is not under recent failures, and it does not mark an agent as
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.
+
+The line under the greeting on **Me** says how many times you ran agents yourself. Runs that
+started automatically in your name, such as those of your routines and watches, are counted
+apart. With `runs:view`, **See all** opens both in **Activity**.
 
 **A link from a card to Activity opens the runs the card counted**, **See all**
 included: the same period, the same kind of work and, on the **Group** view, the same
@@ -467,11 +473,25 @@ If **Skip this run** prevents an overlapping occurrence, history records the rea
 
 Routine names wrap on phones. A search with no matches offers **Clear search**; **Retry** reloads both tasks and watches after a read failure. Schedule and event editing scrolls between a fixed header and action footer. Routine writes freeze fields and dismissal until they settle; a refusal preserves the draft.
 
-Routines has two tabs. **Agent routines** runs a chosen agent on a schedule or
-event, with its configured tools; runs appear in Activity. **My watches** only
-reads your personal connected accounts and sends findings to your private Inbox.
-Each check makes at most 30 model requests, with long results trimmed, so a watch
-on a large workspace stays cheap. Each tab has its own creation controls. `/routines?tab=watches` opens watches.
+**Routines** is one list of what agents do on their own. A scheduled or event routine
+runs a chosen agent with its configured tools, and its runs appear in Activity. A watch
+only reads its owner's personal connected accounts and sends findings to that person's
+private Inbox. Each check makes at most 30 model requests, with long results trimmed, so
+a watch on a large workspace stays cheap.
+
+A routine names its owner, the person who created it, or says that it was a former member.
+Without `members:view` you see the owner only on your own routines.
+
+With `runs:view` you also see other people's watches, as you see their checks in
+Activity: the owner, the agent, how often it checks, when a check last finished and
+whether it is on. The title and the instructions show only if you may open the agent's
+configuration; otherwise the row is called **Watch**. What a watch found and which
+account it reads are never shown, and only its owner can change it. A watch of somebody
+who left the organization no longer runs and is not listed. Without `runs:view` you see
+only your own watches.
+
+The filter beside the search shows the whole list for **Everyone** or only what is
+**Mine**: the routines you created and your watches.
 
 Organization → AI & services shows individual cards with switches and expandable settings. Daily briefing & suggestions uses one model, budget and delivery schedule; monitoring and welcome messages have their own cards. Changes in any of them wait for the page's save bar, which saves or discards them together.
 
@@ -1533,11 +1553,13 @@ again. A `+` after the cost means at least that much: some of those runs could n
 priced. The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing
 the filters or changing the period does not change it.
 
-A run that waits for a person's decision is always listed. The **Surface** column calls a
-run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**. Choosing
-the surface **Watch check** shows every check, and one that found nothing says **Nothing
-new**. The surface **Follow-ups** holds platform work alone. Under a watch's check stands
-what the watch looks for, for a reader who may open the agent it runs on.
+A run that waits for a person's decision is always listed.
+
+The **Surface** column calls a run by what it was: a **Watch check**, a **Channel reply**,
+or **Platform work**. Choosing the surface **Watch check** shows every check, and one that
+found nothing says **Nothing new**. The surface **Follow-ups** holds platform work alone.
+Under a watch's check stands what the watch looks for, for a reader who may open the agent
+it runs on.
 
 The **group** filter narrows **Runs** and **Spend** to the people who are in one
 [group](departments.md) today, and it stays when you move between the two tabs. Somebody
@@ -1553,21 +1575,43 @@ and its tab shows no number.
 
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because
-the budget counts both.
+the budget counts both. An agent's name opens the runs its row counts. What it did for
+another agent is in that agent's row, so the list leaves it out and says so; **Show that
+too** adds it.
+
+The **By version** cards above such a list follow the same choice: they count what the agent
+did for another agent only when the list shows it. The list's other filters do not change
+the cards.
 
 **Spend → By person** counts what agents did for each person, and platform work beside it.
-Evals, improvements and indexing belong to nobody, so a line under the table says how much
-of the spend above it leaves out. A person's name opens the runs behind the row. A reader
-who may open **AI & services** in the organization's settings also gets a link to it,
-because platform work is limited there, on the cards marked **Platform work**. Follow-up
-questions are the exception: they are switched on in each agent, with the capability
-**Follow-ups**.
+**Runs** is what the person started themselves. **Automatic** is what ran in their name
+without them: routines, watches that found something, table columns, workflows that started
+on their own and replies in channels. The two add up to the list the person's name opens,
+and **Cost** covers both. When only the platform worked for somebody, both are 0 and the
+name opens that work. A phone shows neither column.
+
+**Automatic** also counts people without an account who used a page or widget the person
+published, or an agent the person added to a channel. The exception is a private WhatsApp
+chat on a bot that answers people with no account: the agent answers there as itself, so
+those runs belong to nobody.
+
+Evals, improvements and indexing belong to nobody either, so a line under the table says how
+much of the spend above it leaves out.
+
+**Spend → Platform work** shows what the platform's own work was made of: the daily briefing,
+memory maintenance, follow-ups, decisions about joining a channel, and watch checks that found
+nothing. **Other platform work** holds what was recorded without a kind, so the rows add up to
+all of it. A row's name opens the runs it counts. The list names that kind beside its filters,
+and you can take it off there.
+
+The line under this table says where each of these is limited or switched off: in **AI &
+services**, on **Routines**, or in the settings of an agent. The place is a link if you may
+open it. The tables by agent and by person have a link to this one.
 
 **By agent**, **By provider** and **By key** have a line like it for the whole
 organization: how much of the spend above is in none of their rows. **Runs** does not
-count the same thing in every table. By person it counts what a person started themselves,
-while **Cost** also covers their routines and watches. By provider and by key it counts
-every run, also platform work and the tasks one agent gave to another.
+count the same thing in every table: by provider and by key it counts every run, also
+platform work and the tasks one agent gave to another.
 
 The page's address keeps the list's filters, the choice about platform work, the open
 tab and how **Spend** splits the cost, so a link you share opens the same view.
@@ -1644,7 +1688,9 @@ Personal workspaces are exempt from organization deletion.
 
 **Roles** starts with your assigned organization role when available. Choose **All roles** to compare columns. In **Directory**, search by directory group, organization group, or assigned role. **Data retention** distinguishes an inherited period from an explicit request to keep data indefinitely and shows the effective policy alongside it.
 
-Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen, and the morning briefing tells whoever may choose it once a day, linking to **AI & services**. AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.
+Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen. Once a day the morning briefing tells whoever may choose the model for suggestions, with a link to **AI & services**. It does not mention the model for memory maintenance, and chats that finish before that one is chosen are not read, not even later.
+
+AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.
 
 After signing in, addressed email invitations also appear in the console and onboarding without opening the email link. The recipient chooses a workspace and accepts explicitly; Later keeps an Invitations shortcut available. Only live invitations to the account’s current email are shown, excluding shareable links and organizations already joined. Acceptance switches to the chosen organization and opens its welcome flow. The server never returns the invitation token through this inbox.
 

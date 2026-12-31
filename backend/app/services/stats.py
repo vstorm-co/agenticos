@@ -275,8 +275,8 @@ class StatsService:
         )
         total = current.total
 
-        # Day, surface, status, model and provider grouped the same window's same
-        # rows five ways; one GROUPING SETS scan reads them together (#949).
+        # Day, surface, status and model group the same window's same rows four
+        # ways; one GROUPING SETS scan reads them together (#949).
         breakdown = await agent_run_repo.window_breakdown(
             self.db, organization_id=org, start=window.start, end=window.end, where=where
         )
@@ -356,7 +356,9 @@ class StatsService:
             ingestion_usd=ingestion_usd,
             by_provider=[
                 ProviderCost(provider=provider, cost_usd=cost_usd)
-                for provider, cost_usd in breakdown.by_provider
+                for provider, cost_usd in await agent_run_repo.window_spend_by_provider(
+                    self.db, organization_id=org, start=window.start, end=window.end, where=where
+                )
             ],
         )
 
@@ -399,6 +401,7 @@ class StatsService:
             cost=cost,
             active_users=active_users,
             pending_approvals=pending_approvals,
+            automatic_runs=current.automatic_runs if where.user_id is not None else None,
         )
 
     async def _agents_on_duty(self, org: UUID) -> list[UUID]:
@@ -493,6 +496,7 @@ class StatsService:
         scope: UsageScope = "org",
         from_date: date | None = None,
         to_date: date | None = None,
+        include_delegations: bool = True,
     ) -> UsageStats:
         """Per-version rows for one agent - the version-compare card's answer.
 
@@ -514,6 +518,7 @@ class StatsService:
             start=window.start,
             end=window.end,
             where=where,
+            include_delegations=include_delegations,
         )
         version_ids = [version_id for version_id, *_ in rows if version_id is not None]
         ratings: dict[UUID, tuple[int, int]] = {}
@@ -590,6 +595,7 @@ class StatsService:
                     email=person.email,
                     full_name=person.full_name,
                     runs=person.runs,
+                    automatic_runs=person.automatic_runs,
                     cost_usd=person.cost_usd,
                     background_usd=person.background_usd,
                     last_run_at=person.last_run_at,

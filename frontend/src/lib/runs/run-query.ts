@@ -8,7 +8,7 @@
 
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { chosenGroup, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
-import type { RunSource, RunStatus } from "@/types/runs";
+import type { PlatformWorkKind, RunSource, RunStatus } from "@/types/runs";
 
 /** One question to `GET /runs`: only what is set narrows it. */
 export interface RunListQuery {
@@ -28,11 +28,18 @@ export interface RunListQuery {
    * platform agent's own work, or platform work.
    */
   source?: RunSource;
+  /** Only the platform work that was this job. */
+  platformWorkKind?: PlatformWorkKind;
   /**
    * `false` leaves out platform work, where the question is what an agent is
    * doing. A run waiting for a decision is listed either way.
    */
   includeBackground?: boolean;
+  /**
+   * `false` leaves out what one agent did as another's delegate. A list of every agent
+   * never holds it.
+   */
+  includeDelegated?: boolean;
   /** Voice calls or text runs; a call is one row, however often it reconnected. */
   modality?: "text" | "voice";
   /** The model as the run recorded it - the dashboard's bars count these. */
@@ -52,11 +59,15 @@ export interface RunListQuery {
   skip?: number;
 }
 
-/** The runs Activity shows: its filters over its window, with platform work or without it. */
+/**
+ * The runs Activity shows: its filters over its window, with platform work or without it,
+ * and with one agent's delegated runs or without them.
+ */
 export function activityQuery(
   filters: RunFilters,
   period: Period,
   platformWorkShown: boolean,
+  delegatedShown = true,
 ): RunListQuery {
   return {
     startedFrom: periodStart(period),
@@ -65,6 +76,7 @@ export function activityQuery(
     rated: filters.rated === "all" ? undefined : filters.rated,
     surface: filters.surface === "all" ? undefined : filters.surface,
     source: filters.source === "all" ? undefined : filters.source,
+    platformWorkKind: filters.work === "all" ? undefined : filters.work,
     modality: filters.modality === "all" ? undefined : filters.modality,
     modelLabel: filters.model === "all" ? undefined : filters.model,
     userId: filters.userId === "all" ? undefined : filters.userId,
@@ -72,6 +84,7 @@ export function activityQuery(
     agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
     isTest: filters.test === "all" ? undefined : filters.test === "only",
     includeBackground: platformWorkShown ? undefined : false,
+    includeDelegated: delegatedShown ? undefined : false,
   };
 }
 
@@ -88,7 +101,7 @@ export function runListParams(
   const params: Record<string, string> = {};
   if (agentId) {
     params.agent_id = agentId;
-    params.include_delegations = "true";
+    if (query.includeDelegated !== false) params.include_delegations = "true";
   }
   if (query.startedFrom) params.started_from = query.startedFrom;
   if (query.startedTo) params.started_to = query.startedTo;
@@ -100,6 +113,7 @@ export function runListParams(
   if (query.partial !== undefined) params.partial = String(query.partial);
   if (query.surface) params.surface = query.surface;
   if (query.source) params.source = query.source;
+  if (query.platformWorkKind) params.platform_work_kind = query.platformWorkKind;
   if (query.includeBackground === false) params.include_background = "false";
   if (query.modality) params.modality = query.modality;
   if (query.modelLabel) params.model_label = query.modelLabel;

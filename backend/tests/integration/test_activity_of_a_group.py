@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.core.config import settings
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import PartialReason, RunStatus
+from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.group import Group, GroupMember
 from app.db.models.ingestion_spend import IngestionSpend
@@ -33,11 +33,16 @@ from app.main import app
 from app.schemas.stats import UsageStats
 from app.services.stats import StatsService
 from tests.integration.test_platform_work import (
+    AGENTS,
     DAY,
+    EMPTY_CHECK,
     END,
     FIRST,
     LAST,
+    LOOK,
+    OWN,
     START,
+    WATCH,
     _agent,
     _kinds,
     _run,
@@ -198,6 +203,151 @@ async def test_every_figure_of_a_dashboard_opens_the_runs_it_counted(
     assert [await listed(user_id=row.user_id, source="person") for row in people.by_user] == [
         row.runs for row in people.by_user
     ]
+
+
+@pytest.mark.parametrize("days", [7, 30])
+@pytest.mark.parametrize("which", ["sales", "support", None])
+async def test_the_two_run_counts_of_a_person_add_up_to_the_list_their_name_opens(
+    db: AsyncSession, office: Office, http: AsyncClient, which: str | None, days: int
+) -> None:
+    """What they started and what ran without them, with platform work in neither."""
+    for person in (office.ana, office.bo, office.dee):
+        await _run(db, office.desk, person, "0.10", at=END - 20 * DAY)
+        for _ in range(2):
+            await _run(db, office.desk, person, "0.10", at=END - 20 * DAY, **WATCH)
+        await _run(db, office.desk, person, "0.10", at=END - 20 * DAY, **EMPTY_CHECK)
+    await _run(db, office.desk, office.cy, "0.10", at=END - 20 * DAY, **WATCH)
+    group: Group | None = getattr(office, which) if which else None
+    whose = {"group_id": group.id} if group else {}
+    window = {"from": LAST - (days - 1) * DAY, "to": LAST}
+
+    usage = await _get(http, "/stats/usage", group_by="user", **whose, **window)
+
+    kinds = [whose_work for _name, _marks, whose_work in _kinds()]
+    earlier = (1, 2) if days == 30 else (0, 0)
+    people = {"sales": [office.ana, office.bo], "support": [office.bo]}
+    named = people.get(which or "", [office.ana, office.bo, office.cy, office.dee])
+    assert {row["user_id"] for row in usage["by_user"]} == {str(person.id) for person in named}
+    for row in usage["by_user"]:
+        opened = await _get(
+            http,
+            "/runs",
+            user_id=row["user_id"],
+            source="conversation",
+            **whose,
+            started_from=(END - days * DAY).isoformat(),
+            started_to=LAST_INSTANT.isoformat(),
+        )
+        assert opened["total"] == row["runs"] + row["automatic_runs"]
+        if group is None:
+            theirs = await _get(http, "/stats/usage", user_id=row["user_id"], **window)
+            assert (theirs["total_runs"], theirs["automatic_runs"]) == (
+                row["runs"],
+                row["automatic_runs"],
+            )
+        if row["user_id"] != str(office.cy.id):
+            assert (row["runs"], row["automatic_runs"]) == (
+                kinds.count(OWN) + 1 + earlier[0],
+                kinds.count(AGENTS) + earlier[1],
+            )
+
+
+@pytest.mark.parametrize("days", [7, 30])
+@pytest.mark.parametrize("which", ["sales", "support", None])
+async def test_the_spend_card_pays_each_provider_what_activity_says(
+    db: AsyncSession, office: Office, http: AsyncClient, which: str | None, days: int
+) -> None:
+    """Evals and platform work included, and a delegate under its own provider."""
+    for person, age in ((office.ana, 20), (office.bo, 2), (office.dee, 2)):
+        at = END - age * DAY
+        await _run(
+            db, office.desk, person, "0.11", at=at, provider="mistral", surface=RunSurface.EVAL
+        )
+        await _run(db, office.desk, person, "0.07", at=at, provider="google", **LOOK)
+        asked = await _run(db, office.desk, person, "0.90", at=at)
+        research = {"at": at, "provider": "anthropic", "parent_run_id": asked.id}
+        found = await _run(db, office.helper, person, "0.50", **research)
+        await _run(db, office.desk, person, "0.20", at=at, parent_run_id=found.id, provider="groq")
+    group: Group | None = getattr(office, which) if which else None
+    whose = {"group_id": group.id} if group else {}
+    window = {"from": LAST - (days - 1) * DAY, "to": LAST}
+
+    usage = await _get(http, "/stats/usage", **whose, **window)
+    spend = await _get(
+        http,
+        "/spend",
+        **whose,
+        **{"from": (END - days * DAY).isoformat(), "to": LAST_INSTANT.isoformat()},
+    )
+
+    card = {row["provider"]: Decimal(row["cost_usd"]) for row in usage["cost"]["by_provider"]}
+    assert card == {row["provider"]: Decimal(row["cost_usd"]) for row in spend["by_provider"]}
+    assert {"openai", "anthropic", "mistral", "google", "groq"} == card.keys()
+    cost = usage["cost"]
+    assert sum(card.values()) == Decimal(cost["period_usd"]) - Decimal(cost["ingestion_usd"])
+
+
+async def test_a_card_about_one_agent_or_person_pays_providers_for_the_cost_it_shows(
+    db: AsyncSession, office: Office
+) -> None:
+    """What the agent did for another agent is in the other one's bill."""
+    asked = await _run(db, office.helper, office.ana, "0.90")
+    done = await _run(db, office.desk, office.ana, "0.50", provider="groq", parent_run_id=asked.id)
+    await _run(db, office.helper, office.ana, "0.20", provider="mistral", parent_run_id=done.id)
+
+    async def shown(**narrowed: uuid.UUID) -> tuple[dict[str | None, Decimal], Decimal]:
+        usage = await StatsService(db).usage(
+            ctx_for(office.dee, office.org), from_date=FIRST, to_date=LAST, **narrowed
+        )
+        assert usage.cost is not None
+        return {row.provider: row.cost_usd for row in usage.cost.by_provider}, usage.cost.period_usd
+
+    helper, helpers_cost = await shown(agent_id=office.helper.id)
+    desk, desks_cost = await shown(agent_id=office.desk.id)
+    ana, anas_cost = await shown(user_id=office.ana.id)
+
+    assert helper == {
+        "openai": Decimal("0.40"),
+        "groq": Decimal("0.30"),
+        "mistral": Decimal("0.20"),
+    }
+    assert sum(helper.values()) == helpers_cost
+    assert desk.keys() == {"openai", "anthropic"}
+    assert sum(desk.values()) == desks_cost
+    assert ana.keys() == {"openai", "anthropic", "groq", "mistral"}
+    assert sum(ana.values()) == anas_cost
+
+
+@pytest.mark.parametrize("which", ["sales", "support", None])
+async def test_an_agents_row_in_spend_opens_the_runs_it_counted(
+    db: AsyncSession, office: Office, http: AsyncClient, which: str | None
+) -> None:
+    """Without what it did for another agent, which is in that agent's row."""
+    suggester = await _agent(db, office.org, office.dee)
+    for person in (office.ana, office.bo, office.dee):
+        await _run(db, suggester, person, "0.02", **LOOK)
+        asked = await _run(db, office.helper, person, "0.60")
+        await _run(db, office.desk, person, "0.30", parent_run_id=asked.id)
+    group: Group | None = getattr(office, which) if which else None
+    whose = {"group_id": group.id} if group else {}
+
+    spend = await _get(http, "/spend", **whose, **SPEND)
+
+    rows = {row["agent_id"]: row for row in spend["by_agent"]}
+    assert rows.keys() == {str(agent.id) for agent in (office.desk, office.helper, suggester)}
+    alone = rows.pop(str(suggester.id))
+    for agent_id, row in rows.items():
+        opened = await _get(
+            http, "/runs", agent_id=agent_id, include_background=False, **whose, **RUNS
+        )
+        left_out = opened["background_left_out"]
+        assert opened["total"] == row["run_count"] - row["background_run_count"] > 0
+        assert left_out["run_count"] == row["background_run_count"]
+        assert Decimal(left_out["cost_usd"]) == Decimal(row["background_usd"])
+    platform = await _get(
+        http, "/runs", agent_id=alone["agent_id"], source="platform_work", **whose, **RUNS
+    )
+    assert platform["total"] == alone["run_count"] == alone["background_run_count"] > 0
 
 
 @pytest.mark.parametrize(("which", "whose"), [("sales", ["ana", "bo"]), ("support", ["bo"])])

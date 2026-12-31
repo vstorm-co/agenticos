@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   listWatches: vi.fn(),
+  listWatchesOfOthers: vi.fn(),
   listWatchPresets: vi.fn(),
   createWatch: vi.fn(),
   updateWatch: vi.fn(),
@@ -12,7 +13,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/watches-api", () => api);
 
-import { useWatchPresets, useWatches } from "./use-watches";
+import { useWatchPresets, useWatches, useWatchesOfOthers } from "./use-watches";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -46,6 +47,21 @@ describe("useWatches", () => {
     expect(api.createWatch).toHaveBeenCalledWith(draft);
     expect(api.updateWatch).toHaveBeenCalledWith("w1", { urgent: true });
     expect(api.deleteWatch).toHaveBeenCalledWith("w1");
+  });
+});
+
+describe("useWatchesOfOthers", () => {
+  it("reads nothing for somebody who may not see them", async () => {
+    api.listWatchesOfOthers.mockResolvedValue([{ id: "w9" }]);
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useWatchesOfOthers({ enabled }),
+      { wrapper, initialProps: { enabled: false } },
+    );
+    expect(result.current.watches).toEqual([]);
+    expect(api.listWatchesOfOthers).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.watches).toEqual([{ id: "w9" }]));
   });
 });
 
