@@ -305,7 +305,7 @@ class WordReader:
         from docx.table import _Cell
 
         boxed = show_final_text(note)
-        self._drawn.write(note, part)
+        self._drawn.write(note, part, unseen=_unseen(note))
         self._number(note, boxed, part)
         cell = OxmlElement("w:tc")
         cell.extend(list(note))
@@ -354,7 +354,9 @@ class WordReader:
         parts = self._running_parts(kind)
         for part in parts:
             boxed = show_final_text(part.element)
-            marks = self._drawn.write(part.element, part, running=True)
+            marks = self._drawn.write(
+                part.element, part, running=True, unseen=_unseen(part.element)
+            )
             self._watermarks |= dict.fromkeys(marks)
             self._number(part.element, boxed)
         return parts

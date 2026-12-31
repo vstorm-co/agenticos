@@ -16,7 +16,7 @@ from docx.opc.part import Part
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 
-from app.services import file_upload, office_word_drawn
+from app.services import file_upload, office_word_drawn, office_word_notes
 from app.services.file_upload import FileUploadService
 from app.services.office_word_math import equation_text
 from app.services.office_word_numbering import _formatted
@@ -1002,6 +1002,42 @@ class TestCharts:
         paragraph.addprevious(row)
 
         assert "|  | 77 |" in _chat(document)
+
+    @pytest.mark.parametrize("place", ["header", "footnote"])
+    def test_a_deleted_row_outside_the_body_leaves_the_figures_too(self, place: str):
+        chart = (
+            f"<c:chartSpace {NAMESPACES}><c:chart>"
+            f"{_series('', '', f'<c:val>{_cache("numCache", [77])}</c:val>')}"
+            "</c:chart></c:chartSpace>"
+        )
+        drawing = '<w:p><w:r><w:drawing><c:chart r:id="{}"/></w:drawing></w:r></w:p>'
+        rows = (
+            f"<w:tbl><w:tr><w:trPr><w:del/></w:trPr><w:tc>{drawing}</w:tc></w:tr></w:tbl>{drawing}"
+        )
+        if place == "header":
+            document = docx.Document()
+            header = document.sections[0].header
+            _add(header._element, rows.replace("{}", _relate(header.part, "chart1", chart)))
+        else:
+            document = _new('<w:r><w:footnoteReference w:id="1"/></w:r>')
+            _notes(document, "footnotes", {1: rows.replace("{}", "rId1")})
+            notes = next(
+                relationship.target_part
+                for relationship in document.part.rels.values()
+                if relationship.reltype.endswith("/footnotes")
+            )
+            assert _relate(notes, "chart1", chart) == "rId1"
+
+        assert "77" in _chat(document)
+
+    @pytest.mark.security
+    def test_notes_that_nothing_cites_are_not_read(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(office_word_notes.Notes, "_stored", lambda *_: pytest.fail("read"))
+
+        assert _chat(_new(_run("Body"))) == "Body"
+
+    def test_a_note_the_file_does_not_hold_leaves_its_mark(self):
+        assert _chat(_new('<w:r><w:footnoteReference w:id="1"/></w:r>')) == "[^1]"
 
     def test_a_bubble_chart_keeps_its_sizes(self):
         points = "".join(

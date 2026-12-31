@@ -358,6 +358,23 @@ def test_table_cells_are_counted_before_a_tree_is_built(monkeypatch, row: str):
         _documents.docx_text(_word_package(_word_body(f"<w:tbl>{row}</w:tbl>")))
 
 
+@pytest.mark.security
+def test_the_elements_of_every_part_are_counted_before_a_tree_is_built(monkeypatch):
+    import io
+    import zipfile
+
+    package = io.BytesIO(_word_package(_word_body(_TEXT.format("A"))))
+    with zipfile.ZipFile(package, "a") as archive:
+        archive.writestr("word/media/picture.png", b"\x89PNG\r\n")
+        archive.writestr("word/notes.bin", "<w:footnotes xmlns:w='w'>" + "<w:tc/>" * 50)
+    assert _documents.docx_text(package.getvalue()) == "A"
+
+    monkeypatch.setattr(_documents, "MAX_DOCX_ELEMENTS", 50)
+    monkeypatch.setattr("docx.Document", lambda _: pytest.fail("built the tree"))
+    with pytest.raises(_documents.DocumentTooLarge, match="more than 50 XML elements"):
+        _documents.docx_text(package.getvalue())
+
+
 @pytest.mark.parametrize("mark", ["del", "moveFrom"])
 def test_paragraphs_joined_by_a_deleted_mark_are_measured_as_one(mark: str):
     def paragraph(text: str, properties: str = "") -> str:

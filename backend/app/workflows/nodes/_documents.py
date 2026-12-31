@@ -9,6 +9,7 @@ not an explanation a reader of a run can act on.
 
 import io
 import zipfile
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 from xml.parsers import expat
@@ -39,6 +40,8 @@ class DocumentTextTooLong(ValueError):
 MAX_PDF_PAGES = 2_000
 MAX_DOCX_CELLS = 100_000
 """How many table cells of a Word document are read: blank ones never reach the text's limit."""
+MAX_DOCX_ELEMENTS = 2_000_000
+"""How many XML elements all parts of a Word document may have: each is an object in memory."""
 
 
 @dataclass(frozen=True)
@@ -114,6 +117,7 @@ def docx_text(data: bytes, *, max_chars: int = 200_000) -> str:
 
     The body is streamed first, so a malformed one, a DTD, deep nesting, too many table
     cells or paragraphs already past `max_chars` are refused before a tree of it is built.
+    So is a document whose parts, the headers and notes among them, have too many elements.
     Comments are left out: a workflow can send its text on, and what a reviewer wrote in
     the margin is not part of the document.
     """
@@ -124,6 +128,7 @@ def docx_text(data: bytes, *, max_chars: int = 200_000) -> str:
     except ValueError as exc:
         raise DocumentTooLarge("The Word document unpacks to more than a document may") from exc
     paragraphs = _paragraphs(validated, max_chars)
+    _refuse_too_many_elements(validated)
     # Imported where a document is read: the module loads with every worker (#2225).
     from docx import Document
 
@@ -152,6 +157,32 @@ def docx_text(data: bytes, *, max_chars: int = 200_000) -> str:
 
 def _too_many_cells() -> DocumentTooLarge:
     return DocumentTooLarge(f"The Word document has more than {MAX_DOCX_CELLS} table cells")
+
+
+def _refuse_too_many_elements(validated: io.BytesIO) -> None:
+    """Count the elements of every part, whatever its name says it is.
+
+    The package decides which parts are XML, not their names. One that is not, such as a
+    picture, stops being counted where it stops being XML, and so does the tree of a
+    broken one.
+    """
+    count = 0
+
+    def start(_name: str, _attributes: dict[str, str]) -> None:
+        nonlocal count
+        count += 1
+        if count > MAX_DOCX_ELEMENTS:
+            raise DocumentTooLarge(
+                f"The Word document has more than {MAX_DOCX_ELEMENTS} XML elements"
+            )
+
+    with zipfile.ZipFile(validated) as archive:
+        for name in archive.namelist():
+            parser = expat.ParserCreate()
+            parser.StartElementHandler = start
+            with archive.open(name) as member, suppress(expat.ExpatError):
+                while chunk := member.read(64 * 1024):
+                    parser.Parse(chunk, False)
 
 
 def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:

@@ -73,12 +73,17 @@ class Notes:
         last: dict[Any, Any] = {}
         """The last note put after each block, so that notes of one block keep their order."""
         for kind, label in (("footnotes", str), ("endnotes", roman)):
+            cited = [
+                reference
+                for reference in body.iter(qn(f"w:{kind[:-1]}Reference"))
+                if next(reference.iterancestors(qn("w:p")), None) not in unseen
+            ]
+            if not cited:
+                continue  # Their part can be large, and nothing in it is shown.
             part, notes = self._stored(kind)
             labels: dict[str | None, str] = {}
             number = 0
-            for reference in list(body.iter(qn(f"w:{kind[:-1]}Reference"))):
-                if next(reference.iterancestors(qn("w:p")), None) in unseen:
-                    continue
+            for reference in cited:
                 name = reference.get(qn("w:id"))
                 known = name in labels
                 if not known and is_on(reference, "w:customMarkFollows", default="0"):
@@ -101,8 +106,11 @@ class Notes:
     def _write_comments(self, body: Any) -> None:
         from docx.oxml.ns import qn
 
+        cited = list(body.iter(qn("w:commentReference")))
+        if not cited:
+            return
         part, notes = self._stored("comments")
-        for reference in list(body.iter(qn("w:commentReference"))):
+        for reference in cited:
             # Once each: a file can refer to one comment any number of times.
             note = notes.pop(reference.get(qn("w:id")), None)
             if note is None or not (text := self._read(note, part)):
