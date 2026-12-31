@@ -7118,7 +7118,7 @@
         "title": "Wydatki",
         "unit": "w tym okresie",
         "description": "Ile kosztował okres. Dla całej organizacji także miesiąc kalendarzowy do dziś; ta kwota zgadza się z fakturą, więc nie reaguje na filtr okresu.",
-        "split": "{models} na modele{evals, select, none {} other { · {evals} na ewaluacje}}{improving, select, none {} other { · {improving} na ulepszenia}}{platform, select, none {} other { · {platform} na pracę platformy}}{ingestion, select, none {} other { · {ingestion} na indeksowanie}}",
+        "split": "{agents} na pracę agentów{evals, select, none {} other { · {evals} na ewaluacje}}{improving, select, none {} other { · {improving} na ulepszenia}}{platform, select, none {} other { · {platform} na pracę platformy}}{ingestion, select, none {} other { · {ingestion} na indeksowanie}}",
         "spentLabel": "wydano {amount}"
       },
       "surfaces": {

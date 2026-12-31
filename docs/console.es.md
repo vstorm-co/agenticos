@@ -1,5 +1,5 @@
 ---
-source_sha: "1c25a55786b9"
+source_sha: "e1ed398ce42e"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -365,7 +365,10 @@ no cuentan. Tampoco el trabajo de la plataforma (**Platform work**): lo que la
 plataforma hace por las personas por su cuenta, como preparar sugerencias nocturnas,
 ordenar su memoria y proponer preguntas de seguimiento, y las revisiones de una vigilancia
 que no encontraron nada. Ambos cuestan dinero igualmente, así que **Spend** los nombra
-junto a las demás partes de la factura.
+junto a las demás partes de la factura. Sus barras muestran lo que cobró cada proveedor de
+modelos por todo lo del periodo salvo la indexación, también por los evals y el trabajo de
+la plataforma. Para la organización y para un grupo son los importes de **Activity → Spend →
+By provider**.
 
 El trabajo de la plataforma que falla no aparece entre los fallos recientes y no hace que
 un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los

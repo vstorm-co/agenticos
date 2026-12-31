@@ -4078,7 +4078,7 @@
         "title": "Разход",
         "unit": "в този период",
         "description": "Колко е струвал периодът. За цялата организация се показва и разходът за календарния месец досега. Тази сума съвпада с фактурата, затова не зависи от филтъра за период.",
-        "split": "{models} за модели{evals, select, none {} other { · {evals} за оценки}}{improving, select, none {} other { · {improving} за подобрения}}{platform, select, none {} other { · {platform} за свършеното от платформата}}{ingestion, select, none {} other { · {ingestion} за индексиране}}",
+        "split": "{agents} за свършеното от agent-ите{evals, select, none {} other { · {evals} за оценки}}{improving, select, none {} other { · {improving} за подобрения}}{platform, select, none {} other { · {platform} за свършеното от платформата}}{ingestion, select, none {} other { · {ingestion} за индексиране}}",
         "spentLabel": "{amount} разход"
       },
       "surfaces": {

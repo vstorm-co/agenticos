@@ -10550,7 +10550,7 @@
         "title": "Harcama",
         "unit": "bu dönemde",
         "description": "Dönemin maliyeti. Tüm kuruluş için bu takvim ayındaki toplam da gösterilir; bu tutar faturayla tutarlı olması için dönem filtresinden etkilenmez.",
-        "split": "Modeller için {models}{evals, select, none {} other { · değerlendirmeler için {evals}}}{improving, select, none {} other { · iyileştirmeler için {improving}}}{platform, select, none {} other { · platform işleri için {platform}}}{ingestion, select, none {} other { · dizinleme için {ingestion}}}",
+        "split": "Agent işleri için {agents}{evals, select, none {} other { · değerlendirmeler için {evals}}}{improving, select, none {} other { · iyileştirmeler için {improving}}}{platform, select, none {} other { · platform işleri için {platform}}}{ingestion, select, none {} other { · dizinleme için {ingestion}}}",
         "spentLabel": "{amount} harcandı"
       },
       "surfaces": {

@@ -180,6 +180,9 @@ class CostBlock(BaseSchema):
     `previous_period_usd` is the whole bill too, so the change against the last
     window compares like with like.
 
+    `by_provider` splits everything but `ingestion_usd`, by the provider each run used
+    itself. For the organization and for a group its rows are those of `GET /spend`.
+
     `eval_usd` is what eval runs, their judge and trying a workflow step on its cases
     cost - inside `period_usd`, because it is money spent, but outside `model_usd`,
     which is the agents' work as every other figure on the dashboard is.

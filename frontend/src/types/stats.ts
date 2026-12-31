@@ -103,6 +103,7 @@ export interface CostBlock {
   background_usd: string;
   /** Zero at scope=own: a document is indexed by a worker, for nobody. */
   ingestion_usd: string;
+  /** Everything but the indexing, evals and platform work too, by who was paid. */
   by_provider: ProviderCost[];
 }
 

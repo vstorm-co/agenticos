@@ -50,6 +50,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
         ("usage_by_user", PeopleUsage(rows=[])),
         ("runs_by_hour", []),
         ("runs_by_bin", []),
+        ("window_spend_by_provider", []),
     ):
         mock = AsyncMock(return_value=value)
         monkeypatch.setattr(f"app.services.stats.agent_run_repo.{name}", mock)
@@ -62,14 +63,13 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
 
     # The per-slice doubles the `window_breakdown` wrapper below composes from.
     # They are the interface a test still sets - a day list, a dimension
-    # side-effect, a provider list - now that one query returns all five slices,
+    # side-effect - now that one query returns all four slices,
     # so they are recorded and asserted like the others but drive no module call
     # of their own.
     for name, value in (
         ("first_started_at", None),
         ("runs_by_day", []),
         ("runs_by_dimension", []),
-        ("cost_by_provider_window", []),
     ):
         mocks[name] = AsyncMock(return_value=value)
 
@@ -124,15 +124,14 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
 
     # `usage` reads its keyed slices from one `window_breakdown` query now; this
     # stub composes the answer from the per-slice mocks above, so a test still
-    # drives `runs_by_day`, `runs_by_dimension` (per dimension) and
-    # `cost_by_provider_window` and each still records the window it was asked.
+    # drives `runs_by_day` and `runs_by_dimension` (per dimension) and each still
+    # records the window it was asked.
     async def _window_breakdown(db: object = None, **kwargs: object) -> WindowBreakdown:
         return WindowBreakdown(
             by_day=await mocks["runs_by_day"](db, **kwargs),
             by_surface=await mocks["runs_by_dimension"](db, dimension="surface", **kwargs),
             by_status=await mocks["runs_by_dimension"](db, dimension="status", **kwargs),
             by_model=await mocks["runs_by_dimension"](db, dimension="model", **kwargs),
-            by_provider=await mocks["cost_by_provider_window"](db, **kwargs),
         )
 
     window_breakdown = AsyncMock(side_effect=_window_breakdown)
@@ -422,7 +421,7 @@ class TestTheComposedAnswer:
 
         repos["runs_by_dimension"].side_effect = by_dimension
         repos["runs_by_agent"].return_value = [(agent_id, "Support triage", 10)]
-        repos["cost_by_provider_window"].return_value = [("anthropic", Decimal("1.5"))]
+        repos["window_spend_by_provider"].return_value = [("anthropic", Decimal("1.5"))]
 
         result = await StatsService(MagicMock()).usage(_ctx())
 
@@ -673,7 +672,7 @@ class TestNarrowingOneCard:
             "runs_by_agent",
             "latency_percentiles_ms",
             "sum_cost_window",
-            "cost_by_provider_window",
+            "window_spend_by_provider",
             "count_distinct_users",
         ):
             assert repos[name].call_args_list, name
@@ -897,7 +896,6 @@ class TestPartialRuns:
             by_surface=[],
             by_status=[("completed", 9)],
             by_model=[],
-            by_provider=[],
             partial_runs=4,
         )
 

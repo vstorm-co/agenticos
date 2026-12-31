@@ -4058,7 +4058,7 @@
         "title": "Ausgaben",
         "unit": "in diesem Zeitraum",
         "description": "Was der Zeitraum gekostet hat. Für die ganze Organisation auch dieser Kalendermonat bisher; dieser Betrag stimmt mit der Rechnung überein und ignoriert deshalb den Zeitraumfilter.",
-        "split": "{models} auf Modelle{evals, select, none {} other { · {evals} auf Evals}}{improving, select, none {} other { · {improving} auf Verbesserungen}}{platform, select, none {} other { · {platform} auf Arbeit der Plattform}}{ingestion, select, none {} other { · {ingestion} auf Indexierung}}",
+        "split": "{agents} auf Arbeit der Agents{evals, select, none {} other { · {evals} auf Evals}}{improving, select, none {} other { · {improving} auf Verbesserungen}}{platform, select, none {} other { · {platform} auf Arbeit der Plattform}}{ingestion, select, none {} other { · {ingestion} auf Indexierung}}",
         "spentLabel": "{amount} ausgegeben"
       },
       "surfaces": {

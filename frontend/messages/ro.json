@@ -4078,7 +4078,7 @@
         "title": "Cheltuieli",
         "unit": "în această perioadă",
         "description": "Cât a costat perioada. Pentru întreaga organizație, și luna calendaristică curentă până la zi. Această sumă corespunde facturii, așa că ignoră filtrul de perioadă.",
-        "split": "{models} pe modele{evals, select, none {} other { · {evals} pe evaluări}}{improving, select, none {} other { · {improving} pe îmbunătățiri}}{platform, select, none {} other { · {platform} pe munca platformei}}{ingestion, select, none {} other { · {ingestion} pe indexare}}",
+        "split": "{agents} pe munca agenților{evals, select, none {} other { · {evals} pe evaluări}}{improving, select, none {} other { · {improving} pe îmbunătățiri}}{platform, select, none {} other { · {platform} pe munca platformei}}{ingestion, select, none {} other { · {ingestion} pe indexare}}",
         "spentLabel": "{amount} cheltuit"
       },
       "surfaces": {

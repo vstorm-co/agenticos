@@ -56,6 +56,11 @@ Two things are versioned separately from this file and worth knowing about:
   in a person's name without them, such as routines, watches and workflows. It
   and **Runs** add up to the list the person's name opens. The API returns it
   as `automatic_runs` in `GET /stats/usage?group_by=user`. (#4547)
+- The provider bars on the **Spend** card of the dashboard now show the same
+  amounts as **By provider** in **Activity → Spend**. They left out evals,
+  improvements and platform work, and counted a delegated run under the provider
+  of the agent that delegated it. The line under the total says "on agent work"
+  instead of "on models". (#4547)
 - An agent's name in **Activity → Spend → By agent** opens the runs its row
   counts, in the same period and group. The list leaves out what the agent did
   for another agent, and **Show that too** adds it. (#4546)

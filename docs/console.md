@@ -328,7 +328,9 @@ routines, watches, table columns and workflow steps. Evals are not counted. Neit
 **platform work**: what the platform does for people on its own, such as preparing
 nightly suggestions, tidying their memory and proposing follow-up questions, and a
 watch's checks that found nothing. Both still cost money, so **Spend** names them beside
-the other parts of the bill.
+the other parts of the bill. Its bars show what each model provider charged for everything
+in the period except indexing, evals and platform work included. For the organization and
+for a group they are the amounts under **Activity → Spend → By provider**.
 
 Failed platform work is not under recent failures, and it does not mark an agent as
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs

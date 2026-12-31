@@ -528,7 +528,10 @@ async def test_one_persons_counts_are_their_own_and_their_costs_are_all_of_them(
 
     assert usage.total_runs == 1 == await agent_run_repo.count_runs(db, **window)
     assert usage.cost is not None and usage.cost.model_usd == Decimal("1.40")
-    assert breakdown.by_provider == [("openai", Decimal("1.00")), ("anthropic", Decimal("0.40"))]
+    assert await agent_run_repo.window_spend_by_provider(db, **window) == [
+        ("openai", Decimal("1.00")),
+        ("anthropic", Decimal("0.40")),
+    ]
     assert [(day.runs, day.cost_usd) for day in (usage.by_day or [])[:2]] == [
         (0, Decimal("0.40")),
         (1, Decimal("1.00")),

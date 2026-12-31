@@ -1,5 +1,5 @@
 ---
-source_sha: "f241756027ca"
+source_sha: "2233b07f4ce2"
 ---
 
 # Governance { #governance }
@@ -1176,13 +1176,16 @@ ją zostawiło, a z nazwy tylko czytającego.
 ### Co pokazują agregaty na dashboardzie { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` przyjmuje te same dwie strony i tę samą wartość domyślną.
-Złożona odpowiedź jest pytaniem organizacji, więc każdy blok w niej liczy
-wyłącznie wiersze najwyższego poziomu: koszt okresu i jego rozbicie na providerów
-(podwójny rachunek powyżej), ale też sumę runów, szereg dzienny, rozbicie
-wyników, powierzchnie, percentyle opóźnień, liczbę aktywnych osób i tabelę per
-osoba. Poza kosztem zdelegowany wiersz _kopiuje_ `user_id` i `surface` swojego
+Złożona odpowiedź jest pytaniem organizacji, więc prawie każdy blok w niej liczy
+wyłącznie wiersze najwyższego poziomu: koszt okresu (podwójny rachunek powyżej), ale
+też sumę runów, szereg dzienny, rozbicie wyników, powierzchnie, percentyle opóźnień,
+liczbę aktywnych osób i tabelę per osoba. Poza kosztem zdelegowany wiersz _kopiuje_ `user_id` i `surface` swojego
 rodzica, więc policzenie go dodatkowo wymyśliłoby drugą osobę i drugie wejście na
 kanał, z którego ktoś skorzystał raz.
+
+Rozbicie na providerów, `cost.by_provider`, bierze własny koszt każdego wiersza, tak jak
+`GET /spend`. Zdelegowany run jest wtedy przy providerze, którego sam użył, a ewaluacje i
+praca platformy też są w nim policzone.
 
 **Run się liczy, gdy pracował agent, niezależnie od tego, kto go uruchomił.** To czat,
 wywołanie API albo wiadomość na kanale, ale też rutyna, obserwacja, kolumna tabeli,

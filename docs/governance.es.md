@@ -1,5 +1,5 @@
 ---
-source_sha: "f241756027ca"
+source_sha: "2233b07f4ce2"
 ---
 
 # Governance { #governance }
@@ -1186,13 +1186,17 @@ cuántas personas la dejaron y solo nombra a quien lee.
 ### Qué muestran los agregados del dashboard { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` toma las mismas dos caras, y el mismo valor por defecto. La
-respuesta compuesta es la pregunta de la organización, así que cada bloque cuenta
-solo filas de nivel superior: el coste del periodo y su reparto por provider (la
-doble factura de arriba), pero también el total de runs, la serie por día, el
-reparto de desenlaces, las superficies, los percentiles de latencia, el número de
-personas activas y la tabla por persona. Más allá del coste, una fila delegada
+respuesta compuesta es la pregunta de la organización, así que casi cada bloque
+cuenta solo filas de nivel superior: el coste del periodo (la doble factura de arriba),
+pero también el total de runs, la serie por día, el reparto de desenlaces, las
+superficies, los percentiles de latencia, el número de personas activas y la tabla por
+persona. Más allá del coste, una fila delegada
 _copia_ el `user_id` y la `surface` de su padre, así que contarla inventaría además
 una segunda persona y una segunda llegada por un canal que alguien usó una vez.
+
+El reparto por provider, `cost.by_provider`, toma en cambio el gasto propio de cada fila,
+como `GET /spend`. Un run delegado queda así en el provider que usó él mismo, y los evals y
+el trabajo de la plataforma están incluidos.
 
 **Un run cuenta cuando trabajó un agent, lo iniciara quien lo iniciara.** Es un chat,
 una llamada a la API o un mensaje en un canal, y también una rutina, una vigilancia,

@@ -2281,17 +2281,82 @@ async def spend_by_provider(
     The count is runs that *touched* this vendor, which is why a pure orchestrator
     appears under its own provider with whatever it spent on deciding to delegate.
     """
-    result = await db.execute(
-        select(
-            AgentRun.provider,
-            func.coalesce(func.sum(_own_cost()), 0),
-            func.count(AgentRun.id),
+    return await _own_spend_by_provider(
+        db,
+        organization_id=organization_id,
+        since=since,
+        conditions=_spent_in(organization_id, since, until, group_id),
+    )
+
+
+async def _own_spend_by_provider(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    since: datetime,
+    conditions: Sequence[ColumnElement[bool]],
+) -> list[tuple[str | None, Decimal, int]]:
+    """The (provider, own spend, runs) rows of these runs, the biggest bill first.
+
+    Own spend as :func:`_own_cost` defines it, with the delegations summed once and
+    joined: a dashboard asks this of every run in its window, where a subquery per row
+    costs more than all its other figures together. A delegation starts after its
+    parent, so none of these runs has one from before `since`.
+    """
+    delegated = aliased(AgentRun)
+    passed_on = (
+        select(delegated.parent_run_id, func.sum(delegated.cost_usd).label("cost_usd"))
+        .where(
+            delegated.organization_id == organization_id,
+            delegated.started_at >= since,
+            delegated.parent_run_id.is_not(None),
         )
-        .where(*_spent_in(organization_id, since, until, group_id))
+        .group_by(delegated.parent_run_id)
+        .subquery()
+    )
+    spent = func.coalesce(func.sum(AgentRun.cost_usd - func.coalesce(passed_on.c.cost_usd, 0)), 0)
+    result = await db.execute(
+        select(AgentRun.provider, spent, func.count(AgentRun.id))
+        .outerjoin(passed_on, passed_on.c.parent_run_id == AgentRun.id)
+        .where(*conditions)
         .group_by(AgentRun.provider)
-        .order_by(func.coalesce(func.sum(_own_cost()), 0).desc())
+        .order_by(spent.desc(), AgentRun.provider)
     )
     return [(row[0], Decimal(row[1]), row[2]) for row in result.all()]
+
+
+async def window_spend_by_provider(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    start: datetime,
+    end: datetime,
+    where: RunFilter | None = None,
+) -> list[tuple[str | None, Decimal]]:
+    """What each provider was paid in a dashboard window: :func:`spend_by_provider`'s rows.
+
+    Evals and platform work are in it, and a delegate counts under its own provider.
+    Asked of one agent, it covers that agent's runs with everything they delegated and
+    leaves out what the agent did for another one, as the window's cost does.
+    """
+    of_one_agent = where is not None and where.agent_id is not None
+    conditions: list[ColumnElement[bool]] = _window_conditions(
+        organization_id=organization_id,
+        start=start,
+        end=end,
+        where=where,
+        include_delegations=not of_one_agent,
+        whole_bill=True,
+    )
+    if of_one_agent:
+        delegated = aliased(AgentRun)
+        tree = select(AgentRun.id).where(*conditions).cte("tree", recursive=True)
+        tree = tree.union_all(select(delegated.id).join(tree, delegated.parent_run_id == tree.c.id))
+        conditions = [AgentRun.id.in_(select(tree.c.id))]
+    rows = await _own_spend_by_provider(
+        db, organization_id=organization_id, since=start, conditions=conditions
+    )
+    return [(provider, cost) for provider, cost, _runs in rows]
 
 
 async def spend_by_day(
@@ -2631,19 +2696,16 @@ async def window_totals(
 
 @dataclass(frozen=True)
 class WindowBreakdown:
-    """The window's five keyed slices, read from one scan.
+    """The window's four keyed slices, read from one scan.
 
-    A day's runs, completed and cost; run counts by surface, status and model
-    (with the provider that served it);
-    and spend by provider - the same window's same rows grouped five ways, which
-    used to be five scans for one dashboard. One `GROUPING SETS` scan computes
+    A day's runs, completed and cost, and run counts by surface, status and model
+    (with the provider that served it). One `GROUPING SETS` scan computes
     them together, and a `GROUPING` flag per set says which slice each row
     belongs to, so a genuine `NULL` surface is told apart from a row that is not
     a surface row at all.
 
     Each slice keeps the order its own query gave it: the days ascending, so the
-    caller zero-fills straight through them; the dimension counts largest first;
-    the provider bill biggest first.
+    caller zero-fills straight through them; the dimension counts largest first.
     """
 
     by_day: list[tuple[date, int, int, Decimal, int]]
@@ -2651,7 +2713,6 @@ class WindowBreakdown:
     """The surface, what its runs are called (`AgentRun.surface_name`), and how many."""
     by_status: list[tuple[str | None, int]]
     by_model: list[tuple[str | None, str | None, int, int]]
-    by_provider: list[tuple[str | None, Decimal]]
     partial_runs: int = 0
     """Completed runs that carry a partial reason; they stay in the `completed` count."""
 
@@ -2664,7 +2725,7 @@ async def window_breakdown(
     end: datetime,
     where: RunFilter | None = None,
 ) -> WindowBreakdown:
-    """The window's day, surface, status, model and provider slices, in one query.
+    """The window's day, surface, status and model slices, in one query.
 
     Every grouping set carries every measure - runs, completed and cost - and the
     caller reads the ones its slice needs. Days are bucketed in UTC explicitly
@@ -2697,7 +2758,6 @@ async def window_breakdown(
             func.grouping(AgentRun.surface),
             func.grouping(AgentRun.status),
             func.grouping(AgentRun.model_label),
-            func.grouping(AgentRun.provider),
             day,
             AgentRun.surface,
             AgentRun.status,
@@ -2717,7 +2777,6 @@ async def window_breakdown(
                 tuple_(AgentRun.surface, AgentRun.surface_name),
                 tuple_(AgentRun.status),
                 tuple_(AgentRun.model_label, AgentRun.provider),
-                tuple_(AgentRun.provider),
             )
         )
     )
@@ -2725,24 +2784,21 @@ async def window_breakdown(
     by_surface: list[tuple[str, str, int]] = []
     by_status: list[tuple[str | None, int]] = []
     by_model: list[tuple[str | None, str | None, int, int]] = []
-    by_provider: list[tuple[str | None, Decimal]] = []
     partial_runs = 0
     for row in result.all():
-        g_day, g_surface, g_status, g_model, g_provider = row[0], row[1], row[2], row[3], row[4]
-        day_value, surface, status, model_label, provider = row[5], row[6], row[7], row[8], row[9]
-        run_count, completed_count, cost_usd, repaired_count = row[10], row[11], row[12], row[13]
+        g_day, g_surface, g_status, g_model = row[0], row[1], row[2], row[3]
+        day_value, surface, status, model_label, provider = row[4], row[5], row[6], row[7], row[8]
+        run_count, completed_count, cost_usd, repaired_count = row[9], row[10], row[11], row[12]
         if g_day == 0:
-            by_day.append((day_value, run_count, completed_count, Decimal(cost_usd), int(row[14])))
-        elif g_provider == 0 and g_model == 1:
-            by_provider.append((provider, Decimal(cost_usd)))
+            by_day.append((day_value, run_count, completed_count, Decimal(cost_usd), int(row[13])))
         elif run_count == 0:
             continue
         elif g_surface == 0:
-            by_surface.append((surface, row[15], run_count))
+            by_surface.append((surface, row[14], run_count))
         elif g_status == 0:
             by_status.append((status, run_count))
             # Each run is in exactly one status row, so the rows sum to the window.
-            partial_runs += int(row[14])
+            partial_runs += int(row[13])
         elif g_model == 0:
             by_model.append((model_label, provider, run_count, int(repaired_count)))
     # Largest group first, ties broken by the label so the order is the same
@@ -2753,13 +2809,11 @@ async def window_breakdown(
     by_surface.sort(key=lambda entry: (-entry[2], entry[1]))
     by_status.sort(key=lambda entry: (-entry[1], entry[0] or ""))
     by_model.sort(key=lambda entry: (-entry[2], entry[0] or "", entry[1] or ""))
-    by_provider.sort(key=lambda entry: (-entry[1], entry[0] or ""))
     return WindowBreakdown(
         by_day=by_day,
         by_surface=by_surface,
         by_status=by_status,
         by_model=by_model,
-        by_provider=by_provider,
         partial_runs=partial_runs,
     )
 

@@ -70,7 +70,7 @@ describe("what the period cost", () => {
 
     expect(
       screen.getByText(
-        "$5.00 on models · $1.00 on evals · $0.50 on improvements · $0.75 on platform work · $0.75 on indexing",
+        "$5.00 on agent work · $1.00 on evals · $0.50 on improvements · $0.75 on platform work · $0.75 on indexing",
       ),
     ).toBeInTheDocument();
   });
@@ -79,14 +79,14 @@ describe("what the period cost", () => {
     renderWidget(12, { period_usd: "5.00", model_usd: "5.00" });
 
     expect(screen.getByText("$5.00 spent")).toBeInTheDocument();
-    expect(screen.queryByText(/on models/)).toBeNull();
+    expect(screen.queryByText(/on agent work/)).toBeNull();
   });
 
   it("still shows a bill nobody ran up themselves", () => {
     renderWidget(0, { period_usd: "0.42", background_usd: "0.42" });
 
     expect(screen.getByText("$0.42 spent")).toBeInTheDocument();
-    expect(screen.getByText("$0.00 on models · $0.42 on platform work")).toBeInTheDocument();
+    expect(screen.getByText("$0.00 on agent work · $0.42 on platform work")).toBeInTheDocument();
   });
 
   it("shows runs on a free model as a bill of zero", () => {

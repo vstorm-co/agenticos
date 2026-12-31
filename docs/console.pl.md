@@ -1,5 +1,5 @@
 ---
-source_sha: "1c25a55786b9"
+source_sha: "e1ed398ce42e"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -346,7 +346,10 @@ rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. N
 się też **praca platformy** (Platform work): to, co platforma robi dla ludzi sama, na
 przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania,
 oraz sprawdzenia obserwacji, które nic nie znalazły. Jedno i drugie nadal kosztuje, więc
-**Wydatki** (Spend) wymieniają je obok innych części rachunku.
+**Wydatki** (Spend) wymieniają je obok innych części rachunku. Słupki na tej karcie
+pokazują, ile policzył każdy dostawca modeli za wszystko w tym okresie poza indeksowaniem,
+także za ewaluacje i pracę platformy. Dla organizacji i dla grupy są to kwoty z tabeli
+**Według dostawcy** (By provider) w **Aktywność → Wydatki**.
 
 Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
 wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku

@@ -275,8 +275,8 @@ class StatsService:
         )
         total = current.total
 
-        # Day, surface, status, model and provider grouped the same window's same
-        # rows five ways; one GROUPING SETS scan reads them together (#949).
+        # Day, surface, status and model group the same window's same rows four
+        # ways; one GROUPING SETS scan reads them together (#949).
         breakdown = await agent_run_repo.window_breakdown(
             self.db, organization_id=org, start=window.start, end=window.end, where=where
         )
@@ -356,7 +356,9 @@ class StatsService:
             ingestion_usd=ingestion_usd,
             by_provider=[
                 ProviderCost(provider=provider, cost_usd=cost_usd)
-                for provider, cost_usd in breakdown.by_provider
+                for provider, cost_usd in await agent_run_repo.window_spend_by_provider(
+                    self.db, organization_id=org, start=window.start, end=window.end, where=where
+                )
             ],
         )
 

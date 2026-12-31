@@ -4078,7 +4078,7 @@
         "title": "Dépense",
         "unit": "sur cette période",
         "description": "Ce que la période a coûté. Pour toute l’organisation, aussi le mois civil en cours à ce jour ; ce montant concorde avec la facture et ignore donc le filtre de période.",
-        "split": "{models} sur les modèles{evals, select, none {} other { · {evals} sur les évals}}{improving, select, none {} other { · {improving} sur les améliorations}}{platform, select, none {} other { · {platform} sur le travail de la plateforme}}{ingestion, select, none {} other { · {ingestion} sur l’indexation}}",
+        "split": "{agents} sur le travail des agents{evals, select, none {} other { · {evals} sur les évals}}{improving, select, none {} other { · {improving} sur les améliorations}}{platform, select, none {} other { · {platform} sur le travail de la plateforme}}{ingestion, select, none {} other { · {ingestion} sur l’indexation}}",
         "spentLabel": "{amount} dépensés"
       },
       "surfaces": {

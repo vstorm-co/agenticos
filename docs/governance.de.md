@@ -1,5 +1,5 @@
 ---
-source_sha: "f241756027ca"
+source_sha: "2233b07f4ce2"
 ---
 
 # Governance { #governance }
@@ -1245,14 +1245,18 @@ nennt nur den Leser selbst.
 ### Was die Aggregate des Dashboards zeigen { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` nimmt dieselben zwei Seiten und dieselbe Voreinstellung. Die
-zusammengesetzte Antwort ist die Frage der Organisation, also zählt jeder Block
-darin nur Zeilen der obersten Ebene: die Kosten des Zeitraums und ihre
-Aufteilung nach Provider (die doppelte Rechnung oben), aber auch die Run-Summe,
-die Tagesreihe, die Aufteilung nach Ausgängen, die Oberflächen, die
-Latenz-Perzentile, die Zahl der aktiven Personen und die Tabelle je Person. Über
+zusammengesetzte Antwort ist die Frage der Organisation, also zählt fast jeder Block
+darin nur Zeilen der obersten Ebene: die Kosten des Zeitraums (die doppelte Rechnung
+oben), aber auch die Run-Summe, die Tagesreihe, die Aufteilung nach Ausgängen, die
+Oberflächen, die Latenz-Perzentile, die Zahl der aktiven Personen und die Tabelle je
+Person. Über
 die Kosten hinaus _kopiert_ eine delegierte Zeile `user_id` und `surface` ihres
 Parents, sie zu zählen würde also zusätzlich eine zweite Person und eine zweite
 Ankunft auf einem Channel erfinden, den jemand einmal benutzt hat.
+
+Die Aufteilung nach Provider, `cost.by_provider`, nimmt stattdessen die eigenen Ausgaben
+jeder Zeile, so wie `GET /spend`. Ein delegierter Run steht dann bei dem Provider, den er
+selbst benutzt hat, und Evals und die Arbeit der Plattform sind enthalten.
 
 **Ein Run zählt, wenn ein Agent gearbeitet hat, egal, wer ihn ausgelöst hat.** Das ist
 ein Chat, ein API-Aufruf oder eine Kanalnachricht, aber auch eine Routine, eine

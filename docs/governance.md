@@ -1108,13 +1108,16 @@ the reader.
 ### What the dashboard's aggregates show
 
 `GET /stats/usage` takes the same two sides, and the same default. The composed
-response is the organization's question, so every block in it counts top-level
-rows only: the period cost and its split by provider (the double bill above),
-but also the run total, the day series, the outcomes split, the surfaces, the
-latency percentiles, the active-people count and the per-person table. Beyond
-cost, a delegated row _copies_ its parent's `user_id` and `surface`, so counting
-it would additionally invent a second person and a second arrival on a channel
-somebody used once.
+response is the organization's question, so almost every block in it counts
+top-level rows only: the period cost (the double bill above), but also the run
+total, the day series, the outcomes split, the surfaces, the latency percentiles,
+the active-people count and the per-person table. Beyond cost, a delegated row
+_copies_ its parent's `user_id` and `surface`, so counting it would additionally
+invent a second person and a second arrival on a channel somebody used once.
+
+The split by provider, `cost.by_provider`, reads every row's own spend instead, as
+`GET /spend` does. A delegated run is then under the provider it used itself, and
+evals and platform work are in it.
 
 **A run counts when an agent worked, whoever set it off.** That is a chat, an API
 call or a channel message, and also a routine, a watch, a table column, a workflow
