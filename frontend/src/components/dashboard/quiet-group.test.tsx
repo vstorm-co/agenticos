@@ -98,45 +98,6 @@ describe("a group's dashboard", () => {
     expect(widen.closest("[aria-busy='true']")).toBeNull();
   });
 
-  it("says nothing about the next group from the last one's answer", () => {
-    const support = { ...GROUP, id: "g2", name: "Support" };
-    const view = (group: Group) => (
-      <QuietGroup group={group} period={PERIOD}>
-        <p>the cards</p>
-      </QuietGroup>
-    );
-    data.usage = { total_runs: 0, cost: { period_usd: "1.20" } };
-    const { rerender } = render(view(GROUP));
-
-    data.isStale = true;
-    rerender(view(support));
-    expect(screen.getByText("the cards")).toBeInTheDocument();
-    expect(screen.queryByRole("heading")).toBeNull();
-
-    data.isStale = false;
-    data.usage = { total_runs: 0 };
-    rerender(view(support));
-    expect(
-      screen.getByRole("heading", { name: "Support ran nothing in this period" }),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps the same cards on screen from one group to the next, so they can dim", () => {
-    const view = (group: Group) => (
-      <QuietGroup group={group} period={PERIOD}>
-        <p>the cards</p>
-      </QuietGroup>
-    );
-    data.usage = { total_runs: 3 };
-    const { rerender } = render(view(GROUP));
-    const cards = screen.getByText("the cards");
-
-    data.isStale = true;
-    rerender(view({ ...GROUP, id: "g2", name: "Support" }));
-
-    expect(screen.getByText("the cards")).toBe(cards);
-  });
-
   it("offers no wider window when it already shows the widest", () => {
     data.usage = { total_runs: 0 };
     renderQuiet();

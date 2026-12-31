@@ -1219,6 +1219,33 @@ describe("dashboard links while the page stays mounted", () => {
     page.rerender(<DashboardPage />);
     expect(await screen.findByRole("heading", { name: /dashboard\.greeting/ })).toBeInTheDocument();
   });
+
+  it("says nothing about the next group from the last one's answer", async () => {
+    groupList = {
+      items: [
+        { id: "g1", name: "Finance", icon: null, member_count: 3 },
+        { id: "g2", name: "Sales", icon: null, member_count: 5 },
+      ],
+      total: 2,
+    };
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) => {
+      const asked = options as { params?: Record<string, string> } | undefined;
+      if (path !== "/stats/usage") return Promise.resolve(respond(path, asked));
+      return asked?.params?.group_id === "g2"
+        ? new Promise(() => {})
+        : Promise.resolve({ ...USAGE, total_runs: 0 });
+    });
+    params.set("view", "group");
+    params.set("group", "g1");
+    const page = render(<DashboardPage />, { wrapper });
+    const ranNothing = { name: /dashboard\.quietGroup\.title/ };
+    expect(await screen.findByRole("heading", ranNothing)).toBeInTheDocument();
+
+    params.set("group", "g2");
+    page.rerender(<DashboardPage />);
+
+    expect(screen.queryByRole("heading", ranNothing)).toBeNull();
+  });
 });
 
 it("waits for a saved arrangement before mounting and fetching default widgets", async () => {

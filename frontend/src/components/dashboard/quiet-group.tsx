@@ -3,7 +3,7 @@
 import { ArrowRight, Users } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { Button, Card, CardContent } from "@/components/ui";
@@ -45,11 +45,7 @@ export function QuietGroup({
     { from: period.from, to: period.to },
     { filter: { groupId: group.id } },
   );
-  // A held answer belongs to the last group until the next one's arrives, and
-  // this card names its group, so it may only dim an answer about the same one.
-  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
-  if (usage && !isStale && answeredFor !== group.id) setAnsweredFor(group.id);
-  if (usage?.total_runs !== 0 || (isStale && answeredFor !== group.id)) return children;
+  if (usage?.total_runs !== 0) return children;
   const cost = usage.cost?.period_usd;
 
   return (
