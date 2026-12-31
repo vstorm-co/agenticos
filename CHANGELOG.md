@@ -19,6 +19,67 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Use [AI API (aiapi.network)](docs/models.md#hosted) as an OpenAI-compatible
+  provider with a vault key and the default endpoint or your own URL. The model
+  picker lists the text models available to that key. Set token prices on the
+  profile to use a spending limit.
+
+### Fixed
+
+- An agent's step in the desktop app's browser no longer fails at random on macOS
+  with "Execution context was destroyed" while the page stays the same. The app
+  told a new page by a clock that can move, and now looks at the page itself.
+- Two open tabs no longer ask who is signed in over and over. After a sign-in in
+  one tab, the other could keep them both checking, dozens of times a second, and
+  a new tab stayed on **Checking authentication...** until the old one was
+  closed. (#4540)
+- A workflow run that ended while its page was loading shows its final steps. It
+  could read **Succeeded** with "0 steps done" until the page was reloaded.
+- [Data protection](docs/data-protection.md) says what nightly suggestions have
+  read, sent to the model and kept since 1.90.0. That is the person's whole chat
+  history with the agents' answers and other people's words, not only their
+  recent requests. If your privacy notice follows that page, check it. (#4500)
+- A routine that runs while a person's nightly suggestions are being written no
+  longer makes the platform drop them and pay for them again. With a routine that
+  ran every few minutes this could repeat until the person's monthly proactivity
+  limit was used up, and nothing was delivered. When something the suggestions
+  rely on does change, they are still dropped and written again, now three times
+  in a row at most. (#4502)
+- Nightly suggestions do not take a routine's prompts for the person's own requests
+  in a chat forked from the routine's shared history, nor in that history after its
+  runs were deleted. They could propose a routine that the person already has. What
+  the person adds to such a chat is still read. (#4499)
+- Figma's entry in the MCP catalog says that AgenticOS cannot sign in there. Figma
+  only accepts clients listed in its own catalog, so automatic registration, an
+  OAuth app of your own and a personal access token are all refused. (#4506)
+
+### Security
+
+- Nightly suggestions no longer send the prompt of a routine to the suggestions
+  model when the input [guardrail](docs/reference/capabilities.md#guardrails) of
+  its agent refuses that prompt. That model has no guardrails of its own, and
+  since 1.90.0 it received such prompts. It now gets the routine's name and its
+  schedule or event, without the prompt. This covers every routine a person can
+  see, other people's included. See
+  [Proactive work](docs/governance.md#proactive-work). (#4499)
+- The same goes for a task that names an agent. When the input guardrail of that
+  agent refuses its text, or when the agent is gone, nightly suggestions get the
+  task's status and dates, without its title and description. The Inbox finding
+  about the task goes out without its title too. (#4499)
+- Nightly suggestions read a chat message, a routine's prompt or a task given to
+  an agent the way the input guardrail of that agent leaves it. What the guardrail
+  redacts, such as an email address or a key, went to the suggestions model as
+  typed and could be quoted in a saved suggestion. The title of a chat that waits
+  for an answer is no longer sent either, because it is the first words typed
+  there. Each person's next look reads the affected chats again and replaces their
+  open suggestions. The ones they already accepted or dismissed keep their quotes.
+  (#4499)
+- Memory maintenance also reads a person's message the way the input guardrail of
+  the agent it was sent to left it. What was remembered earlier stays as it is: the
+  person can read it under **Settings → Memory** and delete it. (#4499)
+
 ## [1.136.0] - 2026-12-31
 
 ### Added
