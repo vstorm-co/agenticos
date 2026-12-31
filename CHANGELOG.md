@@ -102,35 +102,6 @@ Two things are versioned separately from this file and worth knowing about:
   say how many runs that was and what they cost. The name of the exported file
   says that platform work is missing. A run that waits for a person is still
   listed. (#4386)
-- An `openai_compatible` model profile can tell your own gateway which member
-  each request is for, so it can count, limit and log usage per person
-  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
-  in a header you choose, signed with a vault key of the new kind
-  `member_assertion_key`, naming the run's person by platform id or by OIDC
-  subject; their verified email goes too only where the profile sets
-  `include_email`, off by default. A run for nobody sends no assertion, or
-  the agent's owner's if the profile says so; a run on a person's own model
-  key and the background runs of proactivity and memory maintenance carry it
-  too. An optional `audience` adds an `aud` claim naming the gateway, and a
-  profile whose own `extra_headers` already send the assertion's header is
-  refused. A profile copied with an exported agent keeps its assertion: its
-  signing key travels as a vault reference the importer maps, and skipping
-  that key refuses the copy. Off unless set. See
-  [Tell a gateway who each request is for](docs/models.md#member-assertions).
-- The desktop app's first-run setup and the macOS widget speak **French**.
-  French system preferences select it, and the choice carries over to the
-  console.
-- **SupaBird** in the MCP server catalog: write, schedule and cross-post to X,
-  LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and read how
-  posts performed. It needs a paid SupaBird account, and posts are published for
-  real.
-- Choose **Nodecode Cyber v1** in **Add model**. Agent runs use a vault key. Set
-  custom prices on the profile to use dollar budgets.
-- **Stop agent** on a running workflow step stops that step's agent and leaves
-  the rest of the run going. Over the API it is `POST
-  /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
-  `AGENT_STOPPED` and is not retried. See [Running a
-  workflow](docs/workflows.md#running-a-workflow). (#4519)
 
 ### Changed
 
@@ -221,16 +192,9 @@ Two things are versioned separately from this file and worth knowing about:
   notice says how many cells the agent was unsure of or could not fill, at most
   once a day for a column. Without such cells, nothing is sent. A request for
   approval still comes for each cell that needs one. (#4383)
-- The API and the job worker no longer stop for most of a second when Python
-  collects garbage. A full collection skips what the process created at its
-  startup, about 3 million objects. (#4424)
 
 ### Fixed
 
-- Read the tables of a Word document attached to a chat. Only its paragraphs were
-  extracted, and nothing said that a table was missing. Tables now appear in
-  document order as markdown tables. Text inside content controls, such as form
-  fields and an automatic table of contents, is read too.
 - An agent's automatic replies in a channel no longer use up the monthly **Limit
   per person** of the member who turned them on. Before, they could stop that
   member's watches and nightly suggestions. (#4383)
@@ -332,6 +296,155 @@ Two things are versioned separately from this file and worth knowing about:
 - The **Memory maintenance** card in **AI & services** no longer shows the text
   about suggestions while it waits for a model. It says that chats which finish
   before one is chosen are not read, not even later. (#4550)
+
+### Upgrading
+
+- Apply `0525_workflow_started_by_person.py`. It adds
+  `workflow_started_by_person` to `agent_runs` and fills it in for the steps of
+  workflows and for what those steps delegated. Until it is done, no agent can
+  run and no list of runs opens: filling in 105,000 steps in a table of 300,000
+  runs took 13 seconds. The downgrade drops the column. (#4384)
+- Apply `0526_watch_check_found_nothing.py` as well. It adds `found_nothing` to
+  `agent_runs` and fills nothing in, so it takes a moment. The downgrade drops
+  the column. (#4514)
+- Figures drop with this upgrade, for past periods too: on the dashboard, in
+  `GET /stats/usage`, in the usage reports and in a group's most used agents.
+  Platform work, such as nightly suggestions, no longer counts as runs, and
+  people who only have routines or watches no longer count as active. The usage
+  reports and a group's most used agents also stop counting evals. Response
+  times can go up or down. The total cost does not change, so a usage report can
+  name a cost beside 0 runs. (#4383, #4384)
+- Watch checks that find nothing stop counting only from the upgrade on. Older
+  ones are not marked, so they stay in the list and in the counts. Only those
+  that ran on versions 1.15 to 1.49 count as platform work. (#4514)
+- Estimates of evals can be higher than before, because cheap platform work on
+  the same model no longer lowers an agent's average. An eval that no longer
+  fits the budget is refused. A suite, which runs evals on its own, skips a run
+  whose estimate is above the suite's limit. If a suite stops running for that
+  reason, open it under **Suites** on the agent's **Evals** tab and raise **Skip
+  a run whose full estimate is above**, under **Efficiency and spend**. (#4385)
+- Automatic channel replies no longer count toward **Limit per person** under
+  **Daily briefing & suggestions**, in the current month too. If they had used
+  up a member's limit, that member's watches and nightly suggestions run again.
+  The limit never stopped the replies themselves. As before, only the budgets
+  of the agent and of the organization do. (#4383)
+- In `GET /stats/usage`, `cost` has the new part `background_usd` for platform
+  work. Its `model_usd` and `by_provider`, and the cost in `by_day` and
+  `timeline`, no longer hold it. A client that adds up the parts of `period_usd`
+  has to add this one. (#4384)
+- `GET /stats/usage` with `scope=own` or `user_id` counts only the runs the
+  person started themselves. Its cost still holds everything agents did in their
+  name, so a day can have a cost and no runs. (#4384)
+- In `GET /stats/usage?group_by=user`, `runs` and `last_run_at` also hold only
+  what the person started. People who cost money without starting a run come
+  last, with `runs` 0 and `last_run_at` null. Platform work moved out of
+  `cost_usd` into the new `background_usd`; add the two for the old figure. The
+  new `people_without_use` says how many people used no agent although work for
+  them cost something, and how much it cost. (#4384)
+- `GET /stats/usage?group_by=version` leaves out platform work and an agent's
+  automatic replies in channels. Before, follow-up suggestions counted for the
+  version whose answer they followed, and the rest stood in the row without a
+  version. (#4384)
+- `run_count` in `GET /orgs/{org_id}/groups/spend` leaves out platform work.
+  `spent_usd` is the same as before: of that work, it holds only the cost of
+  proposing follow-up questions. (#4523)
+- Each agent in `GET /spend` has the new fields `background_usd`,
+  `background_run_count` and `background_partial_run_count`. They are the last
+  three columns of its CSV file too. Unlike in `GET /stats/usage`, they are
+  already inside `cost_usd`, `run_count` and `partial_run_count`, so do not add
+  them. Two more new fields, `agent_has_avatar` and `agent_avatar_color`, say
+  whether the agent has a picture of its own and which colour was chosen for it.
+  The rows of `cache_by_agent_model` have them too. (#4386, #4432)
+- Every answer of `GET /runs` and of the MCP tool `list_runs` has the new key
+  `background_left_out`. It is null unless `include_background=false` was sent.
+  (#4386)
+- Each run there and in `GET /runs/{run_id}` has the new keys `surface_name`,
+  what the console calls it, and `found_nothing`. They are the last two columns
+  of the exported file too, after `partial_reason`. `surface` still says
+  `proactive`, and the filter takes `watch_check`, `channel_reply` and
+  `platform_work` beside it. `source` takes `person` and `platform_work`.
+  (#4513, #4514, #4515)
+- The rows of `by_surface` in `GET /stats/usage` and of `ratings_by_surface` in
+  `GET /ratings/summary` and `GET /admin/ratings/summary` have the new key
+  `surface_name`, and there is one row for each name. A surface such as
+  `proactive` can therefore stand in more than one row: add them up for its
+  total. (#4513)
+- `GET /stats/usage` with `scope=org` has the new `agents_on_duty`: the agents
+  that somebody's active watch runs on, and **AgenticOS**. An agent whose checks
+  all found nothing has no row in `by_agent`, so do not call these agents idle.
+  (#4514)
+- `GET /runs?source=conversation` and `GET /runs/export?source=conversation`
+  return fewer runs, because they leave platform work out, even where it waits
+  for a person. Cases of a workflow step tried from now on are under
+  `source=evaluation` and `test=true` instead, and `GET /stats/usage` counts
+  their cost in `eval_usd` instead of `model_usd`. What a tested agent hands to
+  another agent is under `test=true` too. (#4386, #4390)
+- **Export CSV** in **Activity** and saved links to **Activity** leave platform
+  work out too, until you choose **Show them** or add `background=show` to the
+  address. Only links narrowed to the surface **Follow-ups** or to the former
+  **Proactive** still show it. The name of a file without it starts with
+  `runs_without_platform_work`. (#4386, #4513)
+- The MCP tool `get_spend` leaves fields without a value out of its `by_agent`
+  rows. A missing `monthly_cap_usd` means no cap, and a missing `background_…`
+  field means zero. It counts whole days in UTC and today so far, so the same
+  `days` covers up to a day more than before, and `period_days` is null. (#4386,
+  #4411)
+- `GET /stats/attention` no longer counts failed platform work. `prev_run_id`
+  and `next_run_id` in `GET /runs/{run_id}` step over platform work, unless it
+  waits for a person. (#4385, #4386)
+- Some old runs stay in the wrong place. Watches that ran on versions 1.15 to
+  1.49 count as platform work, because those versions did not mark them. Cases
+  of a workflow step tried before the upgrade still count as use. A step whose
+  workflow history was already deleted counts as nobody's use, even if a person
+  started it. What a tested agent handed to another agent before the upgrade is
+  not marked as a test run. (#4384, #4390)
+
+## [1.136.0] - 2026-12-31
+
+### Added
+
+- An `openai_compatible` model profile can tell your own gateway which member
+  each request is for, so it can count, limit and log usage per person
+  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
+  in a header you choose, signed with a vault key of the new kind
+  `member_assertion_key`, naming the run's person by platform id or by OIDC
+  subject; their verified email goes too only where the profile sets
+  `include_email`, off by default. A run for nobody sends no assertion, or
+  the agent's owner's if the profile says so; a run on a person's own model
+  key and the background runs of proactivity and memory maintenance carry it
+  too. An optional `audience` adds an `aud` claim naming the gateway, and a
+  profile whose own `extra_headers` already send the assertion's header is
+  refused. A profile copied with an exported agent keeps its assertion: its
+  signing key travels as a vault reference the importer maps, and skipping
+  that key refuses the copy. Off unless set. See
+  [Tell a gateway who each request is for](docs/models.md#member-assertions).
+- The desktop app's first-run setup and the macOS widget speak **French**.
+  French system preferences select it, and the choice carries over to the
+  console.
+- **SupaBird** in the MCP server catalog: write, schedule and cross-post to X,
+  LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and read how
+  posts performed. It needs a paid SupaBird account, and posts are published for
+  real.
+- Choose **Nodecode Cyber v1** in **Add model**. Agent runs use a vault key. Set
+  custom prices on the profile to use dollar budgets.
+- **Stop agent** on a running workflow step stops that step's agent and leaves
+  the rest of the run going. Over the API it is `POST
+  /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
+  `AGENT_STOPPED` and is not retried. See [Running a
+  workflow](docs/workflows.md#running-a-workflow). (#4519)
+
+### Changed
+
+- The API and the job worker no longer stop for most of a second when Python
+  collects garbage. A full collection skips what the process created at its
+  startup, about 3 million objects. (#4424)
+
+### Fixed
+
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
 - The French console no longer falls back to English on recent screens: first
   setup, public WhatsApp lines, connected accounts, subscription accounts,
   external ACP agents, key coverage and invitations among them. French text
@@ -453,105 +566,6 @@ Two things are versioned separately from this file and worth knowing about:
   those calls for people who decide approvals, turn off **Members approve their
   own account's actions** on the organization's members page. Calls already
   waiting keep their approvers. (#4545)
-- Apply `0525_workflow_started_by_person.py`. It adds
-  `workflow_started_by_person` to `agent_runs` and fills it in for the steps of
-  workflows and for what those steps delegated. Until it is done, no agent can
-  run and no list of runs opens: filling in 105,000 steps in a table of 300,000
-  runs took 13 seconds. The downgrade drops the column. (#4384)
-- Apply `0526_watch_check_found_nothing.py` as well. It adds `found_nothing` to
-  `agent_runs` and fills nothing in, so it takes a moment. The downgrade drops
-  the column. (#4514)
-- Figures drop with this upgrade, for past periods too: on the dashboard, in
-  `GET /stats/usage`, in the usage reports and in a group's most used agents.
-  Platform work, such as nightly suggestions, no longer counts as runs, and
-  people who only have routines or watches no longer count as active. The usage
-  reports and a group's most used agents also stop counting evals. Response
-  times can go up or down. The total cost does not change, so a usage report can
-  name a cost beside 0 runs. (#4383, #4384)
-- Watch checks that find nothing stop counting only from the upgrade on. Older
-  ones are not marked, so they stay in the list and in the counts. Only those
-  that ran on versions 1.15 to 1.49 count as platform work. (#4514)
-- Estimates of evals can be higher than before, because cheap platform work on
-  the same model no longer lowers an agent's average. An eval that no longer
-  fits the budget is refused. A suite, which runs evals on its own, skips a run
-  whose estimate is above the suite's limit. If a suite stops running for that
-  reason, open it under **Suites** on the agent's **Evals** tab and raise **Skip
-  a run whose full estimate is above**, under **Efficiency and spend**. (#4385)
-- Automatic channel replies no longer count toward **Limit per person** under
-  **Daily briefing & suggestions**, in the current month too. If they had used
-  up a member's limit, that member's watches and nightly suggestions run again.
-  The limit never stopped the replies themselves. As before, only the budgets
-  of the agent and of the organization do. (#4383)
-- In `GET /stats/usage`, `cost` has the new part `background_usd` for platform
-  work. Its `model_usd` and `by_provider`, and the cost in `by_day` and
-  `timeline`, no longer hold it. A client that adds up the parts of `period_usd`
-  has to add this one. (#4384)
-- `GET /stats/usage` with `scope=own` or `user_id` counts only the runs the
-  person started themselves. Its cost still holds everything agents did in their
-  name, so a day can have a cost and no runs. (#4384)
-- In `GET /stats/usage?group_by=user`, `runs` and `last_run_at` also hold only
-  what the person started. People who cost money without starting a run come
-  last, with `runs` 0 and `last_run_at` null. Platform work moved out of
-  `cost_usd` into the new `background_usd`; add the two for the old figure. The
-  new `people_without_use` says how many people used no agent although work for
-  them cost something, and how much it cost. (#4384)
-- `GET /stats/usage?group_by=version` leaves out platform work and an agent's
-  automatic replies in channels. Before, follow-up suggestions counted for the
-  version whose answer they followed, and the rest stood in the row without a
-  version. (#4384)
-- `run_count` in `GET /orgs/{org_id}/groups/spend` leaves out platform work.
-  `spent_usd` is the same as before: of that work, it holds only the cost of
-  proposing follow-up questions. (#4523)
-- Each agent in `GET /spend` has the new fields `background_usd`,
-  `background_run_count` and `background_partial_run_count`. They are the last
-  three columns of its CSV file too. Unlike in `GET /stats/usage`, they are
-  already inside `cost_usd`, `run_count` and `partial_run_count`, so do not add
-  them. Two more new fields, `agent_has_avatar` and `agent_avatar_color`, say
-  whether the agent has a picture of its own and which colour was chosen for it.
-  The rows of `cache_by_agent_model` have them too. (#4386, #4432)
-- Every answer of `GET /runs` and of the MCP tool `list_runs` has the new key
-  `background_left_out`. It is null unless `include_background=false` was sent.
-  (#4386)
-- Each run there and in `GET /runs/{run_id}` has the new keys `surface_name`,
-  what the console calls it, and `found_nothing`. They are the last two columns
-  of the exported file too, after `partial_reason`. `surface` still says
-  `proactive`, and the filter takes `watch_check`, `channel_reply` and
-  `platform_work` beside it. `source` takes `person` and `platform_work`.
-  (#4513, #4514, #4515)
-- The rows of `by_surface` in `GET /stats/usage` and of `ratings_by_surface` in
-  `GET /ratings/summary` and `GET /admin/ratings/summary` have the new key
-  `surface_name`, and there is one row for each name. A surface such as
-  `proactive` can therefore stand in more than one row: add them up for its
-  total. (#4513)
-- `GET /stats/usage` with `scope=org` has the new `agents_on_duty`: the agents
-  that somebody's active watch runs on, and **AgenticOS**. An agent whose checks
-  all found nothing has no row in `by_agent`, so do not call these agents idle.
-  (#4514)
-- `GET /runs?source=conversation` and `GET /runs/export?source=conversation`
-  return fewer runs, because they leave platform work out, even where it waits
-  for a person. Cases of a workflow step tried from now on are under
-  `source=evaluation` and `test=true` instead, and `GET /stats/usage` counts
-  their cost in `eval_usd` instead of `model_usd`. What a tested agent hands to
-  another agent is under `test=true` too. (#4386, #4390)
-- **Export CSV** in **Activity** and saved links to **Activity** leave platform
-  work out too, until you choose **Show them** or add `background=show` to the
-  address. Only links narrowed to the surface **Follow-ups** or to the former
-  **Proactive** still show it. The name of a file without it starts with
-  `runs_without_platform_work`. (#4386, #4513)
-- The MCP tool `get_spend` leaves fields without a value out of its `by_agent`
-  rows. A missing `monthly_cap_usd` means no cap, and a missing `background_…`
-  field means zero. It counts whole days in UTC and today so far, so the same
-  `days` covers up to a day more than before, and `period_days` is null. (#4386,
-  #4411)
-- `GET /stats/attention` no longer counts failed platform work. `prev_run_id`
-  and `next_run_id` in `GET /runs/{run_id}` step over platform work, unless it
-  waits for a person. (#4385, #4386)
-- Some old runs stay in the wrong place. Watches that ran on versions 1.15 to
-  1.49 count as platform work, because those versions did not mark them. Cases
-  of a workflow step tried before the upgrade still count as use. A step whose
-  workflow history was already deleted counts as nobody's use, even if a person
-  started it. What a tested agent handed to another agent before the upgrade is
-  not marked as a test run. (#4384, #4390)
 
 ## [1.135.0] - 2026-12-29
 
@@ -26685,7 +26699,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...HEAD
+[1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
 [1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0
 [1.134.0]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...v1.134.0
 [1.133.0]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...v1.133.0
